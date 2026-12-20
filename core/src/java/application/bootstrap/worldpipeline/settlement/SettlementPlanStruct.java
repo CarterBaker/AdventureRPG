@@ -14,10 +14,10 @@ public class SettlementPlanStruct extends StructPackage {
      */
 
     // Site
-    private final SettlementSiteStruct site;
+    private final SettlementSiteStruct settlementSiteStruct;
 
     // Layout
-    private final LayoutPlanStruct layout;
+    private final LayoutPlanStruct layoutPlanStruct;
 
     // Exits
     private final double[] exitX;
@@ -29,8 +29,8 @@ public class SettlementPlanStruct extends StructPackage {
     // Constructor \\
 
     public SettlementPlanStruct(
-            SettlementSiteStruct site,
-            LayoutPlanStruct layout,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutPlanStruct layoutPlanStruct,
             double[] exitX,
             double[] exitZ,
             float[] exitY,
@@ -38,10 +38,10 @@ public class SettlementPlanStruct extends StructPackage {
             double[] exitHeadingZ) {
 
         // Site
-        this.site = site;
+        this.settlementSiteStruct = settlementSiteStruct;
 
         // Layout
-        this.layout = layout;
+        this.layoutPlanStruct = layoutPlanStruct;
 
         // Exits
         this.exitX = exitX;
@@ -54,11 +54,11 @@ public class SettlementPlanStruct extends StructPackage {
     // Accessible \\
 
     public SettlementSiteStruct getSite() {
-        return site;
+        return settlementSiteStruct;
     }
 
     public LayoutPlanStruct getLayout() {
-        return layout;
+        return layoutPlanStruct;
     }
 
     public int getExitCount() {

@@ -7,6 +7,7 @@ import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -51,7 +52,7 @@ public class EntityManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> templateName2TemplateID;
     private ObjectArrayList<EntityHandle> templateID2EntityHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -98,19 +99,18 @@ public class EntityManager extends ManagerPackage {
 
     public EntityHandle getEntityHandleFromTemplateID(int templateID) {
 
-        EntityHandle handle = RegistryUtility.getHandle(templateID2EntityHandle, templateID);
+        EntityHandle entityHandle = RegistryUtility.getHandle(templateID2EntityHandle, templateID);
 
-        if (handle == null)
+        if (entityHandle == null)
             throwException("Entity template ID not found: " + templateID);
 
-        return handle;
+        return entityHandle;
     }
 
     public EntityHandle getEntityHandleFromTemplateName(String templateName) {
         return getEntityHandleFromTemplateID(getTemplateIDFromTemplateName(templateName));
     }
 
-    // The name the template was registered under, null for one built only as a preview
     public String getTemplateName(EntityData entityData) {
 
         for (Object2IntMap.Entry<String> entry : templateName2TemplateID.object2IntEntrySet())
@@ -120,7 +120,6 @@ public class EntityManager extends ManagerPackage {
         return null;
     }
 
-    // Every registered template whose race is posed on a rig, by name
     public ObjectArrayList<String> getTemplateNamesForRig(RigHandle rigHandle) {
 
         ObjectArrayList<String> templateNames = new ObjectArrayList<>();
@@ -134,19 +133,19 @@ public class EntityManager extends ManagerPackage {
         }
 
         templateNames.sort(String.CASE_INSENSITIVE_ORDER);
+
         return templateNames;
     }
 
-    // Every registered template, by name
     public ObjectArrayList<String> getTemplateNames() {
 
         ObjectArrayList<String> templateNames = new ObjectArrayList<>(templateName2TemplateID.keySet());
 
         templateNames.sort(String.CASE_INSENSITIVE_ORDER);
+
         return templateNames;
     }
 
-    // An entity standing in a random chunk of the world given
     public EntityInstance spawnEntity(String templateName, WorldHandle worldHandle) {
         return spawnEntity(
                 getEntityHandleFromTemplateName(templateName),
@@ -155,7 +154,6 @@ public class EntityManager extends ManagerPackage {
                 new Vector3());
     }
 
-    // The one way an entity enters the world — standing at a chunk-local position in the chunk given
     public EntityInstance spawnEntity(
             EntityHandle entityHandle,
             WorldHandle worldHandle,
@@ -163,14 +161,15 @@ public class EntityManager extends ManagerPackage {
             Vector3 position) {
 
         EntityData entityData = entityHandle.getEntityData();
-        BehaviorHandle behavior = behaviorManager.getBehaviorHandleFromBehaviorName(
+        BehaviorHandle behaviorHandle = behaviorManager.getBehaviorHandleFromBehaviorName(
                 entityData.getBehaviorName());
 
         EntityInstance entityInstance = create(EntityInstance.class);
+
         entityInstance.constructor(
                 entityData,
                 worldHandle,
-                behavior,
+                behaviorHandle,
                 position,
                 chunkCoordinate,
                 entityData.getRandomSize(),
@@ -178,17 +177,17 @@ public class EntityManager extends ManagerPackage {
 
         combatManager.addCombatant(entityInstance);
         progressionManager.addBeing(entityInstance);
-        progressionManager.resetBeing(entityInstance, EngineSetting.IDENTITY_NONE);
+        progressionManager.resetBeing(entityInstance, ProgressionSetting.IDENTITY_NONE);
 
         float x = Coordinate2Long.unpackX(chunkCoordinate) * (float) EngineSetting.CHUNK_SIZE + position.x;
         float z = Coordinate2Long.unpackY(chunkCoordinate) * (float) EngineSetting.CHUNK_SIZE + position.z;
+
         entityInstance.setTextureUser(
                 textureManager.registerTextureUser(entityInstance.getTextureTiles().getTileIDs(), x, z, x, z));
 
         return entityInstance;
     }
 
-    // An entity standing at a chunk-local position to be drawn only — it never fights, levels or acts on the world
     public EntityInstance createPuppet(
             EntityHandle entityHandle,
             WorldHandle worldHandle,
@@ -196,9 +195,9 @@ public class EntityManager extends ManagerPackage {
             Vector3 position) {
 
         EntityData entityData = entityHandle.getEntityData();
-        EntityInstance puppet = create(EntityInstance.class);
+        EntityInstance entityInstance = create(EntityInstance.class);
 
-        puppet.constructor(
+        entityInstance.constructor(
                 entityData,
                 worldHandle,
                 behaviorManager.getBehaviorHandleFromBehaviorName(entityData.getBehaviorName()),
@@ -207,10 +206,11 @@ public class EntityManager extends ManagerPackage {
                 entityData.getRandomSize(),
                 entityData.getRandomWeight());
 
-        return puppet;
+        return entityInstance;
     }
 
     public void despawnEntity(EntityInstance entityInstance) {
+
         combatManager.removeCombatant(entityInstance);
         progressionManager.removeBeing(entityInstance);
         vehicleManager.releaseEntity(entityInstance);
@@ -231,7 +231,7 @@ public class EntityManager extends ManagerPackage {
         entityInstance.setGenderID(entityData.getRaceData().getDefaultGenderID());
         entityInstance.getInventoryHandle().clear();
         entityInstance.getEntityActionHandle().release();
-        progressionManager.resetBeing(entityInstance, EngineSetting.IDENTITY_NONE);
+        progressionManager.resetBeing(entityInstance, ProgressionSetting.IDENTITY_NONE);
 
         if (entityInstance.hasAppearance())
             entityInstance.getAppearanceHandle().resetToDefaults();

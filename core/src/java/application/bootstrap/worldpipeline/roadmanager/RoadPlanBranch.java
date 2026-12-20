@@ -35,7 +35,7 @@ class RoadPlanBranch extends BranchPackage {
     private BlockManager blockManager;
     private RoadPlanAsyncContainer planContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -44,6 +44,7 @@ class RoadPlanBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.blockManager = get(BlockManager.class);
     }
@@ -60,7 +61,7 @@ class RoadPlanBranch extends BranchPackage {
             float endY) {
 
         RoadPlanAsyncContainer scratch = planContainer.getInstance();
-        ConstructRoadStruct road = constructHandle.getRoad();
+        ConstructRoadStruct constructRoadStruct = constructHandle.getRoad();
 
         try {
 
@@ -72,23 +73,23 @@ class RoadPlanBranch extends BranchPackage {
 
             float[] heights = scratch.smoothed.toFloatArray();
 
-            holdGrade(heights, distances, road.getMaxGrade(), startY, endY);
-
+            holdGrade(heights, distances, constructRoadStruct.getMaxGrade(), startY, endY);
             return new RoadPathStruct(
                     constructHandle,
                     architectureHandle,
                     pointX.toDoubleArray(),
                     pointZ.toDoubleArray(),
                     heights,
-                    classifySpans(scratch, road, heights),
+                    classifySpans(scratch, constructRoadStruct, heights),
                     distances,
-                    min(pointX) - resolveReach(road),
-                    max(pointX) + resolveReach(road),
-                    min(pointZ) - resolveReach(road),
-                    max(pointZ) + resolveReach(road),
-                    resolveColor(architectureHandle, road, false, Direction3Vector.UP),
-                    resolveColor(architectureHandle, road, false, Direction3Vector.NORTH),
-                    resolveColor(architectureHandle, road, road.hasBridge(), Direction3Vector.UP));
+                    min(pointX) - resolveReach(constructRoadStruct),
+                    max(pointX) + resolveReach(constructRoadStruct),
+                    min(pointZ) - resolveReach(constructRoadStruct),
+                    max(pointZ) + resolveReach(constructRoadStruct),
+                    resolveColor(architectureHandle, constructRoadStruct, false, Direction3Vector.UP),
+                    resolveColor(architectureHandle, constructRoadStruct, false, Direction3Vector.NORTH),
+                    resolveColor(architectureHandle, constructRoadStruct, constructRoadStruct.hasBridge(),
+                    Direction3Vector.UP));
         } finally {
             scratch.reset();
         }
@@ -102,7 +103,7 @@ class RoadPlanBranch extends BranchPackage {
             DoubleArrayList pointX,
             DoubleArrayList pointZ) {
 
-        TerrainSurfaceSampleStruct sample = scratch.sample;
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = scratch.terrainSurfaceSampleStruct;
 
         for (int i = 0; i < pointX.size(); i++) {
 
@@ -110,20 +111,21 @@ class RoadPlanBranch extends BranchPackage {
                     worldHandle,
                     WorldWrapUtility.wrapBlockX(worldHandle, pointX.getDouble(i)),
                     WorldWrapUtility.wrapBlockZ(worldHandle, pointZ.getDouble(i)),
-                    sample);
+                    terrainSurfaceSampleStruct);
 
-            float ground = TerrainShapeUtility.finalizeGroundHeightBlocks(sample.getGroundHeightBlocks());
-            boolean wet = sample.isOpenWater() || sample.isLakeWater();
+            float ground =
+                    TerrainShapeUtility.finalizeGroundHeightBlocks(terrainSurfaceSampleStruct.getGroundHeightBlocks());
+            boolean wet = terrainSurfaceSampleStruct.isOpenWater() || terrainSurfaceSampleStruct.isLakeWater();
 
             scratch.ground.add(ground);
             scratch.wet.add(wet);
             scratch.target.add(wet
-                    ? Math.max(ground, sample.getWaterSurfaceBlocks() + WorldSetting.ROAD_WATER_CLEARANCE_BLOCKS)
+                    ? Math.max(ground, terrainSurfaceSampleStruct.getWaterSurfaceBlocks()
+                    + WorldSetting.ROAD_WATER_CLEARANCE_BLOCKS)
                     : ground);
         }
     }
 
-    // The aimed heights averaged over a few points either side, so the road rolls with the land
     private void smoothTarget(RoadPlanAsyncContainer scratch, int count) {
 
         int radius = WorldSetting.ROAD_SMOOTHING_RADIUS_POINTS;
@@ -143,7 +145,6 @@ class RoadPlanBranch extends BranchPackage {
 
     // Grade \\
 
-    // The climb between neighbouring points held to the grade, forward and back, the pinned ends kept
     private void holdGrade(float[] heights, float[] distances, float maxGrade, float startY, float endY) {
 
         int last = heights.length - 1;
@@ -172,7 +173,10 @@ class RoadPlanBranch extends BranchPackage {
 
     // Spans \\
 
-    private RoadSpanType[] classifySpans(RoadPlanAsyncContainer scratch, ConstructRoadStruct road, float[] heights) {
+    private RoadSpanType[] classifySpans(
+            RoadPlanAsyncContainer scratch,
+            ConstructRoadStruct constructRoadStruct,
+            float[] heights) {
 
         RoadSpanType[] spans = new RoadSpanType[heights.length];
 
@@ -180,10 +184,10 @@ class RoadPlanBranch extends BranchPackage {
 
             float rise = heights[i] - scratch.ground.getFloat(i);
 
-            if (road.hasBridge()
-                    && (scratch.wet.getBoolean(i) || rise >= road.getBridge().getMinHeightBlocks()))
+            if (constructRoadStruct.hasBridge()
+                    && (scratch.wet.getBoolean(i) || rise >= constructRoadStruct.getBridge().getMinHeightBlocks()))
                 spans[i] = RoadSpanType.BRIDGE;
-            else if (road.hasTunnel() && -rise >= road.getTunnel().getMinDepthBlocks())
+            else if (constructRoadStruct.hasTunnel() && -rise >= constructRoadStruct.getTunnel().getMinDepthBlocks())
                 spans[i] = RoadSpanType.TUNNEL;
             else
                 spans[i] = RoadSpanType.GROUND;
@@ -194,7 +198,6 @@ class RoadPlanBranch extends BranchPackage {
         return spans;
     }
 
-    // A dry bridge or tunnel shorter than a few points is laid on the ground instead
     private void settleShortSpans(RoadPlanAsyncContainer scratch, RoadSpanType[] spans) {
 
         int start = 0;
@@ -225,6 +228,25 @@ class RoadPlanBranch extends BranchPackage {
         return false;
     }
 
+    // Colors \\
+
+    private int resolveColor(
+            ArchitectureHandle architectureHandle,
+            ConstructRoadStruct constructRoadStruct,
+            boolean deck,
+            Direction3Vector face) {
+
+        short blockID = deck
+                ? ConstructPlacementUtility.resolveBlockID(
+                        architectureHandle, constructRoadStruct.getBridge().getDeckSlotID(),
+                        constructRoadStruct.getBridge().getDeckBlockID())
+                : ConstructPlacementUtility.resolveBlockID(
+                        architectureHandle, constructRoadStruct.getSurfaceSlotIDs()[0],
+                        constructRoadStruct.getSurfaceBlockIDs()[0]);
+
+        return blockManager.getBlockHandleFromBlockID(blockID).getMapColorForFace(face);
+    }
+
     // Utility \\
 
     private float[] resolveDistances(DoubleArrayList pointX, DoubleArrayList pointZ) {
@@ -242,8 +264,8 @@ class RoadPlanBranch extends BranchPackage {
         return distances;
     }
 
-    private double resolveReach(ConstructRoadStruct road) {
-        return road.getHalfWidthBlocks() + road.getShoulderWidthBlocks() + 1.0;
+    private double resolveReach(ConstructRoadStruct constructRoadStruct) {
+        return constructRoadStruct.getHalfWidthBlocks() + constructRoadStruct.getShoulderWidthBlocks() + 1.0;
     }
 
     private double min(DoubleArrayList values) {
@@ -264,23 +286,5 @@ class RoadPlanBranch extends BranchPackage {
             result = Math.max(result, values.getDouble(i));
 
         return result;
-    }
-
-    // Colors \\
-
-    // The map color of a face of the block the road's surface, or its bridge deck, is laid in by its architecture
-    private int resolveColor(
-            ArchitectureHandle architectureHandle,
-            ConstructRoadStruct road,
-            boolean deck,
-            Direction3Vector face) {
-
-        short blockID = deck
-                ? ConstructPlacementUtility.resolveBlockID(
-                        architectureHandle, road.getBridge().getDeckSlotID(), road.getBridge().getDeckBlockID())
-                : ConstructPlacementUtility.resolveBlockID(
-                        architectureHandle, road.getSurfaceSlotIDs()[0], road.getSurfaceBlockIDs()[0]);
-
-        return blockManager.getBlockHandleFromBlockID(blockID).getMapColorForFace(face);
     }
 }

@@ -2,6 +2,7 @@ package application.bootstrap.calendarpipeline.calendarmanager;
 
 import java.io.File;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarData;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.calendar.CalendarMoonStruct;
@@ -10,7 +11,6 @@ import application.bootstrap.calendarpipeline.calendar.CalendarStartStruct;
 import application.bootstrap.calendarpipeline.calendar.CalendarTimeStruct;
 import application.bootstrap.calendarpipeline.calendar.SeasonRangeStruct;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -40,17 +40,19 @@ class CalendarBuilder extends BuilderPackage {
         Object2ByteOpenHashMap<String> monthDays = parseMonths(arpg, monthNames);
         int totalDaysInYear = calculateTotalDaysInYear(monthDays);
 
-        CalendarTimeStruct time = parseTime(arpg, calendarName);
-        CalendarStartStruct start = parseStart(arpg, calendarName, monthNames, monthDays, time);
-        CalendarStarStruct star = parseStar(arpg, calendarName);
-        CalendarMoonStruct moon = parseMoon(arpg, calendarName);
+        CalendarTimeStruct calendarTimeStruct = parseTime(arpg, calendarName);
+        CalendarStartStruct calendarStartStruct = parseStart(arpg, calendarName, monthNames, monthDays,
+                calendarTimeStruct);
+        CalendarStarStruct calendarStarStruct = parseStar(arpg, calendarName);
+        CalendarMoonStruct calendarMoonStruct = parseMoon(arpg, calendarName);
         ObjectArrayList<SeasonRangeStruct> seasons = parseSeasons(arpg, calendarName, monthNames, monthDays);
 
         CalendarData calendarData = new CalendarData(
                 calendarName, daysOfWeek, monthNames, monthDays, totalDaysInYear,
-                start, time, star, moon, seasons);
+                calendarStartStruct, calendarTimeStruct, calendarStarStruct, calendarMoonStruct, seasons);
 
         CalendarHandle calendarHandle = create(CalendarHandle.class);
+
         calendarHandle.constructor(calendarData);
 
         return calendarHandle;
@@ -60,10 +62,10 @@ class CalendarBuilder extends BuilderPackage {
 
     private ObjectArrayList<String> parseDaysOfWeek(ArpgObjectStruct arpg) {
 
-        if (!arpg.has("daysOfWeek"))
+        if (!arpg.has(CalendarSetting.CALENDAR_KEY_DAYS_OF_WEEK))
             throwException("Calendar ARPG missing 'daysOfWeek' field");
 
-        ArpgArrayStruct daysArray = arpg.getAsArray("daysOfWeek");
+        ArpgArrayStruct daysArray = arpg.getAsArray(CalendarSetting.CALENDAR_KEY_DAYS_OF_WEEK);
         ObjectArrayList<String> daysOfWeek = new ObjectArrayList<>(daysArray.size());
 
         for (ArpgElementStruct element : daysArray)
@@ -76,17 +78,17 @@ class CalendarBuilder extends BuilderPackage {
             ArpgObjectStruct arpg,
             ObjectArrayList<String> monthNames) {
 
-        if (!arpg.has("months"))
+        if (!arpg.has(CalendarSetting.CALENDAR_KEY_MONTHS))
             throwException("Calendar ARPG missing 'months' field");
 
-        ArpgArrayStruct monthsArray = arpg.getAsArray("months");
+        ArpgArrayStruct monthsArray = arpg.getAsArray(CalendarSetting.CALENDAR_KEY_MONTHS);
         Object2ByteOpenHashMap<String> monthDays = new Object2ByteOpenHashMap<>(monthsArray.size());
 
         for (ArpgElementStruct element : monthsArray) {
 
             ArpgObjectStruct monthObject = element.getAsObject();
-            String name = monthObject.get("name").getAsString();
-            byte days = (byte) monthObject.get("days").getAsInt();
+            String name = monthObject.get(CalendarSetting.CALENDAR_KEY_NAME).getAsString();
+            byte days = (byte) monthObject.get(CalendarSetting.CALENDAR_KEY_DAYS).getAsInt();
 
             monthNames.add(name);
             monthDays.put(name, days);
@@ -97,12 +99,12 @@ class CalendarBuilder extends BuilderPackage {
 
     private CalendarTimeStruct parseTime(ArpgObjectStruct arpg, String calendarName) {
 
-        int daysPerDay = ArpgUtility.validateInt(arpg, "daysPerDay");
-        int hoursPerDay = ArpgUtility.validateInt(arpg, "hoursPerDay");
-        int minutesPerHour = ArpgUtility.validateInt(arpg, "minutesPerHour");
-        int lunarCycleDays = ArpgUtility.validateInt(arpg, "lunarCycleDays");
-        float middayOffset = ArpgUtility.validateFloat(arpg, "middayOffset");
-        int yearsPerAge = ArpgUtility.validateInt(arpg, "yearsPerAge");
+        int daysPerDay = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_DAYS_PER_DAY);
+        int hoursPerDay = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_HOURS_PER_DAY);
+        int minutesPerHour = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_MINUTES_PER_HOUR);
+        int lunarCycleDays = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_LUNAR_CYCLE_DAYS);
+        float middayOffset = ArpgUtility.validateFloat(arpg, CalendarSetting.CALENDAR_KEY_MIDDAY_OFFSET);
+        int yearsPerAge = ArpgUtility.validateInt(arpg, CalendarSetting.CALENDAR_KEY_YEARS_PER_AGE);
 
         validateTime(calendarName, daysPerDay, hoursPerDay, minutesPerHour, lunarCycleDays, middayOffset,
                 yearsPerAge);
@@ -116,35 +118,38 @@ class CalendarBuilder extends BuilderPackage {
             String calendarName,
             ObjectArrayList<String> monthNames,
             Object2ByteOpenHashMap<String> monthDays,
-            CalendarTimeStruct time) {
+            CalendarTimeStruct calendarTimeStruct) {
 
-        if (!arpg.has("start"))
+        if (!arpg.has(CalendarSetting.CALENDAR_KEY_START))
             throwException("Calendar \"" + calendarName + "\" ARPG missing 'start' block");
 
-        ArpgObjectStruct startObject = arpg.getAsObject("start");
+        ArpgObjectStruct startObject = arpg.getAsObject(CalendarSetting.CALENDAR_KEY_START);
 
-        int year = ArpgUtility.validateInt(startObject, "year");
-        int age = ArpgUtility.validateInt(startObject, "age");
-        int month = ArpgUtility.validateInt(startObject, "month");
-        int dayOfMonth = ArpgUtility.validateInt(startObject, "dayOfMonth");
-        int hour = ArpgUtility.validateInt(startObject, "hour");
-        int minute = ArpgUtility.validateInt(startObject, "minute");
+        int year = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_YEAR);
+        int age = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_AGE);
+        int month = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_MONTH);
+        int dayOfMonth = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_DAY_OF_MONTH);
+        int hour = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_HOUR);
+        int minute = ArpgUtility.validateInt(startObject, CalendarSetting.CALENDAR_KEY_MINUTE);
 
         validateStartDate(calendarName, month, dayOfMonth, monthNames, monthDays);
-        validateStartTime(calendarName, hour, minute, time);
+        validateStartTime(calendarName, hour, minute, calendarTimeStruct);
 
         return new CalendarStartStruct(year, age, month, dayOfMonth, hour, minute);
     }
 
     private CalendarStarStruct parseStar(ArpgObjectStruct arpg, String calendarName) {
 
-        ArpgObjectStruct starObject = ArpgUtility.validateObject(arpg, "star");
+        ArpgObjectStruct starObject = ArpgUtility.validateObject(arpg, CalendarSetting.CALENDAR_KEY_STAR);
 
-        float distance = ArpgUtility.validateFloat(starObject, "distance");
-        float luminosity = ArpgUtility.validateFloat(starObject, "luminosity");
-        float eccentricity = ArpgUtility.getFloat(starObject, "eccentricity", EngineSetting.DEFAULT_STAR_ECCENTRICITY);
-        float perihelion = ArpgUtility.getFloat(starObject, "perihelion", EngineSetting.DEFAULT_STAR_PERIHELION);
-        float equinox = ArpgUtility.getFloat(starObject, "equinox", EngineSetting.DEFAULT_STAR_EQUINOX);
+        float distance = ArpgUtility.validateFloat(starObject, CalendarSetting.CALENDAR_KEY_DISTANCE);
+        float luminosity = ArpgUtility.validateFloat(starObject, CalendarSetting.CALENDAR_KEY_LUMINOSITY);
+        float eccentricity = ArpgUtility.getFloat(starObject, CalendarSetting.CALENDAR_KEY_ECCENTRICITY,
+                CalendarSetting.DEFAULT_STAR_ECCENTRICITY);
+        float perihelion = ArpgUtility.getFloat(starObject, CalendarSetting.CALENDAR_KEY_PERIHELION,
+                CalendarSetting.DEFAULT_STAR_PERIHELION);
+        float equinox = ArpgUtility.getFloat(starObject, CalendarSetting.CALENDAR_KEY_EQUINOX,
+                CalendarSetting.DEFAULT_STAR_EQUINOX);
 
         if (distance <= 0f)
             throwException("Calendar \"" + calendarName + "\" star.distance " + distance +
@@ -171,23 +176,26 @@ class CalendarBuilder extends BuilderPackage {
 
     private CalendarMoonStruct parseMoon(ArpgObjectStruct arpg, String calendarName) {
 
-        ArpgObjectStruct moonObject = ArpgUtility.validateObject(arpg, "moon");
+        ArpgObjectStruct moonObject = ArpgUtility.validateObject(arpg, CalendarSetting.CALENDAR_KEY_MOON);
 
-        float phaseOffset = ArpgUtility.validateFloat(moonObject, "phaseOffset");
-        float inclination = ArpgUtility.validateFloat(moonObject, "inclination");
-        float nodalCycleDays = ArpgUtility.validateFloat(moonObject, "nodalCycleDays");
-        float distanceCycleDays = ArpgUtility.validateFloat(moonObject, "distanceCycleDays");
-        float sizeVariation = ArpgUtility.validateFloat(moonObject, "sizeVariation");
-        float distance = ArpgUtility.getFloat(moonObject, "distance", EngineSetting.DEFAULT_MOON_DISTANCE);
-        float radius = ArpgUtility.getFloat(moonObject, "radius", EngineSetting.DEFAULT_MOON_RADIUS);
+        float phaseOffset = ArpgUtility.validateFloat(moonObject, CalendarSetting.CALENDAR_KEY_PHASE_OFFSET);
+        float inclination = ArpgUtility.validateFloat(moonObject, CalendarSetting.CALENDAR_KEY_INCLINATION);
+        float nodalCycleDays = ArpgUtility.validateFloat(moonObject, CalendarSetting.CALENDAR_KEY_NODAL_CYCLE_DAYS);
+        float distanceCycleDays = ArpgUtility.validateFloat(moonObject,
+                CalendarSetting.CALENDAR_KEY_DISTANCE_CYCLE_DAYS);
+        float sizeVariation = ArpgUtility.validateFloat(moonObject, CalendarSetting.CALENDAR_KEY_SIZE_VARIATION);
+        float distance = ArpgUtility.getFloat(moonObject, CalendarSetting.CALENDAR_KEY_DISTANCE,
+                CalendarSetting.DEFAULT_MOON_DISTANCE);
+        float radius = ArpgUtility.getFloat(moonObject, CalendarSetting.CALENDAR_KEY_RADIUS,
+                CalendarSetting.DEFAULT_MOON_RADIUS);
 
         if (phaseOffset < 0f || phaseOffset >= 1f)
             throwException("Calendar \"" + calendarName + "\" moon.phaseOffset " + phaseOffset +
                     " is out of range — must be at least 0.0 and below 1.0");
 
-        if (inclination < 0f || inclination > EngineSetting.MOON_MAX_INCLINATION_DEGREES)
+        if (inclination < 0f || inclination > CalendarSetting.MOON_MAX_INCLINATION_DEGREES)
             throwException("Calendar \"" + calendarName + "\" moon.inclination " + inclination +
-                    " is out of range — must be between 0.0 and " + EngineSetting.MOON_MAX_INCLINATION_DEGREES);
+                    " is out of range — must be between 0.0 and " + CalendarSetting.MOON_MAX_INCLINATION_DEGREES);
 
         if (nodalCycleDays <= 0f)
             throwException("Calendar \"" + calendarName + "\" moon.nodalCycleDays " + nodalCycleDays +
@@ -219,7 +227,7 @@ class CalendarBuilder extends BuilderPackage {
             ObjectArrayList<String> monthNames,
             Object2ByteOpenHashMap<String> monthDays) {
 
-        ArpgArrayStruct seasonsArray = ArpgUtility.validateArray(arpg, "seasons");
+        ArpgArrayStruct seasonsArray = ArpgUtility.validateArray(arpg, CalendarSetting.CALENDAR_KEY_SEASONS);
 
         if (seasonsArray.isEmpty())
             throwException("Calendar \"" + calendarName + "\" 'seasons' array must define at least one season");
@@ -231,10 +239,10 @@ class CalendarBuilder extends BuilderPackage {
         for (ArpgElementStruct element : seasonsArray) {
 
             ArpgObjectStruct seasonObject = element.getAsObject();
-            String name = ArpgUtility.validateString(seasonObject, "name");
-            int startMonth = ArpgUtility.validateInt(seasonObject, "startMonth");
-            int startDayOfMonth = ArpgUtility.getInt(seasonObject, "startDayOfMonth", 1);
-            float dayLength = ArpgUtility.validateFloat(seasonObject, "dayLength");
+            String name = ArpgUtility.validateString(seasonObject, CalendarSetting.CALENDAR_KEY_NAME);
+            int startMonth = ArpgUtility.validateInt(seasonObject, CalendarSetting.CALENDAR_KEY_START_MONTH);
+            int startDayOfMonth = ArpgUtility.getInt(seasonObject, CalendarSetting.CALENDAR_KEY_START_DAY_OF_MONTH, 1);
+            float dayLength = ArpgUtility.validateFloat(seasonObject, CalendarSetting.CALENDAR_KEY_DAY_LENGTH);
 
             if (startMonth < 0 || startMonth >= monthNames.size())
                 throwException("Calendar \"" + calendarName + "\" season \"" + name + "\" startMonth " + startMonth +
@@ -278,10 +286,10 @@ class CalendarBuilder extends BuilderPackage {
             float middayOffset,
             int yearsPerAge) {
 
-        validatePositive(calendarName, "daysPerDay", daysPerDay);
-        validatePositive(calendarName, "hoursPerDay", hoursPerDay);
-        validatePositive(calendarName, "minutesPerHour", minutesPerHour);
-        validatePositive(calendarName, "yearsPerAge", yearsPerAge);
+        validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_DAYS_PER_DAY, daysPerDay);
+        validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_HOURS_PER_DAY, hoursPerDay);
+        validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_MINUTES_PER_HOUR, minutesPerHour);
+        validatePositive(calendarName, CalendarSetting.CALENDAR_KEY_YEARS_PER_AGE, yearsPerAge);
 
         if (lunarCycleDays < 0)
             throwException("Calendar \"" + calendarName + "\" lunarCycleDays " + lunarCycleDays +
@@ -293,7 +301,6 @@ class CalendarBuilder extends BuilderPackage {
     }
 
     private void validatePositive(String calendarName, String field, int value) {
-
         if (value < 1)
             throwException("Calendar \"" + calendarName + "\" " + field + " " + value +
                     " is out of range — must be 1 or greater");
@@ -320,15 +327,15 @@ class CalendarBuilder extends BuilderPackage {
                     "\" (" + daysInStartMonth + " days)");
     }
 
-    private void validateStartTime(String calendarName, int hour, int minute, CalendarTimeStruct time) {
+    private void validateStartTime(String calendarName, int hour, int minute, CalendarTimeStruct calendarTimeStruct) {
 
-        if (hour < 0 || hour >= time.getHoursPerDay())
+        if (hour < 0 || hour >= calendarTimeStruct.getHoursPerDay())
             throwException("Calendar \"" + calendarName + "\" start.hour " + hour +
-                    " is out of range — must be between 0 and " + (time.getHoursPerDay() - 1));
+                    " is out of range — must be between 0 and " + (calendarTimeStruct.getHoursPerDay() - 1));
 
-        if (minute < 0 || minute >= time.getMinutesPerHour())
+        if (minute < 0 || minute >= calendarTimeStruct.getMinutesPerHour())
             throwException("Calendar \"" + calendarName + "\" start.minute " + minute +
-                    " is out of range — must be between 0 and " + (time.getMinutesPerHour() - 1));
+                    " is out of range — must be between 0 and " + (calendarTimeStruct.getMinutesPerHour() - 1));
     }
 
     // Calculations \\

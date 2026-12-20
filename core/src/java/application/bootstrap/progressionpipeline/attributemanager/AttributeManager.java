@@ -21,7 +21,7 @@ public class AttributeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> attributeName2AttributeID;
     private ObjectArrayList<AttributeHandle> attributeID2AttributeHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -76,15 +76,14 @@ public class AttributeManager extends ManagerPackage {
 
     public AttributeHandle getAttributeHandleFromAttributeID(short attributeID) {
 
-        AttributeHandle handle = RegistryUtility.getHandle(attributeID2AttributeHandle, attributeID);
+        AttributeHandle attributeHandle = RegistryUtility.getHandle(attributeID2AttributeHandle, attributeID);
 
-        if (handle == null)
+        if (attributeHandle == null)
             throwException("Attribute ID not found: " + attributeID);
 
-        return handle;
+        return attributeHandle;
     }
 
-    // Every attribute ID lies below this — the length of an array indexed by attribute ID
     public int getAttributeIDCount() {
         return attributeID2AttributeHandle.size();
     }

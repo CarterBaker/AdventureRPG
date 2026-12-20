@@ -28,7 +28,7 @@ public class PlacementPreviewStruct extends StructPackage {
     private int octant;
 
     // Item
-    private ItemDefinitionHandle item;
+    private ItemDefinitionHandle itemDefinitionHandle;
     private long packedPosition;
 
     // Constructor \\
@@ -40,11 +40,11 @@ public class PlacementPreviewStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.kind = PlacementPreviewKind.NONE;
-        this.item = null;
+        this.itemDefinitionHandle = null;
     }
 
-    // A cell, or the octant of it given (INDEX_NOT_FOUND for the whole cell), framed as a kind
     public void setCell(
             PlacementPreviewKind kind,
             boolean valid,
@@ -61,14 +61,18 @@ public class PlacementPreviewStruct extends StructPackage {
         this.blockY = blockY;
         this.blockZ = blockZ;
         this.octant = octant;
-        this.item = null;
+        this.itemDefinitionHandle = null;
     }
 
-    // An item's ghost cornered and turned as a placed item's packed position gives
-    public void setItem(boolean valid, ItemDefinitionHandle item, long chunkCoordinate, long packedPosition) {
+    public void setItem(
+            boolean valid,
+            ItemDefinitionHandle itemDefinitionHandle,
+            long chunkCoordinate,
+            long packedPosition) {
+
         this.kind = PlacementPreviewKind.ITEM;
         this.valid = valid;
-        this.item = item;
+        this.itemDefinitionHandle = itemDefinitionHandle;
         this.chunkCoordinate = chunkCoordinate;
         this.packedPosition = packedPosition;
     }
@@ -108,7 +112,7 @@ public class PlacementPreviewStruct extends StructPackage {
     }
 
     public ItemDefinitionHandle getItem() {
-        return item;
+        return itemDefinitionHandle;
     }
 
     public long getPackedPosition() {

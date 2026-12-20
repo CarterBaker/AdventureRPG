@@ -1,8 +1,8 @@
 package application.bootstrap.entitypipeline.pathfindingmanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 
 public class PathfindingManager extends ManagerPackage {
@@ -26,7 +26,7 @@ public class PathfindingManager extends ManagerPackage {
     // Budget
     private int searchesLeft;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -40,25 +40,24 @@ public class PathfindingManager extends ManagerPackage {
 
     @Override
     protected void update() {
-        searchesLeft = EngineSetting.PATH_SEARCHES_PER_FRAME;
+        searchesLeft = EntitySetting.PATH_SEARCHES_PER_FRAME;
     }
 
     // Search \\
 
-    // False when no search is left this frame — the path is left as it was
     public boolean findPath(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             long goalChunkCoordinate,
             float goalX,
             float goalY,
             float goalZ,
-            PathStruct path) {
+            PathStruct pathStruct) {
 
         if (searchesLeft <= 0)
             return false;
 
         searchesLeft--;
-        pathSearchBranch.search(entity, goalChunkCoordinate, goalX, goalY, goalZ, path);
+        pathSearchBranch.search(entityInstance, goalChunkCoordinate, goalX, goalY, goalZ, pathStruct);
 
         return true;
     }

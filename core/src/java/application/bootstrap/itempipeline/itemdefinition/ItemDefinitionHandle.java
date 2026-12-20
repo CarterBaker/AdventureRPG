@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -45,11 +46,12 @@ public class ItemDefinitionHandle extends HandlePackage {
     }
 
     public short getNameShort() {
-        return (short) ((itemDefinitionData.getItemID() >> 16) & 0xFFFF);
+        return (short) ((itemDefinitionData.getItemID() >> EngineSetting.REGISTRY_ITEM_ID_SHIFT)
+                & EngineSetting.UNSIGNED_SHORT_MASK);
     }
 
     public short getEnchantShort() {
-        return (short) (itemDefinitionData.getItemID() & 0xFFFF);
+        return (short) (itemDefinitionData.getItemID() & EngineSetting.UNSIGNED_SHORT_MASK);
     }
 
     public String getDisplayName() {
@@ -180,8 +182,6 @@ public class ItemDefinitionHandle extends HandlePackage {
         return itemDefinitionData.isBlockPiece();
     }
 
-    // The first action answering this trigger with this item held, struck on this cell of the model grid — null when
-    // none does
     public ItemActionStruct findAction(ItemActionTrigger trigger, String heldName, int gridX, int gridY, int gridZ) {
 
         ObjectArrayList<ItemActionStruct> actions = itemDefinitionData.getActions();

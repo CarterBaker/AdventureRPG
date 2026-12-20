@@ -99,7 +99,6 @@ public class DispositionHandle extends HandlePackage {
         identity2CalledName.clear();
     }
 
-    // A trait past the most a being may hold is left off, as is one it already has
     public void addTrait(short traitID) {
 
         if (traitCount >= traitIDs.length || hasTrait(traitID))
@@ -118,11 +117,11 @@ public class DispositionHandle extends HandlePackage {
     }
 
     public void setRelation(long otherIdentity, short relationID, float bond) {
+
         identity2RelationID.put(otherIdentity, relationID);
         identity2Bond.put(otherIdentity, bond);
     }
 
-    // Another being called by the name it asked for from now on
     public void call(long otherIdentity, String name) {
         identity2CalledName.put(otherIdentity, name);
     }
@@ -165,22 +164,18 @@ public class DispositionHandle extends HandlePackage {
         this.moodTime = moodTime;
     }
 
-    // What another being is to this one, the reserved ID for a stranger
     public short getRelationID(long otherIdentity) {
         return identity2RelationID.get(otherIdentity);
     }
 
-    // The regard this being starts from for another it is bound to, none for a stranger
     public float getBond(long otherIdentity) {
         return identity2Bond.get(otherIdentity);
     }
 
-    // The name another being asked this one to call it by, none when it never asked
     public String getCalledName(long otherIdentity) {
         return identity2CalledName.get(otherIdentity);
     }
 
-    // Every other being called by the name it asked for, by identity
     public Long2ObjectOpenHashMap<String> getCalledNames() {
         return identity2CalledName;
     }

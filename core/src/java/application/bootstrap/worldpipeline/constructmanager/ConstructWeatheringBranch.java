@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.constructmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
@@ -54,17 +55,17 @@ class ConstructWeatheringBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private ConstructDraftManager constructDraftManager;
 
-    // Storms — every lot's gusting hours worked out this hour, by its anchor, guarded by itself
+    // Storms
     private Long2ObjectOpenHashMap<DoubleArrayList> site2Hours;
     private Long2ObjectOpenHashMap<FloatArrayList> site2Works;
     private long stormHour;
 
-    // Watch — the game hour lots were last looked over in, main thread only
+    // Watch
     private long watchedHour;
     private ObjectArrayList<LayoutPlanStruct> layouts;
-    private GlobeFrameStruct frame;
+    private GlobeFrameStruct globeFrameStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -77,11 +78,12 @@ class ConstructWeatheringBranch extends BranchPackage {
         // Watch
         this.watchedHour = Long.MIN_VALUE;
         this.layouts = new ObjectArrayList<>();
-        this.frame = new GlobeFrameStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
     }
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.blockManager = get(BlockManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
@@ -98,8 +100,6 @@ class ConstructWeatheringBranch extends BranchPackage {
 
     // Broken \\
 
-    // Any thread — true when a block of a lot, of a durability, is down on a day: struck by a gust whose work reached
-    // its durability within the hours worked out, and not mended yet
     boolean isBroken(
             WorldHandle worldHandle,
             long siteX,
@@ -150,8 +150,6 @@ class ConstructWeatheringBranch extends BranchPackage {
 
     // Storms \\
 
-    // Under the lock — every hour of the window ending now whose weather over a lot gusts, oldest first, with the
-    // most work a gust of it does in points of durability, worked out once an hour
     private DoubleArrayList resolveHours(WorldHandle worldHandle, long siteX, long siteZ, long siteKey) {
 
         int hoursPerDay = clockManager.getCalendarHandle().getHoursPerDay();
@@ -169,6 +167,7 @@ class ConstructWeatheringBranch extends BranchPackage {
             return hours;
 
         hours = new DoubleArrayList();
+
         FloatArrayList works = new FloatArrayList();
         int window = (int) Math.ceil(WorldSetting.STORM_MEND_MAX_DAYS * hoursPerDay);
 
@@ -178,14 +177,14 @@ class ConstructWeatheringBranch extends BranchPackage {
         for (long sample = hour - window; sample <= hour; sample++) {
 
             double sampleDay = (double) sample / hoursPerDay;
-            WeatherHandle weather = weatherPatternManager.sampleWeatherAt(
+            WeatherHandle weatherHandle = weatherPatternManager.sampleWeatherAt(
                     siteX + WorldSetting.BLOCK_CENTER_OFFSET, siteZ + WorldSetting.BLOCK_CENTER_OFFSET, sampleDay);
 
-            if (weather.getGustMomentum() <= 0f)
+            if (weatherHandle.getGustMomentum() <= 0f)
                 continue;
 
             hours.add(sampleDay);
-            works.add(weather.getGustMomentum() / EngineSetting.BLOW_MOMENTUM_PER_DURABILITY);
+            works.add(weatherHandle.getGustMomentum() / CombatSetting.BLOW_MOMENTUM_PER_DURABILITY);
         }
 
         site2Hours.put(siteKey, hours);
@@ -200,8 +199,6 @@ class ConstructWeatheringBranch extends BranchPackage {
 
     // Watch \\
 
-    // Main thread — once a game hour, every settlement lot near a player built again when any of its blocks broke or
-    // was mended since the hour before
     void watch() {
 
         int hoursPerDay = clockManager.getCalendarHandle().getHoursPerDay();
@@ -223,15 +220,17 @@ class ConstructWeatheringBranch extends BranchPackage {
             watchGrid(grids.get(i), (double) hour / hoursPerDay, (double) (hour - 1) / hoursPerDay);
     }
 
-    private void watchGrid(GridInstance grid, double day, double dayBefore) {
+    private void watchGrid(GridInstance gridInstance, double day, double dayBefore) {
 
-        WorldHandle worldHandle = grid.getWorldHandle();
+        WorldHandle worldHandle = gridInstance.getWorldHandle();
 
-        grid.resolveFrame(grid.getActiveChunkCoordinate(), frame);
+        gridInstance.resolveFrame(gridInstance.getActiveChunkCoordinate(), globeFrameStruct);
 
-        long canonical = frame.getCanonicalCoordinate();
-        double centerX = (Coordinate2Long.unpackX(canonical) + 0.5) * EngineSetting.CHUNK_SIZE;
-        double centerZ = (Coordinate2Long.unpackY(canonical) + 0.5) * EngineSetting.CHUNK_SIZE;
+        long canonical = globeFrameStruct.getCanonicalCoordinate();
+        double centerX = (Coordinate2Long.unpackX(canonical) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
+                * EngineSetting.CHUNK_SIZE;
+        double centerZ = (Coordinate2Long.unpackY(canonical) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
+                * EngineSetting.CHUNK_SIZE;
         double reach = WorldSetting.STORM_WATCH_REACH_BLOCKS;
 
         layouts.clear();
@@ -253,30 +252,31 @@ class ConstructWeatheringBranch extends BranchPackage {
         }
     }
 
-    // True when any block of a lot is down at one hour and standing at the other
     private boolean hasChanged(
             WorldHandle worldHandle,
-            LayoutPlanStruct plan,
-            LayoutLotStruct lot,
+            LayoutPlanStruct layoutPlanStruct,
+            LayoutLotStruct layoutLotStruct,
             double day,
             double dayBefore) {
 
-        ConstructHandle construct = lot.getConstructHandle();
-        short[] blockIDs = construct.getBlockIDs();
-        short[] slotIDs = construct.getBlockSlotIDs();
+        ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
+        short[] blockIDs = constructHandle.getBlockIDs();
+        short[] slotIDs = constructHandle.getBlockSlotIDs();
 
         for (int block = 0; block < blockIDs.length; block++) {
 
             short blockID = ConstructPlacementUtility.resolveBlockID(
-                    plan.getArchitectureHandle(), slotIDs[block], blockIDs[block]);
+                    layoutPlanStruct.getArchitectureHandle(), slotIDs[block], blockIDs[block]);
 
             if (blockID == EngineSetting.REGISTRY_RESERVED_ID)
                 continue;
 
             int durability = blockManager.getBlockHandleFromBlockID(blockID).getDurability();
 
-            if (isBroken(worldHandle, lot.getAnchorX(), lot.getAnchorZ(), block, durability, day)
-                    != isBroken(worldHandle, lot.getAnchorX(), lot.getAnchorZ(), block, durability, dayBefore))
+            if (isBroken(worldHandle, layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ(), block, durability,
+                    day)
+                    != isBroken(worldHandle, layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ(), block,
+                    durability, dayBefore))
                 return true;
         }
 

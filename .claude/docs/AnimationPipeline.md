@@ -20,9 +20,10 @@ geometry pipeline (`.claude/docs/GeometryPipeline.md`). `AnimationPipeline` crea
 | `animation/` | `AnimationClipData`, `AnimationClipHandle`, `AnimationChannel` (position, rotation, scale and their curve slots), `BoneTrackStruct`, `MorphTrackStruct`, `AnimationClipUtility` (sampling) |
 | `util/` | `AnimationCurveArpgUtility` (a curve's keys and handles read from and written to a file) |
 
-Constants: `AnimationSetting` beside `AnimationPipeline` (Rig Springs, Spring Wind, Rig Colliders, Rig Parts, Face
-Animation, Animation Fields, Animation, Animation Poses). The curve solver's and slerp's tuning, read by the math
-library, are `EngineSetting`'s (Mathematics).
+Constants: `AnimationSetting` beside `AnimationPipeline` (Rig Springs, Rig Colliders, Rig Parts, Animation Fields,
+Animation, Animation Poses). The values only the entity pipeline's playback reads (the spring solver's step, the wind
+gusts, the collider push, face animation, the playback rate range) live in `EntitySetting` (`EntityPipeline.md`). The
+curve solver's and slerp's tuning, read by the math library, are `EngineSetting`'s (Mathematics).
 
 ## Who owns each operation
 
@@ -41,24 +42,14 @@ library, are `EngineSetting`'s (Mathematics).
 
 ## Setting notes
 
-- **Rig Springs.** Chains of bones a rig simulates instead of keying, stepped in substeps no longer than the step, at
-  most the step count per update and no more time than the delta allows, reset when a body travels farther than the
-  reset distance in one update; a joint swings at most the angle whose cosine is given from the way the pose holds its
-  bone; their stiffness, damping, gravity, drag and radius stay within these ranges, a chain naming no radius as thick
-  as the default.
-- **Spring Wind.** The share of the wind's speed the air moving past a body carries into its springs' drag, and the
-  gusts it swells and eases in on the wind's own clock (speed, swell, the share of the wind still blowing between
-  gusts), as the hair shader's gusts do.
+- **Rig Springs.** Chains of bones a rig simulates instead of keying: their stiffness, damping, gravity, drag and
+  radius stay within these ranges, a chain naming no radius as thick as the default. How they are stepped is
+  `EntitySetting`'s.
 - **Rig Blending.** Turns closer than the angle whose cosine is given are blended straight and normalised, where slerp
   would divide by almost nothing.
 - **Rig Colliders.** Spheres and capsules a rig's bones carry for its spring chains to rest against, at most the count
-  given per rig, each a radius up to the maximum; a bone's segment is pushed out only where it meets a collider at
-  least the share given of the way from its joint above, the rest of the push left to that joint.
+  given per rig, each a radius up to the maximum.
 - **Rig Parts.** Names the editor keeps for its own layers.
-- **Face Animation.** A race's expressions are clips by name: the one named blink plays by itself, once at a
-  pseudo-random moment in every interval of a length each character draws between the two given, its clip closing the
-  lids fully at the phase given; any other fades in and out over the fade given, a looping clip playing on and any
-  other held at its end; the salt seeds each character's blinks.
 - **Curves.** Keys closer together than this are one key, and a Bezier segment is solved for a moment in at most this
   many steps, to within this share of a second.
 - **Animation Fields.** The keys of a clip, its bone channels' curves, each axis's keys and their handles (a moment

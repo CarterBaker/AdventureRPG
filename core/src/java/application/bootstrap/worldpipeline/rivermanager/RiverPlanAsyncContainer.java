@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.rivermanager;
 
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import engine.root.AsyncContainerPackage;

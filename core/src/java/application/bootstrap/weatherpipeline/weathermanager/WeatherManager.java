@@ -1,6 +1,7 @@
 package application.bootstrap.weatherpipeline.weathermanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
@@ -53,11 +54,11 @@ public class WeatherManager extends ManagerPackage {
     private Short2ObjectOpenHashMap<ObjectArrayList<WeatherHandle>> biomeID2WeatherHandles;
     private Short2ObjectOpenHashMap<FloatArrayList> biomeID2WeatherChances;
 
-    // History Pools — every biome and season a look back at another day needed, guarded by historyKey2Handles
+    // History Pools
     private Long2ObjectOpenHashMap<ObjectArrayList<WeatherHandle>> historyKey2Handles;
     private Long2ObjectOpenHashMap<FloatArrayList> historyKey2Chances;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -87,6 +88,7 @@ public class WeatherManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.seasonManager = get(SeasonManager.class);
@@ -148,7 +150,6 @@ public class WeatherManager extends ManagerPackage {
         biomeID2WeatherChances.put(biomeHandle.getBiomeID(), weightedChances);
     }
 
-    // A biome's weathers for a season, ordered calmest to most severe, each by its chance, rain scaled by the season
     private void buildPool(
             BiomeHandle biomeHandle,
             String seasonName,
@@ -169,25 +170,23 @@ public class WeatherManager extends ManagerPackage {
 
         for (int i = 0; i < names.size(); i++) {
 
-            WeatherHandle handle = getWeatherHandleFromWeatherName(names.get(i));
+            WeatherHandle weatherHandle = getWeatherHandleFromWeatherName(names.get(i));
             float chance = chances.getFloat(i);
 
-            if (handle.getPrecipitationIntensity() > 0f)
+            if (weatherHandle.getPrecipitationIntensity() > 0f)
                 chance *= precipitationBias;
 
-            insertBySeverity(handles, weightedChances, handle, chance);
+            insertBySeverity(handles, weightedChances, weatherHandle, chance);
         }
     }
 
     // History \\
 
-    // Any thread — the weather a world chunk's biome gives a noise percentile in a season, as the live pool would in
-    // that season, each pool built once and kept
     public WeatherHandle resolveWeatherInSeason(long worldChunkCoordinate, float noisePercentile, String seasonName) {
 
         BiomeHandle biomeHandle = resolveBiome(worldChunkCoordinate);
         long key = ((long) biomeHandle.getBiomeID() << Integer.SIZE)
-                | (RegistryUtility.toNameSeed(seasonName) & EngineSetting.WEATHER_HISTORY_KEY_MASK);
+                | (RegistryUtility.toNameSeed(seasonName) & WeatherSetting.WEATHER_HISTORY_KEY_MASK);
 
         synchronized (historyKey2Handles) {
 
@@ -212,15 +211,15 @@ public class WeatherManager extends ManagerPackage {
     private void insertBySeverity(
             ObjectArrayList<WeatherHandle> handles,
             FloatArrayList chances,
-            WeatherHandle handle,
+            WeatherHandle weatherHandle,
             float chance) {
 
         int index = handles.size();
 
-        while (index > 0 && handles.get(index - 1).getSeverity() > handle.getSeverity())
+        while (index > 0 && handles.get(index - 1).getSeverity() > weatherHandle.getSeverity())
             index--;
 
-        handles.add(index, handle);
+        handles.add(index, weatherHandle);
         chances.add(index, chance);
     }
 
@@ -261,12 +260,12 @@ public class WeatherManager extends ManagerPackage {
 
     public WeatherHandle getWeatherHandleFromWeatherID(short weatherID) {
 
-        WeatherHandle handle = RegistryUtility.getHandle(weatherID2WeatherHandle, weatherID);
+        WeatherHandle weatherHandle = RegistryUtility.getHandle(weatherID2WeatherHandle, weatherID);
 
-        if (handle == null)
+        if (weatherHandle == null)
             throwException("No handle registered for weather ID: " + weatherID);
 
-        return handle;
+        return weatherHandle;
     }
 
     public WeatherHandle getWeatherHandleFromWeatherName(String weatherName) {

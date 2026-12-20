@@ -16,8 +16,6 @@ public class WorldItemInstance extends InstancePackage {
      * rebuilds.
      */
 
-    // The subchunk struct this instance was built from — it outlives the
-    // instance across palette rebuilds, so the real item is kept on it.
     private WorldItemStruct worldItemStruct;
 
     private ItemDefinitionHandle itemDefinitionHandle;
@@ -26,11 +24,10 @@ public class WorldItemInstance extends InstancePackage {
     private long packedPosition;
     private int packedItem;
 
-    // Render slot — index into the CompositeBufferInstance for this item's type.
-    // -1 means not currently registered in any buffer.
+    // Render Slot
     private int instanceSlot;
 
-    // Bounds — chunk-local sub-voxels, minimum inclusive and maximum exclusive
+    // Bounds
     private int minX;
     private int minY;
     private int minZ;
@@ -38,7 +35,7 @@ public class WorldItemInstance extends InstancePackage {
     private int maxY;
     private int maxZ;
 
-    // Query — the last space query that visited this item, so one query tests it once
+    // Query
     private int queryStamp;
 
     // Constructor \\
@@ -50,6 +47,7 @@ public class WorldItemInstance extends InstancePackage {
             int packedBlockCoordinate,
             long packedPosition,
             int packedItem) {
+
         this.worldItemStruct = worldItemStruct;
         this.itemDefinitionHandle = itemDefinitionHandle;
         this.chunkCoordinate = chunkCoordinate;
@@ -73,7 +71,6 @@ public class WorldItemInstance extends InstancePackage {
         worldItemStruct.itemInstance = itemInstance;
     }
 
-    // How it came to stand where it does
     public WorldItemOrigin getOrigin() {
         return worldItemStruct.origin;
     }
@@ -82,7 +79,6 @@ public class WorldItemInstance extends InstancePackage {
         worldItemStruct.origin = origin;
     }
 
-    // The real item as the world's saves kept it, none when they keep nothing of it
     public ArpgObjectStruct getKept() {
         return worldItemStruct.kept;
     }
@@ -128,6 +124,7 @@ public class WorldItemInstance extends InstancePackage {
     }
 
     public void setBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
         this.minX = minX;
         this.minY = minY;
         this.minZ = minZ;
@@ -160,7 +157,6 @@ public class WorldItemInstance extends InstancePackage {
         return maxZ;
     }
 
-    // True the first time a query with this stamp visits the item
     public boolean visit(int stamp) {
 
         if (queryStamp == stamp)

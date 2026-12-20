@@ -5,6 +5,8 @@ import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.oceanpipeline.turbulencemanager.TurbulenceManager;
 import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.oceanpipeline.wave.WaveInstance;
+import application.bootstrap.physicspipeline.PhysicsSetting;
+import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -32,7 +34,11 @@ public class WaveManager extends ManagerPackage {
      * grid gets its phases, its sea-state noise offset and its camera's
      * submersion each frame. The surface at any point is the live tide plus
      * the wave sum, scaled by a sea state built from weather turbulence, the
-     * drifting sea noise and the exposure of the water there. The sample
+     * drifting sea noise and the exposure of the water there. The sea noise
+     * is baked once into a tiling map, kept here for the CPU samples and
+     * uploaded once as the texture the shaders read, and each world's noise
+     * period is a whole number of its tiles so it closes up across the wrap.
+     * The sample
      * methods are the CPU copy of exactly what OceanSurface.glsl tessellates,
      * for physics and gameplay: sampleWaterSurface() is the surface a swimmer
      * floats on, and sampleSurfaceMotion() how fast that surface rises and how
@@ -50,6 +56,7 @@ public class WaveManager extends ManagerPackage {
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
     private VehicleManager vehicleManager;
+    private TextureManager textureManager;
 
     // Waves
     private WorldHandle waveWorldHandle;
@@ -61,6 +68,8 @@ public class WaveManager extends ManagerPackage {
     private float shapeMean;
 
     // Sea Noise
+    private float[] seaNoiseMap;
+    private int seaNoiseTexture;
     private int noisePeriodX;
     private int noisePeriodZ;
     private double noiseCellsPerBlockX;
@@ -81,6 +90,9 @@ public class WaveManager extends ManagerPackage {
         this.waveShare = new float[OceanSetting.OCEAN_WAVE_COUNT];
         this.shapeMean = OceanWaveUtility.computeShapeMean(OceanSetting.OCEAN_WAVE_SHARPNESS);
 
+        // Sea Noise
+        this.seaNoiseMap = OceanWaveUtility.bakeSeaNoise();
+
         create(WaveBufferSystem.class);
     }
 
@@ -95,6 +107,42 @@ public class WaveManager extends ManagerPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
         this.vehicleManager = get(VehicleManager.class);
+        this.textureManager = get(TextureManager.class);
+    }
+
+    @Override
+    protected void awake() {
+        this.seaNoiseTexture = textureManager.createFloatTexture2D(
+                seaNoiseMap,
+                OceanSetting.OCEAN_SEA_NOISE_MAP_SIZE,
+                OceanSetting.OCEAN_SEA_NOISE_MAP_SIZE,
+                OceanSetting.OCEAN_SEA_NOISE_CHANNELS,
+                EngineSetting.GL_REPEAT,
+                EngineSetting.GL_NEAREST);
+    }
+
+    @Override
+    protected void lateUpdate() {
+
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
+
+        if (activeWorldHandle == null)
+            return;
+
+        if (activeWorldHandle != waveWorldHandle)
+            resolveWaveSet(activeWorldHandle);
+
+        ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
+        Object[] elements = grids.elements();
+        int size = grids.size();
+
+        for (int i = 0; i < size; i++)
+            resolveGrid((GridInstance) elements[i]);
+    }
+
+    @Override
+    protected void dispose() {
+        textureManager.deleteTexture2D(seaNoiseTexture);
     }
 
     // On-Demand \\
@@ -191,25 +239,6 @@ public class WaveManager extends ManagerPackage {
 
     // Update \\
 
-    @Override
-    protected void lateUpdate() {
-
-        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
-
-        if (activeWorldHandle == null)
-            return;
-
-        if (activeWorldHandle != waveWorldHandle)
-            resolveWaveSet(activeWorldHandle);
-
-        ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
-        Object[] elements = grids.elements();
-        int size = grids.size();
-
-        for (int i = 0; i < size; i++)
-            resolveGrid((GridInstance) elements[i]);
-    }
-
     private void resolveGrid(GridInstance gridInstance) {
 
         WaveInstance waveInstance = gridInstance.getWaveInstance();
@@ -244,7 +273,7 @@ public class WaveManager extends ManagerPackage {
             waveVectorZ[i] = snapToWrapPeriod(Math.sin(angle) * targetWaveNumber, worldHeightBlocks);
 
             waveNumber[i] = Math.sqrt(waveVectorX[i] * waveVectorX[i] + waveVectorZ[i] * waveVectorZ[i]);
-            waveAngularSpeed[i] = Math.sqrt(EngineSetting.GRAVITY_FORCE * waveNumber[i])
+            waveAngularSpeed[i] = Math.sqrt(PhysicsSetting.GRAVITY_FORCE * waveNumber[i])
                     * OceanSetting.OCEAN_WAVE_SPEED_SCALE;
             waveShare[i] = OceanSetting.OCEAN_WAVE_AMPLITUDE_RATIOS[i];
 
@@ -269,8 +298,12 @@ public class WaveManager extends ManagerPackage {
         driftDirectionX = horizontalLength > 0.0 ? windDirection.x / horizontalLength : 1.0;
         driftDirectionZ = horizontalLength > 0.0 ? windDirection.z / horizontalLength : 0.0;
 
-        noisePeriodX = Math.max(1, (int) Math.round(worldWidthBlocks / OceanSetting.OCEAN_SEA_NOISE_CELL_BLOCKS));
-        noisePeriodZ = Math.max(1, (int) Math.round(worldHeightBlocks / OceanSetting.OCEAN_SEA_NOISE_CELL_BLOCKS));
+        double tileBlocks = OceanSetting.OCEAN_SEA_NOISE_CELL_BLOCKS * OceanSetting.OCEAN_SEA_NOISE_TILE_CELLS;
+
+        noisePeriodX = Math.max(1, (int) Math.round(worldWidthBlocks / tileBlocks))
+                * OceanSetting.OCEAN_SEA_NOISE_TILE_CELLS;
+        noisePeriodZ = Math.max(1, (int) Math.round(worldHeightBlocks / tileBlocks))
+                * OceanSetting.OCEAN_SEA_NOISE_TILE_CELLS;
         noiseCellsPerBlockX = noisePeriodX / worldWidthBlocks;
         noiseCellsPerBlockZ = noisePeriodZ / worldHeightBlocks;
     }
@@ -396,10 +429,9 @@ public class WaveManager extends ManagerPackage {
         float turbulence = gridInstance.getTurbulenceInstance().sampleStrength(relativeX, relativeZ);
         float exposure = gridInstance.getExposureInstance().sample(relativeX, relativeZ);
         float noiseMultiplier = OceanWaveUtility.sampleSeaNoiseMultiplier(
+                seaNoiseMap,
                 relativeX * (float) noiseCellsPerBlockX + waveInstance.getNoiseOffsetX(),
-                relativeZ * (float) noiseCellsPerBlockZ + waveInstance.getNoiseOffsetZ(),
-                noisePeriodX,
-                noisePeriodZ);
+                relativeZ * (float) noiseCellsPerBlockZ + waveInstance.getNoiseOffsetZ());
 
         return OceanWaveUtility.resolveSeaState(turbulence, noiseMultiplier, exposure);
     }
@@ -537,6 +569,10 @@ public class WaveManager extends ManagerPackage {
 
     public float getShapeMean() {
         return shapeMean;
+    }
+
+    public int getSeaNoiseTexture() {
+        return seaNoiseTexture;
     }
 
     public int getNoisePeriodX() {

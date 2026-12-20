@@ -1,10 +1,10 @@
 package application.bootstrap.weatherpipeline.weathermanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.util.WeatherFlowUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 class WeatherFlowSystem extends SystemPackage {
@@ -38,17 +38,17 @@ class WeatherFlowSystem extends SystemPackage {
     // Hold
     private boolean held;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.clockManager = get(ClockManager.class);
     }
 
     @Override
     protected void awake() {
-
         if (worldManager.getActiveWorld() == null)
             throwException("WeatherFlowSystem could not resolve an active world.");
     }
@@ -59,12 +59,12 @@ class WeatherFlowSystem extends SystemPackage {
         if (held || clockManager.isPaused())
             return;
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle worldHandle = worldManager.getActiveWorld();
 
         advanceFlowSeconds();
 
-        this.offsetXBlocks = WeatherFlowUtility.resolveOffsetXBlocks(activeWorld, flowSeconds);
-        this.offsetZBlocks = WeatherFlowUtility.resolveOffsetZBlocks(activeWorld, flowSeconds);
+        this.offsetXBlocks = WeatherFlowUtility.resolveOffsetXBlocks(worldHandle, flowSeconds);
+        this.offsetZBlocks = WeatherFlowUtility.resolveOffsetZBlocks(worldHandle, flowSeconds);
     }
 
     // Flow Clock \\
@@ -79,24 +79,26 @@ class WeatherFlowSystem extends SystemPackage {
 
         double drift = sharedSeconds - flowSeconds;
 
-        if (!flowSynced || Math.abs(drift) > EngineSetting.WEATHER_FLOW_RESYNC_SECONDS * timeScale) {
+        if (!flowSynced || Math.abs(drift) > WeatherSetting.WEATHER_FLOW_RESYNC_SECONDS * timeScale) {
             this.flowSeconds = sharedSeconds;
             this.flowSynced = true;
             return;
         }
 
-        this.flowSeconds += drift * Math.min(1.0, deltaSeconds * EngineSetting.WEATHER_FLOW_SYNC_RATE);
+        this.flowSeconds += drift * Math.min(1.0, deltaSeconds * WeatherSetting.WEATHER_FLOW_SYNC_RATE);
     }
 
     // Hold \\
 
     void holdFlow(double offsetXBlocks, double offsetZBlocks) {
+
         this.held = true;
         this.offsetXBlocks = offsetXBlocks;
         this.offsetZBlocks = offsetZBlocks;
     }
 
     void releaseFlow() {
+
         this.held = false;
         this.flowSynced = false;
     }

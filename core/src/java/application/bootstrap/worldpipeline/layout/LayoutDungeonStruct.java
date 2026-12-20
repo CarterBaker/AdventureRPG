@@ -20,7 +20,7 @@ public class LayoutDungeonStruct extends StructPackage {
     private final String capRole;
 
     // Growth
-    private final LayoutRangeStruct pieces;
+    private final LayoutRangeStruct piecesLayoutRangeStruct;
     private final float branchChance;
 
     // Constructor \\
@@ -30,7 +30,7 @@ public class LayoutDungeonStruct extends StructPackage {
             String pieceRole,
             String endRole,
             String capRole,
-            LayoutRangeStruct pieces,
+            LayoutRangeStruct piecesLayoutRangeStruct,
             float branchChance) {
 
         // Roles
@@ -40,7 +40,7 @@ public class LayoutDungeonStruct extends StructPackage {
         this.capRole = capRole;
 
         // Growth
-        this.pieces = pieces;
+        this.piecesLayoutRangeStruct = piecesLayoutRangeStruct;
         this.branchChance = branchChance;
     }
 
@@ -71,7 +71,7 @@ public class LayoutDungeonStruct extends StructPackage {
     }
 
     public LayoutRangeStruct getPieces() {
-        return pieces;
+        return piecesLayoutRangeStruct;
     }
 
     public float getBranchChance() {

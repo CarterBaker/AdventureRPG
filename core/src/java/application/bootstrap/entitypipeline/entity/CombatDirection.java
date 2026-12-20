@@ -27,7 +27,6 @@ public enum CombatDirection {
 
     // Accessible \\
 
-    // The same side seen by whoever faces this one
     public CombatDirection mirror() {
         return switch (this) {
             case LEFT -> RIGHT;
@@ -36,7 +35,6 @@ public enum CombatDirection {
         };
     }
 
-    // The side turned right round — up to low, left to right — none staying straight ahead
     public CombatDirection opposite() {
         return switch (this) {
             case UP -> DOWN;
@@ -47,7 +45,6 @@ public enum CombatDirection {
         };
     }
 
-    // The side asked for in place of this one — a thrust drops low, a low blow rises, an overhead swings across
     public CombatDirection fallback() {
         return switch (this) {
             case NEUTRAL -> DOWN;

@@ -45,7 +45,6 @@ public class ValueMapStruct extends StructPackage {
         return values[index];
     }
 
-    // The value paired with an ID, the fallback when the ID is not listed
     public float find(short id, float fallback) {
 
         for (int i = 0; i < ids.length; i++)

@@ -442,9 +442,9 @@ class CharacterGraftBranch extends BranchPackage {
                 CharacterViewUtility.toVector(localScratch.val[12], localScratch.val[13], localScratch.val[14]));
         boneArpg.add(rotationKey, CharacterViewUtility.toVector(eulerScratch.x, eulerScratch.y, eulerScratch.z));
         boneArpg.add(sizeKey, CharacterViewUtility.toVector(
-                CharacterViewUtility.getComponent(source, sizeKey, 0, EngineSetting.DEFAULT_BONE_SIZE) * scale,
-                CharacterViewUtility.getComponent(source, sizeKey, 1, EngineSetting.DEFAULT_BONE_SIZE) * scale,
-                CharacterViewUtility.getComponent(source, sizeKey, 2, EngineSetting.DEFAULT_BONE_SIZE) * scale));
+                CharacterViewUtility.getComponent(source, sizeKey, 0, GeometrySetting.DEFAULT_BONE_SIZE) * scale,
+                CharacterViewUtility.getComponent(source, sizeKey, 1, GeometrySetting.DEFAULT_BONE_SIZE) * scale,
+                CharacterViewUtility.getComponent(source, sizeKey, 2, GeometrySetting.DEFAULT_BONE_SIZE) * scale));
 
         return boneArpg;
     }

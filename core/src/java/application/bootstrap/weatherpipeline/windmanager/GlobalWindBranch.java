@@ -1,8 +1,8 @@
 package application.bootstrap.weatherpipeline.windmanager;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.wind.WindHandle;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class GlobalWindBranch extends BranchPackage {
 
@@ -29,13 +29,13 @@ class GlobalWindBranch extends BranchPackage {
 
     private void resolveGlobalWind() {
 
-        float radians = (float) Math.toRadians(EngineSetting.WIND_GLOBAL_DIRECTION_DEGREES);
+        float radians = (float) Math.toRadians(WeatherSetting.WIND_GLOBAL_DIRECTION_DEGREES);
 
         windHandle.setGlobalWindDirection(
                 (float) Math.cos(radians),
                 0.0f,
                 (float) Math.sin(radians));
 
-        windHandle.setGlobalWindSpeed(EngineSetting.WIND_GLOBAL_SPEED);
+        windHandle.setGlobalWindSpeed(WeatherSetting.WIND_GLOBAL_SPEED);
     }
 }

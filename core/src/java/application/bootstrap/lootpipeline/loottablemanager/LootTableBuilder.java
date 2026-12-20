@@ -4,11 +4,12 @@ import java.io.File;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottable.LootEntryStruct;
 import application.bootstrap.lootpipeline.loottable.LootTableData;
 import application.bootstrap.lootpipeline.loottable.LootTableHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -36,10 +37,11 @@ class LootTableBuilder extends BuilderPackage {
     private LootTableManager lootTableManager;
     private ItemDefinitionManager itemDefinitionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.lootTableManager = get(LootTableManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
     }
@@ -51,9 +53,9 @@ class LootTableBuilder extends BuilderPackage {
         short lootTableID = lootTableManager.registerLootTableName(lootTableName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        int rollsMin = ArpgUtility.getInt(arpg, "rolls_min", EngineSetting.DEFAULT_LOOT_ROLLS);
-        int rollsMax = ArpgUtility.getInt(arpg, "rolls_max", rollsMin);
-        float emptyWeight = ArpgUtility.getFloat(arpg, "empty_weight", 0f);
+        int rollsMin = ArpgUtility.getInt(arpg, LootSetting.LOOT_TABLE_KEY_ROLLS_MIN, LootSetting.DEFAULT_LOOT_ROLLS);
+        int rollsMax = ArpgUtility.getInt(arpg, LootSetting.LOOT_TABLE_KEY_ROLLS_MAX, rollsMin);
+        float emptyWeight = ArpgUtility.getFloat(arpg, LootSetting.LOOT_TABLE_KEY_EMPTY_WEIGHT, 0f);
 
         if (rollsMin < 0 || rollsMax < rollsMin)
             throwException("Loot table \"" + lootTableName + "\" rolls from " + rollsMin + " to " + rollsMax
@@ -62,16 +64,17 @@ class LootTableBuilder extends BuilderPackage {
         if (emptyWeight < 0f)
             throwException("Loot table \"" + lootTableName + "\" has a negative empty weight.");
 
-        int levelMin = ArpgUtility.getInt(arpg, "level_min", EngineSetting.LEVEL_START);
-        int levelMax = ArpgUtility.getInt(arpg, "level_max", levelMin);
+        int levelMin = ArpgUtility.getInt(arpg, LootSetting.LOOT_TABLE_KEY_LEVEL_MIN, ProgressionSetting.LEVEL_START);
+        int levelMax = ArpgUtility.getInt(arpg, LootSetting.LOOT_TABLE_KEY_LEVEL_MAX, levelMin);
 
-        if (levelMin < EngineSetting.LEVEL_START || levelMax < levelMin)
+        if (levelMin < ProgressionSetting.LEVEL_START || levelMax < levelMin)
             throwException("Loot table \"" + lootTableName + "\" levels gear from " + levelMin + " to " + levelMax
-                    + " — levels must start at " + EngineSetting.LEVEL_START + " or more and never fall.");
+                    + " — levels must start at " + ProgressionSetting.LEVEL_START + " or more and never fall.");
 
         FloatArrayList weights = new FloatArrayList();
-        LootEntryStruct[] guaranteedEntries = parseEntries(arpg, "guaranteed", null, lootTableName);
-        LootEntryStruct[] entries = parseEntries(arpg, "entries", weights, lootTableName);
+        LootEntryStruct[] guaranteedEntries = parseEntries(arpg, LootSetting.LOOT_TABLE_KEY_GUARANTEED, null,
+                lootTableName);
+        LootEntryStruct[] entries = parseEntries(arpg, LootSetting.LOOT_TABLE_KEY_ENTRIES, weights, lootTableName);
 
         if (guaranteedEntries.length == 0 && entries.length == 0)
             throwException("Loot table \"" + lootTableName + "\" lists no \"guaranteed\" or \"entries\" items.");
@@ -87,12 +90,13 @@ class LootTableBuilder extends BuilderPackage {
                 rollsMax,
                 levelMin,
                 levelMax,
-                ArpgUtility.getFloat(arpg, "tier_bias", 0f),
+                ArpgUtility.getFloat(arpg, LootSetting.LOOT_TABLE_KEY_TIER_BIAS, 0f),
                 guaranteedEntries,
                 entries,
                 weights.isEmpty() ? new float[0] : WeightedTableUtility.buildCumulative(weights, lootTableName));
 
         LootTableHandle lootTableHandle = create(LootTableHandle.class);
+
         lootTableHandle.constructor(lootTableData);
 
         return lootTableHandle;
@@ -100,7 +104,6 @@ class LootTableBuilder extends BuilderPackage {
 
     // Parse \\
 
-    // Every entry listed under a key, its weight collected into the list given when one is
     private LootEntryStruct[] parseEntries(
             ArpgObjectStruct arpg,
             String key,
@@ -120,7 +123,8 @@ class LootTableBuilder extends BuilderPackage {
             entries[i] = parseEntry(entryArpg, lootTableName);
 
             if (weights != null)
-                weights.add(ArpgUtility.getFloat(entryArpg, "weight", EngineSetting.DEFAULT_LOOT_WEIGHT));
+                weights.add(ArpgUtility.getFloat(entryArpg, LootSetting.LOOT_TABLE_KEY_WEIGHT,
+                        LootSetting.DEFAULT_LOOT_WEIGHT));
         }
 
         return entries;
@@ -128,10 +132,11 @@ class LootTableBuilder extends BuilderPackage {
 
     private LootEntryStruct parseEntry(ArpgObjectStruct entryArpg, String lootTableName) {
 
-        String itemName = ArpgUtility.validateString(entryArpg, "item");
+        String itemName = ArpgUtility.validateString(entryArpg, LootSetting.LOOT_TABLE_KEY_ITEM);
         ItemDefinitionHandle itemDefinitionHandle = itemDefinitionManager.getItemHandleFromItemName(itemName);
-        int countMin = ArpgUtility.getInt(entryArpg, "count_min", EngineSetting.DEFAULT_LOOT_COUNT);
-        int countMax = ArpgUtility.getInt(entryArpg, "count_max", countMin);
+        int countMin = ArpgUtility.getInt(entryArpg, LootSetting.LOOT_TABLE_KEY_COUNT_MIN,
+                LootSetting.DEFAULT_LOOT_COUNT);
+        int countMax = ArpgUtility.getInt(entryArpg, LootSetting.LOOT_TABLE_KEY_COUNT_MAX, countMin);
 
         if (countMin < 1 || countMax < countMin)
             throwException("Loot table \"" + lootTableName + "\" gives '" + itemName + "' from " + countMin

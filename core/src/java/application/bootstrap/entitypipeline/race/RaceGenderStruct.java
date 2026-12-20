@@ -25,10 +25,10 @@ public class RaceGenderStruct extends StructPackage {
     // Model
     private final MeshHandle meshHandle;
     private final RigHandle rigHandle;
-    private final MaterialInstance material;
+    private final MaterialInstance materialInstance;
     private final AnimationTreeHandle animationTreeHandle;
 
-    // Overlays — indexed by SkinnedOverlay ordinal, null where the model places none
+    // Overlays
     private final SkinnedOverlayStruct[] overlays;
 
     // Constructor \\
@@ -37,7 +37,7 @@ public class RaceGenderStruct extends StructPackage {
             short genderID,
             MeshHandle meshHandle,
             RigHandle rigHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             AnimationTreeHandle animationTreeHandle,
             SkinnedOverlayStruct[] overlays) {
 
@@ -47,7 +47,7 @@ public class RaceGenderStruct extends StructPackage {
         // Model
         this.meshHandle = meshHandle;
         this.rigHandle = rigHandle;
-        this.material = material;
+        this.materialInstance = materialInstance;
         this.animationTreeHandle = animationTreeHandle;
 
         // Overlays
@@ -69,7 +69,7 @@ public class RaceGenderStruct extends StructPackage {
     }
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public AnimationTreeHandle getAnimationTreeHandle() {

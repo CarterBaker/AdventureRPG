@@ -149,6 +149,7 @@ public class GeometrySetting {
     public static final int SKINNED_OVERLAY_RELIEF_TEXEL = 2;
     public static final int SKINNED_VARIANT_TEXELS = 1;
     public static final int SKINNED_MORPH_WEIGHTS_PER_TEXEL = 4;
+    public static final float BONE_WEIGHT_SUM_EPSILON = 0.001f;
 
     // Sub-Voxel Model
     public static final int SUB_VOXEL_CELL_COUNT = EngineSetting.SUB_VOXEL_RESOLUTION
@@ -260,6 +261,7 @@ public class GeometrySetting {
     public static final String RIG_KEY_FACE = "face";
     public static final String RIG_KEY_POSES = "poses";
     public static final String RIG_KEY_SIZE = "size";
+    public static final float DEFAULT_BONE_SIZE = 0.25f;
 
     // Rig IK
     public static final int RIG_IK_CHAIN_BONES = 3;

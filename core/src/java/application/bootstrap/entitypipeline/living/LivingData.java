@@ -29,7 +29,7 @@ public class LivingData extends DataPackage {
     private final float ageMinYears;
     private final float ageMaxYears;
 
-    // Roam — the NPC roaming it makes a being, none when it does not roam
+    // Roam
     private final String roamNpcName;
     private final float roamSpacingBlocks;
     private final float roamDriftBlocks;

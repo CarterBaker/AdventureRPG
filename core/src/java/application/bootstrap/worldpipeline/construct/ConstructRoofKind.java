@@ -18,7 +18,7 @@ public enum ConstructRoofKind {
 
     public static final ConstructRoofKind[] VALUES = values();
 
-    // Slopes — the quarter turns, from the roof's own, toward each edge it slopes down to
+    // Slopes
     private final int[] slopeTurns;
 
     // Constructor \\

@@ -20,12 +20,12 @@ public class WorldItemPaletteHandle extends HandlePackage {
 
     // Management \\
 
-    public void addItem(WorldItemStruct item) {
-        items.add(item);
+    public void addItem(WorldItemStruct worldItemStruct) {
+        items.add(worldItemStruct);
     }
 
-    public void removeItem(WorldItemStruct item) {
-        items.remove(item);
+    public void removeItem(WorldItemStruct worldItemStruct) {
+        items.remove(worldItemStruct);
     }
 
     public void clear() {

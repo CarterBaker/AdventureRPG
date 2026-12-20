@@ -123,8 +123,8 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         int masks = 0;
 
         for (int i = 0; i < GeometrySetting.RIGGED_MESH_MASK_FLOATS; i++)
-            masks |= packUnit(riggedMeshStruct.getMask(vertexIndex, i),
-            GeometrySetting.RIGGED_MESH_BYTE_SCALE) << (i * Byte.SIZE);
+            masks |= packUnit(riggedMeshStruct.getMask(vertexIndex, i), GeometrySetting.RIGGED_MESH_BYTE_SCALE) << (i
+                    * Byte.SIZE);
 
         packed[EngineSetting.AXIS_X] = Float.floatToRawIntBits(riggedMeshStruct.getX(vertexIndex) + 0f);
         packed[EngineSetting.AXIS_Y] = Float.floatToRawIntBits(riggedMeshStruct.getY(vertexIndex) + 0f);

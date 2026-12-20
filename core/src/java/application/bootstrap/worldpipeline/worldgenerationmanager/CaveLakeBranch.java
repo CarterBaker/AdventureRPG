@@ -2,10 +2,10 @@ package application.bootstrap.worldpipeline.worldgenerationmanager;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
-import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.PlacementLatticeStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;

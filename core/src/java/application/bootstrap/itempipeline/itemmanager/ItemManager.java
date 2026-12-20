@@ -20,7 +20,7 @@ public class ItemManager extends ManagerPackage {
     // Internal
     private ItemDefinitionManager itemDefinitionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -32,6 +32,7 @@ public class ItemManager extends ManagerPackage {
     public ItemInstance createItem(ItemDefinitionHandle itemDefinitionHandle) {
 
         ItemInstance itemInstance = create(ItemInstance.class);
+
         itemInstance.constructor(itemDefinitionHandle);
 
         return itemInstance;
@@ -44,12 +45,12 @@ public class ItemManager extends ManagerPackage {
     public ItemInstance createStack(ItemDefinitionHandle itemDefinitionHandle, int stackCount) {
 
         ItemInstance itemInstance = createItem(itemDefinitionHandle);
+
         itemInstance.setStackCount(stackCount);
 
         return itemInstance;
     }
 
-    // The item a placed item is picked up as — itself, unless its definition names another
     public ItemInstance toCarried(ItemInstance itemInstance) {
 
         ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
@@ -60,18 +61,17 @@ public class ItemManager extends ManagerPackage {
         return createItem(itemDefinitionHandle.getPickUpAsName());
     }
 
-    // Takes a count off a stack as a new item of its own — the stack keeps at least one
     public ItemInstance splitStack(ItemInstance itemInstance, int stackCount) {
 
         if (stackCount < 1 || stackCount >= itemInstance.getStackCount())
             throwException("Cannot split " + stackCount + " off a stack of " + itemInstance.getStackCount()
                     + " '" + itemInstance.getItemDefinitionHandle().getItemName() + "'.");
 
-        ItemInstance split = createStack(itemInstance.getItemDefinitionHandle(), stackCount);
+        ItemInstance splitItemInstance = createStack(itemInstance.getItemDefinitionHandle(), stackCount);
 
         itemInstance.setStackCount(itemInstance.getStackCount() - stackCount);
-        split.copyGear(itemInstance);
+        splitItemInstance.copyGear(itemInstance);
 
-        return split;
+        return splitItemInstance;
     }
 }

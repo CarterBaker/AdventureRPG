@@ -1,6 +1,7 @@
 package application.bootstrap.calendarpipeline.calendar;
 
 import engine.root.StructPackage;
+import engine.util.mathematics.curves.CurveUtility;
 
 public class SeasonKeyframeStruct extends StructPackage {
 
@@ -19,6 +20,7 @@ public class SeasonKeyframeStruct extends StructPackage {
     private final int count;
 
     public SeasonKeyframeStruct(double[] centers, int[] order, int count) {
+
         this.centers = centers;
         this.order = order;
         this.count = count;
@@ -84,14 +86,16 @@ public class SeasonKeyframeStruct extends StructPackage {
     }
 
     private double wrapFraction(double value) {
+
         double wrapped = value % 1.0;
+
         if (wrapped < 0)
             wrapped += 1.0;
+
         return wrapped;
     }
 
     private double smoothstep(double t) {
-        t = Math.max(0.0, Math.min(1.0, t));
-        return t * t * (3.0 - 2.0 * t);
+        return CurveUtility.smoothstepClamped(t);
     }
 }

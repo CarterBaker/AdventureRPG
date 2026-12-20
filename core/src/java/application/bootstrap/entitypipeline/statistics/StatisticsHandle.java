@@ -1,7 +1,8 @@
 package application.bootstrap.entitypipeline.statistics;
 
+import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
-import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 public class StatisticsHandle extends HandlePackage {
@@ -54,16 +55,16 @@ public class StatisticsHandle extends HandlePackage {
     protected void create() {
 
         // Movement
-        this.walkSpeed = EngineSetting.DEFAULT_WALK_SPEED;
-        this.movementSpeed = EngineSetting.DEFAULT_MOVEMENT_SPEED;
-        this.sprintSpeed = EngineSetting.DEFAULT_SPRINT_SPEED;
-        this.swimSpeed = EngineSetting.DEFAULT_SWIM_SPEED;
+        this.walkSpeed = EntitySetting.DEFAULT_WALK_SPEED;
+        this.movementSpeed = EntitySetting.DEFAULT_MOVEMENT_SPEED;
+        this.sprintSpeed = EntitySetting.DEFAULT_SPRINT_SPEED;
+        this.swimSpeed = EntitySetting.DEFAULT_SWIM_SPEED;
 
         // Physics
-        this.jumpHeight = EngineSetting.DEFAULT_JUMP_HEIGHT;
+        this.jumpHeight = EntitySetting.DEFAULT_JUMP_HEIGHT;
 
         // Interaction
-        this.reach = EngineSetting.DEFAULT_REACH;
+        this.reach = EntitySetting.DEFAULT_REACH;
 
         resetVitality();
     }
@@ -84,7 +85,6 @@ public class StatisticsHandle extends HandlePackage {
 
     // Stats \\
 
-    // True when the stats were resolved from exactly these revisions
     public boolean isResolved(
             int inventoryRevision,
             int progressionRevision,
@@ -121,7 +121,8 @@ public class StatisticsHandle extends HandlePackage {
     // Vitality \\
 
     public void resetVitality() {
-        this.health = EngineSetting.VITALITY_FULL;
+
+        this.health = ProgressionSetting.VITALITY_FULL;
         this.bleed = 0f;
         this.regenerationDelay = 0f;
         this.defeated = false;

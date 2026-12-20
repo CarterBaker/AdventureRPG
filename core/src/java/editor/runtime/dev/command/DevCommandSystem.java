@@ -2,6 +2,7 @@ package editor.runtime.dev.command;
 
 import java.util.function.Consumer;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.runtime.dev.freecamera.FreeCameraSystem;
@@ -10,7 +11,6 @@ import editor.runtime.dev.teleport.DevTeleportSystem;
 import editor.runtime.dev.time.DevTimeSystem;
 import editor.runtime.dev.vehicle.DevVehicleSystem;
 import editor.runtime.EditorSetting;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -73,11 +73,11 @@ public class DevCommandSystem extends SystemPackage {
         commandName2Action.put(EditorSetting.COMMAND_TIME,
                 command -> devTimeSystem.advanceTime(command.getArgument(0), command.getArgument(1)));
         commandName2Action.put(EditorSetting.COMMAND_DAWN,
-                command -> devTimeSystem.skipToTimeOfDay(EngineSetting.CLOCK_QUARTER));
+                command -> devTimeSystem.skipToTimeOfDay(CalendarSetting.CLOCK_QUARTER));
         commandName2Action.put(EditorSetting.COMMAND_NOON,
-                command -> devTimeSystem.skipToTimeOfDay(EngineSetting.CLOCK_NOON));
+                command -> devTimeSystem.skipToTimeOfDay(CalendarSetting.CLOCK_NOON));
         commandName2Action.put(EditorSetting.COMMAND_DUSK,
-                command -> devTimeSystem.skipToTimeOfDay(EngineSetting.CLOCK_THREE_QUARTERS));
+                command -> devTimeSystem.skipToTimeOfDay(CalendarSetting.CLOCK_THREE_QUARTERS));
         commandName2Action.put(EditorSetting.COMMAND_MIDNIGHT,
                 command -> devTimeSystem.skipToTimeOfDay(EditorSetting.COMMAND_TIME_RAW_MIDNIGHT));
         commandName2Action.put(EditorSetting.COMMAND_RECORD, command -> recorderManager.record());

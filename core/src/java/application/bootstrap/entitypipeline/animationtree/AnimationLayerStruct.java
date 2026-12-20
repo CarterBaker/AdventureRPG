@@ -79,8 +79,6 @@ public class AnimationLayerStruct extends StructPackage {
         return blendDuration;
     }
 
-    // The mask on a bone of the rig, a bone added after the tree was built taking its nearest ancestor's the mask
-    // was laid out for, as a branch filter carries a bone's children
     public float resolveBoneMask(RigHandle rigHandle, int boneIndex) {
 
         int bone = boneIndex;

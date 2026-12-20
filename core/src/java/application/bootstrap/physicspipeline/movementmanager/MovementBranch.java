@@ -5,9 +5,9 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -41,8 +41,8 @@ public class MovementBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.movementAcceleration = EngineSetting.MOVEMENT_ACCELERATION;
-        this.movementScale = EngineSetting.MOVEMENT_SCALE;
+        this.movementAcceleration = PhysicsSetting.MOVEMENT_ACCELERATION;
+        this.movementScale = PhysicsSetting.MOVEMENT_SCALE;
 
         // Cached Vectors
         this.forward = new Vector3();
@@ -58,28 +58,26 @@ public class MovementBranch extends BranchPackage {
 
     // Movement \\
 
-    void calculate(Vector3 movement, EntityInstance entity, float dragMultiplier, boolean swimming) {
+    void calculate(Vector3 movement, EntityInstance entityInstance, float dragMultiplier, boolean swimming) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        StatisticsHandle stats = entity.getStatisticsHandle();
-        EntityInputHandle input = entity.getEntityInputHandle();
-        Vector2 vel = state.getHorizontalVelocity();
-        Vector3 facing = input.getFacingDirection();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        StatisticsHandle statisticsHandle = entityInstance.getStatisticsHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        Vector2 vel = entityStateHandle.getHorizontalVelocity();
+        Vector3 facing = entityInputHandle.getFacingDirection();
         float delta = internal.getDeltaTime();
 
-        // Forward — flatten pitch to horizontal plane
         forward.x = facing.x;
         forward.y = 0f;
         forward.z = facing.z;
         forward.normalize();
 
-        // Right — perpendicular to forward
         right.x = -forward.z;
         right.y = 0f;
         right.z = forward.x;
 
-        int inputX = input.getHorizontalX();
-        int inputZ = input.getHorizontalZ();
+        int inputX = entityInputHandle.getHorizontalX();
+        int inputZ = entityInputHandle.getHorizontalZ();
 
         // Target direction from input
         float targetX = forward.x * inputZ + right.x * inputX;
@@ -93,37 +91,36 @@ public class MovementBranch extends BranchPackage {
             targetZ /= len;
         }
 
-        // Real-world speed scaled by movementScale and, in liquid, drag
-        float speed = selectSpeed(swimming, state.getMovementState(), stats)
-                * Math.max(0f, entity.getStat(statManager.getMoveSpeedStatID()))
+        float speed = selectSpeed(swimming, entityStateHandle.getMovementState(), statisticsHandle)
+                * Math.max(0f, entityInstance.getStat(statManager.getMoveSpeedStatID()))
                 * movementScale
                 * dragMultiplier;
+
         targetX *= speed;
         targetZ *= speed;
 
-        // Lerp toward target — smooth acceleration ramp
         float lerpFactor = Math.min(1f, delta * movementAcceleration);
+
         vel.x += (targetX - vel.x) * lerpFactor;
         vel.y += (targetZ - vel.y) * lerpFactor;
 
-        // Write to movement — Y untouched
         movement.x = vel.x * delta;
         movement.z = vel.y * delta;
     }
 
     // Speed \\
 
-    private float selectSpeed(boolean swimming, EntityState state, StatisticsHandle stats) {
+    private float selectSpeed(boolean swimming, EntityState state, StatisticsHandle statisticsHandle) {
 
         if (swimming)
-            return stats.getSwimSpeed();
+            return statisticsHandle.getSwimSpeed();
 
         return switch (state) {
-            case WALKING -> stats.getWalkSpeed();
-            case MOVING -> stats.getMovementSpeed();
-            case RUNNING -> stats.getSprintSpeed();
-            case JUMPING, FALLING -> stats.getMovementSpeed();
-            default -> stats.getMovementSpeed();
+            case WALKING -> statisticsHandle.getWalkSpeed();
+            case MOVING -> statisticsHandle.getMovementSpeed();
+            case RUNNING -> statisticsHandle.getSprintSpeed();
+            case JUMPING, FALLING -> statisticsHandle.getMovementSpeed();
+            default -> statisticsHandle.getMovementSpeed();
         };
     }
 }

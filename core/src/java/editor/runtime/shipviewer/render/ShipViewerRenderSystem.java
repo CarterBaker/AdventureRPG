@@ -4,6 +4,7 @@ import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -132,7 +133,7 @@ public class ShipViewerRenderSystem extends SystemPackage {
 
             ModelInstance model = itemModelManager.acquireModel(meshes.get(i).getMeshData(), shipMaterialID);
 
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, restMatrix);
+            model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, restMatrix);
             model.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, shownCutaway);
             renderManager.pushRenderCall(model, sceneFbo, ShipViewerSetting.DEPTH_SHIP, window);
         }
@@ -162,7 +163,7 @@ public class ShipViewerRenderSystem extends SystemPackage {
 
             ModelInstance model = itemModelManager.acquireModel(item.getMeshHandle(), shipMaterialID);
 
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, itemMatrix);
+            model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, itemMatrix);
             model.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, itemCutaway);
             renderManager.pushRenderCall(model, sceneFbo, ShipViewerSetting.DEPTH_SHIP, window);
         }

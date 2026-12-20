@@ -2,6 +2,7 @@ package application.bootstrap.weatherpipeline.windmanager;
 
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.season.SeasonHandle;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
@@ -27,12 +28,13 @@ class LocalWindBranch extends BranchPackage {
     private WindHandle globalWindHandle;
 
     private String lastSeasonName;
-    private SeasonHandle activeSeason;
+    private SeasonHandle seasonHandle;
 
     private float elapsedTime;
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.seasonManager = get(SeasonManager.class);
     }
@@ -46,6 +48,7 @@ class LocalWindBranch extends BranchPackage {
     // Time \\
 
     void advanceTime(float deltaTime) {
+
         elapsedTime += deltaTime;
         resolveActiveSeason();
     }
@@ -66,32 +69,32 @@ class LocalWindBranch extends BranchPackage {
             return;
 
         lastSeasonName = currentSeasonName;
-        activeSeason = seasonManager.getSeasonHandleFromSeasonName(currentSeasonName);
+        seasonHandle = seasonManager.getSeasonHandleFromSeasonName(currentSeasonName);
     }
 
     // Local Wind \\
 
     void updateLocalWind(WindInstance windInstance, WeatherInstance weatherInstance, ClockInstance clockInstance) {
 
-        float baseWindSpeed = EngineSetting.WIND_GLOBAL_SPEED;
+        float baseWindSpeed = WeatherSetting.WIND_GLOBAL_SPEED;
         float windVariance = 0f;
         float seasonalDirectionOffsetDegrees = 0f;
 
-        if (activeSeason != null) {
-            baseWindSpeed = activeSeason.getBaseWindSpeed();
-            windVariance = activeSeason.getWindVariance();
-            seasonalDirectionOffsetDegrees = activeSeason.getPrevailingWindDirectionDegrees();
+        if (seasonHandle != null) {
+            baseWindSpeed = seasonHandle.getBaseWindSpeed();
+            windVariance = seasonHandle.getWindVariance();
+            seasonalDirectionOffsetDegrees = seasonHandle.getPrevailingWindDirectionDegrees();
         }
 
         boolean weatherResolved = weatherInstance != null && weatherInstance.isConfigured();
 
         float weatherTurbulence = weatherResolved
                 ? weatherInstance.getBlendedWindTurbulenceScale()
-                : EngineSetting.DEFAULT_WEATHER_WIND_TURBULENCE_SCALE;
+                : WeatherSetting.DEFAULT_WEATHER_WIND_TURBULENCE_SCALE;
 
         float weatherSpeedScale = weatherResolved
                 ? weatherInstance.getBlendedWindSpeedScale()
-                : EngineSetting.DEFAULT_WEATHER_WIND_SPEED_SCALE;
+                : WeatherSetting.DEFAULT_WEATHER_WIND_SPEED_SCALE;
 
         updateDirection(windInstance, seasonalDirectionOffsetDegrees, weatherTurbulence);
         updateSpeed(windInstance, baseWindSpeed, windVariance, weatherTurbulence, weatherSpeedScale, clockInstance);
@@ -105,8 +108,8 @@ class LocalWindBranch extends BranchPackage {
 
         float seasonalOffsetRadians = (float) Math.toRadians(seasonalDirectionOffsetDegrees);
         float gustWobbleRadians = (float) Math.toRadians(
-                Math.sin(elapsedTime * EngineSetting.WIND_GUST_DIRECTION_FREQUENCY)
-                        * EngineSetting.WIND_GUST_DIRECTION_WOBBLE_DEGREES * weatherTurbulence);
+                Math.sin(elapsedTime * WeatherSetting.WIND_GUST_DIRECTION_FREQUENCY)
+                        * WeatherSetting.WIND_GUST_DIRECTION_WOBBLE_DEGREES * weatherTurbulence);
 
         float localAngle = globalAngle + seasonalOffsetRadians + gustWobbleRadians;
 
@@ -124,18 +127,18 @@ class LocalWindBranch extends BranchPackage {
             float weatherSpeedScale,
             ClockInstance clockInstance) {
 
-        float speedGust = (float) (Math.sin(elapsedTime * EngineSetting.WIND_GUST_SPEED_FREQUENCY)
-                * EngineSetting.WIND_GUST_PRIMARY_WEIGHT
-                + Math.sin(elapsedTime * EngineSetting.WIND_GUST_SPEED_FREQUENCY_SECONDARY
-                        + EngineSetting.WIND_GUST_SECONDARY_PHASE) * EngineSetting.WIND_GUST_SECONDARY_WEIGHT)
+        float speedGust = (float) (Math.sin(elapsedTime * WeatherSetting.WIND_GUST_SPEED_FREQUENCY)
+                * WeatherSetting.WIND_GUST_PRIMARY_WEIGHT
+                + Math.sin(elapsedTime * WeatherSetting.WIND_GUST_SPEED_FREQUENCY_SECONDARY
+                        + WeatherSetting.WIND_GUST_SECONDARY_PHASE) * WeatherSetting.WIND_GUST_SECONDARY_WEIGHT)
                 * weatherTurbulence;
 
         float seasonalSpeed = baseWindSpeed + speedGust * windVariance;
 
-        float diurnalFactor = 1f + computeDiurnalFactor(clockInstance) * EngineSetting.WIND_DIURNAL_STRENGTH;
+        float diurnalFactor = 1f + computeDiurnalFactor(clockInstance) * WeatherSetting.WIND_DIURNAL_STRENGTH;
 
         float speedBeforeWeather = Math.max(
-                EngineSetting.WIND_MIN_SPEED_FLOOR,
+                WeatherSetting.WIND_MIN_SPEED_FLOOR,
                 seasonalSpeed * diurnalFactor);
 
         windInstance.setLocalWindSpeed(speedBeforeWeather * weatherSpeedScale);
@@ -144,7 +147,8 @@ class LocalWindBranch extends BranchPackage {
     private float computeDiurnalFactor(ClockInstance clockInstance) {
 
         double visualTimeOfDay = clockInstance.getVisualTimeOfDay();
-        double angle = (visualTimeOfDay - EngineSetting.WIND_DIURNAL_PEAK_TIME) * Math.PI * 2.0;
+        double angle = (visualTimeOfDay - WeatherSetting.WIND_DIURNAL_PEAK_TIME)
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
         return (float) Math.cos(angle);
     }

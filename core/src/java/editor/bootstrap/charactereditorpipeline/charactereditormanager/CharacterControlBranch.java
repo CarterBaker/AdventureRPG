@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.Arrays;
 import java.util.function.Consumer;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.bonecontrolmanager.BoneControlManager;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -244,7 +245,7 @@ class CharacterControlBranch extends BranchPackage {
 
         boolean onKey = nearest != EngineSetting.INDEX_NOT_FOUND
                 && Math.abs(keys[nearest * 2] - place) <= EditorSetting.CHARACTER_CONTROL_KEY_REACH;
-        float[] placed = !onKey && keyCount < EngineSetting.BONE_CONTROL_MAX_KEYS
+        float[] placed = !onKey && keyCount < EntitySetting.BONE_CONTROL_MAX_KEYS
                 ? Arrays.copyOf(keys, keys.length + 2)
                 : Arrays.copyOf(keys, keys.length);
 

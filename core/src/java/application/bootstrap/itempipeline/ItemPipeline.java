@@ -18,6 +18,7 @@ public class ItemPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(ToolTypeManager.class);
         create(ItemDefinitionManager.class);
         create(ItemRotationManager.class);

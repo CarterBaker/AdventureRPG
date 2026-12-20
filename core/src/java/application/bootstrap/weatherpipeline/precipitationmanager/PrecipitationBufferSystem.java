@@ -2,12 +2,13 @@ package application.bootstrap.weatherpipeline.precipitationmanager;
 
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.precipitation.PrecipitationInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.wind.WindInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector3;
 
 class PrecipitationBufferSystem extends SystemPackage {
@@ -23,7 +24,7 @@ class PrecipitationBufferSystem extends SystemPackage {
     // Internal
     private UBOManager uboManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -32,42 +33,43 @@ class PrecipitationBufferSystem extends SystemPackage {
 
     // State \\
 
-    void resolveState(GridInstance grid) {
+    void resolveState(GridInstance gridInstance) {
 
-        WeatherInstance weather = grid.getWeatherInstance();
-        WindInstance wind = grid.getWindInstance();
+        WeatherInstance weatherInstance = gridInstance.getWeatherInstance();
+        WindInstance windInstance = gridInstance.getWindInstance();
 
-        float intensity = weather.isConfigured()
-                ? Math.max(0f, Math.min(1f, weather.getBlendedPrecipitationIntensity()))
+        float intensity = weatherInstance.isConfigured()
+                ? Math.max(0f, Math.min(1f, weatherInstance.getBlendedPrecipitationIntensity()))
                 : 0f;
-        float snow = resolveSnowShare(grid.getTemperatureInstance().getTemperature());
+        float snow = resolveSnowShare(gridInstance.getTemperatureInstance().getTemperature());
 
-        Vector3 windDirection = wind.getLocalWindDirection();
-        float drift = wind.getLocalWindSpeed() * EngineSetting.PRECIPITATION_WIND_DRIFT_SCALE;
+        Vector3 windDirection = windInstance.getLocalWindDirection();
+        float drift = windInstance.getLocalWindSpeed() * WeatherSetting.PRECIPITATION_WIND_DRIFT_SCALE;
 
-        grid.getPrecipitationInstance().setState(intensity, snow, windDirection.x * drift, windDirection.z * drift);
+        gridInstance.getPrecipitationInstance().setState(intensity, snow, windDirection.x * drift, windDirection.z
+                * drift);
     }
 
     private float resolveSnowShare(float temperature) {
 
-        float low = EngineSetting.PRECIPITATION_SNOW_TEMPERATURE - EngineSetting.PRECIPITATION_SNOW_BLEND_RANGE;
-        float high = EngineSetting.PRECIPITATION_SNOW_TEMPERATURE + EngineSetting.PRECIPITATION_SNOW_BLEND_RANGE;
-        float t = Math.max(0f, Math.min(1f, (temperature - low) / (high - low)));
+        float low = WeatherSetting.PRECIPITATION_SNOW_TEMPERATURE - WeatherSetting.PRECIPITATION_SNOW_BLEND_RANGE;
+        float high = WeatherSetting.PRECIPITATION_SNOW_TEMPERATURE + WeatherSetting.PRECIPITATION_SNOW_BLEND_RANGE;
 
-        return 1f - t * t * (3f - 2f * t);
+        return 1f - CurveUtility.smoothstep(low, high, temperature);
     }
 
     // Push \\
 
-    void pushData(GridInstance grid) {
+    void pushData(GridInstance gridInstance) {
 
-        PrecipitationInstance precipitation = grid.getPrecipitationInstance();
-        UBOInstance precipitationData = grid.getPrecipitationDataUBO();
+        PrecipitationInstance precipitationInstance = gridInstance.getPrecipitationInstance();
+        UBOInstance uboInstance = gridInstance.getPrecipitationDataUBO();
 
-        precipitationData.updateUniform(EngineSetting.UNIFORM_PRECIPITATION_COLUMNS, precipitation.getPackedColumns());
-        precipitationData.updateUniform(EngineSetting.UNIFORM_PRECIPITATION_WINDOW, precipitation.getWindow());
-        precipitationData.updateUniform(EngineSetting.UNIFORM_PRECIPITATION_STATE, precipitation.getState());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_PRECIPITATION_COLUMNS,
+                precipitationInstance.getPackedColumns());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_PRECIPITATION_WINDOW, precipitationInstance.getWindow());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_PRECIPITATION_STATE, precipitationInstance.getState());
 
-        uboManager.push(precipitationData);
+        uboManager.push(uboInstance);
     }
 }

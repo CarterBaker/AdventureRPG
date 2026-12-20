@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -43,7 +44,7 @@ class VehicleMotionBranch extends BranchPackage {
         if (length <= 0f)
             return;
 
-        float weight = EngineSetting.GRAVITY_FORCE * worldHandle.getGravityMultiplier()
+        float weight = PhysicsSetting.GRAVITY_FORCE * worldHandle.getGravityMultiplier()
                 * vehicle.getVehicleHandle().getHull().getMass() / length;
 
         vehicle.applyForce(direction.x * weight, direction.y * weight, direction.z * weight, 0f, 0f, 0f);

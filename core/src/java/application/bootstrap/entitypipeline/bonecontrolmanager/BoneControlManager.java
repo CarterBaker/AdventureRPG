@@ -22,7 +22,7 @@ public class BoneControlManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> rigName2BoneControlID;
     private ObjectArrayList<BoneControlHandle> boneControlID2BoneControlHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -44,31 +44,29 @@ public class BoneControlManager extends ManagerPackage {
                 EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
-    void addBoneControlHandle(BoneControlHandle handle) {
-        boneControlID2BoneControlHandle.set(handle.getBoneControlID(), handle);
+    void addBoneControlHandle(BoneControlHandle boneControlHandle) {
+        boneControlID2BoneControlHandle.set(boneControlHandle.getBoneControlID(), boneControlHandle);
     }
 
-    // The controls of a rig as an editor has just changed them, taken up in place, or registered when the rig had none
     public void updateBoneControls(String rigName, ArpgObjectStruct boneControlArpg) {
-
         ((BoneControlLoader) internalLoader).update(getBoneControlHandle(rigName), boneControlArpg, rigName);
     }
 
     // Accessible \\
 
-    // The controls of a rig, loaded on demand while the loader still holds its file; null for a rig with none
     public BoneControlHandle getBoneControlHandle(String rigName) {
 
-        BoneControlHandle handle = RegistryUtility.getHandle(
+        BoneControlHandle boneControlHandle = RegistryUtility.getHandle(
                 rigName2BoneControlID,
                 boneControlID2BoneControlHandle,
                 rigName);
 
-        if (handle == null && internalLoader != null) {
+        if (boneControlHandle == null && internalLoader != null) {
             ((BoneControlLoader) internalLoader).request(rigName);
-            handle = RegistryUtility.getHandle(rigName2BoneControlID, boneControlID2BoneControlHandle, rigName);
+            boneControlHandle = RegistryUtility.getHandle(rigName2BoneControlID, boneControlID2BoneControlHandle,
+                    rigName);
         }
 
-        return handle;
+        return boneControlHandle;
     }
 }

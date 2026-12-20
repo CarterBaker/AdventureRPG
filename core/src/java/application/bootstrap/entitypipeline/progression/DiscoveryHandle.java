@@ -21,7 +21,7 @@ public class DiscoveryHandle extends HandlePackage {
     private ObjectArrayList<String> discoveries;
     private ObjectOpenHashSet<String> discovered;
 
-    // Counts — discoveries at or under every path
+    // Counts
     private Object2IntOpenHashMap<String> path2Count;
 
     // Revision
@@ -55,7 +55,6 @@ public class DiscoveryHandle extends HandlePackage {
         revision++;
     }
 
-    // Records a name found, false when it was already
     public boolean addDiscovery(String name) {
 
         if (!discovered.add(name))

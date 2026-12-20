@@ -14,6 +14,7 @@ import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueLeanStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
@@ -80,9 +81,9 @@ class ReplyBuilder extends BuilderPackage {
         int seed = DialogueFeatureUtility.hashName(replyName);
         float affinity = ArpgUtility.getFloat(replyArpg, "affinity", 0f);
 
-        if (Math.abs(affinity) > EngineSetting.AFFINITY_MAX)
+        if (Math.abs(affinity) > ProgressionSetting.AFFINITY_MAX)
             throwException(owner + " moves affinity by " + affinity + " — regard runs from -"
-                    + EngineSetting.AFFINITY_MAX + " to " + EngineSetting.AFFINITY_MAX + ".");
+                    + ProgressionSetting.AFFINITY_MAX + " to " + ProgressionSetting.AFFINITY_MAX + ".");
 
         ReplyData replyData = new ReplyData(
                 replyName,

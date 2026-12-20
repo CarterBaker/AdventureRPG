@@ -24,26 +24,26 @@ class SettlementCellStruct extends StructPackage {
     private final long revision;
 
     // Site
-    private final SettlementSiteStruct site;
+    private final SettlementSiteStruct settlementSiteStruct;
 
     // Plan
-    private SettlementPlanStruct plan;
+    private SettlementPlanStruct settlementPlanStruct;
     private boolean planned;
 
-    // Links — indexed east, south, west then north, a torus cell owning only its east and south
+    // Links
     private final LayoutPlanStruct[] links;
     private final boolean[] linksResolved;
 
     // Constructor \\
 
-    SettlementCellStruct(WorldHandle worldHandle, long revision, SettlementSiteStruct site) {
+    SettlementCellStruct(WorldHandle worldHandle, long revision, SettlementSiteStruct settlementSiteStruct) {
 
         // Identity
         this.worldHandle = worldHandle;
         this.revision = revision;
 
         // Site
-        this.site = site;
+        this.settlementSiteStruct = settlementSiteStruct;
 
         // Links
         this.links = new LayoutPlanStruct[WorldSetting.SETTLEMENT_LINK_SIDES];
@@ -52,13 +52,15 @@ class SettlementCellStruct extends StructPackage {
 
     // Management \\
 
-    void setPlan(SettlementPlanStruct plan) {
-        this.plan = plan;
+    void setPlan(SettlementPlanStruct settlementPlanStruct) {
+
+        this.settlementPlanStruct = settlementPlanStruct;
         this.planned = true;
     }
 
-    void setLink(int direction, LayoutPlanStruct link) {
-        this.links[direction] = link;
+    void setLink(int direction, LayoutPlanStruct layoutPlanStruct) {
+
+        this.links[direction] = layoutPlanStruct;
         this.linksResolved[direction] = true;
     }
 
@@ -73,11 +75,11 @@ class SettlementCellStruct extends StructPackage {
     }
 
     SettlementSiteStruct getSite() {
-        return site;
+        return settlementSiteStruct;
     }
 
     SettlementPlanStruct getPlan() {
-        return plan;
+        return settlementPlanStruct;
     }
 
     boolean isPlanned() {

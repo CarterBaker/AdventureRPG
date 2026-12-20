@@ -33,10 +33,10 @@ public class SkillData extends DataPackage {
     private final boolean decaying;
 
     // Feeds
-    private final ValueMapStruct tradeShares;
+    private final ValueMapStruct tradeSharesValueMapStruct;
 
     // Effects
-    private final ValueMapStruct statBonuses;
+    private final ValueMapStruct statBonusesValueMapStruct;
 
     // Constructor \\
 
@@ -49,8 +49,8 @@ public class SkillData extends DataPackage {
             float max,
             float learnRate,
             boolean decaying,
-            ValueMapStruct tradeShares,
-            ValueMapStruct statBonuses) {
+            ValueMapStruct tradeSharesValueMapStruct,
+            ValueMapStruct statBonusesValueMapStruct) {
 
         // Identity
         this.skillName = skillName;
@@ -69,10 +69,10 @@ public class SkillData extends DataPackage {
         this.decaying = decaying;
 
         // Feeds
-        this.tradeShares = tradeShares;
+        this.tradeSharesValueMapStruct = tradeSharesValueMapStruct;
 
         // Effects
-        this.statBonuses = statBonuses;
+        this.statBonusesValueMapStruct = statBonusesValueMapStruct;
     }
 
     // Accessible \\
@@ -110,10 +110,10 @@ public class SkillData extends DataPackage {
     }
 
     public ValueMapStruct getTradeShares() {
-        return tradeShares;
+        return tradeSharesValueMapStruct;
     }
 
     public ValueMapStruct getStatBonuses() {
-        return statBonuses;
+        return statBonusesValueMapStruct;
     }
 }

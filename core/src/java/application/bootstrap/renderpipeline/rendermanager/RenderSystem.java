@@ -15,6 +15,8 @@ import application.bootstrap.renderpipeline.render.MaskStruct;
 import application.bootstrap.renderpipeline.render.RenderBatchStruct;
 import application.bootstrap.renderpipeline.render.RenderCallStruct;
 import application.bootstrap.renderpipeline.render.RenderQueueHandle;
+import application.bootstrap.renderpipeline.render.RetainedCallInstance;
+import application.bootstrap.renderpipeline.render.RetainedTargetStruct;
 import application.bootstrap.renderpipeline.render.SkinnedBatchStruct;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.shader.ShaderHandle;
@@ -37,7 +39,8 @@ class RenderSystem extends SystemPackage {
 
     /*
      * Drives all draw submission and flushing for a window's render queue —
-     * depth-sorted batches, screen passes, and skinned characters. Each render
+     * depth-sorted batches, retained draws, screen passes, and skinned characters. A target's
+     * per-frame and retained batches draw merged by depth band, the frame's first within a band. Each render
      * target pass and each shader batch inside it is a profiler GPU scope,
      * and every draw is counted against it. The screen clears to nothing on
      * a transparent window and to black on any other, and screen passes lay
@@ -161,13 +164,27 @@ class RenderSystem extends SystemPackage {
         Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> depth2BatchList
                 = renderQueueHandle.fbo2Depth2BatchList.get(fboInstance);
 
-        if (depthOrder == null || depth2BatchList == null)
-            return;
+        RetainedTargetStruct retainedTargetStruct = renderQueueHandle.getRetainedTarget(fboInstance);
+        IntArrayList retainedDepthOrder = retainedTargetStruct == null ? null : retainedTargetStruct.getDepthOrder();
+        int frameDepthCount = depthOrder == null || depth2BatchList == null ? 0 : depthOrder.size();
+        int retainedDepthCount = retainedDepthOrder == null ? 0 : retainedDepthOrder.size();
+        int frameIndex = 0;
+        int retainedIndex = 0;
 
-        for (int i = 0; i < depthOrder.size(); i++) {
-            int depth = depthOrder.getInt(i);
+        while (frameIndex < frameDepthCount || retainedIndex < retainedDepthCount) {
 
-            drawBatches(depth2BatchList.get(depth), windowInstance);
+            int frameDepth = frameIndex < frameDepthCount ? depthOrder.getInt(frameIndex) : Integer.MAX_VALUE;
+            int retainedDepth = retainedIndex < retainedDepthCount
+                    ? retainedDepthOrder.getInt(retainedIndex)
+                    : Integer.MAX_VALUE;
+
+            if (frameDepth <= retainedDepth) {
+                drawBatches(depth2BatchList.get(frameDepth), windowInstance);
+                frameIndex++;
+            } else {
+                drawBatches(retainedTargetStruct.getDepthBatchList(retainedIndex), windowInstance);
+                retainedIndex++;
+            }
         }
     }
 
@@ -409,6 +426,52 @@ class RenderSystem extends SystemPackage {
         renderBatchStruct.addRenderCall(renderCallStruct);
     }
 
+    void pushRetainedCall(
+            RetainedCallInstance retainedCallInstance,
+            FBOInstance fboInstance,
+            int depth,
+            WindowInstance windowInstance) {
+
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+
+        if (renderQueueHandle == null || fboInstance == null || !renderQueueHandle.claimRetainedCall())
+            return;
+
+        if (!retainedCallInstance.isBoundTo(renderQueueHandle, fboInstance, depth))
+            bindRetainedCall(retainedCallInstance, renderQueueHandle, fboInstance, depth);
+        else
+            retainedCallInstance.refreshSnapshot();
+
+        RetainedTargetStruct retainedTargetStruct = retainedCallInstance.getRetainedTarget();
+
+        if (!retainedTargetStruct.isQueued()) {
+            ensureFboQueued(renderQueueHandle, fboInstance, windowInstance);
+            renderQueueHandle.markRetainedTargetQueued(retainedTargetStruct);
+        }
+
+        RenderBatchStruct renderBatchStruct = retainedCallInstance.getRenderBatch();
+
+        if (renderBatchStruct.isEmpty())
+            renderQueueHandle.markRetainedBatchPushed(renderBatchStruct);
+
+        renderBatchStruct.addRenderCall(retainedCallInstance.getRenderCallStruct());
+    }
+
+    private void bindRetainedCall(
+            RetainedCallInstance retainedCallInstance,
+            RenderQueueHandle renderQueueHandle,
+            FBOInstance fboInstance,
+            int depth) {
+
+        retainedCallInstance.unbind();
+
+        RetainedTargetStruct retainedTargetStruct = renderQueueHandle.acquireRetainedTarget(fboInstance);
+        RenderBatchStruct renderBatchStruct = retainedTargetStruct.resolveBatch(
+                depth, retainedCallInstance.getModelInstance().getMaterial());
+
+        retainedCallInstance.bind(renderQueueHandle, fboInstance, depth, retainedTargetStruct, renderBatchStruct);
+    }
+
     void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct, WindowInstance windowInstance, int order) {
 
         RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
@@ -586,7 +649,7 @@ class RenderSystem extends SystemPackage {
 
             MaterialInstance materialInstance = skinnedBatchStruct.getMaterial();
 
-            materialInstance.setUniform(EngineSetting.UNIFORM_BONE_PALETTE, skinnedBufferInstance.getPaletteTexture());
+            materialInstance.setUniform(RenderSetting.UNIFORM_BONE_PALETTE, skinnedBufferInstance.getPaletteTexture());
             materialInstance.setUniform(
                     RenderSetting.UNIFORM_MORPH_TARGETS, skinnedBufferInstance.getMeshHandle().getMorphTexture());
             materialInstance.setUniform(

@@ -59,7 +59,7 @@ class ItemBranch extends BranchPackage {
     private int subVoxelsPerSubBlock;
 
     // Scratch
-    private WorldItemPlacementStruct placementStruct;
+    private WorldItemPlacementStruct worldItemPlacementStruct;
 
     // Internal \\
 
@@ -72,7 +72,7 @@ class ItemBranch extends BranchPackage {
         this.subVoxelsPerSubBlock = subVoxelResolution / EngineSetting.SUB_BLOCK_DIVISIONS;
 
         // Scratch
-        this.placementStruct = new WorldItemPlacementStruct();
+        this.worldItemPlacementStruct = new WorldItemPlacementStruct();
     }
 
     @Override
@@ -99,75 +99,78 @@ class ItemBranch extends BranchPackage {
 
     // Place \\
 
-    boolean place(EntityInstance entity, Vector3 direction, BlockCastStruct castStruct) {
-        return resolveOnBlock(entity, direction, castStruct) && setDown(entity);
+    boolean place(EntityInstance entityInstance, Vector3 direction, BlockCastStruct blockCastStruct) {
+        return resolveOnBlock(entityInstance, direction, blockCastStruct) && setDown(entityInstance);
     }
 
-    boolean placeOnItem(EntityInstance entity, Vector3 direction, WorldItemCastStruct itemCastStruct) {
-        return resolveOnItem(entity, direction, itemCastStruct) && setDown(entity);
+    boolean placeOnItem(EntityInstance entityInstance, Vector3 direction, WorldItemCastStruct worldItemCastStruct) {
+        return resolveOnItem(entityInstance, direction, worldItemCastStruct) && setDown(entityInstance);
     }
 
-    // The ghost of the main-hand item where place() would set it against the face a block cast struck, green where
-    // it fits and red at the spot by that face where it does not
     void previewOnBlock(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 direction,
-            BlockCastStruct castStruct,
-            PlacementPreviewStruct out) {
-        writePreview(entity, resolveOnBlock(entity, direction, castStruct), out);
+            BlockCastStruct blockCastStruct,
+            PlacementPreviewStruct placementPreviewStruct) {
+        writePreview(entityInstance, resolveOnBlock(entityInstance, direction, blockCastStruct),
+                placementPreviewStruct);
     }
 
-    // The ghost of the main-hand item where placeOnItem() would set it against the item an item cast struck
     void previewOnItem(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 direction,
-            WorldItemCastStruct itemCastStruct,
-            PlacementPreviewStruct out) {
-        writePreview(entity, resolveOnItem(entity, direction, itemCastStruct), out);
+            WorldItemCastStruct worldItemCastStruct,
+            PlacementPreviewStruct placementPreviewStruct) {
+        writePreview(entityInstance, resolveOnItem(entityInstance, direction, worldItemCastStruct),
+                placementPreviewStruct);
     }
 
-    private void writePreview(EntityInstance entity, boolean valid, PlacementPreviewStruct out) {
-        out.setItem(
+    private void writePreview(
+            EntityInstance entityInstance,
+            boolean valid,
+            PlacementPreviewStruct placementPreviewStruct) {
+        placementPreviewStruct.setItem(
                 valid,
-                entity.getInventoryHandle().getMainHand().getItemDefinitionHandle(),
-                placementStruct.getChunkCoordinate(),
-                placementStruct.getPackedPosition());
+                entityInstance.getInventoryHandle().getMainHand().getItemDefinitionHandle(),
+                worldItemPlacementStruct.getChunkCoordinate(),
+                worldItemPlacementStruct.getPackedPosition());
     }
 
-    private boolean resolveOnBlock(EntityInstance entity, Vector3 direction, BlockCastStruct castStruct) {
+    private boolean resolveOnBlock(EntityInstance entityInstance, Vector3 direction, BlockCastStruct blockCastStruct) {
 
-        Direction3Vector hitFace = castStruct.getHitFace();
-        int hitOctant = castStruct.getHitOctant();
-        int cellY = castStruct.getSubChunkY() * chunkSize + castStruct.getBlockY();
+        Direction3Vector hitFace = blockCastStruct.getHitFace();
+        int hitOctant = blockCastStruct.getHitOctant();
+        int cellY = blockCastStruct.getSubChunkY() * chunkSize + blockCastStruct.getBlockY();
 
         return resolveSpot(
-                entity,
+                entityInstance,
                 direction,
-                castStruct.getChunkCoordinate(),
-                resolveAnchor(castStruct.getBlockX(), SubBlockUtility.getOctantX(hitOctant),
-                        castStruct.getHitSubX(), hitFace.x),
+                blockCastStruct.getChunkCoordinate(),
+                resolveAnchor(blockCastStruct.getBlockX(), SubBlockUtility.getOctantX(hitOctant),
+                        blockCastStruct.getHitSubX(), hitFace.x),
                 resolveAnchor(cellY, SubBlockUtility.getOctantY(hitOctant),
-                        castStruct.getHitSubY(), hitFace.y),
-                resolveAnchor(castStruct.getBlockZ(), SubBlockUtility.getOctantZ(hitOctant),
-                        castStruct.getHitSubZ(), hitFace.z),
+                        blockCastStruct.getHitSubY(), hitFace.y),
+                resolveAnchor(blockCastStruct.getBlockZ(), SubBlockUtility.getOctantZ(hitOctant),
+                        blockCastStruct.getHitSubZ(), hitFace.z),
                 hitFace);
     }
 
-    private boolean resolveOnItem(EntityInstance entity, Vector3 direction, WorldItemCastStruct itemCastStruct) {
+    private boolean resolveOnItem(
+            EntityInstance entityInstance,
+            Vector3 direction,
+            WorldItemCastStruct worldItemCastStruct) {
         return resolveSpot(
-                entity,
+                entityInstance,
                 direction,
-                itemCastStruct.getChunkCoordinate(),
-                itemCastStruct.getAnchorX(),
-                itemCastStruct.getAnchorY(),
-                itemCastStruct.getAnchorZ(),
-                itemCastStruct.getHitFace());
+                worldItemCastStruct.getChunkCoordinate(),
+                worldItemCastStruct.getAnchorX(),
+                worldItemCastStruct.getAnchorY(),
+                worldItemCastStruct.getAnchorZ(),
+                worldItemCastStruct.getHitFace());
     }
 
-    // The spot the main-hand item would take by a face, turned by the camera, written to the placement scratch —
-    // false where the world has none, the scratch then holding the spot it was refused
     private boolean resolveSpot(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 direction,
             long frameChunk,
             int anchorX,
@@ -175,13 +178,13 @@ class ItemBranch extends BranchPackage {
             int anchorZ,
             Direction3Vector hitFace) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
         if (!inventoryHandle.hasMainHand())
             return false;
 
         return worldItemSpaceSystem.resolvePlacement(
-                entity.getWorldHandle(),
+                entityInstance.getWorldHandle(),
                 frameChunk,
                 inventoryHandle.getMainHand().getItemDefinitionHandle(),
                 itemRotationBufferSystem.resolvePlacementOrientation(hitFace, direction),
@@ -189,20 +192,19 @@ class ItemBranch extends BranchPackage {
                 anchorY,
                 anchorZ,
                 hitFace,
-                placementStruct);
+                worldItemPlacementStruct);
     }
 
-    // One item leaves the main hand for the spot resolved
-    private boolean setDown(EntityInstance entity) {
+    private boolean setDown(EntityInstance entityInstance) {
 
         saveManager.recordItemPlaced(worldItemPlacementSystem.placeItem(
-                placementStruct, entity.getInventoryHandle().takeOne(EquipmentSlot.MAIN_HAND)));
-        soundCueManager.playCueAt(setDownCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+                worldItemPlacementStruct, entityInstance.getInventoryHandle().takeOne(EquipmentSlot.MAIN_HAND)));
+        soundCueManager.playCueAt(setDownCueID, entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct());
 
         return true;
     }
 
-    // The sub-voxel just outside the hit sub-block's face along that face's axis, or the hit sub-voxel across it
     private int resolveAnchor(int cell, int octantAxis, int hitSub, int faceComponent) {
 
         int cellStart = cell * subVoxelResolution;
@@ -218,23 +220,24 @@ class ItemBranch extends BranchPackage {
 
     // Pick Up \\
 
-    boolean pickUp(EntityInstance entity, WorldItemInstance worldItemInstance) {
+    boolean pickUp(EntityInstance entityInstance, WorldItemInstance worldItemInstance) {
 
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate());
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate());
 
-        if (chunk == null)
+        if (chunkInstance == null)
             return false;
 
         ItemInstance itemInstance = itemManager.toCarried(
                 worldItemPlacementSystem.resolveItemInstance(worldItemInstance));
 
-        if (!entity.getInventoryHandle().give(itemInstance))
+        if (!entityInstance.getInventoryHandle().give(itemInstance))
             return false;
 
-        worldItemPlacementSystem.removeItem(chunk, worldItemInstance);
+        worldItemPlacementSystem.removeItem(chunkInstance, worldItemInstance);
         saveManager.recordItemTaken(worldItemInstance);
         npcManager.takePossession(worldItemInstance);
-        soundCueManager.playCueAt(pickUpCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+        soundCueManager.playCueAt(pickUpCueID, entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct());
 
         return true;
     }

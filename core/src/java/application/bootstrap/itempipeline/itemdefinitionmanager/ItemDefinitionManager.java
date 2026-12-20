@@ -52,7 +52,7 @@ public class ItemDefinitionManager extends ManagerPackage {
     private int maxReachBefore;
     private int maxReachAfter;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -70,6 +70,7 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.blockManager = get(BlockManager.class);
         this.contentManager = get(ContentManager.class);
     }
@@ -81,38 +82,37 @@ public class ItemDefinitionManager extends ManagerPackage {
                 itemName2ItemIndex, itemIndex2ItemHandle, itemName, EngineSetting.REGISTRY_ITEM_ID_COUNT));
     }
 
-    void addItem(ItemDefinitionHandle item) {
+    void addItem(ItemDefinitionHandle itemDefinitionHandle) {
 
-        int itemIndex = ItemRegistryUtility.toItemIndex(item.getItemID());
+        int itemIndex = ItemRegistryUtility.toItemIndex(itemDefinitionHandle.getItemID());
 
         if (itemIndex2ItemHandle.get(itemIndex) != null)
-            throwException("Duplicate item name: '" + item.getItemName()
+            throwException("Duplicate item name: '" + itemDefinitionHandle.getItemName()
                     + "' is declared more than once — every item name must be unique");
 
-        itemIndex2ItemHandle.set(itemIndex, item);
-        itemHandles.add(item);
+        itemIndex2ItemHandle.set(itemIndex, itemDefinitionHandle);
+        itemHandles.add(itemDefinitionHandle);
 
-        maxReachBefore = Math.max(maxReachBefore, item.getShape().getReachBefore());
-        maxReachAfter = Math.max(maxReachAfter, item.getShape().getReachAfter());
+        maxReachBefore = Math.max(maxReachBefore, itemDefinitionHandle.getShape().getReachBefore());
+        maxReachAfter = Math.max(maxReachAfter, itemDefinitionHandle.getShape().getReachAfter());
     }
 
     // Block Pieces \\
 
     public ItemDefinitionHandle getBlockPieceHandle(short blockID) {
 
-        ItemDefinitionHandle blockPiece = blockID2BlockPieceHandle.get(blockID);
+        ItemDefinitionHandle itemDefinitionHandle = blockID2BlockPieceHandle.get(blockID);
 
-        if (blockPiece != null)
-            return blockPiece;
+        if (itemDefinitionHandle != null)
+            return itemDefinitionHandle;
 
-        blockPiece = blockPieceBranch.build(blockManager.getBlockHandleFromBlockID(blockID));
-        blockID2BlockPieceHandle.put(blockID, blockPiece);
-        addItem(blockPiece);
+        itemDefinitionHandle = blockPieceBranch.build(blockManager.getBlockHandleFromBlockID(blockID));
+        blockID2BlockPieceHandle.put(blockID, itemDefinitionHandle);
+        addItem(itemDefinitionHandle);
 
-        return blockPiece;
+        return itemDefinitionHandle;
     }
 
-    // A piece's name names its block — false when that block is unknown or breaks into no pieces
     private boolean requestBlockPiece(String itemName) {
 
         String blockName = ItemRegistryUtility.toBlockName(itemName);
@@ -126,6 +126,7 @@ public class ItemDefinitionManager extends ManagerPackage {
             return false;
 
         getBlockPieceHandle(blockHandle.getBlockID());
+
         return true;
     }
 
@@ -133,19 +134,19 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     public ItemDefinitionHandle getContentPieceHandle(short contentID) {
 
-        ItemDefinitionHandle contentPiece = contentID2ContentPieceHandle.get(contentID);
+        ItemDefinitionHandle itemDefinitionHandle = contentID2ContentPieceHandle.get(contentID);
 
-        if (contentPiece != null)
-            return contentPiece;
+        if (itemDefinitionHandle != null)
+            return itemDefinitionHandle;
 
-        contentPiece = blockPieceBranch.buildContentPiece(contentManager.getContentHandleFromContentID(contentID));
-        contentID2ContentPieceHandle.put(contentID, contentPiece);
-        addItem(contentPiece);
+        itemDefinitionHandle =
+                blockPieceBranch.buildContentPiece(contentManager.getContentHandleFromContentID(contentID));
+        contentID2ContentPieceHandle.put(contentID, itemDefinitionHandle);
+        addItem(itemDefinitionHandle);
 
-        return contentPiece;
+        return itemDefinitionHandle;
     }
 
-    // A piece's name names its content — false when that content is unknown or breaks into no pieces
     private boolean requestContentPiece(String itemName) {
 
         String contentName = ItemRegistryUtility.toContentName(itemName);
@@ -159,17 +160,16 @@ public class ItemDefinitionManager extends ManagerPackage {
             return false;
 
         getContentPieceHandle(contentHandle.getContentID());
+
         return true;
     }
 
     // Every Piece \\
 
-    // Main thread — every block and content piece built now, so threads that stand pieces only ever read them
     public void prepareBlockPieces() {
         requestAllPieces();
     }
 
-    // Builds the piece of every block and content that breaks into one, the first time every item is needed
     private void requestAllPieces() {
 
         if (allPiecesRequested)
@@ -218,13 +218,13 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     public ItemDefinitionHandle getItemHandleFromItemID(int itemID) {
 
-        ItemDefinitionHandle item = RegistryUtility.getHandle(
+        ItemDefinitionHandle itemDefinitionHandle = RegistryUtility.getHandle(
                 itemIndex2ItemHandle, ItemRegistryUtility.toItemIndex(itemID));
 
-        if (item == null)
+        if (itemDefinitionHandle == null)
             throwException("Item ID not found: " + itemID);
 
-        return item;
+        return itemDefinitionHandle;
     }
 
     public ItemDefinitionHandle getItemHandleFromItemName(String itemName) {
@@ -235,28 +235,28 @@ public class ItemDefinitionManager extends ManagerPackage {
 
         requestAllPieces();
 
-        ItemDefinitionHandle match = null;
+        ItemDefinitionHandle matchItemDefinitionHandle = null;
 
         for (int i = 0; i < itemHandles.size(); i++) {
 
-            ItemDefinitionHandle item = itemHandles.get(i);
+            ItemDefinitionHandle itemDefinitionHandle = itemHandles.get(i);
 
-            if (item.getItemName().equalsIgnoreCase(query))
-                return item;
+            if (itemDefinitionHandle.getItemName().equalsIgnoreCase(query))
+                return itemDefinitionHandle;
 
-            if (!item.getLocalName().equalsIgnoreCase(query) && !item.getDisplayName().equalsIgnoreCase(query))
+            if (!itemDefinitionHandle.getLocalName().equalsIgnoreCase(query)
+                    && !itemDefinitionHandle.getDisplayName().equalsIgnoreCase(query))
                 continue;
 
-            if (match != null && match != item)
+            if (matchItemDefinitionHandle != null && matchItemDefinitionHandle != itemDefinitionHandle)
                 return null;
 
-            match = item;
+            matchItemDefinitionHandle = itemDefinitionHandle;
         }
 
-        return match;
+        return matchItemDefinitionHandle;
     }
 
-    // Every item a container can hold, every block and content piece included
     public ObjectArrayList<ItemDefinitionHandle> getItemHandles() {
 
         requestAllPieces();
@@ -264,12 +264,10 @@ public class ItemDefinitionManager extends ManagerPackage {
         return itemHandles;
     }
 
-    // The most blocks before its corner's block any registered item reaches on an axis
     public int getMaxReachBefore() {
         return maxReachBefore;
     }
 
-    // The most blocks after its corner's block any registered item reaches on an axis
     public int getMaxReachAfter() {
         return maxReachAfter;
     }

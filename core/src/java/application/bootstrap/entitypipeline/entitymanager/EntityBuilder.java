@@ -2,13 +2,14 @@ package application.bootstrap.entitypipeline.entitymanager;
 
 import java.io.File;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.weaponmanager.WeaponManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityHandle;
 import application.bootstrap.entitypipeline.race.RaceHandle;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector3;
@@ -29,7 +30,7 @@ class EntityBuilder extends BuilderPackage {
     private RaceManager raceManager;
     private WeaponManager weaponManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -47,7 +48,8 @@ class EntityBuilder extends BuilderPackage {
 
     EntityHandle build(ArpgObjectStruct arpg, String sourceName) {
 
-        RaceHandle raceHandle = raceManager.getRaceHandleFromRaceName(ArpgUtility.validateString(arpg, "race"));
+        RaceHandle raceHandle = raceManager.getRaceHandleFromRaceName(ArpgUtility.validateString(arpg,
+                EntitySetting.ENTITY_KEY_RACE));
         EntityData entityData = new EntityData(
                 parseSizeMin(arpg),
                 parseSizeMax(arpg),
@@ -59,6 +61,7 @@ class EntityBuilder extends BuilderPackage {
                 raceHandle);
 
         EntityHandle entityHandle = create(EntityHandle.class);
+
         entityHandle.constructor(entityData);
 
         return entityHandle;
@@ -66,10 +69,10 @@ class EntityBuilder extends BuilderPackage {
 
     // Combat Parsing \\
 
-    // The weapon the entity's own body fights with — made for its race's rig
     private short parseWeapon(ArpgObjectStruct arpg, RaceHandle raceHandle, String sourceName) {
 
-        String weaponName = ArpgUtility.getString(arpg, "weapon", EngineSetting.DEFAULT_ENTITY_WEAPON);
+        String weaponName = ArpgUtility.getString(arpg, EntitySetting.ENTITY_KEY_WEAPON,
+                CombatSetting.DEFAULT_ENTITY_WEAPON);
         short weaponID = weaponManager.getWeaponIDFromWeaponName(weaponName);
 
         if (!weaponManager.getWeaponHandleFromWeaponID(weaponID).hasRig(raceHandle.getRaceData().getRigHandle()))
@@ -84,59 +87,65 @@ class EntityBuilder extends BuilderPackage {
 
     private Vector3 parseSizeMin(ArpgObjectStruct arpg) {
 
-        if (!arpg.has("size_min"))
+        if (!arpg.has(EntitySetting.ENTITY_KEY_SIZE_MIN))
             return new Vector3(
-                    EngineSetting.DEFAULT_ENTITY_SIZE,
-                    EngineSetting.DEFAULT_ENTITY_SIZE,
-                    EngineSetting.DEFAULT_ENTITY_SIZE);
+                    EntitySetting.DEFAULT_ENTITY_SIZE,
+                    EntitySetting.DEFAULT_ENTITY_SIZE,
+                    EntitySetting.DEFAULT_ENTITY_SIZE);
 
-        ArpgObjectStruct o = arpg.getAsObject("size_min");
+        ArpgObjectStruct o = arpg.getAsObject(EntitySetting.ENTITY_KEY_SIZE_MIN);
 
         return new Vector3(
-                o.has("x") ? o.get("x").getAsFloat() : EngineSetting.DEFAULT_ENTITY_SIZE,
-                o.has("y") ? o.get("y").getAsFloat() : EngineSetting.DEFAULT_ENTITY_SIZE,
-                o.has("z") ? o.get("z").getAsFloat() : EngineSetting.DEFAULT_ENTITY_SIZE);
+                o.has(EntitySetting.ENTITY_KEY_X) ? o.get(EntitySetting.ENTITY_KEY_X).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_SIZE,
+                o.has(EntitySetting.ENTITY_KEY_Y) ? o.get(EntitySetting.ENTITY_KEY_Y).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_SIZE,
+                o.has(EntitySetting.ENTITY_KEY_Z) ? o.get(EntitySetting.ENTITY_KEY_Z).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_SIZE);
     }
 
     private Vector3 parseSizeMax(ArpgObjectStruct arpg) {
 
-        if (!arpg.has("size_max"))
+        if (!arpg.has(EntitySetting.ENTITY_KEY_SIZE_MAX))
             return new Vector3(
-                    EngineSetting.DEFAULT_ENTITY_SIZE,
-                    EngineSetting.DEFAULT_ENTITY_SIZE,
-                    EngineSetting.DEFAULT_ENTITY_SIZE);
+                    EntitySetting.DEFAULT_ENTITY_SIZE,
+                    EntitySetting.DEFAULT_ENTITY_SIZE,
+                    EntitySetting.DEFAULT_ENTITY_SIZE);
 
-        ArpgObjectStruct o = arpg.getAsObject("size_max");
+        ArpgObjectStruct o = arpg.getAsObject(EntitySetting.ENTITY_KEY_SIZE_MAX);
 
         return new Vector3(
-                o.has("x") ? o.get("x").getAsFloat() : EngineSetting.DEFAULT_ENTITY_SIZE,
-                o.has("y") ? o.get("y").getAsFloat() : EngineSetting.DEFAULT_ENTITY_SIZE,
-                o.has("z") ? o.get("z").getAsFloat() : EngineSetting.DEFAULT_ENTITY_SIZE);
+                o.has(EntitySetting.ENTITY_KEY_X) ? o.get(EntitySetting.ENTITY_KEY_X).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_SIZE,
+                o.has(EntitySetting.ENTITY_KEY_Y) ? o.get(EntitySetting.ENTITY_KEY_Y).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_SIZE,
+                o.has(EntitySetting.ENTITY_KEY_Z) ? o.get(EntitySetting.ENTITY_KEY_Z).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_SIZE);
     }
 
     private float parseWeightMin(ArpgObjectStruct arpg) {
-        return arpg.has("weight_min")
-                ? arpg.get("weight_min").getAsFloat()
-                : EngineSetting.DEFAULT_ENTITY_WEIGHT;
+        return arpg.has(EntitySetting.ENTITY_KEY_WEIGHT_MIN)
+                ? arpg.get(EntitySetting.ENTITY_KEY_WEIGHT_MIN).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_WEIGHT;
     }
 
     private float parseWeightMax(ArpgObjectStruct arpg) {
-        return arpg.has("weight_max")
-                ? arpg.get("weight_max").getAsFloat()
-                : EngineSetting.DEFAULT_ENTITY_WEIGHT;
+        return arpg.has(EntitySetting.ENTITY_KEY_WEIGHT_MAX)
+                ? arpg.get(EntitySetting.ENTITY_KEY_WEIGHT_MAX).getAsFloat()
+                : EntitySetting.DEFAULT_ENTITY_WEIGHT;
     }
 
     private float parseEyeLevel(ArpgObjectStruct arpg) {
-        return arpg.has("eye_level")
-                ? arpg.get("eye_level").getAsFloat()
-                : EngineSetting.DEFAULT_EYE_LEVEL;
+        return arpg.has(EntitySetting.ENTITY_KEY_EYE_LEVEL)
+                ? arpg.get(EntitySetting.ENTITY_KEY_EYE_LEVEL).getAsFloat()
+                : EntitySetting.DEFAULT_EYE_LEVEL;
     }
 
     private String parseBehaviorName(ArpgObjectStruct arpg, String sourceName) {
 
-        if (!arpg.has("behavior"))
+        if (!arpg.has(EntitySetting.ENTITY_KEY_BEHAVIOR))
             throwException("Entity ARPG missing 'behavior' field: " + sourceName);
 
-        return arpg.get("behavior").getAsString();
+        return arpg.get(EntitySetting.ENTITY_KEY_BEHAVIOR).getAsString();
     }
 }

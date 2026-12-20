@@ -11,14 +11,16 @@ public class WindInstance extends InstancePackage {
      * independently.
      */
 
-    private final Vector3 localWindDirection = new Vector3();
+    private Vector3 localWindDirection;
     private float localWindSpeed;
 
     // Constructor \\
 
     public void constructor() {
+
         this.localWindDirection.set(0f, 0f, 0f);
         this.localWindSpeed = 0f;
+        this.localWindDirection = new Vector3();
     }
 
     // Local Wind \\

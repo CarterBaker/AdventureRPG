@@ -5,7 +5,7 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.runtime.EditorSetting;
 import engine.root.SystemPackage;

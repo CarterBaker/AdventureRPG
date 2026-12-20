@@ -21,7 +21,7 @@ class LayoutBuilder extends BuilderPackage {
     // Internal
     private LayoutManager layoutManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -43,6 +43,7 @@ class LayoutBuilder extends BuilderPackage {
         }
 
         LayoutHandle layoutHandle = create(LayoutHandle.class);
+
         layoutHandle.constructor(layoutData);
 
         return layoutHandle;

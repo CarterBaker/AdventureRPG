@@ -11,6 +11,7 @@ import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.Coordinate2Long;

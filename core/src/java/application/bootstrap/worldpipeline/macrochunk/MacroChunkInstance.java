@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.macrochunk;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.renderpipeline.render.RetainedCallInstance;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
@@ -22,9 +23,10 @@ public class MacroChunkInstance extends InstancePackage {
      * live edit changed. Geometry waits in the sync container between build
      * and upload, while the mesh, model, position and coverage UBOs are
      * main-thread only and survive pooling, so a reused macro reuploads into
-     * the buffers it already owns. Its canopy and stand-ins are a model of
-     * their own beside its land, replaced at once whenever the tile is built
-     * again. The coverage words mark
+     * the buffers it already owns. Its land, canopy and trees are each held
+     * as the retained call that draws their model. Its canopy and stand-ins
+     * are a model of their own beside its land, replaced at once whenever the
+     * tile is built again. The coverage words mark
      * every chunk of the tile the grid currently draws, together with the
      * anchor and drawn revision they were resolved against, and the water
      * slot records which patch of the grid's open water mask the tile wrote.
@@ -43,10 +45,10 @@ public class MacroChunkInstance extends InstancePackage {
 
     // GPU
     private MeshInstance meshInstance;
-    private ModelInstance modelInstance;
-    private ModelInstance canopyModelInstance;
-    private ObjectArrayList<ModelInstance> treeModels;
-    private ObjectArrayList<ModelInstance> fadingTreeModels;
+    private RetainedCallInstance retainedCallInstance;
+    private RetainedCallInstance canopyRetainedCallInstance;
+    private ObjectArrayList<RetainedCallInstance> treeRetainedCalls;
+    private ObjectArrayList<RetainedCallInstance> fadingTreeRetainedCalls;
     private float treeFadeAge;
     private UBOInstance positionUBOInstance;
     private UBOInstance coverageUBOInstance;
@@ -82,8 +84,8 @@ public class MacroChunkInstance extends InstancePackage {
         this.macroDataSyncContainer = create(MacroDataSyncContainer.class);
         this.globeFrameStruct = new GlobeFrameStruct();
         this.coverageWords = new int[WorldSetting.MACRO_COVERAGE_WORD_COUNT];
-        this.treeModels = new ObjectArrayList<>();
-        this.fadingTreeModels = new ObjectArrayList<>();
+        this.treeRetainedCalls = new ObjectArrayList<>();
+        this.fadingTreeRetainedCalls = new ObjectArrayList<>();
     }
 
     // Constructor \\
@@ -113,24 +115,24 @@ public class MacroChunkInstance extends InstancePackage {
 
     // GPU \\
 
-    public void setModel(MeshInstance meshInstance, ModelInstance modelInstance) {
+    public void setModel(MeshInstance meshInstance, RetainedCallInstance retainedCallInstance) {
 
         this.meshInstance = meshInstance;
-        this.modelInstance = modelInstance;
+        this.retainedCallInstance = retainedCallInstance;
     }
 
     public void clearModel() {
 
         this.meshInstance = null;
-        this.modelInstance = null;
+        this.retainedCallInstance = null;
     }
 
-    public ModelInstance getCanopyModelInstance() {
-        return canopyModelInstance;
+    public RetainedCallInstance getCanopyRetainedCall() {
+        return canopyRetainedCallInstance;
     }
 
-    public void setCanopyModelInstance(ModelInstance canopyModelInstance) {
-        this.canopyModelInstance = canopyModelInstance;
+    public void setCanopyRetainedCall(RetainedCallInstance canopyRetainedCallInstance) {
+        this.canopyRetainedCallInstance = canopyRetainedCallInstance;
     }
 
     public void setPositionUBO(UBOInstance positionUBOInstance) {
@@ -238,8 +240,12 @@ public class MacroChunkInstance extends InstancePackage {
         return meshInstance;
     }
 
+    public RetainedCallInstance getRetainedCall() {
+        return retainedCallInstance;
+    }
+
     public ModelInstance getModelInstance() {
-        return modelInstance;
+        return retainedCallInstance.getModelInstance();
     }
 
     public UBOInstance getPositionUBO() {
@@ -270,12 +276,12 @@ public class MacroChunkInstance extends InstancePackage {
         return targetTreeModels;
     }
 
-    public ObjectArrayList<ModelInstance> getTreeModels() {
-        return treeModels;
+    public ObjectArrayList<RetainedCallInstance> getTreeRetainedCalls() {
+        return treeRetainedCalls;
     }
 
-    public ObjectArrayList<ModelInstance> getFadingTreeModels() {
-        return fadingTreeModels;
+    public ObjectArrayList<RetainedCallInstance> getFadingTreeRetainedCalls() {
+        return fadingTreeRetainedCalls;
     }
 
     public float getTreeFadeAge() {

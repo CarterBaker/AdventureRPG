@@ -4,8 +4,10 @@ import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottable.LootEntryStruct;
 import application.bootstrap.lootpipeline.loottable.LootTableHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.EngineSetting;
@@ -44,7 +46,7 @@ public class LootTableManager extends ManagerPackage {
     // Scratch
     private ObjectArrayList<ItemInstance> lootScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -61,6 +63,7 @@ public class LootTableManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.itemManager = get(ItemManager.class);
         this.progressionManager = get(ProgressionManager.class);
     }
@@ -97,8 +100,6 @@ public class LootTableManager extends ManagerPackage {
 
     // Draw \\
 
-    // Every item one draw of a table yields for a level and a luck, appended to the list given — the same seed
-    // always draws the same
     public void drawLoot(short lootTableID, long seed, int level, float luck, ObjectArrayList<ItemInstance> out) {
 
         LootTableHandle lootTableHandle = getLootTableHandleFromLootTableID(lootTableID);
@@ -116,7 +117,7 @@ public class LootTableManager extends ManagerPackage {
                     level,
                     luck,
                     lootTableHandle.getTierBias(),
-                    BiomeFieldUtility.hashCell(seed ^ EngineSetting.GEAR_FORGE_SALT, i - start, nameSeed));
+                    BiomeFieldUtility.hashCell(seed ^ ProgressionSetting.GEAR_FORGE_SALT, i - start, nameSeed));
     }
 
     private void addGuaranteed(
@@ -124,11 +125,10 @@ public class LootTableManager extends ManagerPackage {
             long seed,
             int nameSeed,
             ObjectArrayList<ItemInstance> out) {
-
         for (int i = 0; i < guaranteedEntries.length; i++)
             addEntry(
                     guaranteedEntries[i],
-                    BiomeFieldUtility.hashCell(seed ^ EngineSetting.LOOT_GUARANTEED_SALT, i, nameSeed),
+                    BiomeFieldUtility.hashCell(seed ^ LootSetting.LOOT_GUARANTEED_SALT, i, nameSeed),
                     out);
     }
 
@@ -142,11 +142,11 @@ public class LootTableManager extends ManagerPackage {
         int rolls = drawCount(
                 lootTableHandle.getRollsMin(),
                 lootTableHandle.getRollsMax(),
-                BiomeFieldUtility.hashCell(seed ^ EngineSetting.LOOT_ROLLS_SALT, nameSeed, nameSeed));
+                BiomeFieldUtility.hashCell(seed ^ LootSetting.LOOT_ROLLS_SALT, nameSeed, nameSeed));
 
         for (int roll = 0; roll < rolls; roll++) {
 
-            long rollSeed = BiomeFieldUtility.hashCell(seed ^ EngineSetting.LOOT_ROLL_SALT, roll, nameSeed);
+            long rollSeed = BiomeFieldUtility.hashCell(seed ^ LootSetting.LOOT_ROLL_SALT, roll, nameSeed);
             int index = WeightedTableUtility.pick(
                     lootTableHandle.getCumulativeWeights(),
                     BiomeFieldUtility.hash01(rollSeed));
@@ -156,29 +156,28 @@ public class LootTableManager extends ManagerPackage {
         }
     }
 
-    // An entry's count drawn and given as whole stacks, each as full as the item's stack size allows
-    private void addEntry(LootEntryStruct entry, long seed, ObjectArrayList<ItemInstance> out) {
+    private void addEntry(LootEntryStruct lootEntryStruct, long seed, ObjectArrayList<ItemInstance> out) {
 
-        ItemDefinitionHandle itemDefinitionHandle = entry.getItemDefinitionHandle();
+        ItemDefinitionHandle itemDefinitionHandle = lootEntryStruct.getItemDefinitionHandle();
         int stackSize = itemDefinitionHandle.getStackSize();
-        int count = drawCount(entry.getCountMin(), entry.getCountMax(), seed ^ EngineSetting.LOOT_COUNT_SALT);
+        int count = drawCount(lootEntryStruct.getCountMin(), lootEntryStruct.getCountMax(),
+                seed ^ LootSetting.LOOT_COUNT_SALT);
 
         for (int remaining = count; remaining > 0; remaining -= stackSize)
             out.add(itemManager.createStack(itemDefinitionHandle, Math.min(remaining, stackSize)));
     }
 
-    // One draw of a table packed into a container item — nothing happens to an item that holds nothing
-    public void fillContainer(ItemInstance containerItem, short lootTableID, long seed) {
+    public void fillContainer(ItemInstance containerItemInstance, short lootTableID, long seed) {
 
-        if (!containerItem.hasContainer())
+        if (!containerItemInstance.hasContainer())
             return;
 
-        ContainerInstance containerInstance = containerItem.getContainerInstance();
+        ContainerInstance containerInstance = containerItemInstance.getContainerInstance();
         LootTableHandle lootTableHandle = getLootTableHandleFromLootTableID(lootTableID);
         int level = drawCount(
                 lootTableHandle.getLevelMin(),
                 lootTableHandle.getLevelMax(),
-                seed ^ EngineSetting.LOOT_LEVEL_SALT);
+                seed ^ LootSetting.LOOT_LEVEL_SALT);
 
         lootScratch.clear();
         drawLoot(lootTableID, seed, level, 0f, lootScratch);
@@ -194,7 +193,6 @@ public class LootTableManager extends ManagerPackage {
         lootScratch.clear();
     }
 
-    // A whole count from the least to the most, each as likely as the next
     private int drawCount(int min, int max, long seed) {
 
         int span = max - min + 1;
@@ -211,20 +209,20 @@ public class LootTableManager extends ManagerPackage {
 
     public LootTableHandle getLootTableHandleFromLootTableName(String lootTableName) {
 
-        LootTableHandle handle = RegistryUtility.getHandle(
+        LootTableHandle lootTableHandle = RegistryUtility.getHandle(
                 lootTableName2LootTableID, lootTableID2LootTableHandle, lootTableName);
 
-        if (handle == null) {
+        if (lootTableHandle == null) {
             request(lootTableName);
-            handle = RegistryUtility.getHandle(
+            lootTableHandle = RegistryUtility.getHandle(
                     lootTableName2LootTableID, lootTableID2LootTableHandle, lootTableName);
         }
 
-        if (handle == null)
+        if (lootTableHandle == null)
             throwException("Loot table \"" + lootTableName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the loot table directory.");
 
-        return handle;
+        return lootTableHandle;
     }
 
     public short getLootTableIDFromLootTableName(String lootTableName) {
@@ -233,11 +231,11 @@ public class LootTableManager extends ManagerPackage {
 
     public LootTableHandle getLootTableHandleFromLootTableID(short lootTableID) {
 
-        LootTableHandle handle = RegistryUtility.getHandle(lootTableID2LootTableHandle, lootTableID);
+        LootTableHandle lootTableHandle = RegistryUtility.getHandle(lootTableID2LootTableHandle, lootTableID);
 
-        if (handle == null)
+        if (lootTableHandle == null)
             throwException("No handle registered for loot table ID: " + lootTableID);
 
-        return handle;
+        return lootTableHandle;
     }
 }

@@ -15,6 +15,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -40,7 +41,7 @@ class LayoutLotBranch extends BranchPackage {
     private WorldGenerationManager worldGenerationManager;
     private LayoutLotAsyncContainer lotContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -54,9 +55,8 @@ class LayoutLotBranch extends BranchPackage {
 
     // Placement \\
 
-    // A construct beside a road point on one side of it, its front turned to face the road across a gap
     LayoutLotStruct placeFacing(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             double pointX,
             double pointZ,
@@ -73,14 +73,13 @@ class LayoutLotBranch extends BranchPackage {
         double reach = frontDistance + resolveFrontEdge(constructHandle, quarterTurns, facing);
 
         return tryLot(
-                draft, constructHandle, quarterTurns,
+                layoutDraftStruct, constructHandle, quarterTurns,
                 Math.round(pointX - facing.x * reach), Math.round(pointZ - facing.z * reach),
                 roadY, true);
     }
 
-    // A construct standing over a road point, turned so its front runs along the road
     LayoutLotStruct placeSpanning(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             double pointX,
             double pointZ,
@@ -92,49 +91,49 @@ class LayoutLotBranch extends BranchPackage {
                 constructHandle.getFront(), headingX, headingZ);
 
         return tryLot(
-                draft, constructHandle, quarterTurns,
+                layoutDraftStruct, constructHandle, quarterTurns,
                 (long) Math.floor(pointX), (long) Math.floor(pointZ), roadY, false);
     }
 
-    // A construct stood exactly where it is asked, kept only clear of other lots
     LayoutLotStruct placeAt(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
             long planZ,
             float floorY) {
 
-        if (overlapsLots(draft, constructHandle, quarterTurns, planX, planZ))
+        if (overlapsLots(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
             return null;
 
         return addLot(
-                draft, constructHandle, quarterTurns, planX, planZ, resolveAnchorY(constructHandle, floorY), false);
+                layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, resolveAnchorY(constructHandle, floorY),
+                false);
     }
 
-    // A piece stood with its origin exactly where its connectors put it, kept only out of other lots' volumes
     LayoutLotStruct placeJoined(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
             int originY,
             long planZ) {
 
-        if (overlapsVolumes(draft, constructHandle, quarterTurns, planX, originY, planZ))
+        if (overlapsVolumes(layoutDraftStruct, constructHandle, quarterTurns, planX, originY, planZ))
             return null;
 
-        double middleX = planX + 0.5 * (ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns)
+        double middleX = planX + EngineSetting.HALF_DOUBLE
+                * (ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns)
                 + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1);
-        double middleZ = planZ + 0.5 * (ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns)
+        double middleZ = planZ + EngineSetting.HALF_DOUBLE
+                * (ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns)
                 + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1);
         boolean buried = originY + constructHandle.getMaxOffsetY()
-                < probeGround(draft.getWorldHandle(), middleX, middleZ);
+                < probeGround(layoutDraftStruct.getWorldHandle(), middleX, middleZ);
 
-        return addLot(draft, constructHandle, quarterTurns, planX, planZ, originY, buried);
+        return addLot(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, originY, buried);
     }
 
-    // The distance from the anchor to the edge of the footprint the front faces out of
     private int resolveFrontEdge(ConstructHandle constructHandle, int quarterTurns, Direction3Vector facing) {
 
         if (facing.x > 0)
@@ -152,7 +151,7 @@ class LayoutLotBranch extends BranchPackage {
     // Fit \\
 
     private LayoutLotStruct tryLot(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
@@ -160,21 +159,22 @@ class LayoutLotBranch extends BranchPackage {
             float roadY,
             boolean keepClear) {
 
-        if (overlapsLots(draft, constructHandle, quarterTurns, planX, planZ))
+        if (overlapsLots(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
             return null;
 
-        if (keepClear && crossesObstacle(draft, constructHandle, quarterTurns, planX, planZ))
+        if (keepClear && crossesObstacle(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
             return null;
 
-        if (!standsOnGround(draft, constructHandle, quarterTurns, planX, planZ, roadY))
+        if (!standsOnGround(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, roadY))
             return null;
 
         return addLot(
-                draft, constructHandle, quarterTurns, planX, planZ, resolveAnchorY(constructHandle, roadY), false);
+                layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, resolveAnchorY(constructHandle, roadY),
+                false);
     }
 
     private boolean overlapsLots(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
@@ -186,22 +186,22 @@ class LayoutLotBranch extends BranchPackage {
         double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns) - gap;
         double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1 + gap;
 
-        ObjectArrayList<LayoutLotStruct> lots = draft.getLots();
+        ObjectArrayList<LayoutLotStruct> lots = layoutDraftStruct.getLots();
 
         for (int i = 0; i < lots.size(); i++) {
 
-            LayoutLotStruct lot = lots.get(i);
+            LayoutLotStruct layoutLotStruct = lots.get(i);
 
-            if (maxX > lot.getMinX() && minX < lot.getMaxX() && maxZ > lot.getMinZ() && minZ < lot.getMaxZ())
+            if (maxX > layoutLotStruct.getMinX() && minX < layoutLotStruct.getMaxX() && maxZ > layoutLotStruct.getMinZ()
+                    && minZ < layoutLotStruct.getMaxZ())
                 return true;
         }
 
         return false;
     }
 
-    // True when the box a construct fills, turned and stood at an origin, shares any block with another lot's
     private boolean overlapsVolumes(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
@@ -214,25 +214,25 @@ class LayoutLotBranch extends BranchPackage {
         double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
         int minY = originY + constructHandle.getMinOffsetY();
         int maxY = originY + constructHandle.getMaxOffsetY() + 1;
-        ObjectArrayList<LayoutLotStruct> lots = draft.getLots();
+        ObjectArrayList<LayoutLotStruct> lots = layoutDraftStruct.getLots();
 
         for (int i = 0; i < lots.size(); i++) {
 
-            LayoutLotStruct lot = lots.get(i);
-            ConstructHandle other = lot.getConstructHandle();
+            LayoutLotStruct layoutLotStruct = lots.get(i);
+            ConstructHandle otherConstructHandle = layoutLotStruct.getConstructHandle();
 
-            if (maxX > lot.getMinX() && minX < lot.getMaxX() && maxZ > lot.getMinZ() && minZ < lot.getMaxZ()
-                    && maxY > lot.getAnchorY() + other.getMinOffsetY()
-                    && minY < lot.getAnchorY() + other.getMaxOffsetY() + 1)
+            if (maxX > layoutLotStruct.getMinX() && minX < layoutLotStruct.getMaxX() && maxZ > layoutLotStruct.getMinZ()
+                    && minZ < layoutLotStruct.getMaxZ()
+                    && maxY > layoutLotStruct.getAnchorY() + otherConstructHandle.getMinOffsetY()
+                    && minY < layoutLotStruct.getAnchorY() + otherConstructHandle.getMaxOffsetY() + 1)
                 return true;
         }
 
         return false;
     }
 
-    // True when any point of the footprint, sampled a short step apart, comes inside a centreline's clearance
     private boolean crossesObstacle(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
@@ -245,25 +245,24 @@ class LayoutLotBranch extends BranchPackage {
         double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
         double step = WorldSetting.LAYOUT_LOT_SAMPLE_STEP_BLOCKS;
 
-        for (int i = 0; i < draft.getObstacleCount(); i++) {
+        for (int i = 0; i < layoutDraftStruct.getObstacleCount(); i++) {
 
-            RoadPathStruct obstacle = draft.getObstacle(i);
-            double clearance = draft.getObstacleClearance(i);
+            RoadPathStruct roadPathStruct = layoutDraftStruct.getObstacle(i);
+            double clearance = layoutDraftStruct.getObstacleClearance(i);
 
-            if (maxX + clearance < obstacle.getMinX() || minX - clearance > obstacle.getMaxX()
-                    || maxZ + clearance < obstacle.getMinZ() || minZ - clearance > obstacle.getMaxZ())
+            if (maxX + clearance < roadPathStruct.getMinX() || minX - clearance > roadPathStruct.getMaxX()
+                    || maxZ + clearance < roadPathStruct.getMinZ() || minZ - clearance > roadPathStruct.getMaxZ())
                 continue;
 
             for (double z = minZ; z <= maxZ; z = nextSample(z, maxZ, step))
                 for (double x = minX; x <= maxX; x = nextSample(x, maxX, step))
-                    if (RoadPathUtility.locate(obstacle, x, z, scratch.query) < clearance)
+                    if (RoadPathUtility.locate(roadPathStruct, x, z, scratch.roadQueryStruct) < clearance)
                         return true;
         }
 
         return false;
     }
 
-    // Steps across a span a sample at a time, always landing on its far edge last
     private double nextSample(double value, double end, double step) {
 
         if (value >= end)
@@ -272,16 +271,15 @@ class LayoutLotBranch extends BranchPackage {
         return Math.min(end, value + step);
     }
 
-    // True when the ground under the footprint is dry, level enough, and within a step of the road it faces
     private boolean standsOnGround(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
             long planZ,
             float roadY) {
 
-        WorldHandle worldHandle = draft.getWorldHandle();
+        WorldHandle worldHandle = layoutDraftStruct.getWorldHandle();
         int minX = ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
         int maxX = ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns);
         int minZ = ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
@@ -296,16 +294,11 @@ class LayoutLotBranch extends BranchPackage {
 
         for (int corner = 0; corner < WorldSetting.LAYOUT_LOT_GROUND_SAMPLES; corner++) {
 
-            long x = planX + switch (corner) {
-                case 0, 2 -> minX;
-                case 1, 3 -> maxX;
-                default -> (minX + maxX) / 2;
-            };
-            long z = planZ + switch (corner) {
-                case 0, 1 -> minZ;
-                case 2, 3 -> maxZ;
-                default -> (minZ + maxZ) / 2;
-            };
+            boolean center = corner == WorldSetting.LAYOUT_LOT_CENTER_SAMPLE;
+            long x = planX + (center ? (minX + maxX) / EngineSetting.HALVES_PER_WHOLE
+                    : (corner & WorldSetting.LAYOUT_LOT_CORNER_BIT_X) == 0 ? minX : maxX);
+            long z = planZ + (center ? (minZ + maxZ) / EngineSetting.HALVES_PER_WHOLE
+                    : (corner & WorldSetting.LAYOUT_LOT_CORNER_BIT_Z) == 0 ? minZ : maxZ);
 
             int ground = probeGround(worldHandle, x, z);
 
@@ -321,32 +314,31 @@ class LayoutLotBranch extends BranchPackage {
                 && floorY - lowest <= WorldSetting.LAYOUT_LOT_MAX_STEP_BLOCKS;
     }
 
-    // The ground's top block at a column of the layout, LAYOUT_GROUND_FLOODED where water stands over it
     int probeGround(WorldHandle worldHandle, double planX, double planZ) {
 
         LayoutLotAsyncContainer scratch = lotContainer.getInstance();
-        TerrainSurfaceSampleStruct sample = scratch.sample;
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = scratch.terrainSurfaceSampleStruct;
 
         worldGenerationManager.sampleSurface(
                 worldHandle,
                 WorldWrapUtility.wrapBlockX(worldHandle, planX + WorldSetting.BLOCK_CENTER_OFFSET),
                 WorldWrapUtility.wrapBlockZ(worldHandle, planZ + WorldSetting.BLOCK_CENTER_OFFSET),
-                sample);
+                terrainSurfaceSampleStruct);
 
-        int ground = TerrainShapeUtility.finalizeGroundHeightBlocks(sample.getGroundHeightBlocks());
+        int ground = TerrainShapeUtility.finalizeGroundHeightBlocks(terrainSurfaceSampleStruct.getGroundHeightBlocks());
 
         scratch.reset();
 
-        return sample.isOpenWater() || sample.isLakeWater() ? WorldSetting.LAYOUT_GROUND_FLOODED : ground;
+        return terrainSurfaceSampleStruct.isOpenWater() || terrainSurfaceSampleStruct.isLakeWater()
+                ? WorldSetting.LAYOUT_GROUND_FLOODED : ground;
     }
 
-    // The height a construct's origin stands at on a floor, raised or sunk by its own offset
     private int resolveAnchorY(ConstructHandle constructHandle, float floorY) {
         return (int) Math.floor(floorY) + 1 + constructHandle.getYOffsetBlocks();
     }
 
     private LayoutLotStruct addLot(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
@@ -354,8 +346,8 @@ class LayoutLotBranch extends BranchPackage {
             int anchorY,
             boolean buried) {
 
-        WorldHandle worldHandle = draft.getWorldHandle();
-        LayoutLotStruct lot = new LayoutLotStruct(
+        WorldHandle worldHandle = layoutDraftStruct.getWorldHandle();
+        LayoutLotStruct layoutLotStruct = new LayoutLotStruct(
                 constructHandle,
                 quarterTurns,
                 WorldWrapUtility.wrapBlockX(worldHandle, planX),
@@ -369,60 +361,60 @@ class LayoutLotBranch extends BranchPackage {
                 planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1,
                 buried);
 
-        draft.addLot(lot);
+        layoutDraftStruct.addLot(layoutLotStruct);
 
-        return lot;
+        return layoutLotStruct;
     }
 
     // Seal \\
 
-    LayoutPlanStruct seal(LayoutDraftStruct draft) {
+    LayoutPlanStruct seal(LayoutDraftStruct layoutDraftStruct) {
 
-        double minX = draft.getReferenceX();
-        double maxX = draft.getReferenceX();
-        double minZ = draft.getReferenceZ();
-        double maxZ = draft.getReferenceZ();
+        double minX = layoutDraftStruct.getReferenceX();
+        double maxX = layoutDraftStruct.getReferenceX();
+        double minZ = layoutDraftStruct.getReferenceZ();
+        double maxZ = layoutDraftStruct.getReferenceZ();
 
-        for (int i = 0; i < draft.getPaths().size(); i++) {
+        for (int i = 0; i < layoutDraftStruct.getPaths().size(); i++) {
 
-            RoadPathStruct path = draft.getPaths().get(i);
+            RoadPathStruct roadPathStruct = layoutDraftStruct.getPaths().get(i);
 
-            minX = Math.min(minX, path.getMinX());
-            maxX = Math.max(maxX, path.getMaxX());
-            minZ = Math.min(minZ, path.getMinZ());
-            maxZ = Math.max(maxZ, path.getMaxZ());
+            minX = Math.min(minX, roadPathStruct.getMinX());
+            maxX = Math.max(maxX, roadPathStruct.getMaxX());
+            minZ = Math.min(minZ, roadPathStruct.getMinZ());
+            maxZ = Math.max(maxZ, roadPathStruct.getMaxZ());
         }
 
-        for (int i = 0; i < draft.getWalls().size(); i++) {
+        for (int i = 0; i < layoutDraftStruct.getWalls().size(); i++) {
 
-            LayoutWallStruct wall = draft.getWalls().get(i);
-            RoadPathStruct centerline = wall.getCenterline();
-            double reach = wall.getWall().getHalfThicknessBlocks() + 1.0;
+            LayoutWallStruct layoutWallStruct = layoutDraftStruct.getWalls().get(i);
+            RoadPathStruct centerlineRoadPathStruct = layoutWallStruct.getCenterline();
+            double reach = layoutWallStruct.getWall().getHalfThicknessBlocks() + 1.0;
 
-            minX = Math.min(minX, centerline.getMinX() - reach);
-            maxX = Math.max(maxX, centerline.getMaxX() + reach);
-            minZ = Math.min(minZ, centerline.getMinZ() - reach);
-            maxZ = Math.max(maxZ, centerline.getMaxZ() + reach);
+            minX = Math.min(minX, centerlineRoadPathStruct.getMinX() - reach);
+            maxX = Math.max(maxX, centerlineRoadPathStruct.getMaxX() + reach);
+            minZ = Math.min(minZ, centerlineRoadPathStruct.getMinZ() - reach);
+            maxZ = Math.max(maxZ, centerlineRoadPathStruct.getMaxZ() + reach);
         }
 
-        for (int i = 0; i < draft.getLots().size(); i++) {
+        for (int i = 0; i < layoutDraftStruct.getLots().size(); i++) {
 
-            LayoutLotStruct lot = draft.getLots().get(i);
+            LayoutLotStruct layoutLotStruct = layoutDraftStruct.getLots().get(i);
 
-            minX = Math.min(minX, lot.getMinX());
-            maxX = Math.max(maxX, lot.getMaxX());
-            minZ = Math.min(minZ, lot.getMinZ());
-            maxZ = Math.max(maxZ, lot.getMaxZ());
+            minX = Math.min(minX, layoutLotStruct.getMinX());
+            maxX = Math.max(maxX, layoutLotStruct.getMaxX());
+            minZ = Math.min(minZ, layoutLotStruct.getMinZ());
+            maxZ = Math.max(maxZ, layoutLotStruct.getMaxZ());
         }
 
         return new LayoutPlanStruct(
-                draft.getReferenceX(),
-                draft.getReferenceZ(),
-                draft.getLayoutHandle(),
-                draft.getArchitectureHandle(),
-                draft.getPaths().toArray(new RoadPathStruct[0]),
-                draft.getWalls().toArray(new LayoutWallStruct[0]),
-                draft.getLots().toArray(new LayoutLotStruct[0]),
+                layoutDraftStruct.getReferenceX(),
+                layoutDraftStruct.getReferenceZ(),
+                layoutDraftStruct.getLayoutHandle(),
+                layoutDraftStruct.getArchitectureHandle(),
+                layoutDraftStruct.getPaths().toArray(new RoadPathStruct[0]),
+                layoutDraftStruct.getWalls().toArray(new LayoutWallStruct[0]),
+                layoutDraftStruct.getLots().toArray(new LayoutLotStruct[0]),
                 minX, maxX, minZ, maxZ);
     }
 }

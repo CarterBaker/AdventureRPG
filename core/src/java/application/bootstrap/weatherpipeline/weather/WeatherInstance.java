@@ -1,7 +1,8 @@
 package application.bootstrap.weatherpipeline.weather;
 
-import engine.root.EngineSetting;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.InstancePackage;
+import engine.util.mathematics.curves.CurveUtility;
 
 public class WeatherInstance extends InstancePackage {
 
@@ -28,7 +29,7 @@ public class WeatherInstance extends InstancePackage {
     private WeatherHandle previousWeatherHandle;
     private float transitionT;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -38,6 +39,7 @@ public class WeatherInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(WeatherHandle weatherHandle) {
+
         this.weatherHandle = weatherHandle;
         this.previousWeatherHandle = weatherHandle;
         this.transitionT = 1f;
@@ -47,6 +49,7 @@ public class WeatherInstance extends InstancePackage {
     // Cell \\
 
     public void assignCell(long cellKey, int cellX, int cellZ, float noisePercentile) {
+
         this.cellKey = cellKey;
         this.cellX = cellX;
         this.cellZ = cellZ;
@@ -84,6 +87,7 @@ public class WeatherInstance extends InstancePackage {
     // Weather Transition \\
 
     public void beginWeatherTransition(WeatherHandle newWeatherHandle) {
+
         this.previousWeatherHandle = this.weatherHandle;
         this.weatherHandle = newWeatherHandle;
         this.transitionT = 0f;
@@ -94,7 +98,7 @@ public class WeatherInstance extends InstancePackage {
         if (transitionT >= 1f)
             return;
 
-        transitionT = Math.min(1f, transitionT + deltaTime / EngineSetting.WEATHER_TRANSITION_DURATION_SECONDS);
+        transitionT = Math.min(1f, transitionT + deltaTime / WeatherSetting.WEATHER_TRANSITION_DURATION_SECONDS);
     }
 
     public float getEasedTransitionT() {
@@ -102,9 +106,7 @@ public class WeatherInstance extends InstancePackage {
         if (transitionT >= 1f)
             return 1f;
 
-        float t = Math.max(0f, transitionT);
-
-        return t * t * (3f - 2f * t);
+        return CurveUtility.smoothstepClamped(transitionT);
     }
 
     public WeatherHandle getPreviousWeatherHandle() {

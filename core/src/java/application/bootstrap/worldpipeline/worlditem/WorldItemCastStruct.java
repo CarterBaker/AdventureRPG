@@ -80,6 +80,7 @@ public class WorldItemCastStruct extends StructPackage {
     }
 
     public void setAnchor(int anchorX, int anchorY, int anchorZ) {
+
         this.anchorX = anchorX;
         this.anchorY = anchorY;
         this.anchorZ = anchorZ;

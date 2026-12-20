@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -159,7 +160,7 @@ public class ShipwrightRenderSystem extends SystemPackage {
 
         this.fbo = fboManager.cloneFbo(EngineSetting.SHIPWRIGHT_FBO, window);
         this.iconFbo = fboManager.cloneFbo(RuntimeSetting.FBO_INVENTORY, window);
-        this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.INVENTORY_ITEM_MATERIAL);
+        this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.INVENTORY_ITEM_MATERIAL);
         this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.VEHICLE_MATERIAL_ICON);
         this.sheetTexture = createTexture(EngineSetting.SHIPWRIGHT_SHEET_TEXELS_X,
                 EngineSetting.SHIPWRIGHT_SHEET_TEXELS_Y);

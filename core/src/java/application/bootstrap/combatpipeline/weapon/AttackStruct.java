@@ -59,7 +59,6 @@ public class AttackStruct extends StructPackage {
         return windup + recovery;
     }
 
-    // The fraction of the attack's duration at which its blow lands
     public float getImpact() {
         return windup / (windup + recovery);
     }

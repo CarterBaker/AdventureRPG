@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.placementmanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -7,6 +8,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -66,7 +68,7 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
     private Matrix4 frameMatrix;
     private Matrix4 ghostMatrix;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -74,7 +76,7 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.subVoxelResolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.frameGrowth = EngineSetting.PLACEMENT_PREVIEW_FRAME_GROWTH;
+        this.frameGrowth = EntitySetting.PLACEMENT_PREVIEW_FRAME_GROWTH;
 
         // Scratch
         this.frameMatrix = new Matrix4();
@@ -83,6 +85,7 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.renderManager = get(RenderManager.class);
         this.materialManager = get(MaterialManager.class);
         this.itemModelManager = get(ItemModelManager.class);
@@ -94,11 +97,11 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
     protected void awake() {
 
         // Materials
-        this.validMaterialID = resolveMaterial(EngineSetting.PLACEMENT_PREVIEW_VALID_MATERIAL);
-        this.refusedMaterialID = resolveMaterial(EngineSetting.PLACEMENT_PREVIEW_REFUSED_MATERIAL);
-        this.breakMaterialID = resolveMaterial(EngineSetting.PLACEMENT_PREVIEW_BREAK_MATERIAL);
-        this.ghostValidMaterialID = resolveMaterial(EngineSetting.PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL);
-        this.ghostRefusedMaterialID = resolveMaterial(EngineSetting.PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL);
+        this.validMaterialID = resolveMaterial(EntitySetting.PLACEMENT_PREVIEW_VALID_MATERIAL);
+        this.refusedMaterialID = resolveMaterial(EntitySetting.PLACEMENT_PREVIEW_REFUSED_MATERIAL);
+        this.breakMaterialID = resolveMaterial(EntitySetting.PLACEMENT_PREVIEW_BREAK_MATERIAL);
+        this.ghostValidMaterialID = resolveMaterial(EntitySetting.PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL);
+        this.ghostRefusedMaterialID = resolveMaterial(EntitySetting.PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL);
 
         // Frame
         this.frameMeshes = buildFrame();
@@ -108,44 +111,42 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
         return materialManager.getMaterialIDFromMaterialName(materialName);
     }
 
-    // One cube's twelve edges as bars of sub-voxels, meshed once as an item mesh one block across
     private ObjectArrayList<MeshInstance> buildFrame() {
 
-        SubVoxelGridStruct grid = new SubVoxelGridStruct();
-        int thickness = EngineSetting.PLACEMENT_PREVIEW_FRAME_THICKNESS;
+        SubVoxelGridStruct subVoxelGridStruct = new SubVoxelGridStruct();
+        int thickness = EntitySetting.PLACEMENT_PREVIEW_FRAME_THICKNESS;
         int[] sides = { 0, subVoxelResolution - thickness };
 
         for (int a : sides)
             for (int b : sides) {
-                grid.fillBox(0, a, b, subVoxelResolution, a + thickness, b + thickness, 0, false);
-                grid.fillBox(a, 0, b, a + thickness, subVoxelResolution, b + thickness, 0, false);
-                grid.fillBox(a, b, 0, a + thickness, b + thickness, subVoxelResolution, 0, false);
+                subVoxelGridStruct.fillBox(0, a, b, subVoxelResolution, a + thickness, b + thickness, 0, false);
+                subVoxelGridStruct.fillBox(a, 0, b, a + thickness, subVoxelResolution, b + thickness, 0, false);
+                subVoxelGridStruct.fillBox(a, b, 0, a + thickness, b + thickness, subVoxelResolution, 0, false);
             }
 
-        return subVoxelManager.createGridMeshes(grid, new int[1]);
+        return subVoxelManager.createGridMeshes(subVoxelGridStruct, new int[1]);
     }
 
     // Render \\
 
-    // The preview an entity's actions resolved, placed relative to the viewer's chunk
     public void pushPreview(
-            PlacementPreviewStruct preview,
+            PlacementPreviewStruct placementPreviewStruct,
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        if (preview.getKind() == PlacementPreviewKind.NONE)
+        if (placementPreviewStruct.getKind() == PlacementPreviewKind.NONE)
             return;
 
         long originX = (long) Coordinate2Long.unpackX(viewerChunkCoordinate) * chunkSize;
         long originZ = (long) Coordinate2Long.unpackY(viewerChunkCoordinate) * chunkSize;
-        long chunkX = (long) Coordinate2Long.unpackX(preview.getChunkCoordinate()) * chunkSize;
-        long chunkZ = (long) Coordinate2Long.unpackY(preview.getChunkCoordinate()) * chunkSize;
+        long chunkX = (long) Coordinate2Long.unpackX(placementPreviewStruct.getChunkCoordinate()) * chunkSize;
+        long chunkZ = (long) Coordinate2Long.unpackY(placementPreviewStruct.getChunkCoordinate()) * chunkSize;
 
-        if (preview.getKind() == PlacementPreviewKind.ITEM) {
+        if (placementPreviewStruct.getKind() == PlacementPreviewKind.ITEM) {
 
-            long packed = preview.getPackedPosition();
+            long packed = placementPreviewStruct.getPackedPosition();
             float resolution = subVoxelResolution;
 
             itemRotationBufferSystem.composeTransform(
@@ -156,28 +157,30 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
                             + Coordinate4Long.unpackZ(packed) / resolution,
                     Coordinate4Long.unpackW(packed),
                     ghostMatrix);
-            pushGhost(preview.getItem(), ghostMatrix, preview.isValid(), targetFbo,
-                    EngineSetting.PLACEMENT_PREVIEW_RENDER_DEPTH, window);
+            pushGhost(placementPreviewStruct.getItem(), ghostMatrix, placementPreviewStruct.isValid(), fboInstance,
+                    EntitySetting.PLACEMENT_PREVIEW_RENDER_DEPTH, windowInstance);
             return;
         }
 
-        float cornerX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, chunkX + preview.getBlockX(), originX);
-        float cornerY = preview.getBlockY();
-        float cornerZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, chunkZ + preview.getBlockZ(), originZ);
+        float cornerX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, chunkX + placementPreviewStruct.getBlockX(),
+                originX);
+        float cornerY = placementPreviewStruct.getBlockY();
+        float cornerZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, chunkZ + placementPreviewStruct.getBlockZ(),
+                originZ);
         float size = EngineSetting.BLOCK_SIZE;
 
-        if (preview.hasOctant()) {
+        if (placementPreviewStruct.hasOctant()) {
             size = GeometrySetting.SUB_BLOCK_SIZE;
-            cornerX += SubBlockUtility.getOctantX(preview.getOctant()) * size;
-            cornerY += SubBlockUtility.getOctantY(preview.getOctant()) * size;
-            cornerZ += SubBlockUtility.getOctantZ(preview.getOctant()) * size;
+            cornerX += SubBlockUtility.getOctantX(placementPreviewStruct.getOctant()) * size;
+            cornerY += SubBlockUtility.getOctantY(placementPreviewStruct.getOctant()) * size;
+            cornerZ += SubBlockUtility.getOctantZ(placementPreviewStruct.getOctant()) * size;
         }
 
-        pushFrame(cornerX, cornerY, cornerZ, size, preview.getKind(), preview.isValid(), targetFbo,
-                EngineSetting.PLACEMENT_PREVIEW_RENDER_DEPTH, window);
+        pushFrame(cornerX, cornerY, cornerZ, size, placementPreviewStruct.getKind(), placementPreviewStruct.isValid(),
+                fboInstance,
+                EntitySetting.PLACEMENT_PREVIEW_RENDER_DEPTH, windowInstance);
     }
 
-    // The frame round a cube given by its corner and size, in the colour a kind and the game's answer give it
     public void pushFrame(
             float cornerX,
             float cornerY,
@@ -185,12 +188,12 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
             float size,
             PlacementPreviewKind kind,
             boolean valid,
-            FBOInstance targetFbo,
+            FBOInstance fboInstance,
             int depth,
-            WindowInstance window) {
+            WindowInstance windowInstance) {
 
         float scale = size * (1f + frameGrowth);
-        float inset = size * frameGrowth * 0.5f;
+        float inset = size * frameGrowth * EngineSetting.HALF;
         int materialID = kind == PlacementPreviewKind.BREAK && valid
                 ? breakMaterialID
                 : valid ? validMaterialID : refusedMaterialID;
@@ -203,26 +206,25 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
 
         for (int i = 0; i < frameMeshes.size(); i++) {
 
-            ModelInstance model = itemModelManager.acquireModel(frameMeshes.get(i).getMeshData(), materialID);
+            ModelInstance modelInstance = itemModelManager.acquireModel(frameMeshes.get(i).getMeshData(), materialID);
 
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, frameMatrix);
-            renderManager.pushRenderCall(model, targetFbo, depth, window);
+            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, frameMatrix);
+            renderManager.pushRenderCall(modelInstance, fboInstance, depth, windowInstance);
         }
     }
 
-    // An item's ghost where a placement matrix stands it, green where it may be set down and red where it may not
     public void pushGhost(
-            ItemDefinitionHandle item,
+            ItemDefinitionHandle itemDefinitionHandle,
             Matrix4 placement,
             boolean valid,
-            FBOInstance targetFbo,
+            FBOInstance fboInstance,
             int depth,
-            WindowInstance window) {
+            WindowInstance windowInstance) {
 
-        ModelInstance model = itemModelManager.acquireModel(
-                item.getMeshHandle(), valid ? ghostValidMaterialID : ghostRefusedMaterialID);
+        ModelInstance modelInstance = itemModelManager.acquireModel(
+                itemDefinitionHandle.getMeshHandle(), valid ? ghostValidMaterialID : ghostRefusedMaterialID);
 
-        model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, placement);
-        renderManager.pushRenderCall(model, targetFbo, depth, window);
+        modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, placement);
+        renderManager.pushRenderCall(modelInstance, fboInstance, depth, windowInstance);
     }
 }

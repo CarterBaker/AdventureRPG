@@ -32,7 +32,7 @@ public class RoadPathStruct extends StructPackage {
     private final RoadSpanType[] pointSpans;
     private final float[] pointDistances;
 
-    // Bounds — unwrapped blocks
+    // Bounds
     private final double minX;
     private final double maxX;
     private final double minZ;
@@ -94,7 +94,6 @@ public class RoadPathStruct extends StructPackage {
         return architectureHandle;
     }
 
-    // The road its construct lays
     public ConstructRoadStruct getRoad() {
         return constructHandle.getRoad();
     }

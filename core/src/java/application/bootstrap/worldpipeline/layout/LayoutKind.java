@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.layout;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -21,8 +22,7 @@ public enum LayoutKind {
 
     // Utility \\
 
-    // The kind a layout's ARPG names, the one read the builder and every editor share
     public static LayoutKind read(ArpgObjectStruct layoutArpg) {
-        return ArpgUtility.getEnum(layoutArpg, "kind", LayoutKind.class, VILLAGE);
+        return ArpgUtility.getEnum(layoutArpg, WorldSetting.LAYOUT_KEY_KIND, LayoutKind.class, VILLAGE);
     }
 }

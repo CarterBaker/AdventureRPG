@@ -1,5 +1,6 @@
 package editor.runtime.architecturebuilder.view;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -90,7 +91,7 @@ public class ArchitectureBuilderViewSystem extends SystemPackage {
     // A square wall of a block's pieces standing at the cursor, its width in blocks
     private float layWall(ItemDefinitionHandle piece) {
 
-        float pieceBlocks = (float) EngineSetting.BLOCK_PIECE_SIZE / EngineSetting.SUB_VOXEL_RESOLUTION;
+        float pieceBlocks = (float) ItemSetting.BLOCK_PIECE_SIZE / EngineSetting.SUB_VOXEL_RESOLUTION;
         int pieces = ArchitectureBuilderSetting.PREVIEW_WALL_PIECES;
 
         for (int column = 0; column < pieces; column++)

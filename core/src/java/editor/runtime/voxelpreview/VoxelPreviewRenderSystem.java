@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placementmanager.PlacementPreviewRenderSystem;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -156,7 +157,7 @@ public class VoxelPreviewRenderSystem extends SystemPackage {
 
     private void push(ModelInstance model, Matrix4 placement, WindowInstance window) {
 
-        model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, placement);
+        model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, placement);
         model.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, cutawayNone);
         renderManager.pushRenderCall(model, sceneFbo, EditorSetting.VOXEL_PREVIEW_DEPTH, window);
     }

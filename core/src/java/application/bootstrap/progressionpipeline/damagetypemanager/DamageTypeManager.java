@@ -1,5 +1,6 @@
 package application.bootstrap.progressionpipeline.damagetypemanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.progressionpipeline.damagetype.DamageTypeHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -26,7 +27,7 @@ public class DamageTypeManager extends ManagerPackage {
     private short drowningDamageTypeID;
     private short asphyxiationDamageTypeID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,10 +44,10 @@ public class DamageTypeManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Engine Damage Types
-        this.bluntDamageTypeID = getDamageTypeIDFromDamageTypeName(EngineSetting.DAMAGE_TYPE_BLUNT);
-        this.fallDamageTypeID = getDamageTypeIDFromDamageTypeName(EngineSetting.DAMAGE_TYPE_FALL);
-        this.drowningDamageTypeID = getDamageTypeIDFromDamageTypeName(EngineSetting.DAMAGE_TYPE_DROWNING);
-        this.asphyxiationDamageTypeID = getDamageTypeIDFromDamageTypeName(EngineSetting.DAMAGE_TYPE_ASPHYXIATION);
+        this.bluntDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_BLUNT);
+        this.fallDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_FALL);
+        this.drowningDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_DROWNING);
+        this.asphyxiationDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_ASPHYXIATION);
     }
 
     // Management \\
@@ -66,6 +67,24 @@ public class DamageTypeManager extends ManagerPackage {
                     + "' is declared more than once — every damage type name must be unique");
 
         damageTypeID2DamageTypeHandle.set(damageTypeID, damageTypeHandle);
+    }
+
+    // Engine Damage Types \\
+
+    public short getBluntDamageTypeID() {
+        return bluntDamageTypeID;
+    }
+
+    public short getFallDamageTypeID() {
+        return fallDamageTypeID;
+    }
+
+    public short getDrowningDamageTypeID() {
+        return drowningDamageTypeID;
+    }
+
+    public short getAsphyxiationDamageTypeID() {
+        return asphyxiationDamageTypeID;
     }
 
     // Accessible \\
@@ -88,38 +107,19 @@ public class DamageTypeManager extends ManagerPackage {
 
     public DamageTypeHandle getDamageTypeHandleFromDamageTypeID(short damageTypeID) {
 
-        DamageTypeHandle handle = RegistryUtility.getHandle(damageTypeID2DamageTypeHandle, damageTypeID);
+        DamageTypeHandle damageTypeHandle = RegistryUtility.getHandle(damageTypeID2DamageTypeHandle, damageTypeID);
 
-        if (handle == null)
+        if (damageTypeHandle == null)
             throwException("Damage type ID not found: " + damageTypeID);
 
-        return handle;
+        return damageTypeHandle;
     }
 
     public DamageTypeHandle getDamageTypeHandleFromDamageTypeName(String damageTypeName) {
         return getDamageTypeHandleFromDamageTypeID(getDamageTypeIDFromDamageTypeName(damageTypeName));
     }
 
-    // Every damage type ID lies below this — the length of an array indexed by damage type ID
     public int getDamageTypeIDCount() {
         return damageTypeID2DamageTypeHandle.size();
-    }
-
-    // Engine Damage Types \\
-
-    public short getBluntDamageTypeID() {
-        return bluntDamageTypeID;
-    }
-
-    public short getFallDamageTypeID() {
-        return fallDamageTypeID;
-    }
-
-    public short getDrowningDamageTypeID() {
-        return drowningDamageTypeID;
-    }
-
-    public short getAsphyxiationDamageTypeID() {
-        return asphyxiationDamageTypeID;
     }
 }

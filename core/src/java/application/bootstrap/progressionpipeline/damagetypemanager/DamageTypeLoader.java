@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.damagetypemanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.damagetype.DamageTypeHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -24,12 +25,12 @@ class DamageTypeLoader extends LoaderPackage {
     // Internal
     private File root;
     private DamageTypeManager damageTypeManager;
-    private DamageTypeBuilder internalBuilder;
+    private DamageTypeBuilder damageTypeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> damageTypeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +48,7 @@ class DamageTypeLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(DamageTypeBuilder.class);
+        this.damageTypeBuilder = create(DamageTypeBuilder.class);
     }
 
     @Override
@@ -55,24 +56,12 @@ class DamageTypeLoader extends LoaderPackage {
         this.damageTypeManager = get(DamageTypeManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct damageTypeArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "damage_types");
-
-        for (int i = 0; i < damageTypeArray.size(); i++) {
-            ArpgObjectStruct damageTypeArpg = damageTypeArray.get(i).getAsObject();
-            damageTypeName2File.put(ArpgUtility.validateString(damageTypeArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<DamageTypeHandle> damageTypes = internalBuilder.build(file);
+        ObjectArrayList<DamageTypeHandle> damageTypes = damageTypeBuilder.build(file);
 
         for (int i = 0; i < damageTypes.size(); i++)
             damageTypeManager.addDamageTypeHandle(damageTypes.get(i));
@@ -88,5 +77,20 @@ class DamageTypeLoader extends LoaderPackage {
             throwException("On-demand damage type load failed — no file found for: \"" + damageTypeName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct damageTypeArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.DAMAGE_TYPE_LOADER_KEY_DAMAGE_TYPES);
+
+        for (int i = 0; i < damageTypeArray.size(); i++) {
+            ArpgObjectStruct damageTypeArpg = damageTypeArray.get(i).getAsObject();
+
+            damageTypeName2File.put(ArpgUtility.validateString(damageTypeArpg,
+                    ProgressionSetting.DAMAGE_TYPE_LOADER_KEY_NAME), file);
+        }
     }
 }

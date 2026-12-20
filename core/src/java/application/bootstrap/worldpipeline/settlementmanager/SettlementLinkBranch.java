@@ -13,8 +13,8 @@ import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
 import application.bootstrap.worldpipeline.settlement.SettlementPlanStruct;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -39,7 +39,7 @@ class SettlementLinkBranch extends BranchPackage {
     private SettlementTrailBranch settlementTrailBranch;
     private SettlementPlanAsyncContainer planContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -48,6 +48,7 @@ class SettlementLinkBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.roadManager = get(RoadManager.class);
         this.constructManager = get(ConstructManager.class);
         this.layoutManager = get(LayoutManager.class);
@@ -56,71 +57,88 @@ class SettlementLinkBranch extends BranchPackage {
 
     // Plan \\
 
-    LayoutPlanStruct plan(WorldHandle worldHandle, SettlementPlanStruct from, SettlementPlanStruct to, long seed) {
+    LayoutPlanStruct plan(
+            WorldHandle worldHandle,
+            SettlementPlanStruct fromSettlementPlanStruct,
+            SettlementPlanStruct toSettlementPlanStruct,
+            long seed) {
 
-        if (from.getExitCount() == 0 || to.getExitCount() == 0)
+        if (fromSettlementPlanStruct.getExitCount() == 0 || toSettlementPlanStruct.getExitCount() == 0)
             return null;
 
         SettlementPlanAsyncContainer scratch = planContainer.getInstance();
 
         try {
 
-            LayoutRandomStruct random = new LayoutRandomStruct(seed);
-            double fromX = from.getLayout().getReferenceX();
-            double fromZ = from.getLayout().getReferenceZ();
-            FrameTransformStruct toFrame = scratch.transform;
-            FrameTransformStruct fromFrame = scratch.identity;
+            LayoutRandomStruct layoutRandomStruct = new LayoutRandomStruct(seed);
+            double fromX = fromSettlementPlanStruct.getLayout().getReferenceX();
+            double fromZ = fromSettlementPlanStruct.getLayout().getReferenceZ();
+            FrameTransformStruct toFrameTransformStruct = scratch.frameTransformStruct;
+            FrameTransformStruct fromFrameTransformStruct = scratch.identityFrameTransformStruct;
 
-            toFrame.setFrames(
-                    worldHandle, to.getLayout().getReferenceX(), to.getLayout().getReferenceZ(), fromX, fromZ);
-            fromFrame.setFrames(worldHandle, fromX, fromZ, fromX, fromZ);
+            toFrameTransformStruct.setFrames(
+                    worldHandle, toSettlementPlanStruct.getLayout().getReferenceX(),
+                    toSettlementPlanStruct.getLayout().getReferenceZ(), fromX, fromZ);
+            fromFrameTransformStruct.setFrames(worldHandle, fromX, fromZ, fromX, fromZ);
 
-            int fromExit = findExit(from, fromFrame,
-                    toFrame.mapX(to.getLayout().getReferenceX(), to.getLayout().getReferenceZ()),
-                    toFrame.mapZ(to.getLayout().getReferenceX(), to.getLayout().getReferenceZ()));
-            int toExit = findExit(to, toFrame, fromX, fromZ);
+            int fromExit = findExit(fromSettlementPlanStruct, fromFrameTransformStruct,
+                    toFrameTransformStruct.mapX(toSettlementPlanStruct.getLayout().getReferenceX(),
+                    toSettlementPlanStruct.getLayout().getReferenceZ()),
+                    toFrameTransformStruct.mapZ(toSettlementPlanStruct.getLayout().getReferenceX(),
+                    toSettlementPlanStruct.getLayout().getReferenceZ()));
+            int toExit = findExit(toSettlementPlanStruct, toFrameTransformStruct, fromX, fromZ);
 
-            ArchitectureHandle architectureHandle = from.getSite().getArchitectureHandle();
-            boolean byRoad = from.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD
-                    && to.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD;
+            ArchitectureHandle architectureHandle = fromSettlementPlanStruct.getSite().getArchitectureHandle();
+            boolean byRoad = fromSettlementPlanStruct.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD
+                    && toSettlementPlanStruct.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD;
 
             RoadPathUtility.buildCurve(
-                    from.getExitX(fromExit), from.getExitZ(fromExit),
-                    toFrame.mapX(to.getExitX(toExit), to.getExitZ(toExit)),
-                    toFrame.mapZ(to.getExitX(toExit), to.getExitZ(toExit)),
-                    WorldSetting.SETTLEMENT_LINK_BEND, random.nextSeed(), scratch.pointX, scratch.pointZ);
+                    fromSettlementPlanStruct.getExitX(fromExit), fromSettlementPlanStruct.getExitZ(fromExit),
+                    toFrameTransformStruct.mapX(toSettlementPlanStruct.getExitX(toExit),
+                    toSettlementPlanStruct.getExitZ(toExit)),
+                    toFrameTransformStruct.mapZ(toSettlementPlanStruct.getExitX(toExit),
+                    toSettlementPlanStruct.getExitZ(toExit)),
+                    WorldSetting.SETTLEMENT_LINK_BEND, layoutRandomStruct.nextSeed(), scratch.pointX, scratch.pointZ);
 
-            ConstructHandle roadConstruct = constructManager.resolveRoad(
+            ConstructHandle constructHandle = constructManager.resolveRoad(
                     byRoad ? LayoutRoadKind.ROAD : LayoutRoadKind.PATH, architectureHandle);
-            RoadPathStruct road = roadManager.planPath(
-                    worldHandle, roadConstruct,
-                    architectureHandle, scratch.pointX, scratch.pointZ, from.getExitY(fromExit), to.getExitY(toExit));
+            RoadPathStruct roadPathStruct = roadManager.planPath(
+                    worldHandle, constructHandle,
+                    architectureHandle, scratch.pointX, scratch.pointZ, fromSettlementPlanStruct.getExitY(fromExit),
+                    toSettlementPlanStruct.getExitY(toExit));
 
-            LayoutDraftStruct draft = new LayoutDraftStruct(worldHandle, fromX, fromZ, null, architectureHandle);
+            LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(worldHandle, fromX, fromZ, null,
+                    architectureHandle);
 
-            settlementTrailBranch.addRoad(draft, road);
-            laySideTrails(draft, scratch, architectureHandle, random, road);
-
-            return layoutManager.seal(draft);
+            settlementTrailBranch.addRoad(layoutDraftStruct, roadPathStruct);
+            laySideTrails(layoutDraftStruct, scratch, architectureHandle, layoutRandomStruct, roadPathStruct);
+            return layoutManager.seal(layoutDraftStruct);
         } finally {
             scratch.reset();
         }
     }
 
-    // The exit of a settlement, carried into the frame the road is drawn in, facing a target point best
-    private int findExit(SettlementPlanStruct plan, FrameTransformStruct frame, double targetX, double targetZ) {
+    private int findExit(
+            SettlementPlanStruct settlementPlanStruct,
+            FrameTransformStruct frameTransformStruct,
+            double targetX,
+            double targetZ) {
 
         int best = 0;
         double bestAlignment = -Double.MAX_VALUE;
 
-        for (int i = 0; i < plan.getExitCount(); i++) {
+        for (int i = 0; i < settlementPlanStruct.getExitCount(); i++) {
 
-            double towardX = targetX - frame.mapX(plan.getExitX(i), plan.getExitZ(i));
-            double towardZ = targetZ - frame.mapZ(plan.getExitX(i), plan.getExitZ(i));
+            double towardX = targetX
+                    - frameTransformStruct.mapX(settlementPlanStruct.getExitX(i), settlementPlanStruct.getExitZ(i));
+            double towardZ = targetZ
+                    - frameTransformStruct.mapZ(settlementPlanStruct.getExitX(i), settlementPlanStruct.getExitZ(i));
             double length = Math.max(EngineSetting.DIVISION_EPSILON,
                     Math.sqrt(towardX * towardX + towardZ * towardZ));
-            double headingX = frame.turnX(plan.getExitHeadingX(i), plan.getExitHeadingZ(i));
-            double headingZ = frame.turnZ(plan.getExitHeadingX(i), plan.getExitHeadingZ(i));
+            double headingX = frameTransformStruct.turnX(settlementPlanStruct.getExitHeadingX(i),
+                    settlementPlanStruct.getExitHeadingZ(i));
+            double headingZ = frameTransformStruct.turnZ(settlementPlanStruct.getExitHeadingX(i),
+                    settlementPlanStruct.getExitHeadingZ(i));
             double alignment = (headingX * towardX + headingZ * towardZ) / length;
 
             if (alignment <= bestAlignment)
@@ -133,38 +151,37 @@ class SettlementLinkBranch extends BranchPackage {
         return best;
     }
 
-    // Trails branching off the road to either side, each tilted a little from square
     private void laySideTrails(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
             ArchitectureHandle architectureHandle,
-            LayoutRandomStruct random,
-            RoadPathStruct road) {
+            LayoutRandomStruct layoutRandomStruct,
+            RoadPathStruct roadPathStruct) {
 
-        RoadQueryStruct query = scratch.query;
-        int count = random.nextInt(0, WorldSetting.SETTLEMENT_LINK_MAX_TRAILS);
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
+        int count = layoutRandomStruct.nextInt(0, WorldSetting.SETTLEMENT_LINK_MAX_TRAILS);
 
         for (int i = 0; i < count; i++) {
 
-            float fraction = random.nextRange(
+            float fraction = layoutRandomStruct.nextRange(
                     WorldSetting.SETTLEMENT_LINK_TRAIL_START_FRACTION,
                     WorldSetting.SETTLEMENT_LINK_TRAIL_END_FRACTION);
 
-            RoadPathUtility.sampleAlong(road, road.getLength() * fraction, query);
+            RoadPathUtility.sampleAlong(roadPathStruct, roadPathStruct.getLength() * fraction, roadQueryStruct);
 
-            int side = random.next() < 0.5f ? -1 : 1;
-            double tilt = random.nextSigned() * WorldSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
-            double normalX = -query.getHeadingZ() * side;
-            double normalZ = query.getHeadingX() * side;
-            double startX = query.getCenterX();
-            double startZ = query.getCenterZ();
-            float startY = query.getSurfaceY();
+            int side = layoutRandomStruct.next() < EngineSetting.HALF ? -1 : 1;
+            double tilt = layoutRandomStruct.nextSigned() * WorldSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
+            double normalX = -roadQueryStruct.getHeadingZ() * side;
+            double normalZ = roadQueryStruct.getHeadingX() * side;
+            double startX = roadQueryStruct.getCenterX();
+            double startZ = roadQueryStruct.getCenterZ();
+            float startY = roadQueryStruct.getSurfaceY();
 
             settlementTrailBranch.layTrail(
-                    draft, scratch, architectureHandle, random, startX, startZ, startY,
+                    layoutDraftStruct, scratch, architectureHandle, layoutRandomStruct, startX, startZ, startY,
                     RoadPathUtility.turnHeadingX(normalX, normalZ, tilt),
                     RoadPathUtility.turnHeadingZ(normalX, normalZ, tilt),
-                    random.nextInt(WorldSetting.SETTLEMENT_LINK_TRAIL_MIN_BLOCKS,
+                    layoutRandomStruct.nextInt(WorldSetting.SETTLEMENT_LINK_TRAIL_MIN_BLOCKS,
                             WorldSetting.SETTLEMENT_LINK_TRAIL_MAX_BLOCKS),
                     WorldSetting.SETTLEMENT_LINK_OUTPOST_CHANCE);
         }

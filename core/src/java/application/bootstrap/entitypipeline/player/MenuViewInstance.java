@@ -1,9 +1,9 @@
 package application.bootstrap.entitypipeline.player;
 
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
-import engine.root.StructPackage;
+import engine.root.InstancePackage;
 
-public class MenuViewStruct extends StructPackage {
+public class MenuViewInstance extends InstancePackage {
 
     /*
      * Per-window state of the view a main menu looks out from: the camera
@@ -14,7 +14,7 @@ public class MenuViewStruct extends StructPackage {
      */
 
     // Camera
-    private final WorldPlacementStruct camera;
+    private WorldPlacementStruct cameraWorldPlacementStruct;
 
     // Anchor
     private boolean anchored;
@@ -23,13 +23,14 @@ public class MenuViewStruct extends StructPackage {
 
     // Constructor \\
 
-    public MenuViewStruct(WorldPlacementStruct camera) {
-        this.camera = camera;
+    public void constructor(WorldPlacementStruct cameraWorldPlacementStruct) {
+        this.cameraWorldPlacementStruct = cameraWorldPlacementStruct;
     }
 
     // Management \\
 
     public void anchor(long anchorX, long anchorZ) {
+
         this.anchored = true;
         this.anchorX = anchorX;
         this.anchorZ = anchorZ;
@@ -38,10 +39,9 @@ public class MenuViewStruct extends StructPackage {
     // Accessible \\
 
     public WorldPlacementStruct getCamera() {
-        return camera;
+        return cameraWorldPlacementStruct;
     }
 
-    // True once the player has been carried to this block column
     public boolean isAnchoredAt(long columnX, long columnZ) {
         return anchored && anchorX == columnX && anchorZ == columnZ;
     }

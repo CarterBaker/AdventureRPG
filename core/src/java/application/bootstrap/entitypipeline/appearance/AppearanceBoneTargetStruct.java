@@ -16,7 +16,7 @@ public class AppearanceBoneTargetStruct extends StructPackage {
     // Identity
     private final int boneIndex;
 
-    // Amounts — per unit of the slider's value
+    // Amounts
     private final Vector3 move;
     private final Vector3 turn;
     private final Vector3 scale;

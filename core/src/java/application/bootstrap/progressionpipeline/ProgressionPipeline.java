@@ -28,6 +28,7 @@ public class ProgressionPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(AttributeManager.class);
         create(StatManager.class);
         create(GenderManager.class);

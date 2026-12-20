@@ -1,6 +1,7 @@
 package application.bootstrap.weatherpipeline.weatherpatternmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import engine.root.EngineSetting;
@@ -32,6 +33,7 @@ class TemperatureSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.seasonManager = get(SeasonManager.class);
     }
@@ -39,26 +41,27 @@ class TemperatureSystem extends SystemPackage {
     void advanceClock() {
 
         this.driftSeconds = clockManager.getClockHandle().getWorldSecondsElapsed();
-        this.dailySwing = clockManager.getDailyRandom(EngineSetting.TEMPERATURE_DAILY_STREAM);
+        this.dailySwing = clockManager.getDailyRandom(WeatherSetting.TEMPERATURE_DAILY_STREAM);
         this.starTemperatureScale = clockManager.getCalendarHandle().getStarTemperatureScale();
     }
 
     // Temperature \\
 
-    float computeTemperature(WeatherInstance localPattern, double visualTimeOfDay) {
+    float computeTemperature(WeatherInstance weatherInstance, double visualTimeOfDay) {
 
         float baseTemperature = seasonManager.getBlendedBaseTemperature();
         float temperatureVariance = seasonManager.getBlendedTemperatureVariance();
 
         float diurnalOffset = computeDiurnalOffset(visualTimeOfDay) * temperatureVariance;
-        float driftOffset = (float) Math.sin(driftSeconds * EngineSetting.TEMPERATURE_DRIFT_FREQUENCY)
-                * 0.5f * temperatureVariance;
-        float dailyOffset = dailySwing * EngineSetting.TEMPERATURE_DAILY_VARIANCE_SCALE * temperatureVariance;
+        float driftOffset = (float) Math.sin(driftSeconds * WeatherSetting.TEMPERATURE_DRIFT_FREQUENCY)
+                * EngineSetting.HALF * temperatureVariance;
+        float dailyOffset = dailySwing * WeatherSetting.TEMPERATURE_DAILY_VARIANCE_SCALE * temperatureVariance;
 
-        float precipitationIntensity = localPattern != null ? localPattern.getBlendedPrecipitationIntensity() : 0f;
-        float temperatureModifier = localPattern != null ? localPattern.getBlendedTemperatureModifier() : 0f;
+        float precipitationIntensity = weatherInstance != null ? weatherInstance.getBlendedPrecipitationIntensity()
+                : 0f;
+        float temperatureModifier = weatherInstance != null ? weatherInstance.getBlendedTemperatureModifier() : 0f;
 
-        float precipitationCooling = precipitationIntensity * EngineSetting.TEMPERATURE_PRECIPITATION_COOLING;
+        float precipitationCooling = precipitationIntensity * WeatherSetting.TEMPERATURE_PRECIPITATION_COOLING;
 
         float temperature = baseTemperature + diurnalOffset + driftOffset + dailyOffset
                 - precipitationCooling + temperatureModifier;
@@ -67,14 +70,19 @@ class TemperatureSystem extends SystemPackage {
     }
 
     private float computeDiurnalOffset(double visualTimeOfDay) {
-        double angle = (visualTimeOfDay - EngineSetting.TEMPERATURE_DIURNAL_PEAK_TIME) * Math.PI * 2.0;
+
+        double angle = (visualTimeOfDay - WeatherSetting.TEMPERATURE_DIURNAL_PEAK_TIME)
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+
         return (float) Math.cos(angle);
     }
 
     // Star \\
 
     private float applyStar(float temperature) {
-        float kelvin = temperature + EngineSetting.TEMPERATURE_KELVIN_OFFSET;
-        return kelvin * starTemperatureScale - EngineSetting.TEMPERATURE_KELVIN_OFFSET;
+
+        float kelvin = temperature + WeatherSetting.TEMPERATURE_KELVIN_OFFSET;
+
+        return kelvin * starTemperatureScale - WeatherSetting.TEMPERATURE_KELVIN_OFFSET;
     }
 }

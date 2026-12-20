@@ -7,6 +7,7 @@ import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
@@ -269,7 +270,7 @@ public class VehicleCargoSystem extends SystemPackage {
     // The corner pushed along the face until the turned shape fits there
     private boolean pushUntilFits(VehicleInstance vehicle, ItemShapeStruct shape, int orientation) {
 
-        for (int push = 0; push <= EngineSetting.ITEM_PLACEMENT_PUSH_LIMIT; push++) {
+        for (int push = 0; push <= ItemSetting.ITEM_PLACEMENT_PUSH_LIMIT; push++) {
 
             if (fits(vehicle, shape, orientation, null))
                 return true;

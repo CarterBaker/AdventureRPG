@@ -2,10 +2,10 @@ package application.bootstrap.worldpipeline.awaylife;
 
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
-import engine.root.StructPackage;
+import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class AwayLifeRecordStruct extends StructPackage {
+public class AwayLifeRecordInstance extends InstancePackage {
 
     /*
      * The life a character has made for itself while away from the game, kept
@@ -25,16 +25,15 @@ public class AwayLifeRecordStruct extends StructPackage {
     private double beganDay;
     private double daysLived;
     private int stagesReached;
-    private final ObjectArrayList<WorldPlacementStruct> structures;
+    private ObjectArrayList<WorldPlacementStruct> structures;
 
-    // Set Down — the structure the character's things were set down at, none when none were, and those of them still
-    // to stand there
-    private WorldPlacementStruct setDownAt;
-    private final ObjectArrayList<ItemInstance> setDown;
+    // Set Down
+    private WorldPlacementStruct setDownAtWorldPlacementStruct;
+    private ObjectArrayList<ItemInstance> setDown;
 
     // Constructor \\
 
-    public AwayLifeRecordStruct() {
+    public void constructor() {
 
         // Life
         this.structures = new ObjectArrayList<>();
@@ -47,32 +46,32 @@ public class AwayLifeRecordStruct extends StructPackage {
 
     // Management \\
 
-    // Never seen, with no life made
     public void reset() {
+
         this.seenDay = Double.NaN;
         beginLife(Double.NaN);
         clearSetDown();
     }
 
-    // A life away begun afresh on a day, nothing yet made of it
     public void beginLife(double day) {
+
         this.beganDay = day;
         this.daysLived = 0.0;
         this.stagesReached = 0;
         structures.clear();
     }
 
-    // Everything as another record holds it
-    public void copyFrom(AwayLifeRecordStruct other) {
-        this.seenDay = other.seenDay;
-        this.beganDay = other.beganDay;
-        this.daysLived = other.daysLived;
-        this.stagesReached = other.stagesReached;
+    public void copyFrom(AwayLifeRecordInstance awayLifeRecordInstance) {
+
+        this.seenDay = awayLifeRecordInstance.seenDay;
+        this.beganDay = awayLifeRecordInstance.beganDay;
+        this.daysLived = awayLifeRecordInstance.daysLived;
+        this.stagesReached = awayLifeRecordInstance.stagesReached;
         structures.clear();
-        structures.addAll(other.structures);
-        this.setDownAt = other.setDownAt;
+        structures.addAll(awayLifeRecordInstance.structures);
+        this.setDownAtWorldPlacementStruct = awayLifeRecordInstance.setDownAtWorldPlacementStruct;
         setDown.clear();
-        setDown.addAll(other.setDown);
+        setDown.addAll(awayLifeRecordInstance.setDown);
     }
 
     public void see(double day) {
@@ -88,32 +87,32 @@ public class AwayLifeRecordStruct extends StructPackage {
     }
 
     public void restore(double seenDay, double beganDay, double daysLived, int stagesReached) {
+
         this.seenDay = seenDay;
         this.beganDay = beganDay;
         this.daysLived = daysLived;
         this.stagesReached = stagesReached;
     }
 
-    public void addStructure(WorldPlacementStruct placement) {
-        structures.add(placement);
+    public void addStructure(WorldPlacementStruct worldPlacementStruct) {
+        structures.add(worldPlacementStruct);
     }
 
-    // The structure last stood taken off the record, none when nothing was stood
     public WorldPlacementStruct takeLastStructure() {
         return structures.isEmpty() ? null : structures.remove(structures.size() - 1);
     }
 
     // Set Down \\
 
-    // A thing the character carried set down while away at a structure, to stand there once it is in the world
-    public void setDown(WorldPlacementStruct at, ItemInstance itemInstance) {
-        this.setDownAt = at;
+    public void setDown(WorldPlacementStruct worldPlacementStruct, ItemInstance itemInstance) {
+
+        this.setDownAtWorldPlacementStruct = worldPlacementStruct;
         setDown.add(itemInstance);
     }
 
-    // Every thing still to be set down let go, stood or handed back
     public void clearSetDown() {
-        this.setDownAt = null;
+
+        this.setDownAtWorldPlacementStruct = null;
         setDown.clear();
     }
 
@@ -121,9 +120,8 @@ public class AwayLifeRecordStruct extends StructPackage {
         return !setDown.isEmpty();
     }
 
-    // The structure the character's things were set down at, none when none were
     public WorldPlacementStruct getSetDownAt() {
-        return setDownAt;
+        return setDownAtWorldPlacementStruct;
     }
 
     public ObjectArrayList<ItemInstance> getSetDown() {
@@ -164,29 +162,27 @@ public class AwayLifeRecordStruct extends StructPackage {
         return structures.get(index);
     }
 
-    // The structure the rest of a life stands about, none when nothing was stood
     public WorldPlacementStruct getFirstStructure() {
         return structures.isEmpty() ? null : structures.get(0);
     }
 
-    // The structure stood last, where the character is found, none when nothing was stood
     public WorldPlacementStruct getLastStructure() {
         return structures.isEmpty() ? null : structures.get(structures.size() - 1);
     }
 
-    // The number of the stage the next is, counted from the first
     public int getNextStage() {
         return stagesReached;
     }
 
-    // True when two placements stand the same construct at the same place and turn
-    public static boolean isSamePlacement(WorldPlacementStruct first, WorldPlacementStruct second) {
-        return first.getName().equals(second.getName())
-                && first.getWorldX() == second.getWorldX()
-                && first.getWorldZ() == second.getWorldZ()
-                && first.getQuarterTurns() == second.getQuarterTurns()
-                && first.getAnchorY() == second.getAnchorY()
-                && first.getKind() == second.getKind()
-                && first.getLayout() == second.getLayout();
+    public static boolean isSamePlacement(
+            WorldPlacementStruct firstWorldPlacementStruct,
+            WorldPlacementStruct secondWorldPlacementStruct) {
+        return firstWorldPlacementStruct.getName().equals(secondWorldPlacementStruct.getName())
+                && firstWorldPlacementStruct.getWorldX() == secondWorldPlacementStruct.getWorldX()
+                && firstWorldPlacementStruct.getWorldZ() == secondWorldPlacementStruct.getWorldZ()
+                && firstWorldPlacementStruct.getQuarterTurns() == secondWorldPlacementStruct.getQuarterTurns()
+                && firstWorldPlacementStruct.getAnchorY() == secondWorldPlacementStruct.getAnchorY()
+                && firstWorldPlacementStruct.getKind() == secondWorldPlacementStruct.getKind()
+                && firstWorldPlacementStruct.getLayout() == secondWorldPlacementStruct.getLayout();
     }
 }

@@ -50,20 +50,21 @@ class NaturalNoiseSystem extends SystemPackage {
         this.lattice = NaturalNoiseUtility.bakeLattice();
 
         int channels = EngineSetting.NATURAL_NOISE_CHANNELS;
-        UBOHandle ubo = uboManager.getUBOHandleFromUBOName(EngineSetting.NATURAL_NOISE_UBO);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.NATURAL_NOISE_UBO);
         Vector4[] packedLattice = new Vector4[EngineSetting.NATURAL_NOISE_LATTICE_SIZE];
 
         for (int i = 0; i < packedLattice.length; i++) {
             int base = i * channels;
+
             packedLattice[i] = new Vector4(
                     lattice[base],
-                    lattice[base + 1],
-                    lattice[base + 2],
-                    lattice[base + 3]);
+                    lattice[base + EngineSetting.AXIS_Y],
+                    lattice[base + EngineSetting.AXIS_Z],
+                    lattice[base + EngineSetting.AXIS_W]);
         }
 
-        ubo.updateUniform(EngineSetting.UNIFORM_NATURAL_NOISE_LATTICE, packedLattice);
-        uboManager.push(ubo);
+        uboHandle.updateUniform(EngineSetting.UNIFORM_NATURAL_NOISE_LATTICE, packedLattice);
+        uboManager.push(uboHandle);
     }
 
     // Sampling \\
@@ -73,7 +74,6 @@ class NaturalNoiseSystem extends SystemPackage {
             float localX, float localY, float localZ,
             Vector3 outDetail,
             Vector3 outWarp) {
-
         NaturalNoiseUtility.sampleFields(
                 lattice,
                 (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + localX,

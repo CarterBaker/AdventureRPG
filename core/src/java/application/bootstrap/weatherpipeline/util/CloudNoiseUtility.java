@@ -3,8 +3,10 @@ package application.bootstrap.weatherpipeline.util;
 import java.util.Arrays;
 import java.util.SplittableRandom;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 
 public final class CloudNoiseUtility extends EngineUtility {
 
@@ -19,33 +21,27 @@ public final class CloudNoiseUtility extends EngineUtility {
      * exactly a share c of the sky.
      */
 
-    // Settings
-    private static final int SIZE = EngineSetting.CLOUD_NOISE_SIZE;
-    private static final int CHANNELS = EngineSetting.CLOUD_NOISE_CHANNELS;
-    private static final int CHANNEL_SHAPE = 0;
-    private static final int CHANNEL_LOBES = 1;
-    private static final int CHANNEL_TOWERS = 2;
-
     // Bake \\
 
     public static float[] bake() {
 
-        SplittableRandom random = new SplittableRandom(EngineSetting.CLOUD_NOISE_SEED);
-        float[] pixels = new float[SIZE * SIZE * CHANNELS];
+        SplittableRandom random = new SplittableRandom(WeatherSetting.CLOUD_NOISE_SEED);
+        float[] pixels = new float[WeatherSetting.CLOUD_NOISE_SIZE * WeatherSetting.CLOUD_NOISE_SIZE
+                * WeatherSetting.CLOUD_NOISE_CHANNELS];
 
         float[] shape = bakeFbm(
-                random, EngineSetting.CLOUD_NOISE_SHAPE_CELLS, EngineSetting.CLOUD_NOISE_SHAPE_OCTAVES);
-        float[] lobes = bakeLobes(random, EngineSetting.CLOUD_NOISE_LOBE_CELLS);
+                random, WeatherSetting.CLOUD_NOISE_SHAPE_CELLS, WeatherSetting.CLOUD_NOISE_SHAPE_OCTAVES);
+        float[] lobes = bakeLobes(random, WeatherSetting.CLOUD_NOISE_LOBE_CELLS);
         float[] towers = bakeFbm(
-                random, EngineSetting.CLOUD_NOISE_TOWER_CELLS, EngineSetting.CLOUD_NOISE_TOWER_OCTAVES);
+                random, WeatherSetting.CLOUD_NOISE_TOWER_CELLS, WeatherSetting.CLOUD_NOISE_TOWER_OCTAVES);
 
         equalize(shape);
         equalize(towers);
 
-        for (int i = 0; i < SIZE * SIZE; i++) {
-            pixels[i * CHANNELS + CHANNEL_SHAPE] = shape[i];
-            pixels[i * CHANNELS + CHANNEL_LOBES] = lobes[i];
-            pixels[i * CHANNELS + CHANNEL_TOWERS] = towers[i];
+        for (int i = 0; i < WeatherSetting.CLOUD_NOISE_SIZE * WeatherSetting.CLOUD_NOISE_SIZE; i++) {
+            pixels[i * WeatherSetting.CLOUD_NOISE_CHANNELS + WeatherSetting.CLOUD_NOISE_CHANNEL_SHAPE] = shape[i];
+            pixels[i * WeatherSetting.CLOUD_NOISE_CHANNELS + WeatherSetting.CLOUD_NOISE_CHANNEL_LOBES] = lobes[i];
+            pixels[i * WeatherSetting.CLOUD_NOISE_CHANNELS + WeatherSetting.CLOUD_NOISE_CHANNEL_TOWERS] = towers[i];
         }
 
         return pixels;
@@ -55,7 +51,7 @@ public final class CloudNoiseUtility extends EngineUtility {
 
     private static float[] bakeFbm(SplittableRandom random, int cells, int octaves) {
 
-        float[] field = new float[SIZE * SIZE];
+        float[] field = new float[WeatherSetting.CLOUD_NOISE_SIZE * WeatherSetting.CLOUD_NOISE_SIZE];
         float amplitude = 1f;
 
         for (int octave = 0; octave < octaves; octave++) {
@@ -63,11 +59,12 @@ public final class CloudNoiseUtility extends EngineUtility {
             int octaveCells = cells << octave;
             float[] lattice = bakeLattice(random, octaveCells);
 
-            for (int y = 0; y < SIZE; y++)
-                for (int x = 0; x < SIZE; x++)
-                    field[y * SIZE + x] += amplitude * sampleValueNoise(lattice, octaveCells, x, y);
+            for (int y = 0; y < WeatherSetting.CLOUD_NOISE_SIZE; y++)
+                for (int x = 0; x < WeatherSetting.CLOUD_NOISE_SIZE; x++)
+                    field[y * WeatherSetting.CLOUD_NOISE_SIZE + x] += amplitude
+                            * sampleValueNoise(lattice, octaveCells, x, y);
 
-            amplitude *= EngineSetting.CLOUD_NOISE_SHAPE_PERSISTENCE;
+            amplitude *= WeatherSetting.CLOUD_NOISE_SHAPE_PERSISTENCE;
         }
 
         return field;
@@ -83,11 +80,10 @@ public final class CloudNoiseUtility extends EngineUtility {
         return lattice;
     }
 
-    // Periodic value noise at a texel, cells lattice cells across the texture.
     private static float sampleValueNoise(float[] lattice, int cells, int x, int y) {
 
-        float u = (x + 0.5f) * cells / SIZE;
-        float v = (y + 0.5f) * cells / SIZE;
+        float u = (x + EngineSetting.CELL_CENTER_OFFSET) * cells / WeatherSetting.CLOUD_NOISE_SIZE;
+        float v = (y + EngineSetting.CELL_CENTER_OFFSET) * cells / WeatherSetting.CLOUD_NOISE_SIZE;
         int x0 = (int) Math.floor(u);
         int y0 = (int) Math.floor(v);
         float fx = quintic(u - x0);
@@ -108,20 +104,21 @@ public final class CloudNoiseUtility extends EngineUtility {
 
     private static float[] bakeLobes(SplittableRandom random, int cells) {
 
-        float[] centers = new float[cells * cells * 2];
-        float jitter = EngineSetting.CLOUD_NOISE_LOBE_JITTER;
+        float[] centers = new float[cells * cells * EngineSetting.VECTOR2_COMPONENT_COUNT];
+        float jitter = WeatherSetting.CLOUD_NOISE_LOBE_JITTER;
 
         for (int i = 0; i < centers.length; i++)
-            centers[i] = 0.5f + (float) random.nextDouble(-0.5, 0.5) * jitter;
+            centers[i] = EngineSetting.CELL_CENTER_OFFSET
+                    + (float) random.nextDouble(-EngineSetting.HALF_DOUBLE, EngineSetting.HALF_DOUBLE) * jitter;
 
-        float[] field = new float[SIZE * SIZE];
-        float radiusSq = EngineSetting.CLOUD_NOISE_LOBE_RADIUS * EngineSetting.CLOUD_NOISE_LOBE_RADIUS;
+        float[] field = new float[WeatherSetting.CLOUD_NOISE_SIZE * WeatherSetting.CLOUD_NOISE_SIZE];
+        float radiusSq = WeatherSetting.CLOUD_NOISE_LOBE_RADIUS * WeatherSetting.CLOUD_NOISE_LOBE_RADIUS;
 
-        for (int y = 0; y < SIZE; y++) {
-            for (int x = 0; x < SIZE; x++) {
+        for (int y = 0; y < WeatherSetting.CLOUD_NOISE_SIZE; y++) {
+            for (int x = 0; x < WeatherSetting.CLOUD_NOISE_SIZE; x++) {
 
-                float u = (x + 0.5f) * cells / SIZE;
-                float v = (y + 0.5f) * cells / SIZE;
+                float u = (x + EngineSetting.CELL_CENTER_OFFSET) * cells / WeatherSetting.CLOUD_NOISE_SIZE;
+                float v = (y + EngineSetting.CELL_CENTER_OFFSET) * cells / WeatherSetting.CLOUD_NOISE_SIZE;
                 int cellX = (int) Math.floor(u);
                 int cellY = (int) Math.floor(v);
                 float crown = 0f;
@@ -129,7 +126,8 @@ public final class CloudNoiseUtility extends EngineUtility {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dx = -1; dx <= 1; dx++) {
 
-                        int center = (wrap(cellY + dy, cells) * cells + wrap(cellX + dx, cells)) * 2;
+                        int center = (wrap(cellY + dy, cells) * cells + wrap(cellX + dx, cells))
+                                * EngineSetting.VECTOR2_COMPONENT_COUNT;
                         float towardX = cellX + dx + centers[center] - u;
                         float towardY = cellY + dy + centers[center + 1] - v;
 
@@ -137,7 +135,7 @@ public final class CloudNoiseUtility extends EngineUtility {
                     }
                 }
 
-                field[y * SIZE + x] = (float) Math.sqrt(crown);
+                field[y * WeatherSetting.CLOUD_NOISE_SIZE + x] = (float) Math.sqrt(crown);
             }
         }
 
@@ -146,11 +144,10 @@ public final class CloudNoiseUtility extends EngineUtility {
 
     // Utility \\
 
-    // Replaces every value by its rank, so the field spreads evenly over 0 to 1
-    // while keeping its shape.
     private static void equalize(float[] field) {
 
         float[] sorted = field.clone();
+
         Arrays.sort(sorted);
 
         float last = sorted.length - 1f;
@@ -160,7 +157,7 @@ public final class CloudNoiseUtility extends EngineUtility {
     }
 
     private static float quintic(float t) {
-        return t * t * t * (t * (t * 6f - 15f) + 10f);
+        return CurveUtility.smootherstep(t);
     }
 
     private static int wrap(int index, int cells) {

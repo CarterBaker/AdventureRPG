@@ -1,6 +1,6 @@
-// ClockManager.java
 package application.bootstrap.calendarpipeline.clockmanager;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.calendarmanager.CalendarManager;
 import application.bootstrap.calendarpipeline.clock.ClockData;
@@ -58,20 +58,20 @@ public class ClockManager extends ManagerPackage {
     private SaveManager saveManager;
 
     // Branches
-    private CurrentTrackerBranch currentTracker;
-    private DayTrackerBranch dayTracker;
-    private MonthTrackerBranch monthTracker;
-    private YearTrackerBranch yearTracker;
-    private SolarTrackerBranch solarTracker;
-    private LunarTrackerBranch lunarTracker;
-    private ClockBufferSystem internalBuffer;
+    private CurrentTrackerBranch currentTrackerBranch;
+    private DayTrackerBranch dayTrackerBranch;
+    private MonthTrackerBranch monthTrackerBranch;
+    private YearTrackerBranch yearTrackerBranch;
+    private SolarTrackerBranch solarTrackerBranch;
+    private LunarTrackerBranch lunarTrackerBranch;
+    private ClockBufferSystem clockBufferSystem;
 
     // Clock
     private CalendarHandle calendarHandle;
     private ClockHandle clockHandle;
-    private ClockInstance fallbackLocationTime;
+    private ClockInstance clockInstance;
 
-    // Location — main-thread scratch for a globe place's direction
+    // Location
     private Vector3Double locationDirection;
 
     // Pause
@@ -84,17 +84,17 @@ public class ClockManager extends ManagerPackage {
     protected void create() {
 
         // Branches
-        this.currentTracker = create(CurrentTrackerBranch.class);
-        this.dayTracker = create(DayTrackerBranch.class);
-        this.monthTracker = create(MonthTrackerBranch.class);
-        this.yearTracker = create(YearTrackerBranch.class);
-        this.solarTracker = create(SolarTrackerBranch.class);
-        this.lunarTracker = create(LunarTrackerBranch.class);
-        this.internalBuffer = create(ClockBufferSystem.class);
+        this.currentTrackerBranch = create(CurrentTrackerBranch.class);
+        this.dayTrackerBranch = create(DayTrackerBranch.class);
+        this.monthTrackerBranch = create(MonthTrackerBranch.class);
+        this.yearTrackerBranch = create(YearTrackerBranch.class);
+        this.solarTrackerBranch = create(SolarTrackerBranch.class);
+        this.lunarTrackerBranch = create(LunarTrackerBranch.class);
+        this.clockBufferSystem = create(ClockBufferSystem.class);
 
         // Clock
         this.clockHandle = create(ClockHandle.class);
-        this.fallbackLocationTime = createClockInstance();
+        this.clockInstance = createClockInstance();
         this.locationDirection = new Vector3Double();
 
         // Pause
@@ -115,7 +115,7 @@ public class ClockManager extends ManagerPackage {
     protected void awake() {
 
         clockHandle.constructor(new ClockData(internal.getTime()));
-        internalBuffer.assignData(clockHandle);
+        clockBufferSystem.assignData(clockHandle);
 
         wireData(worldManager.getActiveWorld());
     }
@@ -131,38 +131,38 @@ public class ClockManager extends ManagerPackage {
 
     // Clock \\
 
-    private void wireData(WorldHandle world) {
+    private void wireData(WorldHandle worldHandle) {
 
-        this.calendarHandle = calendarManager.getCalendarHandleFromCalendarName(world.getCalendarName());
+        this.calendarHandle = calendarManager.getCalendarHandleFromCalendarName(worldHandle.getCalendarName());
 
-        long epoch = saveManager.getWorldEpoch(world);
+        long epoch = saveManager.getWorldEpoch(worldHandle);
 
         clockHandle.setWorldEpochStart(epoch != EngineSetting.WORLD_EPOCH_NONE ? epoch : internal.getTime());
         clockHandle.setCalendarHandle(calendarHandle);
 
-        currentTracker.assignData(calendarHandle, clockHandle);
-        dayTracker.assignData(calendarHandle, clockHandle, world.getSeed());
-        monthTracker.assignData(clockHandle);
-        yearTracker.assignData(calendarHandle, clockHandle);
-        solarTracker.assignData(calendarHandle, clockHandle, world.getAxialTilt());
-        lunarTracker.assignData(calendarHandle, clockHandle, solarTracker.getObliquity());
+        currentTrackerBranch.assignData(calendarHandle, clockHandle);
+        dayTrackerBranch.assignData(calendarHandle, clockHandle, worldHandle.getSeed());
+        monthTrackerBranch.assignData(clockHandle);
+        yearTrackerBranch.assignData(calendarHandle, clockHandle);
+        solarTrackerBranch.assignData(calendarHandle, clockHandle, worldHandle.getAxialTilt());
+        lunarTrackerBranch.assignData(calendarHandle, clockHandle, solarTrackerBranch.getObliquity());
 
         advanceGameClock();
     }
 
     private void advanceGameClock() {
 
-        boolean dayChanged = currentTracker.advanceGlobalTime();
+        boolean dayChanged = currentTrackerBranch.advanceGlobalTime();
 
         if (dayChanged)
-            if (dayTracker.advanceTime())
-                if (monthTracker.advanceTime())
-                    yearTracker.advanceTime();
+            if (dayTrackerBranch.advanceTime())
+                if (monthTrackerBranch.advanceTime())
+                    yearTrackerBranch.advanceTime();
 
-        currentTracker.advanceVisualYear();
-        solarTracker.advanceOrbit();
-        dayTracker.advanceDayBlend();
-        lunarTracker.advanceOrbit();
+        currentTrackerBranch.advanceVisualYear();
+        solarTrackerBranch.advanceOrbit();
+        dayTrackerBranch.advanceDayBlend();
+        lunarTrackerBranch.advanceOrbit();
 
         updateLocationTimes();
     }
@@ -175,65 +175,61 @@ public class ClockManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
-            WorldHandle locationWorld = grid.getWorldHandle();
-            long chunkCoordinate = grid.getActiveCanonicalCoordinate();
+            GridInstance gridInstance = (GridInstance) elements[i];
+            WorldHandle worldHandle = gridInstance.getWorldHandle();
+            long chunkCoordinate = gridInstance.getActiveCanonicalCoordinate();
 
-            grid.getClockInstance().update(
-                    computeVisualTimeOfDay(locationWorld, chunkCoordinate),
-                    computeLocalTimeOfDay(locationWorld, chunkCoordinate),
-                    WorldWrapUtility.wrappedPlanetaryOffset(locationWorld, chunkCoordinate, locationDirection),
-                    WorldWrapUtility.wrappedLatitudeFactor(locationWorld, chunkCoordinate, locationDirection),
-                    WorldWrapUtility.wrappedNorthHeading(locationWorld, chunkCoordinate, locationDirection),
+            gridInstance.getClockInstance().update(
+                    computeVisualTimeOfDay(worldHandle, chunkCoordinate),
+                    computeLocalTimeOfDay(worldHandle, chunkCoordinate),
+                    WorldWrapUtility.wrappedPlanetaryOffset(worldHandle, chunkCoordinate, locationDirection),
+                    WorldWrapUtility.wrappedLatitudeFactor(worldHandle, chunkCoordinate, locationDirection),
+                    WorldWrapUtility.wrappedNorthHeading(worldHandle, chunkCoordinate, locationDirection),
                     clockHandle,
-                    grid.getTemperatureInstance().getTemperature());
+                    gridInstance.getTemperatureInstance().getTemperature());
         }
     }
 
     // Location Time \\
 
-    public double computeVisualTimeOfDay(WorldHandle world, long chunkCoordinate) {
+    public double computeVisualTimeOfDay(WorldHandle worldHandle, long chunkCoordinate) {
 
-        if (!world.isTickTime())
-            return EngineSetting.CLOCK_NOON;
+        if (!worldHandle.isTickTime())
+            return CalendarSetting.CLOCK_NOON;
 
-        return currentTracker.computeVisualTimeOfDay(
-                computeLocalTimeOfDay(world, chunkCoordinate),
-                WorldWrapUtility.wrappedLatitudeFactor(world, chunkCoordinate, locationDirection));
+        return currentTrackerBranch.computeVisualTimeOfDay(
+                computeLocalTimeOfDay(worldHandle, chunkCoordinate),
+                WorldWrapUtility.wrappedLatitudeFactor(worldHandle, chunkCoordinate, locationDirection));
     }
 
-    // The solar time of day at a place, noon on a world whose time does not tick
-    public double computeLocalTimeOfDay(WorldHandle world, long chunkCoordinate) {
+    public double computeLocalTimeOfDay(WorldHandle worldHandle, long chunkCoordinate) {
 
-        if (!world.isTickTime())
-            return EngineSetting.CLOCK_NOON;
+        if (!worldHandle.isTickTime())
+            return CalendarSetting.CLOCK_NOON;
 
-        return currentTracker.computeLocalTimeOfDay(
-                WorldWrapUtility.wrappedPlanetaryOffset(world, chunkCoordinate, locationDirection));
+        return currentTrackerBranch.computeLocalTimeOfDay(
+                WorldWrapUtility.wrappedPlanetaryOffset(worldHandle, chunkCoordinate, locationDirection));
     }
 
     // Move \\
 
-    // totalDaysWithOffset counts from the first day of year 0 of the calendar's starting age
     public void moveClock(long totalDaysWithOffset, int minuteOfDay) {
 
         if (totalDaysWithOffset < 0)
             throwException("Cannot move the clock to day " + totalDaysWithOffset
                     + ", before the first day of the calendar's starting age.");
 
-        currentTracker.moveTo(totalDaysWithOffset - dayTracker.getStartDayOffset(), minuteOfDay);
+        currentTrackerBranch.moveTo(totalDaysWithOffset - dayTrackerBranch.getStartDayOffset(), minuteOfDay);
 
         resetTracking();
         advanceGameClock();
         notePausedTime();
     }
 
-    // Reads the milliseconds given since the epoch right now; landing on an earlier day, or more than a day on,
-    // every tracker forgets what it last saw as a move does
     public void holdClock(long elapsedMillis) {
 
         long previousDay = clockHandle.getTotalDaysElapsed();
-        long day = currentTracker.resolveTotalDays(elapsedMillis);
+        long day = currentTrackerBranch.resolveTotalDays(elapsedMillis);
 
         clockHandle.setWorldEpochStart(internal.getTime() - elapsedMillis);
 
@@ -245,15 +241,15 @@ public class ClockManager extends ManagerPackage {
     }
 
     private void resetTracking() {
-        currentTracker.resetTracking();
-        dayTracker.resetTracking();
-        monthTracker.resetTracking();
-        yearTracker.resetTracking();
+
+        currentTrackerBranch.resetTracking();
+        dayTrackerBranch.resetTracking();
+        monthTrackerBranch.resetTracking();
+        yearTrackerBranch.resetTracking();
     }
 
     // Pause \\
 
-    // The one way the game pauses and resumes; it stays paused while any window still holds it
     public void setPausedForWindow(int windowID, boolean paused) {
 
         boolean wasPaused = isPaused();
@@ -267,7 +263,6 @@ public class ClockManager extends ManagerPackage {
             this.pausedElapsedMillis = getElapsedMillis();
     }
 
-    // A clock moved or held while paused stands still at its new moment
     private void notePausedTime() {
         if (isPaused())
             this.pausedElapsedMillis = getElapsedMillis();
@@ -279,53 +274,52 @@ public class ClockManager extends ManagerPackage {
 
     // World Switch \\
 
-    public void switchWorld(WorldHandle newWorld) {
-        wireData(newWorld);
+    public void switchWorld(WorldHandle worldHandle) {
+        wireData(worldHandle);
     }
 
     // Location Clocks \\
 
     public ClockInstance createClockInstance() {
-        return create(ClockInstance.class);
+
+        ClockInstance clockInstance = create(ClockInstance.class);
+
+        clockInstance.constructor();
+
+        return clockInstance;
     }
 
     // Calendar Days \\
 
-    // Now, in calendar days from the first day of the calendar's starting age, the day's fraction gone included
     public double getCalendarDay() {
         return clockHandle.getTotalDaysWithOffset() + clockHandle.getDayProgress();
     }
 
-    // The calendar day the world starts on
     public long getStartCalendarDay() {
-        return dayTracker.getStartDayOffset();
+        return dayTrackerBranch.getStartDayOffset();
     }
 
     public int getDaysPerYear() {
         return calendarHandle.getTotalDaysInYear();
     }
 
-    // The month a calendar day falls in, the first month 0
     public int getMonthOfDay(long calendarDay) {
-        return dayTracker.getMonthFromDayOfYear(resolveDayOfYear(calendarDay));
+        return dayTrackerBranch.getMonthFromDayOfYear(resolveDayOfYear(calendarDay));
     }
 
     public int getDayOfMonthOfDay(long calendarDay) {
-        return dayTracker.getDayOfMonthFromDayOfYear(resolveDayOfYear(calendarDay));
+        return dayTrackerBranch.getDayOfMonthFromDayOfYear(resolveDayOfYear(calendarDay));
     }
 
-    // The season a calendar day falls in
     public String getSeasonOfDay(long calendarDay) {
         return calendarHandle.getSeasonNameForDate(getMonthOfDay(calendarDay), getDayOfMonthOfDay(calendarDay));
     }
 
-    // The world's time in game seconds at a calendar day, counted as the shared clock counts it now
     public double resolveGameSecondsAt(double calendarDay) {
         return clockHandle.getGameSecondsElapsed() + (calendarDay - getCalendarDay())
-                * EngineSetting.MILLIS_PER_REAL_DAY / EngineSetting.MILLIS_PER_SECOND;
+                * CalendarSetting.MILLIS_PER_REAL_DAY / EngineSetting.MILLIS_PER_SECOND;
     }
 
-    // The year of its age a calendar day falls in, counted as the clock counts the current year
     public int getYearOfDay(long calendarDay) {
         return (int) (Math.floorMod(calendarDay, resolveDaysPerAge()) / calendarHandle.getTotalDaysInYear());
     }
@@ -348,9 +342,8 @@ public class ClockManager extends ManagerPackage {
         return clockHandle;
     }
 
-    // The seconds the shaders' u_time reads, for whatever times a shader's fade against it
     public float getShaderTime() {
-        return internalBuffer.getElapsedTime();
+        return clockBufferSystem.getElapsedTime();
     }
 
     public long getElapsedMillis() {
@@ -362,7 +355,7 @@ public class ClockManager extends ManagerPackage {
     }
 
     public float getDailyRandom(long stream) {
-        return dayTracker.resolveDailyRandom(stream);
+        return dayTrackerBranch.resolveDailyRandom(stream);
     }
 
     public float getDayLengthForYearProgress(double yearProgress) {
@@ -372,7 +365,7 @@ public class ClockManager extends ManagerPackage {
     public ClockInstance getPrimaryLocationTime() {
 
         if (!worldStreamManager.hasGrids())
-            return fallbackLocationTime;
+            return clockInstance;
 
         return worldStreamManager.getGrids().get(0).getClockInstance();
     }

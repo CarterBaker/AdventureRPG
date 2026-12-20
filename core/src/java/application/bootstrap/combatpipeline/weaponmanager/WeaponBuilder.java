@@ -4,6 +4,7 @@ import java.io.File;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.weapon.AttackStruct;
 import application.bootstrap.combatpipeline.weapon.WeaponData;
 import application.bootstrap.combatpipeline.weapon.WeaponHandle;
@@ -13,7 +14,6 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import application.bootstrap.progressionpipeline.damagetypemanager.DamageTypeManager;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -45,7 +45,7 @@ class WeaponBuilder extends BuilderPackage {
     private RigManager rigManager;
     private DamageTypeManager damageTypeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -63,33 +63,37 @@ class WeaponBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         short weaponID = weaponManager.registerWeaponName(weaponName);
-        ArpgObjectStruct attacksArpg = ArpgUtility.validateObject(arpg, "attacks");
-        ArpgObjectStruct guardArpg = ArpgUtility.validateObject(arpg, "guard");
-        ArpgObjectStruct rigsArpg = ArpgUtility.validateObject(arpg, "rigs");
+        ArpgObjectStruct attacksArpg = ArpgUtility.validateObject(arpg, CombatSetting.WEAPON_KEY_ATTACKS);
+        ArpgObjectStruct guardArpg = ArpgUtility.validateObject(arpg, CombatSetting.WEAPON_KEY_GUARD);
+        ArpgObjectStruct rigsArpg = ArpgUtility.validateObject(arpg, CombatSetting.WEAPON_KEY_RIGS);
 
         AttackStruct[] attacks = parseAttacks(attacksArpg, weaponName, file);
         boolean[] attacked = new boolean[CombatDirection.VALUES.length];
-        boolean[] guarded = parseGuardSides(ArpgUtility.validateArray(guardArpg, "directions"), weaponName, file);
+        boolean[] guarded = parseGuardSides(ArpgUtility.validateArray(guardArpg, CombatSetting.WEAPON_KEY_DIRECTIONS),
+                weaponName, file);
 
         for (CombatDirection direction : CombatDirection.VALUES)
             attacked[direction.ordinal()] = attacks[direction.ordinal()] != null;
 
-        CombatDirection[] attackSides = resolveSides(attacked, "attacks", weaponName, file);
-        CombatDirection[] guardSides = resolveSides(guarded, "guard", weaponName, file);
+        CombatDirection[] attackSides = resolveSides(attacked, CombatSetting.WEAPON_KEY_ATTACKS, weaponName, file);
+        CombatDirection[] guardSides = resolveSides(guarded, CombatSetting.WEAPON_KEY_GUARD, weaponName, file);
 
-        float guardRaise = ArpgUtility.getFloat(guardArpg, "raise", EngineSetting.DEFAULT_GUARD_RAISE_SECONDS);
-        float guardShift = ArpgUtility.getFloat(guardArpg, "shift", EngineSetting.DEFAULT_GUARD_SHIFT_SECONDS);
-        float guardCatch = ArpgUtility.getFloat(guardArpg, "catch", EngineSetting.DEFAULT_GUARD_CATCH);
+        float guardRaise = ArpgUtility.getFloat(guardArpg, CombatSetting.WEAPON_KEY_RAISE,
+                CombatSetting.DEFAULT_GUARD_RAISE_SECONDS);
+        float guardShift = ArpgUtility.getFloat(guardArpg, CombatSetting.WEAPON_KEY_SHIFT,
+                CombatSetting.DEFAULT_GUARD_SHIFT_SECONDS);
+        float guardCatch = ArpgUtility.getFloat(guardArpg, CombatSetting.WEAPON_KEY_CATCH,
+                CombatSetting.DEFAULT_GUARD_CATCH);
 
         if (guardRaise <= 0f || guardShift <= 0f)
             throwException("Weapon \"" + weaponName + "\" guard needs a positive \"raise\" and \"shift\". File: "
                     + file.getName());
 
-        if (guardCatch < 0f || guardCatch > EngineSetting.BLOCK_MITIGATION_MAX)
+        if (guardCatch < 0f || guardCatch > CombatSetting.BLOCK_MITIGATION_MAX)
             throwException("Weapon \"" + weaponName + "\" guard must \"catch\" between 0 and "
-                    + EngineSetting.BLOCK_MITIGATION_MAX + ". File: " + file.getName());
+                    + CombatSetting.BLOCK_MITIGATION_MAX + ". File: " + file.getName());
 
-        float mass = ArpgUtility.getFloat(arpg, "mass", EngineSetting.DEFAULT_WEAPON_MASS);
+        float mass = ArpgUtility.getFloat(arpg, CombatSetting.WEAPON_KEY_MASS, CombatSetting.DEFAULT_WEAPON_MASS);
 
         if (mass <= 0f)
             throwException("Weapon \"" + weaponName + "\" needs a positive \"mass\". File: " + file.getName());
@@ -108,15 +112,15 @@ class WeaponBuilder extends BuilderPackage {
                 mass,
                 rigs);
 
-        WeaponHandle handle = create(WeaponHandle.class);
-        handle.constructor(weaponData);
+        WeaponHandle weaponHandle = create(WeaponHandle.class);
 
-        return handle;
+        weaponHandle.constructor(weaponData);
+
+        return weaponHandle;
     }
 
     // Attack Parsing \\
 
-    // The attack from every side the weapon names, null for every side it lacks
     private AttackStruct[] parseAttacks(ArpgObjectStruct attacksArpg, String weaponName, File file) {
 
         AttackStruct[] attacks = new AttackStruct[CombatDirection.VALUES.length];
@@ -144,14 +148,17 @@ class WeaponBuilder extends BuilderPackage {
             String weaponName,
             File file) {
 
-        String owner = "Weapon \"" + weaponName + "\" attack \"" + directionName + "\"";
-        float windup = ArpgUtility.validateFloat(attackArpg, "windup");
-        float recovery = ArpgUtility.validateFloat(attackArpg, "recovery");
-        float damage = ArpgUtility.getFloat(attackArpg, "damage", EngineSetting.DEFAULT_ATTACK_DAMAGE);
-        float reach = ArpgUtility.getFloat(attackArpg, "reach", EngineSetting.DEFAULT_ATTACK_REACH);
-        float arc = ArpgUtility.getFloat(attackArpg, "arc", EngineSetting.DEFAULT_ATTACK_ARC);
+        String owner = "Weapon \"" + weaponName + "\" attack \"" + directionName + "\" entry";
+        float windup = ArpgUtility.validateFloat(attackArpg, CombatSetting.WEAPON_KEY_WINDUP);
+        float recovery = ArpgUtility.validateFloat(attackArpg, CombatSetting.WEAPON_KEY_RECOVERY);
+        float damage = ArpgUtility.getFloat(attackArpg, CombatSetting.WEAPON_KEY_DAMAGE,
+                CombatSetting.DEFAULT_ATTACK_DAMAGE);
+        float reach = ArpgUtility.getFloat(attackArpg, CombatSetting.WEAPON_KEY_REACH,
+                CombatSetting.DEFAULT_ATTACK_REACH);
+        float arc = ArpgUtility.getFloat(attackArpg, CombatSetting.WEAPON_KEY_ARC, CombatSetting.DEFAULT_ATTACK_ARC);
         short damageTypeID = damageTypeManager.getDamageTypeIDFromDamageTypeName(
-                ArpgUtility.getString(attackArpg, "damage_type", EngineSetting.DAMAGE_TYPE_BLUNT));
+                ArpgUtility.getString(attackArpg, CombatSetting.WEAPON_KEY_DAMAGE_TYPE,
+                CombatSetting.DAMAGE_TYPE_BLUNT));
 
         if (windup <= 0f || recovery <= 0f)
             throwException(owner + " needs a positive \"windup\" and \"recovery\". File: " + file.getName());
@@ -160,8 +167,8 @@ class WeaponBuilder extends BuilderPackage {
             throwException(owner + " needs a \"damage\" of at least 0 and a positive \"reach\". File: "
                     + file.getName());
 
-        if (arc < 0f || arc > EngineSetting.ATTACK_ARC_MAX)
-            throwException(owner + " sweeps an \"arc\" outside 0 to " + EngineSetting.ATTACK_ARC_MAX
+        if (arc < 0f || arc > CombatSetting.ATTACK_ARC_MAX)
+            throwException(owner + " sweeps an \"arc\" outside 0 to " + CombatSetting.ATTACK_ARC_MAX
                     + " degrees. File: " + file.getName());
 
         return new AttackStruct(windup, recovery, damage, reach, arc, damageTypeID);
@@ -169,7 +176,6 @@ class WeaponBuilder extends BuilderPackage {
 
     // Guard Parsing \\
 
-    // Which sides the guard can be held toward, each named once
     private boolean[] parseGuardSides(ArpgArrayStruct directionsArpg, String weaponName, File file) {
 
         boolean[] guarded = new boolean[CombatDirection.VALUES.length];
@@ -226,8 +232,8 @@ class WeaponBuilder extends BuilderPackage {
             String owner,
             File file) {
 
-        ArpgObjectStruct attacksArpg = ArpgUtility.validateObject(rigArpg, "attacks");
-        ArpgObjectStruct guardArpg = ArpgUtility.validateObject(rigArpg, "guard");
+        ArpgObjectStruct attacksArpg = ArpgUtility.validateObject(rigArpg, CombatSetting.WEAPON_KEY_ATTACKS);
+        ArpgObjectStruct guardArpg = ArpgUtility.validateObject(rigArpg, CombatSetting.WEAPON_KEY_GUARD);
 
         validateSides(attacksArpg, attacked, owner + "\" attacks", file);
         validateSides(guardArpg, guarded, owner + "\" guard", file);
@@ -243,14 +249,15 @@ class WeaponBuilder extends BuilderPackage {
             if (attacked[direction.ordinal()]) {
 
                 ArpgObjectStruct attackArpg = ArpgUtility.validateObject(attacksArpg, directionName);
-                float strike = ArpgUtility.getFloat(attackArpg, "strike", EngineSetting.DEFAULT_ATTACK_STRIKE);
+                float strike = ArpgUtility.getFloat(attackArpg, CombatSetting.WEAPON_KEY_STRIKE,
+                        CombatSetting.DEFAULT_ATTACK_STRIKE);
 
                 if (strike <= 0f || strike >= 1f)
                     throwException("Weapon \"" + owner + "\" attack \"" + directionName
                             + "\" must land its \"strike\" between 0 and 1. File: " + file.getName());
 
                 attackClips[direction.ordinal()] = resolveClip(
-                        ArpgUtility.validateString(attackArpg, "clip"), rigHandle, owner, file);
+                        ArpgUtility.validateString(attackArpg, CombatSetting.WEAPON_KEY_CLIP), rigHandle, owner, file);
                 attackStrikes[direction.ordinal()] = strike;
             }
 
@@ -264,7 +271,6 @@ class WeaponBuilder extends BuilderPackage {
 
     // Validation \\
 
-    // Names every side the weapon has and nothing else
     private void validateSides(ArpgObjectStruct sidesArpg, boolean[] sides, String owner, File file) {
 
         for (String directionName : sidesArpg.keySet())
@@ -278,7 +284,6 @@ class WeaponBuilder extends BuilderPackage {
                         + "\". File: " + file.getName());
     }
 
-    // Every side resolved to itself when the weapon has it, else to the first of its fallbacks the weapon has
     private CombatDirection[] resolveSides(boolean[] sides, String owner, String weaponName, File file) {
 
         CombatDirection[] resolved = new CombatDirection[CombatDirection.VALUES.length];
@@ -304,16 +309,16 @@ class WeaponBuilder extends BuilderPackage {
 
     private AnimationClipHandle resolveClip(String clipName, RigHandle rigHandle, String owner, File file) {
 
-        AnimationClipHandle clip = animationManager.getClipHandleFromClipName(clipName);
+        AnimationClipHandle animationClipHandle = animationManager.getClipHandleFromClipName(clipName);
 
-        if (clip.isLooping())
+        if (animationClipHandle.isLooping())
             throwException("Weapon \"" + owner + "\" clip \"" + clipName
                     + "\" loops — a move plays once. File: " + file.getName());
 
-        if (clip.getRigHandle() != rigHandle)
+        if (animationClipHandle.getRigHandle() != rigHandle)
             throwException("Weapon \"" + owner + "\" clip \"" + clipName
                     + "\" is made for a different rig. File: " + file.getName());
 
-        return clip;
+        return animationClipHandle;
     }
 }

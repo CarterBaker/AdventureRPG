@@ -27,13 +27,13 @@ public class ArchitectureData extends DataPackage {
     private final int nameSeed;
     private final String displayName;
 
-    // Settlements — empty builds every type
+    // Settlements
     private final ShortOpenHashSet layoutIDs;
 
     // Wall
-    private final ArchitectureWallStruct wall;
+    private final ArchitectureWallStruct architectureWallStruct;
 
-    // Slots — a block slot's block, RESERVED where unfilled, and a furnishing table's item, absent where unfilled
+    // Slots
     private final Short2ShortOpenHashMap blockSlotID2BlockID;
     private final Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item;
 
@@ -45,7 +45,7 @@ public class ArchitectureData extends DataPackage {
             int nameSeed,
             String displayName,
             ShortOpenHashSet layoutIDs,
-            ArchitectureWallStruct wall,
+            ArchitectureWallStruct architectureWallStruct,
             Short2ShortOpenHashMap blockSlotID2BlockID,
             Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item) {
 
@@ -59,7 +59,7 @@ public class ArchitectureData extends DataPackage {
         this.layoutIDs = layoutIDs;
 
         // Wall
-        this.wall = wall;
+        this.architectureWallStruct = architectureWallStruct;
 
         // Slots
         this.blockSlotID2BlockID = blockSlotID2BlockID;
@@ -89,14 +89,13 @@ public class ArchitectureData extends DataPackage {
     }
 
     public ArchitectureWallStruct getWall() {
-        return wall;
+        return architectureWallStruct;
     }
 
     public boolean hasWall() {
-        return wall != null;
+        return architectureWallStruct != null;
     }
 
-    // The block a construct lays in a block slot, the one it was authored with where this leaves the slot empty
     public short resolveBlockID(short blockSlotID, short authoredBlockID) {
 
         short blockID = blockSlotID2BlockID.get(blockSlotID);
@@ -108,7 +107,6 @@ public class ArchitectureData extends DataPackage {
         return blockSlotID2BlockID.containsKey(blockSlotID);
     }
 
-    // The furniture standing wherever a construct furnishes from a table, null where this leaves the table to draw
     public ItemDefinitionHandle getFurnitureItem(short furnishingID) {
         return furnishingID2Item.get(furnishingID);
     }

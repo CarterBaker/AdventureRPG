@@ -2,10 +2,10 @@ package application.bootstrap.progressionpipeline.attributemanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attribute.AttributeData;
 import application.bootstrap.progressionpipeline.attribute.AttributeHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -23,7 +23,7 @@ class AttributeBuilder extends BuilderPackage {
     // Internal
     private AttributeManager attributeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -35,7 +35,8 @@ class AttributeBuilder extends BuilderPackage {
     ObjectArrayList<AttributeHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct attributeArray = ArpgUtility.validateArray(rootArpg, "attributes");
+        ArpgArrayStruct attributeArray = ArpgUtility.validateArray(rootArpg,
+                ProgressionSetting.ATTRIBUTE_KEY_ATTRIBUTES);
         ObjectArrayList<AttributeHandle> attributes = new ObjectArrayList<>();
 
         for (int i = 0; i < attributeArray.size(); i++)
@@ -48,17 +49,19 @@ class AttributeBuilder extends BuilderPackage {
 
     private AttributeHandle parseAttribute(ArpgObjectStruct attributeArpg) {
 
-        String attributeName = ArpgUtility.validateString(attributeArpg, "name");
+        String attributeName = ArpgUtility.validateString(attributeArpg, ProgressionSetting.ATTRIBUTE_KEY_NAME);
         short attributeID = attributeManager.registerAttributeName(attributeName);
 
         AttributeData attributeData = new AttributeData(
                 attributeName,
                 attributeID,
-                ArpgUtility.getString(attributeArpg, "display_name", attributeName),
-                ArpgUtility.getString(attributeArpg, "abbreviation", attributeName),
-                ArpgUtility.getString(attributeArpg, "description", EngineSetting.PROGRESSION_TEXT_NONE));
+                ArpgUtility.getString(attributeArpg, ProgressionSetting.ATTRIBUTE_KEY_DISPLAY_NAME, attributeName),
+                ArpgUtility.getString(attributeArpg, ProgressionSetting.ATTRIBUTE_KEY_ABBREVIATION, attributeName),
+                ArpgUtility.getString(attributeArpg, ProgressionSetting.ATTRIBUTE_KEY_DESCRIPTION,
+                ProgressionSetting.PROGRESSION_TEXT_NONE));
 
         AttributeHandle attributeHandle = create(AttributeHandle.class);
+
         attributeHandle.constructor(attributeData);
 
         return attributeHandle;

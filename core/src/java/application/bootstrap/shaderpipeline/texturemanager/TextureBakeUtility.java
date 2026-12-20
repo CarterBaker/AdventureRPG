@@ -15,7 +15,6 @@ import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureMapType;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
-import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.EngineSetting;
@@ -24,6 +23,7 @@ import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -771,7 +771,7 @@ public class TextureBakeUtility extends EngineUtility {
                 Math.min(PackedColorUtility.green(argb), PackedColorUtility.blue(argb)));
         float chroma = (max - min) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
 
-        return 1f - SkyColorUtility.smoothstep(
+        return 1f - CurveUtility.smoothstep(
                 WorldSetting.COVERAGE_TINT_CHROMA_LOW, WorldSetting.COVERAGE_TINT_CHROMA_HIGH, chroma);
     }
 

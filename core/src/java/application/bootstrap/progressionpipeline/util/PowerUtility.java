@@ -1,6 +1,6 @@
 package application.bootstrap.progressionpipeline.util;
 
-import engine.root.EngineSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.EngineUtility;
 
 public class PowerUtility extends EngineUtility {
@@ -20,43 +20,43 @@ public class PowerUtility extends EngineUtility {
 
     // Constants \\
 
-    private static final double LOG_GROWTH = Math.log10(EngineSetting.POWER_GROWTH_PER_LEVEL);
-    private static final double LN_GROWTH = Math.log(EngineSetting.POWER_GROWTH_PER_LEVEL);
-
     // Factor \\
 
-    // What a gap of levels multiplies a scaled value by — above one when the gap is positive
     public static float toFactor(int levelGap) {
 
-        int gap = Math.max(-EngineSetting.POWER_LEVEL_GAP_MAX, Math.min(EngineSetting.POWER_LEVEL_GAP_MAX, levelGap));
+        int gap = Math.max(-ProgressionSetting.POWER_LEVEL_GAP_MAX,
+                Math.min(ProgressionSetting.POWER_LEVEL_GAP_MAX, levelGap));
 
-        return (float) Math.exp(gap * LN_GROWTH);
+        return (float) Math.exp(gap * ProgressionSetting.POWER_LN_GROWTH_PER_LEVEL);
     }
 
     // Format \\
 
-    // A relative value read at a level, written absolute
     public static String formatAbsolute(float relative, int level, String wholeFormat) {
 
         if (relative == 0f)
             return String.format(wholeFormat, 0f);
 
-        double log10 = Math.log10(Math.abs(relative)) + level * LOG_GROWTH;
-        String sign = relative < 0f ? EngineSetting.POWER_NEGATIVE_SIGN : EngineSetting.PROGRESSION_TEXT_NONE;
+        double log10 = Math.log10(Math.abs(relative)) + level * ProgressionSetting.POWER_LOG10_GROWTH_PER_LEVEL;
+        String sign = relative < 0f ? ProgressionSetting.POWER_NEGATIVE_SIGN : ProgressionSetting.PROGRESSION_TEXT_NONE;
 
-        if (log10 < EngineSetting.POWER_SUFFIX_START_LOG10)
-            return String.format(wholeFormat, (float) (Math.signum(relative) * Math.pow(10.0, log10)));
+        if (log10 < ProgressionSetting.POWER_SUFFIX_START_LOG10)
+            return String.format(wholeFormat,
+                    (float) (Math.signum(relative) * Math.pow(ProgressionSetting.POWER_LOG_BASE, log10)));
 
-        int group = (int) Math.floor(log10 / EngineSetting.POWER_SUFFIX_GROUP_LOG10);
+        int group = (int) Math.floor(log10 / ProgressionSetting.POWER_SUFFIX_GROUP_LOG10);
 
-        if (group < EngineSetting.POWER_SUFFIXES.length)
+        if (group < ProgressionSetting.POWER_SUFFIXES.length)
             return sign + String.format(
-                    EngineSetting.POWER_SUFFIX_FORMAT,
-                    Math.pow(10.0, log10 - group * EngineSetting.POWER_SUFFIX_GROUP_LOG10),
-                    EngineSetting.POWER_SUFFIXES[group]);
+                    ProgressionSetting.POWER_SUFFIX_FORMAT,
+                    Math.pow(ProgressionSetting.POWER_LOG_BASE, log10 - group
+                    * ProgressionSetting.POWER_SUFFIX_GROUP_LOG10),
+                    ProgressionSetting.POWER_SUFFIXES[group]);
 
         int exponent = (int) Math.floor(log10);
 
-        return sign + String.format(EngineSetting.POWER_SCIENTIFIC_FORMAT, Math.pow(10.0, log10 - exponent), exponent);
+        return sign
+                + String.format(ProgressionSetting.POWER_SCIENTIFIC_FORMAT,
+                Math.pow(ProgressionSetting.POWER_LOG_BASE, log10 - exponent), exponent);
     }
 }

@@ -21,16 +21,16 @@ class ContentLoader extends LoaderPackage {
     // Internal
     private File root;
     private ContentManager contentManager;
-    private ContentBuilder internalBuilder;
+    private ContentBuilder contentBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> contentName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ContentBuilder.class);
+        this.contentBuilder = create(ContentBuilder.class);
     }
 
     @Override
@@ -48,6 +48,7 @@ class ContentLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String contentName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             contentName2File.put(contentName, file);
             queueFile(file);
         }
@@ -59,7 +60,7 @@ class ContentLoader extends LoaderPackage {
     protected void load(File file) {
 
         String contentName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ContentHandle contentHandle = internalBuilder.build(file, contentName);
+        ContentHandle contentHandle = contentBuilder.build(file, contentName);
 
         if (contentHandle == null)
             throwException("Failed to build content from: " + file.getAbsolutePath());

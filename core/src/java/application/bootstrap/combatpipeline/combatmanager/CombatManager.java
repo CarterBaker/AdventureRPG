@@ -1,6 +1,7 @@
 package application.bootstrap.combatpipeline.combatmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.weapon.WeaponHandle;
@@ -13,6 +14,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.physicspipeline.util.RayBoxUtility;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
@@ -80,7 +82,7 @@ public class CombatManager extends ManagerPackage {
     // Targeting
     private float targetDistance;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -98,6 +100,7 @@ public class CombatManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.weaponManager = get(WeaponManager.class);
         this.statManager = get(StatManager.class);
@@ -107,7 +110,26 @@ public class CombatManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        this.defaultItemWeaponID = weaponManager.getWeaponIDFromWeaponName(EngineSetting.DEFAULT_ITEM_WEAPON);
+        this.defaultItemWeaponID = weaponManager.getWeaponIDFromWeaponName(CombatSetting.DEFAULT_ITEM_WEAPON);
+    }
+
+    // Management \\
+
+    public void addCombatant(EntityInstance entityInstance) {
+        if (!combatants.contains(entityInstance))
+            combatants.add(entityInstance);
+    }
+
+    public void removeCombatant(EntityInstance entityInstance) {
+        combatants.remove(entityInstance);
+    }
+
+    public boolean isCombatant(EntityInstance entityInstance) {
+        return combatants.contains(entityInstance);
+    }
+
+    public ObjectArrayList<EntityInstance> getCombatants() {
+        return combatants;
     }
 
     // Update \\
@@ -122,260 +144,232 @@ public class CombatManager extends ManagerPackage {
 
         for (int i = 0; i < combatants.size(); i++) {
 
-            EntityInstance combatant = combatants.get(i);
-            EntityActionHandle actionHandle = combatant.getEntityActionHandle();
-            EntityAction action = actionHandle.getAction();
+            EntityInstance entityInstance = combatants.get(i);
+            EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
+            EntityAction action = entityActionHandle.getAction();
 
-            if (actionHandle.advance(deltaTime))
-                resolve(combatant, action);
+            if (entityActionHandle.advance(deltaTime))
+                resolve(entityInstance, action);
         }
     }
 
-    private void resolve(EntityInstance entity, EntityAction action) {
-
+    private void resolve(EntityInstance entityInstance, EntityAction action) {
         switch (action) {
-            case ATTACK -> attackBranch.strike(entity);
-            case THROW -> throwBranch.release(entity);
+            case ATTACK -> attackBranch.strike(entityInstance);
+            case THROW -> throwBranch.release(entityInstance);
             default -> {
             }
         }
-    }
-
-    // Management \\
-
-    public void addCombatant(EntityInstance entity) {
-
-        if (!combatants.contains(entity))
-            combatants.add(entity);
-    }
-
-    public void removeCombatant(EntityInstance entity) {
-        combatants.remove(entity);
-    }
-
-    public boolean isCombatant(EntityInstance entity) {
-        return combatants.contains(entity);
-    }
-
-    public ObjectArrayList<EntityInstance> getCombatants() {
-        return combatants;
     }
 
     // Actions \\
 
-    // A short gesture that only animates — setting something down or taking it up
-    public boolean gesture(EntityInstance entity, EntityAction action) {
+    public boolean gesture(EntityInstance entityInstance, EntityAction action) {
 
         float duration = switch (action) {
-            case PLACE -> EngineSetting.PLACE_GESTURE_SECONDS;
-            case PICK_UP -> EngineSetting.PICK_UP_GESTURE_SECONDS;
+            case PLACE -> CombatSetting.PLACE_GESTURE_SECONDS;
+            case PICK_UP -> CombatSetting.PICK_UP_GESTURE_SECONDS;
             default -> throwException("Action " + action + " is not a gesture.");
         };
 
-        if (!isReady(entity))
+        if (!isReady(entityInstance))
             return false;
 
-        entity.getEntityActionHandle().begin(action, duration, EngineSetting.GESTURE_IMPACT);
+        entityInstance.getEntityActionHandle().begin(action, duration, CombatSetting.GESTURE_IMPACT);
+
         return true;
     }
 
-    private boolean isReady(EntityInstance entity) {
-        return !entity.getEntityActionHandle().isActing();
+    private boolean isReady(EntityInstance entityInstance) {
+        return !entityInstance.getEntityActionHandle().isActing();
     }
 
     // Control \\
 
-    public void control(EntityInstance entity) {
+    public void control(EntityInstance entityInstance) {
 
-        EntityInputHandle input = entity.getEntityInputHandle();
-        EntityActionHandle actionHandle = entity.getEntityActionHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        switch (actionHandle.getAction()) {
-            case NONE -> raiseStance(entity, input, actionHandle);
-            case AIM -> controlAim(entity, input, actionHandle);
-            case BLOCK -> guardBranch.control(entity, input);
-            case ATTACK -> attackBranch.control(entity, input);
-            case RECOIL, STAGGER -> attackBranch.queue(entity, input);
+        switch (entityActionHandle.getAction()) {
+            case NONE -> raiseStance(entityInstance, entityInputHandle, entityActionHandle);
+            case AIM -> controlAim(entityInstance, entityInputHandle, entityActionHandle);
+            case BLOCK -> guardBranch.control(entityInstance, entityInputHandle);
+            case ATTACK -> attackBranch.control(entityInstance, entityInputHandle);
+            case RECOIL, STAGGER -> attackBranch.queue(entityInstance, entityInputHandle);
             default -> {
             }
         }
     }
 
-    // Free hands raise a guard, start the attack asked for now or still waiting in the queue, or raise an aim
-    private void raiseStance(EntityInstance entity, EntityInputHandle input, EntityActionHandle actionHandle) {
+    private void raiseStance(
+            EntityInstance entityInstance,
+            EntityInputHandle entityInputHandle,
+            EntityActionHandle entityActionHandle) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
-        if (input.isBlockAction())
-            guardBranch.raise(entity, input.getGuardDirection());
-        else if (input.isAttackAction())
-            attackBranch.attack(entity, input.getAttackDirection());
-        else if (actionHandle.isQueued())
-            attackBranch.attack(entity, actionHandle.getQueuedDirection());
-        else if (input.isAimAction() && inventoryHandle.hasMainHand())
-            actionHandle.hold(EntityAction.AIM, EngineSetting.AIM_RAISE_SECONDS);
+        if (entityInputHandle.isBlockAction())
+            guardBranch.raise(entityInstance, entityInputHandle.getGuardDirection());
+        else if (entityInputHandle.isAttackAction())
+            attackBranch.attack(entityInstance, entityInputHandle.getAttackDirection());
+        else if (entityActionHandle.isQueued())
+            attackBranch.attack(entityInstance, entityActionHandle.getQueuedDirection());
+        else if (entityInputHandle.isAimAction() && inventoryHandle.hasMainHand())
+            entityActionHandle.hold(EntityAction.AIM, CombatSetting.AIM_RAISE_SECONDS);
     }
 
-    // The throw lets fly; letting the aim go or moving off lowers it and leaves the key to sprint
-    private void controlAim(EntityInstance entity, EntityInputHandle input, EntityActionHandle actionHandle) {
+    private void controlAim(
+            EntityInstance entityInstance,
+            EntityInputHandle entityInputHandle,
+            EntityActionHandle entityActionHandle) {
 
-        if (!input.isSprint() || input.hasHorizontalInput() || !entity.getInventoryHandle().hasMainHand()) {
-            actionHandle.release();
+        if (!entityInputHandle.isSprint() || entityInputHandle.hasHorizontalInput()
+                || !entityInstance.getInventoryHandle().hasMainHand()) {
+            entityActionHandle.release();
             return;
         }
 
-        if (input.isThrowAction())
-            actionHandle.begin(EntityAction.THROW, EngineSetting.THROW_SECONDS, EngineSetting.THROW_RELEASE);
+        if (entityInputHandle.isThrowAction())
+            entityActionHandle.begin(EntityAction.THROW, CombatSetting.THROW_SECONDS, CombatSetting.THROW_RELEASE);
     }
 
     // Weapons \\
 
-    // The weapon an entity fights with — what it wields, else its own
-    short resolveWeapon(EntityInstance entity) {
-        return isWielding(entity)
-                ? resolveItemWeapon(entity.getInventoryHandle().getMainHand())
-                : entity.getEntityData().getWeaponID();
+    short resolveWeapon(EntityInstance entityInstance) {
+        return isWielding(entityInstance)
+                ? resolveItemWeapon(entityInstance.getInventoryHandle().getMainHand())
+                : entityInstance.getEntityData().getWeaponID();
     }
 
-    // The item an entity's blow is struck with — its main hand's, null when it fights with its own weapon
-    ItemInstance resolveWielded(EntityInstance entity) {
-        return isWielding(entity) ? entity.getInventoryHandle().getMainHand() : null;
+    ItemInstance resolveWielded(EntityInstance entityInstance) {
+        return isWielding(entityInstance) ? entityInstance.getInventoryHandle().getMainHand() : null;
     }
 
-    // True while the main hand holds something whose weapon is made for the entity's rig
-    private boolean isWielding(EntityInstance entity) {
+    private boolean isWielding(EntityInstance entityInstance) {
 
-        ItemInstance held = entity.getInventoryHandle().getMainHand();
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        return held != null && weaponManager.getWeaponHandleFromWeaponID(resolveItemWeapon(held))
-                .hasRig(entity.getRaceData().getRigHandle());
+        return itemInstance != null && weaponManager.getWeaponHandleFromWeaponID(resolveItemWeapon(itemInstance))
+                .hasRig(entityInstance.getRaceData().getRigHandle());
     }
 
-    // The weapon an item names, the default item weapon when it names none
-    private short resolveItemWeapon(ItemInstance item) {
+    private short resolveItemWeapon(ItemInstance itemInstance) {
 
-        short weaponID = item.getItemDefinitionHandle().getWeaponID();
+        short weaponID = itemInstance.getItemDefinitionHandle().getWeaponID();
 
-        return weaponID != EngineSetting.WEAPON_NONE ? weaponID : defaultItemWeaponID;
+        return weaponID != CombatSetting.WEAPON_NONE ? weaponID : defaultItemWeaponID;
     }
 
-    // The mass an entity's blow drives in — the weight of what it wields, else its own weapon's
-    float resolveBlowMass(EntityInstance entity) {
+    float resolveBlowMass(EntityInstance entityInstance) {
 
-        ItemInstance wielded = resolveWielded(entity);
+        ItemInstance itemInstance = resolveWielded(entityInstance);
 
-        return wielded != null
-                ? wielded.getTotalWeight()
-                : weaponManager.getWeaponHandleFromWeaponID(resolveWeapon(entity)).getMass();
+        return itemInstance != null
+                ? itemInstance.getTotalWeight()
+                : weaponManager.getWeaponHandleFromWeaponID(resolveWeapon(entityInstance)).getMass();
     }
 
-    // How fast an arm drives a mass by an impulse at a power — the swing and the throw alike, slower the heavier it is
     float resolveDriveSpeed(float mass, float impulse, float power) {
-        return impulse * Math.max(0f, power) / (mass + EngineSetting.ARM_MASS);
+        return impulse * Math.max(0f, power) / (mass + CombatSetting.ARM_MASS);
     }
 
-    // The item a guard is raised with — the off hand's, else the main hand's, null when it guards bare-handed
-    ItemInstance resolveGuardItem(EntityInstance entity) {
+    ItemInstance resolveGuardItem(EntityInstance entityInstance) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
         return inventoryHandle.hasOffHand() ? inventoryHandle.getOffHand() : inventoryHandle.getMainHand();
     }
 
-    // How much faster than its plain pace an entity attacks
-    float resolveAttackSpeed(EntityInstance entity) {
-        return Math.max(EngineSetting.DIVISION_EPSILON, entity.getStat(statManager.getAttackSpeedStatID()));
+    float resolveAttackSpeed(EntityInstance entityInstance) {
+        return Math.max(EngineSetting.DIVISION_EPSILON, entityInstance.getStat(statManager.getAttackSpeedStatID()));
     }
 
-    // How far from its eye an entity's blow from a side reaches — the attack its weapon makes when asked for that side
-    public float getAttackReach(EntityInstance entity, CombatDirection side) {
+    public float getAttackReach(EntityInstance entityInstance, CombatDirection side) {
 
-        WeaponHandle weaponHandle = weaponManager.getWeaponHandleFromWeaponID(resolveWeapon(entity));
+        WeaponHandle weaponHandle = weaponManager.getWeaponHandleFromWeaponID(resolveWeapon(entityInstance));
 
-        return resolvePlainReach(entity) * weaponHandle.getAttack(weaponHandle.resolveAttackSide(side)).getReach();
+        return resolvePlainReach(entityInstance)
+                * weaponHandle.getAttack(weaponHandle.resolveAttackSide(side)).getReach();
     }
 
-    // How far from its eye an entity's plain strike reaches
-    float resolvePlainReach(EntityInstance entity) {
-        return entity.getStatisticsHandle().getReach() * EngineSetting.REACH_SCALE;
+    float resolvePlainReach(EntityInstance entityInstance) {
+        return entityInstance.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE;
     }
 
     // State \\
 
-    // True while an entity is caught up in a fight — attacking, reeling, or holding a stance — so its hands are not
-    // free for the world
-    public boolean isEngaged(EntityInstance entity) {
+    public boolean isEngaged(EntityInstance entityInstance) {
 
-        EntityActionHandle actionHandle = entity.getEntityActionHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        return actionHandle.isHolding() || switch (actionHandle.getAction()) {
+        return entityActionHandle.isHolding() || switch (entityActionHandle.getAction()) {
             case ATTACK, RECOIL, STAGGER -> true;
             default -> false;
         };
     }
 
-    // True while an entity is held to a walk — behind its guard, or thrown off balance
-    public boolean isSlowed(EntityInstance entity) {
-        return switch (entity.getEntityActionHandle().getAction()) {
+    public boolean isSlowed(EntityInstance entityInstance) {
+        return switch (entityInstance.getEntityActionHandle().getAction()) {
             case BLOCK, RECOIL, STAGGER -> true;
             default -> false;
         };
     }
 
-    public boolean isAttacking(EntityInstance entity) {
-        return entity.getEntityActionHandle().getAction() == EntityAction.ATTACK;
+    public boolean isAttacking(EntityInstance entityInstance) {
+        return entityInstance.getEntityActionHandle().getAction() == EntityAction.ATTACK;
     }
 
-    public boolean isGuarding(EntityInstance entity) {
-        return entity.getEntityActionHandle().getAction() == EntityAction.BLOCK;
+    public boolean isGuarding(EntityInstance entityInstance) {
+        return entityInstance.getEntityActionHandle().getAction() == EntityAction.BLOCK;
     }
 
     // Targeting \\
 
-    // The nearest entity other than the source whose box a ray enters within reach — null when it meets none
     public EntityInstance findTarget(
-            EntityInstance source,
+            EntityInstance sourceEntityInstance,
             long chunkCoordinate,
             Vector3 origin,
             Vector3 direction,
             float maxDistance) {
 
-        EntityInstance nearest = null;
+        EntityInstance nearestEntityInstance = null;
         float nearestDistance = maxDistance;
 
         for (int i = 0; i < combatants.size(); i++) {
 
-            EntityInstance combatant = combatants.get(i);
+            EntityInstance combatantEntityInstance = combatants.get(i);
 
-            if (combatant == source || combatant.getWorldHandle() != source.getWorldHandle())
+            if (combatantEntityInstance == sourceEntityInstance
+                    || combatantEntityInstance.getWorldHandle() != sourceEntityInstance.getWorldHandle())
                 continue;
 
-            float distance = intersectEntity(combatant, chunkCoordinate, origin, direction);
+            float distance = intersectEntity(combatantEntityInstance, chunkCoordinate, origin, direction);
 
             if (distance >= nearestDistance)
                 continue;
 
-            nearest = combatant;
+            nearestEntityInstance = combatantEntityInstance;
             nearestDistance = distance;
         }
 
         targetDistance = nearestDistance;
 
-        return nearest;
+        return nearestEntityInstance;
     }
 
     private float intersectEntity(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             long chunkCoordinate,
             Vector3 origin,
             Vector3 direction) {
 
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                entity.getWorldHandle(),
+                entityInstance.getWorldHandle(),
                 chunkCoordinate,
-                entity.getWorldPositionStruct().getChunkCoordinate());
-        Vector3 position = entity.getWorldPositionStruct().getPosition();
-        Vector3 size = entity.getSize();
+                entityInstance.getWorldPositionStruct().getChunkCoordinate());
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
 
         float minX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + position.x;
         float minY = position.y;
@@ -388,44 +382,38 @@ public class CombatManager extends ManagerPackage {
                 minX + size.x, minY + size.y, minZ + size.z);
     }
 
-    // How far along its ray the last findTarget() met its entity
     public float getTargetDistance() {
         return targetDistance;
     }
 
     // Landing \\
 
-    // A blow landing on an entity — one from a side meets only a guard held toward its mirror
-    public void land(BlowStruct blow, EntityInstance target) {
+    public void land(BlowStruct blowStruct, EntityInstance entityInstance) {
         damageBranch.apply(
-                blow.getSource(),
-                target,
-                blow.getDamage(),
-                blow.getDamageTypeID(),
-                blow.getDirection(),
-                blow.getSide());
+                blowStruct.getSource(),
+                entityInstance,
+                blowStruct.getDamage(),
+                blowStruct.getDamageTypeID(),
+                blowStruct.getDirection(),
+                blowStruct.getSide());
     }
 
-    // A blow landing on the tree a cast met
-    public BlowOutcome land(BlowStruct blow, TreeCastStruct cast) {
-        return treeManager.strikeTree(blow, cast);
+    public BlowOutcome land(BlowStruct blowStruct, TreeCastStruct treeCastStruct) {
+        return treeManager.strikeTree(blowStruct, treeCastStruct);
     }
 
-    // A blow landing on the block a cast met
-    public BlowOutcome land(BlowStruct blow, BlockCastStruct cast) {
-        return placementManager.strikeBlock(blow, cast);
+    public BlowOutcome land(BlowStruct blowStruct, BlockCastStruct blockCastStruct) {
+        return placementManager.strikeBlock(blowStruct, blockCastStruct);
     }
 
     // Damage \\
 
-    // Anything that hurts without a blow, by a source or by nothing at all — any raised guard facing it catches its
-    // share when its type can be guarded
     public void damage(
-            EntityInstance source,
-            EntityInstance target,
+            EntityInstance sourceEntityInstance,
+            EntityInstance targetEntityInstance,
             float amount,
             short damageTypeID,
             Vector3 direction) {
-        damageBranch.apply(source, target, amount, damageTypeID, direction, null);
+        damageBranch.apply(sourceEntityInstance, targetEntityInstance, amount, damageTypeID, direction, null);
     }
 }

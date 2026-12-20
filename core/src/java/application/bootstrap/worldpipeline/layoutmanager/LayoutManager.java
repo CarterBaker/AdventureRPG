@@ -10,7 +10,7 @@ import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -47,7 +47,7 @@ public class LayoutManager extends ManagerPackage {
     private ObjectArrayList<LayoutHandle> layoutID2LayoutHandle;
     private ObjectArrayList<LayoutHandle> layoutHandles;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -89,10 +89,14 @@ public class LayoutManager extends ManagerPackage {
         layoutHandles.add(layoutHandle);
     }
 
+    // On-Demand \\
+
+    public void request(String layoutName) {
+        ((LayoutLoader) internalLoader).request(layoutName);
+    }
+
     // Live Edit \\
 
-    // A loaded layout rebuilt in place from an edit; throws a catchable InternalException, leaving the layout as it
-    // was, when the edit cannot go live
     public void rebuildLayout(String layoutName, ArpgObjectStruct layoutArpg) {
 
         LayoutHandle layoutHandle = RegistryUtility.getHandle(layoutName2LayoutID, layoutID2LayoutHandle, layoutName);
@@ -104,18 +108,10 @@ public class LayoutManager extends ManagerPackage {
         layoutHandle.constructor(LayoutArpgUtility.parse(layoutName, layoutHandle.getLayoutID(), layoutArpg));
     }
 
-    // On-Demand \\
-
-    public void request(String layoutName) {
-        ((LayoutLoader) internalLoader).request(layoutName);
-    }
-
     // Draft \\
 
-    // Worker — a construct beside a road point on one side of it, its front turned to face the road; null when it
-    // cannot stand there
     public LayoutLotStruct placeLotFacing(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             double pointX,
             double pointZ,
@@ -125,79 +121,72 @@ public class LayoutManager extends ManagerPackage {
             int side,
             double frontDistance) {
         return layoutLotBranch.placeFacing(
-                draft, constructHandle, pointX, pointZ, roadY, headingX, headingZ, side, frontDistance);
+                layoutDraftStruct, constructHandle, pointX, pointZ, roadY, headingX, headingZ, side, frontDistance);
     }
 
-    // Worker — a construct standing over a road point, running along it; null when it cannot stand there
     public LayoutLotStruct placeLotSpanning(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             double pointX,
             double pointZ,
             float roadY,
             double headingX,
             double headingZ) {
-        return layoutLotBranch.placeSpanning(draft, constructHandle, pointX, pointZ, roadY, headingX, headingZ);
+        return layoutLotBranch.placeSpanning(layoutDraftStruct, constructHandle, pointX, pointZ, roadY, headingX,
+                headingZ);
     }
 
-    // Worker — a construct stood exactly where asked, kept only clear of other lots; null when one is in the way
     public LayoutLotStruct placeLotAt(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
             long planZ,
             float floorY) {
-        return layoutLotBranch.placeAt(draft, constructHandle, quarterTurns, planX, planZ, floorY);
+        return layoutLotBranch.placeAt(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, floorY);
     }
 
-    // Worker — a piece stood with its origin exactly where its connectors put it, kept only out of other lots'
-    // volumes; null when one is in the way
     public LayoutLotStruct placeLotJoined(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
             int originY,
             long planZ) {
-        return layoutLotBranch.placeJoined(draft, constructHandle, quarterTurns, planX, originY, planZ);
+        return layoutLotBranch.placeJoined(layoutDraftStruct, constructHandle, quarterTurns, planX, originY, planZ);
     }
 
-    // Worker — the ground's top block at a column of a layout, LAYOUT_GROUND_FLOODED where water stands over it
     public int probeGround(WorldHandle worldHandle, double planX, double planZ) {
         return layoutLotBranch.probeGround(worldHandle, planX, planZ);
     }
 
-    public LayoutPlanStruct seal(LayoutDraftStruct draft) {
-        return layoutLotBranch.seal(draft);
+    public LayoutPlanStruct seal(LayoutDraftStruct layoutDraftStruct) {
+        return layoutLotBranch.seal(layoutDraftStruct);
     }
 
     // Stamp \\
 
-    // Worker — a layout's share of a chunk, the chunk's columns carried into the layout's frame by the transform
     public void stampLayout(
             WorldHandle worldHandle,
             long chunkCoordinate,
             SubChunkInstance[] subChunks,
-            LayoutPlanStruct plan,
-            FrameTransformStruct chunkToLayout) {
-        layoutStampBranch.stamp(worldHandle, chunkCoordinate, subChunks, plan, chunkToLayout);
+            LayoutPlanStruct layoutPlanStruct,
+            FrameTransformStruct frameTransformStruct) {
+        layoutStampBranch.stamp(worldHandle, chunkCoordinate, subChunks, layoutPlanStruct, frameTransformStruct);
     }
 
     // Surface \\
 
-    // Worker — what the layouts show at a world point seen from afar, everything widened by a tolerance
     public void sampleSurface(
             WorldHandle worldHandle,
             ObjectArrayList<LayoutPlanStruct> plans,
             double worldX,
             double worldZ,
             double toleranceBlocks,
-            LayoutSurfaceStruct out) {
-        layoutSurfaceBranch.sampleSurface(worldHandle, plans, worldX, worldZ, toleranceBlocks, out);
+            LayoutSurfaceStruct layoutSurfaceStruct) {
+        layoutSurfaceBranch.sampleSurface(worldHandle, plans, worldX, worldZ, toleranceBlocks, layoutSurfaceStruct);
     }
 
-    // Worker — true when any of the layouts claims ground within a margin of a world point
     public boolean isClaimed(
             WorldHandle worldHandle,
             ObjectArrayList<LayoutPlanStruct> plans,
@@ -207,15 +196,14 @@ public class LayoutManager extends ManagerPackage {
         return layoutSurfaceBranch.isClaimed(worldHandle, plans, worldX, worldZ, marginBlocks);
     }
 
-    // Any thread — the lot of the planned layouts whose construct holds a world point, written to out
     public void findVisit(
             WorldHandle worldHandle,
             ObjectArrayList<LayoutPlanStruct> plans,
             double worldX,
             double worldY,
             double worldZ,
-            LayoutVisitStruct out) {
-        layoutSurfaceBranch.findVisit(worldHandle, plans, worldX, worldY, worldZ, out);
+            LayoutVisitStruct layoutVisitStruct) {
+        layoutSurfaceBranch.findVisit(worldHandle, plans, worldX, worldY, worldZ, layoutVisitStruct);
     }
 
     // Accessible \\
@@ -226,18 +214,18 @@ public class LayoutManager extends ManagerPackage {
 
     public LayoutHandle getLayoutHandleFromLayoutName(String layoutName) {
 
-        LayoutHandle handle = RegistryUtility.getHandle(layoutName2LayoutID, layoutID2LayoutHandle, layoutName);
+        LayoutHandle layoutHandle = RegistryUtility.getHandle(layoutName2LayoutID, layoutID2LayoutHandle, layoutName);
 
-        if (handle == null) {
+        if (layoutHandle == null) {
             request(layoutName);
-            handle = RegistryUtility.getHandle(layoutName2LayoutID, layoutID2LayoutHandle, layoutName);
+            layoutHandle = RegistryUtility.getHandle(layoutName2LayoutID, layoutID2LayoutHandle, layoutName);
         }
 
-        if (handle == null)
+        if (layoutHandle == null)
             throwException("Layout \"" + layoutName + "\" was not registered after its on-demand load completed — "
                     + "check for a resource-name/path mismatch in the layout directory.");
 
-        return handle;
+        return layoutHandle;
     }
 
     public short getLayoutIDFromLayoutName(String layoutName) {

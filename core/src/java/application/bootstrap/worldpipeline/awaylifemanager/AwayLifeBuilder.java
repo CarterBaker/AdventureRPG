@@ -41,10 +41,11 @@ class AwayLifeBuilder extends BuilderPackage {
     private ConstructManager constructManager;
     private RaceManager raceManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.awayLifeManager = get(AwayLifeManager.class);
         this.constructManager = get(ConstructManager.class);
         this.raceManager = get(RaceManager.class);
@@ -56,49 +57,53 @@ class AwayLifeBuilder extends BuilderPackage {
 
         short awayLifeID = awayLifeManager.registerAwayLifeName(awayLifeName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        float perilPerDay = ArpgUtility.getFloat(arpg, "peril_per_day", 0f);
+        float perilPerDay = ArpgUtility.getFloat(arpg, WorldSetting.AWAY_LIFE_KEY_PERIL_PER_DAY, 0f);
 
         if (perilPerDay < 0f || perilPerDay > 1f)
             throwException("Away life \"" + awayLifeName + "\" peril_per_day " + perilPerDay
                     + " is out of range — must be from 0 to 1.");
 
-        AwayLifeStageStruct[] stages = parseStages(arpg.getAsArray("stages"), awayLifeName, awayLifeName);
+        AwayLifeStageStruct[] stages = parseStages(arpg.getAsArray(WorldSetting.AWAY_LIFE_KEY_STAGES), awayLifeName,
+                awayLifeName);
         Object2ObjectOpenHashMap<String, AwayLifeStageStruct[]> raceName2Stages = new Object2ObjectOpenHashMap<>();
 
-        if (ArpgUtility.hasObject(arpg, "races"))
-            for (Map.Entry<String, ArpgElementStruct> entry : arpg.getAsObject("races").entrySet()) {
+        if (ArpgUtility.hasObject(arpg, WorldSetting.AWAY_LIFE_KEY_RACES))
+            for (Map.Entry<String, ArpgElementStruct> entry
+                    : arpg.getAsObject(WorldSetting.AWAY_LIFE_KEY_RACES).entrySet()) {
 
                 String raceName = entry.getKey();
 
                 raceManager.getRaceHandleFromRaceName(raceName);
                 raceName2Stages.put(raceName, parseStages(
-                        entry.getValue().getAsArray(), awayLifeName, awayLifeName + " (" + raceName + ")"));
+                        entry.getValue().getAsArray(), awayLifeName, awayLifeName
+                        + WorldSetting.AWAY_LIFE_RACE_NAME_OPEN + raceName
+                                + WorldSetting.AWAY_LIFE_RACE_NAME_CLOSE));
             }
 
         AwayLifeData awayLifeData = new AwayLifeData(
                 awayLifeName,
                 awayLifeID,
                 perilPerDay,
-                ArpgUtility.getString(arpg, "warning", ""),
+                ArpgUtility.getString(arpg, WorldSetting.AWAY_LIFE_KEY_WARNING, ""),
                 stages,
                 raceName2Stages,
                 parseSetDownSlots(arpg),
-                ArpgUtility.getFloat(arpg, "set_down_days", WorldSetting.DEFAULT_AWAY_LIFE_SET_DOWN_DAYS));
+                ArpgUtility.getFloat(arpg, WorldSetting.AWAY_LIFE_KEY_SET_DOWN_DAYS,
+                WorldSetting.DEFAULT_AWAY_LIFE_SET_DOWN_DAYS));
 
         AwayLifeHandle awayLifeHandle = create(AwayLifeHandle.class);
+
         awayLifeHandle.constructor(awayLifeData);
 
         return awayLifeHandle;
     }
 
-    // Every stage of a list, in the order of the days they take, none when the list is absent
-    // The equipment slots a character away there sets its things down from, none when it names none
     private static EquipmentSlot[] parseSetDownSlots(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, "set_down"))
+        if (!ArpgUtility.hasArray(arpg, WorldSetting.AWAY_LIFE_KEY_SET_DOWN))
             return new EquipmentSlot[0];
 
-        ArpgArrayStruct slotsArpg = arpg.getAsArray("set_down");
+        ArpgArrayStruct slotsArpg = arpg.getAsArray(WorldSetting.AWAY_LIFE_KEY_SET_DOWN);
         EquipmentSlot[] slots = new EquipmentSlot[slotsArpg.size()];
 
         for (int i = 0; i < slots.length; i++)
@@ -118,7 +123,7 @@ class AwayLifeBuilder extends BuilderPackage {
         for (int i = 0; i < stagesArpg.size(); i++) {
 
             ArpgObjectStruct stageArpg = stagesArpg.get(i).getAsObject();
-            float days = ArpgUtility.validateFloat(stageArpg, "days");
+            float days = ArpgUtility.validateFloat(stageArpg, WorldSetting.AWAY_LIFE_KEY_DAYS);
 
             if (days <= lastDays)
                 throwException("Away life \"" + ownerName + "\" stage " + i + " takes " + days
@@ -137,27 +142,27 @@ class AwayLifeBuilder extends BuilderPackage {
             String awayLifeName,
             String ownerName) {
 
-        ArpgArrayStruct buildsArpg = ArpgUtility.validateArray(stageArpg, "builds");
+        ArpgArrayStruct buildsArpg = ArpgUtility.validateArray(stageArpg, WorldSetting.AWAY_LIFE_KEY_BUILDS);
         String[] constructNames = new String[buildsArpg.size()];
         FloatArrayList weights = new FloatArrayList(buildsArpg.size());
 
         for (int i = 0; i < buildsArpg.size(); i++) {
 
             ArpgObjectStruct buildArpg = buildsArpg.get(i).getAsObject();
-            String constructName = ArpgUtility.validateString(buildArpg, "construct");
+            String constructName = ArpgUtility.validateString(buildArpg, WorldSetting.AWAY_LIFE_KEY_CONSTRUCT);
 
             if (!constructManager.hasConstruct(constructName))
                 throwException("Away life \"" + awayLifeName + "\" builds construct \"" + constructName
                         + "\", which no construct file declares.");
 
             constructNames[i] = constructName;
-            weights.add(ArpgUtility.getFloat(buildArpg, "weight", 1f));
+            weights.add(ArpgUtility.getFloat(buildArpg, WorldSetting.AWAY_LIFE_KEY_WEIGHT, 1f));
         }
 
         return new AwayLifeStageStruct(
                 days,
                 constructNames,
                 WeightedTableUtility.buildCumulative(weights, ownerName),
-                ArpgUtility.getBoolean(stageArpg, "replaces", false));
+                ArpgUtility.getBoolean(stageArpg, WorldSetting.AWAY_LIFE_KEY_REPLACES, false));
     }
 }

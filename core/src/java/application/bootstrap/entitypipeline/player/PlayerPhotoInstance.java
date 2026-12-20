@@ -1,10 +1,10 @@
 package application.bootstrap.entitypipeline.player;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
-import engine.root.StructPackage;
+import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector3;
 
-public class PlayerPhotoStruct extends StructPackage {
+public class PlayerPhotoInstance extends InstancePackage {
 
     /*
      * Per-window state of photo mode's camera and subject: where the camera
@@ -15,15 +15,15 @@ public class PlayerPhotoStruct extends StructPackage {
      */
 
     // Camera
-    private final Vector3 cameraPosition;
+    private Vector3 cameraPosition;
 
     // Subject
-    private AnimationClipHandle pose;
+    private AnimationClipHandle poseAnimationClipHandle;
     private boolean playerHidden;
 
     // Constructor \\
 
-    public PlayerPhotoStruct(Vector3 cameraPosition) {
+    public void constructor(Vector3 cameraPosition) {
 
         // Camera
         this.cameraPosition = new Vector3(cameraPosition);
@@ -36,11 +36,11 @@ public class PlayerPhotoStruct extends StructPackage {
     }
 
     public AnimationClipHandle getPose() {
-        return pose;
+        return poseAnimationClipHandle;
     }
 
-    public void setPose(AnimationClipHandle pose) {
-        this.pose = pose;
+    public void setPose(AnimationClipHandle poseAnimationClipHandle) {
+        this.poseAnimationClipHandle = poseAnimationClipHandle;
     }
 
     public boolean isPlayerHidden() {

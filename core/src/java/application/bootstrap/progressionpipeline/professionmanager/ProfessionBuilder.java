@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.professionmanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attributemanager.AttributeManager;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
@@ -13,7 +14,6 @@ import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.trademanager.TradeManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -45,10 +45,11 @@ class ProfessionBuilder extends BuilderPackage {
     private DeedManager deedManager;
     private AttributeManager attributeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.professionManager = get(ProfessionManager.class);
         this.genderManager = get(GenderManager.class);
         this.statManager = get(StatManager.class);
@@ -63,7 +64,8 @@ class ProfessionBuilder extends BuilderPackage {
     ObjectArrayList<ProfessionHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct professionArray = ArpgUtility.validateArray(rootArpg, "professions");
+        ArpgArrayStruct professionArray = ArpgUtility.validateArray(rootArpg,
+                ProgressionSetting.PROFESSION_KEY_PROFESSIONS);
         ObjectArrayList<ProfessionHandle> professions = new ObjectArrayList<>();
 
         for (int i = 0; i < professionArray.size(); i++)
@@ -76,10 +78,10 @@ class ProfessionBuilder extends BuilderPackage {
 
     private ProfessionHandle parseProfession(ArpgObjectStruct professionArpg, File arpgFile) {
 
-        String professionName = ArpgUtility.validateString(professionArpg, "name");
+        String professionName = ArpgUtility.validateString(professionArpg, ProgressionSetting.PROFESSION_KEY_NAME);
         String owner = "Profession '" + professionName + "' in " + arpgFile.getPath();
         short professionID = professionManager.registerProfessionName(professionName);
-        boolean starting = ArpgUtility.getBoolean(professionArpg, "starting", false);
+        boolean starting = ArpgUtility.getBoolean(professionArpg, ProgressionSetting.PROFESSION_KEY_STARTING, false);
         RequirementGroupStruct[] requirementGroups = ProgressionArpgUtility.parseRequirementGroups(
                 professionArpg,
                 owner,
@@ -91,8 +93,8 @@ class ProfessionBuilder extends BuilderPackage {
         if (!starting && requirementGroups.length == 0)
             throwException(owner + " can never be held — it needs \"requirements\" unless it is \"starting\".");
 
-        ArpgObjectStruct titlesArpg = ArpgUtility.hasObject(professionArpg, "titles")
-                ? professionArpg.getAsObject("titles")
+        ArpgObjectStruct titlesArpg = ArpgUtility.hasObject(professionArpg, ProgressionSetting.PROFESSION_KEY_TITLES)
+                ? professionArpg.getAsObject(ProgressionSetting.PROFESSION_KEY_TITLES)
                 : new ArpgObjectStruct();
         short[] titleGenderIDs = new short[titlesArpg.size()];
         String[] titles = new String[titlesArpg.size()];
@@ -107,22 +109,28 @@ class ProfessionBuilder extends BuilderPackage {
         ProfessionData professionData = new ProfessionData(
                 professionName,
                 professionID,
-                ArpgUtility.getString(professionArpg, "display_name", professionName),
-                ArpgUtility.getString(professionArpg, "description", EngineSetting.PROGRESSION_TEXT_NONE),
+                ArpgUtility.getString(professionArpg, ProgressionSetting.PROFESSION_KEY_DISPLAY_NAME, professionName),
+                ArpgUtility.getString(professionArpg, ProgressionSetting.PROFESSION_KEY_DESCRIPTION,
+                ProgressionSetting.PROGRESSION_TEXT_NONE),
                 titleGenderIDs,
                 titles,
                 starting,
                 requirementGroups,
                 ProgressionArpgUtility.parseValueMap(
-                        professionArpg, "stats", statManager::getStatIDFromStatName, owner),
+                        professionArpg, ProgressionSetting.PROFESSION_KEY_STATS, statManager::getStatIDFromStatName,
+                        owner),
                 ProgressionArpgUtility.parseValueMap(
-                        professionArpg, "learning", tradeManager::getTradeIDFromTradeName, owner),
+                        professionArpg, ProgressionSetting.PROFESSION_KEY_LEARNING,
+                        tradeManager::getTradeIDFromTradeName, owner),
                 ProgressionArpgUtility.parseValueMap(
-                        professionArpg, "trades", tradeManager::getTradeIDFromTradeName, owner),
+                        professionArpg, ProgressionSetting.PROFESSION_KEY_TRADES, tradeManager::getTradeIDFromTradeName,
+                        owner),
                 ProgressionArpgUtility.parseValueMap(
-                        professionArpg, "attributes", attributeManager::getAttributeIDFromAttributeName, owner));
+                        professionArpg, ProgressionSetting.PROFESSION_KEY_ATTRIBUTES,
+                        attributeManager::getAttributeIDFromAttributeName, owner));
 
         ProfessionHandle professionHandle = create(ProfessionHandle.class);
+
         professionHandle.constructor(professionData);
 
         return professionHandle;

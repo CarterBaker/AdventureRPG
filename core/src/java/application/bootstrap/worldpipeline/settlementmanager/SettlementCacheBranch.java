@@ -12,6 +12,7 @@ import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 
@@ -41,10 +42,10 @@ class SettlementCacheBranch extends BranchPackage {
     private SettlementPlanBranch settlementPlanBranch;
     private SettlementLinkBranch settlementLinkBranch;
 
-    // Cells — guarded by cellKey2Cell
+    // Cells
     private Long2ObjectLinkedOpenHashMap<SettlementCellStruct> cellKey2Cell;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -53,6 +54,7 @@ class SettlementCacheBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.settlementManager = get(SettlementManager.class);
@@ -64,75 +66,71 @@ class SettlementCacheBranch extends BranchPackage {
 
     // Site \\
 
-    // The settlement standing in a wrapped cell, null when none does
     SettlementSiteStruct getSite(WorldHandle worldHandle, int cellX, int cellZ) {
         return acquireCell(worldHandle, cellX, cellZ).getSite();
     }
 
     // Plan \\
 
-    // The planned settlement of a wrapped cell, null when none stands there
     SettlementPlanStruct getPlan(WorldHandle worldHandle, int cellX, int cellZ) {
 
-        SettlementCellStruct cell = acquireCell(worldHandle, cellX, cellZ);
+        SettlementCellStruct settlementCellStruct = acquireCell(worldHandle, cellX, cellZ);
 
-        if (cell.getSite() == null)
+        if (settlementCellStruct.getSite() == null)
             return null;
 
         synchronized (cellKey2Cell) {
-            if (cell.isPlanned())
-                return cell.getPlan();
+            if (settlementCellStruct.isPlanned())
+                return settlementCellStruct.getPlan();
         }
 
-        SettlementPlanStruct plan = settlementPlanBranch.plan(worldHandle, cell.getSite());
+        SettlementPlanStruct settlementPlanStruct = settlementPlanBranch.plan(worldHandle,
+                settlementCellStruct.getSite());
 
         synchronized (cellKey2Cell) {
 
-            if (!cell.isPlanned())
-                cell.setPlan(plan);
+            if (!settlementCellStruct.isPlanned())
+                settlementCellStruct.setPlan(settlementPlanStruct);
 
-            return cell.getPlan();
+            return settlementCellStruct.getPlan();
         }
     }
 
     // Links \\
 
-    // The road from a wrapped cell's settlement to its neighbour east or south, null when none runs
     LayoutPlanStruct getLink(WorldHandle worldHandle, int cellX, int cellZ, int direction) {
 
-        SettlementCellStruct cell = acquireCell(worldHandle, cellX, cellZ);
+        SettlementCellStruct settlementCellStruct = acquireCell(worldHandle, cellX, cellZ);
 
         synchronized (cellKey2Cell) {
-            if (cell.isLinkResolved(direction))
-                return cell.getLink(direction);
+            if (settlementCellStruct.isLinkResolved(direction))
+                return settlementCellStruct.getLink(direction);
         }
 
-        LayoutPlanStruct link = planLink(worldHandle, cell, cellX, cellZ, direction);
+        LayoutPlanStruct layoutPlanStruct = planLink(worldHandle, settlementCellStruct, cellX, cellZ, direction);
 
         synchronized (cellKey2Cell) {
 
-            if (!cell.isLinkResolved(direction))
-                cell.setLink(direction, link);
+            if (!settlementCellStruct.isLinkResolved(direction))
+                settlementCellStruct.setLink(direction, layoutPlanStruct);
 
-            return cell.getLink(direction);
+            return settlementCellStruct.getLink(direction);
         }
     }
 
-    // The road between a globe cell and the neighbour on one of its sides, kept by whichever of the two has the
-    // lower key on the side the other lies to in its own face's axes, null when none runs
     LayoutPlanStruct getGlobeLink(WorldHandle worldHandle, int ownerX, int ownerZ, int side, int otherX, int otherZ) {
 
-        SettlementCellStruct cell = acquireCell(worldHandle, ownerX, ownerZ);
+        SettlementCellStruct settlementCellStruct = acquireCell(worldHandle, ownerX, ownerZ);
 
         synchronized (cellKey2Cell) {
-            if (cell.isLinkResolved(side))
-                return cell.getLink(side);
+            if (settlementCellStruct.isLinkResolved(side))
+                return settlementCellStruct.getLink(side);
         }
 
         long seed = BiomeFieldUtility.hashCell(
                 worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_LINK_SALT,
                 ownerX * WorldSetting.SETTLEMENT_LINK_SIDES + side, ownerZ);
-        LayoutPlanStruct link = cell.getSite() == null
+        LayoutPlanStruct layoutPlanStruct = settlementCellStruct.getSite() == null
                 || getSite(worldHandle, otherX, otherZ) == null
                 || BiomeFieldUtility.hash01(seed) >= WorldSetting.SETTLEMENT_LINK_CHANCE
                 ? null
@@ -144,16 +142,16 @@ class SettlementCacheBranch extends BranchPackage {
 
         synchronized (cellKey2Cell) {
 
-            if (!cell.isLinkResolved(side))
-                cell.setLink(side, link);
+            if (!settlementCellStruct.isLinkResolved(side))
+                settlementCellStruct.setLink(side, layoutPlanStruct);
 
-            return cell.getLink(side);
+            return settlementCellStruct.getLink(side);
         }
     }
 
     private LayoutPlanStruct planLink(
             WorldHandle worldHandle,
-            SettlementCellStruct cell,
+            SettlementCellStruct settlementCellStruct,
             int cellX,
             int cellZ,
             int direction) {
@@ -164,7 +162,7 @@ class SettlementCacheBranch extends BranchPackage {
                 worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_LINK_SALT,
                 cellX * WorldSetting.SETTLEMENT_LINK_DIRECTIONS + direction, cellZ);
 
-        if (cell.getSite() == null
+        if (settlementCellStruct.getSite() == null
                 || getSite(worldHandle, neighbourX, neighbourZ) == null
                 || BiomeFieldUtility.hash01(seed) >= WorldSetting.SETTLEMENT_LINK_CHANCE)
             return null;
@@ -185,37 +183,36 @@ class SettlementCacheBranch extends BranchPackage {
 
         synchronized (cellKey2Cell) {
 
-            SettlementCellStruct cell = cellKey2Cell.getAndMoveToLast(key);
+            SettlementCellStruct settlementCellStruct = cellKey2Cell.getAndMoveToLast(key);
 
-            if (isCurrent(cell, worldHandle, revision))
-                return cell;
+            if (isCurrent(settlementCellStruct, worldHandle, revision))
+                return settlementCellStruct;
         }
 
-        SettlementCellStruct settled = new SettlementCellStruct(
+        SettlementCellStruct settledSettlementCellStruct = new SettlementCellStruct(
                 worldHandle, revision, settlementSiteBranch.resolveSite(worldHandle, cellX, cellZ));
 
         synchronized (cellKey2Cell) {
 
-            SettlementCellStruct cell = cellKey2Cell.get(key);
+            SettlementCellStruct settlementCellStruct = cellKey2Cell.get(key);
 
-            if (isCurrent(cell, worldHandle, revision))
-                return cell;
+            if (isCurrent(settlementCellStruct, worldHandle, revision))
+                return settlementCellStruct;
 
-            cellKey2Cell.putAndMoveToLast(key, settled);
+            cellKey2Cell.putAndMoveToLast(key, settledSettlementCellStruct);
 
             while (cellKey2Cell.size() > WorldSetting.SETTLEMENT_CACHE_CAPACITY)
                 cellKey2Cell.removeFirst();
 
-            return settled;
+            return settledSettlementCellStruct;
         }
     }
 
-    private boolean isCurrent(SettlementCellStruct cell, WorldHandle worldHandle, long revision) {
-        return cell != null && cell.getWorldHandle() == worldHandle && cell.getRevision() == revision;
+    private boolean isCurrent(SettlementCellStruct settlementCellStruct, WorldHandle worldHandle, long revision) {
+        return settlementCellStruct != null && settlementCellStruct.getWorldHandle() == worldHandle
+                && settlementCellStruct.getRevision() == revision;
     }
 
-    // Hand placements generation stands up, layouts, road constructs and biomes together, so a change to any
-    // settles every cell again; the first three only ever rise, so their sum changes whenever any does
     private long resolveRevision() {
         return Coordinate2Long.pack(
                 worldManager.getGenerationRevision() + settlementManager.getRevision() + constructManager.getRevision(),
@@ -224,12 +221,10 @@ class SettlementCacheBranch extends BranchPackage {
 
     // Wrap \\
 
-    // The cell a pair of cell indices truly names, packed: wrapped into a torus, or on a globe folded from the face
-    // its x is counted from onto the face it lies on, the turns from that face's axes into the cell's left in fold
-    long canonicalizeCell(WorldHandle worldHandle, int cellX, int cellZ, GlobeFrameStruct fold) {
+    long canonicalizeCell(WorldHandle worldHandle, int cellX, int cellZ, GlobeFrameStruct globeFrameStruct) {
 
         if (!worldHandle.isGlobe()) {
-            fold.setFold(0, 0.0, 0.0, 0);
+            globeFrameStruct.setFold(0, 0.0, 0.0, 0);
             return Coordinate2Long.pack(wrapCellX(worldHandle, cellX), wrapCellZ(worldHandle, cellZ));
         }
 
@@ -238,13 +233,14 @@ class SettlementCacheBranch extends BranchPackage {
 
         GlobeUtility.foldPoint(
                 span, face,
-                2.0 * (cellX - GlobeUtility.faceOriginX(face, span)) + 1.0 - span, 2.0 * cellZ + 1.0 - span,
-                0.0, 0.0, 0, fold);
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * (cellX - GlobeUtility.faceOriginX(face, span)) + 1.0 - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * cellZ + 1.0 - span,
+                0.0, 0.0, 0, globeFrameStruct);
 
         return Coordinate2Long.pack(
-                (int) GlobeUtility.faceOriginX(fold.getFace(), span)
-                        + (int) Math.round((fold.getFoldA() - 1.0 + span) * 0.5),
-                (int) Math.round((fold.getFoldB() - 1.0 + span) * 0.5));
+                (int) GlobeUtility.faceOriginX(globeFrameStruct.getFace(), span)
+                        + (int) Math.round((globeFrameStruct.getFoldA() - 1.0 + span) * EngineSetting.HALF_DOUBLE),
+                (int) Math.round((globeFrameStruct.getFoldB() - 1.0 + span) * EngineSetting.HALF_DOUBLE));
     }
 
     int resolveCellsPerFace(WorldHandle worldHandle) {
@@ -259,7 +255,6 @@ class SettlementCacheBranch extends BranchPackage {
         return Math.floorMod(cellZ, resolveCellCountZ(worldHandle));
     }
 
-    // The span of cell x a world's cells number across — on a globe every face's stride, gaps and all
     int resolveCellCountX(WorldHandle worldHandle) {
 
         if (worldHandle.isGlobe())

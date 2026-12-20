@@ -1,0 +1,656 @@
+package application.bootstrap.entitypipeline;
+
+import engine.root.EngineSetting;
+
+public class EntitySetting {
+
+    /*
+     * Every constant the entity pipeline owns: the rig, appearance and creator values, the player's movement, camera,
+     * camera shake, photo camera and placement preview, pathfinding, and the residents' lives, households, places,
+     * roaming, days, possessions, sight, speech, repair and combat minds.
+     */
+    // Behavior Builder
+    public static final String BEHAVIOR_KEY_JUMP_DURATION = "jump_duration";
+    public static final String BEHAVIOR_KEY_TURN_RESPONSIVENESS = "turn_responsiveness";
+
+    // Feature Builder
+    public static final String FEATURE_KEY_SLOT = "slot";
+    public static final String FEATURE_KEY_MESH = "mesh";
+    public static final String FEATURE_KEY_VARIANTS = "variants";
+    public static final String FEATURE_KEY_MATERIAL = "material";
+
+    // Animation Tree Builder
+    public static final String ANIMATION_TREE_KEY_RIG = "rig";
+    public static final String ANIMATION_TREE_KEY_LAYERS = "layers";
+    public static final String ANIMATION_TREE_KEY_NAME = "name";
+    public static final String ANIMATION_TREE_KEY_MODE = "mode";
+    public static final String ANIMATION_TREE_KEY_WEIGHT = "weight";
+    public static final String ANIMATION_TREE_KEY_BLEND = "blend";
+    public static final String ANIMATION_TREE_KEY_NODES = "nodes";
+    public static final String ANIMATION_TREE_KEY_MASK = "mask";
+    public static final String ANIMATION_TREE_KEY_ACTIONS = "actions";
+    public static final String ANIMATION_TREE_KEY_CLIP = "clip";
+    public static final String ANIMATION_TREE_KEY_CLIPS = "clips";
+    public static final String ANIMATION_TREE_KEY_PARAMETER = "parameter";
+    public static final String ANIMATION_TREE_KEY_RATE = "rate";
+    public static final String ANIMATION_TREE_KEY_RATE_SCALE = "rate_scale";
+    public static final String ANIMATION_TREE_KEY_DELAY = "delay";
+    public static final String ANIMATION_TREE_KEY_VALUE = "value";
+    public static final String ANIMATION_TREE_KEY_DEFAULT = "default";
+    public static final String ANIMATION_TREE_KEY_STATES = "states";
+    public static final String ANIMATION_TREE_KEY_TRANSITIONS = "transitions";
+    public static final String ANIMATION_TREE_KEY_FROM = "from";
+    public static final String ANIMATION_TREE_KEY_TO = "to";
+
+    // Animation State
+    public static final float ANIMATION_RATE_SCALE_MIN = 0.35f;
+    public static final float ANIMATION_RATE_SCALE_MAX = 1.5f;
+
+    // Rig Springs
+    public static final float RIG_SPRING_STEP = 1f / 120f;
+    public static final int RIG_SPRING_MAX_STEPS = 8;
+    public static final float RIG_SPRING_MAX_DELTA = 0.1f;
+    public static final float RIG_SPRING_RESET_DISTANCE = 4f;
+    public static final float RIG_SPRING_SWING_COSINE = (float) Math.cos(Math.toRadians(75.0));
+
+    // Rig Colliders
+    public static final int RIG_COLLIDER_END_FLOATS = 6;
+    public static final float RIG_COLLIDER_SEGMENT_SHARE_MIN = 0.25f;
+
+    // Bone Control Builder
+    public static final String BONE_CONTROL_KEY_CONTROLS = "controls";
+    public static final String BONE_CONTROL_KEY_NAME = "name";
+    public static final String BONE_CONTROL_KEY_DRIVES = "drives";
+    public static final String BONE_CONTROL_KEY_GROUP = "group";
+    public static final String BONE_CONTROL_KEY_SLIDER = "slider";
+    public static final String BONE_CONTROL_KEY_INCREASE = "increase";
+    public static final String BONE_CONTROL_KEY_KEYS = "keys";
+
+    // Bone Slider Names
+    public static final String BONE_SIDE_SUFFIX_LEFT = "_l";
+    public static final String BONE_SIDE_SUFFIX_RIGHT = "_r";
+    public static final String BONE_SLIDER_NAME_SEPARATOR = "/";
+
+    // Bone Controls
+    public static final int BONE_CONTROL_MAX_KEYS = 2;
+    public static final int BONE_CONTROL_KEY_FLOATS = 2;
+    public static final int BONE_CONTROL_KEY_PLACE = 0;
+    public static final int BONE_CONTROL_KEY_SHARE = 1;
+
+    // Bone Control Curves
+    public static final int BONE_CONTROL_CURVE_POINTS = 4;
+    public static final int BONE_CONTROL_CURVE_PLACES = 0;
+    public static final int BONE_CONTROL_CURVE_SHARES = BONE_CONTROL_CURVE_POINTS;
+    public static final int BONE_CONTROL_CURVE_TANGENTS = BONE_CONTROL_CURVE_SHARES + BONE_CONTROL_CURVE_POINTS;
+    public static final int BONE_CONTROL_CURVE_SLOPES = BONE_CONTROL_CURVE_TANGENTS + BONE_CONTROL_CURVE_POINTS;
+    public static final int BONE_CONTROL_CURVE_SCRATCH_FLOATS = BONE_CONTROL_CURVE_SLOPES + BONE_CONTROL_CURVE_POINTS;
+    public static final float BONE_CONTROL_CURVE_TANGENT_LIMIT = 3f;
+    public static final float BONE_CONTROL_CURVE_TANGENT_LIMIT_SQUARED =
+            BONE_CONTROL_CURVE_TANGENT_LIMIT * BONE_CONTROL_CURVE_TANGENT_LIMIT;
+
+    // Race Builder
+    public static final String RACE_KEY_GENDERS = "genders";
+    public static final String RACE_KEY_EQUIPMENT = "equipment";
+    public static final String RACE_KEY_APPEARANCE = "appearance";
+    public static final String RACE_KEY_LIFE = "life";
+    public static final String RACE_KEY_LIFESPAN = "lifespan";
+    public static final String RACE_KEY_SPREAD = "spread";
+    public static final String RACE_KEY_ADULT = "adult";
+    public static final String RACE_KEY_CHILD_SCALE = "child_scale";
+    public static final String RACE_KEY_AGE_SHAPE = "age_shape";
+    public static final String RACE_KEY_PLAYABLE = "playable";
+    public static final String RACE_KEY_MESH = "mesh";
+    public static final String RACE_KEY_RIG = "rig";
+    public static final String RACE_KEY_MATERIAL = "material";
+    public static final String RACE_KEY_ANIMATION_TREE = "animation_tree";
+    public static final String RACE_KEY_OVERLAYS = "overlays";
+    public static final String RACE_KEY_STYLES = "styles";
+    public static final String RACE_KEY_REGION = "region";
+    public static final String RACE_KEY_SLOT = "slot";
+    public static final String RACE_KEY_BONE = "bone";
+    public static final String RACE_KEY_POSITION = "position";
+    public static final String RACE_KEY_ROTATION = "rotation";
+    public static final String RACE_KEY_SIZE = "size";
+    public static final String RACE_KEY_HOLD = "hold";
+    public static final int RACE_REGION_FLOATS = 4;
+    public static final int RACE_REGION_MIN_U = 0;
+    public static final int RACE_REGION_MIN_V = 1;
+    public static final int RACE_REGION_MAX_U = 2;
+    public static final int RACE_REGION_MAX_V = 3;
+
+    // Appearance Builder
+    public static final String APPEARANCE_KEY_HEAD_BONE = "head_bone";
+    public static final String APPEARANCE_KEY_BUILD = "build";
+    public static final String APPEARANCE_KEY_THIN = "thin";
+    public static final String APPEARANCE_KEY_HEAVY = "heavy";
+    public static final String APPEARANCE_KEY_COLORS = "colors";
+    public static final String APPEARANCE_KEY_PALETTES = "palettes";
+    public static final String APPEARANCE_KEY_DETAILS = "details";
+    public static final String APPEARANCE_KEY_SLIDERS = "sliders";
+    public static final String APPEARANCE_KEY_MIN = "min";
+    public static final String APPEARANCE_KEY_MAX = "max";
+    public static final String APPEARANCE_KEY_DEFAULT = "default";
+    public static final String APPEARANCE_KEY_GROUP = "group";
+    public static final String APPEARANCE_KEY_PLAYER = "player";
+    public static final String APPEARANCE_KEY_PATH_SEPARATOR = ".";
+    public static final String APPEARANCE_KEY_SHAPES = "shapes";
+    public static final String APPEARANCE_KEY_RANGES = "ranges";
+    public static final String APPEARANCE_KEY_FEATURES = "features";
+    public static final String APPEARANCE_KEY_FEATURE_VARIANTS = "feature_variants";
+    public static final String APPEARANCE_KEY_CREATOR = "creator";
+    public static final String APPEARANCE_KEY_NAME = "name";
+    public static final String APPEARANCE_KEY_SECTIONS = "sections";
+    public static final String APPEARANCE_KEY_OPTIONS = "options";
+    public static final String APPEARANCE_KEY_KIND = "kind";
+    public static final String APPEARANCE_KEY_BONES = "bones";
+
+    // Appearance
+    public static final float[] APPEARANCE_DETAIL_DEFAULTS = {
+            1f, 1f, 0.6f, 0.55f, 0.3f, 0f, 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f };
+    public static final float APPEARANCE_SHAPE_MIN = -1f;
+    public static final float APPEARANCE_SHAPE_MAX = 1f;
+    public static final float APPEARANCE_SHAPE_DEFAULT = 0f;
+    public static final String APPEARANCE_SHAPE_GROUP_DEFAULT = "face";
+    public static final float DEFAULT_BUILD_FACTOR = 1f;
+    public static final float DEFAULT_WEIGHT_RATIO = 0.5f;
+
+    // Appearance Features
+    public static final String APPEARANCE_FEATURE_NONE = "";
+
+    // Appearance Creator
+    public static final String APPEARANCE_PLAYER_COLORS = "colors";
+    public static final String APPEARANCE_PLAYER_DETAILS = "details";
+    public static final String APPEARANCE_PLAYER_OVERLAYS = "overlays";
+    public static final String APPEARANCE_PLAYER_FEATURES = "features";
+    public static final String APPEARANCE_CREATOR_SECTION_COLORS = "Colors";
+    public static final String APPEARANCE_CREATOR_SECTION_DETAILS = "Details";
+    public static final String APPEARANCE_CREATOR_SECTION_OVERLAYS = "Marks";
+    public static final String APPEARANCE_CREATOR_SECTION_FEATURES = "Features";
+    public static final String APPEARANCE_CREATOR_TAB_BODY = "Body";
+    public static final String APPEARANCE_CREATOR_TAB_LOOK = "Look";
+    public static final String APPEARANCE_CREATOR_SECTION_RACE = "Race";
+    public static final String APPEARANCE_CREATOR_SECTION_GENDER = "Gender";
+    public static final String APPEARANCE_CREATOR_SECTION_BUILD = "Build";
+    public static final String APPEARANCE_CREATOR_SECTION_HEAD = "Head Shape";
+
+    // Face Animation
+    public static final String FACE_EXPRESSION_BLINK = "blink";
+    public static final float FACE_BLINK_INTERVAL_MIN = 2.2f;
+    public static final float FACE_BLINK_INTERVAL_MAX = 6.0f;
+    public static final float FACE_BLINK_CLOSED_PHASE = 0.5f;
+    public static final float FACE_EXPRESSION_FADE = 0.25f;
+    public static final long FACE_BLINK_SALT = 0x3B9F5D27A61C48E3L;
+
+    // Appearance Fields
+    public static final String APPEARANCE_FIELD_EXPRESSIONS = "expressions";
+
+    // Appearance Bones
+    public static final float APPEARANCE_BONE_SCALE_MIN = 0.1f;
+    public static final float NPC_SHAPE_VARIATION = 0.18f;
+
+    // Entity Builder
+    public static final String ENTITY_KEY_RACE = "race";
+    public static final String ENTITY_KEY_WEAPON = "weapon";
+    public static final String ENTITY_KEY_SIZE_MIN = "size_min";
+    public static final String ENTITY_KEY_X = "x";
+    public static final String ENTITY_KEY_Y = "y";
+    public static final String ENTITY_KEY_Z = "z";
+    public static final String ENTITY_KEY_SIZE_MAX = "size_max";
+    public static final String ENTITY_KEY_WEIGHT_MIN = "weight_min";
+    public static final String ENTITY_KEY_WEIGHT_MAX = "weight_max";
+    public static final String ENTITY_KEY_EYE_LEVEL = "eye_level";
+    public static final String ENTITY_KEY_BEHAVIOR = "behavior";
+
+    // Entity Rig And Player
+    public static final float BLOCK_PLACEMENT_INTERVAL = 0.1f;
+    public static final float DEFAULT_ENTITY_SIZE = 1f;
+    public static final float DEFAULT_ENTITY_WEIGHT = 1f;
+    public static final float DEFAULT_EYE_LEVEL = 0.91f;
+    public static final float DEFAULT_JUMP_DURATION = 0.5f;
+    public static final float DEFAULT_JUMP_HEIGHT = 0.5f;
+    public static final float DEFAULT_MOVEMENT_SPEED = 3.3f;
+    public static final String DEFAULT_PLAYER_RACE = "HumanoidEntity";
+    public static final float DEFAULT_REACH = 1f;
+    public static final float DEFAULT_SPRINT_SPEED = 7f;
+    public static final float DEFAULT_SWIM_SPEED = 2.4f;
+    public static final float DEFAULT_TURN_RESPONSIVENESS = 12f;
+    public static final float DEFAULT_WALK_SPEED = 1.4f;
+
+    // Spring Wind
+    public static final float RIG_SPRING_WIND_SHARE = 0.5f;
+    public static final float RIG_SPRING_GUST_SPEED = 0.37f;
+    public static final float RIG_SPRING_GUST_SWELL = 0.91f;
+    public static final float RIG_SPRING_GUST_PHASE = 1.3f;
+    public static final float RIG_SPRING_GUST_FLOOR = 0.55f;
+
+    // Entity Render
+    public static final float TEXTURE_ENTITY_REACH_BLOCKS = 1f;
+
+    // Character Preview
+    public static final float CHARACTER_PREVIEW_ZOOM_MARGIN = 0.08f;
+    public static final float CHARACTER_PREVIEW_ZOOM_RADIUS_MIN = 0.12f;
+    public static final float CHARACTER_PREVIEW_ZOOM_RATE = 4f;
+    public static final float CHARACTER_PREVIEW_RETURN_RATE = 3f;
+    public static final float CHARACTER_PREVIEW_RELEASE_SECONDS = 0.15f;
+    public static final String UNIFORM_PLAYER_CHUNK_X = "u_playerChunkX";
+    public static final String UNIFORM_PLAYER_CHUNK_Z = "u_playerChunkZ";
+    public static final String UNIFORM_PLAYER_POSITION = "u_playerPosition";
+
+    // Player Camera
+    public static final float CAMERA_EYE_BLEND_DISTANCE = 1f;
+    public static final float CAMERA_EYE_FORWARD = 0.13f;
+    public static final float CAMERA_FIRST_PERSON_BEND_SHARE = 0.45f;
+    public static final float CAMERA_FIRST_PERSON_THRESHOLD = 0.1f;
+    public static final float CAMERA_FIRST_PERSON_TWIST_SHARE = 0.15f;
+    public static final float CAMERA_ZOOM_DEFAULT = 4f;
+    public static final float CAMERA_ZOOM_MAX = 6f;
+    public static final float CAMERA_ZOOM_MIN = 0f;
+    public static final float CAMERA_ZOOM_SCROLL_SPEED = 0.75f;
+    public static final float CAMERA_ZOOM_SMOOTHING = 10f;
+    public static final float CHARACTER_PREVIEW_DISTANCE = 2.1f;
+    public static final float CHARACTER_PREVIEW_FOCUS_HEIGHT = 0.55f;
+    public static final float CHARACTER_PREVIEW_LATERAL_OFFSET = 0.26f;
+    public static final float CHARACTER_PREVIEW_LIFT = 0.2f;
+
+    // Menu View
+    public static final float MENU_CAMERA_DEFAULT_HEIGHT = 24f;
+    public static final float MENU_CAMERA_DEFAULT_YAW = 0f;
+    public static final float MENU_CAMERA_DEFAULT_PITCH = -12f;
+
+    // Camera Shake
+    public static final float CAMERA_SHAKE_DECAY = 1.6f;
+    public static final float CAMERA_SHAKE_FREQUENCY = 14f;
+    public static final float CAMERA_SHAKE_HIT_HEALTH_MIN = 0.01f;
+    public static final float CAMERA_SHAKE_HIT_TRAUMA_MIN = 0.4f;
+    public static final float CAMERA_SHAKE_HIT_TRAUMA_PER_HEALTH = 2f;
+    public static final float CAMERA_SHAKE_LAND_SPEED_MAX = 20f;
+    public static final float CAMERA_SHAKE_LAND_SPEED_MIN = 6f;
+    public static final float CAMERA_SHAKE_LAND_TRAUMA = 0.8f;
+    public static final float CAMERA_SHAKE_MAX_PITCH_DEGREES = 3f;
+    public static final float CAMERA_SHAKE_MAX_ROLL_DEGREES = 5f;
+    public static final float CAMERA_SHAKE_MAX_YAW_DEGREES = 3f;
+    public static final float CAMERA_SHAKE_RECOIL_TRAUMA = 0.45f;
+    public static final long CAMERA_SHAKE_SEED_PITCH = 2L;
+    public static final long CAMERA_SHAKE_SEED_ROLL = 3L;
+    public static final long CAMERA_SHAKE_SEED_YAW = 1L;
+    public static final float CAMERA_SHAKE_STAGGER_TRAUMA = 0.65f;
+    public static final float CAMERA_SHAKE_TIME_PERIOD = 1000f;
+
+    // Photo Camera
+    public static final float PHOTO_CAMERA_REACH_BLOCKS = 12f;
+
+    // Player Buffer
+    public static final String PLAYER_POSITION_UBO = "PlayerPositionData";
+
+    // Placement Preview
+    public static final String PLACEMENT_PREVIEW_VALID_MATERIAL = "placement/PlacementValidMaterial";
+    public static final String PLACEMENT_PREVIEW_REFUSED_MATERIAL = "placement/PlacementRefusedMaterial";
+    public static final String PLACEMENT_PREVIEW_BREAK_MATERIAL = "placement/PlacementBreakMaterial";
+    public static final String PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL = "placement/PlacementGhostValidMaterial";
+    public static final String PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL = "placement/PlacementGhostRefusedMaterial";
+    public static final int PLACEMENT_PREVIEW_FRAME_THICKNESS = 1;
+    public static final float PLACEMENT_PREVIEW_FRAME_GROWTH = 0.02f;
+    public static final int PLACEMENT_PREVIEW_RENDER_DEPTH = 0;
+
+    // Pathfinding
+    public static final float PATH_CLEARANCE_EPSILON = 0.01f;
+    public static final float PATH_CLIMB_COST_PER_LAYER = 0.5f;
+    public static final int PATH_CLIMB_LAYERS = EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final float PATH_COLUMN_CENTER = 0.5f;
+    public static final float PATH_DIAGONAL_COST = 1.41421356f;
+    public static final float PATH_DROP_COST_PER_LAYER = 0.15f;
+    public static final int PATH_DROP_LAYERS = 3 * EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final float PATH_FEET_LIFT_BLOCKS = 0.05f;
+    public static final int PATH_FLOOR_UNRESOLVED = -2;
+    public static final float PATH_GOAL_DRIFT_BLOCKS = 1.5f;
+    public static final int PATH_GOAL_LAYER_TOLERANCE = 2 * EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final int PATH_GOAL_RADIUS_BLOCKS = 1;
+    public static final float PATH_HEURISTIC_WEIGHT = 1.2f;
+    public static final int PATH_JUMP_LAYERS = EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final float PATH_JUMP_REACH_BLOCKS = 1.2f;
+    public static final int PATH_LAYER_NONE = -1;
+    public static final int PATH_NODE_CAPACITY = 4096;
+    public static final int PATH_NODE_LIMIT = 768;
+    public static final int PATH_NODE_NONE = -1;
+    public static final int PATH_OBSTACLE_CAPACITY = 2048;
+    public static final float PATH_REPATH_SECONDS = 0.75f;
+    public static final int PATH_SEARCH_HEIGHT_LAYERS = 8 * EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final int PATH_SEARCH_RADIUS_BLOCKS = 24;
+    public static final int PATH_SEARCHES_PER_FRAME = 2;
+    public static final float PATH_STRAIGHT_COST = 1f;
+    public static final float PATH_STUCK_PROGRESS_BLOCKS = 0.25f;
+    public static final float PATH_STUCK_SECONDS = 1.2f;
+    public static final int PATH_WAYPOINT_CAPACITY = 64;
+    public static final float PATH_WAYPOINT_REACH_BLOCKS = 0.35f;
+
+    // Living Builder
+    public static final String LIVING_KEY_PLACE = "place";
+    public static final String LIVING_KEY_WEIGHT = "weight";
+    public static final String LIVING_KEY_AGE_MIN = "age_min";
+    public static final String LIVING_KEY_AGE_MAX = "age_max";
+    public static final String LIVING_KEY_ROAM = "roam";
+    public static final String LIVING_KEY_NPC = "npc";
+    public static final String LIVING_KEY_SPACING_BLOCKS = "spacing_blocks";
+    public static final String LIVING_KEY_DRIFT_BLOCKS = "drift_blocks";
+    public static final String LIVING_KEY_SWAY_BLOCKS = "sway_blocks";
+    public static final String LIVING_KEY_SWAY_DAYS = "sway_days";
+    public static final String LIVING_KEY_TRAITS = "traits";
+    public static final String LIVING_KEY_NOT_TRAITS = "not_traits";
+
+    // Roaming
+    public static final String LIVING_ROAM_NONE = "";
+    public static final float DEFAULT_ROAM_SPACING_BLOCKS = 800f;
+    public static final float DEFAULT_ROAM_DRIFT_BLOCKS = 200f;
+    public static final float DEFAULT_ROAM_SWAY_BLOCKS = 1500f;
+    public static final float DEFAULT_ROAM_SWAY_DAYS = 3f;
+    public static final int NPC_ROAM_FOUND_CAPACITY = 16;
+    public static final int NPC_ROAM_STREAMS = 2;
+    public static final float NPC_ROAM_TURN_YEARS = 40f;
+    public static final float NPC_ROAM_TENURE_YEARS = 6f;
+    public static final float NPC_ROAM_SLOPE = 0.4f;
+    public static final float NPC_ROAM_SECOND_WAVE = 1.7f;
+    public static final float NPC_ROAM_FIRST_WEIGHT = 0.6f;
+    public static final float NPC_ROAM_SECOND_WEIGHT = 0.4f;
+    public static final float NPC_ROAM_PACE_SHARE = 0.8f;
+    public static final float NPC_ROAM_SPAWN_BLOCKS = 96f;
+    public static final float NPC_ROAM_LEAVE_BLOCKS = 144f;
+    public static final float NPC_ROAM_LOOKAHEAD_SECONDS = 3f;
+    public static final float NPC_ROAM_RETARGET_BLOCKS = 2f;
+    public static final long NPC_ROAM_JITTER_SALT = 0x2E1B21385C26C926L;
+    public static final long NPC_ROAM_PHASE_SALT = 0x4D2C6DFC5AC42AEDL;
+    public static final long NPC_ROAM_DRIFT_SALT = 0x53380D139D95B3DFL;
+    public static final long NPC_ROAM_AGE_SALT = 0x650A73548BAF63DEL;
+    public static final long NPC_ROAM_HARDINESS_SALT = 0x766A0ABB3C77B2A8L;
+    public static final int NPC_ROAM_WAVE_FIRST = 0;
+    public static final int NPC_ROAM_WAVE_SECOND = 1;
+    public static final int NPC_ROAM_WAVE_THIRD = 2;
+    public static final int NPC_ROAM_WAVE_FOURTH = 3;
+
+    // Possession Builder
+    public static final String POSSESSION_KEY_LOOT = "loot";
+    public static final String POSSESSION_KEY_AGE_MIN = "age_min";
+    public static final String POSSESSION_KEY_AGE_MAX = "age_max";
+    public static final String POSSESSION_KEY_SERVES = "serves";
+    public static final String POSSESSION_KEY_CHANCE = "chance";
+    public static final String POSSESSION_KEY_LASTS_YEARS = "lasts_years";
+    public static final String POSSESSION_KEY_DELAY_DAYS = "delay_days";
+    public static final String POSSESSION_KEY_FURNISHING = "furnishing";
+    public static final String POSSESSION_KEY_REST_BLOCKS = "rest_blocks";
+    public static final String POSSESSION_KEY_TRAITS = "traits";
+    public static final String POSSESSION_KEY_NOT_TRAITS = "not_traits";
+    public static final String POSSESSION_KEY_TAGS = "tags";
+    public static final String POSSESSION_KEY_ROLES = "roles";
+
+    // Possessions
+    public static final int DEFAULT_POSSESSION_SERVES = 1;
+    public static final float DEFAULT_POSSESSION_CHANCE = 1f;
+    public static final float DEFAULT_POSSESSION_AGE_MAX_YEARS = 200f;
+    public static final float POSSESSION_REST_TOP = -1f;
+    public static final String[] DEFAULT_POSSESSION_ROLES = { "head", "mate", "elder", "child", "kin" };
+    public static final String POSSESSION_TAG_NONE = "";
+    public static final short[] NPC_POSSESSIONS_NONE = {};
+    public static final float NPC_POSSESSION_LASTS_SPREAD = 0.25f;
+    public static final int NPC_POSSESSION_SERIAL_MAX = 4096;
+    public static final int NPC_POSSESSION_FLOOR_TRIES = 64;
+    public static final float NPC_POSSESSION_REACH_BLOCKS = 0.9f;
+    public static final float NPC_POSSESSION_REST_BLOCKS = 0.3f;
+    public static final long NPC_POSSESSION_CHANCE_SALT = 0x1A2B3C4D5E6F7081L;
+    public static final long NPC_POSSESSION_DELAY_SALT = 0x2B3C4D5E6F708192L;
+    public static final long NPC_POSSESSION_LASTS_SALT = 0x3C4D5E6F708192A3L;
+    public static final long NPC_POSSESSION_AGE_SALT = 0x4D5E6F708192A3B4L;
+    public static final long NPC_POSSESSION_ITEM_SALT = 0x5E6F708192A3B4C5L;
+    public static final long NPC_POSSESSION_SLOT_SALT = 0x6F708192A3B4C5D6L;
+    public static final long NPC_POSSESSION_FLOOR_SALT = 0x708192A3B4C5D6E7L;
+    public static final long NPC_POSSESSION_SPIN_SALT = 0x8192A3B4C5D6E7F8L;
+    public static final long NPC_POSSESSION_TAKEN_SALT = 0x92A3B4C5D6E7F809L;
+
+    // Activity Builder
+    public static final String ACTIVITY_KEY_CLIP = "clip";
+    public static final String ACTIVITY_KEY_USES = "uses";
+    public static final String ACTIVITY_KEY_PLACE = "place";
+    public static final String ACTIVITY_KEY_WANDER = "wander";
+    public static final String ACTIVITY_KEY_USE = "use";
+
+    // Schedule Builder
+    public static final String SCHEDULE_KEY_BLOCKS = "blocks";
+    public static final String SCHEDULE_KEY_DEATHBED = "deathbed";
+    public static final String SCHEDULE_KEY_NIGHT_FEAR = "night_fear";
+    public static final String SCHEDULE_KEY_ACTIVITY = "activity";
+    public static final String SCHEDULE_KEY_DAYS = "days";
+    public static final String SCHEDULE_KEY_REPLACES = "replaces";
+    public static final String SCHEDULE_KEY_AGE_MAX = "age_max";
+    public static final String SCHEDULE_KEY_CHANCE = "chance";
+    public static final String SCHEDULE_KEY_FROM = "from";
+    public static final String SCHEDULE_KEY_TO = "to";
+    public static final String SCHEDULE_KEY_AGE_MIN = "age_min";
+    public static final String SCHEDULE_KEY_ACTIVITIES = "activities";
+    public static final String SCHEDULE_KEY_ROLES = "roles";
+    public static final String SCHEDULE_KEY_WEIGHT = "weight";
+
+    // Days
+    public static final String ACTIVITY_CLIP_NONE = "";
+    public static final String NPC_SCHEDULE_NONE = "";
+    public static final float NPC_ACTIVITY_SLOT_HOURS = 2f;
+    public static final float NPC_WANDER_WINDOW_SECONDS = 18f;
+    public static final float NPC_ACTIVITY_ARRIVE_BLOCKS = 0.6f;
+    public static final float NPC_ACTIVITY_STRAY_BLOCKS = 0.75f;
+    public static final float NPC_CHAT_WINDOW_SECONDS = 20f;
+    public static final float NPC_GREET_REGARD_SHARE = 1.5f;
+    public static final long NPC_ACTIVITY_SALT = 0x5FCB6FAB3AD6FAECL;
+    public static final long NPC_ACTIVITY_FEAR_SALT = 0x6C44198C4A475817L;
+    public static final long NPC_BED_SALT = 0x7BA0EA2D3C4B7D71L;
+    public static final long NPC_WORKPLACE_SALT = 0x8A9B3C3D4E5F6071L;
+    public static final long NPC_HAUNT_SALT = 0x9C1E2F3A4B5C6D7EL;
+    public static final long NPC_WANDER_SALT = 0xA3B4C5D6E7F80912L;
+    public static final long NPC_CHAT_START_SALT = 0xB4C5D6E7F8091A2BL;
+    public static final long NPC_CHAT_NOTICE_SALT = 0xC5D6E7F8091A2B3CL;
+    public static final long NPC_GREET_SALT = 0xD6E7F8091A2B3C4DL;
+    public static final long NPC_SPEECH_SALT = 0xE7F8091A2B3C4D5EL;
+    public static final long NPC_REPAIR_SEEK_SALT = 0xF8091A2B3C4D5E6FL;
+    public static final long NPC_PERCEPTION_SALT = 0x091A2B3C4D5E6F70L;
+    public static final long NPC_WINDOW_MIX = 0x9E3779B97F4A7C15L;
+
+    // Npc Builder
+    public static final String NPC_KEY_ENTITY = "entity";
+    public static final String NPC_KEY_LOOT = "loot";
+    public static final String NPC_KEY_WANDER_BLOCKS = "wander_blocks";
+    public static final String NPC_KEY_PROFESSION = "profession";
+    public static final String NPC_KEY_LEVEL_MIN = "level_min";
+    public static final String NPC_KEY_LEVEL_MAX = "level_max";
+    public static final String NPC_KEY_TRAITS = "traits";
+    public static final String NPC_KEY_TRAIT_POOL = "trait_pool";
+    public static final String NPC_KEY_TRAIT_DRAWS = "trait_draws";
+    public static final String NPC_KEY_POSSESSIONS = "possessions";
+    public static final String NPC_KEY_SIGHT_BLOCKS = "sight_blocks";
+    public static final String NPC_KEY_LEASH_BLOCKS = "leash_blocks";
+    public static final String NPC_KEY_HOSTILITY = "hostility";
+    public static final String NPC_KEY_FLEE_HEALTH = "flee_health";
+    public static final String NPC_KEY_DEFENDS = "defends";
+    public static final String NPC_KEY_REACTION_SECONDS = "reaction_seconds";
+    public static final String NPC_KEY_GUARD_CHANCE = "guard_chance";
+    public static final String NPC_KEY_AGGRESSION = "aggression";
+    public static final String NPC_KEY_COMBO_CHANCE = "combo_chance";
+    public static final String NPC_KEY_FEINT_CHANCE = "feint_chance";
+    public static final String NPC_KEY_BONDS = "bonds";
+    public static final String NPC_KEY_BLOCKS = "blocks";
+    public static final String NPC_KEY_CHANCE = "chance";
+    public static final String NPC_KEY_NPC = "npc";
+    public static final String NPC_KEY_RELATION = "relation";
+    public static final String NPC_KEY_SCHEDULE = "schedule";
+    public static final String NPC_KEY_WORKPLACES = "workplaces";
+    public static final String NPC_KEY_GEAR = "gear";
+
+    // Residents
+    public static final float DEFAULT_NPC_BOND_BLOCKS = 32f;
+    public static final float DEFAULT_NPC_BOND_CHANCE = 1f;
+    public static final int DEFAULT_NPC_TRAIT_DRAWS = 0;
+    public static final float DEFAULT_NPC_WANDER_BLOCKS = 4f;
+    public static final String NPC_DEFAULT_PROFESSION = "villager";
+    public static final long NPC_GENDER_SALT = 0x5BE0CD19137E2179L;
+    public static final long NPC_LEVEL_SALT = 0x428A2F98D728AE22L;
+    public static final long NPC_GEAR_SALT = 0x72BE5D74F27B896FL;
+    public static final long NPC_LOOT_SALT = 0x80DEB1FE3B1696B1L;
+    public static final long NPC_BOND_SALT = 0x9BDC06A725C71235L;
+    public static final float NPC_ARRIVE_DISTANCE_BLOCKS = 0.5f;
+    public static final float NPC_DROP_LIFT_BLOCKS = 0.5f;
+    public static final float NPC_DROP_LIFT_SPEED = 3f;
+    public static final float NPC_DROP_SPIN_RATE = 4f;
+    public static final float NPC_DROP_SPREAD_SPEED = 1.5f;
+    public static final float NPC_EARSHOT_BLOCKS = 12f;
+    public static final float NPC_OVERHEAR_SHARE = 0.5f;
+    public static final int NPC_RENDER_CHUNK_RADIUS = 8;
+    public static final int NPC_TABLE_CAPACITY = 64;
+    public static final float NPC_WALK_MAX_SECONDS = 10f;
+    public static final int NPC_TABLE_GROWTH_FACTOR = 2;
+    public static final int NPC_TABLE_SLOT_NONE = -1;
+    public static final int NPC_PLACE_TABLE_INDEX_NONE = -1;
+    public static final int NPC_TENURE_HEIR_NONE = -1;
+    public static final int NPC_LEDGER_HOLDER_NONE = -1;
+
+    // Resident Lives
+    public static final float DEFAULT_RACE_LIFESPAN_YEARS = 70f;
+    public static final float DEFAULT_RACE_LIFESPAN_SPREAD_YEARS = 10f;
+    public static final float DEFAULT_RACE_ADULT_YEARS = 16f;
+    public static final float NPC_LINEAGE_CHILD_CHANCE = 0.65f;
+    public static final float NPC_NEWCOMER_AGE_SPAN_YEARS = 30f;
+    public static final float NPC_LIFE_LEFT_MIN_YEARS = 2f;
+    public static final int NPC_STAND_IN_MAX = 64;
+    public static final float NPC_SHAPE_INHERIT_SHARE = 0.6f;
+    public static final float NPC_COLOR_INHERIT_CHANCE = 0.5f;
+    public static final float NPC_LIFE_CHECK_SECONDS = 5f;
+    public static final float NPC_LIFE_UNSEEN_BLOCKS = 48f;
+    public static final long NPC_LIFESPAN_SALT = 0x59F111F1B605D019L;
+    public static final long NPC_AGE_SALT = 0x923F82A4AF194F9BL;
+    public static final long NPC_LINEAGE_SALT = 0xAB1C5ED5DA6D8118L;
+    public static final long NPC_STAND_IN_SALT = 0x3E1D7A5C9B2F4806L;
+    public static final long NPC_LOOKS_SALT = 0xD807AA98A3030242L;
+    public static final long NPC_INHERIT_SALT = 0x12835B0145706FBEL;
+    public static final long NPC_PARENT_PICK_SALT = 0x243185BE4EE4B28CL;
+    public static final float NPC_PARENT_PICK_SHARE = 0.5f;
+    public static final float DEFAULT_RACE_CHILD_SCALE = 0.35f;
+    public static final String RACE_AGE_SHAPE_NONE = "";
+    public static final long NPC_SIZE_SALT = 0x550C7DC3D5FFB4E2L;
+    public static final long NPC_WEIGHT_SALT = 0x72BE5D74F27B8960L;
+    public static final int NPC_PARENT_COUNT = 2;
+
+    // Tenures
+    public static final float NPC_TENURE_PAST_ADULT_YEARS = 12f;
+    public static final float NPC_TENURE_JITTER_SHARE = 0.3f;
+    public static final float NPC_TENURE_TAKEOVER_SPAN_YEARS = 14f;
+    public static final int NPC_INHERIT_ERA_TENURES = 8;
+    public static final int NPC_TENURE_CACHE_MAX = 4096;
+    public static final long NPC_TENURE_PHASE_SALT = 0x1F83D9ABFB41BD6BL;
+    public static final long NPC_TENURE_JITTER_SALT = 0x5BE0CD19137E2179L;
+
+    // Households
+    public static final int NPC_HOUSEHOLD_MAX = 16;
+    public static final int NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT = 0;
+    public static final int NPC_HOUSEHOLD_FAMILY_MATE_SLOT = 1;
+    public static final int NPC_HOUSEHOLD_FAMILY_CHILD_SLOT = 2;
+    public static final float NPC_HOUSEHOLD_MATE_CHANCE = 0.85f;
+    public static final float NPC_HOUSEHOLD_AGE_GAP_YEARS = 6f;
+    public static final float NPC_HOUSEHOLD_UNION_SPAN_YEARS = 10f;
+    public static final float[] NPC_HOUSEHOLD_CHILD_WEIGHTS = {1f, 2f, 3f, 3f, 2f, 1f, 0.5f};
+    public static final float NPC_HOUSEHOLD_FIRST_CHILD_YEARS = 1f;
+    public static final float NPC_HOUSEHOLD_CHILD_SPACING_YEARS = 2f;
+    public static final float NPC_HOUSEHOLD_BEARING_YEARS = 26f;
+    public static final float NPC_HOUSEHOLD_LEAVE_SPAN_YEARS = 10f;
+    public static final float NPC_HOUSEHOLD_HEIR_CHANCE = 0.8f;
+    public static final String NPC_RELATION_MATE = "mate";
+    public static final String NPC_RELATION_PARENT = "parent";
+    public static final String NPC_RELATION_SIBLING = "sibling";
+    public static final long NPC_HOUSEHOLD_FLOOR_SALT = 0x2DE92C6F592B0275L;
+    public static final long NPC_HOUSEHOLD_MATE_SALT = 0x4A7484AA6EA6E483L;
+    public static final long NPC_HOUSEHOLD_AGE_GAP_SALT = 0x5CB0A9DCBD41FBD4L;
+    public static final long NPC_HOUSEHOLD_UNION_SALT = 0x76F988DA831153B5L;
+    public static final long NPC_HOUSEHOLD_CHILDREN_SALT = 0x983E5152EE66DFABL;
+    public static final long NPC_HOUSEHOLD_BIRTH_SALT = 0xA831C66D2DB43210L;
+    public static final long NPC_HOUSEHOLD_LEAVE_SALT = 0xB00327C898FB213FL;
+    public static final long NPC_HOUSEHOLD_HEIR_SALT = 0xBF597FC7BEEF0EE4L;
+
+    // Places Backstories And Stays
+    public static final double NPC_PLACE_REACH_BLOCKS = 768.0;
+    public static final float NPC_HOME_VACANCY_CHANCE = 0.15f;
+    public static final int NPC_BACKSTORY_TRIES = 12;
+    public static final int NPC_COMMONS_MAX = 8;
+    public static final int NPC_COMMONS_SPREAD_BLOCKS = 4;
+    public static final float NPC_STAY_YEARS = 3f;
+    public static final float NPC_STAY_JITTER_SHARE = 0.6f;
+    public static final int NPC_STAY_PLACE_TRIES = 8;
+    public static final long NPC_HOME_VACANCY_SALT = 0xD192E819D6EF5218L;
+    public static final long NPC_BACKSTORY_SALT = 0x2748774CDF8EEB99L;
+    public static final long NPC_STAY_LIVING_SALT = 0x34B0BCB5E19B48A8L;
+    public static final long NPC_STAY_PLACE_SALT = 0x391C0CB3C5C95A63L;
+    public static final long NPC_STAY_JITTER_SALT = 0x4ED8AA4AE3418ACBL;
+    public static final long NPC_COMMONS_SPOT_SALT = 0x5B9CCA4F7763E373L;
+
+    // Resident Sight
+    public static final float NPC_SEEN_REACH_BLOCKS = (NPC_RENDER_CHUNK_RADIUS + 1) * (float) EngineSetting.CHUNK_SIZE;
+    public static final float NPC_SEEN_VIEW_COSINE = 0.25f;
+    public static final float NPC_SEEN_EYE_BLOCKS = 1.6f;
+    public static final int NPC_GROUND_REACH_BLOCKS = 4;
+    public static final float NPC_RESYNC_BLOCKS = 6f;
+
+    // Resident Speech
+    public static final int NPC_SPEECH_MAX = 12;
+    public static final float NPC_SPEECH_SECONDS = 4f;
+    public static final float NPC_BARK_CHECK_SECONDS = 1f;
+    public static final float NPC_BARK_REACH_BLOCKS = 6f;
+    public static final float NPC_BARK_CHANCE = 0.25f;
+    public static final float NPC_BARK_COOLDOWN_SECONDS = 90f;
+    public static final float NPC_STRUCK_BARK_COOLDOWN_SECONDS = 4f;
+    public static final int NPC_CHAT_MAX = 8;
+    public static final float NPC_CHAT_START_CHANCE = 0.5f;
+    public static final float NPC_CHAT_REACH_BLOCKS = 4f;
+    public static final float NPC_CHAT_LINE_SECONDS = 3.5f;
+    public static final int NPC_CHAT_TURNS_MAX = 6;
+    public static final float NPC_CHAT_NOTICE_CHANCE = 0.35f;
+
+    // Resident Repair
+    public static final float NPC_REPAIR_SEEK_SECONDS = 6f;
+    public static final float NPC_REPAIR_REACH_BLOCKS = 32f;
+    public static final float NPC_REPAIR_ARRIVE_BLOCKS = 2f;
+    public static final float NPC_REPAIR_WORK_SECONDS = 2f;
+    public static final float NPC_REPAIR_WALK_MAX_SECONDS = 30f;
+
+    // Resident Minds
+    public static final float DEFAULT_NPC_AGGRESSION = 1f;
+    public static final float DEFAULT_NPC_COMBO_CHANCE = 0.3f;
+    public static final boolean DEFAULT_NPC_DEFENDS = false;
+    public static final float DEFAULT_NPC_FEINT_CHANCE = 0.1f;
+    public static final float DEFAULT_NPC_FLEE_HEALTH = 0.2f;
+    public static final float DEFAULT_NPC_GUARD_CHANCE = 0.5f;
+    public static final float DEFAULT_NPC_HOSTILITY = -10f;
+    public static final float DEFAULT_NPC_LEASH_BLOCKS = 24f;
+    public static final float DEFAULT_NPC_REACTION_SECONDS = 0.3f;
+    public static final float DEFAULT_NPC_SIGHT_BLOCKS = 16f;
+    public static final float NPC_AIM_HEIGHT_SHARE = 0.6f;
+    public static final float NPC_ALARM_BLOCKS = 16f;
+    public static final float NPC_ATTACK_PAUSE_MAX_SECONDS = 1.4f;
+    public static final float NPC_ATTACK_PAUSE_MIN_SECONDS = 0.5f;
+    public static final int NPC_COMBO_MAX = 2;
+    public static final float NPC_CROWD_REACH_SHARE = 0.3f;
+    public static final float NPC_DEFEND_AFFINITY_SHARE = 0.5f;
+    public static final float NPC_ENGAGE_REACH_SHARE = 1.1f;
+    public static final float NPC_FEINT_FOLLOW_SECONDS = 0.2f;
+    public static final float NPC_FEINT_LEAD_SECONDS = 0.25f;
+    public static final float NPC_FLEE_BLOCKS = 12f;
+    public static final float NPC_FLEE_SPREAD_DEGREES = 40f;
+    public static final float NPC_GUARD_LINGER_SECONDS = 0.2f;
+    public static final float NPC_PERCEPTION_JITTER_MAX = 1.5f;
+    public static final float NPC_PERCEPTION_JITTER_MIN = 0.5f;
+    public static final float NPC_PERCEPTION_SECONDS = 0.4f;
+    public static final float NPC_PROVOKED_SECONDS = 20f;
+    public static final float NPC_REACTION_JITTER_MAX = 1.3f;
+    public static final float NPC_REACTION_JITTER_MIN = 0.7f;
+    public static final float NPC_RETURN_MAX_SECONDS = 30f;
+    public static final int NPC_SEQUENCE_NONE = -1;
+    public static final float NPC_SIGHT_KEEP_SCALE = 1.5f;
+    public static final float NPC_SPRINT_GAP_BLOCKS = 5f;
+    public static final float NPC_STRAFE_MAX_SECONDS = 1.6f;
+    public static final float NPC_STRAFE_MIN_SECONDS = 0.6f;
+    public static final float NPC_STRAFE_STILL_CHANCE = 0.4f;
+    public static final float NPC_STRIKE_REACH_SHARE = 0.7f;
+    public static final float NPC_THREAT_REACH_SCALE = 1.15f;
+    public static final float NPC_TRADE_MARGIN_SECONDS = 0.08f;
+}

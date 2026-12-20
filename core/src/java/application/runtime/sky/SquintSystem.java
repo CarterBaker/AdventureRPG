@@ -18,6 +18,7 @@ import application.runtime.weather.WeatherSystem;
 import application.runtime.world.WorldSystem;
 import engine.assets.camera.CameraInstance;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -156,7 +157,7 @@ public class SquintSystem extends SystemPackage {
     }
 
     private float resolveSunHeight() {
-        return SkyColorUtility.smoothstep(
+        return CurveUtility.smoothstep(
                 RuntimeSetting.SQUINT_SUN_ELEVATION_START,
                 RuntimeSetting.SQUINT_SUN_ELEVATION_END,
                 sunDirection.y);
@@ -168,7 +169,7 @@ public class SquintSystem extends SystemPackage {
                 + lookDirection.y * sunDirection.y
                 + lookDirection.z * sunDirection.z) / lookDirection.length();
 
-        return SkyColorUtility.smoothstep(lookOuter, lookInner, facing);
+        return CurveUtility.smoothstep(lookOuter, lookInner, facing);
     }
 
     // Projects the sun onto the screen and fades the glare as it nears the screen's edge
@@ -187,7 +188,7 @@ public class SquintSystem extends SystemPackage {
 
         sunScreen.set(ndcX * 0.5f + 0.5f, ndcY * 0.5f + 0.5f);
 
-        return 1f - SkyColorUtility.smoothstep(
+        return 1f - CurveUtility.smoothstep(
                 RuntimeSetting.SQUINT_SCREEN_EDGE_START,
                 RuntimeSetting.SQUINT_SCREEN_EDGE_END,
                 Math.max(Math.abs(ndcX), Math.abs(ndcY)));

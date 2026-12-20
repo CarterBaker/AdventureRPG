@@ -1,8 +1,8 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
-import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.TerrainFeatureStruct;
 import engine.root.StructPackage;
 
 public class TerrainSurfaceSampleStruct extends StructPackage {

@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.gendermanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.gender.GenderHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -24,12 +25,12 @@ class GenderLoader extends LoaderPackage {
     // Internal
     private File root;
     private GenderManager genderManager;
-    private GenderBuilder internalBuilder;
+    private GenderBuilder genderBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> genderName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +48,7 @@ class GenderLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(GenderBuilder.class);
+        this.genderBuilder = create(GenderBuilder.class);
     }
 
     @Override
@@ -55,24 +56,12 @@ class GenderLoader extends LoaderPackage {
         this.genderManager = get(GenderManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct genderArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "genders");
-
-        for (int i = 0; i < genderArray.size(); i++) {
-            ArpgObjectStruct genderArpg = genderArray.get(i).getAsObject();
-            genderName2File.put(ArpgUtility.validateString(genderArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<GenderHandle> genders = internalBuilder.build(file);
+        ObjectArrayList<GenderHandle> genders = genderBuilder.build(file);
 
         for (int i = 0; i < genders.size(); i++)
             genderManager.addGenderHandle(genders.get(i));
@@ -88,5 +77,20 @@ class GenderLoader extends LoaderPackage {
             throwException("On-demand gender load failed — no file found for: \"" + genderName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct genderArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.GENDER_LOADER_KEY_GENDERS);
+
+        for (int i = 0; i < genderArray.size(); i++) {
+            ArpgObjectStruct genderArpg = genderArray.get(i).getAsObject();
+
+            genderName2File.put(ArpgUtility.validateString(genderArpg, ProgressionSetting.GENDER_LOADER_KEY_NAME),
+                    file);
+        }
     }
 }

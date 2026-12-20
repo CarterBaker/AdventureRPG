@@ -37,7 +37,6 @@ public class AwayLifeHandle extends HandlePackage {
         return awayLifeData.getPerilPerDay();
     }
 
-    // True when a day spent here may be the last
     public boolean isPerilous() {
         return awayLifeData.getPerilPerDay() > 0f;
     }

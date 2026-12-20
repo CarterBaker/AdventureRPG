@@ -43,7 +43,6 @@ public class BoneControlDriveStruct extends StructPackage {
         return increase;
     }
 
-    // Each key's place along the control and the share reached there, one pair after another
     public float[] getKeys() {
         return keys;
     }

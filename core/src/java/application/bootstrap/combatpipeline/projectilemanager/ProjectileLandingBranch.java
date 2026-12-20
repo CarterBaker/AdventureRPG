@@ -1,5 +1,6 @@
 package application.bootstrap.combatpipeline.projectilemanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -13,9 +14,9 @@ import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worlditem.WorldItemPlacementStruct;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemPlacementSystem;
@@ -26,6 +27,7 @@ import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Coordinate3Int;
 import engine.util.mathematics.extras.Direction3Vector;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
@@ -66,7 +68,7 @@ class ProjectileLandingBranch extends BranchPackage {
     private Matrix4 rotationScratch;
     private Vector3 cornerScratch;
     private Quaternion tumbleScratch;
-    private WorldItemPlacementStruct placementStruct;
+    private WorldItemPlacementStruct worldItemPlacementStruct;
 
     // Internal \\
 
@@ -82,7 +84,7 @@ class ProjectileLandingBranch extends BranchPackage {
         this.rotationScratch = new Matrix4();
         this.cornerScratch = new Vector3();
         this.tumbleScratch = new Quaternion();
-        this.placementStruct = new WorldItemPlacementStruct();
+        this.worldItemPlacementStruct = new WorldItemPlacementStruct();
     }
 
     @Override
@@ -101,51 +103,51 @@ class ProjectileLandingBranch extends BranchPackage {
 
     // Settle \\
 
-    boolean settle(ProjectileInstance projectile) {
+    boolean settle(ProjectileInstance projectileInstance) {
 
-        if (projectile.isRestingOnVehicle())
-            return settleOnVehicle(projectile);
+        if (projectileInstance.isRestingOnVehicle())
+            return settleOnVehicle(projectileInstance);
 
-        if (projectile.getItemInstance().getItemDefinitionHandle().isBlockPiece())
-            return settlePiece(projectile);
+        if (projectileInstance.getItemInstance().getItemDefinitionHandle().isBlockPiece())
+            return settlePiece(projectileInstance);
 
-        return settleItem(projectile);
+        return settleItem(projectileInstance);
     }
 
     // Piece \\
 
-    private boolean settlePiece(ProjectileInstance projectile) {
+    private boolean settlePiece(ProjectileInstance projectileInstance) {
 
-        Vector3 position = projectile.getWorldPositionStruct().getPosition();
+        Vector3 position = projectileInstance.getWorldPositionStruct().getPosition();
         int subX = SubBlockSampleUtility.toSub(position.x);
-        int subY = SubBlockSampleUtility.toSub(projectile.getGroundY() + GeometrySetting.SUB_BLOCK_SIZE * 0.5f);
+        int subY = SubBlockSampleUtility.toSub(projectileInstance.getGroundY() + GeometrySetting.SUB_BLOCK_SIZE
+                * EngineSetting.HALF);
         int subZ = SubBlockSampleUtility.toSub(position.z);
 
-        for (int climb = 0; climb < EngineSetting.PROJECTILE_PIECE_CLIMB_LIMIT; climb++)
-            if (placePieceAround(projectile, subX, subY + climb, subZ))
+        for (int climb = 0; climb < CombatSetting.PROJECTILE_PIECE_CLIMB_LIMIT; climb++)
+            if (placePieceAround(projectileInstance, subX, subY + climb, subZ))
                 return true;
 
         return false;
     }
 
-    // The octant itself first, then its edge neighbours, then its corner neighbours
-    private boolean placePieceAround(ProjectileInstance projectile, int subX, int subY, int subZ) {
+    private boolean placePieceAround(ProjectileInstance projectileInstance, int subX, int subY, int subZ) {
 
-        for (int ring = 0; ring <= EngineSetting.PROJECTILE_PIECE_RING_LIMIT; ring++)
+        for (int ring = 0; ring <= CombatSetting.PROJECTILE_PIECE_RING_LIMIT; ring++)
             for (int offsetZ = -1; offsetZ <= 1; offsetZ++)
                 for (int offsetX = -1; offsetX <= 1; offsetX++) {
 
                     if (Math.abs(offsetX) + Math.abs(offsetZ) != ring)
                         continue;
 
-                    if (placePiece(projectile, subX + offsetX, subY, subZ + offsetZ))
+                    if (placePiece(projectileInstance, subX + offsetX, subY, subZ + offsetZ))
                         return true;
                 }
 
         return false;
     }
 
-    private boolean placePiece(ProjectileInstance projectile, int subX, int subY, int subZ) {
+    private boolean placePiece(ProjectileInstance projectileInstance, int subX, int subY, int subZ) {
 
         int cellX = Math.floorDiv(subX, EngineSetting.SUB_BLOCK_DIVISIONS);
         int cellY = Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS);
@@ -154,12 +156,12 @@ class ProjectileLandingBranch extends BranchPackage {
         if (cellY < 0 || cellY >= worldTopCell)
             return false;
 
-        ChunkInstance chunk = resolveChunk(
-                projectile,
+        ChunkInstance chunkInstance = resolveChunk(
+                projectileInstance,
                 Math.floorDiv(cellX, chunkSize),
                 Math.floorDiv(cellZ, chunkSize));
 
-        if (chunk == null)
+        if (chunkInstance == null)
             return false;
 
         int packedXYZ = Coordinate3Int.pack(
@@ -172,109 +174,107 @@ class ProjectileLandingBranch extends BranchPackage {
                 Math.floorMod(subZ, EngineSetting.SUB_BLOCK_DIVISIONS));
 
         return blockPlacementSystem.placeSubBlock(
-                chunk,
+                chunkInstance,
                 cellY / chunkSize,
                 packedXYZ,
                 octant,
-                projectile.getItemInstance().getItemDefinitionHandle().getBlockID());
+                projectileInstance.getItemInstance().getItemDefinitionHandle().getBlockID());
     }
 
     // Item \\
 
-    private boolean settleItem(ProjectileInstance projectile) {
+    private boolean settleItem(ProjectileInstance projectileInstance) {
 
-        ItemInstance itemInstance = projectile.getItemInstance();
-        ItemShapeStruct shape = itemInstance.getItemDefinitionHandle().getShape();
-        Vector3 position = projectile.getWorldPositionStruct().getPosition();
+        ItemInstance itemInstance = projectileInstance.getItemInstance();
+        ItemShapeStruct itemShapeStruct = itemInstance.getItemDefinitionHandle().getShape();
+        Vector3 position = projectileInstance.getWorldPositionStruct().getPosition();
 
         int orientation = itemRotationBufferSystem.findNearestOrientation(
-                projectile.getOrientation().toMatrix(rotationScratch));
+                projectileInstance.getOrientation().toMatrix(rotationScratch));
         Matrix4 rotation = itemRotationBufferSystem.getRotation(orientation);
 
         rotateAboutCentre(
                 rotation,
-                (shape.getOffsetX() + shape.getSizeX() * 0.5f) / subVoxelResolution,
-                (shape.getOffsetY() + shape.getSizeY() * 0.5f) / subVoxelResolution,
-                (shape.getOffsetZ() + shape.getSizeZ() * 0.5f) / subVoxelResolution);
+                (itemShapeStruct.getOffsetX() + itemShapeStruct.getSizeX() * EngineSetting.HALF) / subVoxelResolution,
+                (itemShapeStruct.getOffsetY() + itemShapeStruct.getSizeY() * EngineSetting.HALF) / subVoxelResolution,
+                (itemShapeStruct.getOffsetZ() + itemShapeStruct.getSizeZ() * EngineSetting.HALF) / subVoxelResolution);
 
         int subX = Math.round((position.x - cornerScratch.x) * subVoxelResolution);
         int subZ = Math.round((position.z - cornerScratch.z) * subVoxelResolution);
-        int subY = (int) Math.ceil((projectile.getGroundY() - resolveLowestPoint(rotation, shape))
-                * subVoxelResolution - EngineSetting.PROJECTILE_SNAP_EPSILON);
+        int subY = (int) Math.ceil((projectileInstance.getGroundY() - resolveLowestPoint(rotation, itemShapeStruct))
+                * subVoxelResolution - CombatSetting.PROJECTILE_SNAP_EPSILON);
 
         boolean resolved = worldItemSpaceSystem.resolveCornerPlacement(
-                projectile.getWorldHandle(),
-                projectile.getWorldPositionStruct().getChunkCoordinate(),
+                projectileInstance.getWorldHandle(),
+                projectileInstance.getWorldPositionStruct().getChunkCoordinate(),
                 itemInstance.getItemDefinitionHandle(),
                 orientation,
                 subX,
                 subY,
                 subZ,
                 Direction3Vector.UP,
-                placementStruct);
+                worldItemPlacementStruct);
 
         if (!resolved)
             return false;
 
-        WorldItemInstance landed = worldItemPlacementSystem.placeItem(placementStruct, itemInstance);
+        WorldItemInstance worldItemInstance = worldItemPlacementSystem.placeItem(worldItemPlacementStruct,
+                itemInstance);
 
-        if (playerManager.isPlayer(projectile.getThrower()))
-            saveManager.recordItemPlaced(landed);
+        if (playerManager.isPlayer(projectileInstance.getThrower()))
+            saveManager.recordItemPlaced(worldItemInstance);
 
         return true;
     }
 
     // Vehicle \\
 
-    // Cargo turned to the orientation nearest its tumble as the vehicle sees it, its shape centred over the point it
-    // rests on and its lowest point set on the deck — or back in flight, when the vehicle has no room for it
-    private boolean settleOnVehicle(ProjectileInstance projectile) {
+    private boolean settleOnVehicle(ProjectileInstance projectileInstance) {
 
-        VehicleInstance vehicle = projectile.getRestVehicle();
-        ItemInstance itemInstance = projectile.getItemInstance();
-        ItemShapeStruct shape = itemInstance.getItemDefinitionHandle().getShape();
-        Vector3 rest = projectile.getRestModelPoint();
+        VehicleInstance vehicleInstance = projectileInstance.getRestVehicle();
+        ItemInstance itemInstance = projectileInstance.getItemInstance();
+        ItemShapeStruct itemShapeStruct = itemInstance.getItemDefinitionHandle().getShape();
+        Vector3 rest = projectileInstance.getRestModelPoint();
 
-        tumbleScratch.set(vehicle.getOrientation()).conjugate().multiply(projectile.getOrientation());
+        tumbleScratch.set(vehicleInstance.getOrientation()).conjugate().multiply(projectileInstance.getOrientation());
 
         int orientation = itemRotationBufferSystem.findNearestOrientation(tumbleScratch.toMatrix(rotationScratch));
         Matrix4 rotation = itemRotationBufferSystem.getRotation(orientation);
 
         rotateAboutCentre(
                 rotation,
-                (shape.getOffsetX() + shape.getSizeX() * 0.5f) / subVoxelResolution,
-                (shape.getOffsetY() + shape.getSizeY() * 0.5f) / subVoxelResolution,
-                (shape.getOffsetZ() + shape.getSizeZ() * 0.5f) / subVoxelResolution);
+                (itemShapeStruct.getOffsetX() + itemShapeStruct.getSizeX() * EngineSetting.HALF) / subVoxelResolution,
+                (itemShapeStruct.getOffsetY() + itemShapeStruct.getSizeY() * EngineSetting.HALF) / subVoxelResolution,
+                (itemShapeStruct.getOffsetZ() + itemShapeStruct.getSizeZ() * EngineSetting.HALF) / subVoxelResolution);
 
         int subX = Math.round((rest.x - cornerScratch.x) * subVoxelResolution);
         int subZ = Math.round((rest.z - cornerScratch.z) * subVoxelResolution);
-        int subY = (int) Math.ceil((rest.y - resolveLowestPoint(rotation, shape)) * subVoxelResolution
-                - EngineSetting.PROJECTILE_SNAP_EPSILON);
+        int subY = (int) Math.ceil((rest.y - resolveLowestPoint(rotation, itemShapeStruct)) * subVoxelResolution
+                - CombatSetting.PROJECTILE_SNAP_EPSILON);
 
-        if (vehicleCargoSystem.land(vehicle, itemInstance, orientation, subX, subY, subZ))
+        if (vehicleCargoSystem.land(vehicleInstance, itemInstance, orientation, subX, subY, subZ))
             return true;
 
-        projectile.resume();
+        projectileInstance.resume();
 
         return false;
     }
 
-    // The height of the turned shape's lowest corner above its model grid's floor, in blocks
-    private float resolveLowestPoint(Matrix4 rotation, ItemShapeStruct shape) {
+    private float resolveLowestPoint(Matrix4 rotation, ItemShapeStruct itemShapeStruct) {
 
         float lowest = Float.MAX_VALUE;
 
         for (int corner = 0; corner < EngineSetting.BOX_CORNER_COUNT; corner++) {
 
-            int x = (corner & EngineSetting.BOX_CORNER_BIT_X) != 0 ? shape.getSizeX() : 0;
-            int y = (corner & EngineSetting.BOX_CORNER_BIT_Y) != 0 ? shape.getSizeY() : 0;
-            int z = (corner & EngineSetting.BOX_CORNER_BIT_Z) != 0 ? shape.getSizeZ() : 0;
+            int x = (corner & EngineSetting.BOX_CORNER_BIT_X) != 0 ? itemShapeStruct.getSizeX() : 0;
+            int y = (corner & EngineSetting.BOX_CORNER_BIT_Y) != 0 ? itemShapeStruct.getSizeY() : 0;
+            int z = (corner & EngineSetting.BOX_CORNER_BIT_Z) != 0 ? itemShapeStruct.getSizeZ() : 0;
 
             rotateAboutCentre(
                     rotation,
-                    (float) (shape.getOffsetX() + x) / subVoxelResolution,
-                    (float) (shape.getOffsetY() + y) / subVoxelResolution,
-                    (float) (shape.getOffsetZ() + z) / subVoxelResolution);
+                    (float) (itemShapeStruct.getOffsetX() + x) / subVoxelResolution,
+                    (float) (itemShapeStruct.getOffsetY() + y) / subVoxelResolution,
+                    (float) (itemShapeStruct.getOffsetZ() + z) / subVoxelResolution);
 
             lowest = Math.min(lowest, cornerScratch.y);
         }
@@ -282,29 +282,22 @@ class ProjectileLandingBranch extends BranchPackage {
         return lowest;
     }
 
-    // Where a point of the model grid lands once turned about the grid's centre, exactly as the item shader turns it
     private void rotateAboutCentre(Matrix4 rotation, float x, float y, float z) {
 
-        float[] m = rotation.val;
-        float localX = x - 0.5f;
-        float localY = y - 0.5f;
-        float localZ = z - 0.5f;
+        float offset = EngineSetting.CELL_CENTER_OFFSET;
 
-        cornerScratch.set(
-                m[0] * localX + m[4] * localY + m[8] * localZ + 0.5f,
-                m[1] * localX + m[5] * localY + m[9] * localZ + 0.5f,
-                m[2] * localX + m[6] * localY + m[10] * localZ + 0.5f);
+        TransformUtility.transformDirection(rotation, x - offset, y - offset, z - offset, cornerScratch).add(offset);
     }
 
     // Utility \\
 
-    private ChunkInstance resolveChunk(ProjectileInstance projectile, int chunkOffsetX, int chunkOffsetZ) {
+    private ChunkInstance resolveChunk(ProjectileInstance projectileInstance, int chunkOffsetX, int chunkOffsetZ) {
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
-        WorldHandle worldHandle = projectile.getWorldHandle();
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        WorldHandle worldHandle = projectileInstance.getWorldHandle();
         long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(
                 worldHandle,
-                Coordinate2Long.add(worldPosition.getChunkCoordinate(), chunkOffsetX, chunkOffsetZ));
+                Coordinate2Long.add(worldPositionStruct.getChunkCoordinate(), chunkOffsetX, chunkOffsetZ));
 
         return worldStreamManager.getChunkInstance(chunkCoordinate);
     }

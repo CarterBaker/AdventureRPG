@@ -33,7 +33,7 @@ public class LayoutDraftStruct extends StructPackage {
     private final ObjectArrayList<LayoutWallStruct> walls;
     private final ObjectArrayList<LayoutLotStruct> lots;
 
-    // Obstacles — centrelines lots keep clear of, each with its clearance in blocks
+    // Obstacles
     private final ObjectArrayList<RoadPathStruct> obstacles;
     private final DoubleArrayList obstacleClearances;
 
@@ -67,20 +67,21 @@ public class LayoutDraftStruct extends StructPackage {
 
     // Management \\
 
-    public void addPath(RoadPathStruct path) {
-        paths.add(path);
+    public void addPath(RoadPathStruct roadPathStruct) {
+        paths.add(roadPathStruct);
     }
 
-    public void addWall(LayoutWallStruct wall) {
-        walls.add(wall);
+    public void addWall(LayoutWallStruct layoutWallStruct) {
+        walls.add(layoutWallStruct);
     }
 
-    public void addLot(LayoutLotStruct lot) {
-        lots.add(lot);
+    public void addLot(LayoutLotStruct layoutLotStruct) {
+        lots.add(layoutLotStruct);
     }
 
-    public void addObstacle(RoadPathStruct centerline, double clearanceBlocks) {
-        obstacles.add(centerline);
+    public void addObstacle(RoadPathStruct roadPathStruct, double clearanceBlocks) {
+
+        obstacles.add(roadPathStruct);
         obstacleClearances.add(clearanceBlocks);
     }
 

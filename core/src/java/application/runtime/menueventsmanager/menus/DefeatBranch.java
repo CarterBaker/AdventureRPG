@@ -2,6 +2,7 @@ package application.runtime.menueventsmanager.menus;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -9,7 +10,6 @@ import application.runtime.RuntimeSetting;
 import application.runtime.menueventsmanager.menus.dialogue.DialogueBranch;
 import application.runtime.menueventsmanager.menus.inventory.InventoryBranch;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 public class DefeatBranch extends BranchPackage {
 
@@ -75,6 +75,6 @@ public class DefeatBranch extends BranchPackage {
             pauseMenuBranch.closeMenu();
 
         mainMenuBranch.returnToMainMenu(window);
-        progressionManager.resetBeing(player, EngineSetting.IDENTITY_NONE);
+        progressionManager.resetBeing(player, ProgressionSetting.IDENTITY_NONE);
     }
 }

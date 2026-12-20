@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 
 class LunarTrackerBranch extends BranchPackage {
 
@@ -22,8 +23,6 @@ class LunarTrackerBranch extends BranchPackage {
      * real moon does and the sky lights its face from where the two stand. A
      * calendar with no lunar cycle has no moon.
      */
-
-    private static final double TWO_PI = Math.PI * 2.0;
 
     // Internal
     private CalendarHandle calendarHandle;
@@ -52,16 +51,18 @@ class LunarTrackerBranch extends BranchPackage {
         double days = clockHandle.getTotalDaysWithOffset() + clockHandle.getDayProgress();
         double phase = CelestialUtility.wrapFraction(
                 days / calendarHandle.getLunarCycleDays() + calendarHandle.getMoonPhaseOffset());
-        double nodalAngle = days / calendarHandle.getMoonNodalCycleDays() * TWO_PI;
-        double distanceAngle = days / calendarHandle.getMoonDistanceCycleDays() * TWO_PI;
+        double nodalAngle = days / calendarHandle.getMoonNodalCycleDays() * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+        double distanceAngle = days / calendarHandle.getMoonDistanceCycleDays()
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double latitude = calendarHandle.getMoonInclinationRadians() * Math.sin(nodalAngle);
 
         clockHandle.setLunarPhase(phase);
-        clockHandle.setLunarIllumination((float) ((1.0 - Math.cos(phase * TWO_PI)) * 0.5));
+        clockHandle.setLunarIllumination((float) ((1.0 - Math.cos(phase * EngineSetting.FULL_TURN_RADIANS_DOUBLE))
+                * EngineSetting.HALF_DOUBLE));
         clockHandle.setLunarLatitude((float) latitude);
         clockHandle.setLunarSizeScale((float) (1.0 + calendarHandle.getMoonSizeVariation() * Math.cos(distanceAngle)));
         CelestialUtility.resolveEquatorialPlace(
-                clockHandle.getSolarLongitude() + phase * TWO_PI,
+                clockHandle.getSolarLongitude() + phase * EngineSetting.FULL_TURN_RADIANS_DOUBLE,
                 latitude,
                 obliquity,
                 clockHandle.getLunarPlace());

@@ -34,10 +34,11 @@ class SettlementTrailBranch extends BranchPackage {
     private LayoutManager layoutManager;
     private ConstructManager constructManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.roadManager = get(RoadManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.constructManager = get(ConstructManager.class);
@@ -45,28 +46,27 @@ class SettlementTrailBranch extends BranchPackage {
 
     // Roads \\
 
-    // A planned road laid into the draft, every later lot kept clear of it
-    void addRoad(LayoutDraftStruct draft, RoadPathStruct path) {
-        draft.addPath(path);
-        draft.addObstacle(path, resolveClearance(path.getConstructHandle()));
+    void addRoad(LayoutDraftStruct layoutDraftStruct, RoadPathStruct roadPathStruct) {
+
+        layoutDraftStruct.addPath(roadPathStruct);
+        layoutDraftStruct.addObstacle(roadPathStruct, resolveClearance(roadPathStruct.getConstructHandle()));
     }
 
-    // How near a lot may come to a road construct's centreline
-    double resolveClearance(ConstructHandle roadConstruct) {
+    double resolveClearance(ConstructHandle constructHandle) {
 
-        ConstructRoadStruct road = roadConstruct.getRoad();
+        ConstructRoadStruct constructRoadStruct = constructHandle.getRoad();
 
-        return road.getHalfWidthBlocks() + road.getShoulderWidthBlocks() + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS;
+        return constructRoadStruct.getHalfWidthBlocks() + constructRoadStruct.getShoulderWidthBlocks()
+                + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS;
     }
 
     // Trails \\
 
-    // A path from a point along a heading, ending in an outpost by its chance or else in nothing at all
     void layTrail(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
             ArchitectureHandle architectureHandle,
-            LayoutRandomStruct random,
+            LayoutRandomStruct layoutRandomStruct,
             double startX,
             double startZ,
             float startY,
@@ -78,42 +78,43 @@ class SettlementTrailBranch extends BranchPackage {
         if (lengthBlocks <= 0)
             return;
 
-        ConstructHandle pathRoad = constructManager.resolveRoad(LayoutRoadKind.PATH, architectureHandle);
+        ConstructHandle pathRoadConstructHandle = constructManager.resolveRoad(LayoutRoadKind.PATH, architectureHandle);
 
         RoadPathUtility.buildCurve(
                 startX, startZ,
                 startX + headingX * lengthBlocks, startZ + headingZ * lengthBlocks,
-                WorldSetting.SETTLEMENT_TRAIL_BEND, random.nextSeed(),
+                WorldSetting.SETTLEMENT_TRAIL_BEND, layoutRandomStruct.nextSeed(),
                 scratch.pointX, scratch.pointZ);
 
-        RoadPathStruct trail = roadManager.planPath(
-                draft.getWorldHandle(), pathRoad, architectureHandle, scratch.pointX, scratch.pointZ,
+        RoadPathStruct roadPathStruct = roadManager.planPath(
+                layoutDraftStruct.getWorldHandle(), pathRoadConstructHandle, architectureHandle, scratch.pointX,
+                scratch.pointZ,
                 startY, WorldSetting.ROAD_HEIGHT_FREE);
 
-        addRoad(draft, trail);
+        addRoad(layoutDraftStruct, roadPathStruct);
 
-        if (random.next() >= outpostChance)
+        if (layoutRandomStruct.next() >= outpostChance)
             return;
 
-        ConstructHandle outpost = drawRole(WorldSetting.SETTLEMENT_ROLE_OUTPOST, random);
+        ConstructHandle outpostConstructHandle = drawRole(WorldSetting.SETTLEMENT_ROLE_OUTPOST, layoutRandomStruct);
 
-        if (outpost == null)
+        if (outpostConstructHandle == null)
             return;
 
-        RoadQueryStruct query = scratch.query;
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
-        RoadPathUtility.sampleAlong(trail, trail.getLength(), query);
+        RoadPathUtility.sampleAlong(roadPathStruct, roadPathStruct.getLength(), roadQueryStruct);
 
         layoutManager.placeLotFacing(
-                draft, outpost, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
-                query.getHeadingZ(), -query.getHeadingX(), 1,
-                resolveClearance(pathRoad) + WorldSetting.LAYOUT_LOT_GAP_BLOCKS);
+                layoutDraftStruct, outpostConstructHandle, roadQueryStruct.getCenterX(), roadQueryStruct.getCenterZ(),
+                roadQueryStruct.getSurfaceY(),
+                roadQueryStruct.getHeadingZ(), -roadQueryStruct.getHeadingX(), 1,
+                resolveClearance(pathRoadConstructHandle) + WorldSetting.LAYOUT_LOT_GAP_BLOCKS);
     }
 
     // Roles \\
 
-    // One of the simple constructs tagged with a role, null when none carries the tag
-    ConstructHandle drawRole(String role, LayoutRandomStruct random) {
-        return constructManager.drawConstruct(ConstructType.SIMPLE, role, random.next());
+    ConstructHandle drawRole(String role, LayoutRandomStruct layoutRandomStruct) {
+        return constructManager.drawConstruct(ConstructType.SIMPLE, role, layoutRandomStruct.next());
     }
 }

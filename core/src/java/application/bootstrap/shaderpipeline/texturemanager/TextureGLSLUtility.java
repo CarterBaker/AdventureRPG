@@ -22,7 +22,13 @@ class TextureGLSLUtility extends EngineUtility {
 
     // Texture 2D \\
 
-    static int createFloatTexture2D(float[] pixels, int width, int height, int wrapMode, int filterMode) {
+    static int createFloatTexture2D(
+            float[] pixels,
+            int width,
+            int height,
+            int channelCount,
+            int wrapMode,
+            int filterMode) {
 
         FloatBuffer buffer = BufferUtility.newFloatBuffer(pixels.length);
 
@@ -32,8 +38,9 @@ class TextureGLSLUtility extends EngineUtility {
 
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, handle);
         EngineContext.gl20.glTexImage2D(
-                EngineSetting.GL_TEXTURE_2D, 0, EngineSetting.GL_RGB32F,
-                width, height, 0, EngineSetting.GL_RGB, EngineSetting.GL_FLOAT, buffer);
+                EngineSetting.GL_TEXTURE_2D, 0, EngineSetting.GL_FLOAT_TEXTURE_INTERNAL_FORMATS[channelCount - 1],
+                width, height, 0, EngineSetting.GL_FLOAT_TEXTURE_PIXEL_FORMATS[channelCount - 1],
+                EngineSetting.GL_FLOAT, buffer);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_S, wrapMode);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_T, wrapMode);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MIN_FILTER,

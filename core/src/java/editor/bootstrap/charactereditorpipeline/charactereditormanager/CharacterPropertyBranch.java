@@ -1,8 +1,8 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
-import application.bootstrap.entitypipeline.appearance.AppearanceShapeStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
@@ -346,7 +346,7 @@ class CharacterPropertyBranch extends BranchPackage {
                     getSelectedAnchor(), EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, axis, 0f);
             default -> CharacterViewUtility.getComponent(
                     getSelectedAnchor(), EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, axis,
-                    EngineSetting.DEFAULT_ENTITY_SIZE);
+                    EntitySetting.DEFAULT_ENTITY_SIZE);
         };
     }
 
@@ -407,7 +407,7 @@ class CharacterPropertyBranch extends BranchPackage {
                     document, characterEditorManager.getSelectedAnchorIndex(),
                     EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, axis,
                     Math.max(EditorSetting.CHARACTER_EDITOR_ANCHOR_SIZE_MIN, value),
-                    EngineSetting.DEFAULT_ENTITY_SIZE);
+                    EntitySetting.DEFAULT_ENTITY_SIZE);
         }
     }
 
@@ -446,8 +446,8 @@ class CharacterPropertyBranch extends BranchPackage {
                 EditorSetting.CHARACTER_EDITOR_FIELD_BUILD);
 
         return build != null
-                ? ArpgUtility.getFloat(build, factorField, EngineSetting.DEFAULT_BUILD_FACTOR)
-                : EngineSetting.DEFAULT_BUILD_FACTOR;
+                ? ArpgUtility.getFloat(build, factorField, EntitySetting.DEFAULT_BUILD_FACTOR)
+                : EntitySetting.DEFAULT_BUILD_FACTOR;
     }
 
     private float getDetail(SkinnedDetail skinnedDetail) {
@@ -455,7 +455,7 @@ class CharacterPropertyBranch extends BranchPackage {
         ArpgObjectStruct details = CharacterViewUtility.findObject(
                 getAppearanceArpg(),
                 EditorSetting.CHARACTER_EDITOR_FIELD_DETAILS);
-        float defaultValue = EngineSetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.ordinal()];
+        float defaultValue = EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.ordinal()];
 
         return details != null
                 ? ArpgUtility.getFloat(details, ArpgUtility.toEnumName(skinnedDetail), defaultValue)
@@ -732,7 +732,7 @@ class CharacterPropertyBranch extends BranchPackage {
         options.sort(String.CASE_INSENSITIVE_ORDER);
 
         if (isWorn(findFeatureName(getAppearanceArpg(), featureSlot)))
-            options.add(0, EngineSetting.APPEARANCE_FEATURE_NONE);
+            options.add(0, EntitySetting.APPEARANCE_FEATURE_NONE);
 
         options.add(0, null);
 
@@ -892,7 +892,7 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Whether a slot's feature name wears something, neither left out nor named none
     private boolean isWorn(String featureName) {
-        return featureName != null && !featureName.equals(EngineSetting.APPEARANCE_FEATURE_NONE);
+        return featureName != null && !featureName.equals(EntitySetting.APPEARANCE_FEATURE_NONE);
     }
 
     // Anchors \\

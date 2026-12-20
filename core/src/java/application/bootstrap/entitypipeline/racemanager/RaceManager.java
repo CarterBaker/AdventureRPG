@@ -24,7 +24,7 @@ public class RaceManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> raceName2RaceID;
     private ObjectArrayList<RaceHandle> raceID2RaceHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -42,6 +42,12 @@ public class RaceManager extends ManagerPackage {
                 raceName2RaceID, raceID2RaceHandle, raceName, raceHandle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
+    // Preview \\
+
+    public RaceHandle buildPreviewRace(String raceName, ArpgObjectStruct raceArpg) {
+        return ((RaceLoader) internalLoader).buildPreview(raceName, raceArpg);
+    }
+
     // Accessible \\
 
     public boolean hasRace(String raceName) {
@@ -50,20 +56,19 @@ public class RaceManager extends ManagerPackage {
 
     public RaceHandle getRaceHandleFromRaceName(String raceName) {
 
-        RaceHandle handle = RegistryUtility.getHandle(raceName2RaceID, raceID2RaceHandle, raceName);
+        RaceHandle raceHandle = RegistryUtility.getHandle(raceName2RaceID, raceID2RaceHandle, raceName);
 
-        if (handle == null) {
+        if (raceHandle == null) {
             ((RaceLoader) internalLoader).request(raceName);
-            handle = RegistryUtility.getHandle(raceName2RaceID, raceID2RaceHandle, raceName);
+            raceHandle = RegistryUtility.getHandle(raceName2RaceID, raceID2RaceHandle, raceName);
         }
 
-        if (handle == null)
+        if (raceHandle == null)
             throwException("Race could not be loaded: \"" + raceName + "\"");
 
-        return handle;
+        return raceHandle;
     }
 
-    // Every race the game's creator offers the player, in registration order
     public void collectPlayableRaces(ObjectArrayList<RaceHandle> races) {
 
         races.clear();
@@ -71,12 +76,5 @@ public class RaceManager extends ManagerPackage {
         for (int i = 1; i < raceID2RaceHandle.size(); i++)
             if (raceID2RaceHandle.get(i).getRaceData().isPlayable())
                 races.add(raceID2RaceHandle.get(i));
-    }
-
-    // Preview \\
-
-    // Builds a race from an ARPG tree without registering it, so an editor can show an edit before it is saved
-    public RaceHandle buildPreviewRace(String raceName, ArpgObjectStruct raceArpg) {
-        return ((RaceLoader) internalLoader).buildPreview(raceName, raceArpg);
     }
 }

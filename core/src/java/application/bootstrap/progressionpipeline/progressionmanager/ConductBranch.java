@@ -2,13 +2,13 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ConductHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deed.DeedHandle;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.util.ProficiencyUtility;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class ConductBranch extends BranchPackage {
 
@@ -33,7 +33,7 @@ class ConductBranch extends BranchPackage {
     private ProficiencyBranch proficiencyBranch;
     private CareerBranch careerBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -48,92 +48,91 @@ class ConductBranch extends BranchPackage {
 
     // Deeds \\
 
-    void perform(EntityInstance entity, short deedID, float magnitude, int referenceLevel) {
+    void perform(EntityInstance entityInstance, short deedID, float magnitude, int referenceLevel) {
 
         DeedHandle deedHandle = deedManager.getDeedHandleFromDeedID(deedID);
 
-        if (referenceLevel > EngineSetting.LEVEL_NONE)
+        if (referenceLevel > ProgressionSetting.LEVEL_NONE)
             experienceBranch.award(
-                    entity,
+                    entityInstance,
                     deedHandle.getExperience() * magnitude * experienceBranch.toKillExperience(referenceLevel));
 
         if (deedHandle.getMorality() != 0f)
-            shiftMorality(entity, deedHandle.getMorality() * magnitude);
+            shiftMorality(entityInstance, deedHandle.getMorality() * magnitude);
 
-        ValueMapStruct tradeGains = deedHandle.getTradeGains();
+        ValueMapStruct valueMapStruct = deedHandle.getTradeGains();
 
-        for (int i = 0; i < tradeGains.size(); i++)
-            proficiencyBranch.learnTrade(entity, tradeGains.getID(i), tradeGains.getValue(i) * magnitude, false);
+        for (int i = 0; i < valueMapStruct.size(); i++)
+            proficiencyBranch.learnTrade(entityInstance, valueMapStruct.getID(i), valueMapStruct.getValue(i)
+                    * magnitude, false);
 
         if (!deedHandle.isCounted())
             return;
 
-        entity.getConductHandle().countDeed(deedID);
-        careerBranch.markPending(entity);
+        entityInstance.getConductHandle().countDeed(deedID);
+        careerBranch.markPending(entityInstance);
     }
 
-    void recordKill(EntityInstance killer, EntityInstance victim) {
+    void recordKill(EntityInstance killerEntityInstance, EntityInstance victimEntityInstance) {
 
         perform(
-                killer,
+                killerEntityInstance,
                 deedManager.getKillDeedID(),
                 1f,
-                experienceBranch.toKillLevel(killer.getLevel(), victim.getLevel()));
+                experienceBranch.toKillLevel(killerEntityInstance.getLevel(), victimEntityInstance.getLevel()));
 
         shiftMorality(
-                killer,
-                -victim.getConductHandle().getMorality().getValue() * EngineSetting.KILL_MORALITY_SHARE);
+                killerEntityInstance,
+                -victimEntityInstance.getConductHandle().getMorality().getValue()
+                * ProgressionSetting.KILL_MORALITY_SHARE);
     }
 
     // Morality \\
 
-    void shiftMorality(EntityInstance entity, float amount) {
+    void shiftMorality(EntityInstance entityInstance, float amount) {
 
         if (amount == 0f)
             return;
 
         ProficiencyUtility.shift(
-                entity.getConductHandle().getMorality(),
+                entityInstance.getConductHandle().getMorality(),
                 amount,
-                -EngineSetting.MORALITY_MAX,
-                EngineSetting.MORALITY_MAX);
-        careerBranch.markPending(entity);
+                -ProgressionSetting.MORALITY_MAX,
+                ProgressionSetting.MORALITY_MAX);
+        careerBranch.markPending(entityInstance);
     }
 
-    // Where a being's morality stands, from -1 for the most wicked to 1 for the most virtuous
-    float resolveMoralityShade(EntityInstance entity) {
-        return entity.getConductHandle().getMorality().getValue() / EngineSetting.MORALITY_MAX;
+    float resolveMoralityShade(EntityInstance entityInstance) {
+        return entityInstance.getConductHandle().getMorality().getValue() / ProgressionSetting.MORALITY_MAX;
     }
 
     // Affinity \\
 
-    void shiftAffinity(EntityInstance entity, EntityInstance other, float amount) {
+    void shiftAffinity(EntityInstance entityInstance, EntityInstance otherEntityInstance, float amount) {
 
-        ConductHandle conductHandle = entity.getConductHandle();
-        long identity = other.getConductHandle().getIdentity();
+        ConductHandle conductHandle = entityInstance.getConductHandle();
+        long identity = otherEntityInstance.getConductHandle().getIdentity();
 
-        if (amount == 0f || identity == EngineSetting.IDENTITY_NONE || other == entity)
+        if (amount == 0f || identity == ProgressionSetting.IDENTITY_NONE || otherEntityInstance == entityInstance)
             return;
 
-        float scaled = amount > 0f ? amount * other.getStat(statManager.getPersuasionStatID()) : amount;
+        float scaled = amount > 0f ? amount * otherEntityInstance.getStat(statManager.getPersuasionStatID()) : amount;
 
         conductHandle.setAffinity(identity, clampAffinity(conductHandle.getAffinity(identity) + scaled));
     }
 
-    // What one being thinks of another — its own regard plus a sway toward a morality like its own and the bond of
-    // what the other is to it
-    float resolveOpinion(EntityInstance entity, EntityInstance other) {
+    float resolveOpinion(EntityInstance entityInstance, EntityInstance otherEntityInstance) {
 
-        long identity = other.getConductHandle().getIdentity();
-        float gap = Math.abs(entity.getConductHandle().getMorality().getValue()
-                - other.getConductHandle().getMorality().getValue()) / EngineSetting.MORALITY_MAX;
-        float sway = EngineSetting.AFFINITY_MORALITY_SWAY * (1f - gap);
+        long identity = otherEntityInstance.getConductHandle().getIdentity();
+        float gap = Math.abs(entityInstance.getConductHandle().getMorality().getValue()
+                - otherEntityInstance.getConductHandle().getMorality().getValue()) / ProgressionSetting.MORALITY_MAX;
+        float sway = ProgressionSetting.AFFINITY_MORALITY_SWAY * (1f - gap);
 
-        return clampAffinity(entity.getConductHandle().getAffinity(identity) + sway
-                + entity.getDispositionHandle().getBond(identity));
+        return clampAffinity(entityInstance.getConductHandle().getAffinity(identity) + sway
+                + entityInstance.getDispositionHandle().getBond(identity));
     }
 
     private float clampAffinity(float affinity) {
-        return Math.max(-EngineSetting.AFFINITY_MAX, Math.min(EngineSetting.AFFINITY_MAX, affinity));
+        return Math.max(-ProgressionSetting.AFFINITY_MAX, Math.min(ProgressionSetting.AFFINITY_MAX, affinity));
     }
 }

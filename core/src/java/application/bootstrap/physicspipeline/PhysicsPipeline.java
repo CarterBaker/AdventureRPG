@@ -15,6 +15,7 @@ public class PhysicsPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(PhysicsNoiseManager.class);
         create(MovementManager.class);
         create(RaycastManager.class);

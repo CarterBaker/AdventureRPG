@@ -23,12 +23,12 @@ class BoneControlLoader extends LoaderPackage {
     // Internal
     private File root;
     private BoneControlManager boneControlManager;
-    private BoneControlBuilder internalBuilder;
+    private BoneControlBuilder boneControlBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> rigName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +46,7 @@ class BoneControlLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(BoneControlBuilder.class);
+        this.boneControlBuilder = create(BoneControlBuilder.class);
     }
 
     @Override
@@ -60,14 +60,13 @@ class BoneControlLoader extends LoaderPackage {
     protected void load(File file) {
 
         String rigName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        BoneControlHandle handle = internalBuilder.build(ArpgUtility.loadObject(file), rigName);
+        BoneControlHandle boneControlHandle = boneControlBuilder.build(ArpgUtility.loadObject(file), rigName);
 
-        boneControlManager.addBoneControlHandle(handle);
+        boneControlManager.addBoneControlHandle(boneControlHandle);
     }
 
     // On-Demand \\
 
-    // A rig's controls file loaded now, ahead of the batch; a rig without a controls file has none to load
     void request(String rigName) {
 
         File file = rigName2File.get(rigName);
@@ -78,14 +77,14 @@ class BoneControlLoader extends LoaderPackage {
 
     // Update \\
 
-    // A rig's controls as an editor changed them: parsed into its handle in place, or registered when it had none
-    void update(BoneControlHandle handle, ArpgObjectStruct boneControlArpg, String rigName) {
+    void update(BoneControlHandle boneControlHandle, ArpgObjectStruct boneControlArpg, String rigName) {
 
-        if (handle == null) {
-            boneControlManager.addBoneControlHandle(internalBuilder.build(boneControlArpg, rigName));
+        if (boneControlHandle == null) {
+            boneControlManager.addBoneControlHandle(boneControlBuilder.build(boneControlArpg, rigName));
             return;
         }
 
-        handle.constructor(internalBuilder.parse(boneControlArpg, rigName, handle.getBoneControlID()));
+        boneControlHandle.constructor(boneControlBuilder.parse(boneControlArpg, rigName,
+                boneControlHandle.getBoneControlID()));
     }
 }

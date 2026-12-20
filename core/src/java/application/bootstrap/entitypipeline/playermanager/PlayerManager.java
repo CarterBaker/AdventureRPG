@@ -1,7 +1,9 @@
 package application.bootstrap.entitypipeline.playermanager;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationStateHandle;
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -10,9 +12,9 @@ import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
-import application.bootstrap.entitypipeline.player.MenuViewStruct;
-import application.bootstrap.entitypipeline.player.PlayerCameraStruct;
-import application.bootstrap.entitypipeline.player.PlayerPhotoStruct;
+import application.bootstrap.entitypipeline.player.MenuViewInstance;
+import application.bootstrap.entitypipeline.player.PlayerCameraInstance;
+import application.bootstrap.entitypipeline.player.PlayerPhotoInstance;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
 import application.bootstrap.renderpipeline.RenderSetting;
@@ -24,11 +26,11 @@ import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRiderSystem;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
@@ -38,6 +40,7 @@ import engine.assets.camera.CameraInstance;
 import engine.input.Keys;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector2;
@@ -96,7 +99,7 @@ public class PlayerManager extends ManagerPackage {
 
     // Systems
     private PlayerInputSystem playerInputSystem;
-    private PlayerBufferSystem internalBufferSystem;
+    private PlayerBufferSystem playerBufferSystem;
     private FirstPersonBranch firstPersonBranch;
     private CameraShakeBranch cameraShakeBranch;
     private MenuViewBranch menuViewBranch;
@@ -113,43 +116,32 @@ public class PlayerManager extends ManagerPackage {
     private Int2ObjectOpenHashMap<CameraInstance> windowID2Camera;
     private Int2ObjectOpenHashMap<RawInputHandle> windowID2RawInput;
     private Int2ObjectOpenHashMap<WindowInstance> windowID2Window;
-    private Int2ObjectOpenHashMap<PlayerCameraStruct> windowID2CameraState;
+    private Int2ObjectOpenHashMap<PlayerCameraInstance> windowID2CameraState;
     private Int2BooleanOpenHashMap windowID2VerifyPlayerPosition;
     private Int2BooleanOpenHashMap windowID2FreeCamera;
     private Int2BooleanOpenHashMap windowID2Held;
     private Int2BooleanOpenHashMap windowID2Performing;
 
-    // Per-window photo mode — its free camera, the pose held and whether the player is left out, while it is open
-    private Int2ObjectOpenHashMap<PlayerPhotoStruct> windowID2Photo;
+    private Int2ObjectOpenHashMap<PlayerPhotoInstance> windowID2Photo;
 
     // Per-window zoom
     private Int2FloatOpenHashMap windowID2ZoomDistance;
     private Int2FloatOpenHashMap windowID2ZoomTarget;
 
-    // Per-window first-person toggle (F5) — snapshot/restore of the third
-    // person distance the camera was at before the most recent F5 press.
     private Int2BooleanOpenHashMap windowID2FirstPersonToggled;
     private Int2FloatOpenHashMap windowID2PreFirstPersonZoomTarget;
 
-    // Per-window character preview — the way the character faces, held while the preview is open, and how far the
-    // camera has turned about it from there, so turning the preview moves the view, never the body or its hair
     private Int2BooleanOpenHashMap windowID2CharacterPreview;
     private Int2FloatOpenHashMap windowID2CharacterPreviewYaw;
     private Int2FloatOpenHashMap windowID2CharacterPreviewOrbit;
 
-    // Per-window preview zoom — the bones the preview closes in on while a slider is worked, absent for the whole
-    // body; how far it has closed in, 0 framing the whole body to 1 framing those bones; and the seconds since the
-    // view was last turned
     private Int2ObjectOpenHashMap<int[]> windowID2PreviewFocus;
     private Int2FloatOpenHashMap windowID2PreviewZoom;
     private Int2FloatOpenHashMap windowID2PreviewTurnSeconds;
 
-    // Per-window preview framing — x, y: the screen point in NDC the character centres on;
-    // z: the share of the screen height the character fills
     private Int2ObjectOpenHashMap<Vector3> windowID2PreviewFraming;
 
-    // Per-window menu view — the view each window's main menu looks out from, and every window holding one
-    private Int2ObjectOpenHashMap<MenuViewStruct> windowID2MenuView;
+    private Int2ObjectOpenHashMap<MenuViewInstance> windowID2MenuView;
     private IntArrayList menuViewWindowIDs;
 
     // Scratch
@@ -170,7 +162,7 @@ public class PlayerManager extends ManagerPackage {
 
         this.playerInputSystem = create(PlayerInputSystem.class);
         create(PlayerGestureSystem.class);
-        this.internalBufferSystem = create(PlayerBufferSystem.class);
+        this.playerBufferSystem = create(PlayerBufferSystem.class);
         this.firstPersonBranch = create(FirstPersonBranch.class);
         this.cameraShakeBranch = create(CameraShakeBranch.class);
         this.menuViewBranch = create(MenuViewBranch.class);
@@ -218,6 +210,7 @@ public class PlayerManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.movementManager = get(MovementManager.class);
         this.entityManager = get(EntityManager.class);
         this.blockManager = get(BlockManager.class);
@@ -244,53 +237,61 @@ public class PlayerManager extends ManagerPackage {
 
         updateMenuViews();
 
-        WindowInstance activeWindow = windowManager.getHoveredWindow();
+        WindowInstance windowInstance = windowManager.getHoveredWindow();
 
-        if (activeWindow == null)
+        if (windowInstance == null)
             return;
 
-        int windowID = activeWindow.getWindowID();
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
-        RawInputHandle raw = windowID2RawInput.get(windowID);
+        int windowID = windowInstance.getWindowID();
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
+        RawInputHandle rawInputHandle = windowID2RawInput.get(windowID);
 
-        if (player == null || camera == null || raw == null || windowID2Held.get(windowID)
+        if (entityInstance == null || cameraInstance == null || rawInputHandle == null || windowID2Held.get(windowID)
                 || windowID2MenuView.containsKey(windowID))
             return;
 
-        calculatePlayerPosition(windowID, player, camera, raw);
+        calculatePlayerPosition(windowID, entityInstance, cameraInstance, rawInputHandle);
     }
 
     // Spawn \\
 
-    public EntityInstance spawnPlayer(WindowInstance window, RawInputHandle rawInput, WorldHandle worldHandle) {
-        EntityInstance player = entityManager.spawnEntity(EngineSetting.DEFAULT_PLAYER_RACE, worldHandle);
-        int windowID = window.getWindowID();
-        windowID2Player.put(windowID, player);
-        windowID2Camera.put(windowID, window.getActiveCamera());
-        windowID2RawInput.put(windowID, rawInput);
-        windowID2Window.put(windowID, window);
-        windowID2CameraState.put(windowID, new PlayerCameraStruct());
+    public EntityInstance spawnPlayer(
+            WindowInstance windowInstance,
+            RawInputHandle rawInputHandle,
+            WorldHandle worldHandle) {
+
+        EntityInstance entityInstance = entityManager.spawnEntity(EntitySetting.DEFAULT_PLAYER_RACE, worldHandle);
+        int windowID = windowInstance.getWindowID();
+        PlayerCameraInstance playerCameraInstance = create(PlayerCameraInstance.class);
+
+        playerCameraInstance.constructor();
+        windowID2Player.put(windowID, entityInstance);
+        windowID2Camera.put(windowID, windowInstance.getActiveCamera());
+        windowID2RawInput.put(windowID, rawInputHandle);
+        windowID2Window.put(windowID, windowInstance);
+        windowID2CameraState.put(windowID, playerCameraInstance);
         windowID2VerifyPlayerPosition.put(windowID, true);
         windowID2FreeCamera.put(windowID, false);
         windowID2Held.put(windowID, false);
         windowID2Performing.put(windowID, false);
-        windowID2ZoomDistance.put(windowID, EngineSetting.CAMERA_ZOOM_DEFAULT);
-        windowID2ZoomTarget.put(windowID, EngineSetting.CAMERA_ZOOM_DEFAULT);
+        windowID2ZoomDistance.put(windowID, EntitySetting.CAMERA_ZOOM_DEFAULT);
+        windowID2ZoomTarget.put(windowID, EntitySetting.CAMERA_ZOOM_DEFAULT);
         windowID2FirstPersonToggled.put(windowID, false);
-        windowID2PreFirstPersonZoomTarget.put(windowID, EngineSetting.CAMERA_ZOOM_DEFAULT);
+        windowID2PreFirstPersonZoomTarget.put(windowID, EntitySetting.CAMERA_ZOOM_DEFAULT);
         windowID2CharacterPreview.put(windowID, false);
         windowID2CharacterPreviewYaw.put(windowID, 0f);
         windowID2CharacterPreviewOrbit.put(windowID, 0f);
         windowID2PreviewZoom.put(windowID, 0f);
-        windowID2PreviewTurnSeconds.put(windowID, EngineSetting.CHARACTER_PREVIEW_RELEASE_SECONDS);
-        return player;
+        windowID2PreviewTurnSeconds.put(windowID, EntitySetting.CHARACTER_PREVIEW_RELEASE_SECONDS);
+
+        return entityInstance;
     }
 
-    public void despawnPlayer(WindowInstance window) {
+    public void despawnPlayer(WindowInstance windowInstance) {
 
-        int windowID = window.getWindowID();
-        EntityInstance player = windowID2Player.remove(windowID);
+        int windowID = windowInstance.getWindowID();
+        EntityInstance entityInstance = windowID2Player.remove(windowID);
 
         windowID2Camera.remove(windowID);
         windowID2RawInput.remove(windowID);
@@ -314,13 +315,14 @@ public class PlayerManager extends ManagerPackage {
         windowID2PreviewFraming.remove(windowID);
         endMenuView(windowID);
 
-        if (player != null)
-            entityManager.despawnEntity(player);
+        if (entityInstance != null)
+            entityManager.despawnEntity(entityInstance);
     }
 
     // Character \\
 
     public void rerollPlayerForWindow(int windowID) {
+
         entityManager.rerollEntity(windowID2Player.get(windowID));
         verifyPlayerPositionForWindow(windowID);
     }
@@ -342,13 +344,17 @@ public class PlayerManager extends ManagerPackage {
 
     // Photo Mode \\
 
-    // The window's camera leaves the player where they stand and flies free near them until endPhotoMode()
     public void beginPhotoMode(int windowID) {
 
-        CameraInstance camera = windowID2Camera.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (camera != null && !windowID2Photo.containsKey(windowID))
-            windowID2Photo.put(windowID, new PlayerPhotoStruct(camera.getPosition()));
+        if (cameraInstance == null || windowID2Photo.containsKey(windowID))
+            return;
+
+        PlayerPhotoInstance playerPhotoInstance = create(PlayerPhotoInstance.class);
+
+        playerPhotoInstance.constructor(cameraInstance.getPosition());
+        windowID2Photo.put(windowID, playerPhotoInstance);
     }
 
     public void endPhotoMode(int windowID) {
@@ -359,67 +365,64 @@ public class PlayerManager extends ManagerPackage {
         return windowID2Photo.containsKey(windowID);
     }
 
-    // The pose clip the player holds in photo mode, null for the stance they were caught in; a clip of another rig is
-    // refused, so each race and species holds only the poses made for its own
-    public void setPhotoPose(int windowID, AnimationClipHandle pose) {
+    public void setPhotoPose(int windowID, AnimationClipHandle animationClipHandle) {
 
-        PlayerPhotoStruct photo = windowID2Photo.get(windowID);
-        EntityInstance player = windowID2Player.get(windowID);
+        PlayerPhotoInstance playerPhotoInstance = windowID2Photo.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
 
-        if (photo == null || player == null)
+        if (playerPhotoInstance == null || entityInstance == null)
             return;
 
-        photo.setPose(pose != null && pose.getRigHandle() == player.getAnimationStateHandle().getRigHandle()
-                ? pose
+        playerPhotoInstance.setPose(animationClipHandle != null
+                && animationClipHandle.getRigHandle() == entityInstance.getAnimationStateHandle().getRigHandle()
+                ? animationClipHandle
                 : null);
     }
 
     public void setPhotoPlayerHidden(int windowID, boolean hidden) {
 
-        PlayerPhotoStruct photo = windowID2Photo.get(windowID);
+        PlayerPhotoInstance playerPhotoInstance = windowID2Photo.get(windowID);
 
-        if (photo != null)
-            photo.setPlayerHidden(hidden);
+        if (playerPhotoInstance != null)
+            playerPhotoInstance.setPlayerHidden(hidden);
     }
 
     public boolean isPhotoPlayerHiddenForWindow(int windowID) {
 
-        PlayerPhotoStruct photo = windowID2Photo.get(windowID);
+        PlayerPhotoInstance playerPhotoInstance = windowID2Photo.get(windowID);
 
-        return photo != null && photo.isPlayerHidden();
+        return playerPhotoInstance != null && playerPhotoInstance.isPlayerHidden();
     }
 
-    // The player struck still in a pose, every worn piece on a rig of its own following it
-    private void strikePhotoPose(EntityInstance player, AnimationClipHandle pose) {
+    private void strikePhotoPose(EntityInstance entityInstance, AnimationClipHandle animationClipHandle) {
 
-        player.getAnimationStateHandle().poseClip(pose, 0f);
+        entityInstance.getAnimationStateHandle().poseClip(animationClipHandle, 0f);
 
-        if (player.getAppearanceHandle() != null)
-            player.getAppearanceHandle().followPose(0f);
+        if (entityInstance.getAppearanceHandle() != null)
+            entityInstance.getAppearanceHandle().followPose(0f);
     }
 
-    // The player held in their pose, or the stance they were caught in, and the camera flown while no menu holds input
     private void updatePhoto(
-            PlayerPhotoStruct photo,
-            EntityInstance player,
-            CameraInstance camera,
-            RawInputHandle raw,
+            PlayerPhotoInstance playerPhotoInstance,
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
+            RawInputHandle rawInputHandle,
             boolean inputLocked) {
 
-        if (photo.getPose() != null)
-            strikePhotoPose(player, photo.getPose());
+        if (playerPhotoInstance.getPose() != null)
+            strikePhotoPose(entityInstance, playerPhotoInstance.getPose());
         else
-            player.updateAnimation(0f);
+            entityInstance.updateAnimation(0f);
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
         if (inputLocked) {
-            player.getEntityInputHandle().clear();
+            entityInstance.getEntityInputHandle().clear();
             return;
         }
 
-        playerInputSystem.translate(raw, player.getEntityInputHandle());
-        photoCameraBranch.fly(player, photo, eyePosition, camera);
+        playerInputSystem.translate(rawInputHandle, entityInstance.getEntityInputHandle());
+        photoCameraBranch.fly(entityInstance, playerPhotoInstance, eyePosition, cameraInstance);
     }
 
     // Hold \\
@@ -434,7 +437,6 @@ public class PlayerManager extends ManagerPackage {
 
     // Perform \\
 
-    // The window's player stands still with its hands held from the world while it plays an instrument
     public void setPerformingForWindow(int windowID, boolean performing) {
         windowID2Performing.put(windowID, performing);
     }
@@ -445,33 +447,31 @@ public class PlayerManager extends ManagerPackage {
 
     // Teleport \\
 
-    // The window's player stands at the top of the column given and settles onto the ground once its chunk streams in
     public void teleportPlayerForWindow(int windowID, long chunkCoordinate, int blockX, int blockZ) {
 
-        EntityInstance player = windowID2Player.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
 
-        if (player == null)
+        if (entityInstance == null)
             return;
 
-        WorldPositionStruct worldPositionStruct = player.getWorldPositionStruct();
-        EntityStateHandle state = player.getEntityStateHandle();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
 
-        vehicleManager.releaseEntity(player);
+        vehicleManager.releaseEntity(entityInstance);
         worldPositionStruct.getPosition().set(
                 blockX,
                 EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE - 1,
                 blockZ);
         worldPositionStruct.setChunkCoordinate(
-                WorldWrapUtility.wrapAroundWorld(player.getWorldHandle(), chunkCoordinate));
-        worldStreamManager.restartChartFor(player);
-        state.getGravityVelocity().set(0f);
-        state.getHorizontalVelocity().set(0f);
+                WorldWrapUtility.wrapAroundWorld(entityInstance.getWorldHandle(), chunkCoordinate));
+        worldStreamManager.restartChartFor(entityInstance);
+        entityStateHandle.getGravityVelocity().set(0f);
+        entityStateHandle.getHorizontalVelocity().set(0f);
 
         verifyPlayerPositionForWindow(windowID);
-        internalBufferSystem.updatePlayerPosition(worldPositionStruct);
+        playerBufferSystem.updatePlayerPosition(worldPositionStruct);
     }
 
-    // The window's player stands at the top of a world block column, as teleportPlayerForWindow() stands it
     private void teleportPlayerToColumn(int windowID, long blockX, long blockZ) {
         teleportPlayerForWindow(
                 windowID,
@@ -484,15 +484,17 @@ public class PlayerManager extends ManagerPackage {
 
     // Menu View \\
 
-    // The window's camera looks out from one of its world's cameras, chosen now, until endMenuView()
     public void beginMenuView(int windowID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
 
-        if (player == null || windowID2MenuView.containsKey(windowID))
+        if (entityInstance == null || windowID2MenuView.containsKey(windowID))
             return;
 
-        windowID2MenuView.put(windowID, new MenuViewStruct(menuViewBranch.chooseCamera(player)));
+        MenuViewInstance menuViewInstance = create(MenuViewInstance.class);
+
+        menuViewInstance.constructor(menuViewBranch.chooseCamera(entityInstance));
+        windowID2MenuView.put(windowID, menuViewInstance);
         menuViewWindowIDs.add(windowID);
     }
 
@@ -501,9 +503,8 @@ public class PlayerManager extends ManagerPackage {
             menuViewWindowIDs.rem(windowID);
     }
 
-    // Every menu view shows this camera while it is pinned, null letting each go back to its own
-    public void pinMenuCamera(WorldPlacementStruct camera) {
-        menuViewBranch.pin(camera);
+    public void pinMenuCamera(WorldPlacementStruct worldPlacementStruct) {
+        menuViewBranch.pin(worldPlacementStruct);
     }
 
     public boolean isMenuViewForWindow(int windowID) {
@@ -515,153 +516,148 @@ public class PlayerManager extends ManagerPackage {
             updateMenuView(menuViewWindowIDs.getInt(i));
     }
 
-    // The player carried to the shown camera's column whenever it stands elsewhere, and the camera seated above it
     private void updateMenuView(int windowID) {
 
         if (windowID2Held.get(windowID))
             return;
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
-        MenuViewStruct menuView = windowID2MenuView.get(windowID);
-        WorldPlacementStruct shown = menuViewBranch.resolveCamera(menuView);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
+        MenuViewInstance menuViewInstance = windowID2MenuView.get(windowID);
+        WorldPlacementStruct worldPlacementStruct = menuViewBranch.resolveCamera(menuViewInstance);
 
-        if (!menuView.isAnchoredAt(shown.getWorldX(), shown.getWorldZ())) {
-            teleportPlayerToColumn(windowID, shown.getWorldX(), shown.getWorldZ());
-            menuView.anchor(shown.getWorldX(), shown.getWorldZ());
+        if (!menuViewInstance.isAnchoredAt(worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ())) {
+            teleportPlayerToColumn(windowID, worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ());
+            menuViewInstance.anchor(worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ());
         }
 
-        cameraShakeBranch.calm(camera, windowID2CameraState.get(windowID));
+        cameraShakeBranch.calm(cameraInstance, windowID2CameraState.get(windowID));
 
         if (windowID2VerifyPlayerPosition.get(windowID))
             windowID2VerifyPlayerPosition.put(
                     windowID,
-                    verifyPlayerPosition(player, player.getWorldPositionStruct()));
+                    verifyPlayerPosition(entityInstance, entityInstance.getWorldPositionStruct()));
 
-        menuViewBranch.seat(player, camera, shown);
+        menuViewBranch.seat(entityInstance, cameraInstance, worldPlacementStruct);
     }
 
     // Player \\
 
     private void calculatePlayerPosition(
             int windowID,
-            EntityInstance player,
-            CameraInstance camera,
-            RawInputHandle raw) {
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
+            RawInputHandle rawInputHandle) {
 
-        WorldPositionStruct worldPositionStruct = player.getWorldPositionStruct();
-        PlayerCameraStruct cameraState = windowID2CameraState.get(windowID);
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        PlayerCameraInstance playerCameraInstance = windowID2CameraState.get(windowID);
         boolean verifyPlayerPosition = windowID2VerifyPlayerPosition.get(windowID);
 
         if (verifyPlayerPosition) {
-            cameraShakeBranch.calm(camera, cameraState);
-            verifyPlayerPosition = verifyPlayerPosition(player, worldPositionStruct);
+            cameraShakeBranch.calm(cameraInstance, playerCameraInstance);
+            verifyPlayerPosition = verifyPlayerPosition(entityInstance, worldPositionStruct);
             windowID2VerifyPlayerPosition.put(windowID, verifyPlayerPosition);
             return;
         }
 
         if (windowID2CharacterPreview.get(windowID)) {
-            cameraShakeBranch.calm(camera, cameraState);
-            updateCharacterPreview(windowID, player, camera);
+            cameraShakeBranch.calm(cameraInstance, playerCameraInstance);
+            updateCharacterPreview(windowID, entityInstance, cameraInstance);
             return;
         }
 
-        PlayerPhotoStruct photo = windowID2Photo.get(windowID);
+        PlayerPhotoInstance playerPhotoInstance = windowID2Photo.get(windowID);
 
-        if (photo != null) {
-            cameraShakeBranch.calm(camera, cameraState);
-            updatePhoto(photo, player, camera, raw,
+        if (playerPhotoInstance != null) {
+            cameraShakeBranch.calm(cameraInstance, playerCameraInstance);
+            updatePhoto(playerPhotoInstance, entityInstance, cameraInstance, rawInputHandle,
                     windowID2Window.get(windowID).getMenuListHandle().isInputLocked());
             return;
         }
 
-        turnWithDeck(player, camera);
+        turnWithDeck(entityInstance, cameraInstance);
 
         if (windowID2Window.get(windowID).getMenuListHandle().isInputLocked()) {
-            cameraShakeBranch.calm(camera, cameraState);
+            cameraShakeBranch.calm(cameraInstance, playerCameraInstance);
             return;
         }
 
-        // Translate raw hardware → game intent before anything reads EntityInputHandle
-        EntityInputHandle input = player.getEntityInputHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
         boolean firstPerson = isFirstPerson(windowID);
 
         if (windowID2Performing.get(windowID))
-            input.clear();
+            entityInputHandle.clear();
         else
-            playerInputSystem.translate(raw, input);
+            playerInputSystem.translate(rawInputHandle, entityInputHandle);
 
-        input.setStrafe(firstPerson);
-        input.setTwist(firstPerson && !combatManager.isEngaged(player));
+        entityInputHandle.setStrafe(firstPerson);
+        entityInputHandle.setTwist(firstPerson && !combatManager.isEngaged(entityInstance));
 
         if (windowID2FreeCamera.get(windowID)) {
-            cameraShakeBranch.calm(camera, cameraState);
-            calculateFreeCameraPosition(player, camera);
+            cameraShakeBranch.calm(cameraInstance, playerCameraInstance);
+            calculateFreeCameraPosition(entityInstance, cameraInstance);
             return;
         }
 
-        vehicleControlSystem.steer(player);
-        movementManager.writeMovementState(player, combatManager.isSlowed(player), combatManager.isAttacking(player));
-        movementManager.move(player);
+        vehicleControlSystem.steer(entityInstance);
+        movementManager.writeMovementState(entityInstance, combatManager.isSlowed(entityInstance),
+                combatManager.isAttacking(entityInstance));
+        movementManager.move(entityInstance);
 
-        float distance = updateZoom(windowID, raw);
+        float distance = updateZoom(windowID, rawInputHandle);
         float eyeBlend = firstPersonBranch.resolveEyeBlend(distance);
 
-        firstPersonBranch.pose(player, eyeBlend);
-        player.updateAnimation(internal.getDeltaTime());
+        firstPersonBranch.pose(entityInstance, eyeBlend);
+        entityInstance.updateAnimation(internal.getDeltaTime());
 
-        // Eye position — where gameplay (aiming, raycasts) actually happens,
-        // regardless of where the visual camera ends up.
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
-        // Visual camera — seated at the posed head's eyes as it closes in on
-        // first person, and pulled back behind them along the view direction.
-        Vector3 direction = camera.getDirection();
+        // Visual camera
+        Vector3 direction = cameraInstance.getDirection();
 
-        firstPersonBranch.resolveCameraOrigin(player, eyeBlend, eyePosition, cameraPosition);
+        firstPersonBranch.resolveCameraOrigin(entityInstance, eyeBlend, eyePosition, cameraPosition);
         cameraPosition.subtract(
                 direction.x * distance,
                 direction.y * distance,
                 direction.z * distance);
 
-        camera.setPosition(cameraPosition);
-        cameraShakeBranch.update(player, camera, cameraState);
+        cameraInstance.setPosition(cameraPosition);
+        cameraShakeBranch.update(entityInstance, cameraInstance, playerCameraInstance);
 
-        boolean activated = input.isActivateAction()
-                && vehicleControlSystem.activate(player, eyePosition, camera.getDirection());
+        boolean activated = entityInputHandle.isActivateAction()
+                && vehicleControlSystem.activate(entityInstance, eyePosition, cameraInstance.getDirection());
 
         placementManager.update(
-                player,
+                entityInstance,
                 eyePosition,
-                camera.getDirection(),
-                input.isPrimaryAction(),
-                input.isActivateAction() && !activated);
-        combatManager.control(player);
+                cameraInstance.getDirection(),
+                entityInputHandle.isPrimaryAction(),
+                entityInputHandle.isActivateAction() && !activated);
+        combatManager.control(entityInstance);
 
-        internalBufferSystem.updatePlayerPosition(worldPositionStruct);
+        playerBufferSystem.updatePlayerPosition(worldPositionStruct);
     }
 
-    private void calculateFreeCameraPosition(EntityInstance anchor, CameraInstance camera) {
+    private void calculateFreeCameraPosition(EntityInstance entityInstance, CameraInstance cameraInstance) {
 
-        movementManager.fly(anchor);
+        movementManager.fly(entityInstance);
 
-        resolveEyePosition(anchor);
-        camera.setPosition(eyePosition);
+        resolveEyePosition(entityInstance);
+        cameraInstance.setPosition(eyePosition);
 
-        internalBufferSystem.updatePlayerPosition(anchor.getWorldPositionStruct());
+        playerBufferSystem.updatePlayerPosition(entityInstance.getWorldPositionStruct());
     }
 
-    private void resolveEyePosition(EntityInstance player) {
-        player.getEyePosition(eyePosition);
+    private void resolveEyePosition(EntityInstance entityInstance) {
+        entityInstance.getEyePosition(eyePosition);
     }
 
-    // The view turns with the deck a rider stands on, by however far the deck has turned since the last frame
-    private void turnWithDeck(EntityInstance player, CameraInstance camera) {
+    private void turnWithDeck(EntityInstance entityInstance, CameraInstance cameraInstance) {
 
-        float turn = vehicleRiderSystem.takeTurn(player);
+        float turn = vehicleRiderSystem.takeTurn(entityInstance);
 
         if (turn != 0f)
-            camera.setRotation(turnScratch.set(-(float) Math.toDegrees(turn), 0f));
+            cameraInstance.setRotation(turnScratch.set(-(float) Math.toDegrees(turn), 0f));
     }
 
     // Character Preview \\
@@ -674,7 +670,7 @@ public class PlayerManager extends ManagerPackage {
         windowID2CharacterPreviewOrbit.put(windowID, 0f);
         windowID2PreviewFocus.remove(windowID);
         windowID2PreviewZoom.put(windowID, 0f);
-        windowID2PreviewTurnSeconds.put(windowID, EngineSetting.CHARACTER_PREVIEW_RELEASE_SECONDS);
+        windowID2PreviewTurnSeconds.put(windowID, EntitySetting.CHARACTER_PREVIEW_RELEASE_SECONDS);
         windowID2CharacterPreview.put(windowID, true);
     }
 
@@ -705,7 +701,6 @@ public class PlayerManager extends ManagerPackage {
         return windowID2CharacterPreview.get(windowID);
     }
 
-    // The preview's camera turned about the character, which stands still facing the way it did
     public void rotateCharacterPreview(int windowID, float degrees) {
 
         windowID2CharacterPreviewOrbit.put(
@@ -714,16 +709,13 @@ public class PlayerManager extends ManagerPackage {
         windowID2PreviewTurnSeconds.put(windowID, 0f);
     }
 
-    // The bones the preview closes in on while a slider is worked, or the whole body again for none
     public void focusCharacterPreview(int windowID, int[] bones) {
-
         if (bones == null || bones.length == 0)
             windowID2PreviewFocus.remove(windowID);
         else
             windowID2PreviewFocus.put(windowID, bones);
     }
 
-    // The way the character faces while previewed
     private Vector3 resolvePreviewFacing(int windowID) {
 
         float yaw = windowID2CharacterPreviewYaw.get(windowID);
@@ -731,7 +723,6 @@ public class PlayerManager extends ManagerPackage {
         return facingDirection.set((float) Math.sin(yaw), 0f, (float) Math.cos(yaw));
     }
 
-    // The side of the character the camera stands on: its facing turned by the camera's orbit
     private Vector3 resolvePreviewView(int windowID) {
 
         float yaw = windowID2CharacterPreviewYaw.get(windowID) + windowID2CharacterPreviewOrbit.get(windowID);
@@ -739,59 +730,56 @@ public class PlayerManager extends ManagerPackage {
         return viewDirection.set((float) Math.sin(yaw), 0f, (float) Math.cos(yaw));
     }
 
-    // The character stands facing the way it did and the camera looks back at a point beside it from the side the
-    // orbit has turned it to; its right axis along -view is (view.z, 0, -view.x)
-    private void updateCharacterPreview(int windowID, EntityInstance player, CameraInstance camera) {
+    private void updateCharacterPreview(int windowID, EntityInstance entityInstance, CameraInstance cameraInstance) {
 
         easePreviewZoom(windowID, internal.getDeltaTime());
 
         Vector3 facing = resolvePreviewFacing(windowID);
         Vector3 view = resolvePreviewView(windowID);
-        EntityStateHandle state = player.getEntityStateHandle();
-        EntityInputHandle input = player.getEntityInputHandle();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
 
-        state.setMovementState(EntityState.IDLE);
-        state.setSpeed(0f, 0f);
-        input.setFacingDirection(facing.x, 0f, facing.z);
-        input.setStrafe(true);
-        input.setTwist(false);
+        entityStateHandle.setMovementState(EntityState.IDLE);
+        entityStateHandle.setSpeed(0f, 0f);
+        entityInputHandle.setFacingDirection(facing.x, 0f, facing.z);
+        entityInputHandle.setStrafe(true);
+        entityInputHandle.setTwist(false);
 
-        movementManager.face(player);
-        firstPersonBranch.pose(player, 0f);
-        player.updateAnimation(internal.getDeltaTime());
+        movementManager.face(entityInstance);
+        firstPersonBranch.pose(entityInstance, 0f);
+        entityInstance.updateAnimation(internal.getDeltaTime());
 
         Vector3 framing = windowID2PreviewFraming.get(windowID);
 
         if (framing != null) {
-            placePreviewCamera(windowID, player, camera, view, placeFramedPreviewCamera(player, camera, view, framing));
-            internalBufferSystem.updatePlayerPosition(player.getWorldPositionStruct());
+            placePreviewCamera(windowID, entityInstance, cameraInstance, view,
+                    placeFramedPreviewCamera(entityInstance, cameraInstance, view, framing));
+            playerBufferSystem.updatePlayerPosition(entityInstance.getWorldPositionStruct());
             return;
         }
 
-        Vector3 size = player.getSize();
-        float lateral = EngineSetting.CHARACTER_PREVIEW_LATERAL_OFFSET;
-        float distance = EngineSetting.CHARACTER_PREVIEW_DISTANCE;
-        float lift = EngineSetting.CHARACTER_PREVIEW_LIFT;
+        Vector3 size = entityInstance.getSize();
+        float lateral = EntitySetting.CHARACTER_PREVIEW_LATERAL_OFFSET;
+        float distance = EntitySetting.CHARACTER_PREVIEW_DISTANCE;
+        float lift = EntitySetting.CHARACTER_PREVIEW_LIFT;
 
-        cameraPosition.set(player.getWorldPositionStruct().getPosition());
+        cameraPosition.set(entityInstance.getWorldPositionStruct().getPosition());
         cameraPosition.add(
-                size.x * 0.5f - view.z * lateral,
-                size.y * EngineSetting.CHARACTER_PREVIEW_FOCUS_HEIGHT,
-                size.z * 0.5f + view.x * lateral);
+                size.x * EngineSetting.HALF - view.z * lateral,
+                size.y * EntitySetting.CHARACTER_PREVIEW_FOCUS_HEIGHT,
+                size.z * EngineSetting.HALF + view.x * lateral);
         cameraPosition.add(view.x * distance, lift, view.z * distance);
 
         cameraOffset.set(-view.x * distance, -lift, -view.z * distance);
 
-        placePreviewCamera(windowID, player, camera, view, lateral / distance);
-        internalBufferSystem.updatePlayerPosition(player.getWorldPositionStruct());
+        placePreviewCamera(windowID, entityInstance, cameraInstance, view, lateral / distance);
+        playerBufferSystem.updatePlayerPosition(entityInstance.getWorldPositionStruct());
     }
 
-    // Sets the camera where the preview's placement put it, eased toward the bones a worked slider moves by how far
-    // the preview has closed in; the bones sit as far beside the view's centre for their distance as the body does
     private void placePreviewCamera(
             int windowID,
-            EntityInstance player,
-            CameraInstance camera,
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
             Vector3 view,
             float lateralShare) {
 
@@ -800,9 +788,10 @@ public class PlayerManager extends ManagerPackage {
 
         if (bones != null && zoom > 0f) {
 
-            float distance = resolveFocus(player, bones) / (float) Math.sin(Math.toRadians(camera.getFOV()) * 0.5);
+            float distance = resolveFocus(entityInstance,
+                    bones) / (float) Math.sin(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF_DOUBLE);
             float lateral = lateralShare * distance;
-            float blend = zoom * zoom * (3f - 2f * zoom);
+            float blend = CurveUtility.smoothstep(zoom);
 
             focusPoint.set(focusCenter).add(-view.z * lateral, 0f, view.x * lateral);
             focusCamera.set(focusPoint).add(view.x * distance, 0f, view.z * distance);
@@ -819,19 +808,18 @@ public class PlayerManager extends ManagerPackage {
             cameraOffset.subtract(cameraPosition);
         }
 
-        camera.setPosition(cameraPosition);
-        camera.setDirection(cameraOffset);
+        cameraInstance.setPosition(cameraPosition);
+        cameraInstance.setDirection(cameraOffset);
     }
 
-    // The middle of the bones as posed, into focusCenter, and the radius that frames them all with the margin
-    private float resolveFocus(EntityInstance player, int[] bones) {
+    private float resolveFocus(EntityInstance entityInstance, int[] bones) {
 
-        AnimationStateHandle animation = player.getAnimationStateHandle();
+        AnimationStateHandle animationStateHandle = entityInstance.getAnimationStateHandle();
 
         focusCenter.set(0f, 0f, 0f);
 
         for (int i = 0; i < bones.length; i++) {
-            resolveBonePoint(player, animation, bones[i], focusPoint);
+            resolveBonePoint(entityInstance, animationStateHandle, bones[i], focusPoint);
             focusCenter.add(focusPoint);
         }
 
@@ -840,66 +828,67 @@ public class PlayerManager extends ManagerPackage {
         float radius = 0f;
 
         for (int i = 0; i < bones.length; i++) {
-            resolveBonePoint(player, animation, bones[i], focusPoint);
+            resolveBonePoint(entityInstance, animationStateHandle, bones[i], focusPoint);
             radius = Math.max(radius, focusPoint.subtract(focusCenter).length());
         }
 
         return Math.max(
-                EngineSetting.CHARACTER_PREVIEW_ZOOM_RADIUS_MIN,
-                radius + EngineSetting.CHARACTER_PREVIEW_ZOOM_MARGIN);
+                EntitySetting.CHARACTER_PREVIEW_ZOOM_RADIUS_MIN,
+                radius + EntitySetting.CHARACTER_PREVIEW_ZOOM_MARGIN);
     }
 
-    private void resolveBonePoint(EntityInstance player, AnimationStateHandle animation, int bone, Vector3 out) {
+    private void resolveBonePoint(
+            EntityInstance entityInstance,
+            AnimationStateHandle animationStateHandle,
+            int bone,
+            Vector3 out) {
 
-        Matrix4 world = animation.getWorldMatrix(bone);
+        Matrix4 world = animationStateHandle.getWorldMatrix(bone);
 
-        player.getModelPoint(world.getM03(), world.getM13(), world.getM23(), out);
+        entityInstance.getModelPoint(world.getM03(), world.getM13(), world.getM23(), out);
     }
 
-    // Closes in on a worked slider's bones while the view is still, backs out to the whole body while it turns, and
-    // once the turn has stopped turns the view back, the short way round, to where it stood
     private void easePreviewZoom(int windowID, float deltaTime) {
 
         float seconds = windowID2PreviewTurnSeconds.get(windowID) + deltaTime;
-        boolean turning = seconds < EngineSetting.CHARACTER_PREVIEW_RELEASE_SECONDS;
+        boolean turning = seconds < EntitySetting.CHARACTER_PREVIEW_RELEASE_SECONDS;
         boolean focused = windowID2PreviewFocus.containsKey(windowID);
         float zoom = windowID2PreviewZoom.get(windowID);
         float target = focused && !turning ? 1f : 0f;
 
         windowID2PreviewTurnSeconds.put(windowID, seconds);
         windowID2PreviewZoom.put(windowID, zoom + (target - zoom)
-                * (1f - (float) Math.exp(-EngineSetting.CHARACTER_PREVIEW_ZOOM_RATE * deltaTime)));
+                * (1f - (float) Math.exp(-EntitySetting.CHARACTER_PREVIEW_ZOOM_RATE * deltaTime)));
 
         if (!focused || turning)
             return;
 
-        float orbit = (float) Math.IEEEremainder(windowID2CharacterPreviewOrbit.get(windowID), 2.0 * Math.PI);
+        float orbit = (float) Math.IEEEremainder(windowID2CharacterPreviewOrbit.get(windowID),
+                EngineSetting.FULL_TURN_RADIANS_DOUBLE);
 
         windowID2CharacterPreviewOrbit.put(
                 windowID,
-                orbit * (float) Math.exp(-EngineSetting.CHARACTER_PREVIEW_RETURN_RATE * deltaTime));
+                orbit * (float) Math.exp(-EntitySetting.CHARACTER_PREVIEW_RETURN_RATE * deltaTime));
     }
 
-    // Places the camera to frame the body at the screen point and share asked, and gives how far beside the view's
-    // centre the body sits for its distance
     private float placeFramedPreviewCamera(
-            EntityInstance player,
-            CameraInstance camera,
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
             Vector3 view,
             Vector3 framing) {
 
-        Vector3 size = player.getSize();
-        float tanHalfFov = (float) Math.tan(Math.toRadians(camera.getFOV()) * 0.5);
-        float aspect = camera.getViewport().x / Math.max(1f, camera.getViewport().y);
-        float distance = size.y / (framing.z * 2f * tanHalfFov);
+        Vector3 size = entityInstance.getSize();
+        float tanHalfFov = (float) Math.tan(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF_DOUBLE);
+        float aspect = cameraInstance.getViewport().x / Math.max(1f, cameraInstance.getViewport().y);
+        float distance = size.y / (framing.z * EngineSetting.HALVES_PER_WHOLE * tanHalfFov);
         float lateral = framing.x * distance * tanHalfFov * aspect;
         float vertical = framing.y * distance * tanHalfFov;
 
-        cameraPosition.set(player.getWorldPositionStruct().getPosition());
+        cameraPosition.set(entityInstance.getWorldPositionStruct().getPosition());
         cameraPosition.add(
-                size.x * 0.5f - view.z * lateral,
+                size.x * EngineSetting.HALF - view.z * lateral,
                 size.y * RenderSetting.CHARACTER_PREVIEW_CENTER_HEIGHT - vertical,
-                size.z * 0.5f + view.x * lateral);
+                size.z * EngineSetting.HALF + view.x * lateral);
         cameraPosition.add(view.x * distance, 0f, view.z * distance);
 
         cameraOffset.set(-view.x * distance, 0f, -view.z * distance);
@@ -911,145 +900,140 @@ public class PlayerManager extends ManagerPackage {
 
     public boolean placeBlockForWindow(int windowID, short blockID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null)
+        if (entityInstance == null || cameraInstance == null)
             return false;
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
-        return placementManager.placeBlock(player, eyePosition, camera.getDirection(), blockID);
+        return placementManager.placeBlock(entityInstance, eyePosition, cameraInstance.getDirection(), blockID);
     }
 
     public boolean placeSubBlockForWindow(int windowID, short blockID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null)
+        if (entityInstance == null || cameraInstance == null)
             return false;
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
-        return placementManager.placeSubBlock(player, eyePosition, camera.getDirection(), blockID);
+        return placementManager.placeSubBlock(entityInstance, eyePosition, cameraInstance.getDirection(), blockID);
     }
 
-    // What the window's player's actions would do where its camera aims, for the preview drawn over the world
-    public void previewPlacementForWindow(int windowID, PlacementPreviewStruct out) {
+    public void previewPlacementForWindow(int windowID, PlacementPreviewStruct placementPreviewStruct) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null) {
-            out.clear();
+        if (entityInstance == null || cameraInstance == null) {
+            placementPreviewStruct.clear();
             return;
         }
 
-        resolveEyePosition(player);
-        placementManager.previewPlacement(player, eyePosition, camera.getDirection(), out);
+        resolveEyePosition(entityInstance);
+        placementManager.previewPlacement(entityInstance, eyePosition, cameraInstance.getDirection(),
+                placementPreviewStruct);
     }
 
-    // True while the window's player faces a vehicle control it can work, or holds a helm it can let go
     public boolean isFacingVehicleControlForWindow(int windowID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null)
+        if (entityInstance == null || cameraInstance == null)
             return false;
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
-        return vehicleControlSystem.isSteering(player)
-                || vehicleControlSystem.findControl(player, eyePosition, camera.getDirection());
+        return vehicleControlSystem.isSteering(entityInstance)
+                || vehicleControlSystem.findControl(entityInstance, eyePosition, cameraInstance.getDirection());
     }
 
-    // True when the window's player aims at a vehicle nearer than anything in the world — VehicleCargoSystem keeps
-    // the hit
     public boolean isAimingAtVehicleForWindow(int windowID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null)
+        if (entityInstance == null || cameraInstance == null)
             return false;
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
-        return placementManager.findTargetVehicle(player, eyePosition, camera.getDirection());
+        return placementManager.findTargetVehicle(entityInstance, eyePosition, cameraInstance.getDirection());
     }
 
-    // The item the window's player would use with the activate binding — cargo when it aims at a vehicle, a world
-    // item otherwise — written to the target given; false when it faces nothing it could use
-    public boolean findUseTargetForWindow(int windowID, UseTargetStruct out) {
+    public boolean findUseTargetForWindow(int windowID, UseTargetStruct useTargetStruct) {
 
-        out.clear();
+        useTargetStruct.clear();
 
         if (isAimingAtVehicleForWindow(windowID)) {
 
             if (vehicleCargoSystem.isCargoHit())
-                out.setCargo(vehicleCargoSystem.getCastVehicle(), vehicleCargoSystem.getCastCargo());
+                useTargetStruct.setCargo(vehicleCargoSystem.getCastVehicle(), vehicleCargoSystem.getCastCargo());
 
-            return out.hasTarget();
+            return useTargetStruct.hasTarget();
         }
 
-        WorldItemInstance targetItem = getTargetItemForWindow(windowID);
+        WorldItemInstance worldItemInstance = getTargetItemForWindow(windowID);
 
-        if (targetItem != null)
-            out.setWorldItem(targetItem);
+        if (worldItemInstance != null)
+            useTargetStruct.setWorldItem(worldItemInstance);
 
-        return out.hasTarget();
+        return useTargetStruct.hasTarget();
     }
 
     public WorldItemInstance getTargetItemForWindow(int windowID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null)
+        if (entityInstance == null || cameraInstance == null)
             return null;
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
-        return placementManager.findTargetItem(player, eyePosition, camera.getDirection());
+        return placementManager.findTargetItem(entityInstance, eyePosition, cameraInstance.getDirection());
     }
 
-    // The being the window's player looks at within a reach, none when it faces no one that near
     public EntityInstance findFacedEntityForWindow(int windowID, float reach) {
 
-        EntityInstance player = windowID2Player.get(windowID);
-        CameraInstance camera = windowID2Camera.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
 
-        if (player == null || camera == null)
+        if (entityInstance == null || cameraInstance == null)
             return null;
 
-        resolveEyePosition(player);
+        resolveEyePosition(entityInstance);
 
         return combatManager.findTarget(
-                player,
-                player.getWorldPositionStruct().getChunkCoordinate(),
+                entityInstance,
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 eyePosition,
-                camera.getDirection(),
+                cameraInstance.getDirection(),
                 reach);
     }
 
     // Zoom \\
 
-    private float updateZoom(int windowID, RawInputHandle raw) {
+    private float updateZoom(int windowID, RawInputHandle rawInputHandle) {
 
         float target = windowID2ZoomTarget.get(windowID);
 
-        target -= raw.getScrollY() * EngineSetting.CAMERA_ZOOM_SCROLL_SPEED;
-        target = Math.max(EngineSetting.CAMERA_ZOOM_MIN, Math.min(EngineSetting.CAMERA_ZOOM_MAX, target));
+        target -= rawInputHandle.getScrollY() * EntitySetting.CAMERA_ZOOM_SCROLL_SPEED;
+        target = Math.max(EntitySetting.CAMERA_ZOOM_MIN, Math.min(EntitySetting.CAMERA_ZOOM_MAX, target));
 
-        if (raw.isKeyClicked(Keys.F5))
+        if (rawInputHandle.isKeyClicked(Keys.F5))
             target = toggleFirstPerson(windowID, target);
 
         windowID2ZoomTarget.put(windowID, target);
 
         float current = windowID2ZoomDistance.get(windowID);
-        float smoothing = Math.min(1f, internal.getDeltaTime() * EngineSetting.CAMERA_ZOOM_SMOOTHING);
+        float smoothing = Math.min(1f, internal.getDeltaTime() * EntitySetting.CAMERA_ZOOM_SMOOTHING);
+
         current += (target - current) * smoothing;
 
         windowID2ZoomDistance.put(windowID, current);
@@ -1064,21 +1048,22 @@ public class PlayerManager extends ManagerPackage {
         if (!firstPersonToggled) {
             windowID2PreFirstPersonZoomTarget.put(windowID, currentTarget);
             windowID2FirstPersonToggled.put(windowID, true);
-            return EngineSetting.CAMERA_ZOOM_MIN;
+            return EntitySetting.CAMERA_ZOOM_MIN;
         }
 
         windowID2FirstPersonToggled.put(windowID, false);
+
         return windowID2PreFirstPersonZoomTarget.get(windowID);
     }
 
     public boolean isFirstPerson(int windowID) {
         return !windowID2CharacterPreview.get(windowID)
-                && windowID2ZoomDistance.get(windowID) <= EngineSetting.CAMERA_FIRST_PERSON_THRESHOLD;
+                && windowID2ZoomDistance.get(windowID) <= EntitySetting.CAMERA_FIRST_PERSON_THRESHOLD;
     }
 
     // Spawn Verification \\
 
-    private boolean verifyPlayerPosition(EntityInstance player, WorldPositionStruct worldPositionStruct) {
+    private boolean verifyPlayerPosition(EntityInstance entityInstance, WorldPositionStruct worldPositionStruct) {
 
         ChunkInstance activeChunkInstance = worldStreamManager.getChunkInstance(
                 worldPositionStruct.getChunkCoordinate());
@@ -1120,55 +1105,57 @@ public class PlayerManager extends ManagerPackage {
         return windowID2Player.containsKey(windowID);
     }
 
-    // True when some window plays as the entity
-    public boolean isPlayer(EntityInstance entity) {
-        return windowID2Player.containsValue(entity);
+    public boolean isPlayer(EntityInstance entityInstance) {
+        return windowID2Player.containsValue(entityInstance);
     }
 
     public boolean isFreeCameraForWindow(int windowID) {
         return windowID2FreeCamera.get(windowID);
     }
 
-    // True while the window's player is in play — not flying free, not held, not performing, not posed for a
-    // preview or a photo, no menu holding input
     public boolean isPlayingForWindow(int windowID) {
 
-        WindowInstance window = windowID2Window.get(windowID);
+        WindowInstance windowInstance = windowID2Window.get(windowID);
 
-        return window != null
+        return windowInstance != null
                 && !windowID2FreeCamera.get(windowID)
                 && !windowID2Held.get(windowID)
                 && !windowID2Performing.get(windowID)
                 && !windowID2CharacterPreview.get(windowID)
                 && !windowID2Photo.containsKey(windowID)
-                && !window.getMenuListHandle().isInputLocked();
+                && !windowInstance.getMenuListHandle().isInputLocked();
     }
 
     public CameraInstance getCameraForWindow(int windowID) {
         return windowID2Camera.get(windowID);
     }
 
-    // How much of the mouse's travel turns the window's view — less behind a guard
     public float getLookScaleForWindow(int windowID) {
 
-        EntityInstance player = windowID2Player.get(windowID);
+        EntityInstance entityInstance = windowID2Player.get(windowID);
 
-        if (player == null)
-            return EngineSetting.LOOK_SCALE_FULL;
+        if (entityInstance == null)
+            return CombatSetting.LOOK_SCALE_FULL;
 
-        return combatManager.isGuarding(player) ? EngineSetting.GUARD_LOOK_SCALE : EngineSetting.LOOK_SCALE_FULL;
+        return combatManager.isGuarding(entityInstance) ? CombatSetting.GUARD_LOOK_SCALE
+                : CombatSetting.LOOK_SCALE_FULL;
     }
 
     public WorldPositionStruct getPlayerPositionForWindow(int windowID) {
-        EntityInstance player = windowID2Player.get(windowID);
-        return player == null ? null : player.getWorldPositionStruct();
+
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+
+        return entityInstance == null ? null : entityInstance.getWorldPositionStruct();
     }
 
     public void pushPlayerPositionForWindow(int windowID) {
-        WorldPositionStruct position = getPlayerPositionForWindow(windowID);
-        if (position == null)
+
+        WorldPositionStruct worldPositionStruct = getPlayerPositionForWindow(windowID);
+
+        if (worldPositionStruct == null)
             return;
-        internalBufferSystem.updatePlayerPosition(position);
+
+        playerBufferSystem.updatePlayerPosition(worldPositionStruct);
     }
 
     public void setInputLocked(boolean locked) {

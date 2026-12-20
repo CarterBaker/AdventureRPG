@@ -20,16 +20,16 @@ class AwayLifeLoader extends LoaderPackage {
     // Internal
     private File root;
     private AwayLifeManager awayLifeManager;
-    private AwayLifeBuilder internalBuilder;
+    private AwayLifeBuilder awayLifeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> awayLifeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(AwayLifeBuilder.class);
+        this.awayLifeBuilder = create(AwayLifeBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class AwayLifeLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String awayLifeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             awayLifeName2File.put(awayLifeName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class AwayLifeLoader extends LoaderPackage {
     protected void load(File file) {
 
         String awayLifeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        AwayLifeHandle awayLifeHandle = internalBuilder.build(file, awayLifeName);
+        AwayLifeHandle awayLifeHandle = awayLifeBuilder.build(file, awayLifeName);
 
         awayLifeManager.addAwayLifeHandle(awayLifeHandle);
     }

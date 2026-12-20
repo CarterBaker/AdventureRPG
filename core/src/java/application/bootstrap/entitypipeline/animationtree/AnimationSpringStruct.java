@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.animationtree;
 
 import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.rig.RigColliderStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -42,27 +43,25 @@ public class AnimationSpringStruct extends StructPackage {
     // Rig
     private final RigHandle rigHandle;
 
-    // Chains — whether each runs, and whether it starts again at the pose
+    // Chains
     private final boolean[] chainActive;
     private final boolean[] chainReset;
 
-    // Joints — per chain, three floats per joint in the body's frame: where it is, where it stood a substep ago,
-    // where the pose holds it now and where the pose held it at the last step
+    // Joints
     private final float[][] positions;
     private final float[][] previous;
     private final float[][] posed;
     private final float[][] lastPosed;
 
-    // Colliders — per rig collider, both ends and the radius in the body's frame where the pose last held them
+    // Colliders
     private final float[] colliderEnds;
     private final float[] colliderRadii;
 
-    // Frame — how the body stands turned and sized in the world, and back
+    // Frame
     private final Matrix4 frame;
     private final Matrix4 frameInverse;
 
-    // Wind — how fast the air moves past the body, in blocks a second along the world's axes, and how far it carries
-    // a joint each substep of the chain being stepped
+    // Wind
     private final float[] wind;
     private final float[] windDrift;
 
@@ -107,7 +106,7 @@ public class AnimationSpringStruct extends StructPackage {
         }
 
         // Colliders
-        this.colliderEnds = new float[AnimationSetting.RIG_COLLIDER_MAX * AnimationSetting.RIG_COLLIDER_END_FLOATS];
+        this.colliderEnds = new float[AnimationSetting.RIG_COLLIDER_MAX * EntitySetting.RIG_COLLIDER_END_FLOATS];
         this.colliderRadii = new float[AnimationSetting.RIG_COLLIDER_MAX];
 
         // Frame
@@ -132,7 +131,6 @@ public class AnimationSpringStruct extends StructPackage {
         return chainActive.length > 0;
     }
 
-    // Whether a chain runs; one switched back on starts again at the pose
     public void setActive(int chainIndex, boolean active) {
 
         if (active && !chainActive[chainIndex])
@@ -142,22 +140,19 @@ public class AnimationSpringStruct extends StructPackage {
     }
 
     public void reset() {
-
         for (int c = 0; c < chainReset.length; c++)
             chainReset[c] = true;
     }
 
     // Frame \\
 
-    // How the body now stands turned and sized in the world, and how far it travelled since the last frame given:
-    // every simulated point stays where it was in the world while the body moves out from under it
     public void setFrame(Matrix4 bodyFrame, float travelX, float travelY, float travelZ) {
 
         frame.set(bodyFrame);
         frameInverse.set(bodyFrame).inverse();
 
         if (travelX * travelX + travelY * travelY + travelZ * travelZ
-                > AnimationSetting.RIG_SPRING_RESET_DISTANCE * AnimationSetting.RIG_SPRING_RESET_DISTANCE) {
+                > EntitySetting.RIG_SPRING_RESET_DISTANCE * EntitySetting.RIG_SPRING_RESET_DISTANCE) {
             reset();
             return;
         }
@@ -171,23 +166,23 @@ public class AnimationSpringStruct extends StructPackage {
     }
 
     private static void shift(float[] points, int i, float x, float y, float z) {
+
         points[i] -= x;
-        points[i + 1] -= y;
-        points[i + 2] -= z;
+        points[i + EngineSetting.AXIS_Y] -= y;
+        points[i + EngineSetting.AXIS_Z] -= z;
     }
 
     // Wind \\
 
-    // How fast the air moves past the body now, in blocks a second along the world's axes, as the body's frame holds
     public void setWind(float x, float y, float z) {
-        wind[0] = x;
-        wind[1] = y;
-        wind[2] = z;
+
+        wind[EngineSetting.AXIS_X] = x;
+        wind[EngineSetting.AXIS_Y] = y;
+        wind[EngineSetting.AXIS_Z] = z;
     }
 
     // Capture \\
 
-    // Where the pose just composed holds every joint and every collider, in the body's frame
     public void capture(Matrix4[] worldMatrices) {
 
         for (int k = 0; k < rigHandle.getColliderCount(); k++)
@@ -198,60 +193,46 @@ public class AnimationSpringStruct extends StructPackage {
             if (!chainActive[c])
                 continue;
 
-            RigSpringChainStruct chain = rigHandle.getSpringChain(c);
+            RigSpringChainStruct rigSpringChainStruct = rigHandle.getSpringChain(c);
 
-            for (int j = 0; j < chain.getBoneCount(); j++)
-                writeFramed(worldMatrices[chain.getBone(j)], posed[c], j * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+            for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++)
+                writeFramed(worldMatrices[rigSpringChainStruct.getBone(j)], posed[c], j
+                        * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
         }
     }
 
     private void writeFramed(Matrix4 world, float[] out, int i) {
-        writeFramedPoint(world.val[12], world.val[13], world.val[14], out, i);
+        TransformUtility.transformPoint(frame, world.getM03(), world.getM13(), world.getM23(), out, i);
     }
 
-    private void writeFramedPoint(float x, float y, float z, float[] out, int i) {
+    private void captureCollider(RigColliderStruct rigColliderStruct, Matrix4[] worldMatrices, int colliderIndex) {
 
-        float[] m = frame.val;
+        Vector3 startVector3 = rigColliderStruct.getStart();
+        Vector3 endVector3 = rigColliderStruct.getEnd();
+        int i = colliderIndex * EntitySetting.RIG_COLLIDER_END_FLOATS;
 
-        out[i] = m[0] * x + m[4] * y + m[8] * z + m[12];
-        out[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
-        out[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
-    }
-
-    // A collider's ends carried by its bone as posed into the body's frame, its radius sized with the bone and body
-    private void captureCollider(RigColliderStruct collider, Matrix4[] worldMatrices, int colliderIndex) {
-
-        float[] w = worldMatrices[collider.getBoneIndex()].val;
-        float[] m = frame.val;
-        int i = colliderIndex * AnimationSetting.RIG_COLLIDER_END_FLOATS;
-
-        writeCarried(w, collider.getStart().x, collider.getStart().y, collider.getStart().z, i);
-        writeCarried(w, collider.getEnd().x, collider.getEnd().y, collider.getEnd().z,
+        matrixScratch.set(frame).multiply(worldMatrices[rigColliderStruct.getBoneIndex()]);
+        TransformUtility.transformPoint(matrixScratch, startVector3.x, startVector3.y, startVector3.z, colliderEnds, i);
+        TransformUtility.transformPoint(
+                matrixScratch,
+                endVector3.x,
+                endVector3.y,
+                endVector3.z,
+                colliderEnds,
                 i + GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
 
-        float ax = m[0] * w[0] + m[4] * w[1] + m[8] * w[2];
-        float ay = m[1] * w[0] + m[5] * w[1] + m[9] * w[2];
-        float az = m[2] * w[0] + m[6] * w[1] + m[10] * w[2];
+        float ax = matrixScratch.getM00();
+        float ay = matrixScratch.getM10();
+        float az = matrixScratch.getM20();
 
-        colliderRadii[colliderIndex] = collider.getRadius() * (float) Math.sqrt(ax * ax + ay * ay + az * az);
-    }
-
-    private void writeCarried(float[] w, float x, float y, float z, int i) {
-        writeFramedPoint(
-                w[0] * x + w[4] * y + w[8] * z + w[12],
-                w[1] * x + w[5] * y + w[9] * z + w[13],
-                w[2] * x + w[6] * y + w[10] * z + w[14],
-                colliderEnds,
-                i);
+        colliderRadii[colliderIndex] = rigColliderStruct.getRadius() * (float) Math.sqrt(ax * ax + ay * ay + az * az);
     }
 
     // Step \\
 
-    // Advances every running chain by the time given in equal substeps, one starting afresh taking the pose; time
-    // past the most simulated is ridden with the pose
     public void step(float deltaTime) {
 
-        float time = Math.min(deltaTime, AnimationSetting.RIG_SPRING_MAX_DELTA);
+        float time = Math.min(deltaTime, EntitySetting.RIG_SPRING_MAX_DELTA);
 
         if (time <= 0f)
             return;
@@ -259,7 +240,7 @@ public class AnimationSpringStruct extends StructPackage {
         float ridden = 1f - time / deltaTime;
 
         int substeps = Math.clamp(
-                (int) Math.ceil(time / AnimationSetting.RIG_SPRING_STEP), 1, AnimationSetting.RIG_SPRING_MAX_STEPS);
+                (int) Math.ceil(time / EntitySetting.RIG_SPRING_STEP), 1, EntitySetting.RIG_SPRING_MAX_STEPS);
         float substep = time / substeps;
 
         for (int c = 0; c < positions.length; c++) {
@@ -288,7 +269,6 @@ public class AnimationSpringStruct extends StructPackage {
         chainReset[chainIndex] = false;
     }
 
-    // A share of the way the pose moved since the last step taken by the chain rigidly, as if simulated with it
     private void ride(int chainIndex, float share) {
 
         float[] p = positions[chainIndex];
@@ -306,18 +286,16 @@ public class AnimationSpringStruct extends StructPackage {
         }
     }
 
-    // Each substep moves the pose a share of the way from where it stood to where it stands now; the first joint
-    // rides the pose, every one after it is simulated, root to tip
-    private void stepChain(RigSpringChainStruct chain, int chainIndex, int substeps, float substep) {
+    private void stepChain(RigSpringChainStruct rigSpringChainStruct, int chainIndex, int substeps, float substep) {
 
         float[] p = positions[chainIndex];
         float[] q = previous[chainIndex];
         float[] now = posed[chainIndex];
         float[] then = lastPosed[chainIndex];
-        float keep = (float) Math.exp(-chain.getDamping() * substep);
-        float hold = (float) Math.exp(-chain.getDrag() * substep);
-        float pull = chain.getStiffness() * substep * substep;
-        float fall = chain.getGravity() * substep * substep;
+        float keep = (float) Math.exp(-rigSpringChainStruct.getDamping() * substep);
+        float hold = (float) Math.exp(-rigSpringChainStruct.getDrag() * substep);
+        float pull = rigSpringChainStruct.getStiffness() * substep * substep;
+        float fall = rigSpringChainStruct.getGravity() * substep * substep;
         float share = 1f / substeps;
 
         for (int axis = 0; axis < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; axis++)
@@ -337,7 +315,7 @@ public class AnimationSpringStruct extends StructPackage {
 
                 stepJoint(p, q, now, then, i, t, keep, hold, pull, fall);
 
-                if (collide(chain, p, q, i))
+                if (collide(rigSpringChainStruct, p, q, i))
                     holdLength(p, now, i, i - GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
             }
         }
@@ -372,21 +350,19 @@ public class AnimationSpringStruct extends StructPackage {
             p[k] = moved + (target - moved) * pull;
         }
 
-        p[i + 1] -= fall;
+        p[i + EngineSetting.AXIS_Y] -= fall;
         holdLength(p, now, i, parent);
     }
 
-    // A joint kept the length the pose gives its bone from the joint before it, swung no farther from the way the
-    // pose holds that bone than the swing cone allows
     private void holdLength(float[] p, float[] now, int i, int parent) {
 
         float rx = now[i] - now[parent];
-        float ry = now[i + 1] - now[parent + 1];
-        float rz = now[i + 2] - now[parent + 2];
+        float ry = now[i + EngineSetting.AXIS_Y] - now[parent + EngineSetting.AXIS_Y];
+        float rz = now[i + EngineSetting.AXIS_Z] - now[parent + EngineSetting.AXIS_Z];
         float rest = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
         float dx = p[i] - p[parent];
-        float dy = p[i + 1] - p[parent + 1];
-        float dz = p[i + 2] - p[parent + 2];
+        float dy = p[i + EngineSetting.AXIS_Y] - p[parent + EngineSetting.AXIS_Y];
+        float dz = p[i + EngineSetting.AXIS_Z] - p[parent + EngineSetting.AXIS_Z];
         float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 
         if (length <= EngineSetting.RIG_SPRING_DIRECTION_EPSILON || rest <= EngineSetting.RIG_SPRING_DIRECTION_EPSILON)
@@ -401,7 +377,7 @@ public class AnimationSpringStruct extends StructPackage {
 
         float cos = dx * rx + dy * ry + dz * rz;
 
-        if (cos < AnimationSetting.RIG_SPRING_SWING_COSINE) {
+        if (cos < EntitySetting.RIG_SPRING_SWING_COSINE) {
 
             float ox = dx - rx * cos;
             float oy = dy - ry * cos;
@@ -410,7 +386,7 @@ public class AnimationSpringStruct extends StructPackage {
 
             if (off > EngineSetting.RIG_SPRING_DIRECTION_EPSILON) {
 
-                float cone = AnimationSetting.RIG_SPRING_SWING_COSINE;
+                float cone = EntitySetting.RIG_SPRING_SWING_COSINE;
                 float side = (float) Math.sqrt(1f - cone * cone) / off;
 
                 dx = rx * cone + ox * side;
@@ -420,37 +396,41 @@ public class AnimationSpringStruct extends StructPackage {
         }
 
         p[i] = p[parent] + dx * rest;
-        p[i + 1] = p[parent + 1] + dy * rest;
-        p[i + 2] = p[parent + 2] + dz * rest;
+        p[i + EngineSetting.AXIS_Y] = p[parent + EngineSetting.AXIS_Y] + dy * rest;
+        p[i + EngineSetting.AXIS_Z] = p[parent + EngineSetting.AXIS_Z] + dz * rest;
     }
 
     // Collision \\
 
-    // A joint pushed out of every collider its chain names, the bone from the joint before it swept by the chain's
-    // radius, its last place pushed with it so the contact is inelastic; true when it moved
-    private boolean collide(RigSpringChainStruct chain, float[] p, float[] q, int i) {
+    private boolean collide(RigSpringChainStruct rigSpringChainStruct, float[] p, float[] q, int i) {
 
         int parent = i - GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         boolean pushed = false;
 
-        for (int k = 0; k < chain.getColliderCount(); k++) {
+        for (int k = 0; k < rigSpringChainStruct.getColliderCount(); k++) {
 
-            int collider = chain.getCollider(k);
-            int start = collider * AnimationSetting.RIG_COLLIDER_END_FLOATS;
+            int collider = rigSpringChainStruct.getCollider(k);
+            int start = collider * EntitySetting.RIG_COLLIDER_END_FLOATS;
             int end = start + GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
-            float reach = colliderRadii[collider] + chain.getRadius();
+            float reach = colliderRadii[collider] + rigSpringChainStruct.getRadius();
 
             resolveClosest(p, parent, i, colliderEnds, start, end);
 
-            if (closestBone < AnimationSetting.RIG_COLLIDER_SEGMENT_SHARE_MIN)
+            if (closestBone < EntitySetting.RIG_COLLIDER_SEGMENT_SHARE_MIN)
                 continue;
 
             float dx = p[parent] + (p[i] - p[parent]) * closestBone
                     - colliderEnds[start] - (colliderEnds[end] - colliderEnds[start]) * closestCollider;
-            float dy = p[parent + 1] + (p[i + 1] - p[parent + 1]) * closestBone
-                    - colliderEnds[start + 1] - (colliderEnds[end + 1] - colliderEnds[start + 1]) * closestCollider;
-            float dz = p[parent + 2] + (p[i + 2] - p[parent + 2]) * closestBone
-                    - colliderEnds[start + 2] - (colliderEnds[end + 2] - colliderEnds[start + 2]) * closestCollider;
+            float dy = p[parent + EngineSetting.AXIS_Y]
+                    + (p[i + EngineSetting.AXIS_Y] - p[parent + EngineSetting.AXIS_Y]) * closestBone
+                    - colliderEnds[start + EngineSetting.AXIS_Y]
+                    - (colliderEnds[end + EngineSetting.AXIS_Y] - colliderEnds[start + EngineSetting.AXIS_Y])
+                    * closestCollider;
+            float dz = p[parent + EngineSetting.AXIS_Z]
+                    + (p[i + EngineSetting.AXIS_Z] - p[parent + EngineSetting.AXIS_Z]) * closestBone
+                    - colliderEnds[start + EngineSetting.AXIS_Z]
+                    - (colliderEnds[end + EngineSetting.AXIS_Z] - colliderEnds[start + EngineSetting.AXIS_Z])
+                    * closestCollider;
             float distanceSquared = dx * dx + dy * dy + dz * dz;
 
             if (distanceSquared >= reach * reach)
@@ -464,30 +444,28 @@ public class AnimationSpringStruct extends StructPackage {
             float push = (reach - distance) / (distance * closestBone);
 
             p[i] += dx * push;
-            p[i + 1] += dy * push;
-            p[i + 2] += dz * push;
+            p[i + EngineSetting.AXIS_Y] += dy * push;
+            p[i + EngineSetting.AXIS_Z] += dz * push;
             q[i] += dx * push;
-            q[i + 1] += dy * push;
-            q[i + 2] += dz * push;
+            q[i + EngineSetting.AXIS_Y] += dy * push;
+            q[i + EngineSetting.AXIS_Z] += dz * push;
             pushed = true;
         }
 
         return pushed;
     }
 
-    // Where a bone's segment and a collider's come closest, as shares of the way along each, a sphere's segment a
-    // point
     private void resolveClosest(float[] p, int a0, int a1, float[] c, int b0, int b1) {
 
         float d1x = p[a1] - p[a0];
-        float d1y = p[a1 + 1] - p[a0 + 1];
-        float d1z = p[a1 + 2] - p[a0 + 2];
+        float d1y = p[a1 + EngineSetting.AXIS_Y] - p[a0 + EngineSetting.AXIS_Y];
+        float d1z = p[a1 + EngineSetting.AXIS_Z] - p[a0 + EngineSetting.AXIS_Z];
         float d2x = c[b1] - c[b0];
-        float d2y = c[b1 + 1] - c[b0 + 1];
-        float d2z = c[b1 + 2] - c[b0 + 2];
+        float d2y = c[b1 + EngineSetting.AXIS_Y] - c[b0 + EngineSetting.AXIS_Y];
+        float d2z = c[b1 + EngineSetting.AXIS_Z] - c[b0 + EngineSetting.AXIS_Z];
         float rx = p[a0] - c[b0];
-        float ry = p[a0 + 1] - c[b0 + 1];
-        float rz = p[a0 + 2] - c[b0 + 2];
+        float ry = p[a0 + EngineSetting.AXIS_Y] - c[b0 + EngineSetting.AXIS_Y];
+        float rz = p[a0 + EngineSetting.AXIS_Z] - c[b0 + EngineSetting.AXIS_Z];
         float a = d1x * d1x + d1y * d1y + d1z * d1z;
         float e = d2x * d2x + d2y * d2y + d2z * d2z;
         float f = d2x * rx + d2y * ry + d2z * rz;
@@ -524,41 +502,42 @@ public class AnimationSpringStruct extends StructPackage {
 
     // Apply \\
 
-    // Every running chain's bones turned about their joints, root to tip, onto the points simulated for them, each
-    // carrying every bone below it; a chain not yet stepped keeps the pose
     public void apply(Matrix4[] worldMatrices) {
-
         for (int c = 0; c < positions.length; c++) {
 
             if (!chainActive[c] || chainReset[c])
                 continue;
 
-            RigSpringChainStruct chain = rigHandle.getSpringChain(c);
+            RigSpringChainStruct rigSpringChainStruct = rigHandle.getSpringChain(c);
 
-            for (int j = 0; j < chain.getBoneCount() - 1; j++)
-                turnBone(chain, worldMatrices, j, positions[c], (j + 1) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+            for (int j = 0; j < rigSpringChainStruct.getBoneCount() - 1; j++)
+                turnBone(rigSpringChainStruct, worldMatrices, j, positions[c], (j + 1)
+                        * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
         }
     }
 
-    private void turnBone(RigSpringChainStruct chain, Matrix4[] worldMatrices, int joint, float[] p, int i) {
+    private void turnBone(
+            RigSpringChainStruct rigSpringChainStruct,
+            Matrix4[] worldMatrices,
+            int joint,
+            float[] p,
+            int i) {
 
-        Matrix4 world = worldMatrices[chain.getBone(joint)];
-        Matrix4 child = worldMatrices[chain.getBone(joint + 1)];
-        float[] m = frameInverse.val;
+        Matrix4 world = worldMatrices[rigSpringChainStruct.getBone(joint)];
+        Matrix4 child = worldMatrices[rigSpringChainStruct.getBone(joint + 1)];
 
-        jointScratch.set(world.val[12], world.val[13], world.val[14]);
-        fromScratch.set(
-                child.val[12] - jointScratch.x,
-                child.val[13] - jointScratch.y,
-                child.val[14] - jointScratch.z);
-        toScratch.set(
-                m[0] * p[i] + m[4] * p[i + 1] + m[8] * p[i + 2] + m[12] - jointScratch.x,
-                m[1] * p[i] + m[5] * p[i + 1] + m[9] * p[i + 2] + m[13] - jointScratch.y,
-                m[2] * p[i] + m[6] * p[i + 1] + m[10] * p[i + 2] + m[14] - jointScratch.z);
+        TransformUtility.getTranslation(world, jointScratch);
+        TransformUtility.getTranslation(child, fromScratch).subtract(jointScratch);
+        TransformUtility.transformPoint(
+                frameInverse,
+                p[i],
+                p[i + EngineSetting.AXIS_Y],
+                p[i + EngineSetting.AXIS_Z],
+                toScratch).subtract(jointScratch);
 
         TransformUtility.setPivotTurn(turnScratch, jointScratch, fromScratch, toScratch);
 
-        for (int bone : chain.getCarried(joint)) {
+        for (int bone : rigSpringChainStruct.getCarried(joint)) {
             matrixScratch.set(turnScratch).multiply(worldMatrices[bone]);
             worldMatrices[bone].set(matrixScratch);
         }

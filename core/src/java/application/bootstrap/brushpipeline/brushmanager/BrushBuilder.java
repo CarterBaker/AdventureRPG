@@ -1,5 +1,6 @@
 package application.bootstrap.brushpipeline.brushmanager;
 
+import application.bootstrap.brushpipeline.BrushSetting;
 import application.bootstrap.brushpipeline.brush.BrushData;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushShape;
@@ -20,7 +21,7 @@ class BrushBuilder extends BuilderPackage {
     // Internal
     private BrushManager brushManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -40,13 +41,13 @@ class BrushBuilder extends BuilderPackage {
             values[i] = field.clamp(ArpgUtility.getFloat(brushArpg, field.getKey(), field.getDefaultValue()));
         }
 
-        String displayName = ArpgUtility.getString(brushArpg, "display_name", "");
+        String displayName = ArpgUtility.getString(brushArpg, BrushSetting.BRUSH_KEY_DISPLAY_NAME, "");
 
         return new BrushData(
                 brushName,
                 brushManager.registerBrushName(brushName),
                 displayName.isEmpty() ? brushName : displayName,
-                ArpgUtility.getEnum(brushArpg, "shape", BrushShape.class, BrushShape.ROUND),
+                ArpgUtility.getEnum(brushArpg, BrushSetting.BRUSH_KEY_SHAPE, BrushShape.class, BrushShape.ROUND),
                 values);
     }
 }

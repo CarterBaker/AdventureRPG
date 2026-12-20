@@ -1,9 +1,9 @@
 package application.bootstrap.contentpipeline.content;
 
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
 public class ContentData extends DataPackage {
@@ -32,16 +32,16 @@ public class ContentData extends DataPackage {
 
     // Rendering
     private final int tileID;
-    private final TextureRevealStruct reveal;
+    private final TextureRevealStruct textureRevealStruct;
 
     // Breaking
     private final int breakTier;
     private final int durability;
 
-    // Amount — the most a cell holds
+    // Amount
     private final int maxAmount;
 
-    // Pieces — the item texture its pieces are drawn with, CONTENT_ITEM_TEXTURE_NONE for none
+    // Pieces
     private final String itemTextureName;
 
     // Constructor \\
@@ -52,7 +52,7 @@ public class ContentData extends DataPackage {
             String displayName,
             ShortOpenHashSet hostBlockIDs,
             int tileID,
-            TextureRevealStruct reveal,
+            TextureRevealStruct textureRevealStruct,
             int breakTier,
             int durability,
             int maxAmount,
@@ -68,7 +68,7 @@ public class ContentData extends DataPackage {
 
         // Rendering
         this.tileID = tileID;
-        this.reveal = reveal;
+        this.textureRevealStruct = textureRevealStruct;
 
         // Breaking
         this.breakTier = breakTier;
@@ -104,12 +104,11 @@ public class ContentData extends DataPackage {
     }
 
     public TextureRevealStruct getReveal() {
-        return reveal;
+        return textureRevealStruct;
     }
 
-    // The share of its tile a host's face holding an amount shows, from none to the whole tile at its most
     public float getRevealShare(int amount) {
-        return reveal.getLevelShare(ContentUtility.toRevealLevel(amount, maxAmount));
+        return textureRevealStruct.getLevelShare(ContentUtility.toRevealLevel(amount, maxAmount));
     }
 
     public int getBreakTier() {
@@ -129,6 +128,6 @@ public class ContentData extends DataPackage {
     }
 
     public boolean hasPiece() {
-        return !itemTextureName.equals(EngineSetting.CONTENT_ITEM_TEXTURE_NONE);
+        return !itemTextureName.equals(ContentSetting.CONTENT_ITEM_TEXTURE_NONE);
     }
 }

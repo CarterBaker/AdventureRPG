@@ -13,7 +13,6 @@ public abstract class DraftBlueprintStruct<B extends DraftBlueprintStruct<B>> ex
 
     // Management \\
 
-    // A whole copy, kept by the history as the blueprint stood
     public abstract B copy();
 
     // Takes on everything another blueprint holds

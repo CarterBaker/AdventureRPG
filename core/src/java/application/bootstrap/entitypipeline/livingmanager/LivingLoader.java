@@ -20,16 +20,16 @@ class LivingLoader extends LoaderPackage {
     // Internal
     private File root;
     private LivingManager livingManager;
-    private LivingBuilder internalBuilder;
+    private LivingBuilder livingBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> livingName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(LivingBuilder.class);
+        this.livingBuilder = create(LivingBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class LivingLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String livingName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             livingName2File.put(livingName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class LivingLoader extends LoaderPackage {
     protected void load(File file) {
 
         String livingName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        LivingHandle livingHandle = internalBuilder.build(file, livingName);
+        LivingHandle livingHandle = livingBuilder.build(file, livingName);
 
         livingManager.addLivingHandle(livingHandle);
     }

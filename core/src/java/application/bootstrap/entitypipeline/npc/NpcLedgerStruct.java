@@ -2,8 +2,8 @@ package application.bootstrap.entitypipeline.npc;
 
 import java.util.Arrays;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 
@@ -18,15 +18,14 @@ public class NpcLedgerStruct extends StructPackage {
      * day it went (worn out, or the home passed to a newcomer).
      * Beside each, while the home is in the world: the world item it stands
      * as (none while it does not), the resident holding it in its hand
-     * (NONE for none) and the members it serves by identity — the seats of
+     * (none where unheld) and the members it serves by identity — the seats of
      * a bed, say. The derived part is kept while the home is in the same
      * tenure and made again for the next; the rest is let go with the home.
      */
 
     // Sentinel
-    public static final int NONE = -1;
 
-    // Built — the tenure the ledger was walked for, and whether its home has been stood since it came into the world
+    // Built
     private int tenure;
     private boolean stood;
 
@@ -43,7 +42,7 @@ public class NpcLedgerStruct extends StructPackage {
     private WorldItemInstance[] items;
     private int[] holders;
 
-    // Seats — the members each entry serves, a run of identities to each
+    // Seats
     private int[] seatStarts;
     private int[] seatCounts;
     private LongArrayList seats;
@@ -55,10 +54,11 @@ public class NpcLedgerStruct extends StructPackage {
         // Seats
         this.seats = new LongArrayList();
 
-        allocate(EngineSetting.NPC_HOUSEHOLD_MAX);
+        allocate(EntitySetting.NPC_HOUSEHOLD_MAX);
     }
 
     private void allocate(int capacity) {
+
         this.possessionIDs = possessionIDs == null ? new short[capacity] : Arrays.copyOf(possessionIDs, capacity);
         this.units = units == null ? new int[capacity] : Arrays.copyOf(units, capacity);
         this.serials = serials == null ? new int[capacity] : Arrays.copyOf(serials, capacity);
@@ -73,8 +73,8 @@ public class NpcLedgerStruct extends StructPackage {
 
     // Build \\
 
-    // Every entry let go, to be walked again for a tenure
     public void begin(int tenure) {
+
         Arrays.fill(items, 0, count, null);
         this.tenure = tenure;
         this.count = 0;
@@ -82,11 +82,10 @@ public class NpcLedgerStruct extends StructPackage {
         seats.clear();
     }
 
-    // One thing kept from a day until another, laid in the order things came
     public void add(short possessionID, int unit, int serial, long identity, double fromDay, double toDay) {
 
         if (count == possessionIDs.length)
-            allocate(possessionIDs.length * 2);
+            allocate(possessionIDs.length * EntitySetting.NPC_TABLE_GROWTH_FACTOR);
 
         int index = count++;
 
@@ -102,12 +101,13 @@ public class NpcLedgerStruct extends StructPackage {
         fromDays[index] = fromDay;
         toDays[index] = toDay;
         items[index] = null;
-        holders[index] = NONE;
+        holders[index] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
         seatStarts[index] = 0;
         seatCounts[index] = 0;
     }
 
     private void move(int from, int to) {
+
         possessionIDs[to] = possessionIDs[from];
         units[to] = units[from];
         serials[to] = serials[from];
@@ -118,13 +118,12 @@ public class NpcLedgerStruct extends StructPackage {
 
     // Seats \\
 
-    // Every seat let go, to be given again as the household stands
     public void clearSeats() {
+
         seats.clear();
         Arrays.fill(seatCounts, 0, count, 0);
     }
 
-    // A member seated at an entry; every seat of one entry is given before the next's
     public void seat(int entry, long identity) {
 
         if (seatCounts[entry] == 0)
@@ -134,7 +133,6 @@ public class NpcLedgerStruct extends StructPackage {
         seatCounts[entry]++;
     }
 
-    // True when an entry serves the member of an identity
     public boolean isSeated(int entry, long identity) {
 
         int start = seatStarts[entry];
@@ -152,8 +150,8 @@ public class NpcLedgerStruct extends StructPackage {
 
     // Standing \\
 
-    public void setItem(int entry, WorldItemInstance item) {
-        items[entry] = item;
+    public void setItem(int entry, WorldItemInstance worldItemInstance) {
+        items[entry] = worldItemInstance;
     }
 
     public void setHolder(int entry, int holder) {
@@ -170,7 +168,6 @@ public class NpcLedgerStruct extends StructPackage {
         return tenure;
     }
 
-    // True once its home has been stood since it came into the world
     public boolean isStood() {
         return stood;
     }
@@ -203,17 +200,14 @@ public class NpcLedgerStruct extends StructPackage {
         return toDays[entry];
     }
 
-    // True while the household keeps an entry on a day, as derived
     public boolean isKeptOn(int entry, double day) {
         return fromDays[entry] <= day && day < toDays[entry];
     }
 
-    // The world item it stands as, none while it does not
     public WorldItemInstance getItem(int entry) {
         return items[entry];
     }
 
-    // The resident holding it in its hand, NONE for none
     public int getHolder(int entry) {
         return holders[entry];
     }

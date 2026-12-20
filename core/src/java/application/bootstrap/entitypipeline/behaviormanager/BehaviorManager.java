@@ -20,7 +20,7 @@ public class BehaviorManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> behaviorName2BehaviorID;
     private ObjectArrayList<BehaviorHandle> behaviorID2BehaviorHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -39,8 +39,8 @@ public class BehaviorManager extends ManagerPackage {
                 EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
-    void addBehavior(BehaviorHandle handle) {
-        behaviorID2BehaviorHandle.set(handle.getBehaviorID(), handle);
+    void addBehavior(BehaviorHandle behaviorHandle) {
+        behaviorID2BehaviorHandle.set(behaviorHandle.getBehaviorID(), behaviorHandle);
     }
 
     // Accessible \\

@@ -23,7 +23,7 @@ public class FurnishingManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> furnishingName2FurnishingID;
     private ObjectArrayList<FurnishingHandle> furnishingID2FurnishingHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,7 +67,6 @@ public class FurnishingManager extends ManagerPackage {
 
     // Draw \\
 
-    // The item a roll from 0 up to 1 draws from a table, each item as likely as its weight
     public ItemDefinitionHandle drawItem(short furnishingID, float roll) {
 
         FurnishingHandle furnishingHandle = getFurnishingHandleFromFurnishingID(furnishingID);
@@ -84,31 +83,29 @@ public class FurnishingManager extends ManagerPackage {
 
     public FurnishingHandle getFurnishingHandleFromFurnishingName(String furnishingName) {
 
-        FurnishingHandle handle = RegistryUtility.getHandle(
+        FurnishingHandle furnishingHandle = RegistryUtility.getHandle(
                 furnishingName2FurnishingID, furnishingID2FurnishingHandle, furnishingName);
 
-        if (handle == null) {
+        if (furnishingHandle == null) {
             request(furnishingName);
-            handle = RegistryUtility.getHandle(
+            furnishingHandle = RegistryUtility.getHandle(
                     furnishingName2FurnishingID, furnishingID2FurnishingHandle, furnishingName);
         }
 
-        if (handle == null)
+        if (furnishingHandle == null)
             throwException("Furnishing \"" + furnishingName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the furnishing directory.");
 
-        return handle;
+        return furnishingHandle;
     }
 
-    // Every furnishing table under a folder of the furnishing directory, in registration order
     public void collectFurnishingNames(String folder, ObjectArrayList<String> out) {
-
         for (int furnishingID = 1; furnishingID < furnishingID2FurnishingHandle.size(); furnishingID++) {
 
-            FurnishingHandle handle = furnishingID2FurnishingHandle.get(furnishingID);
+            FurnishingHandle furnishingHandle = furnishingID2FurnishingHandle.get(furnishingID);
 
-            if (handle != null && handle.getFurnishingName().startsWith(folder))
-                out.add(handle.getFurnishingName());
+            if (furnishingHandle != null && furnishingHandle.getFurnishingName().startsWith(folder))
+                out.add(furnishingHandle.getFurnishingName());
         }
     }
 
@@ -118,11 +115,11 @@ public class FurnishingManager extends ManagerPackage {
 
     public FurnishingHandle getFurnishingHandleFromFurnishingID(short furnishingID) {
 
-        FurnishingHandle handle = RegistryUtility.getHandle(furnishingID2FurnishingHandle, furnishingID);
+        FurnishingHandle furnishingHandle = RegistryUtility.getHandle(furnishingID2FurnishingHandle, furnishingID);
 
-        if (handle == null)
+        if (furnishingHandle == null)
             throwException("No handle registered for furnishing ID: " + furnishingID);
 
-        return handle;
+        return furnishingHandle;
     }
 }

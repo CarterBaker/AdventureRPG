@@ -56,6 +56,10 @@ public class OceanSetting {
     public static final float[] OCEAN_WAVE_AMPLITUDE_RATIOS = { 1.0f, 0.6f, 1.0f, 0.65f, 0.4f, 0.25f };
     public static final float OCEAN_SEA_NOISE_CELL_BLOCKS = 192.0f;
     public static final float OCEAN_SEA_NOISE_DRIFT_BLOCKS_PER_SECOND = 1.5f;
+    public static final int OCEAN_SEA_NOISE_TILE_CELLS = 64;
+    public static final int OCEAN_SEA_NOISE_TEXELS_PER_CELL = 8;
+    public static final int OCEAN_SEA_NOISE_MAP_SIZE = OCEAN_SEA_NOISE_TILE_CELLS * OCEAN_SEA_NOISE_TEXELS_PER_CELL;
+    public static final int OCEAN_SEA_NOISE_CHANNELS = 1;
     public static final int OCEAN_WAVE_SWELL_COUNT = 2;
 
     // Wave Buffer
@@ -75,8 +79,6 @@ public class OceanSetting {
     public static final float OCEAN_WHITECAP_CREST_START = 0.55f;
     public static final float OCEAN_SEA_NOISE_MIN = 0.4f;
     public static final float OCEAN_SEA_NOISE_MAX = 1.45f;
-    public static final float OCEAN_SEA_NOISE_CONTRAST = 1.6f;
-    public static final float OCEAN_SEA_NOISE_DETAIL_WEIGHT = 0.35f;
     public static final int OCEAN_TESSELLATION_NEAR_RADIUS_CHUNKS = 4;
     public static final int OCEAN_TESSELLATION_MID_RADIUS_CHUNKS = 10;
     public static final int OCEAN_TESSELLATION_FAR_RADIUS_CHUNKS = 20;
@@ -99,7 +101,7 @@ public class OceanSetting {
     public static final String UNIFORM_OCEAN_SEA_STATE = "u_oceanSeaState";
     public static final String UNIFORM_OCEAN_WHITECAP = "u_oceanWhitecap";
     public static final String UNIFORM_OCEAN_NOISE = "u_oceanNoise";
-    public static final String UNIFORM_OCEAN_NOISE_SHAPE = "u_oceanNoiseShape";
+    public static final String UNIFORM_OCEAN_NOISE_RANGE = "u_oceanNoiseRange";
     public static final String UNIFORM_OCEAN_EXPOSURE_GRID = "u_oceanExposureGrid";
     public static final String UNIFORM_OCEAN_CAMERA = "u_oceanCamera";
     public static final String UNIFORM_OCEAN_TESSELLATION = "u_oceanTessellation";
@@ -114,6 +116,8 @@ public class OceanSetting {
     public static final int OCEAN_WAVE_SHAPE_MEAN_TERMS = 12;
     public static final int OCEAN_SEA_NOISE_SEED = 7919;
     public static final int OCEAN_SEA_NOISE_DETAIL_SCALE = 2;
+    public static final float OCEAN_SEA_NOISE_DETAIL_WEIGHT = 0.35f;
+    public static final float OCEAN_SEA_NOISE_CONTRAST = 1.6f;
     public static final int OCEAN_NOISE_OCTAVE_SEED_STEP = 1013;
     public static final int OCEAN_NOISE_PCG_MULTIPLIER = 1664525;
     public static final int OCEAN_NOISE_PCG_SHIFT = 16;
@@ -155,6 +159,7 @@ public class OceanSetting {
     public static final String UNIFORM_WATER_SCENE_DEPTH = "u_waterSceneDepth";
 
     // World Render
+    public static final String UNIFORM_OCEAN_SEA_NOISE = "u_oceanSeaNoise";
     public static final String UNIFORM_WATER_SKY_COLOR = "u_waterSkyColor";
     public static final String UNIFORM_WATER_CLOUD_COLOR = "u_waterCloudColor";
     public static final String UNIFORM_WATER_CLOUD_DISTANCE = "u_waterCloudDistance";

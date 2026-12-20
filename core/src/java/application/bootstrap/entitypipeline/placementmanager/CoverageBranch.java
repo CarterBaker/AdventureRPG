@@ -42,17 +42,16 @@ class CoverageBranch extends BranchPackage {
 
     // Tend \\
 
-    // The sower or nurturer in the main hand used on the block that was hit — true when its coverage changed
-    boolean tryTend(EntityInstance entity, BlockCastStruct castStruct) {
+    boolean tryTend(EntityInstance entityInstance, BlockCastStruct blockCastStruct) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
-        ItemDefinitionHandle held = inventoryHandle.getMainHand().getItemDefinitionHandle();
-        short coverage = blockPlacementSystem.getCoverage(castStruct);
-        short tended = held.isSower()
-                ? resolveSown(held, castStruct, coverage)
-                : resolveNurtured(held, coverage);
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        ItemDefinitionHandle itemDefinitionHandle = inventoryHandle.getMainHand().getItemDefinitionHandle();
+        short coverage = blockPlacementSystem.getCoverage(blockCastStruct);
+        short tended = itemDefinitionHandle.isSower()
+                ? resolveSown(itemDefinitionHandle, blockCastStruct, coverage)
+                : resolveNurtured(itemDefinitionHandle, coverage);
 
-        if (tended == coverage || !blockPlacementSystem.editCoverage(castStruct, tended))
+        if (tended == coverage || !blockPlacementSystem.editCoverage(blockCastStruct, tended))
             return false;
 
         inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
@@ -60,12 +59,15 @@ class CoverageBranch extends BranchPackage {
         return true;
     }
 
-    // The sower's covering laid or grown on the block, the coverage unchanged when the block refuses it
-    private short resolveSown(ItemDefinitionHandle held, BlockCastStruct castStruct, short coverage) {
+    private short resolveSown(
+            ItemDefinitionHandle itemDefinitionHandle,
+            BlockCastStruct blockCastStruct,
+            short coverage) {
 
-        CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoveringName(held.getSowsCoveringName());
+        CoveringHandle coveringHandle =
+                coveringManager.getCoveringHandleFromCoveringName(itemDefinitionHandle.getSowsCoveringName());
 
-        if (!coveringHandle.canHost(castStruct.getBlock().getBlockID()))
+        if (!coveringHandle.canHost(blockCastStruct.getBlock().getBlockID()))
             return coverage;
 
         if (CoverageUtility.isCovered(coverage)
@@ -73,24 +75,23 @@ class CoverageBranch extends BranchPackage {
             return coverage;
 
         return CoverageUtility.pack(
-                coveringHandle.getCoveringID(), CoverageUtility.getLevel(coverage) + held.getNurtureLevels());
+                coveringHandle.getCoveringID(), CoverageUtility.getLevel(coverage)
+                + itemDefinitionHandle.getNurtureLevels());
     }
 
-    // Whatever covers the block grown by the levels the item nurtures, a bare block left bare
-    private short resolveNurtured(ItemDefinitionHandle held, short coverage) {
+    private short resolveNurtured(ItemDefinitionHandle itemDefinitionHandle, short coverage) {
 
         if (!CoverageUtility.isCovered(coverage))
             return coverage;
 
-        return CoverageUtility.addLevels(coverage, held.getNurtureLevels());
+        return CoverageUtility.addLevels(coverage, itemDefinitionHandle.getNurtureLevels());
     }
 
     // Drop \\
 
-    // The item a fully grown covering over the struck cell hands out when its block breaks whole
-    String resolveDrop(BlockCastStruct castStruct) {
+    String resolveDrop(BlockCastStruct blockCastStruct) {
 
-        short coverage = blockPlacementSystem.getCoverage(castStruct);
+        short coverage = blockPlacementSystem.getCoverage(blockCastStruct);
         CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoverage(coverage);
 
         if (coveringHandle == null || !coveringHandle.hasDrop() || !CoverageUtility.isFull(coverage))

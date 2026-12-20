@@ -3,9 +3,11 @@ package application.bootstrap.entitypipeline.npcmanager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -31,7 +33,7 @@ class NpcSpeechBranch extends BranchPackage {
      */
 
     // Internal
-    private NpcTableStruct residents;
+    private NpcTableStruct npcTableStruct;
     private DialogueManager dialogueManager;
     private IntentManager intentManager;
     private NpcManager npcManager;
@@ -41,16 +43,16 @@ class NpcSpeechBranch extends BranchPackage {
 
     // Speech
     private NpcSpeechStruct[] speeches;
-    private DialogueExchangeStruct exchange;
+    private DialogueExchangeStruct dialogueExchangeStruct;
     private long checkWindow;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Speech
-        this.speeches = new NpcSpeechStruct[EngineSetting.NPC_SPEECH_MAX];
+        this.speeches = new NpcSpeechStruct[EntitySetting.NPC_SPEECH_MAX];
 
         for (int i = 0; i < speeches.length; i++)
             speeches[i] = new NpcSpeechStruct();
@@ -60,7 +62,7 @@ class NpcSpeechBranch extends BranchPackage {
     protected void get() {
 
         // Internal
-        this.residents = get(NpcManager.class).getResidents();
+        this.npcTableStruct = get(NpcManager.class).getResidents();
         this.dialogueManager = get(DialogueManager.class);
         this.intentManager = get(IntentManager.class);
         this.npcManager = get(NpcManager.class);
@@ -73,7 +75,7 @@ class NpcSpeechBranch extends BranchPackage {
     protected void awake() {
 
         // Speech
-        this.exchange = dialogueManager.createExchange();
+        this.dialogueExchangeStruct = dialogueManager.createExchange();
         this.checkWindow = Long.MIN_VALUE;
     }
 
@@ -84,104 +86,96 @@ class NpcSpeechBranch extends BranchPackage {
         for (int i = 0; i < speeches.length; i++)
             speeches[i].advance(deltaTime);
 
-        for (int i = 0; i < residents.getCount(); i++)
-            residents.advanceSpeech(residents.get(i), deltaTime);
+        for (int i = 0; i < npcTableStruct.getCount(); i++)
+            npcTableStruct.advanceSpeech(npcTableStruct.get(i), deltaTime);
 
-        long window = npcLifeBranch.resolveWindow(EngineSetting.NPC_BARK_CHECK_SECONDS);
+        long window = npcLifeBranch.resolveWindow(EntitySetting.NPC_BARK_CHECK_SECONDS);
 
         if (window == checkWindow)
             return;
 
         this.checkWindow = window;
 
-        for (int i = 0; i < residents.getCount(); i++)
-            greet(residents.get(i), window);
+        for (int i = 0; i < npcTableStruct.getCount(); i++)
+            greet(npcTableStruct.get(i), window);
     }
 
-    // A calm resident free of talk whose greeting is due may greet the nearest player it sees within reach, as its
-    // nature and its regard for the player have it
     private void greet(int resident, long window) {
 
-        if (!residents.isBarkDue(resident) || residents.isFallen(resident) || residents.isTalking(resident)
-                || !residents.getMind(resident).isPeaceful())
+        if (!npcTableStruct.isBarkDue(resident) || npcTableStruct.isFallen(resident)
+                || npcTableStruct.isTalking(resident)
+                || !npcTableStruct.getMind(resident).isPeaceful())
             return;
 
-        EntityInstance player = npcPerceptionBranch.findPlayer(resident, EngineSetting.NPC_BARK_REACH_BLOCKS);
+        EntityInstance entityInstance = npcPerceptionBranch.findPlayer(resident, EntitySetting.NPC_BARK_REACH_BLOCKS);
 
-        if (player == null || !isMinded(resident, player, window))
+        if (entityInstance == null || !isMinded(resident, entityInstance, window))
             return;
 
-        residents.setBarkSeconds(resident, EngineSetting.NPC_BARK_COOLDOWN_SECONDS);
-        bark(resident, player, intentManager.getNoticedIntentID());
+        npcTableStruct.setBarkSeconds(resident, EntitySetting.NPC_BARK_COOLDOWN_SECONDS);
+        bark(resident, entityInstance, intentManager.getNoticedIntentID());
     }
 
-    // True when a resident's draw for a window falls under the chance its nature and its regard for a player make
-    // of greeting it
-    private boolean isMinded(int resident, EntityInstance player, long window) {
+    private boolean isMinded(int resident, EntityInstance playerEntityInstance, long window) {
 
-        EntityInstance entity = residents.getEntityInstance(resident);
-        float regard = progressionManager.getOpinion(entity, player) / EngineSetting.AFFINITY_MAX;
-        float chance = EngineSetting.NPC_BARK_CHANCE * dialogueManager.resolveSociability(entity)
-                * Math.max(0f, 1f + regard * EngineSetting.NPC_GREET_REGARD_SHARE);
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        float regard = progressionManager.getOpinion(entityInstance, playerEntityInstance) / ProgressionSetting.AFFINITY_MAX;
+        float chance = EntitySetting.NPC_BARK_CHANCE * dialogueManager.resolveSociability(entityInstance)
+                * Math.max(0f, 1f + regard * EntitySetting.NPC_GREET_REGARD_SHARE);
 
         return npcLifeBranch.drawAt(
-                entity.getConductHandle().getIdentity() ^ player.getConductHandle().getIdentity(),
-                EngineSetting.NPC_GREET_SALT,
+                entityInstance.getConductHandle().getIdentity() ^ playerEntityInstance.getConductHandle().getIdentity(),
+                EntitySetting.NPC_GREET_SALT,
                 window) < chance;
     }
 
     // Speech \\
 
-    // A struck resident cries out at whatever struck it, unless it cried out a moment ago
-    void cry(int resident, EntityInstance source) {
+    void cry(int resident, EntityInstance entityInstance) {
 
-        if (!residents.isCryDue(resident))
+        if (!npcTableStruct.isCryDue(resident))
             return;
 
-        residents.setCrySeconds(resident, EngineSetting.NPC_STRUCK_BARK_COOLDOWN_SECONDS);
-        bark(resident, source, intentManager.getStruckIntentID());
+        npcTableStruct.setCrySeconds(resident, EntitySetting.NPC_STRUCK_BARK_COOLDOWN_SECONDS);
+        bark(resident, entityInstance, intentManager.getStruckIntentID());
     }
 
-    // The resident's answer to an event worded and hung over its head; the exchange holds the turn until the next
-    DialogueExchangeStruct bark(int resident, EntityInstance other, short intentID) {
+    DialogueExchangeStruct bark(int resident, EntityInstance entityInstance, short intentID) {
 
-        exchange.begin((residents.getEntityInstance(resident).getConductHandle().getIdentity()
-                ^ other.getConductHandle().getIdentity() ^ (intentID * EngineSetting.NPC_SPEECH_SALT))
-                + npcLifeBranch.resolveWindow(EngineSetting.NPC_BARK_CHECK_SECONDS) * EngineSetting.NPC_WINDOW_MIX);
+        dialogueExchangeStruct.begin((npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity()
+                ^ entityInstance.getConductHandle().getIdentity() ^ (intentID * EntitySetting.NPC_SPEECH_SALT))
+                + npcLifeBranch.resolveWindow(EntitySetting.NPC_BARK_CHECK_SECONDS) * EntitySetting.NPC_WINDOW_MIX);
         dialogueManager.react(
-                exchange, residents.getEntityInstance(resident), other, intentID, EngineSetting.REGISTRY_RESERVED_ID);
-        say(residents.getEntityInstance(resident), exchange.getSaid());
+                dialogueExchangeStruct, npcTableStruct.getEntityInstance(resident), entityInstance, intentID,
+                EngineSetting.REGISTRY_RESERVED_ID);
+        say(npcTableStruct.getEntityInstance(resident), dialogueExchangeStruct.getSaid());
 
-        return exchange;
+        return dialogueExchangeStruct;
     }
 
-    // A line hung over a being's head: in its own slot when it is already speaking, else a free one, else the one
-    // nearest its end
-    void say(EntityInstance speaker, CharSequence line) {
+    void say(EntityInstance entityInstance, CharSequence line) {
 
-        NpcSpeechStruct chosen = speeches[0];
+        NpcSpeechStruct chosenNpcSpeechStruct = speeches[0];
 
         for (int i = 0; i < speeches.length; i++) {
 
-            NpcSpeechStruct speech = speeches[i];
+            NpcSpeechStruct npcSpeechStruct = speeches[i];
 
-            if (speech.getSpeaker() == speaker) {
-                chosen = speech;
+            if (npcSpeechStruct.getSpeaker() == entityInstance) {
+                chosenNpcSpeechStruct = npcSpeechStruct;
                 break;
             }
 
-            if (speech.getSeconds() < chosen.getSeconds())
-                chosen = speech;
+            if (npcSpeechStruct.getSeconds() < chosenNpcSpeechStruct.getSeconds())
+                chosenNpcSpeechStruct = npcSpeechStruct;
         }
 
-        chosen.say(speaker, line, EngineSetting.NPC_SPEECH_SECONDS);
+        chosenNpcSpeechStruct.say(entityInstance, line, EntitySetting.NPC_SPEECH_SECONDS);
     }
 
-    // A being leaving the world stops saying whatever it was saying
-    void silence(EntityInstance speaker) {
-
+    void silence(EntityInstance entityInstance) {
         for (int i = 0; i < speeches.length; i++)
-            if (speeches[i].getSpeaker() == speaker)
+            if (speeches[i].getSpeaker() == entityInstance)
                 speeches[i].silence();
     }
 

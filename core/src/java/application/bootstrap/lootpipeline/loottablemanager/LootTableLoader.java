@@ -21,16 +21,16 @@ class LootTableLoader extends LoaderPackage {
     // Internal
     private File root;
     private LootTableManager lootTableManager;
-    private LootTableBuilder internalBuilder;
+    private LootTableBuilder lootTableBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> lootTableName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(LootTableBuilder.class);
+        this.lootTableBuilder = create(LootTableBuilder.class);
     }
 
     @Override
@@ -48,6 +48,7 @@ class LootTableLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String lootTableName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             lootTableName2File.put(lootTableName, file);
             queueFile(file);
         }
@@ -59,7 +60,7 @@ class LootTableLoader extends LoaderPackage {
     protected void load(File file) {
 
         String lootTableName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        LootTableHandle lootTableHandle = internalBuilder.build(file, lootTableName);
+        LootTableHandle lootTableHandle = lootTableBuilder.build(file, lootTableName);
 
         lootTableManager.addLootTableHandle(lootTableHandle);
     }

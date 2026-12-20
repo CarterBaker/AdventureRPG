@@ -4,7 +4,7 @@ import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
-import engine.root.EngineSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.HandlePackage;
 
 public class InventoryHandle extends HandlePackage {
@@ -46,7 +46,7 @@ public class InventoryHandle extends HandlePackage {
         this.slot2Hidden = new boolean[EquipmentSlot.VALUES.length];
 
         // Wield
-        this.wieldLevel = EngineSetting.LEVEL_START;
+        this.wieldLevel = ProgressionSetting.LEVEL_START;
     }
 
     @Override
@@ -88,13 +88,13 @@ public class InventoryHandle extends HandlePackage {
     public ItemInstance unequip(EquipmentSlot equipmentSlot) {
 
         ItemInstance itemInstance = slot2Item[equipmentSlot.ordinal()];
+
         slot2Item[equipmentSlot.ordinal()] = null;
         revision++;
 
         return itemInstance;
     }
 
-    // Takes one item from a slot: the item itself when it is the last of its stack, otherwise one split off
     public ItemInstance takeOne(EquipmentSlot equipmentSlot) {
 
         ItemInstance itemInstance = getItem(equipmentSlot);
@@ -128,8 +128,6 @@ public class InventoryHandle extends HandlePackage {
 
     // Carry \\
 
-    // Puts an item on where it is worn — the first free slot of its own type, so a weapon goes in the main hand and
-    // a shield in the off hand — false when no such slot is free
     public boolean wear(ItemInstance itemInstance) {
 
         EquipmentType equipmentType = itemInstance.getItemDefinitionHandle().getEquipmentType();
@@ -174,7 +172,6 @@ public class InventoryHandle extends HandlePackage {
         return false;
     }
 
-    // How many more of an item the stacks already carried, in hand or in the backpack, can take
     private int getStackRoom(ItemInstance itemInstance) {
 
         if (!itemInstance.getItemDefinitionHandle().isStackable())
@@ -184,10 +181,10 @@ public class InventoryHandle extends HandlePackage {
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 
-            ItemInstance carried = slot2Item[equipmentSlot.ordinal()];
+            ItemInstance carriedItemInstance = slot2Item[equipmentSlot.ordinal()];
 
-            if (equipmentSlot.isHand() && carried != null && carried.stacksWith(itemInstance))
-                room += carried.getStackRoom();
+            if (equipmentSlot.isHand() && carriedItemInstance != null && carriedItemInstance.stacksWith(itemInstance))
+                room += carriedItemInstance.getStackRoom();
         }
 
         return room;
@@ -197,12 +194,12 @@ public class InventoryHandle extends HandlePackage {
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 
-            ItemInstance carried = slot2Item[equipmentSlot.ordinal()];
+            ItemInstance carriedItemInstance = slot2Item[equipmentSlot.ordinal()];
 
-            if (!equipmentSlot.isHand() || carried == null || !carried.stacksWith(itemInstance))
+            if (!equipmentSlot.isHand() || carriedItemInstance == null || !carriedItemInstance.stacksWith(itemInstance))
                 continue;
 
-            if (carried.absorb(itemInstance) > 0)
+            if (carriedItemInstance.absorb(itemInstance) > 0)
                 revision++;
 
             if (itemInstance.isSpent())
@@ -215,9 +212,9 @@ public class InventoryHandle extends HandlePackage {
 
     public boolean isHoldingTwoHanded() {
 
-        ItemInstance mainHand = slot2Item[EquipmentSlot.MAIN_HAND.ordinal()];
+        ItemInstance itemInstance = slot2Item[EquipmentSlot.MAIN_HAND.ordinal()];
 
-        return mainHand != null && mainHand.getItemDefinitionHandle().isTwoHanded();
+        return itemInstance != null && itemInstance.getItemDefinitionHandle().isTwoHanded();
     }
 
     // Visibility \\

@@ -1,6 +1,6 @@
 package application.bootstrap.progressionpipeline.util;
 
-import engine.root.EngineSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.EngineUtility;
 
 public class ProficiencyUtility extends EngineUtility {
@@ -21,61 +21,59 @@ public class ProficiencyUtility extends EngineUtility {
 
     // Learn \\
 
-    // Grows a value by an amount of practice at a rate, held between min and max — returns how far it rose
     public static float learn(
-            ProficiencyStruct proficiency,
+            ProficiencyStruct proficiencyStruct,
             float amount,
             float rate,
             float min,
             float max,
             double time) {
 
-        proficiency.setLastUsedTime(Math.max(proficiency.getLastUsedTime(), time));
+        proficiencyStruct.setLastUsedTime(Math.max(proficiencyStruct.getLastUsedTime(), time));
 
         if (amount <= 0f || rate <= 0f)
             return 0f;
 
-        float value = proficiency.getValue();
-        float difficulty = value > 0f ? 1f / (1f + value / EngineSetting.PROFICIENCY_LEARN_SOFTNESS) : 1f;
-        float relearn = value < proficiency.getPeak() ? EngineSetting.PROFICIENCY_RELEARN_BOOST : 1f;
+        float value = proficiencyStruct.getValue();
+        float difficulty = value > 0f ? 1f / (1f + value / ProgressionSetting.PROFICIENCY_LEARN_SOFTNESS) : 1f;
+        float relearn = value < proficiencyStruct.getPeak() ? ProgressionSetting.PROFICIENCY_RELEARN_BOOST : 1f;
         float learned = clamp(value + amount * rate * difficulty * relearn, min, max);
 
-        proficiency.setValue(learned);
-        proficiency.setPeak(Math.max(proficiency.getPeak(), learned));
+        proficiencyStruct.setValue(learned);
+        proficiencyStruct.setPeak(Math.max(proficiencyStruct.getPeak(), learned));
 
         return learned - value;
     }
 
     // Shift \\
 
-    public static void shift(ProficiencyStruct proficiency, float amount, float min, float max) {
+    public static void shift(ProficiencyStruct proficiencyStruct, float amount, float min, float max) {
 
-        float shifted = clamp(proficiency.getValue() + amount, min, max);
+        float shifted = clamp(proficiencyStruct.getValue() + amount, min, max);
 
-        proficiency.setValue(shifted);
-        proficiency.setPeak(Math.max(proficiency.getPeak(), shifted));
+        proficiencyStruct.setValue(shifted);
+        proficiencyStruct.setPeak(Math.max(proficiencyStruct.getPeak(), shifted));
     }
 
     // Decay \\
 
-    // Settles neglect up to a time — true when the value moved
-    public static boolean decay(ProficiencyStruct proficiency, double time, float retention) {
+    public static boolean decay(ProficiencyStruct proficiencyStruct, double time, float retention) {
 
         double start = Math.max(
-                proficiency.getSettledTime(),
-                proficiency.getLastUsedTime() + EngineSetting.PROFICIENCY_DECAY_GRACE_SECONDS);
+                proficiencyStruct.getSettledTime(),
+                proficiencyStruct.getLastUsedTime() + ProgressionSetting.PROFICIENCY_DECAY_GRACE_SECONDS);
 
-        proficiency.setSettledTime(Math.max(proficiency.getSettledTime(), time));
+        proficiencyStruct.setSettledTime(Math.max(proficiencyStruct.getSettledTime(), time));
 
-        float value = proficiency.getValue();
+        float value = proficiencyStruct.getValue();
 
         if (time <= start || value == 0f)
             return false;
 
-        double days = (time - start) / EngineSetting.PROFICIENCY_SECONDS_PER_DAY;
-        double budget = days * EngineSetting.PROFICIENCY_DECAY_PER_DAY
-                / Math.max(retention, EngineSetting.PROFICIENCY_RETENTION_MIN);
-        float floor = value > 0f ? proficiency.getPeak() * EngineSetting.PROFICIENCY_MEMORY_FLOOR : 0f;
+        double days = (time - start) / ProgressionSetting.PROFICIENCY_SECONDS_PER_DAY;
+        double budget = days * ProgressionSetting.PROFICIENCY_DECAY_PER_DAY
+                / Math.max(retention, ProgressionSetting.PROFICIENCY_RETENTION_MIN);
+        float floor = value > 0f ? proficiencyStruct.getPeak() * ProgressionSetting.PROFICIENCY_MEMORY_FLOOR : 0f;
         float magnitude = Math.abs(value);
 
         if (value > 0f && value <= floor)
@@ -84,25 +82,28 @@ public class ProficiencyUtility extends EngineUtility {
         float decayed = toMagnitude(toEffort(magnitude) - budget);
         float settled = value > 0f ? Math.max(floor, decayed) : -decayed;
 
-        proficiency.setValue(settled);
+        proficiencyStruct.setValue(settled);
 
         return settled != value;
     }
 
-    // The work it takes to drift from a magnitude to zero, when the drift slows by 1 / (1 + magnitude / softness)
     private static double toEffort(float magnitude) {
-        return magnitude + magnitude * (double) magnitude / (2.0 * EngineSetting.PROFICIENCY_DECAY_SOFTNESS);
+
+        double divisor = ProgressionSetting.PROFICIENCY_EFFORT_SQUARE_DIVISOR
+                * ProgressionSetting.PROFICIENCY_DECAY_SOFTNESS;
+
+        return magnitude + magnitude * (double) magnitude / divisor;
     }
 
-    // The magnitude left once an effort remains — the inverse of toEffort()
     private static float toMagnitude(double effort) {
 
         if (effort <= 0.0)
             return 0f;
 
-        double softness = EngineSetting.PROFICIENCY_DECAY_SOFTNESS;
+        double softness = ProgressionSetting.PROFICIENCY_DECAY_SOFTNESS;
 
-        return (float) (softness * (Math.sqrt(1.0 + 2.0 * effort / softness) - 1.0));
+        return (float) (softness
+                * (Math.sqrt(1.0 + ProgressionSetting.PROFICIENCY_EFFORT_SQUARE_DIVISOR * effort / softness) - 1.0));
     }
 
     // Step \\

@@ -1,6 +1,6 @@
 package application.bootstrap.mappipeline.map;
 
-import application.bootstrap.worldpipeline.util.GlobeViewStruct;
+import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;

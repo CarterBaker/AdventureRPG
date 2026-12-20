@@ -77,7 +77,7 @@ public final class ConstructPlacementUtility extends EngineUtility {
         int usableBlocks = spacingBlocks - separationBlocks;
         int offset = Math.min((int) (roll * usableBlocks), usableBlocks - 1);
 
-        return (long) cell * spacingBlocks + separationBlocks / 2 + offset;
+        return (long) cell * spacingBlocks + separationBlocks / EngineSetting.HALVES_PER_WHOLE + offset;
     }
 
     // Hashing \\
@@ -97,8 +97,6 @@ public final class ConstructPlacementUtility extends EngineUtility {
 
     // Block Slots \\
 
-    // The block a construct or road lays at one of its places: the architecture's where it fills the place's slot,
-    // else the one authored, and always the one authored with no architecture or no slot
     public static short resolveBlockID(
             ArchitectureHandle architectureHandle,
             short blockSlotID,
@@ -115,8 +113,8 @@ public final class ConstructPlacementUtility extends EngineUtility {
     public static int rotateX(int x, int z, int quarterTurns) {
         return switch (Math.floorMod(quarterTurns, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)) {
             case 1 -> z;
-            case 2 -> -x;
-            case 3 -> -z;
+            case EngineSetting.HALF_TURN_QUARTERS -> -x;
+            case EngineSetting.THREE_QUARTER_TURN_QUARTERS -> -z;
             default -> x;
         };
     }
@@ -124,8 +122,8 @@ public final class ConstructPlacementUtility extends EngineUtility {
     public static int rotateZ(int x, int z, int quarterTurns) {
         return switch (Math.floorMod(quarterTurns, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)) {
             case 1 -> -x;
-            case 2 -> -z;
-            case 3 -> x;
+            case EngineSetting.HALF_TURN_QUARTERS -> -z;
+            case EngineSetting.THREE_QUARTER_TURN_QUARTERS -> x;
             default -> z;
         };
     }
@@ -163,7 +161,6 @@ public final class ConstructPlacementUtility extends EngineUtility {
                 rotateZ(direction.x, direction.z, quarterTurns));
     }
 
-    // The quarter turns that bring a horizontal direction closest onto a heading
     public static int resolveQuarterTurns(Direction3Vector direction, double headingX, double headingZ) {
 
         int best = 0;
@@ -186,7 +183,6 @@ public final class ConstructPlacementUtility extends EngineUtility {
 
     // Sub-Block Masks \\
 
-    // Each octant's centre turned about the cell's vertical axis, as the cell itself turns
     public static int rotateMask(int mask, int quarterTurns) {
 
         if (!SubBlockUtility.isSubdivided(mask)
@@ -200,13 +196,13 @@ public final class ConstructPlacementUtility extends EngineUtility {
             if (!SubBlockUtility.hasOctant(mask, octant))
                 continue;
 
-            int centreX = 2 * SubBlockUtility.getOctantX(octant) - 1;
-            int centreZ = 2 * SubBlockUtility.getOctantZ(octant) - 1;
+            int centreX = EngineSetting.HALVES_PER_WHOLE * SubBlockUtility.getOctantX(octant) - 1;
+            int centreZ = EngineSetting.HALVES_PER_WHOLE * SubBlockUtility.getOctantZ(octant) - 1;
 
             rotated |= SubBlockUtility.getOctantBit(SubBlockUtility.getOctant(
-                    (rotateX(centreX, centreZ, quarterTurns) + 1) / 2,
+                    (rotateX(centreX, centreZ, quarterTurns) + 1) / EngineSetting.HALVES_PER_WHOLE,
                     SubBlockUtility.getOctantY(octant),
-                    (rotateZ(centreX, centreZ, quarterTurns) + 1) / 2));
+                    (rotateZ(centreX, centreZ, quarterTurns) + 1) / EngineSetting.HALVES_PER_WHOLE));
         }
 
         return rotated;
@@ -214,8 +210,6 @@ public final class ConstructPlacementUtility extends EngineUtility {
 
     // Footprint \\
 
-    // The footprint column a point lands in, relative to the anchor of a construct turned by quarter turns —
-    // INDEX_NOT_FOUND outside its horizontal bounds
     public static int resolveFootprintColumn(
             ConstructHandle constructHandle,
             int quarterTurns,
@@ -233,7 +227,6 @@ public final class ConstructPlacementUtility extends EngineUtility {
         return offsetZ * width + offsetX;
     }
 
-    // The span a construct turned by quarter turns reaches from its anchor along x, lowest first
     public static int resolveTurnedMinX(ConstructHandle constructHandle, int quarterTurns) {
         return Math.min(
                 rotateX(constructHandle.getMinOffsetX(), constructHandle.getMinOffsetZ(), quarterTurns),
@@ -260,26 +253,30 @@ public final class ConstructPlacementUtility extends EngineUtility {
 
     // Joins \\
 
-    // Where a piece stands joined through one of its entrances onto an exit of a piece standing at an origin, turned
-    // by quarter turns: turned so the entrance faces back into the exit, its doorway the block the exit opens into
     public static void resolveJoin(
             long originX,
             int originY,
             long originZ,
             int quarterTurns,
-            ConstructConnectorStruct exit,
-            ConstructConnectorStruct entrance,
-            ConstructJoinStruct out) {
+            ConstructConnectorStruct exitConstructConnectorStruct,
+            ConstructConnectorStruct entranceConstructConnectorStruct,
+            ConstructJoinStruct constructJoinStruct) {
 
-        Direction3Vector outward = rotateDirection(exit.getFacing(), quarterTurns);
-        int joinedTurns = resolveQuarterTurns(entrance.getFacing(), -outward.x, -outward.z);
-        long doorX = originX + rotateX(exit.getOffsetX(), exit.getOffsetZ(), quarterTurns) + outward.x;
-        long doorZ = originZ + rotateZ(exit.getOffsetX(), exit.getOffsetZ(), quarterTurns) + outward.z;
+        Direction3Vector outward = rotateDirection(exitConstructConnectorStruct.getFacing(), quarterTurns);
+        int joinedTurns = resolveQuarterTurns(entranceConstructConnectorStruct.getFacing(), -outward.x, -outward.z);
+        long doorX = originX
+                + rotateX(exitConstructConnectorStruct.getOffsetX(), exitConstructConnectorStruct.getOffsetZ(),
+                quarterTurns) + outward.x;
+        long doorZ = originZ
+                + rotateZ(exitConstructConnectorStruct.getOffsetX(), exitConstructConnectorStruct.getOffsetZ(),
+                quarterTurns) + outward.z;
 
-        out.set(
-                doorX - rotateX(entrance.getOffsetX(), entrance.getOffsetZ(), joinedTurns),
-                originY + exit.getOffsetY() - entrance.getOffsetY(),
-                doorZ - rotateZ(entrance.getOffsetX(), entrance.getOffsetZ(), joinedTurns),
+        constructJoinStruct.set(
+                doorX - rotateX(entranceConstructConnectorStruct.getOffsetX(),
+                entranceConstructConnectorStruct.getOffsetZ(), joinedTurns),
+                originY + exitConstructConnectorStruct.getOffsetY() - entranceConstructConnectorStruct.getOffsetY(),
+                doorZ - rotateZ(entranceConstructConnectorStruct.getOffsetX(),
+                entranceConstructConnectorStruct.getOffsetZ(), joinedTurns),
                 joinedTurns);
     }
 }

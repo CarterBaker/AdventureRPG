@@ -20,6 +20,7 @@ public class WeatherWindowStruct extends StructPackage {
     private float mapOriginZBlocks;
 
     public void set(int originCellX, int originCellZ, float mapOriginXBlocks, float mapOriginZBlocks) {
+
         this.originCellX = originCellX;
         this.originCellZ = originCellZ;
         this.mapOriginXBlocks = mapOriginXBlocks;

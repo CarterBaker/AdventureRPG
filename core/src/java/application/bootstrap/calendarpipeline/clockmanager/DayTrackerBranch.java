@@ -1,10 +1,12 @@
 package application.bootstrap.calendarpipeline.clockmanager;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.curves.CurveUtility;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
@@ -18,8 +20,6 @@ class DayTrackerBranch extends BranchPackage {
      */
 
     // Internal
-    private long STREAM_SALT;
-    private float NOISE_MIN;
     private CalendarHandle calendarHandle;
     private ClockHandle clockHandle;
 
@@ -46,9 +46,6 @@ class DayTrackerBranch extends BranchPackage {
     protected void create() {
 
         // Internal
-        this.STREAM_SALT = EngineSetting.CLOCK_DAILY_STREAM_SALT;
-        this.NOISE_MIN = EngineSetting.CLOCK_NOISE_MIN;
-
         // Conversion Tables
         this.monthToDayOfMonthToDayOfYear = new Int2ObjectOpenHashMap<>();
         this.dayOfYearToDayOfMonth = new Int2IntOpenHashMap();
@@ -141,22 +138,20 @@ class DayTrackerBranch extends BranchPackage {
 
         float t = (float) clockHandle.getDayProgress();
 
-        this.daySeedBlend = t * t * (3f - 2f * t);
+        this.daySeedBlend = CurveUtility.smoothstep(t);
 
-        float noise = resolveDailyRandom01(EngineSetting.CLOCK_DAILY_STREAM_NOISE);
+        float noise = resolveDailyRandom01(CalendarSetting.CLOCK_DAILY_STREAM_NOISE);
 
-        clockHandle.setRandomNoiseFromDay(Math.max(NOISE_MIN, noise));
+        clockHandle.setRandomNoiseFromDay(Math.max(CalendarSetting.CLOCK_NOISE_MIN, noise));
     }
 
-    // Signed [-1, 1] random for one stream of today's seed, eased into the
-    // same stream of tomorrow's seed as the day progresses.
     float resolveDailyRandom(long stream) {
-        return resolveDailyRandom01(stream) * 2f - 1f;
+        return resolveDailyRandom01(stream) * EngineSetting.SIGNED_UNIT_SPAN - 1f;
     }
 
     private float resolveDailyRandom01(long stream) {
 
-        long streamSalt = stream * STREAM_SALT;
+        long streamSalt = stream * CalendarSetting.CLOCK_DAILY_STREAM_SALT;
         float current = BiomeFieldUtility.hash01(currentDaySeed ^ streamSalt);
         float next = BiomeFieldUtility.hash01(nextDaySeed ^ streamSalt);
 
@@ -178,7 +173,7 @@ class DayTrackerBranch extends BranchPackage {
         return BiomeFieldUtility.hashCell(
                 worldSeed,
                 (int) totalDaysWithOffset,
-                (int) (totalDaysWithOffset >>> 32));
+                (int) (totalDaysWithOffset >>> Integer.SIZE));
     }
 
     double calculateYearProgress(int dayOfYear) {

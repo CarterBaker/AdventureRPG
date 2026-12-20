@@ -40,10 +40,10 @@ public class LayoutData extends DataPackage {
     private final String centerRole;
 
     // Streets
-    private final LayoutRangeStruct spokes;
-    private final LayoutRangeStruct spokeLengthBlocks;
-    private final LayoutRangeStruct branches;
-    private final LayoutRangeStruct branchLengthBlocks;
+    private final LayoutRangeStruct spokesLayoutRangeStruct;
+    private final LayoutRangeStruct spokeLengthBlocksLayoutRangeStruct;
+    private final LayoutRangeStruct branchesLayoutRangeStruct;
+    private final LayoutRangeStruct branchLengthBlocksLayoutRangeStruct;
     private final float bend;
 
     // Lots
@@ -51,22 +51,22 @@ public class LayoutData extends DataPackage {
     private final int maxLots;
     private final String fillRole;
     private final ObjectArrayList<LayoutRoleStruct> roles;
-    private final LayoutRangeStruct overpasses;
+    private final LayoutRangeStruct overpassesLayoutRangeStruct;
 
-    // Wall — a radius of zero raises none
+    // Wall
     private final int wallRadiusBlocks;
     private final int towerSpacingBlocks;
 
     // Outposts
-    private final LayoutRangeStruct outposts;
-    private final LayoutRangeStruct trailLengthBlocks;
+    private final LayoutRangeStruct outpostsLayoutRangeStruct;
+    private final LayoutRangeStruct trailLengthBlocksLayoutRangeStruct;
     private final float outpostChance;
 
     // Links
     private final LayoutRoadKind link;
 
-    // Dungeon — null for every other kind
-    private final LayoutDungeonStruct dungeon;
+    // Dungeon
+    private final LayoutDungeonStruct layoutDungeonStruct;
 
     // Reach
     private final int reachBlocks;
@@ -85,23 +85,23 @@ public class LayoutData extends DataPackage {
             int maxGroundHeightBlocks,
             int maxSlopeBlocks,
             String centerRole,
-            LayoutRangeStruct spokes,
-            LayoutRangeStruct spokeLengthBlocks,
-            LayoutRangeStruct branches,
-            LayoutRangeStruct branchLengthBlocks,
+            LayoutRangeStruct spokesLayoutRangeStruct,
+            LayoutRangeStruct spokeLengthBlocksLayoutRangeStruct,
+            LayoutRangeStruct branchesLayoutRangeStruct,
+            LayoutRangeStruct branchLengthBlocksLayoutRangeStruct,
             float bend,
             int setbackBlocks,
             int maxLots,
             String fillRole,
             ObjectArrayList<LayoutRoleStruct> roles,
-            LayoutRangeStruct overpasses,
+            LayoutRangeStruct overpassesLayoutRangeStruct,
             int wallRadiusBlocks,
             int towerSpacingBlocks,
-            LayoutRangeStruct outposts,
-            LayoutRangeStruct trailLengthBlocks,
+            LayoutRangeStruct outpostsLayoutRangeStruct,
+            LayoutRangeStruct trailLengthBlocksLayoutRangeStruct,
             float outpostChance,
             LayoutRoadKind link,
-            LayoutDungeonStruct dungeon,
+            LayoutDungeonStruct layoutDungeonStruct,
             int reachBlocks) {
 
         // Identity
@@ -124,10 +124,10 @@ public class LayoutData extends DataPackage {
         this.centerRole = centerRole;
 
         // Streets
-        this.spokes = spokes;
-        this.spokeLengthBlocks = spokeLengthBlocks;
-        this.branches = branches;
-        this.branchLengthBlocks = branchLengthBlocks;
+        this.spokesLayoutRangeStruct = spokesLayoutRangeStruct;
+        this.spokeLengthBlocksLayoutRangeStruct = spokeLengthBlocksLayoutRangeStruct;
+        this.branchesLayoutRangeStruct = branchesLayoutRangeStruct;
+        this.branchLengthBlocksLayoutRangeStruct = branchLengthBlocksLayoutRangeStruct;
         this.bend = bend;
 
         // Lots
@@ -135,22 +135,22 @@ public class LayoutData extends DataPackage {
         this.maxLots = maxLots;
         this.fillRole = fillRole;
         this.roles = roles;
-        this.overpasses = overpasses;
+        this.overpassesLayoutRangeStruct = overpassesLayoutRangeStruct;
 
         // Wall
         this.wallRadiusBlocks = wallRadiusBlocks;
         this.towerSpacingBlocks = towerSpacingBlocks;
 
         // Outposts
-        this.outposts = outposts;
-        this.trailLengthBlocks = trailLengthBlocks;
+        this.outpostsLayoutRangeStruct = outpostsLayoutRangeStruct;
+        this.trailLengthBlocksLayoutRangeStruct = trailLengthBlocksLayoutRangeStruct;
         this.outpostChance = outpostChance;
 
         // Links
         this.link = link;
 
         // Dungeon
-        this.dungeon = dungeon;
+        this.layoutDungeonStruct = layoutDungeonStruct;
 
         // Reach
         this.reachBlocks = reachBlocks;
@@ -203,19 +203,19 @@ public class LayoutData extends DataPackage {
     }
 
     public LayoutRangeStruct getSpokes() {
-        return spokes;
+        return spokesLayoutRangeStruct;
     }
 
     public LayoutRangeStruct getSpokeLengthBlocks() {
-        return spokeLengthBlocks;
+        return spokeLengthBlocksLayoutRangeStruct;
     }
 
     public LayoutRangeStruct getBranches() {
-        return branches;
+        return branchesLayoutRangeStruct;
     }
 
     public LayoutRangeStruct getBranchLengthBlocks() {
-        return branchLengthBlocks;
+        return branchLengthBlocksLayoutRangeStruct;
     }
 
     public float getBend() {
@@ -239,7 +239,7 @@ public class LayoutData extends DataPackage {
     }
 
     public LayoutRangeStruct getOverpasses() {
-        return overpasses;
+        return overpassesLayoutRangeStruct;
     }
 
     public int getWallRadiusBlocks() {
@@ -255,11 +255,11 @@ public class LayoutData extends DataPackage {
     }
 
     public LayoutRangeStruct getOutposts() {
-        return outposts;
+        return outpostsLayoutRangeStruct;
     }
 
     public LayoutRangeStruct getTrailLengthBlocks() {
-        return trailLengthBlocks;
+        return trailLengthBlocksLayoutRangeStruct;
     }
 
     public float getOutpostChance() {
@@ -271,7 +271,7 @@ public class LayoutData extends DataPackage {
     }
 
     public LayoutDungeonStruct getDungeon() {
-        return dungeon;
+        return layoutDungeonStruct;
     }
 
     public int getReachBlocks() {

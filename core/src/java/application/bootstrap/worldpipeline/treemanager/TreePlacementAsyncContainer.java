@@ -3,7 +3,7 @@ package application.bootstrap.worldpipeline.treemanager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.AsyncContainerPackage;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;

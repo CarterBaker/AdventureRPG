@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleVerletUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -103,7 +104,7 @@ public class VehicleClothBranch extends BranchPackage {
 
         vehicle.setClothClock(vehicle.getClothClock() + timeStep);
         vehicleRigBranch.resolveApparentWind(vehicle, windScratch);
-        VehicleSpaceUtility.toModelDirection(vehicle, 0f, -EngineSetting.GRAVITY_FORCE, 0f, gravityScratch);
+        VehicleSpaceUtility.toModelDirection(vehicle, 0f, -PhysicsSetting.GRAVITY_FORCE, 0f, gravityScratch);
 
         for (int clothIndex = 0; clothIndex < vehicleHandle.getClothCount(); clothIndex++)
             stepCloth(vehicle, clothIndex, vehicleHandle.getCloth(clothIndex), timeStep);

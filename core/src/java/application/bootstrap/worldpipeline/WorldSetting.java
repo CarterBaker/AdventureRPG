@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.oceanpipeline.OceanSetting;
 import engine.root.EngineSetting;
 
@@ -13,12 +14,34 @@ public class WorldSetting {
 
     // Architecture
     public static final char ARCHITECTURE_SLOT_SEPARATOR = '/';
+    public static final String ARCHITECTURE_KEY_DISPLAY_NAME = "display_name";
+    public static final String ARCHITECTURE_KEY_LAYOUTS = "layouts";
+    public static final String ARCHITECTURE_KEY_WALL = "wall";
+    public static final String ARCHITECTURE_KEY_BLOCK = "block";
+    public static final String ARCHITECTURE_KEY_CAP_BLOCK = "cap_block";
+    public static final String ARCHITECTURE_KEY_HEIGHT_BLOCKS = "height_blocks";
+    public static final String ARCHITECTURE_KEY_THICKNESS_BLOCKS = "thickness_blocks";
+    public static final String ARCHITECTURE_KEY_BLOCKS = "blocks";
+    public static final String ARCHITECTURE_KEY_FURNITURE = "furniture";
 
     // Architecture Builder View
-    public static final short DEFAULT_BLOCK_ORIENTATION = (short) (EngineSetting.DEFAULT_BLOCK_DIRECTION * 4);
+    public static final short DEFAULT_BLOCK_ORIENTATION = (short) (ItemSetting.DEFAULT_BLOCK_DIRECTION * 4);
 
     // Away Life
     public static final float DEFAULT_AWAY_LIFE_SET_DOWN_DAYS = 1f;
+    public static final String AWAY_LIFE_KEY_PERIL_PER_DAY = "peril_per_day";
+    public static final String AWAY_LIFE_KEY_STAGES = "stages";
+    public static final String AWAY_LIFE_KEY_RACES = "races";
+    public static final String AWAY_LIFE_KEY_WARNING = "warning";
+    public static final String AWAY_LIFE_KEY_SET_DOWN_DAYS = "set_down_days";
+    public static final String AWAY_LIFE_KEY_SET_DOWN = "set_down";
+    public static final String AWAY_LIFE_KEY_DAYS = "days";
+    public static final String AWAY_LIFE_KEY_BUILDS = "builds";
+    public static final String AWAY_LIFE_KEY_CONSTRUCT = "construct";
+    public static final String AWAY_LIFE_KEY_WEIGHT = "weight";
+    public static final String AWAY_LIFE_KEY_REPLACES = "replaces";
+    public static final String AWAY_LIFE_RACE_NAME_OPEN = " (";
+    public static final String AWAY_LIFE_RACE_NAME_CLOSE = ")";
 
     // Away Life Site
     public static final int AWAY_LIFE_SITE_REACH_BLOCKS = 72;
@@ -31,6 +54,7 @@ public class WorldSetting {
     public static final int AWAY_LIFE_SITE_MAX_SLOPE_BLOCKS = 3;
     public static final int AWAY_LIFE_BESIDE_GAP_BLOCKS = 2;
     public static final int WORLD_PLACEMENT_LAYOUT_CELL = 0;
+    public static final int AWAY_LIFE_SITE_MIN_RING_SAMPLES = 8;
 
     // Away Life Stay
     public static final double AWAY_LIFE_MIN_DAYS = 1.0;
@@ -319,6 +343,8 @@ public class WorldSetting {
     public static final int BLOCK_FACE_AXIS_MODE_HORIZONTAL = 0;
     public static final int BLOCK_FACE_AXIS_MODE_EAST_WEST = 1;
     public static final int BLOCK_FACE_AXIS_MODE_NORTH_SOUTH = 2;
+    public static final String BLOCK_ORIENTATION_MAP_DATA_UBO = "BlockOrientationMapData";
+    public static final String UNIFORM_FACE_ORIENTATIONS = "u_faceOrientations";
 
     // Block Palette
     public static final int BLOCK_PALETTE_WORD_BITS = Long.SIZE;
@@ -572,6 +598,11 @@ public class WorldSetting {
     public static final String[] CONSTRUCT_DRAFT_DEFAULT_SLOTS = {
             "siding/wall", "siding/window", "siding/beam", "floor/boards", "roof/cover", "floor/boards" };
     public static final int CONSTRUCT_DRAFT_MAX_STOREYS = 16;
+    public static final int DRAFT_BOUND_MIN_U = 0;
+    public static final int DRAFT_BOUND_MIN_V = 1;
+    public static final int DRAFT_BOUND_MAX_U = 2;
+    public static final int DRAFT_BOUND_MAX_V = 3;
+    public static final int DRAFT_BOUNDS = 4;
 
     // Construct
     public static final float DEFAULT_CONSTRUCT_WEIGHT = 1f;
@@ -596,6 +627,86 @@ public class WorldSetting {
     public static final int CONSTRUCT_FOOTPRINT_EMPTY = Integer.MIN_VALUE;
     public static final int DEFAULT_CONSTRUCT_SEPARATION_BLOCKS = 0;
     public static final long CONSTRUCT_ROAD_DRAW_SALT = 0x71B4E29C0D5A86F3L;
+    public static final String CONSTRUCT_KEY_TYPE = "type";
+    public static final String CONSTRUCT_KEY_DRAWING = "drawing";
+    public static final String CONSTRUCT_KEY_DISPLAY_NAME = "display_name";
+    public static final String CONSTRUCT_KEY_MATERIALS = "materials";
+    public static final String CONSTRUCT_KEY_BLOCK = "block";
+    public static final String CONSTRUCT_KEY_SLOT = "slot";
+    public static final String CONSTRUCT_KEY_WEIGHT = "weight";
+    public static final String CONSTRUCT_KEY_Y_OFFSET_BLOCKS = "y_offset_blocks";
+    public static final String CONSTRUCT_KEY_FOUNDATION_BLOCK = "foundation_block";
+    public static final String CONSTRUCT_KEY_CLEAR_TERRAIN = "clear_terrain";
+    public static final String CONSTRUCT_KEY_FURNISHINGS = "furnishings";
+    public static final String CONSTRUCT_KEY_PARTS = "parts";
+    public static final String CONSTRUCT_KEY_HOUSEHOLD = "household";
+    public static final String CONSTRUCT_KEY_LODGING = "lodging";
+    public static final String CONSTRUCT_KEY_COMMONS = "commons";
+    public static final String CONSTRUCT_KEY_TAGS = "tags";
+    public static final String CONSTRUCT_KEY_ROAD = "road";
+    public static final String CONSTRUCT_KEY_WIDTH_BLOCKS = "width_blocks";
+    public static final String CONSTRUCT_KEY_SURFACE = "surface";
+    public static final String CONSTRUCT_KEY_SMOOTH_SLOPES = "smooth_slopes";
+    public static final String CONSTRUCT_KEY_SHOULDER = "shoulder";
+    public static final String CONSTRUCT_KEY_BASE_BLOCK = "base_block";
+    public static final String CONSTRUCT_KEY_BASE_SLOT = "base_slot";
+    public static final String CONSTRUCT_KEY_CLEARANCE_BLOCKS = "clearance_blocks";
+    public static final String CONSTRUCT_KEY_MAX_GRADE = "max_grade";
+    public static final String CONSTRUCT_KEY_BRIDGE = "bridge";
+    public static final String CONSTRUCT_KEY_PILLAR_SPACING_BLOCKS = "pillar_spacing_blocks";
+    public static final String CONSTRUCT_KEY_MIN_HEIGHT_BLOCKS = "min_height_blocks";
+    public static final String CONSTRUCT_KEY_DECK_BLOCK = "deck_block";
+    public static final String CONSTRUCT_KEY_RAIL_BLOCK = "rail_block";
+    public static final String CONSTRUCT_KEY_PILLAR_BLOCK = "pillar_block";
+    public static final String CONSTRUCT_KEY_DECK_SLOT = "deck_slot";
+    public static final String CONSTRUCT_KEY_RAIL_SLOT = "rail_slot";
+    public static final String CONSTRUCT_KEY_PILLAR_SLOT = "pillar_slot";
+    public static final String CONSTRUCT_KEY_TUNNEL = "tunnel";
+    public static final String CONSTRUCT_KEY_HEIGHT_BLOCKS = "height_blocks";
+    public static final String CONSTRUCT_KEY_MIN_DEPTH_BLOCKS = "min_depth_blocks";
+    public static final String CONSTRUCT_KEY_LINING_BLOCK = "lining_block";
+    public static final String CONSTRUCT_KEY_LINING_SLOT = "lining_slot";
+    public static final String CONSTRUCT_KEY_ORIGIN = "origin";
+    public static final String CONSTRUCT_KEY_PALETTE = "palette";
+    public static final String CONSTRUCT_KEY_LAYERS = "layers";
+    public static final String CONSTRUCT_KEY_Y = "y";
+    public static final String CONSTRUCT_KEY_HEIGHT = "height";
+    public static final String CONSTRUCT_KEY_ROWS = "rows";
+    public static final String CONSTRUCT_KEY_BLOCKS = "blocks";
+    public static final String CONSTRUCT_KEY_POSITION = "position";
+    public static final String CONSTRUCT_KEY_FROM = "from";
+    public static final String CONSTRUCT_KEY_TO = "to";
+    public static final String CONSTRUCT_KEY_FACING = "facing";
+    public static final String CONSTRUCT_KEY_SPIN = "spin";
+    public static final String CONSTRUCT_KEY_COVERING = "covering";
+    public static final String CONSTRUCT_KEY_COVERAGE = "coverage";
+    public static final String CONSTRUCT_KEY_CONTENT = "content";
+    public static final String CONSTRUCT_KEY_SHAPE = "shape";
+    public static final String CONSTRUCT_KEY_MASK = "mask";
+    public static final String CONSTRUCT_KEY_FRONT = "front";
+    public static final String CONSTRUCT_KEY_RULES = "rules";
+    public static final String CONSTRUCT_KEY_MIN_GROUND_HEIGHT_BLOCKS = "min_ground_height_blocks";
+    public static final String CONSTRUCT_KEY_MAX_GROUND_HEIGHT_BLOCKS = "max_ground_height_blocks";
+    public static final String CONSTRUCT_KEY_MAX_SLOPE_BLOCKS = "max_slope_blocks";
+    public static final String CONSTRUCT_KEY_BIOMES = "biomes";
+    public static final String CONSTRUCT_KEY_FREQUENCY = "frequency";
+    public static final String CONSTRUCT_KEY_CHANCE = "chance";
+    public static final String CONSTRUCT_KEY_SPACING_BLOCKS = "spacing_blocks";
+    public static final String CONSTRUCT_KEY_SEPARATION_BLOCKS = "separation_blocks";
+    public static final String CONSTRUCT_KEY_RANDOM_ROTATION = "random_rotation";
+    public static final String CONSTRUCT_KEY_FIXED_PLACEMENTS = "fixed_placements";
+    public static final String CONSTRUCT_KEY_X = "x";
+    public static final String CONSTRUCT_KEY_Z = "z";
+    public static final String CONSTRUCT_KEY_ROTATION = "rotation";
+    public static final String CONSTRUCT_KEY_ENFORCE_RULES = "enforce_rules";
+    public static final String CONSTRUCT_KEY_SPAWNS = "spawns";
+    public static final String CONSTRUCT_KEY_NPC = "npc";
+    public static final String CONSTRUCT_KEY_OFFSET = "offset";
+    public static final String CONSTRUCT_KEY_CONNECTORS = "connectors";
+    public static final String CONSTRUCT_KEY_NAME = "name";
+    public static final String CONSTRUCT_KEY_SOCKET = "socket";
+    public static final String CONSTRUCT_KEY_ROLE = "role";
+    public static final int CONSTRUCT_FLOOR_HEADROOM_BLOCKS = 2;
 
     // Construct Draft Edit
     public static final String CONSTRUCT_DRAFT_UNLOCK_PREFIX = "structure/";
@@ -672,6 +783,26 @@ public class WorldSetting {
     public static final float CONSTRUCT_DRAWING_WEAR_FLOOR_SHARE = 0.35f;
     public static final float CONSTRUCT_DRAWING_WEAR_HEIGHT_SHARE = 0.65f;
     public static final int CONSTRUCT_DRAWING_DATA_MASK = 0xFF;
+    public static final String CONSTRUCT_DRAWING_KEY_STOREYS = "storeys";
+    public static final String CONSTRUCT_DRAWING_KEY_ROOFS = "roofs";
+    public static final String CONSTRUCT_DRAWING_KEY_KIND = "kind";
+    public static final String CONSTRUCT_DRAWING_KEY_PITCH = "pitch";
+    public static final String CONSTRUCT_DRAWING_KEY_TURN = "turn";
+    public static final String CONSTRUCT_DRAWING_KEY_CELLS = "cells";
+    public static final String CONSTRUCT_DRAWING_KEY_FURNITURE = "furniture";
+    public static final String CONSTRUCT_DRAWING_KEY_FURNISHING = "furnishing";
+    public static final String CONSTRUCT_DRAWING_KEY_CELL = "cell";
+    public static final String CONSTRUCT_DRAWING_KEY_SPIN = "spin";
+    public static final String CONSTRUCT_DRAWING_KEY_CHANCE = "chance";
+    public static final String CONSTRUCT_DRAWING_KEY_LOOT = "loot";
+    public static final String CONSTRUCT_DRAWING_KEY_FLOORS = "floors";
+    public static final String CONSTRUCT_DRAWING_KEY_WALLS = "walls";
+    public static final String CONSTRUCT_DRAWING_KEY_HALF_WALLS = "half_walls";
+    public static final String CONSTRUCT_DRAWING_KEY_RAILINGS = "railings";
+    public static final String CONSTRUCT_DRAWING_KEY_WINDOWS = "windows";
+    public static final String CONSTRUCT_DRAWING_KEY_DOORWAYS = "doorways";
+    public static final String CONSTRUCT_DRAWING_KEY_STAIRS = "stairs";
+    public static final String CONSTRUCT_DRAWING_KEY_WEAR = "wear";
 
     // Construct Placement
     public static final long CONSTRUCT_CHANCE_SALT = 0x3E9A71C45B0D82F6L;
@@ -681,6 +812,12 @@ public class WorldSetting {
     public static final long CONSTRUCT_SITE_UNWEATHERED = Long.MIN_VALUE;
     public static final long CONSTRUCT_PLACEMENT_SEED = 0x1B7F3D95C28E46A0L;
     public static final long CONSTRUCT_NAME_SEED_MULTIPLIER = 0xD6E8FEB86659FD93L;
+    public static final int FOOTPRINT_MIN_U = 0;
+    public static final int FOOTPRINT_MAX_U = 1;
+    public static final int FOOTPRINT_MIN_V = 2;
+    public static final int FOOTPRINT_MAX_V = 3;
+    public static final int FOOTPRINT_BOUNDS = 4;
+    public static final int FOOTPRINT_CORNERS = 4;
 
     // Construct Site
     public static final String CONSTRUCT_SITE_STATUS_SURVEYING = "Surveying the land about you";
@@ -707,12 +844,15 @@ public class WorldSetting {
     public static final String CONSTRUCT_SITE_REFUSAL_NOTHING_HERE = "Nothing you placed stands here";
     public static final String CONSTRUCT_SITE_REFUSAL_HOLDS = "Take down what stands inside it first";
     public static final int CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS = 1;
+    public static final int CONSTRUCT_SITE_SURVEY_RUNNING = 1;
+    public static final int CONSTRUCT_SITE_SURVEY_DONE = 2;
 
     // Construct Stamp
     public static final long CONSTRUCT_FURNISHING_SALT = 0x93B6D0E47A215C8FL;
     public static final int CONSTRUCT_CAVE_FOUNDATION_MAX_BLOCKS = 16;
     public static final long CONSTRUCT_FURNISHING_ITEM_SALT = 0x4F1C8A6E39D2B705L;
     public static final long CONSTRUCT_SPAWN_SALT = 0x6A3E91D75C08B24FL;
+    public static final int CONSTRUCT_STAMP_COLUMN_COUNT = EngineSetting.CHUNK_SIZE * EngineSetting.CHUNK_SIZE;
 
     // Construct Weathering
     public static final long STORM_CELL_SALT = 0x6E8FA02B4C5D7E9FL;
@@ -838,6 +978,10 @@ public class WorldSetting {
     public static final String SKY_COLOR_UBO = "SkyColorData";
     public static final String CELESTIAL_DATA_UBO = "CelestialData";
     public static final String GRID_COORDINATE_UBO = "GridCoordinateData";
+    public static final String UNIFORM_RENDER_DISTANCE = "u_renderDistance";
+    public static final String UNIFORM_DETAIL_RADIUS = "u_detailRadius";
+    public static final String UNIFORM_GRID_POSITION = "u_gridPosition";
+    public static final String UNIFORM_DISTANCE_FROM_CENTER = "u_distanceFromCenter";
 
     // Image Edit
     public static final double PIXEL_CENTER_OFFSET = 0.5;
@@ -853,6 +997,41 @@ public class WorldSetting {
     public static final int SETTLEMENT_REACH_MARGIN_BLOCKS = 24;
     public static final float DEFAULT_DUNGEON_BRANCH_CHANCE = 0.35f;
     public static final int SETTLEMENT_MAX_REACH_BLOCKS = 448;
+    public static final String LAYOUT_KEY_KIND = "kind";
+    public static final String LAYOUT_KEY_WEIGHT = "weight";
+    public static final String LAYOUT_KEY_RADIUS_BLOCKS = "radius_blocks";
+    public static final String LAYOUT_KEY_GROUND = "ground";
+    public static final String LAYOUT_KEY_MIN_HEIGHT_BLOCKS = "min_height_blocks";
+    public static final String LAYOUT_KEY_MAX_HEIGHT_BLOCKS = "max_height_blocks";
+    public static final String LAYOUT_KEY_MAX_SLOPE_BLOCKS = "max_slope_blocks";
+    public static final String LAYOUT_KEY_STREETS = "streets";
+    public static final String LAYOUT_KEY_SPOKES = "spokes";
+    public static final String LAYOUT_KEY_SPOKE_LENGTH_BLOCKS = "spoke_length_blocks";
+    public static final String LAYOUT_KEY_BRANCHES = "branches";
+    public static final String LAYOUT_KEY_BRANCH_LENGTH_BLOCKS = "branch_length_blocks";
+    public static final String LAYOUT_KEY_BEND = "bend";
+    public static final String LAYOUT_KEY_LOTS = "lots";
+    public static final String LAYOUT_KEY_SETBACK_BLOCKS = "setback_blocks";
+    public static final String LAYOUT_KEY_MAX_LOTS = "max_lots";
+    public static final String LAYOUT_KEY_FILL = "fill";
+    public static final String LAYOUT_KEY_WALL = "wall";
+    public static final String LAYOUT_KEY_TOWER_SPACING_BLOCKS = "tower_spacing_blocks";
+    public static final String LAYOUT_KEY_OUTPOSTS = "outposts";
+    public static final String LAYOUT_KEY_COUNT = "count";
+    public static final String LAYOUT_KEY_TRAIL_LENGTH_BLOCKS = "trail_length_blocks";
+    public static final String LAYOUT_KEY_CHANCE = "chance";
+    public static final String LAYOUT_KEY_DISPLAY_NAME = "display_name";
+    public static final String LAYOUT_KEY_CENTER = "center";
+    public static final String LAYOUT_KEY_OVERPASSES = "overpasses";
+    public static final String LAYOUT_KEY_LINK = "link";
+    public static final String LAYOUT_KEY_DUNGEON = "dungeon";
+    public static final String LAYOUT_KEY_START = "start";
+    public static final String LAYOUT_KEY_END = "end";
+    public static final String LAYOUT_KEY_CAP = "cap";
+    public static final String LAYOUT_KEY_PIECES = "pieces";
+    public static final String LAYOUT_KEY_BRANCH_CHANCE = "branch_chance";
+    public static final String LAYOUT_KEY_ROLES = "roles";
+    public static final String LAYOUT_KEY_ROLE = "role";
 
     // Layout Lot
     public static final double LAYOUT_LOT_GAP_BLOCKS = 2.0;
@@ -861,6 +1040,9 @@ public class WorldSetting {
     public static final int LAYOUT_LOT_GROUND_SAMPLES = 5;
     public static final int LAYOUT_GROUND_FLOODED = Integer.MIN_VALUE;
     public static final int LAYOUT_LOT_MAX_STEP_BLOCKS = 4;
+    public static final int LAYOUT_LOT_CORNER_BIT_X = 1;
+    public static final int LAYOUT_LOT_CORNER_BIT_Z = 2;
+    public static final int LAYOUT_LOT_CENTER_SAMPLE = 4;
 
     // Layout Random
     public static final long LAYOUT_RANDOM_STEP_SALT = 0x9E3779B97F4A7C15L;
@@ -979,6 +1161,7 @@ public class WorldSetting {
     public static final int TREE_FADE_STEPS = 16;
     public static final int MACRO_COVERAGE_TREE_BIT_OFFSET = EngineSetting.MACRO_CHUNK_SIZE
             * EngineSetting.MACRO_CHUNK_SIZE;
+    public static final String UNIFORM_MACRO_COVERAGE = "u_macroCoverage";
 
     // Macro Settlement
     public static final float SETTLEMENT_MACRO_MAX_CELL_BLOCKS = 32f;
@@ -1029,11 +1212,6 @@ public class WorldSetting {
     public static final int MEGA_ASSESS_PER_FRAME = GRID_SLOTS_SCAN_PER_FRAME / EngineSetting.MEGA_CHUNK_SIZE;
     public static final int MAX_MEGA_GPU_UPLOADS_PER_FRAME = 4;
     public static final int MEGA_WORK_TREE = 0;
-
-    // Menu View
-    public static final float MENU_CAMERA_DEFAULT_HEIGHT = 24f;
-    public static final float MENU_CAMERA_DEFAULT_YAW = 0f;
-    public static final float MENU_CAMERA_DEFAULT_PITCH = -12f;
 
     // Ocean Setting
     public static final float BIOME_OCEAN_FLOOD_THRESHOLD = 0.5f;
@@ -1129,6 +1307,15 @@ public class WorldSetting {
     public static final double ROAD_CURVE_BEND_SCALE = 0.25;
     public static final int ROAD_RING_MIN_POINTS = 16;
     public static final int ROAD_CURVE_ROLL_ROW = 0x5A17;
+    public static final int ROAD_CURVE_FIRST_ROLL = 1;
+    public static final int ROAD_CURVE_SECOND_ROLL = 2;
+    public static final int ROAD_CURVE_THIRD_ROLL = 3;
+    public static final double ROAD_CURVE_SECOND_HARMONIC = 2.0;
+    public static final double ROAD_CURVE_THIRD_HARMONIC = 3.0;
+    public static final int ROAD_RING_FIRST_PHASE_ROLL = 3;
+    public static final int ROAD_RING_SECOND_PHASE_ROLL = 4;
+    public static final double ROAD_RING_FIRST_HARMONIC = 2.0;
+    public static final double ROAD_RING_SECOND_HARMONIC = 3.0;
 
     // Road Plan
     public static final float ROAD_WATER_CLEARANCE_BLOCKS = 2f;
@@ -1142,6 +1329,7 @@ public class WorldSetting {
     public static final double ROAD_RAIL_WIDTH_BLOCKS = 1.0;
     public static final float ROAD_PILLAR_DEPTH_BLOCKS = 1.5f;
     public static final double ROAD_TUNNEL_ARCH_DROP_BLOCKS = 2.0;
+    public static final int ROAD_HALF_STEP_CLEAR_OFFSET_BLOCKS = 2;
 
     // Save Library
     public static final String CONSTRUCT_DRAFT_SAVE_DIRECTORY = "Structures";
@@ -1929,8 +2117,35 @@ public class WorldSetting {
     public static final String WORLD_ITEM_KEY_KEPT = "kept";
     public static final String WORLD_ITEM_KEY_GONE = "gone";
 
+    // World Item Placement
+    public static final int WORLD_ITEM_POSITION_HIGH_SHIFT = 32;
+
+    // World Item Render
+    public static final int[] WORLD_ITEM_INSTANCE_ATTRIBUTE_SIZES = { 4, 2 };
+    public static final int WORLD_ITEM_INSTANCE_CHUNK_X = 0;
+    public static final int WORLD_ITEM_INSTANCE_CHUNK_Z = 1;
+    public static final int WORLD_ITEM_INSTANCE_X = 2;
+    public static final int WORLD_ITEM_INSTANCE_Z = 3;
+    public static final int WORLD_ITEM_INSTANCE_Y = 4;
+    public static final int WORLD_ITEM_INSTANCE_ORIENTATION = 5;
+
+    // World Item Space
+    public static final int WORLD_ITEM_SHAPE_REACH_MODELS = 2;
+
     // World Placement Arpg
     public static final int WORLD_PLACEMENT_ANCHOR_Y_GROUND = Integer.MIN_VALUE;
+    public static final String WORLD_PLACEMENT_KEY_PLACEMENTS = "placements";
+    public static final String WORLD_PLACEMENT_KEY_KIND = "kind";
+    public static final String WORLD_PLACEMENT_KEY_NAME = "name";
+    public static final String WORLD_PLACEMENT_KEY_ROTATION = "rotation";
+    public static final String WORLD_PLACEMENT_KEY_LAYOUT = "layout";
+    public static final String WORLD_PLACEMENT_KEY_HEIGHT = "height";
+    public static final String WORLD_PLACEMENT_KEY_YAW = "yaw";
+    public static final String WORLD_PLACEMENT_KEY_PITCH = "pitch";
+    public static final String WORLD_PLACEMENT_KEY_ARCHITECTURE = "architecture";
+    public static final String WORLD_PLACEMENT_KEY_X = "x";
+    public static final String WORLD_PLACEMENT_KEY_Z = "z";
+    public static final String WORLD_PLACEMENT_KEY_Y = "y";
 
     // World Render
     public static final int WORLD_RENDER_ENTRY_POOL_MAX_PER_MATERIAL = 256;
@@ -1939,6 +2154,7 @@ public class WorldSetting {
 
     // World Shape Buffer
     public static final String WORLD_SHAPE_UBO = "WorldShapeData";
+    public static final String UNIFORM_HORIZON_CURVATURE = "u_horizonCurvature";
 
     // World Stream
     public static final float WORLD_LIVE_REBUILD_DELAY_SECONDS = 0.4f;

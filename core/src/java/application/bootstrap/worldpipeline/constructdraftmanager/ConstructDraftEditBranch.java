@@ -2,11 +2,11 @@ package application.bootstrap.worldpipeline.constructdraftmanager;
 
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructRoofKind;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftFurnitureStruct;
-import application.bootstrap.worldpipeline.constructdraft.ConstructDraftLayer;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftRoofStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftStoreyStruct;
@@ -36,13 +36,13 @@ class ConstructDraftEditBranch extends BranchPackage {
     private ConstructDraftSheetBranch constructDraftSheetBranch;
     private CraftingManager craftingManager;
 
-    // Unlocks — the name each tool is unlocked by, by ConstructDraftTool
+    // Unlocks
     private String[] toolUnlockNames;
 
     // Scratch
     private int[] bounds;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -54,11 +54,12 @@ class ConstructDraftEditBranch extends BranchPackage {
             toolUnlockNames[tool.ordinal()] = WorldSetting.CONSTRUCT_DRAFT_UNLOCK_PREFIX + tool.name().toLowerCase();
 
         // Scratch
-        this.bounds = new int[4];
+        this.bounds = new int[WorldSetting.DRAFT_BOUNDS];
     }
 
     @Override
     protected void get() {
+
         this.constructDraftManager = get(ConstructDraftManager.class);
         this.constructDraftSheetBranch = get(ConstructDraftSheetBranch.class);
         this.craftingManager = get(CraftingManager.class);
@@ -66,55 +67,53 @@ class ConstructDraftEditBranch extends BranchPackage {
 
     // Stroke \\
 
-    void beginStroke(ConstructDraftSessionInstance session, boolean erasing) {
+    void beginStroke(ConstructDraftSessionInstance constructDraftSessionInstance, boolean erasing) {
 
-        if (session.isStroking())
+        if (constructDraftSessionInstance.isStroking())
             return;
 
-        session.beginStroke(erasing, false);
-        session.setLastCell(EngineSetting.INDEX_NOT_FOUND);
-        session.setStrokeRoof(null);
-        session.setStatus(EngineSetting.DRAFTING_STATUS_NONE);
+        constructDraftSessionInstance.beginStroke(erasing, false);
+        constructDraftSessionInstance.setLastCell(EngineSetting.INDEX_NOT_FOUND);
+        constructDraftSessionInstance.setStrokeRoof(null);
+        constructDraftSessionInstance.setStatus(EngineSetting.DRAFTING_STATUS_NONE);
     }
 
-    // Works the cell under the cursor: a painted tool every cell from the last it laid, a placed tool only the first
-    void strokeAt(ConstructDraftSessionInstance session, int u, int v) {
+    void strokeAt(ConstructDraftSessionInstance constructDraftSessionInstance, int u, int v) {
 
-        if (!session.isStroking() || !session.moveStroke(u, v))
+        if (!constructDraftSessionInstance.isStroking() || !constructDraftSessionInstance.moveStroke(u, v))
             return;
 
         int cell = ConstructDraftStoreyStruct.packCell(u, v);
         boolean changed;
 
-        if (!session.getTool().isPainted())
-            changed = session.isStrokeStart() && apply(session, cell);
-        else if (session.getLastCell() == EngineSetting.INDEX_NOT_FOUND)
-            changed = apply(session, cell);
+        if (!constructDraftSessionInstance.getTool().isPainted())
+            changed = constructDraftSessionInstance.isStrokeStart() && apply(constructDraftSessionInstance, cell);
+        else if (constructDraftSessionInstance.getLastCell() == EngineSetting.INDEX_NOT_FOUND)
+            changed = apply(constructDraftSessionInstance, cell);
         else
-            changed = applyLine(session, session.getLastCell(), cell);
+            changed = applyLine(constructDraftSessionInstance, constructDraftSessionInstance.getLastCell(), cell);
 
-        session.setLastCell(cell);
+        constructDraftSessionInstance.setLastCell(cell);
 
         if (changed)
-            session.markStrokeChanged();
+            constructDraftSessionInstance.markStrokeChanged();
     }
 
-    void endStroke(ConstructDraftSessionInstance session) {
+    void endStroke(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        if (!session.isStroking())
+        if (!constructDraftSessionInstance.isStroking())
             return;
 
-        boolean changed = session.isStrokeChanged();
-        ConstructBlueprintStruct before = session.endStroke();
+        boolean changed = constructDraftSessionInstance.isStrokeChanged();
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftSessionInstance.endStroke();
 
-        session.setStrokeRoof(null);
+        constructDraftSessionInstance.setStrokeRoof(null);
 
         if (changed)
-            commit(session, before);
+            commit(constructDraftSessionInstance, constructBlueprintStruct);
     }
 
-    // Every cell on the line past the one laid last up to the one given, true when any changed
-    private boolean applyLine(ConstructDraftSessionInstance session, int fromCell, int toCell) {
+    private boolean applyLine(ConstructDraftSessionInstance constructDraftSessionInstance, int fromCell, int toCell) {
 
         int u = ConstructDraftStoreyStruct.toU(fromCell);
         int v = ConstructDraftStoreyStruct.toV(fromCell);
@@ -129,7 +128,7 @@ class ConstructDraftEditBranch extends BranchPackage {
 
         while (u != endU || v != endV) {
 
-            int doubled = 2 * error;
+            int doubled = EngineSetting.HALVES_PER_WHOLE * error;
 
             if (doubled >= spanV) {
                 error += spanV;
@@ -141,26 +140,29 @@ class ConstructDraftEditBranch extends BranchPackage {
                 v += stepV;
             }
 
-            changed |= apply(session, ConstructDraftStoreyStruct.packCell(u, v));
+            changed |= apply(constructDraftSessionInstance, ConstructDraftStoreyStruct.packCell(u, v));
         }
 
         return changed;
     }
 
-    // One cell worked by the tool in hand, true when the blueprint changed
-    private boolean apply(ConstructDraftSessionInstance session, int cell) {
+    private boolean apply(ConstructDraftSessionInstance constructDraftSessionInstance, int cell) {
 
-        boolean erasing = session.isStrokeErasing();
+        boolean erasing = constructDraftSessionInstance.isStrokeErasing();
 
-        if (!erasing && !refuse(session, findProblem(session, cell)))
+        if (!erasing && !refuse(constructDraftSessionInstance, findProblem(constructDraftSessionInstance, cell)))
             return false;
 
-        ConstructDraftStoreyStruct storey = session.getDrawnStorey();
+        ConstructDraftStoreyStruct constructDraftStoreyStruct = constructDraftSessionInstance.getDrawnStorey();
 
-        return switch (session.getTool()) {
-            case ROOF -> erasing ? storey.removeRoofCell(cell) : paintRoof(session, storey, cell);
-            case FURNITURE -> erasing ? removeFurniture(storey, cell) : placeFurniture(session, storey, cell);
-            default -> paintLayer(storey.getLayer(session.getTool().getLayer()), cell, resolveData(session), erasing);
+        return switch (constructDraftSessionInstance.getTool()) {
+            case ROOF -> erasing ? constructDraftStoreyStruct.removeRoofCell(cell)
+                    : paintRoof(constructDraftSessionInstance, constructDraftStoreyStruct, cell);
+            case FURNITURE -> erasing ? removeFurniture(constructDraftStoreyStruct, cell)
+                    : placeFurniture(constructDraftSessionInstance, constructDraftStoreyStruct, cell);
+            default -> paintLayer(constructDraftStoreyStruct.getLayer(
+                    constructDraftSessionInstance.getTool().getLayer()), cell,
+                    resolveData(constructDraftSessionInstance), erasing);
         };
     }
 
@@ -172,83 +174,82 @@ class ConstructDraftEditBranch extends BranchPackage {
                 return false;
 
             layer.remove(cell);
-
             return true;
         }
 
         boolean changed = !layer.containsKey(cell) || layer.get(cell) != data;
+
         layer.put(cell, data);
 
         return changed;
     }
 
-    // The byte a cell of the tool's layer keeps: a stair's turn, how worn a cell is, none for the rest
-    private static int resolveData(ConstructDraftSessionInstance session) {
-        return switch (session.getTool()) {
-            case STAIR -> session.getSpin();
-            case WEAR -> session.getWear();
+    private static int resolveData(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        return switch (constructDraftSessionInstance.getTool()) {
+            case STAIR -> constructDraftSessionInstance.getSpin();
+            case WEAR -> constructDraftSessionInstance.getWear();
             default -> 0;
         };
     }
 
-    // A cell laid in the roof this stroke paints, made as the stroke's first cell lands; a roof holds a cell alone
     private static boolean paintRoof(
-            ConstructDraftSessionInstance session,
-            ConstructDraftStoreyStruct storey,
+            ConstructDraftSessionInstance constructDraftSessionInstance,
+            ConstructDraftStoreyStruct constructDraftStoreyStruct,
             int cell) {
 
-        ConstructDraftRoofStruct roof = session.getStrokeRoof();
+        ConstructDraftRoofStruct constructDraftRoofStruct = constructDraftSessionInstance.getStrokeRoof();
 
-        if (roof == null) {
-            roof = new ConstructDraftRoofStruct(session.getRoofKind(), session.getRoofPitch(), session.getSpin());
-            storey.getRoofs().add(roof);
-            session.setStrokeRoof(roof);
+        if (constructDraftRoofStruct == null) {
+            constructDraftRoofStruct = new ConstructDraftRoofStruct(constructDraftSessionInstance.getRoofKind(),
+                    constructDraftSessionInstance.getRoofPitch(), constructDraftSessionInstance.getSpin());
+            constructDraftStoreyStruct.getRoofs().add(constructDraftRoofStruct);
+            constructDraftSessionInstance.setStrokeRoof(constructDraftRoofStruct);
         }
 
-        if (roof.getCells().contains(cell))
+        if (constructDraftRoofStruct.getCells().contains(cell))
             return false;
 
-        storey.removeRoofCell(cell);
+        constructDraftStoreyStruct.removeRoofCell(cell);
 
-        return roof.getCells().add(cell);
+        return constructDraftRoofStruct.getCells().add(cell);
     }
 
     private boolean placeFurniture(
-            ConstructDraftSessionInstance session,
-            ConstructDraftStoreyStruct storey,
+            ConstructDraftSessionInstance constructDraftSessionInstance,
+            ConstructDraftStoreyStruct constructDraftStoreyStruct,
             int cell) {
 
-        storey.getFurniture().add(new ConstructDraftFurnitureStruct(
-                constructDraftManager.getFurnishingName(session.getFurnitureIndex()), cell, session.getSpin(),
-                WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE, EngineSetting.LOOT_TABLE_NAME_NONE));
+        constructDraftStoreyStruct.getFurniture().add(new ConstructDraftFurnitureStruct(
+                constructDraftManager.getFurnishingName(constructDraftSessionInstance.getFurnitureIndex()), cell,
+                constructDraftSessionInstance.getSpin(),
+                WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE, LootSetting.LOOT_TABLE_NAME_NONE));
 
         return true;
     }
 
-    private static boolean removeFurniture(ConstructDraftStoreyStruct storey, int cell) {
+    private static boolean removeFurniture(ConstructDraftStoreyStruct constructDraftStoreyStruct, int cell) {
 
-        int index = storey.findFurniture(cell);
+        int index = constructDraftStoreyStruct.findFurniture(cell);
 
         if (index == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        storey.getFurniture().remove(index);
+        constructDraftStoreyStruct.getFurniture().remove(index);
 
         return true;
     }
 
     // Inspect \\
 
-    // Why the tool in hand could not set down on a cell, DRAFTING_PROBLEM_NONE when it could
-    String findProblem(ConstructDraftSessionInstance session, int cell) {
+    String findProblem(ConstructDraftSessionInstance constructDraftSessionInstance, int cell) {
 
-        ConstructDraftTool tool = session.getTool();
+        ConstructDraftTool tool = constructDraftSessionInstance.getTool();
 
         if (ConstructDraftStoreyStruct.toU(cell) > WorldSetting.CONSTRUCT_DRAFT_MAX_CELL
                 || ConstructDraftStoreyStruct.toV(cell) > WorldSetting.CONSTRUCT_DRAFT_MAX_CELL)
             return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EDGE;
 
-        String locked = findLockProblem(session, toolUnlockNames[tool.ordinal()]);
+        String locked = findLockProblem(constructDraftSessionInstance, toolUnlockNames[tool.ordinal()]);
 
         if (!locked.isEmpty() || tool != ConstructDraftTool.FURNITURE)
             return locked;
@@ -256,180 +257,183 @@ class ConstructDraftEditBranch extends BranchPackage {
         if (constructDraftManager.getFurnitureCount() == 0)
             return WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE;
 
-        if (session.getDrawnStorey().findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
+        if (constructDraftSessionInstance.getDrawnStorey().findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
             return WorldSetting.CONSTRUCT_DRAFT_PROBLEM_OCCUPIED;
 
-        return findLockProblem(session, WorldSetting.CONSTRUCT_DRAFT_UNLOCK_FURNITURE
-                + constructDraftManager.getFurnishingName(session.getFurnitureIndex()));
+        return findLockProblem(constructDraftSessionInstance, WorldSetting.CONSTRUCT_DRAFT_UNLOCK_FURNITURE
+                + constructDraftManager.getFurnishingName(constructDraftSessionInstance.getFurnitureIndex()));
     }
 
-    private String findLockProblem(ConstructDraftSessionInstance session, String unlockName) {
-        return craftingManager.isLocked(session.getCrafter(), unlockName)
+    private String findLockProblem(ConstructDraftSessionInstance constructDraftSessionInstance, String unlockName) {
+        return craftingManager.isLocked(constructDraftSessionInstance.getCrafter(), unlockName)
                 ? WorldSetting.CONSTRUCT_DRAFT_PROBLEM_LOCKED + craftingManager.describeLock(unlockName)
                 : EngineSetting.DRAFTING_PROBLEM_NONE;
     }
 
-    // Shows a problem in the status, true when there was none
-    private static boolean refuse(ConstructDraftSessionInstance session, String problem) {
+    private static boolean refuse(ConstructDraftSessionInstance constructDraftSessionInstance, String problem) {
 
         if (problem.isEmpty())
             return true;
 
-        session.setStatus(problem);
+        constructDraftSessionInstance.setStatus(problem);
 
         return false;
     }
 
     // Storeys \\
 
-    void stepStorey(ConstructDraftSessionInstance session, int step) {
-        session.setStorey(Math.max(0, Math.min(session.getBlueprint().getStoreyCount() - 1,
-                session.getStorey() + step)));
+    void stepStorey(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftSessionInstance.setStorey(Math.max(0,
+                Math.min(constructDraftSessionInstance.getBlueprint().getStoreyCount() - 1,
+                constructDraftSessionInstance.getStorey() + step)));
     }
 
-    void addStorey(ConstructDraftSessionInstance session) {
+    void addStorey(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        ConstructBlueprintStruct before = session.getBlueprint().copy();
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftSessionInstance.getBlueprint().copy();
 
-        if (!session.getBlueprint().addStorey(session.getStorey())) {
-            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_STOREYS);
+        if (!constructDraftSessionInstance.getBlueprint().addStorey(constructDraftSessionInstance.getStorey())) {
+            constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_STOREYS);
             return;
         }
 
-        commit(session, before);
-        stepStorey(session, 1);
+        commit(constructDraftSessionInstance, constructBlueprintStruct);
+        stepStorey(constructDraftSessionInstance, 1);
     }
 
-    void removeStorey(ConstructDraftSessionInstance session) {
+    void removeStorey(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        ConstructBlueprintStruct before = session.getBlueprint().copy();
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftSessionInstance.getBlueprint().copy();
 
-        if (!session.getBlueprint().removeStorey(session.getStorey())) {
-            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_LAST_STOREY);
+        if (!constructDraftSessionInstance.getBlueprint().removeStorey(constructDraftSessionInstance.getStorey())) {
+            constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_LAST_STOREY);
             return;
         }
 
-        commit(session, before);
-        stepStorey(session, 0);
+        commit(constructDraftSessionInstance, constructBlueprintStruct);
+        stepStorey(constructDraftSessionInstance, 0);
     }
 
     // Options \\
 
-    void selectTool(ConstructDraftSessionInstance session, ConstructDraftTool tool) {
+    void selectTool(ConstructDraftSessionInstance constructDraftSessionInstance, ConstructDraftTool tool) {
 
-        if (!isToolOffered(session, tool)) {
-            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY);
+        if (!isToolOffered(constructDraftSessionInstance, tool)) {
+            constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY);
             return;
         }
 
-        session.setTool(tool);
+        constructDraftSessionInstance.setTool(tool);
     }
 
-    // The next tool the table offers either way round, as the activate binding steps through them
-    void stepTool(ConstructDraftSessionInstance session, int step) {
+    void stepTool(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
 
         int count = ConstructDraftTool.VALUES.length;
-        int index = session.getTool().ordinal();
+        int index = constructDraftSessionInstance.getTool().ordinal();
 
         do
             index = Math.floorMod(index + step, count);
-        while (!isToolOffered(session, ConstructDraftTool.VALUES[index]));
 
-        session.setTool(ConstructDraftTool.VALUES[index]);
+        while (!isToolOffered(constructDraftSessionInstance, ConstructDraftTool.VALUES[index]));
+
+        constructDraftSessionInstance.setTool(ConstructDraftTool.VALUES[index]);
     }
 
-    // The player's table offers no authoring tool: what the player draws is built exactly as drawn
-    boolean isToolOffered(ConstructDraftSessionInstance session, ConstructDraftTool tool) {
-        return !tool.isAuthoring() || session.getStorage() == DraftStorage.ASSETS;
+    boolean isToolOffered(ConstructDraftSessionInstance constructDraftSessionInstance, ConstructDraftTool tool) {
+        return !tool.isAuthoring() || constructDraftSessionInstance.getStorage() == DraftStorage.ASSETS;
     }
 
-    // Turns what is set down next, a stair, furniture or the ridge of a roof, a quarter turn either way
-    void turn(ConstructDraftSessionInstance session, int step) {
-        session.setSpin(Math.floorMod(session.getSpin() + step, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
+    void turn(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftSessionInstance.setSpin(Math.floorMod(constructDraftSessionInstance.getSpin() + step,
+                WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
     }
 
-    // Steps what the tool in hand lays: the roof's kind, the furniture or how worn wear leaves a cell
-    void stepOption(ConstructDraftSessionInstance session, int step) {
-        switch (session.getTool()) {
-            case ROOF -> stepRoofKind(session, step);
-            case FURNITURE -> stepFurniture(session, step);
-            case WEAR -> stepWear(session, step);
+    void stepOption(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        switch (constructDraftSessionInstance.getTool()) {
+            case ROOF -> stepRoofKind(constructDraftSessionInstance, step);
+            case FURNITURE -> stepFurniture(constructDraftSessionInstance, step);
+            case WEAR -> stepWear(constructDraftSessionInstance, step);
             default -> {
             }
         }
     }
 
-    void stepRoofKind(ConstructDraftSessionInstance session, int step) {
-        session.setRoofKind(ConstructRoofKind.VALUES[Math.floorMod(
-                session.getRoofKind().ordinal() + step, ConstructRoofKind.VALUES.length)]);
+    void stepRoofKind(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftSessionInstance.setRoofKind(ConstructRoofKind.VALUES[Math.floorMod(
+                constructDraftSessionInstance.getRoofKind().ordinal() + step, ConstructRoofKind.VALUES.length)]);
     }
 
-    void stepRoofPitch(ConstructDraftSessionInstance session, int step) {
-        session.setRoofPitch(Math.max(WorldSetting.CONSTRUCT_DRAWING_MIN_PITCH,
+    void stepRoofPitch(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftSessionInstance.setRoofPitch(Math.max(WorldSetting.CONSTRUCT_DRAWING_MIN_PITCH,
                 Math.min(WorldSetting.CONSTRUCT_DRAWING_MAX_PITCH,
-                        session.getRoofPitch() + step * WorldSetting.CONSTRUCT_DRAFT_PITCH_STEP)));
+                        constructDraftSessionInstance.getRoofPitch() + step
+                        * WorldSetting.CONSTRUCT_DRAFT_PITCH_STEP)));
     }
 
-    void stepWear(ConstructDraftSessionInstance session, int step) {
-        session.setWear(Math.max(1, Math.min(WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX,
-                session.getWear() + step * WorldSetting.CONSTRUCT_DRAFT_WEAR_STEP)));
+    void stepWear(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftSessionInstance.setWear(Math.max(1, Math.min(WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX,
+                constructDraftSessionInstance.getWear() + step * WorldSetting.CONSTRUCT_DRAFT_WEAR_STEP)));
     }
 
-    void stepFurniture(ConstructDraftSessionInstance session, int step) {
+    void stepFurniture(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
 
         int count = constructDraftManager.getFurnitureCount();
 
         if (count > 0)
-            session.setFurnitureIndex(Math.floorMod(session.getFurnitureIndex() + step, count));
+            constructDraftSessionInstance.setFurnitureIndex(
+                    Math.floorMod(constructDraftSessionInstance.getFurnitureIndex() + step, count));
     }
 
     // Naming \\
 
-    void confirmName(ConstructDraftSessionInstance session, String displayName) {
+    void confirmName(ConstructDraftSessionInstance constructDraftSessionInstance, String displayName) {
 
-        ConstructBlueprintStruct before = craftingManager.renameDraft(session, displayName);
+        ConstructBlueprintStruct constructBlueprintStruct = craftingManager.renameDraft(constructDraftSessionInstance,
+                displayName);
 
-        if (before != null)
-            commit(session, before);
+        if (constructBlueprintStruct != null)
+            commit(constructDraftSessionInstance, constructBlueprintStruct);
     }
 
     // History \\
 
-    void undo(ConstructDraftSessionInstance session) {
-        if (craftingManager.undoDraft(session))
-            constructDraftSheetBranch.refresh(session);
+    void undo(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        if (craftingManager.undoDraft(constructDraftSessionInstance))
+            constructDraftSheetBranch.refresh(constructDraftSessionInstance);
     }
 
-    void redo(ConstructDraftSessionInstance session) {
-        if (craftingManager.redoDraft(session))
-            constructDraftSheetBranch.refresh(session);
+    void redo(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        if (craftingManager.redoDraft(constructDraftSessionInstance))
+            constructDraftSheetBranch.refresh(constructDraftSessionInstance);
     }
 
     // Commit \\
 
-    // Keeps a change as one step of the history, the drawing moved clear of the sheet's low edges by the border
-    private void commit(ConstructDraftSessionInstance session, ConstructBlueprintStruct before) {
+    private void commit(
+            ConstructDraftSessionInstance constructDraftSessionInstance,
+            ConstructBlueprintStruct constructBlueprintStruct) {
 
-        session.pushUndo(before);
-        session.markDirty();
-        keepBorder(session);
-        constructDraftSheetBranch.refresh(session);
+        constructDraftSessionInstance.pushUndo(constructBlueprintStruct);
+        constructDraftSessionInstance.markDirty();
+        keepBorder(constructDraftSessionInstance);
+        constructDraftSheetBranch.refresh(constructDraftSessionInstance);
     }
 
-    private void keepBorder(ConstructDraftSessionInstance session) {
+    private void keepBorder(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        ConstructBlueprintStruct blueprint = session.getBlueprint();
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftSessionInstance.getBlueprint();
 
-        if (!blueprint.resolveBounds(bounds))
+        if (!constructBlueprintStruct.resolveBounds(bounds))
             return;
 
-        int stepU = Math.max(0, WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[0]);
-        int stepV = Math.max(0, WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[1]);
+        int stepU = Math.max(0, WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[WorldSetting.DRAFT_BOUND_MIN_U]);
+        int stepV = Math.max(0, WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[WorldSetting.DRAFT_BOUND_MIN_V]);
 
         if (stepU == 0 && stepV == 0)
             return;
 
-        blueprint.shift(stepU, stepV);
-        session.moveCursor(session.getCursorU() + stepU, session.getCursorV() + stepV);
+        constructBlueprintStruct.shift(stepU, stepV);
+        constructDraftSessionInstance.moveCursor(constructDraftSessionInstance.getCursorU() + stepU,
+                constructDraftSessionInstance.getCursorV() + stepV);
     }
 }

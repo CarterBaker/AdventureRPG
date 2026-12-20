@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.macrochunk;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.renderpipeline.render.RetainedCallInstance;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector2;
@@ -10,7 +11,7 @@ public class MacroWaterInstance extends InstancePackage {
 
     /*
      * One grid's distant sea: a single flat plane around the active chunk that
-     * the water shader lifts to the live tide, and the two textures that say
+     * the water shader lifts to the live tide, drawn by its retained call, and the two textures that say
      * where it may show. The open water mask is a ring of tile patches, one
      * per macro tile, addressed by the tile's position modulo the ring, so a
      * tile keeps its patch however far the grid walks. The ring origin is the
@@ -26,7 +27,7 @@ public class MacroWaterInstance extends InstancePackage {
 
     // GPU
     private MeshInstance meshInstance;
-    private ModelInstance modelInstance;
+    private RetainedCallInstance retainedCallInstance;
     private int maskTexture;
     private int coverageTexture;
     private int planeRenderDistance;
@@ -58,12 +59,12 @@ public class MacroWaterInstance extends InstancePackage {
 
     public void constructor(
             MeshInstance meshInstance,
-            ModelInstance modelInstance,
+            RetainedCallInstance retainedCallInstance,
             int maskTexture,
             int coverageTexture) {
 
         this.meshInstance = meshInstance;
-        this.modelInstance = modelInstance;
+        this.retainedCallInstance = retainedCallInstance;
         this.maskTexture = maskTexture;
         this.coverageTexture = coverageTexture;
         this.anchored = false;
@@ -137,8 +138,12 @@ public class MacroWaterInstance extends InstancePackage {
         return meshInstance;
     }
 
+    public RetainedCallInstance getRetainedCall() {
+        return retainedCallInstance;
+    }
+
     public ModelInstance getModelInstance() {
-        return modelInstance;
+        return retainedCallInstance.getModelInstance();
     }
 
     public int getMaskTexture() {

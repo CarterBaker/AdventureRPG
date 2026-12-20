@@ -13,8 +13,12 @@ public final class OceanWaveUtility extends EngineUtility {
      * agree on the sea. Sea state is weather turbulence, scaled by a drifting
      * periodic noise and by how exposed the water is; it splits into short chop
      * and long swell amplitudes. Every wave is a crest-sharpened sine with a
-     * zero mean, so the tide stays the mean surface. The noise is the shader's
-     * integer PCG gradient noise, reproduced with the same 32-bit arithmetic.
+     * zero mean, so the tide stays the mean surface. The sea noise is baked
+     * once into a tiling map of OCEAN_SEA_NOISE_TILE_CELLS lattice cells, two
+     * octaves of integer PCG gradient noise with their weight and contrast
+     * applied, which the shader reads from a texture of the same values; both
+     * sides fetch its four nearest texels and blend them with the same
+     * arithmetic, so the CPU and GPU agree without either computing noise.
      */
 
     // Sea State \\
@@ -77,28 +81,40 @@ public final class OceanWaveUtility extends EngineUtility {
                 * (float) Math.exp(sharpness * ((float) Math.sin(theta) - 1f)) / (1f - shapeMean);
     }
 
-    // Sea Noise \\
+    // Sea Noise Bake \\
 
-    public static float sampleSeaNoiseMultiplier(float latticeX, float latticeZ, int periodX, int periodZ) {
+    public static float[] bakeSeaNoise() {
 
-        float coarse = periodicGradientNoise2D(latticeX, latticeZ, periodX, periodZ,
-                OceanSetting.OCEAN_SEA_NOISE_SEED);
-        float detail = periodicGradientNoise2D(
-                latticeX * OceanSetting.OCEAN_SEA_NOISE_DETAIL_SCALE,
-                latticeZ * OceanSetting.OCEAN_SEA_NOISE_DETAIL_SCALE,
-                periodX * OceanSetting.OCEAN_SEA_NOISE_DETAIL_SCALE,
-                periodZ * OceanSetting.OCEAN_SEA_NOISE_DETAIL_SCALE,
-                OceanSetting.OCEAN_SEA_NOISE_SEED + OceanSetting.OCEAN_NOISE_OCTAVE_SEED_STEP);
+        int mapSize = OceanSetting.OCEAN_SEA_NOISE_MAP_SIZE;
+        int tileCells = OceanSetting.OCEAN_SEA_NOISE_TILE_CELLS;
+        int detailScale = OceanSetting.OCEAN_SEA_NOISE_DETAIL_SCALE;
+        int detailSeed = OceanSetting.OCEAN_SEA_NOISE_SEED + OceanSetting.OCEAN_NOISE_OCTAVE_SEED_STEP;
+        float texelsPerCell = OceanSetting.OCEAN_SEA_NOISE_TEXELS_PER_CELL;
+        float detailWeight = OceanSetting.OCEAN_SEA_NOISE_DETAIL_WEIGHT;
+        float[] seaNoiseMap = new float[mapSize * mapSize];
 
-        float noise = (coarse + detail * OceanSetting.OCEAN_SEA_NOISE_DETAIL_WEIGHT)
-                / (1f + OceanSetting.OCEAN_SEA_NOISE_DETAIL_WEIGHT);
-        float noise01 = Math.clamp(noise * OceanSetting.OCEAN_SEA_NOISE_CONTRAST + EngineSetting.HALF, 0f, 1f);
+        for (int z = 0; z < mapSize; z++) {
 
-        return OceanSetting.OCEAN_SEA_NOISE_MIN
-                + (OceanSetting.OCEAN_SEA_NOISE_MAX - OceanSetting.OCEAN_SEA_NOISE_MIN) * noise01;
+            float latticeZ = z / texelsPerCell;
+
+            for (int x = 0; x < mapSize; x++) {
+
+                float latticeX = x / texelsPerCell;
+                float coarse = periodicGradientNoise2D(latticeX, latticeZ, tileCells, tileCells,
+                        OceanSetting.OCEAN_SEA_NOISE_SEED);
+                float detail = periodicGradientNoise2D(latticeX * detailScale, latticeZ * detailScale,
+                        tileCells * detailScale, tileCells * detailScale, detailSeed);
+                float noise = (coarse + detail * detailWeight) / (1f + detailWeight);
+
+                seaNoiseMap[z * mapSize + x] = Math.clamp(
+                        noise * OceanSetting.OCEAN_SEA_NOISE_CONTRAST + EngineSetting.HALF, 0f, 1f);
+            }
+        }
+
+        return seaNoiseMap;
     }
 
-    public static float periodicGradientNoise2D(float x, float z, int periodX, int periodZ, int seed) {
+    private static float periodicGradientNoise2D(float x, float z, int periodX, int periodZ, int seed) {
 
         float cellX = (float) Math.floor(x);
         float cellZ = (float) Math.floor(z);
@@ -147,5 +163,31 @@ public final class OceanWaveUtility extends EngineUtility {
         float gradientZ = (float) (hz & OceanSetting.OCEAN_NOISE_UINT_MASK) * scale - 1f;
 
         return gradientX * dx + gradientZ * dz;
+    }
+
+    // Sea Noise Sample \\
+
+    public static float sampleSeaNoiseMultiplier(float[] seaNoiseMap, float latticeX, float latticeZ) {
+
+        int mapSize = OceanSetting.OCEAN_SEA_NOISE_MAP_SIZE;
+        float tileCells = OceanSetting.OCEAN_SEA_NOISE_TILE_CELLS;
+        float texelsPerCell = OceanSetting.OCEAN_SEA_NOISE_TEXELS_PER_CELL;
+        float texelX = (latticeX - tileCells * (float) Math.floor(latticeX / tileCells)) * texelsPerCell;
+        float texelZ = (latticeZ - tileCells * (float) Math.floor(latticeZ / tileCells)) * texelsPerCell;
+        int cellX = (int) texelX;
+        int cellZ = (int) texelZ;
+        float fx = texelX - cellX;
+        float fz = texelZ - cellZ;
+
+        int x0 = cellX % mapSize;
+        int z0 = cellZ % mapSize;
+        int x1 = (x0 + 1) % mapSize;
+        int z1 = (z0 + 1) % mapSize;
+
+        float top = seaNoiseMap[z0 * mapSize + x0] * (1f - fx) + seaNoiseMap[z0 * mapSize + x1] * fx;
+        float bottom = seaNoiseMap[z1 * mapSize + x0] * (1f - fx) + seaNoiseMap[z1 * mapSize + x1] * fx;
+        float noise01 = top * (1f - fz) + bottom * fz;
+
+        return OceanSetting.OCEAN_SEA_NOISE_MIN * (1f - noise01) + OceanSetting.OCEAN_SEA_NOISE_MAX * noise01;
     }
 }

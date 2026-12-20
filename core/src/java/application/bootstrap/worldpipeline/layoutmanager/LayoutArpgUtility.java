@@ -7,6 +7,7 @@ import application.bootstrap.worldpipeline.layout.LayoutKind;
 import application.bootstrap.worldpipeline.layout.LayoutRangeStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import application.bootstrap.worldpipeline.layout.LayoutRoleStruct;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgArrayStruct;
@@ -40,88 +41,97 @@ class LayoutArpgUtility extends EngineUtility {
 
     static LayoutData parse(String layoutName, short layoutID, ArpgObjectStruct arpg) {
 
-        float weight = ArpgUtility.getFloat(arpg, "weight", 1f);
-        int radiusBlocks = ArpgUtility.validateInt(arpg, "radius_blocks");
+        float weight = ArpgUtility.getFloat(arpg, WorldSetting.LAYOUT_KEY_WEIGHT, 1f);
+        int radiusBlocks = ArpgUtility.validateInt(arpg, WorldSetting.LAYOUT_KEY_RADIUS_BLOCKS);
 
-        ArpgObjectStruct groundArpg = resolveGroup(arpg, "ground");
+        ArpgObjectStruct groundArpg = resolveGroup(arpg, WorldSetting.LAYOUT_KEY_GROUND);
         int minGroundHeightBlocks = ArpgUtility.getInt(
-                groundArpg, "min_height_blocks", WorldSetting.DEFAULT_SETTLEMENT_MIN_GROUND_HEIGHT_BLOCKS);
+                groundArpg, WorldSetting.LAYOUT_KEY_MIN_HEIGHT_BLOCKS,
+                WorldSetting.DEFAULT_SETTLEMENT_MIN_GROUND_HEIGHT_BLOCKS);
         int maxGroundHeightBlocks = ArpgUtility.getInt(
-                groundArpg, "max_height_blocks", WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
+                groundArpg, WorldSetting.LAYOUT_KEY_MAX_HEIGHT_BLOCKS, WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
         int maxSlopeBlocks = ArpgUtility.getInt(
-                groundArpg, "max_slope_blocks", WorldSetting.DEFAULT_SETTLEMENT_MAX_SLOPE_BLOCKS);
+                groundArpg, WorldSetting.LAYOUT_KEY_MAX_SLOPE_BLOCKS, WorldSetting.DEFAULT_SETTLEMENT_MAX_SLOPE_BLOCKS);
 
         if (LayoutKind.read(arpg) == LayoutKind.DUNGEON)
             return parseDungeon(layoutName, layoutID, arpg, weight, radiusBlocks,
                     minGroundHeightBlocks, maxGroundHeightBlocks, maxSlopeBlocks);
 
-        ArpgObjectStruct streetsArpg = ArpgUtility.validateObject(arpg, "streets");
-        LayoutRangeStruct spokes = parseRange(streetsArpg, "spokes", layoutName);
-        LayoutRangeStruct spokeLengthBlocks = parseRange(streetsArpg, "spoke_length_blocks", layoutName);
-        LayoutRangeStruct branches = parseOptionalRange(streetsArpg, "branches", layoutName);
-        LayoutRangeStruct branchLengthBlocks = parseOptionalRange(streetsArpg, "branch_length_blocks", layoutName);
-        float bend = ArpgUtility.getFloat(streetsArpg, "bend", WorldSetting.DEFAULT_SETTLEMENT_STREET_BEND);
+        ArpgObjectStruct streetsArpg = ArpgUtility.validateObject(arpg, WorldSetting.LAYOUT_KEY_STREETS);
+        LayoutRangeStruct spokesLayoutRangeStruct = parseRange(streetsArpg, WorldSetting.LAYOUT_KEY_SPOKES, layoutName);
+        LayoutRangeStruct spokeLengthBlocksLayoutRangeStruct = parseRange(streetsArpg,
+                WorldSetting.LAYOUT_KEY_SPOKE_LENGTH_BLOCKS, layoutName);
+        LayoutRangeStruct branchesLayoutRangeStruct = parseOptionalRange(streetsArpg, WorldSetting.LAYOUT_KEY_BRANCHES,
+                layoutName);
+        LayoutRangeStruct branchLengthBlocksLayoutRangeStruct = parseOptionalRange(streetsArpg,
+                WorldSetting.LAYOUT_KEY_BRANCH_LENGTH_BLOCKS, layoutName);
+        float bend = ArpgUtility.getFloat(streetsArpg, WorldSetting.LAYOUT_KEY_BEND,
+                WorldSetting.DEFAULT_SETTLEMENT_STREET_BEND);
 
-        ArpgObjectStruct lotsArpg = ArpgUtility.validateObject(arpg, "lots");
+        ArpgObjectStruct lotsArpg = ArpgUtility.validateObject(arpg, WorldSetting.LAYOUT_KEY_LOTS);
         int setbackBlocks = ArpgUtility.getInt(
-                lotsArpg, "setback_blocks", WorldSetting.DEFAULT_SETTLEMENT_SETBACK_BLOCKS);
-        int maxLots = ArpgUtility.validateInt(lotsArpg, "max_lots");
-        String fillRole = ArpgUtility.validateString(lotsArpg, "fill");
+                lotsArpg, WorldSetting.LAYOUT_KEY_SETBACK_BLOCKS, WorldSetting.DEFAULT_SETTLEMENT_SETBACK_BLOCKS);
+        int maxLots = ArpgUtility.validateInt(lotsArpg, WorldSetting.LAYOUT_KEY_MAX_LOTS);
+        String fillRole = ArpgUtility.validateString(lotsArpg, WorldSetting.LAYOUT_KEY_FILL);
         ObjectArrayList<LayoutRoleStruct> roles = parseRoles(lotsArpg, layoutName);
 
-        ArpgObjectStruct wallArpg = resolveGroup(arpg, "wall");
-        int wallRadiusBlocks = ArpgUtility.getInt(wallArpg, "radius_blocks", 0);
+        ArpgObjectStruct wallArpg = resolveGroup(arpg, WorldSetting.LAYOUT_KEY_WALL);
+        int wallRadiusBlocks = ArpgUtility.getInt(wallArpg, WorldSetting.LAYOUT_KEY_RADIUS_BLOCKS, 0);
         int towerSpacingBlocks = ArpgUtility.getInt(
-                wallArpg, "tower_spacing_blocks", WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS);
+                wallArpg, WorldSetting.LAYOUT_KEY_TOWER_SPACING_BLOCKS,
+                WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS);
 
-        ArpgObjectStruct outpostsArpg = resolveGroup(arpg, "outposts");
-        LayoutRangeStruct outposts = parseOptionalRange(outpostsArpg, "count", layoutName);
-        LayoutRangeStruct trailLengthBlocks = parseOptionalRange(outpostsArpg, "trail_length_blocks", layoutName);
+        ArpgObjectStruct outpostsArpg = resolveGroup(arpg, WorldSetting.LAYOUT_KEY_OUTPOSTS);
+        LayoutRangeStruct outpostsLayoutRangeStruct = parseOptionalRange(outpostsArpg, WorldSetting.LAYOUT_KEY_COUNT,
+                layoutName);
+        LayoutRangeStruct trailLengthBlocksLayoutRangeStruct = parseOptionalRange(outpostsArpg,
+                WorldSetting.LAYOUT_KEY_TRAIL_LENGTH_BLOCKS, layoutName);
         float outpostChance = ArpgUtility.getFloat(
-                outpostsArpg, "chance", WorldSetting.DEFAULT_SETTLEMENT_OUTPOST_CHANCE);
+                outpostsArpg, WorldSetting.LAYOUT_KEY_CHANCE, WorldSetting.DEFAULT_SETTLEMENT_OUTPOST_CHANCE);
 
         int reachBlocks = Math.max(radiusBlocks, WorldSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS
-                + spokeLengthBlocks.getMax() + branchLengthBlocks.getMax() + trailLengthBlocks.getMax()
+                + spokeLengthBlocksLayoutRangeStruct.getMax() + branchLengthBlocksLayoutRangeStruct.getMax()
+                + trailLengthBlocksLayoutRangeStruct.getMax()
                 + WorldSetting.SETTLEMENT_REACH_MARGIN_BLOCKS);
 
-        validate(layoutName, weight, radiusBlocks, spokes, maxLots, wallRadiusBlocks, towerSpacingBlocks,
-                spokeLengthBlocks, outpostChance, reachBlocks);
+        validate(layoutName, weight, radiusBlocks, spokesLayoutRangeStruct, maxLots, wallRadiusBlocks,
+                towerSpacingBlocks,
+                spokeLengthBlocksLayoutRangeStruct, outpostChance, reachBlocks);
 
         return new LayoutData(
                 layoutName,
                 layoutID,
                 RegistryUtility.toNameSeed(layoutName),
-                ArpgUtility.getString(arpg, "display_name", layoutName),
+                ArpgUtility.getString(arpg, WorldSetting.LAYOUT_KEY_DISPLAY_NAME, layoutName),
                 LayoutKind.read(arpg),
                 weight,
                 radiusBlocks,
                 minGroundHeightBlocks,
                 maxGroundHeightBlocks,
                 maxSlopeBlocks,
-                ArpgUtility.getString(arpg, "center", ""),
-                spokes,
-                spokeLengthBlocks,
-                branches,
-                branchLengthBlocks,
+                ArpgUtility.getString(arpg, WorldSetting.LAYOUT_KEY_CENTER, ""),
+                spokesLayoutRangeStruct,
+                spokeLengthBlocksLayoutRangeStruct,
+                branchesLayoutRangeStruct,
+                branchLengthBlocksLayoutRangeStruct,
                 bend,
                 setbackBlocks,
                 maxLots,
                 fillRole,
                 roles,
-                parseOptionalRange(arpg, "overpasses", layoutName),
+                parseOptionalRange(arpg, WorldSetting.LAYOUT_KEY_OVERPASSES, layoutName),
                 wallRadiusBlocks,
                 towerSpacingBlocks,
-                outposts,
-                trailLengthBlocks,
+                outpostsLayoutRangeStruct,
+                trailLengthBlocksLayoutRangeStruct,
                 outpostChance,
-                ArpgUtility.getEnum(arpg, "link", LayoutRoadKind.class, LayoutRoadKind.PATH),
+                ArpgUtility.getEnum(arpg, WorldSetting.LAYOUT_KEY_LINK, LayoutRoadKind.class, LayoutRoadKind.PATH),
                 null,
                 reachBlocks);
     }
 
     // Dungeon \\
 
-    // A dungeon's formula and its ground, every village field empty, reaching as far as its radius
     private static LayoutData parseDungeon(
             String layoutName,
             short layoutID,
@@ -132,35 +142,38 @@ class LayoutArpgUtility extends EngineUtility {
             int maxGroundHeightBlocks,
             int maxSlopeBlocks) {
 
-        ArpgObjectStruct dungeonArpg = ArpgUtility.validateObject(arpg, "dungeon");
-        LayoutDungeonStruct dungeon = new LayoutDungeonStruct(
-                ArpgUtility.validateString(dungeonArpg, "start"),
-                ArpgUtility.validateString(dungeonArpg, "fill"),
-                ArpgUtility.getString(dungeonArpg, "end", ""),
-                ArpgUtility.getString(dungeonArpg, "cap", ""),
-                parseRange(dungeonArpg, "pieces", layoutName),
-                ArpgUtility.getFloat(dungeonArpg, "branch_chance", WorldSetting.DEFAULT_DUNGEON_BRANCH_CHANCE));
+        ArpgObjectStruct dungeonArpg = ArpgUtility.validateObject(arpg, WorldSetting.LAYOUT_KEY_DUNGEON);
+        LayoutDungeonStruct layoutDungeonStruct = new LayoutDungeonStruct(
+                ArpgUtility.validateString(dungeonArpg, WorldSetting.LAYOUT_KEY_START),
+                ArpgUtility.validateString(dungeonArpg, WorldSetting.LAYOUT_KEY_FILL),
+                ArpgUtility.getString(dungeonArpg, WorldSetting.LAYOUT_KEY_END, ""),
+                ArpgUtility.getString(dungeonArpg, WorldSetting.LAYOUT_KEY_CAP, ""),
+                parseRange(dungeonArpg, WorldSetting.LAYOUT_KEY_PIECES, layoutName),
+                ArpgUtility.getFloat(dungeonArpg, WorldSetting.LAYOUT_KEY_BRANCH_CHANCE,
+                WorldSetting.DEFAULT_DUNGEON_BRANCH_CHANCE));
 
         if (weight < 0f || radiusBlocks <= 0)
-            throw fail(layoutName, "needs a weight of at least 0 and a radius greater than 0.");
+            throw buildInternalException(layoutName, "needs a weight of at least 0 and a radius greater than 0.");
 
-        if (dungeon.getStartRole().isEmpty() || dungeon.getPieceRole().isEmpty())
-            throw fail(layoutName, "must name the \"start\" and \"fill\" roles its pieces are drawn for.");
+        if (layoutDungeonStruct.getStartRole().isEmpty() || layoutDungeonStruct.getPieceRole().isEmpty())
+            throw buildInternalException(layoutName,
+                    "must name the \"start\" and \"fill\" roles its pieces are drawn for.");
 
-        if (dungeon.getBranchChance() < 0f || dungeon.getBranchChance() > 1f)
-            throw fail(layoutName, "dungeon \"branch_chance\" must be from 0 to 1.");
+        if (layoutDungeonStruct.getBranchChance() < 0f || layoutDungeonStruct.getBranchChance() > 1f)
+            throw buildInternalException(layoutName, "dungeon \"branch_chance\" must be from 0 to 1.");
 
         if (radiusBlocks > WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS)
-            throw fail(layoutName, "reaches " + radiusBlocks + " blocks from its start — no layout may reach past "
-                    + WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS + ".");
+            throw buildInternalException(layoutName, "reaches " + radiusBlocks
+                    + " blocks from its start — no layout may reach past " + WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS
+                    + ".");
 
-        LayoutRangeStruct none = new LayoutRangeStruct(0, 0);
+        LayoutRangeStruct layoutRangeStruct = new LayoutRangeStruct(0, 0);
 
         return new LayoutData(
                 layoutName,
                 layoutID,
                 RegistryUtility.toNameSeed(layoutName),
-                ArpgUtility.getString(arpg, "display_name", layoutName),
+                ArpgUtility.getString(arpg, WorldSetting.LAYOUT_KEY_DISPLAY_NAME, layoutName),
                 LayoutKind.DUNGEON,
                 weight,
                 radiusBlocks,
@@ -168,23 +181,23 @@ class LayoutArpgUtility extends EngineUtility {
                 maxGroundHeightBlocks,
                 maxSlopeBlocks,
                 "",
-                none,
-                none,
-                none,
-                none,
+                layoutRangeStruct,
+                layoutRangeStruct,
+                layoutRangeStruct,
+                layoutRangeStruct,
                 0f,
                 0,
                 0,
                 "",
                 new ObjectArrayList<>(),
-                none,
+                layoutRangeStruct,
                 0,
                 WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS,
-                none,
-                none,
+                layoutRangeStruct,
+                layoutRangeStruct,
                 0f,
                 LayoutRoadKind.PATH,
-                dungeon,
+                layoutDungeonStruct,
                 radiusBlocks);
     }
 
@@ -194,18 +207,18 @@ class LayoutArpgUtility extends EngineUtility {
 
         ObjectArrayList<LayoutRoleStruct> roles = new ObjectArrayList<>();
 
-        if (!ArpgUtility.hasArray(lotsArpg, "roles"))
+        if (!ArpgUtility.hasArray(lotsArpg, WorldSetting.LAYOUT_KEY_ROLES))
             return roles;
 
-        ArpgArrayStruct rolesArpg = lotsArpg.getAsArray("roles");
+        ArpgArrayStruct rolesArpg = lotsArpg.getAsArray(WorldSetting.LAYOUT_KEY_ROLES);
 
         for (int i = 0; i < rolesArpg.size(); i++) {
 
             ArpgObjectStruct roleArpg = rolesArpg.get(i).getAsObject();
 
             roles.add(new LayoutRoleStruct(
-                    ArpgUtility.validateString(roleArpg, "role"),
-                    parseRange(roleArpg, "count", layoutName)));
+                    ArpgUtility.validateString(roleArpg, WorldSetting.LAYOUT_KEY_ROLE),
+                    parseRange(roleArpg, WorldSetting.LAYOUT_KEY_COUNT, layoutName)));
         }
 
         return roles;
@@ -215,23 +228,21 @@ class LayoutArpgUtility extends EngineUtility {
 
     private static LayoutRangeStruct parseRange(ArpgObjectStruct arpg, String key, String layoutName) {
 
-        ArpgArrayStruct rangeArpg = ArpgUtility.validateArray(arpg, key, 2);
+        ArpgArrayStruct rangeArpg = ArpgUtility.validateArray(arpg, key, EngineSetting.RANGE_ENDS);
         int min = rangeArpg.get(0).getAsInt();
         int max = rangeArpg.get(1).getAsInt();
 
         if (min < 0 || max < min)
-            throw fail(layoutName, "\"" + key + "\" [" + min + ", " + max
+            throw buildInternalException(layoutName, "\"" + key + "\" [" + min + ", " + max
                     + "] — a range runs from at least 0 up to no less than its least.");
 
         return new LayoutRangeStruct(min, max);
     }
 
-    // A range that is none at all when it is not given
     private static LayoutRangeStruct parseOptionalRange(ArpgObjectStruct arpg, String key, String layoutName) {
         return ArpgUtility.hasArray(arpg, key) ? parseRange(arpg, key, layoutName) : new LayoutRangeStruct(0, 0);
     }
 
-    // An optional group, read as empty so every field in it falls back to its default
     private static ArpgObjectStruct resolveGroup(ArpgObjectStruct arpg, String key) {
         return ArpgUtility.hasObject(arpg, key) ? arpg.getAsObject(key) : new ArpgObjectStruct();
     }
@@ -242,35 +253,37 @@ class LayoutArpgUtility extends EngineUtility {
             String layoutName,
             float weight,
             int radiusBlocks,
-            LayoutRangeStruct spokes,
+            LayoutRangeStruct spokesLayoutRangeStruct,
             int maxLots,
             int wallRadiusBlocks,
             int towerSpacingBlocks,
-            LayoutRangeStruct spokeLengthBlocks,
+            LayoutRangeStruct spokeLengthBlocksLayoutRangeStruct,
             float outpostChance,
             int reachBlocks) {
 
         if (weight < 0f || radiusBlocks <= 0 || maxLots < 0)
-            throw fail(layoutName, "needs a weight and lot limit of at least 0 and a radius greater than 0.");
+            throw buildInternalException(layoutName,
+                    "needs a weight and lot limit of at least 0 and a radius greater than 0.");
 
-        if (spokes.getMin() < 1)
-            throw fail(layoutName, "must lay at least one street from its ring.");
+        if (spokesLayoutRangeStruct.getMin() < 1)
+            throw buildInternalException(layoutName, "must lay at least one street from its ring.");
 
-        if (wallRadiusBlocks > 0 && (wallRadiusBlocks >= spokeLengthBlocks.getMin() || towerSpacingBlocks < 1))
-            throw fail(layoutName, "wall radius " + wallRadiusBlocks
-                    + " must stay inside its shortest street (" + spokeLengthBlocks.getMin()
+        if (wallRadiusBlocks > 0
+                && (wallRadiusBlocks >= spokeLengthBlocksLayoutRangeStruct.getMin() || towerSpacingBlocks < 1))
+            throw buildInternalException(layoutName, "wall radius " + wallRadiusBlocks
+                    + " must stay inside its shortest street (" + spokeLengthBlocksLayoutRangeStruct.getMin()
                     + ") so every street passes out through a gate, with towers at least 1 block apart.");
 
         if (outpostChance < 0f || outpostChance > 1f)
-            throw fail(layoutName, "outpost \"chance\" must be from 0 to 1.");
+            throw buildInternalException(layoutName, "outpost \"chance\" must be from 0 to 1.");
 
         if (reachBlocks > WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS)
-            throw fail(layoutName, "reaches " + reachBlocks
+            throw buildInternalException(layoutName, "reaches " + reachBlocks
                     + " blocks from its centre through its ring, streets, lanes and trails — no layout may "
                     + "reach past " + WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS + ".");
     }
 
-    private static InternalException fail(String layoutName, String message) {
+    private static InternalException buildInternalException(String layoutName, String message) {
         return new InternalException("Layout \"" + layoutName + "\" " + message);
     }
 }

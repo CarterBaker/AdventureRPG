@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -22,7 +23,6 @@ import editor.runtime.EditorSetting;
 import editor.runtime.materialviewer.MaterialViewerSetting;
 import editor.runtime.materialviewer.light.MaterialViewerLightSystem;
 import editor.runtime.materialviewer.util.MaterialShapeUtility;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
@@ -104,7 +104,7 @@ public class MaterialViewerRenderSystem extends SystemPackage {
 
         this.sceneFbo = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_SCENE, context.getWindow());
 
-        VAOHandle vaoTemplate = vaoManager.getVAOHandleFromVAOName(EngineSetting.PAINTED_ITEM_VAO);
+        VAOHandle vaoTemplate = vaoManager.getVAOHandleFromVAOName(ItemSetting.PAINTED_ITEM_VAO);
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
 

@@ -3,6 +3,7 @@ package application.bootstrap.weatherpipeline.skymanager;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.season.SkyPhaseStruct;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
@@ -12,8 +13,8 @@ import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.assets.camera.CameraInstance;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -32,16 +33,6 @@ class SkyColorSystem extends SystemPackage {
      * the sun shines. Writes the result to the grid's SkyColorData UBO.
      */
 
-    // Temperature Accents
-    private static final Vector3 COLD_ACCENT = new Vector3(
-            EngineSetting.SKY_TEMPERATURE_COLD_ACCENT_R,
-            EngineSetting.SKY_TEMPERATURE_COLD_ACCENT_G,
-            EngineSetting.SKY_TEMPERATURE_COLD_ACCENT_B);
-    private static final Vector3 HOT_ACCENT = new Vector3(
-            EngineSetting.SKY_TEMPERATURE_HOT_ACCENT_R,
-            EngineSetting.SKY_TEMPERATURE_HOT_ACCENT_G,
-            EngineSetting.SKY_TEMPERATURE_HOT_ACCENT_B);
-
     // Internal
     private UBOManager uboManager;
     private WorldStreamManager worldStreamManager;
@@ -49,10 +40,14 @@ class SkyColorSystem extends SystemPackage {
     private SkyPaletteBranch skyPaletteBranch;
 
     // Working Palette
-    private SkyPhaseStruct phase;
-    private final Vector3 fogColor = new Vector3();
-    private final Vector4 blend = new Vector4();
-    private final Vector4 atmosphere = new Vector4();
+    private SkyPhaseStruct skyPhaseStruct;
+    private Vector3 fogColor;
+    private Vector4 blend;
+    private Vector4 atmosphere;
+
+    // Temperature Accents
+    private Vector3 coldAccentVector3;
+    private Vector3 hotAccentVector3;
 
     // Working Strengths
     private float glowStrength;
@@ -74,10 +69,30 @@ class SkyColorSystem extends SystemPackage {
     private float dailyBeltStrength;
     private float dailyAir;
 
-    // Base \\
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Working Palette
+        this.fogColor = new Vector3();
+        this.blend = new Vector4();
+        this.atmosphere = new Vector4();
+
+        // Temperature Accents
+        this.coldAccentVector3 = new Vector3(
+                WeatherSetting.SKY_TEMPERATURE_COLD_ACCENT_R,
+                WeatherSetting.SKY_TEMPERATURE_COLD_ACCENT_G,
+                WeatherSetting.SKY_TEMPERATURE_COLD_ACCENT_B);
+        this.hotAccentVector3 = new Vector3(
+                WeatherSetting.SKY_TEMPERATURE_HOT_ACCENT_R,
+                WeatherSetting.SKY_TEMPERATURE_HOT_ACCENT_G,
+                WeatherSetting.SKY_TEMPERATURE_HOT_ACCENT_B);
+    }
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.clockManager = get(ClockManager.class);
@@ -86,8 +101,9 @@ class SkyColorSystem extends SystemPackage {
     // Assignment \\
 
     void assignData(SkyPaletteBranch skyPaletteBranch) {
+
         this.skyPaletteBranch = skyPaletteBranch;
-        this.phase = skyPaletteBranch.createPhaseBuffer();
+        this.skyPhaseStruct = skyPaletteBranch.createPhaseBuffer();
     }
 
     // Update \\
@@ -112,60 +128,59 @@ class SkyColorSystem extends SystemPackage {
 
     // Push \\
 
-    private void pushData(GridInstance grid) {
+    private void pushData(GridInstance gridInstance) {
 
-        float solarElevation = (float) grid.getClockInstance().getSolarElevation();
+        float solarElevation = (float) gridInstance.getClockInstance().getSolarElevation();
 
-        skyPaletteBranch.resolvePhase(solarElevation, phase);
+        skyPaletteBranch.resolvePhase(solarElevation, skyPhaseStruct);
 
         resolveCycle(solarElevation);
-        applyTemperature(grid.getTemperatureInstance().getTemperature());
+        applyTemperature(gridInstance.getTemperatureInstance().getTemperature());
         applyDailyCharacter();
-        applyWeather(grid.getWeatherInstance());
+        applyWeather(gridInstance.getWeatherInstance());
         resolveFog();
-        applyAltitude(grid);
+        applyAltitude(gridInstance);
 
-        UBOInstance skyColorUBO = grid.getSkyColorUBO();
+        UBOInstance uboInstance = gridInstance.getSkyColorUBO();
 
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_ZENITH_COLOR, phase.getZenith());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_HORIZON_COLOR, phase.getHorizon());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_GLOW_COLOR, phase.getGlow());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_BELT_COLOR, phase.getBelt());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_CLOUD_COLOR, phase.getCloud());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_CLOUD_LIGHT_COLOR, phase.getCloudLight());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_CLOUD_SHADOW_COLOR, phase.getCloudShadow());
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_FOG_COLOR, fogColor);
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_BLEND, blend.set(
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_ZENITH_COLOR, skyPhaseStruct.getZenith());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_HORIZON_COLOR, skyPhaseStruct.getHorizon());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_GLOW_COLOR, skyPhaseStruct.getGlow());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_BELT_COLOR, skyPhaseStruct.getBelt());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_CLOUD_COLOR, skyPhaseStruct.getCloud());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_CLOUD_LIGHT_COLOR, skyPhaseStruct.getCloudLight());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_CLOUD_SHADOW_COLOR, skyPhaseStruct.getCloudShadow());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_FOG_COLOR, fogColor);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_BLEND, blend.set(
                 glowStrength, beltStrength, daylight, overcast));
-        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_ATMOSPHERE, atmosphere);
-        uboManager.push(skyColorUBO);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_ATMOSPHERE, atmosphere);
+        uboManager.push(uboInstance);
     }
 
     // Altitude \\
 
-    // The air above the grid's camera thins the dome toward space; the horizon band, lit along the longest path
-    // through the air, fades slowest and narrows as the planet curves away below it
-    private void applyAltitude(GridInstance grid) {
+    private void applyAltitude(GridInstance gridInstance) {
 
-        WorldHandle world = grid.getWorldHandle();
-        CameraInstance camera = grid.getWindowInstance().getActiveCamera();
-        float altitude = camera == null ? 0f : camera.getPosition().y - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
-        float airAbove = SkyColorUtility.resolveAirAbove(altitude, world.getAtmosphereScaleHeight());
-        float horizonAir = (float) Math.pow(airAbove, EngineSetting.SKY_ALTITUDE_HORIZON_EXPONENT);
+        WorldHandle worldHandle = gridInstance.getWorldHandle();
+        CameraInstance cameraInstance = gridInstance.getWindowInstance().getActiveCamera();
+        float altitude = cameraInstance == null ? 0f : cameraInstance.getPosition().y
+                - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float airAbove = SkyColorUtility.resolveAirAbove(altitude, worldHandle.getAtmosphereScaleHeight());
+        float horizonAir = (float) Math.pow(airAbove, WeatherSetting.SKY_ALTITUDE_HORIZON_EXPONENT);
 
-        phase.getZenith().multiply(airAbove);
-        phase.getHorizon().multiply(horizonAir);
+        skyPhaseStruct.getZenith().multiply(airAbove);
+        skyPhaseStruct.getHorizon().multiply(horizonAir);
         this.glowStrength *= horizonAir;
         this.beltStrength *= horizonAir;
 
         atmosphere.set(
-                SkyColorUtility.resolveHorizonDip(altitude, GlobeUtility.resolvePlanetRadiusBlocks(world)),
+                SkyColorUtility.resolveHorizonDip(altitude, GlobeUtility.resolvePlanetRadiusBlocks(worldHandle)),
                 Math.max(
-                        EngineSetting.SKY_ALTITUDE_BAND_MIN,
-                        (float) Math.pow(airAbove, EngineSetting.SKY_ALTITUDE_BAND_EXPONENT)),
+                        WeatherSetting.SKY_ALTITUDE_BAND_MIN,
+                        (float) Math.pow(airAbove, WeatherSetting.SKY_ALTITUDE_BAND_EXPONENT)),
                 SkyColorUtility.resolveHaloSpread(
-                        grid.getWeatherInstance(),
-                        grid.getClockInstance().getSunDirection().y),
+                        gridInstance.getWeatherInstance(),
+                        gridInstance.getClockInstance().getSunDirection().y),
                 airAbove);
     }
 
@@ -175,19 +190,19 @@ class SkyColorSystem extends SystemPackage {
 
         this.glowStrength = skyPaletteBranch.getGlowStrength() * SkyColorUtility.bell(
                 solarElevation,
-                EngineSetting.SKY_GLOW_ELEVATION_START,
-                EngineSetting.SKY_GLOW_ELEVATION_PEAK,
-                EngineSetting.SKY_GLOW_ELEVATION_END);
+                WeatherSetting.SKY_GLOW_ELEVATION_START,
+                WeatherSetting.SKY_GLOW_ELEVATION_PEAK,
+                WeatherSetting.SKY_GLOW_ELEVATION_END);
 
         this.beltStrength = skyPaletteBranch.getBeltStrength() * SkyColorUtility.bell(
                 solarElevation,
-                EngineSetting.SKY_BELT_ELEVATION_START,
-                EngineSetting.SKY_BELT_ELEVATION_PEAK,
-                EngineSetting.SKY_BELT_ELEVATION_END);
+                WeatherSetting.SKY_BELT_ELEVATION_START,
+                WeatherSetting.SKY_BELT_ELEVATION_PEAK,
+                WeatherSetting.SKY_BELT_ELEVATION_END);
 
-        this.daylight = SkyColorUtility.smoothstep(
-                EngineSetting.SKY_DAYLIGHT_ELEVATION_START,
-                EngineSetting.SKY_DAYLIGHT_ELEVATION_END,
+        this.daylight = CurveUtility.smoothstep(
+                WeatherSetting.SKY_DAYLIGHT_ELEVATION_START,
+                WeatherSetting.SKY_DAYLIGHT_ELEVATION_END,
                 solarElevation);
     }
 
@@ -197,56 +212,56 @@ class SkyColorSystem extends SystemPackage {
 
         this.cold = 1f - SkyColorUtility.remapClamped(
                 temperature,
-                EngineSetting.SKY_TEMPERATURE_COLD_REFERENCE,
-                EngineSetting.SKY_TEMPERATURE_MILD_REFERENCE);
+                WeatherSetting.SKY_TEMPERATURE_COLD_REFERENCE,
+                WeatherSetting.SKY_TEMPERATURE_MILD_REFERENCE);
         this.heat = SkyColorUtility.remapClamped(
                 temperature,
-                EngineSetting.SKY_TEMPERATURE_MILD_REFERENCE,
-                EngineSetting.SKY_TEMPERATURE_HOT_REFERENCE);
+                WeatherSetting.SKY_TEMPERATURE_MILD_REFERENCE,
+                WeatherSetting.SKY_TEMPERATURE_HOT_REFERENCE);
 
-        float accent = EngineSetting.SKY_TEMPERATURE_ACCENT_STRENGTH;
-        float cloudAccent = SkyColorUtility.clamp01(glowStrength) * EngineSetting.SKY_CLOUD_COLOR_ACCENT_STRENGTH;
+        float accent = WeatherSetting.SKY_TEMPERATURE_ACCENT_STRENGTH;
+        float cloudAccent = SkyColorUtility.clamp01(glowStrength) * WeatherSetting.SKY_CLOUD_COLOR_ACCENT_STRENGTH;
 
-        SkyColorUtility.lerpTowards(phase.getGlow(), COLD_ACCENT, cold * accent);
-        SkyColorUtility.lerpTowards(phase.getGlow(), HOT_ACCENT, heat * accent);
-        SkyColorUtility.lerpTowards(phase.getBelt(), COLD_ACCENT, cold * accent);
-        SkyColorUtility.lerpTowards(phase.getCloudLight(), COLD_ACCENT, cold * cloudAccent);
-        SkyColorUtility.lerpTowards(phase.getCloudLight(), HOT_ACCENT, heat * cloudAccent);
+        SkyColorUtility.lerpTowards(skyPhaseStruct.getGlow(), coldAccentVector3, cold * accent);
+        SkyColorUtility.lerpTowards(skyPhaseStruct.getGlow(), hotAccentVector3, heat * accent);
+        SkyColorUtility.lerpTowards(skyPhaseStruct.getBelt(), coldAccentVector3, cold * accent);
+        SkyColorUtility.lerpTowards(skyPhaseStruct.getCloudLight(), coldAccentVector3, cold * cloudAccent);
+        SkyColorUtility.lerpTowards(skyPhaseStruct.getCloudLight(), hotAccentVector3, heat * cloudAccent);
 
-        SkyColorUtility.saturate(phase.getZenith(), 1f + cold * EngineSetting.SKY_TEMPERATURE_COLD_CLARITY);
-        SkyColorUtility.haze(phase.getHorizon(), heat * EngineSetting.SKY_TEMPERATURE_HOT_HAZE * daylight);
+        SkyColorUtility.saturate(skyPhaseStruct.getZenith(), 1f + cold * WeatherSetting.SKY_TEMPERATURE_COLD_CLARITY);
+        SkyColorUtility.haze(skyPhaseStruct.getHorizon(), heat * WeatherSetting.SKY_TEMPERATURE_HOT_HAZE * daylight);
 
-        this.beltStrength *= 1f + cold * EngineSetting.SKY_TEMPERATURE_COLD_BELT_BOOST;
-        this.glowStrength *= 1f + heat * EngineSetting.SKY_TEMPERATURE_HOT_GLOW_BOOST;
+        this.beltStrength *= 1f + cold * WeatherSetting.SKY_TEMPERATURE_COLD_BELT_BOOST;
+        this.glowStrength *= 1f + heat * WeatherSetting.SKY_TEMPERATURE_HOT_GLOW_BOOST;
     }
 
     // Weather \\
 
-    private void applyWeather(WeatherInstance weather) {
+    private void applyWeather(WeatherInstance weatherInstance) {
 
-        if (!weather.isConfigured()) {
+        if (!weatherInstance.isConfigured()) {
             this.overcast = 0f;
             return;
         }
 
-        this.overcast = SkyColorUtility.resolveOvercast(weather);
+        this.overcast = SkyColorUtility.resolveOvercast(weatherInstance);
 
-        float saturation = 1f - overcast * EngineSetting.SKY_OVERCAST_DESATURATION;
-        float dimming = 1f - overcast * EngineSetting.SKY_OVERCAST_DIMMING;
-        float damping = 1f - overcast * EngineSetting.SKY_OVERCAST_GLOW_DAMPING;
+        float saturation = 1f - overcast * WeatherSetting.SKY_OVERCAST_DESATURATION;
+        float dimming = 1f - overcast * WeatherSetting.SKY_OVERCAST_DIMMING;
+        float damping = 1f - overcast * WeatherSetting.SKY_OVERCAST_GLOW_DAMPING;
 
-        SkyColorUtility.saturate(phase.getZenith(), saturation);
-        SkyColorUtility.saturate(phase.getHorizon(), saturation);
-        SkyColorUtility.saturate(phase.getGlow(), saturation);
-        SkyColorUtility.saturate(phase.getBelt(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getZenith(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getHorizon(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getGlow(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getBelt(), saturation);
 
-        phase.getZenith().multiply(dimming);
-        phase.getHorizon().multiply(dimming);
-        phase.getCloudShadow().multiply(1f - overcast * EngineSetting.SKY_OVERCAST_CLOUD_SHADE);
+        skyPhaseStruct.getZenith().multiply(dimming);
+        skyPhaseStruct.getHorizon().multiply(dimming);
+        skyPhaseStruct.getCloudShadow().multiply(1f - overcast * WeatherSetting.SKY_OVERCAST_CLOUD_SHADE);
 
         SkyColorUtility.haze(
-                phase.getHorizon(),
-                weather.getBlendedHumidity() * EngineSetting.SKY_HUMIDITY_HAZE * daylight);
+                skyPhaseStruct.getHorizon(),
+                weatherInstance.getBlendedHumidity() * WeatherSetting.SKY_HUMIDITY_HAZE * daylight);
 
         this.glowStrength *= damping;
         this.beltStrength *= damping;
@@ -256,68 +271,68 @@ class SkyColorSystem extends SystemPackage {
 
     private void resolveDailyCharacter() {
 
-        this.dailyGlowHue = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_GLOW_HUE);
-        this.dailyBeltHue = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_BELT_HUE);
-        this.dailyDomeHue = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_DOME_HUE);
-        this.dailyCloudHue = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_CLOUD_HUE);
-        this.dailySaturation = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_SATURATION);
-        this.dailyGlowStrength = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_GLOW_STRENGTH);
-        this.dailyBeltStrength = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_BELT_STRENGTH);
-        this.dailyAir = clockManager.getDailyRandom(EngineSetting.SKY_DAILY_STREAM_AIR);
+        this.dailyGlowHue = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_GLOW_HUE);
+        this.dailyBeltHue = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_BELT_HUE);
+        this.dailyDomeHue = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_DOME_HUE);
+        this.dailyCloudHue = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_CLOUD_HUE);
+        this.dailySaturation = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_SATURATION);
+        this.dailyGlowStrength = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_GLOW_STRENGTH);
+        this.dailyBeltStrength = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_BELT_STRENGTH);
+        this.dailyAir = clockManager.getDailyRandom(WeatherSetting.SKY_DAILY_STREAM_AIR);
     }
 
     private void applyDailyCharacter() {
 
         float variety = skyPaletteBranch.getVariety();
 
-        float glowHue = dailyGlowHue * EngineSetting.SKY_DAILY_GLOW_HUE_DEGREES * variety
-                - cold * EngineSetting.SKY_DAILY_COLD_HUE_BIAS_DEGREES
-                - heat * EngineSetting.SKY_DAILY_HOT_HUE_BIAS_DEGREES;
-        float beltHue = dailyBeltHue * EngineSetting.SKY_DAILY_BELT_HUE_DEGREES * variety
-                - cold * EngineSetting.SKY_DAILY_COLD_HUE_BIAS_DEGREES;
-        float domeHue = dailyDomeHue * EngineSetting.SKY_DAILY_DOME_HUE_DEGREES * variety;
-        float cloudHue = dailyCloudHue * EngineSetting.SKY_DAILY_CLOUD_HUE_DEGREES * variety;
+        float glowHue = dailyGlowHue * WeatherSetting.SKY_DAILY_GLOW_HUE_DEGREES * variety
+                - cold * WeatherSetting.SKY_DAILY_COLD_HUE_BIAS_DEGREES
+                - heat * WeatherSetting.SKY_DAILY_HOT_HUE_BIAS_DEGREES;
+        float beltHue = dailyBeltHue * WeatherSetting.SKY_DAILY_BELT_HUE_DEGREES * variety
+                - cold * WeatherSetting.SKY_DAILY_COLD_HUE_BIAS_DEGREES;
+        float domeHue = dailyDomeHue * WeatherSetting.SKY_DAILY_DOME_HUE_DEGREES * variety;
+        float cloudHue = dailyCloudHue * WeatherSetting.SKY_DAILY_CLOUD_HUE_DEGREES * variety;
 
-        SkyColorUtility.rotateHue(phase.getGlow(), glowHue);
-        SkyColorUtility.rotateHue(phase.getBelt(), beltHue);
-        SkyColorUtility.rotateHue(phase.getZenith(), domeHue);
-        SkyColorUtility.rotateHue(phase.getHorizon(), domeHue);
-        SkyColorUtility.rotateHue(phase.getCloudLight(), cloudHue);
-        SkyColorUtility.rotateHue(phase.getCloudShadow(), cloudHue);
+        SkyColorUtility.rotateHue(skyPhaseStruct.getGlow(), glowHue);
+        SkyColorUtility.rotateHue(skyPhaseStruct.getBelt(), beltHue);
+        SkyColorUtility.rotateHue(skyPhaseStruct.getZenith(), domeHue);
+        SkyColorUtility.rotateHue(skyPhaseStruct.getHorizon(), domeHue);
+        SkyColorUtility.rotateHue(skyPhaseStruct.getCloudLight(), cloudHue);
+        SkyColorUtility.rotateHue(skyPhaseStruct.getCloudShadow(), cloudHue);
 
-        float saturation = 1f + dailySaturation * EngineSetting.SKY_DAILY_SATURATION_RANGE * variety;
+        float saturation = 1f + dailySaturation * WeatherSetting.SKY_DAILY_SATURATION_RANGE * variety;
 
-        SkyColorUtility.saturate(phase.getZenith(), saturation);
-        SkyColorUtility.saturate(phase.getHorizon(), saturation);
-        SkyColorUtility.saturate(phase.getGlow(), saturation);
-        SkyColorUtility.saturate(phase.getBelt(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getZenith(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getHorizon(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getGlow(), saturation);
+        SkyColorUtility.saturate(skyPhaseStruct.getBelt(), saturation);
 
-        this.glowStrength *= 1f + dailyGlowStrength * EngineSetting.SKY_DAILY_GLOW_STRENGTH_RANGE * variety;
-        this.beltStrength *= 1f + dailyBeltStrength * EngineSetting.SKY_DAILY_BELT_STRENGTH_RANGE * variety;
+        this.glowStrength *= 1f + dailyGlowStrength * WeatherSetting.SKY_DAILY_GLOW_STRENGTH_RANGE * variety;
+        this.beltStrength *= 1f + dailyBeltStrength * WeatherSetting.SKY_DAILY_BELT_STRENGTH_RANGE * variety;
 
         applyDailyAir(variety);
     }
 
     private void applyDailyAir(float variety) {
 
-        float dust = SkyColorUtility.clamp01(dailyAir + heat * EngineSetting.SKY_DAILY_HOT_DUST_BIAS) * variety;
-        float crisp = SkyColorUtility.clamp01(-dailyAir + cold * EngineSetting.SKY_DAILY_COLD_CRISP_BIAS) * variety;
+        float dust = SkyColorUtility.clamp01(dailyAir + heat * WeatherSetting.SKY_DAILY_HOT_DUST_BIAS) * variety;
+        float crisp = SkyColorUtility.clamp01(-dailyAir + cold * WeatherSetting.SKY_DAILY_COLD_CRISP_BIAS) * variety;
 
-        this.glowStrength *= 1f + dust * EngineSetting.SKY_DAILY_DUST_GLOW_BOOST;
+        this.glowStrength *= 1f + dust * WeatherSetting.SKY_DAILY_DUST_GLOW_BOOST;
 
-        SkyColorUtility.haze(phase.getHorizon(), dust * EngineSetting.SKY_DAILY_DUST_HAZE * daylight);
-        SkyColorUtility.saturate(phase.getZenith(), 1f + crisp * EngineSetting.SKY_DAILY_CRISP_CLARITY);
+        SkyColorUtility.haze(skyPhaseStruct.getHorizon(), dust * WeatherSetting.SKY_DAILY_DUST_HAZE * daylight);
+        SkyColorUtility.saturate(skyPhaseStruct.getZenith(), 1f + crisp * WeatherSetting.SKY_DAILY_CRISP_CLARITY);
     }
 
     // Fog \\
 
     private void resolveFog() {
 
-        fogColor.set(phase.getHorizon());
+        fogColor.set(skyPhaseStruct.getHorizon());
         SkyColorUtility.lerpTowards(
                 fogColor,
-                phase.getGlow(),
-                SkyColorUtility.clamp01(glowStrength) * EngineSetting.SKY_FOG_GLOW_TRANSFER);
-        fogColor.add(EngineSetting.SKY_FOG_COLOR_LIFT * daylight);
+                skyPhaseStruct.getGlow(),
+                SkyColorUtility.clamp01(glowStrength) * WeatherSetting.SKY_FOG_GLOW_TRANSFER);
+        fogColor.add(WeatherSetting.SKY_FOG_COLOR_LIFT * daylight);
     }
 }

@@ -15,7 +15,6 @@ import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.road.RoadSpanType;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -39,7 +38,7 @@ class LayoutSurfaceBranch extends BranchPackage {
     // Internal
     private LayoutQueryAsyncContainer queryContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -54,54 +53,56 @@ class LayoutSurfaceBranch extends BranchPackage {
             double worldX,
             double worldZ,
             double toleranceBlocks,
-            LayoutSurfaceStruct out) {
+            LayoutSurfaceStruct layoutSurfaceStruct) {
 
-        out.clear();
+        layoutSurfaceStruct.clear();
 
         LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
-        RoadQueryStruct query = scratch.query;
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
         for (int p = 0; p < plans.size(); p++) {
 
-            LayoutPlanStruct plan = plans.get(p);
+            LayoutPlanStruct layoutPlanStruct = plans.get(p);
 
-            scratch.transform.setFrames(worldHandle, worldX, worldZ, plan.getReferenceX(), plan.getReferenceZ());
+            scratch.frameTransformStruct.setFrames(worldHandle, worldX, worldZ, layoutPlanStruct.getReferenceX(),
+                    layoutPlanStruct.getReferenceZ());
 
-            double x = scratch.transform.mapX(worldX, worldZ);
-            double z = scratch.transform.mapZ(worldX, worldZ);
+            double x = scratch.frameTransformStruct.mapX(worldX, worldZ);
+            double z = scratch.frameTransformStruct.mapZ(worldX, worldZ);
 
-            if (!plan.overlaps(x - toleranceBlocks, z - toleranceBlocks, x + toleranceBlocks, z + toleranceBlocks))
+            if (!layoutPlanStruct.overlaps(x - toleranceBlocks, z - toleranceBlocks, x + toleranceBlocks, z
+                    + toleranceBlocks))
                 continue;
 
-            sampleLots(plan, x, z, toleranceBlocks, out);
-            sampleWalls(plan, x, z, toleranceBlocks, query, out);
-            samplePaths(plan, x, z, toleranceBlocks, query, out);
+            sampleLots(layoutPlanStruct, x, z, toleranceBlocks, layoutSurfaceStruct);
+            sampleWalls(layoutPlanStruct, x, z, toleranceBlocks, roadQueryStruct, layoutSurfaceStruct);
+            samplePaths(layoutPlanStruct, x, z, toleranceBlocks, roadQueryStruct, layoutSurfaceStruct);
         }
     }
 
     private void sampleLots(
-            LayoutPlanStruct plan,
+            LayoutPlanStruct layoutPlanStruct,
             double x,
             double z,
             double toleranceBlocks,
-            LayoutSurfaceStruct out) {
+            LayoutSurfaceStruct layoutSurfaceStruct) {
 
-        LayoutLotStruct[] lots = plan.getLots();
+        LayoutLotStruct[] lots = layoutPlanStruct.getLots();
 
         for (int i = 0; i < lots.length; i++) {
 
-            LayoutLotStruct lot = lots[i];
+            LayoutLotStruct layoutLotStruct = lots[i];
 
-            if (lot.isBuried() || !lot.covers(x, z, toleranceBlocks))
+            if (layoutLotStruct.isBuried() || !layoutLotStruct.covers(x, z, toleranceBlocks))
                 continue;
 
-            ConstructHandle constructHandle = lot.getConstructHandle();
-            double clampedX = Math.max(lot.getMinX(), Math.min(lot.getMaxX() - 1.0, x));
-            double clampedZ = Math.max(lot.getMinZ(), Math.min(lot.getMaxZ() - 1.0, z));
+            ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
+            double clampedX = Math.max(layoutLotStruct.getMinX(), Math.min(layoutLotStruct.getMaxX() - 1.0, x));
+            double clampedZ = Math.max(layoutLotStruct.getMinZ(), Math.min(layoutLotStruct.getMaxZ() - 1.0, z));
             int column = ConstructPlacementUtility.resolveFootprintColumn(
-                    constructHandle, lot.getQuarterTurns(),
-                    (int) (Math.floor(clampedX) - lot.getPlanX()),
-                    (int) (Math.floor(clampedZ) - lot.getPlanZ()));
+                    constructHandle, layoutLotStruct.getQuarterTurns(),
+                    (int) (Math.floor(clampedX) - layoutLotStruct.getPlanX()),
+                    (int) (Math.floor(clampedZ) - layoutLotStruct.getPlanZ()));
 
             if (column == EngineSetting.INDEX_NOT_FOUND)
                 continue;
@@ -111,69 +112,71 @@ class LayoutSurfaceBranch extends BranchPackage {
             if (topOffsetY == WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY)
                 continue;
 
-            out.offer(
+            layoutSurfaceStruct.offer(
                     LayoutSurfaceKind.RAISED,
-                    lot.getAnchorY() + topOffsetY + 1f,
+                    layoutLotStruct.getAnchorY() + topOffsetY + 1f,
                     constructHandle.getFootprintTopColors()[column],
                     constructHandle.getFootprintSideColors()[column]);
         }
     }
 
     private void sampleWalls(
-            LayoutPlanStruct plan,
+            LayoutPlanStruct layoutPlanStruct,
             double x,
             double z,
             double toleranceBlocks,
-            RoadQueryStruct query,
-            LayoutSurfaceStruct out) {
+            RoadQueryStruct roadQueryStruct,
+            LayoutSurfaceStruct layoutSurfaceStruct) {
 
-        LayoutWallStruct[] walls = plan.getWalls();
+        LayoutWallStruct[] walls = layoutPlanStruct.getWalls();
 
         for (int i = 0; i < walls.length; i++) {
 
-            ArchitectureWallStruct wall = walls[i].getWall();
-            RoadPathStruct centerline = walls[i].getCenterline();
-            double reach = wall.getHalfThicknessBlocks() + toleranceBlocks;
+            ArchitectureWallStruct architectureWallStruct = walls[i].getWall();
+            RoadPathStruct roadPathStruct = walls[i].getCenterline();
+            double reach = architectureWallStruct.getHalfThicknessBlocks() + toleranceBlocks;
 
-            if (!RoadPathUtility.reaches(centerline, x, z, reach)
-                    || RoadPathUtility.locate(centerline, x, z, query) > reach
-                    || walls[i].isGate(query.getAlong()))
+            if (!RoadPathUtility.reaches(roadPathStruct, x, z, reach)
+                    || RoadPathUtility.locate(roadPathStruct, x, z, roadQueryStruct) > reach
+                    || walls[i].isGate(roadQueryStruct.getAlong()))
                 continue;
 
-            out.offer(
+            layoutSurfaceStruct.offer(
                     LayoutSurfaceKind.RAISED,
-                    (float) Math.floor(query.getSurfaceY()) + wall.getHeightBlocks() + 1f,
-                    wall.getTopColor(),
-                    wall.getSideColor());
+                    (float) Math.floor(roadQueryStruct.getSurfaceY()) + architectureWallStruct.getHeightBlocks() + 1f,
+                    architectureWallStruct.getTopColor(),
+                    architectureWallStruct.getSideColor());
         }
     }
 
     private void samplePaths(
-            LayoutPlanStruct plan,
+            LayoutPlanStruct layoutPlanStruct,
             double x,
             double z,
             double toleranceBlocks,
-            RoadQueryStruct query,
-            LayoutSurfaceStruct out) {
+            RoadQueryStruct roadQueryStruct,
+            LayoutSurfaceStruct layoutSurfaceStruct) {
 
-        RoadPathStruct[] paths = plan.getPaths();
+        RoadPathStruct[] paths = layoutPlanStruct.getPaths();
 
         for (int i = 0; i < paths.length; i++) {
 
-            RoadPathStruct path = paths[i];
-            double reach = path.getRoad().getHalfWidthBlocks() + toleranceBlocks;
+            RoadPathStruct roadPathStruct = paths[i];
+            double reach = roadPathStruct.getRoad().getHalfWidthBlocks() + toleranceBlocks;
 
-            if (!RoadPathUtility.reaches(path, x, z, toleranceBlocks)
-                    || RoadPathUtility.locate(path, x, z, query) > reach
-                    || query.getSpan() == RoadSpanType.TUNNEL)
+            if (!RoadPathUtility.reaches(roadPathStruct, x, z, toleranceBlocks)
+                    || RoadPathUtility.locate(roadPathStruct, x, z, roadQueryStruct) > reach
+                    || roadQueryStruct.getSpan() == RoadSpanType.TUNNEL)
                 continue;
 
-            float surfaceY = (float) Math.floor(query.getSurfaceY()) + 1f;
+            float surfaceY = (float) Math.floor(roadQueryStruct.getSurfaceY()) + 1f;
 
-            if (query.getSpan() == RoadSpanType.BRIDGE)
-                out.offer(LayoutSurfaceKind.RAISED, surfaceY, path.getDeckColor(), path.getDeckColor());
+            if (roadQueryStruct.getSpan() == RoadSpanType.BRIDGE)
+                layoutSurfaceStruct.offer(LayoutSurfaceKind.RAISED, surfaceY, roadPathStruct.getDeckColor(),
+                        roadPathStruct.getDeckColor());
             else
-                out.offer(LayoutSurfaceKind.GROUND, surfaceY, path.getSurfaceColor(), path.getSideColor());
+                layoutSurfaceStruct.offer(LayoutSurfaceKind.GROUND, surfaceY, roadPathStruct.getSurfaceColor(),
+                roadPathStruct.getSideColor());
         }
     }
 
@@ -187,22 +190,24 @@ class LayoutSurfaceBranch extends BranchPackage {
             double marginBlocks) {
 
         LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
-        RoadQueryStruct query = scratch.query;
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
         for (int p = 0; p < plans.size(); p++) {
 
-            LayoutPlanStruct plan = plans.get(p);
+            LayoutPlanStruct layoutPlanStruct = plans.get(p);
 
-            scratch.transform.setFrames(worldHandle, worldX, worldZ, plan.getReferenceX(), plan.getReferenceZ());
+            scratch.frameTransformStruct.setFrames(worldHandle, worldX, worldZ, layoutPlanStruct.getReferenceX(),
+                    layoutPlanStruct.getReferenceZ());
 
-            double x = scratch.transform.mapX(worldX, worldZ);
-            double z = scratch.transform.mapZ(worldX, worldZ);
+            double x = scratch.frameTransformStruct.mapX(worldX, worldZ);
+            double z = scratch.frameTransformStruct.mapZ(worldX, worldZ);
 
-            if (!plan.overlaps(x - marginBlocks, z - marginBlocks, x + marginBlocks, z + marginBlocks))
+            if (!layoutPlanStruct.overlaps(x - marginBlocks, z - marginBlocks, x + marginBlocks, z + marginBlocks))
                 continue;
 
-            if (claimsLot(plan, x, z, marginBlocks) || claimsWall(plan, x, z, marginBlocks, query)
-                    || claimsPath(plan, x, z, marginBlocks, query))
+            if (claimsLot(layoutPlanStruct, x, z, marginBlocks)
+                    || claimsWall(layoutPlanStruct, x, z, marginBlocks, roadQueryStruct)
+                    || claimsPath(layoutPlanStruct, x, z, marginBlocks, roadQueryStruct))
                 return true;
         }
 
@@ -217,37 +222,38 @@ class LayoutSurfaceBranch extends BranchPackage {
             double worldX,
             double worldY,
             double worldZ,
-            LayoutVisitStruct out) {
+            LayoutVisitStruct layoutVisitStruct) {
 
         LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
 
-        out.clear();
+        layoutVisitStruct.clear();
 
         for (int p = 0; p < plans.size(); p++) {
 
-            LayoutPlanStruct plan = plans.get(p);
+            LayoutPlanStruct layoutPlanStruct = plans.get(p);
 
-            scratch.transform.setFrames(worldHandle, worldX, worldZ, plan.getReferenceX(), plan.getReferenceZ());
+            scratch.frameTransformStruct.setFrames(worldHandle, worldX, worldZ, layoutPlanStruct.getReferenceX(),
+                    layoutPlanStruct.getReferenceZ());
 
-            double x = scratch.transform.mapX(worldX, worldZ);
-            double z = scratch.transform.mapZ(worldX, worldZ);
+            double x = scratch.frameTransformStruct.mapX(worldX, worldZ);
+            double z = scratch.frameTransformStruct.mapZ(worldX, worldZ);
 
-            if (!plan.overlaps(x, z, x, z))
+            if (!layoutPlanStruct.overlaps(x, z, x, z))
                 continue;
 
-            LayoutLotStruct[] lots = plan.getLots();
+            LayoutLotStruct[] lots = layoutPlanStruct.getLots();
 
             for (int i = 0; i < lots.length; i++)
                 if (lots[i].holds(x, worldY, z)) {
-                    out.set(plan, lots[i]);
+                    layoutVisitStruct.set(layoutPlanStruct, lots[i]);
                     return;
                 }
         }
     }
 
-    private boolean claimsLot(LayoutPlanStruct plan, double x, double z, double marginBlocks) {
+    private boolean claimsLot(LayoutPlanStruct layoutPlanStruct, double x, double z, double marginBlocks) {
 
-        LayoutLotStruct[] lots = plan.getLots();
+        LayoutLotStruct[] lots = layoutPlanStruct.getLots();
 
         for (int i = 0; i < lots.length; i++)
             if (lots[i].covers(x, z, marginBlocks))
@@ -257,21 +263,21 @@ class LayoutSurfaceBranch extends BranchPackage {
     }
 
     private boolean claimsWall(
-            LayoutPlanStruct plan,
+            LayoutPlanStruct layoutPlanStruct,
             double x,
             double z,
             double marginBlocks,
-            RoadQueryStruct query) {
+            RoadQueryStruct roadQueryStruct) {
 
-        LayoutWallStruct[] walls = plan.getWalls();
+        LayoutWallStruct[] walls = layoutPlanStruct.getWalls();
 
         for (int i = 0; i < walls.length; i++) {
 
-            RoadPathStruct centerline = walls[i].getCenterline();
+            RoadPathStruct roadPathStruct = walls[i].getCenterline();
             double reach = walls[i].getWall().getHalfThicknessBlocks() + marginBlocks;
 
-            if (RoadPathUtility.reaches(centerline, x, z, reach)
-                    && RoadPathUtility.locate(centerline, x, z, query) <= reach)
+            if (RoadPathUtility.reaches(roadPathStruct, x, z, reach)
+                    && RoadPathUtility.locate(roadPathStruct, x, z, roadQueryStruct) <= reach)
                 return true;
         }
 
@@ -279,21 +285,22 @@ class LayoutSurfaceBranch extends BranchPackage {
     }
 
     private boolean claimsPath(
-            LayoutPlanStruct plan,
+            LayoutPlanStruct layoutPlanStruct,
             double x,
             double z,
             double marginBlocks,
-            RoadQueryStruct query) {
+            RoadQueryStruct roadQueryStruct) {
 
-        RoadPathStruct[] paths = plan.getPaths();
+        RoadPathStruct[] paths = layoutPlanStruct.getPaths();
 
         for (int i = 0; i < paths.length; i++) {
 
-            ConstructRoadStruct road = paths[i].getRoad();
-            double reach = road.getHalfWidthBlocks() + road.getShoulderWidthBlocks() + marginBlocks;
+            ConstructRoadStruct constructRoadStruct = paths[i].getRoad();
+            double reach = constructRoadStruct.getHalfWidthBlocks() + constructRoadStruct.getShoulderWidthBlocks()
+                    + marginBlocks;
 
             if (RoadPathUtility.reaches(paths[i], x, z, marginBlocks)
-                    && RoadPathUtility.locate(paths[i], x, z, query) <= reach)
+                    && RoadPathUtility.locate(paths[i], x, z, roadQueryStruct) <= reach)
                 return true;
         }
 

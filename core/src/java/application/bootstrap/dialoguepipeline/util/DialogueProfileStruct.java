@@ -1,5 +1,6 @@
 package application.bootstrap.dialoguepipeline.util;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -163,7 +164,7 @@ public class DialogueProfileStruct extends StructPackage {
     // The affinity moved by an amount within its range, answering how far it really moved
     public float shiftAffinity(float amount) {
 
-        float shifted = Math.max(-EngineSetting.AFFINITY_MAX, Math.min(EngineSetting.AFFINITY_MAX, affinity + amount));
+        float shifted = Math.max(-ProgressionSetting.AFFINITY_MAX, Math.min(ProgressionSetting.AFFINITY_MAX, affinity + amount));
         float applied = shifted - affinity;
 
         this.affinity = shifted;
@@ -243,7 +244,7 @@ public class DialogueProfileStruct extends StructPackage {
     }
 
     public void setAffinity(float affinity) {
-        this.affinity = Math.max(-EngineSetting.AFFINITY_MAX, Math.min(EngineSetting.AFFINITY_MAX, affinity));
+        this.affinity = Math.max(-ProgressionSetting.AFFINITY_MAX, Math.min(ProgressionSetting.AFFINITY_MAX, affinity));
     }
 
     public float getMorality() {

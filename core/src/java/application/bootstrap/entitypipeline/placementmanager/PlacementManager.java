@@ -3,6 +3,7 @@ package application.bootstrap.entitypipeline.placementmanager;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
@@ -11,13 +12,15 @@ import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worlditem.WorldItemCastStruct;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemPlacementSystem;
@@ -83,8 +86,8 @@ public class PlacementManager extends ManagerPackage {
 
     // State
     private float timeSinceLastPlacement;
-    private BlockCastStruct castStruct;
-    private WorldItemCastStruct itemCastStruct;
+    private BlockCastStruct blockCastStruct;
+    private WorldItemCastStruct worldItemCastStruct;
 
     // Internal \\
 
@@ -99,11 +102,11 @@ public class PlacementManager extends ManagerPackage {
         create(PlacementPreviewRenderSystem.class);
 
         // Settings
-        this.placementInterval = EngineSetting.BLOCK_PLACEMENT_INTERVAL;
+        this.placementInterval = EntitySetting.BLOCK_PLACEMENT_INTERVAL;
 
         // State
-        this.castStruct = new BlockCastStruct();
-        this.itemCastStruct = new WorldItemCastStruct();
+        this.blockCastStruct = new BlockCastStruct();
+        this.worldItemCastStruct = new WorldItemCastStruct();
         this.timeSinceLastPlacement = placementInterval;
     }
 
@@ -123,7 +126,7 @@ public class PlacementManager extends ManagerPackage {
     // Update \\
 
     public void update(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 origin,
             Vector3 direction,
             boolean primaryAction,
@@ -131,262 +134,261 @@ public class PlacementManager extends ManagerPackage {
 
         timeSinceLastPlacement += internal.getDeltaTime();
 
-        if (!(primaryAction || activateAction) || combatManager.isEngaged(entity))
+        if (!(primaryAction || activateAction) || combatManager.isEngaged(entityInstance))
             return;
 
         if (timeSinceLastPlacement < placementInterval)
             return;
 
-        WorldItemInstance targetItem = findTargetItem(entity, origin, direction);
+        WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
 
-        if (castVehicleBefore(entity, origin, direction, targetItem)) {
-            handleVehicleAction(entity, direction, primaryAction, activateAction);
+        if (castVehicleBefore(entityInstance, origin, direction, worldItemInstance)) {
+            handleVehicleAction(entityInstance, direction, primaryAction, activateAction);
             return;
         }
 
-        if (targetItem != null) {
+        if (worldItemInstance != null) {
 
-            if (itemActionBranch.actOnItem(entity, resolveTrigger(primaryAction), targetItem, itemCastStruct)) {
+            if (itemActionBranch.actOnItem(entityInstance, resolveTrigger(primaryAction), worldItemInstance,
+                    worldItemCastStruct)) {
                 timeSinceLastPlacement = 0;
-                combatManager.gesture(entity, EntityAction.PLACE);
+                combatManager.gesture(entityInstance, EntityAction.PLACE);
                 return;
             }
 
-            if (primaryAction && itemBranch.pickUp(entity, targetItem)) {
+            if (primaryAction && itemBranch.pickUp(entityInstance, worldItemInstance)) {
                 timeSinceLastPlacement = 0;
-                combatManager.gesture(entity, EntityAction.PICK_UP);
+                combatManager.gesture(entityInstance, EntityAction.PICK_UP);
                 return;
             }
 
-            if (activateAction && handlePlaceOnItem(entity, direction, targetItem)) {
+            if (activateAction && handlePlaceOnItem(entityInstance, direction, worldItemInstance)) {
                 timeSinceLastPlacement = 0;
-                combatManager.gesture(entity, EntityAction.PLACE);
+                combatManager.gesture(entityInstance, EntityAction.PLACE);
             }
 
             return;
         }
 
-        if (primaryAction || !castFrom(entity, origin, direction))
+        if (primaryAction || !castFrom(entityInstance, origin, direction))
             return;
 
-        if (handlePlaceAction(entity, direction, castStruct)) {
+        if (handlePlaceAction(entityInstance, direction, blockCastStruct)) {
             timeSinceLastPlacement = 0;
-            combatManager.gesture(entity, EntityAction.PLACE);
+            combatManager.gesture(entityInstance, EntityAction.PLACE);
         }
     }
 
     // Strike \\
 
-    // A blow landing on the block a cast met, swung or thrown — one that met none lets the break target go
-    public BlowOutcome strikeBlock(BlowStruct blow, BlockCastStruct cast) {
+    public BlowOutcome strikeBlock(BlowStruct blowStruct, BlockCastStruct blockCastStruct) {
 
-        if (!cast.isHit()) {
+        if (!blockCastStruct.isHit()) {
             blockBranch.resetBreakTarget();
             return BlowOutcome.TURNED;
         }
 
-        return blockBranch.tryBreak(blow, cast);
+        return blockBranch.tryBreak(blowStruct, blockCastStruct);
     }
 
-    // Casts the entity's reach for a block into a cast of the caller's own — true when it meets one
-    public boolean castBlock(EntityInstance entity, Vector3 origin, Vector3 direction, BlockCastStruct out) {
-        return castFrom(entity, origin, direction, out);
+    public boolean castBlock(
+            EntityInstance entityInstance,
+            Vector3 origin,
+            Vector3 direction,
+            BlockCastStruct blockCastStruct) {
+        return castFrom(entityInstance, origin, direction, blockCastStruct);
     }
 
-    // How far the entity's reach meets a block, Float.MAX_VALUE when it meets none
-    public float findBlockDistance(EntityInstance entity, Vector3 origin, Vector3 direction) {
-        return castFrom(entity, origin, direction) ? castStruct.getDistance() : Float.MAX_VALUE;
+    public float findBlockDistance(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+        return castFrom(entityInstance, origin, direction) ? blockCastStruct.getDistance() : Float.MAX_VALUE;
     }
 
     // Placement \\
 
     public boolean placeBlock(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 origin,
             Vector3 direction,
             short blockID) {
 
-        if (!castFrom(entity, origin, direction))
+        if (!castFrom(entityInstance, origin, direction))
             return false;
 
-        return blockBranch.tryPlace(castStruct, blockID);
+        return blockBranch.tryPlace(blockCastStruct, blockID);
     }
 
     public boolean placeSubBlock(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 origin,
             Vector3 direction,
             short blockID) {
 
-        if (!castFrom(entity, origin, direction))
+        if (!castFrom(entityInstance, origin, direction))
             return false;
 
-        return blockBranch.tryPlaceSubBlock(castStruct, blockID);
+        return blockBranch.tryPlaceSubBlock(blockCastStruct, blockID);
     }
 
     // Preview \\
 
-    // What the entity's actions would do where it aims, by the rules those actions run, for the preview drawn over
-    // the world: the cell a held block piece is built into, the ghost of a held item set down (gear aside) or, with
-    // a tool in hand, the block its blow breaks; nothing while it fights or aims at a vehicle
     public void previewPlacement(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 origin,
             Vector3 direction,
-            PlacementPreviewStruct out) {
+            PlacementPreviewStruct placementPreviewStruct) {
 
-        out.clear();
+        placementPreviewStruct.clear();
 
-        ItemInstance held = entity.getInventoryHandle().getMainHand();
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        if (held == null || combatManager.isEngaged(entity))
+        if (itemInstance == null || combatManager.isEngaged(entityInstance))
             return;
 
-        ItemDefinitionHandle definition = held.getItemDefinitionHandle();
-        WorldItemInstance targetItem = findTargetItem(entity, origin, direction);
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
+        WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
 
-        if (castVehicleBefore(entity, origin, direction, targetItem))
+        if (castVehicleBefore(entityInstance, origin, direction, worldItemInstance))
             return;
 
-        if (targetItem != null) {
+        if (worldItemInstance != null) {
 
-            if (isSetDown(definition) && !worldItemPlacementSystem.opensInRuntime(targetItem))
-                itemBranch.previewOnItem(entity, direction, itemCastStruct, out);
+            if (isSetDown(itemDefinitionHandle) && !worldItemPlacementSystem.opensInRuntime(worldItemInstance))
+                itemBranch.previewOnItem(entityInstance, direction, worldItemCastStruct, placementPreviewStruct);
 
             return;
         }
 
-        if (!castStruct.isHit())
+        if (!blockCastStruct.isHit())
             return;
 
-        if (definition.isBlockPiece())
-            blockBranch.previewPiece(definition, castStruct, out);
-        else if (definition.isTool())
-            blockBranch.previewBreak(held, castStruct, out);
-        else if (isSetDown(definition))
-            itemBranch.previewOnBlock(entity, direction, castStruct, out);
+        if (itemDefinitionHandle.isBlockPiece())
+            blockBranch.previewPiece(itemDefinitionHandle, blockCastStruct, placementPreviewStruct);
+        else if (itemDefinitionHandle.isTool())
+            blockBranch.previewBreak(itemInstance, blockCastStruct, placementPreviewStruct);
+        else if (isSetDown(itemDefinitionHandle))
+            itemBranch.previewOnBlock(entityInstance, direction, blockCastStruct, placementPreviewStruct);
     }
 
-    // Whether the activate action sets an item down as a world item worth a ghost: never a piece, seed, sower or
-    // nurturer, which build, plant or tend, nor gear, which is carried and worn rather than furnished with
-    private boolean isSetDown(ItemDefinitionHandle definition) {
-        return !definition.isBlockPiece() && !definition.isSeed() && !definition.isSower()
-                && !definition.isNurturer() && !definition.isGear() && !definition.isTool();
+    private boolean isSetDown(ItemDefinitionHandle itemDefinitionHandle) {
+        return !itemDefinitionHandle.isBlockPiece() && !itemDefinitionHandle.isSeed() && !itemDefinitionHandle.isSower()
+                && !itemDefinitionHandle.isNurturer() && !itemDefinitionHandle.isGear()
+                && !itemDefinitionHandle.isTool();
     }
 
     // Raycast \\
 
-    // The world item the entity aims at within reach, unless a block stands in front of it — the face and
-    // the cell outside it stay in the item cast for placing against it
-    public WorldItemInstance findTargetItem(EntityInstance entity, Vector3 origin, Vector3 direction) {
+    public WorldItemInstance findTargetItem(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
 
-        float maxDistance = castFrom(entity, origin, direction)
-                ? castStruct.getDistance()
-                : entity.getStatisticsHandle().getReach() * EngineSetting.REACH_SCALE;
+        float maxDistance = castFrom(entityInstance, origin, direction)
+                ? blockCastStruct.getDistance()
+                : entityInstance.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE;
 
         worldItemSpaceSystem.cast(
-                entity.getWorldHandle(),
-                entity.getWorldPositionStruct().getChunkCoordinate(),
+                entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 origin,
                 direction,
                 maxDistance,
-                itemCastStruct);
+                worldItemCastStruct);
 
-        return itemCastStruct.isHit() ? itemCastStruct.getWorldItemInstance() : null;
+        return worldItemCastStruct.isHit() ? worldItemCastStruct.getWorldItemInstance() : null;
     }
 
-    // True when a vehicle's surface or cargo stands nearer than anything in the world the entity aims at — the hit
-    // stays in VehicleCargoSystem
-    public boolean findTargetVehicle(EntityInstance entity, Vector3 origin, Vector3 direction) {
-        return castVehicleBefore(entity, origin, direction, findTargetItem(entity, origin, direction));
+    public boolean findTargetVehicle(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+        return castVehicleBefore(entityInstance, origin, direction, findTargetItem(entityInstance, origin, direction));
     }
 
     private boolean castVehicleBefore(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 origin,
             Vector3 direction,
-            WorldItemInstance targetItem) {
-        return vehicleCargoSystem.cast(entity, origin, direction, resolveWorldDistance(entity, targetItem));
+            WorldItemInstance worldItemInstance) {
+        return vehicleCargoSystem.cast(entityInstance, origin, direction,
+                resolveWorldDistance(entityInstance, worldItemInstance));
     }
 
-    // How far the world findTargetItem() last cast met — its item, else its block, else the entity's reach
-    private float resolveWorldDistance(EntityInstance entity, WorldItemInstance targetItem) {
+    private float resolveWorldDistance(EntityInstance entityInstance, WorldItemInstance worldItemInstance) {
 
-        if (targetItem != null)
-            return itemCastStruct.getDistance();
+        if (worldItemInstance != null)
+            return worldItemCastStruct.getDistance();
 
-        return castStruct.isHit()
-                ? castStruct.getDistance()
-                : entity.getStatisticsHandle().getReach() * EngineSetting.REACH_SCALE;
+        return blockCastStruct.isHit()
+                ? blockCastStruct.getDistance()
+                : entityInstance.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE;
     }
 
-    private boolean castFrom(EntityInstance entity, Vector3 origin, Vector3 direction) {
-        return castFrom(entity, origin, direction, castStruct);
+    private boolean castFrom(EntityInstance entityInstance, Vector3 origin, Vector3 direction) {
+        return castFrom(entityInstance, origin, direction, blockCastStruct);
     }
 
-    private boolean castFrom(EntityInstance entity, Vector3 origin, Vector3 direction, BlockCastStruct out) {
+    private boolean castFrom(
+            EntityInstance entityInstance,
+            Vector3 origin,
+            Vector3 direction,
+            BlockCastStruct blockCastStruct) {
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
 
         raycastManager.castBlock(
-                worldPosition.getChunkCoordinate(),
+                worldPositionStruct.getChunkCoordinate(),
                 origin,
                 direction,
-                entity.getStatisticsHandle().getReach() * EngineSetting.REACH_SCALE,
-                out);
+                entityInstance.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE,
+                blockCastStruct);
 
-        return out.isHit();
+        return blockCastStruct.isHit();
     }
 
     // Routing \\
 
-    private boolean handlePlaceAction(EntityInstance entity, Vector3 direction, BlockCastStruct castStruct) {
+    private boolean handlePlaceAction(
+            EntityInstance entityInstance,
+            Vector3 direction,
+            BlockCastStruct blockCastStruct) {
 
-        ItemInstance held = entity.getInventoryHandle().getMainHand();
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        if (held == null)
+        if (itemInstance == null)
             return false;
 
-        if (held.getItemDefinitionHandle().isBlockPiece())
-            return blockBranch.tryPlacePiece(entity, castStruct);
+        if (itemInstance.getItemDefinitionHandle().isBlockPiece())
+            return blockBranch.tryPlacePiece(entityInstance, blockCastStruct);
 
-        short skillID = held.getItemDefinitionHandle().getSkillID();
+        short skillID = itemInstance.getItemDefinitionHandle().getSkillID();
 
-        if (held.getItemDefinitionHandle().isSeed())
-            return practiced(entity, skillID, plantSeed(entity, castStruct));
+        if (itemInstance.getItemDefinitionHandle().isSeed())
+            return practiced(entityInstance, skillID, plantSeed(entityInstance, blockCastStruct));
 
-        if (held.getItemDefinitionHandle().isSower() || held.getItemDefinitionHandle().isNurturer())
-            return practiced(entity, skillID, coverageBranch.tryTend(entity, castStruct));
+        if (itemInstance.getItemDefinitionHandle().isSower() || itemInstance.getItemDefinitionHandle().isNurturer())
+            return practiced(entityInstance, skillID, coverageBranch.tryTend(entityInstance, blockCastStruct));
 
-        return itemBranch.place(entity, direction, castStruct);
+        return itemBranch.place(entityInstance, direction, blockCastStruct);
     }
 
-    // A planting or tending that took trains the skill of what was used up doing it
-    private boolean practiced(EntityInstance entity, short skillID, boolean done) {
+    private boolean practiced(EntityInstance entityInstance, short skillID, boolean done) {
 
         if (done)
-            progressionManager.practiceSkill(entity, skillID, EngineSetting.SKILL_PRACTICE_PER_WORK);
+            progressionManager.practiceSkill(entityInstance, skillID, ProgressionSetting.SKILL_PRACTICE_PER_WORK);
 
         return done;
     }
 
-    // The seed in the main hand set into the top of the block that was hit, rooting a tree in the block above
-    private boolean plantSeed(EntityInstance entity, BlockCastStruct castStruct) {
+    private boolean plantSeed(EntityInstance entityInstance, BlockCastStruct blockCastStruct) {
 
-        if (castStruct.getHitFace() != Direction3Vector.UP)
+        if (blockCastStruct.getHitFace() != Direction3Vector.UP)
             return false;
 
-        long chunkCoordinate = castStruct.getChunkCoordinate();
+        long chunkCoordinate = blockCastStruct.getChunkCoordinate();
         long anchorX = (long) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE
-                + castStruct.getBlockX();
+                + blockCastStruct.getBlockX();
         long anchorZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE
-                + castStruct.getBlockZ();
-        int baseY = castStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + castStruct.getBlockY() + 1;
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+                + blockCastStruct.getBlockZ();
+        int baseY = blockCastStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + blockCastStruct.getBlockY() + 1;
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         TreeHandle treeHandle = treeManager.getTreeHandleFromTreeName(
                 inventoryHandle.getMainHand().getItemDefinitionHandle().getPlantsTreeName());
 
-        if (!treeManager.plant(treeHandle, entity.getWorldHandle(), anchorX, anchorZ, baseY))
+        if (!treeManager.plant(treeHandle, entityInstance.getWorldHandle(), anchorX, anchorZ, baseY))
             return false;
 
         inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
@@ -394,52 +396,50 @@ public class PlacementManager extends ManagerPackage {
         return true;
     }
 
-    // Against the vehicle VehicleCargoSystem last met — the primary action takes cargo up, the activate action sets
-    // the held item down aboard, unless activating the cargo opens it in the runtime instead
     private void handleVehicleAction(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             Vector3 direction,
             boolean primaryAction,
             boolean activateAction) {
 
-        if (itemActionBranch.actOnCargo(entity, resolveTrigger(primaryAction))) {
+        if (itemActionBranch.actOnCargo(entityInstance, resolveTrigger(primaryAction))) {
             timeSinceLastPlacement = 0;
-            combatManager.gesture(entity, EntityAction.PLACE);
+            combatManager.gesture(entityInstance, EntityAction.PLACE);
             return;
         }
 
         if (primaryAction && !vehicleCargoSystem.isCargoHit())
             return;
 
-        if (primaryAction && vehicleCargoSystem.pickUp(entity)) {
+        if (primaryAction && vehicleCargoSystem.pickUp(entityInstance)) {
             timeSinceLastPlacement = 0;
-            combatManager.gesture(entity, EntityAction.PICK_UP);
+            combatManager.gesture(entityInstance, EntityAction.PICK_UP);
             return;
         }
 
         if (activateAction && !vehicleCargoSystem.castCargoOpensInRuntime()
-                && vehicleCargoSystem.place(entity, direction)) {
+                && vehicleCargoSystem.place(entityInstance, direction)) {
             timeSinceLastPlacement = 0;
-            combatManager.gesture(entity, EntityAction.PLACE);
+            combatManager.gesture(entityInstance, EntityAction.PLACE);
         }
     }
 
-    // The primary action strikes, the activate action uses
     private ItemActionTrigger resolveTrigger(boolean primaryAction) {
         return primaryAction ? ItemActionTrigger.STRIKE : ItemActionTrigger.USE;
     }
 
-    // Against the item findTargetItem() last met — a block piece is a sub-block, which only builds on blocks, and an
-    // item that opens in the runtime is opened instead
-    private boolean handlePlaceOnItem(EntityInstance entity, Vector3 direction, WorldItemInstance targetItem) {
+    private boolean handlePlaceOnItem(
+            EntityInstance entityInstance,
+            Vector3 direction,
+            WorldItemInstance worldItemInstance) {
 
-        ItemInstance held = entity.getInventoryHandle().getMainHand();
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        if (held == null
-                || held.getItemDefinitionHandle().isBlockPiece()
-                || worldItemPlacementSystem.opensInRuntime(targetItem))
+        if (itemInstance == null
+                || itemInstance.getItemDefinitionHandle().isBlockPiece()
+                || worldItemPlacementSystem.opensInRuntime(worldItemInstance))
             return false;
 
-        return itemBranch.placeOnItem(entity, direction, itemCastStruct);
+        return itemBranch.placeOnItem(entityInstance, direction, worldItemCastStruct);
     }
 }

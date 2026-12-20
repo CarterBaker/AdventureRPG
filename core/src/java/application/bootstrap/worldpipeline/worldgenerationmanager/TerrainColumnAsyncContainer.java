@@ -1,17 +1,14 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
-import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.river.RiverColumnStruct;
 import application.bootstrap.worldpipeline.river.RiverGatherStruct;
-import application.bootstrap.worldpipeline.util.LatticePointStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
-import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
-import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
+import application.bootstrap.worldpipeline.world.LatticePointStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.TerrainFeatureStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class TerrainColumnAsyncContainer extends AsyncContainerPackage {

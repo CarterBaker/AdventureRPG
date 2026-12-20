@@ -2,9 +2,9 @@ package application.bootstrap.entitypipeline.racemanager;
 
 import java.util.Arrays;
 
-import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceBoneTargetStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceDriveStruct;
@@ -81,10 +81,11 @@ class AppearanceBuilder extends BuilderPackage {
     private BoneControlManager boneControlManager;
     private AnimationManager animationManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.featureManager = get(FeatureManager.class);
         this.boneControlManager = get(BoneControlManager.class);
         this.animationManager = get(AnimationManager.class);
@@ -99,15 +100,15 @@ class AppearanceBuilder extends BuilderPackage {
             String sourceName) {
 
         RigHandle rigHandle = genders[0].getRigHandle();
-        String headBoneName = ArpgUtility.validateString(appearanceArpg, "head_bone");
+        String headBoneName = ArpgUtility.validateString(appearanceArpg, EntitySetting.APPEARANCE_KEY_HEAD_BONE);
 
         if (!rigHandle.hasBone(headBoneName))
             throwException("Appearance \"head_bone\" \"" + headBoneName
                     + "\" is not a bone of the character rig. Source: " + sourceName);
 
         Color[] colors = parseColors(appearanceArpg, sourceName);
-        ArpgObjectStruct buildArpg = ArpgUtility.hasObject(appearanceArpg, "build")
-                ? appearanceArpg.getAsObject("build")
+        ArpgObjectStruct buildArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_BUILD)
+                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_BUILD)
                 : new ArpgObjectStruct();
 
         MeshHandle[] bodyMeshes = parseBodies(genders);
@@ -127,8 +128,8 @@ class AppearanceBuilder extends BuilderPackage {
                 expressions,
                 defaultFeatures,
                 parseGenders(gendersArpg, genders, bodyMeshes, shapes, defaultFeatures, sourceName),
-                ArpgUtility.getFloat(buildArpg, "thin", EngineSetting.DEFAULT_BUILD_FACTOR),
-                ArpgUtility.getFloat(buildArpg, "heavy", EngineSetting.DEFAULT_BUILD_FACTOR),
+                ArpgUtility.getFloat(buildArpg, EntitySetting.APPEARANCE_KEY_THIN, EntitySetting.DEFAULT_BUILD_FACTOR),
+                ArpgUtility.getFloat(buildArpg, EntitySetting.APPEARANCE_KEY_HEAVY, EntitySetting.DEFAULT_BUILD_FACTOR),
                 parseGirthInfluence(buildArpg, rigHandle, sourceName),
                 parseCreator(appearanceArpg, shapes, offered, sourceName),
                 offered);
@@ -151,18 +152,18 @@ class AppearanceBuilder extends BuilderPackage {
     private Color[] parseColors(ArpgObjectStruct appearanceArpg, String sourceName) {
 
         Color[] colors = new Color[SkinnedColor.VALUES.length];
-        ArpgObjectStruct colorsArpg = ArpgUtility.hasObject(appearanceArpg, "colors")
-                ? appearanceArpg.getAsObject("colors")
+        ArpgObjectStruct colorsArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_COLORS)
+                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_COLORS)
                 : new ArpgObjectStruct();
 
-        validateKeys(colorsArpg, SkinnedColor.class, "colors", sourceName);
+        validateKeys(colorsArpg, SkinnedColor.class, EntitySetting.APPEARANCE_KEY_COLORS, sourceName);
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES) {
 
             String key = ArpgUtility.toEnumName(skinnedColor);
 
             colors[skinnedColor.ordinal()] = ArpgUtility.hasArray(colorsArpg, key)
-                    ? toColor(ArpgUtility.validateArray(colorsArpg, key, 3))
+                    ? toColor(ArpgUtility.validateArray(colorsArpg, key, EngineSetting.COLOR_RGB_CHANNEL_COUNT))
                     : new Color(EngineSetting.COLOR_WHITE);
         }
 
@@ -172,11 +173,11 @@ class AppearanceBuilder extends BuilderPackage {
     private Color[][] parsePalettes(ArpgObjectStruct appearanceArpg, Color[] colors, String sourceName) {
 
         Color[][] palettes = new Color[SkinnedColor.VALUES.length][];
-        ArpgObjectStruct palettesArpg = ArpgUtility.hasObject(appearanceArpg, "palettes")
-                ? appearanceArpg.getAsObject("palettes")
+        ArpgObjectStruct palettesArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_PALETTES)
+                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_PALETTES)
                 : new ArpgObjectStruct();
 
-        validateKeys(palettesArpg, SkinnedColor.class, "palettes", sourceName);
+        validateKeys(palettesArpg, SkinnedColor.class, EntitySetting.APPEARANCE_KEY_PALETTES, sourceName);
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
             palettes[skinnedColor.ordinal()] = parsePalette(
@@ -204,7 +205,7 @@ class AppearanceBuilder extends BuilderPackage {
 
             ArpgArrayStruct color = paletteArpg.get(i).getAsArray();
 
-            if (color.size() != 3)
+            if (color.size() != EngineSetting.COLOR_RGB_CHANNEL_COUNT)
                 throwException("Appearance palette \"" + key + "\" entry " + i + " must be [r, g, b]. Source: "
                         + sourceName);
 
@@ -216,9 +217,9 @@ class AppearanceBuilder extends BuilderPackage {
 
     private Color toColor(ArpgArrayStruct color) {
         return new Color(
-                color.get(0).getAsFloat(),
-                color.get(1).getAsFloat(),
-                color.get(2).getAsFloat());
+                color.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
+                color.get(EngineSetting.RGBA_GREEN_OFFSET).getAsFloat(),
+                color.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat());
     }
 
     // Details \\
@@ -226,24 +227,23 @@ class AppearanceBuilder extends BuilderPackage {
     private float[] parseDetails(ArpgObjectStruct appearanceArpg, String sourceName) {
 
         float[] details = new float[SkinnedDetail.VALUES.length];
-        ArpgObjectStruct detailsArpg = ArpgUtility.hasObject(appearanceArpg, "details")
-                ? appearanceArpg.getAsObject("details")
+        ArpgObjectStruct detailsArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_DETAILS)
+                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_DETAILS)
                 : new ArpgObjectStruct();
 
-        validateKeys(detailsArpg, SkinnedDetail.class, "details", sourceName);
+        validateKeys(detailsArpg, SkinnedDetail.class, EntitySetting.APPEARANCE_KEY_DETAILS, sourceName);
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
             details[skinnedDetail.ordinal()] = ArpgUtility.getFloat(
                     detailsArpg,
                     ArpgUtility.toEnumName(skinnedDetail),
-                    EngineSetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.ordinal()]);
+                    EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.ordinal()]);
 
         return details;
     }
 
     // Bodies \\
 
-    // Every mesh a gender wears, each once, in the order the genders are listed
     private MeshHandle[] parseBodies(RaceGenderStruct[] genders) {
 
         ObjectArrayList<MeshHandle> bodies = new ObjectArrayList<>();
@@ -257,10 +257,6 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Shapes \\
 
-    // Every slider the race offers: a bone slider per channel its rig's bones offer (a left and right pair as one),
-    // a control per control of the rig, and a shape key per morph of the bodies that no expression plays; those the
-    // race's "sliders" name first, in its order, then the rest in that order, each taking its "group", range and
-    // "player" from the race where it names them
     private AppearanceShapeStruct[] parseShapes(
             ArpgObjectStruct appearanceArpg,
             RigHandle rigHandle,
@@ -268,8 +264,8 @@ class AppearanceBuilder extends BuilderPackage {
             AppearanceExpressionStruct[] expressions,
             String sourceName) {
 
-        ArpgObjectStruct slidersArpg = ArpgUtility.hasObject(appearanceArpg, "sliders")
-                ? appearanceArpg.getAsObject("sliders")
+        ArpgObjectStruct slidersArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_SLIDERS)
+                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_SLIDERS)
                 : new ArpgObjectStruct();
         ObjectArrayList<String> names = new ObjectArrayList<>();
         ObjectArrayList<AppearanceBoneTargetStruct[]> targets = new ObjectArrayList<>();
@@ -300,25 +296,22 @@ class AppearanceBuilder extends BuilderPackage {
         return resolveDrives(shapes, controls, order, sourceName);
     }
 
-    // A slider per channel each bone offers, named "<bone>/<channel>"; a bone whose twin across the body offers the
-    // same channel shares its slider under the name they share, the right side taking the channel's mirror
     private void collectBoneSliders(
             RigHandle rigHandle,
             ObjectArrayList<String> names,
             ObjectArrayList<AppearanceBoneTargetStruct[]> targets,
             ObjectArrayList<BoneControlStruct> controls,
             ObjectArrayList<String> morphs) {
-
         for (int b = 0; b < rigHandle.getBoneCount(); b++) {
 
-            RigBoneStruct bone = rigHandle.getBone(b);
-            String boneName = bone.getName();
+            RigBoneStruct rigBoneStruct = rigHandle.getBone(b);
+            String boneName = rigBoneStruct.getName();
             int twin = findTwin(rigHandle, boneName);
-            boolean right = boneName.endsWith(EngineSetting.BONE_SIDE_SUFFIX_RIGHT);
+            boolean right = boneName.endsWith(EntitySetting.BONE_SIDE_SUFFIX_RIGHT);
 
             for (BoneSliderChannel channel : BoneSliderChannel.VALUES) {
 
-                if (!bone.offersSlider(channel))
+                if (!rigBoneStruct.offersSlider(channel))
                     continue;
 
                 boolean paired = twin != EngineSetting.INDEX_NOT_FOUND && rigHandle.getBone(twin).offersSlider(channel);
@@ -327,7 +320,7 @@ class AppearanceBuilder extends BuilderPackage {
                     continue;
 
                 String baseName = paired ? boneName.substring(0, boneName.length()
-                        - EngineSetting.BONE_SIDE_SUFFIX_LEFT.length()) : boneName;
+                        - EntitySetting.BONE_SIDE_SUFFIX_LEFT.length()) : boneName;
                 AppearanceBoneTargetStruct[] boneTargets = paired
                         ? new AppearanceBoneTargetStruct[] {
                                 toChannelTarget(b, channel, 1f),
@@ -335,17 +328,16 @@ class AppearanceBuilder extends BuilderPackage {
                         : new AppearanceBoneTargetStruct[] { toChannelTarget(b, channel, 1f) };
 
                 addCandidate(names, targets, controls, morphs,
-                        baseName + EngineSetting.BONE_SLIDER_NAME_SEPARATOR + ArpgUtility.toEnumName(channel),
+                        baseName + EntitySetting.BONE_SLIDER_NAME_SEPARATOR + ArpgUtility.toEnumName(channel),
                         boneTargets, null, null);
             }
         }
     }
 
-    // The right twin of a left bone, or the left of a right one; INDEX_NOT_FOUND for a bone with no side or no twin
     private int findTwin(RigHandle rigHandle, String boneName) {
 
-        String left = EngineSetting.BONE_SIDE_SUFFIX_LEFT;
-        String right = EngineSetting.BONE_SIDE_SUFFIX_RIGHT;
+        String left = EntitySetting.BONE_SIDE_SUFFIX_LEFT;
+        String right = EntitySetting.BONE_SIDE_SUFFIX_RIGHT;
         String twinName = boneName.endsWith(left)
                 ? boneName.substring(0, boneName.length() - left.length()) + right
                 : boneName.endsWith(right) ? boneName.substring(0, boneName.length() - right.length()) + left : null;
@@ -355,11 +347,13 @@ class AppearanceBuilder extends BuilderPackage {
                 : EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // One unit of a channel on one bone: a block moved, a degree turned or the whole of its size added on the axis
     private AppearanceBoneTargetStruct toChannelTarget(int boneIndex, BoneSliderChannel channel, float sign) {
 
         int axis = channel.getAxis();
-        Vector3 unit = new Vector3(axis == 0 ? sign : 0f, axis == 1 ? sign : 0f, axis == 2 ? sign : 0f);
+        Vector3 unit = new Vector3(
+                axis == EngineSetting.AXIS_X ? sign : 0f,
+                axis == EngineSetting.AXIS_Y ? sign : 0f,
+                axis == EngineSetting.AXIS_Z ? sign : 0f);
         int kind = channel.getKind();
 
         return new AppearanceBoneTargetStruct(
@@ -376,17 +370,16 @@ class AppearanceBuilder extends BuilderPackage {
             ObjectArrayList<BoneControlStruct> controls,
             ObjectArrayList<String> morphs) {
 
-        BoneControlHandle handle = boneControlManager.getBoneControlHandle(rigHandle.getRigName());
+        BoneControlHandle boneControlHandle = boneControlManager.getBoneControlHandle(rigHandle.getRigName());
 
-        if (handle == null)
+        if (boneControlHandle == null)
             return;
 
-        for (int c = 0; c < handle.getControlCount(); c++)
-            addCandidate(names, targets, controls, morphs, handle.getControl(c).getControlName(),
-                    new AppearanceBoneTargetStruct[0], handle.getControl(c), null);
+        for (int c = 0; c < boneControlHandle.getControlCount(); c++)
+            addCandidate(names, targets, controls, morphs, boneControlHandle.getControl(c).getControlName(),
+                    new AppearanceBoneTargetStruct[0], boneControlHandle.getControl(c), null);
     }
 
-    // Every morph of the first body no expression plays; every body carries the same morphs
     private void collectShapeKeys(
             AppearanceExpressionStruct[] expressions,
             MeshHandle[] bodyMeshes,
@@ -395,11 +388,11 @@ class AppearanceBuilder extends BuilderPackage {
             ObjectArrayList<BoneControlStruct> controls,
             ObjectArrayList<String> morphs) {
 
-        MeshHandle body = bodyMeshes[0];
+        MeshHandle meshHandle = bodyMeshes[0];
 
-        for (int m = 0; m < body.getMorphCount(); m++) {
+        for (int m = 0; m < meshHandle.getMorphCount(); m++) {
 
-            String morphName = body.getMorphName(m);
+            String morphName = meshHandle.getMorphName(m);
 
             if (!playsExpression(expressions, morphName))
                 addCandidate(names, targets, controls, morphs, morphName, new AppearanceBoneTargetStruct[0], null,
@@ -423,7 +416,7 @@ class AppearanceBuilder extends BuilderPackage {
             ObjectArrayList<String> morphs,
             String name,
             AppearanceBoneTargetStruct[] boneTargets,
-            BoneControlStruct control,
+            BoneControlStruct boneControlStruct,
             String morphName) {
 
         if (names.contains(name))
@@ -432,11 +425,10 @@ class AppearanceBuilder extends BuilderPackage {
 
         names.add(name);
         targets.add(boneTargets);
-        controls.add(control);
+        controls.add(boneControlStruct);
         morphs.add(morphName);
     }
 
-    // The sliders the race names, in its order, then every other in the order they were found
     private int[] resolveOrder(ArpgObjectStruct slidersArpg, ObjectArrayList<String> names) {
 
         int[] order = new int[names.size()];
@@ -446,6 +438,7 @@ class AppearanceBuilder extends BuilderPackage {
         for (String key : slidersArpg.keySet()) {
 
             int index = names.indexOf(key);
+
             order[count++] = index;
             placed[index] = true;
         }
@@ -457,13 +450,11 @@ class AppearanceBuilder extends BuilderPackage {
         return order;
     }
 
-    // A slider with the group, range and player choice the race gives it, else its own defaults: a bone slider spans
-    // its channel's default range either way of zero, a control and a shape key the appearance defaults
     private AppearanceShapeStruct buildShape(
             ArpgObjectStruct slidersArpg,
             String name,
             AppearanceBoneTargetStruct[] boneTargets,
-            BoneControlStruct control,
+            BoneControlStruct boneControlStruct,
             String morphName,
             String sourceName) {
 
@@ -471,12 +462,14 @@ class AppearanceBuilder extends BuilderPackage {
                 ? slidersArpg.getAsObject(name)
                 : new ArpgObjectStruct();
         float range = boneTargets.length > 0 ? resolveChannelRange(name) : 0f;
-        float min = ArpgUtility.getFloat(sliderArpg, "min",
-                boneTargets.length > 0 ? -range : EngineSetting.APPEARANCE_SHAPE_MIN);
-        float max = ArpgUtility.getFloat(sliderArpg, "max",
-                boneTargets.length > 0 ? range : EngineSetting.APPEARANCE_SHAPE_MAX);
-        float defaultValue = ArpgUtility.getFloat(sliderArpg, "default", EngineSetting.APPEARANCE_SHAPE_DEFAULT);
-        String defaultGroup = control != null ? control.getGroupName() : EngineSetting.APPEARANCE_SHAPE_GROUP_DEFAULT;
+        float min = ArpgUtility.getFloat(sliderArpg, EntitySetting.APPEARANCE_KEY_MIN,
+                boneTargets.length > 0 ? -range : EntitySetting.APPEARANCE_SHAPE_MIN);
+        float max = ArpgUtility.getFloat(sliderArpg, EntitySetting.APPEARANCE_KEY_MAX,
+                boneTargets.length > 0 ? range : EntitySetting.APPEARANCE_SHAPE_MAX);
+        float defaultValue = ArpgUtility.getFloat(sliderArpg, EntitySetting.APPEARANCE_KEY_DEFAULT,
+                EntitySetting.APPEARANCE_SHAPE_DEFAULT);
+        String defaultGroup = boneControlStruct != null ? boneControlStruct.getGroupName()
+                : EntitySetting.APPEARANCE_SHAPE_GROUP_DEFAULT;
 
         if (max <= min || defaultValue < min || defaultValue > max)
             throwException("Appearance slider \"" + name + "\" must have min below max and its default between them. "
@@ -484,26 +477,24 @@ class AppearanceBuilder extends BuilderPackage {
 
         return new AppearanceShapeStruct(
                 name,
-                ArpgUtility.getString(sliderArpg, "group", defaultGroup),
+                ArpgUtility.getString(sliderArpg, EntitySetting.APPEARANCE_KEY_GROUP, defaultGroup),
                 morphName,
                 boneTargets,
                 new AppearanceDriveStruct[0],
                 min,
                 max,
                 defaultValue,
-                ArpgUtility.getBoolean(sliderArpg, "player", true));
+                ArpgUtility.getBoolean(sliderArpg, EntitySetting.APPEARANCE_KEY_PLAYER, true));
     }
 
-    // The default range of a bone slider, read from the channel its name ends in
     private float resolveChannelRange(String name) {
 
-        String channelName = name.substring(name.lastIndexOf(EngineSetting.BONE_SLIDER_NAME_SEPARATOR)
-                + EngineSetting.BONE_SLIDER_NAME_SEPARATOR.length());
+        String channelName = name.substring(name.lastIndexOf(EntitySetting.BONE_SLIDER_NAME_SEPARATOR)
+                + EntitySetting.BONE_SLIDER_NAME_SEPARATOR.length());
 
         return ArpgUtility.toEnum(channelName, BoneSliderChannel.class).getDefaultRange();
     }
 
-    // Every control given the bone sliders it drives, each found among the race's sliders by name
     private AppearanceShapeStruct[] resolveDrives(
             AppearanceShapeStruct[] shapes,
             ObjectArrayList<BoneControlStruct> controls,
@@ -512,43 +503,44 @@ class AppearanceBuilder extends BuilderPackage {
 
         for (int i = 0; i < shapes.length; i++) {
 
-            BoneControlStruct control = controls.get(order[i]);
+            BoneControlStruct boneControlStruct = controls.get(order[i]);
 
-            if (control == null)
+            if (boneControlStruct == null)
                 continue;
 
-            AppearanceDriveStruct[] drives = new AppearanceDriveStruct[control.getDriveCount()];
+            AppearanceDriveStruct[] drives = new AppearanceDriveStruct[boneControlStruct.getDriveCount()];
 
             for (int d = 0; d < drives.length; d++) {
 
-                BoneControlDriveStruct drive = control.getDrive(d);
-                int sliderIndex = findShapeIndex(shapes, drive.getSliderName());
+                BoneControlDriveStruct boneControlDriveStruct = boneControlStruct.getDrive(d);
+                int sliderIndex = findShapeIndex(shapes, boneControlDriveStruct.getSliderName());
 
                 if (sliderIndex == EngineSetting.INDEX_NOT_FOUND || !shapes[sliderIndex].hasBoneTargets())
-                    throwException("Control \"" + control.getControlName() + "\" drives \"" + drive.getSliderName()
+                    throwException("Control \"" + boneControlStruct.getControlName() + "\" drives \""
+                            + boneControlDriveStruct.getSliderName()
                             + "\", which is no bone slider of this character's rig. Source: " + sourceName);
 
-                drives[d] = new AppearanceDriveStruct(sliderIndex, drive.isIncrease(), drive.getKeys());
+                drives[d] = new AppearanceDriveStruct(sliderIndex, boneControlDriveStruct.isIncrease(),
+                        boneControlDriveStruct.getKeys());
             }
 
-            AppearanceShapeStruct shape = shapes[i];
+            AppearanceShapeStruct appearanceShapeStruct = shapes[i];
 
             shapes[i] = new AppearanceShapeStruct(
-                    shape.getShapeName(),
-                    shape.getGroupName(),
-                    shape.getMorphName(),
+                    appearanceShapeStruct.getShapeName(),
+                    appearanceShapeStruct.getGroupName(),
+                    appearanceShapeStruct.getMorphName(),
                     new AppearanceBoneTargetStruct[0],
                     drives,
-                    shape.getMin(),
-                    shape.getMax(),
-                    shape.getDefaultValue(),
-                    shape.isShownToPlayer());
+                    appearanceShapeStruct.getMin(),
+                    appearanceShapeStruct.getMax(),
+                    appearanceShapeStruct.getDefaultValue(),
+                    appearanceShapeStruct.isShownToPlayer());
         }
 
         return shapes;
     }
 
-    // The morph each slider weighs on every body, INDEX_NOT_FOUND for a slider that drives only bones
     private int[][] resolveShapeMorphs(MeshHandle[] bodyMeshes, AppearanceShapeStruct[] shapes, String sourceName) {
 
         int[][] shapeMorphs = new int[bodyMeshes.length][shapes.length];
@@ -564,15 +556,13 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Expressions \\
 
-    // Every expression the race names, its clip made for the race's rig and each of the clip's morph curves resolved
-    // on every body
     private AppearanceExpressionStruct[] parseExpressions(
             ArpgObjectStruct appearanceArpg,
             RigHandle rigHandle,
             MeshHandle[] bodyMeshes,
             String sourceName) {
 
-        String key = AnimationSetting.APPEARANCE_FIELD_EXPRESSIONS;
+        String key = EntitySetting.APPEARANCE_FIELD_EXPRESSIONS;
         ArpgObjectStruct expressionsArpg = ArpgUtility.hasObject(appearanceArpg, key)
                 ? appearanceArpg.getAsObject(key)
                 : new ArpgObjectStruct();
@@ -582,31 +572,32 @@ class AppearanceBuilder extends BuilderPackage {
         for (String expressionName : expressionsArpg.keySet()) {
 
             String clipName = ArpgUtility.validateString(expressionsArpg, expressionName);
-            AnimationClipHandle clip = animationManager.getClipHandleFromClipName(clipName);
+            AnimationClipHandle animationClipHandle = animationManager.getClipHandleFromClipName(clipName);
 
-            if (clip.getRigHandle() != rigHandle)
+            if (animationClipHandle.getRigHandle() != rigHandle)
                 throwException("Appearance expression \"" + expressionName + "\" plays clip \"" + clipName
                         + "\", which is made for another rig than the race's. Source: " + sourceName);
 
-            int[][] trackMorphs = new int[bodyMeshes.length][clip.getMorphTrackCount()];
+            int[][] trackMorphs = new int[bodyMeshes.length][animationClipHandle.getMorphTrackCount()];
 
             for (int b = 0; b < bodyMeshes.length; b++)
-                for (int t = 0; t < clip.getMorphTrackCount(); t++)
-                    trackMorphs[b][t] = resolveMorph(bodyMeshes[b], clip.getMorphTrack(t).getMorphName(), sourceName);
+                for (int t = 0; t < animationClipHandle.getMorphTrackCount(); t++)
+                    trackMorphs[b][t] = resolveMorph(bodyMeshes[b], animationClipHandle.getMorphTrack(t).getMorphName(),
+                            sourceName);
 
-            expressions[index++] = new AppearanceExpressionStruct(expressionName, clip, trackMorphs);
+            expressions[index++] = new AppearanceExpressionStruct(expressionName, animationClipHandle, trackMorphs);
         }
 
         return expressions;
     }
 
-    private int resolveMorph(MeshHandle bodyMesh, String morphName, String sourceName) {
+    private int resolveMorph(MeshHandle meshHandle, String morphName, String sourceName) {
 
-        int morphIndex = bodyMesh.getMorphIndex(morphName);
+        int morphIndex = meshHandle.getMorphIndex(morphName);
 
         if (morphIndex == EngineSetting.INDEX_NOT_FOUND)
             throwException("Appearance names morph \"" + morphName + "\" but the body mesh \""
-                    + bodyMesh.getMeshName() + "\" has no morph of that name — every body must carry every morph "
+                    + meshHandle.getMeshName() + "\" has no morph of that name — every body must carry every morph "
                     + "the sliders and expressions name. Source: " + sourceName);
 
         return morphIndex;
@@ -614,9 +605,6 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Genders \\
 
-    // Each gender's starting look: the body it wears, the "shapes" (by name) and "features" it starts with, the variant
-    // of each feature it starts in ("feature_variants", by slot), and the "ranges" (by name, each a "min" below its
-    // "max", within the slider's own) the player may slide its sliders across
     private Int2ObjectOpenHashMap<AppearanceGenderStruct> parseGenders(
             ArpgObjectStruct gendersArpg,
             RaceGenderStruct[] genders,
@@ -631,10 +619,10 @@ class AppearanceBuilder extends BuilderPackage {
         for (String genderName : gendersArpg.keySet()) {
 
             ArpgObjectStruct presetArpg = gendersArpg.getAsObject(genderName);
-            RaceGenderStruct gender = genders[index++];
+            RaceGenderStruct raceGenderStruct = genders[index++];
             float[] shapeValues = new float[shapes.length];
-            ArpgObjectStruct shapesArpg = ArpgUtility.hasObject(presetArpg, "shapes")
-                    ? presetArpg.getAsObject("shapes")
+            ArpgObjectStruct shapesArpg = ArpgUtility.hasObject(presetArpg, EntitySetting.APPEARANCE_KEY_SHAPES)
+                    ? presetArpg.getAsObject(EntitySetting.APPEARANCE_KEY_SHAPES)
                     : new ArpgObjectStruct();
 
             for (int i = 0; i < shapes.length; i++)
@@ -653,9 +641,9 @@ class AppearanceBuilder extends BuilderPackage {
 
             parseRanges(presetArpg, genderName, shapes, shapeMins, shapeMaxes, sourceName);
             genderID2Preset.put(
-                    gender.getGenderID(),
+                    raceGenderStruct.getGenderID(),
                     new AppearanceGenderStruct(
-                            resolveBodyIndex(gender.getMeshHandle(), bodyMeshes),
+                            resolveBodyIndex(raceGenderStruct.getMeshHandle(), bodyMeshes),
                             shapeValues,
                             shapeMins,
                             shapeMaxes,
@@ -668,7 +656,6 @@ class AppearanceBuilder extends BuilderPackage {
         return genderID2Preset;
     }
 
-    // A gender's own range for each slider it names in "ranges", NaN ends for every other
     private void parseRanges(
             ArpgObjectStruct presetArpg,
             String genderName,
@@ -680,10 +667,10 @@ class AppearanceBuilder extends BuilderPackage {
         Arrays.fill(shapeMins, Float.NaN);
         Arrays.fill(shapeMaxes, Float.NaN);
 
-        if (!ArpgUtility.hasObject(presetArpg, "ranges"))
+        if (!ArpgUtility.hasObject(presetArpg, EntitySetting.APPEARANCE_KEY_RANGES))
             return;
 
-        ArpgObjectStruct rangesArpg = presetArpg.getAsObject("ranges");
+        ArpgObjectStruct rangesArpg = presetArpg.getAsObject(EntitySetting.APPEARANCE_KEY_RANGES);
 
         for (String shapeName : rangesArpg.keySet()) {
 
@@ -694,14 +681,14 @@ class AppearanceBuilder extends BuilderPackage {
                 throwException("Race gender \"" + genderName + "\" ranges \"" + shapeName
                         + "\", which is not a shape slider. Source: " + sourceName);
 
-            AppearanceShapeStruct shape = shapes[shapeIndex];
-            float min = ArpgUtility.validateFloat(rangeArpg, "min");
-            float max = ArpgUtility.validateFloat(rangeArpg, "max");
+            AppearanceShapeStruct appearanceShapeStruct = shapes[shapeIndex];
+            float min = ArpgUtility.validateFloat(rangeArpg, EntitySetting.APPEARANCE_KEY_MIN);
+            float max = ArpgUtility.validateFloat(rangeArpg, EntitySetting.APPEARANCE_KEY_MAX);
 
-            if (min >= max || min < shape.getMin() || max > shape.getMax())
+            if (min >= max || min < appearanceShapeStruct.getMin() || max > appearanceShapeStruct.getMax())
                 throwException("Race gender \"" + genderName + "\" ranges \"" + shapeName + "\" from " + min + " to "
-                        + max + ", which must rise within the slider's own " + shape.getMin() + " to "
-                        + shape.getMax() + ". Source: " + sourceName);
+                        + max + ", which must rise within the slider's own " + appearanceShapeStruct.getMin() + " to "
+                        + appearanceShapeStruct.getMax() + ". Source: " + sourceName);
 
             shapeMins[shapeIndex] = min;
             shapeMaxes[shapeIndex] = max;
@@ -717,11 +704,10 @@ class AppearanceBuilder extends BuilderPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The body a gender wears among the bodies parsed
-    private int resolveBodyIndex(MeshHandle bodyMesh, MeshHandle[] bodyMeshes) {
+    private int resolveBodyIndex(MeshHandle meshHandle, MeshHandle[] bodyMeshes) {
 
         for (int i = 0; i < bodyMeshes.length; i++)
-            if (bodyMeshes[i] == bodyMesh)
+            if (bodyMeshes[i] == meshHandle)
                 return i;
 
         return 0;
@@ -742,12 +728,12 @@ class AppearanceBuilder extends BuilderPackage {
 
         FeatureHandle[] features = new FeatureHandle[FeatureSlot.VALUES.length];
 
-        if (!ArpgUtility.hasObject(arpg, "features"))
+        if (!ArpgUtility.hasObject(arpg, EntitySetting.APPEARANCE_KEY_FEATURES))
             return features;
 
-        ArpgObjectStruct featuresArpg = arpg.getAsObject("features");
+        ArpgObjectStruct featuresArpg = arpg.getAsObject(EntitySetting.APPEARANCE_KEY_FEATURES);
 
-        validateKeys(featuresArpg, FeatureSlot.class, "features", sourceName);
+        validateKeys(featuresArpg, FeatureSlot.class, EntitySetting.APPEARANCE_KEY_FEATURES, sourceName);
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
@@ -758,7 +744,7 @@ class AppearanceBuilder extends BuilderPackage {
 
             String featureName = featuresArpg.get(key).getAsString();
 
-            if (featureName.equals(EngineSetting.APPEARANCE_FEATURE_NONE))
+            if (featureName.equals(EntitySetting.APPEARANCE_FEATURE_NONE))
                 continue;
 
             FeatureHandle featureHandle = featureManager.getFeatureHandleFromFeatureName(featureName);
@@ -774,8 +760,6 @@ class AppearanceBuilder extends BuilderPackage {
         return features;
     }
 
-    // The variant a gender starts each worn feature in, by its place among the variants the feature it starts with
-    // offers; INDEX_NOT_FOUND keeps the feature's own default
     private int[] parseFeatureVariants(
             ArpgObjectStruct presetArpg,
             FeatureHandle[] features,
@@ -788,12 +772,12 @@ class AppearanceBuilder extends BuilderPackage {
 
         Arrays.fill(featureVariants, EngineSetting.INDEX_NOT_FOUND);
 
-        if (!ArpgUtility.hasObject(presetArpg, "feature_variants"))
+        if (!ArpgUtility.hasObject(presetArpg, EntitySetting.APPEARANCE_KEY_FEATURE_VARIANTS))
             return featureVariants;
 
-        ArpgObjectStruct variantsArpg = presetArpg.getAsObject("feature_variants");
+        ArpgObjectStruct variantsArpg = presetArpg.getAsObject(EntitySetting.APPEARANCE_KEY_FEATURE_VARIANTS);
 
-        validateKeys(variantsArpg, FeatureSlot.class, "feature_variants", sourceName);
+        validateKeys(variantsArpg, FeatureSlot.class, EntitySetting.APPEARANCE_KEY_FEATURE_VARIANTS, sourceName);
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
@@ -819,15 +803,14 @@ class AppearanceBuilder extends BuilderPackage {
         return featureVariants;
     }
 
-    // Which slots a look names for itself, a feature or none
     private boolean[] parseNamedFeatures(ArpgObjectStruct arpg) {
 
         boolean[] namedFeatures = new boolean[FeatureSlot.VALUES.length];
 
-        if (!ArpgUtility.hasObject(arpg, "features"))
+        if (!ArpgUtility.hasObject(arpg, EntitySetting.APPEARANCE_KEY_FEATURES))
             return namedFeatures;
 
-        ArpgObjectStruct featuresArpg = arpg.getAsObject("features");
+        ArpgObjectStruct featuresArpg = arpg.getAsObject(EntitySetting.APPEARANCE_KEY_FEATURES);
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES)
             namedFeatures[featureSlot.ordinal()] = ArpgUtility.hasString(
@@ -839,15 +822,13 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Keys \\
 
-    // Every key of a block keyed by an enum's names must name one of its constants
     // Creator \\
 
-    // Whether the player is offered each member of every flagged kind, by kind then member ordinal
     private boolean[][] parseOffered(ArpgObjectStruct appearanceArpg, String sourceName) {
 
         boolean[][] offered = new boolean[AppearanceOptionKind.VALUES.length][];
-        ArpgObjectStruct playerArpg = ArpgUtility.hasObject(appearanceArpg, "player")
-                ? appearanceArpg.getAsObject("player")
+        ArpgObjectStruct playerArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_PLAYER)
+                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_PLAYER)
                 : new ArpgObjectStruct();
 
         for (String key : playerArpg.keySet())
@@ -864,10 +845,16 @@ class AppearanceBuilder extends BuilderPackage {
                     ? playerArpg.getAsObject(kind.getFlagBlock())
                     : new ArpgObjectStruct();
 
-            validateKeys(blockArpg, members, "player." + kind.getFlagBlock(), sourceName);
+            validateKeys(
+                    blockArpg,
+                    members,
+                    EntitySetting.APPEARANCE_KEY_PLAYER + EntitySetting.APPEARANCE_KEY_PATH_SEPARATOR
+                    + kind.getFlagBlock(),
+                    sourceName);
 
             if (kind == AppearanceOptionKind.DETAIL)
                 validateFreeDetails(blockArpg, sourceName);
+
             offered[kind.ordinal()] = new boolean[members.length];
 
             for (int i = 0; i < members.length; i++)
@@ -878,9 +865,7 @@ class AppearanceBuilder extends BuilderPackage {
         return offered;
     }
 
-    // A detail an overlay shows is offered with that overlay, never flagged on its own
     private void validateFreeDetails(ArpgObjectStruct detailsArpg, String sourceName) {
-
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
             if (detailsArpg.has(ArpgUtility.toEnumName(skinnedDetail))
                     && SkinnedOverlay.findByDetail(skinnedDetail) != null)
@@ -898,8 +883,6 @@ class AppearanceBuilder extends BuilderPackage {
         return null;
     }
 
-    // The creator's tabs as the race lays them out, or the Body and Look tabs, the last gaining a section for every
-    // offered option and slider group the layout leaves out
     private AppearanceTabStruct[] parseCreator(
             ArpgObjectStruct appearanceArpg,
             AppearanceShapeStruct[] shapes,
@@ -908,8 +891,8 @@ class AppearanceBuilder extends BuilderPackage {
 
         ObjectArrayList<AppearanceTabStruct> tabs = new ObjectArrayList<>();
 
-        if (ArpgUtility.hasArray(appearanceArpg, "creator"))
-            for (ArpgElementStruct tabElement : appearanceArpg.getAsArray("creator"))
+        if (ArpgUtility.hasArray(appearanceArpg, EntitySetting.APPEARANCE_KEY_CREATOR))
+            for (ArpgElementStruct tabElement : appearanceArpg.getAsArray(EntitySetting.APPEARANCE_KEY_CREATOR))
                 tabs.add(parseTab(tabElement.getAsObject(), shapes, sourceName));
         else
             addDefaultTabs(tabs);
@@ -925,23 +908,25 @@ class AppearanceBuilder extends BuilderPackage {
         if (leftovers.isEmpty())
             return tabs.toArray(new AppearanceTabStruct[0]);
 
-        AppearanceTabStruct last = tabs.get(tabs.size() - 1);
-        AppearanceSectionStruct[] sections = new AppearanceSectionStruct[last.getSectionCount() + leftovers.size()];
+        AppearanceTabStruct appearanceTabStruct = tabs.get(tabs.size() - 1);
+        AppearanceSectionStruct[] sections = new AppearanceSectionStruct[appearanceTabStruct.getSectionCount()
+                + leftovers.size()];
 
-        for (int i = 0; i < last.getSectionCount(); i++)
-            sections[i] = last.getSection(i);
+        for (int i = 0; i < appearanceTabStruct.getSectionCount(); i++)
+            sections[i] = appearanceTabStruct.getSection(i);
 
         for (int i = 0; i < leftovers.size(); i++)
-            sections[last.getSectionCount() + i] = leftovers.get(i);
+            sections[appearanceTabStruct.getSectionCount() + i] = leftovers.get(i);
 
-        tabs.set(tabs.size() - 1, new AppearanceTabStruct(last.getTabName(), sections));
+        tabs.set(tabs.size() - 1, new AppearanceTabStruct(appearanceTabStruct.getTabName(), sections));
+
         return tabs.toArray(new AppearanceTabStruct[0]);
     }
 
     private AppearanceTabStruct parseTab(ArpgObjectStruct tabArpg, AppearanceShapeStruct[] shapes, String sourceName) {
 
-        String tabName = ArpgUtility.validateString(tabArpg, "name");
-        ArpgArrayStruct sectionsArpg = ArpgUtility.validateArray(tabArpg, "sections");
+        String tabName = ArpgUtility.validateString(tabArpg, EntitySetting.APPEARANCE_KEY_NAME);
+        ArpgArrayStruct sectionsArpg = ArpgUtility.validateArray(tabArpg, EntitySetting.APPEARANCE_KEY_SECTIONS);
         AppearanceSectionStruct[] sections = new AppearanceSectionStruct[sectionsArpg.size()];
 
         for (int i = 0; i < sections.length; i++)
@@ -956,8 +941,8 @@ class AppearanceBuilder extends BuilderPackage {
             String tabName,
             String sourceName) {
 
-        String sectionName = ArpgUtility.validateString(sectionArpg, "name");
-        ArpgArrayStruct optionsArpg = ArpgUtility.validateArray(sectionArpg, "options");
+        String sectionName = ArpgUtility.validateString(sectionArpg, EntitySetting.APPEARANCE_KEY_NAME);
+        ArpgArrayStruct optionsArpg = ArpgUtility.validateArray(sectionArpg, EntitySetting.APPEARANCE_KEY_OPTIONS);
         AppearanceOptionStruct[] options = new AppearanceOptionStruct[optionsArpg.size()];
 
         for (int i = 0; i < options.length; i++)
@@ -967,7 +952,6 @@ class AppearanceBuilder extends BuilderPackage {
         return new AppearanceSectionStruct(sectionName, options);
     }
 
-    // An option of a kind that names a member by its lower-case enum name, a slider group by its name, or nothing
     private AppearanceOptionStruct parseOption(
             ArpgObjectStruct optionArpg,
             AppearanceShapeStruct[] shapes,
@@ -975,8 +959,8 @@ class AppearanceBuilder extends BuilderPackage {
             String sourceName) {
 
         AppearanceOptionKind kind = ArpgUtility.toEnum(
-                ArpgUtility.validateString(optionArpg, "kind"), AppearanceOptionKind.class);
-        String name = ArpgUtility.getString(optionArpg, "name", "");
+                ArpgUtility.validateString(optionArpg, EntitySetting.APPEARANCE_KEY_KIND), AppearanceOptionKind.class);
+        String name = ArpgUtility.getString(optionArpg, EntitySetting.APPEARANCE_KEY_NAME, "");
 
         if (kind.isFlagged())
             return new AppearanceOptionStruct(kind, findMember(kind, name, sectionPath, sourceName), null);
@@ -1001,6 +985,7 @@ class AppearanceBuilder extends BuilderPackage {
 
         throwException("Creator section \"" + sectionPath + "\" lists " + ArpgUtility.toEnumName(kind) + " \""
                 + name + "\", which is not one. Source: " + sourceName);
+
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
@@ -1013,15 +998,14 @@ class AppearanceBuilder extends BuilderPackage {
         return false;
     }
 
-    // The layout of a race that gives none: the body and its build first, the rest of the look after
     private void addDefaultTabs(ObjectArrayList<AppearanceTabStruct> tabs) {
 
-        tabs.add(new AppearanceTabStruct(EngineSetting.APPEARANCE_CREATOR_TAB_BODY, new AppearanceSectionStruct[] {
-                toSingleSection(EngineSetting.APPEARANCE_CREATOR_SECTION_RACE, AppearanceOptionKind.RACE),
-                toSingleSection(EngineSetting.APPEARANCE_CREATOR_SECTION_GENDER, AppearanceOptionKind.GENDER),
-                toSingleSection(EngineSetting.APPEARANCE_CREATOR_SECTION_BUILD, AppearanceOptionKind.BUILD),
-                toSingleSection(EngineSetting.APPEARANCE_CREATOR_SECTION_HEAD, AppearanceOptionKind.HEAD) }));
-        tabs.add(new AppearanceTabStruct(EngineSetting.APPEARANCE_CREATOR_TAB_LOOK, new AppearanceSectionStruct[0]));
+        tabs.add(new AppearanceTabStruct(EntitySetting.APPEARANCE_CREATOR_TAB_BODY, new AppearanceSectionStruct[] {
+                toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_RACE, AppearanceOptionKind.RACE),
+                toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_GENDER, AppearanceOptionKind.GENDER),
+                toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_BUILD, AppearanceOptionKind.BUILD),
+                toSingleSection(EntitySetting.APPEARANCE_CREATOR_SECTION_HEAD, AppearanceOptionKind.HEAD) }));
+        tabs.add(new AppearanceTabStruct(EntitySetting.APPEARANCE_CREATOR_TAB_LOOK, new AppearanceSectionStruct[0]));
     }
 
     private AppearanceSectionStruct toSingleSection(String sectionName, AppearanceOptionKind kind) {
@@ -1029,7 +1013,6 @@ class AppearanceBuilder extends BuilderPackage {
                 new AppearanceOptionStruct(kind, EngineSetting.INDEX_NOT_FOUND, null) });
     }
 
-    // A section for each group holding a slider the player is offered that no section lists, in slider order
     private void collectLeftoverGroups(
             ObjectArrayList<AppearanceTabStruct> tabs,
             AppearanceShapeStruct[] shapes,
@@ -1056,18 +1039,17 @@ class AppearanceBuilder extends BuilderPackage {
         for (int t = 0; t < tabs.size(); t++)
             for (int s = 0; s < tabs.get(t).getSectionCount(); s++) {
 
-                AppearanceSectionStruct section = tabs.get(t).getSection(s);
+                AppearanceSectionStruct appearanceSectionStruct = tabs.get(t).getSection(s);
 
-                for (int o = 0; o < section.getOptionCount(); o++)
-                    if (section.getOption(o).getKind() == AppearanceOptionKind.SLIDERS
-                            && section.getOption(o).getGroupName().equals(groupName))
+                for (int o = 0; o < appearanceSectionStruct.getOptionCount(); o++)
+                    if (appearanceSectionStruct.getOption(o).getKind() == AppearanceOptionKind.SLIDERS
+                            && appearanceSectionStruct.getOption(o).getGroupName().equals(groupName))
                         return true;
             }
 
         return false;
     }
 
-    // A section per flagged kind holding every member the player is offered that no section lists, in member order
     private void collectLeftoverMembers(
             ObjectArrayList<AppearanceTabStruct> tabs,
             boolean[][] offered,
@@ -1092,7 +1074,6 @@ class AppearanceBuilder extends BuilderPackage {
         }
     }
 
-    // A detail that is an overlay's amount, offered with its overlay rather than on its own
     private boolean isOverlayAmount(AppearanceOptionKind kind, int index) {
         return kind == AppearanceOptionKind.DETAIL && SkinnedOverlay.findByDetail(SkinnedDetail.VALUES[index]) != null;
     }
@@ -1102,10 +1083,11 @@ class AppearanceBuilder extends BuilderPackage {
         for (int t = 0; t < tabs.size(); t++)
             for (int s = 0; s < tabs.get(t).getSectionCount(); s++) {
 
-                AppearanceSectionStruct section = tabs.get(t).getSection(s);
+                AppearanceSectionStruct appearanceSectionStruct = tabs.get(t).getSection(s);
 
-                for (int o = 0; o < section.getOptionCount(); o++)
-                    if (section.getOption(o).getKind() == kind && section.getOption(o).getIndex() == index)
+                for (int o = 0; o < appearanceSectionStruct.getOptionCount(); o++)
+                    if (appearanceSectionStruct.getOption(o).getKind() == kind
+                            && appearanceSectionStruct.getOption(o).getIndex() == index)
                         return true;
             }
 
@@ -1117,7 +1099,6 @@ class AppearanceBuilder extends BuilderPackage {
             Class<E> enumClass,
             String blockName,
             String sourceName) {
-
         validateKeys(blockArpg, enumClass.getEnumConstants(), blockName, sourceName);
     }
 
@@ -1126,7 +1107,6 @@ class AppearanceBuilder extends BuilderPackage {
             Enum<?>[] constants,
             String blockName,
             String sourceName) {
-
         for (String key : blockArpg.keySet()) {
 
             boolean known = false;
@@ -1146,10 +1126,10 @@ class AppearanceBuilder extends BuilderPackage {
 
         float[] girthInfluence = new float[rigHandle.getBoneCount()];
 
-        if (!ArpgUtility.hasObject(buildArpg, "bones"))
+        if (!ArpgUtility.hasObject(buildArpg, EntitySetting.APPEARANCE_KEY_BONES))
             return girthInfluence;
 
-        ArpgObjectStruct bonesArpg = buildArpg.getAsObject("bones");
+        ArpgObjectStruct bonesArpg = buildArpg.getAsObject(EntitySetting.APPEARANCE_KEY_BONES);
 
         for (String boneName : bonesArpg.keySet()) {
 

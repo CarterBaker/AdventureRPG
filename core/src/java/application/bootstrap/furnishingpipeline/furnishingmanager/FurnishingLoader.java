@@ -21,16 +21,16 @@ class FurnishingLoader extends LoaderPackage {
     // Internal
     private File root;
     private FurnishingManager furnishingManager;
-    private FurnishingBuilder internalBuilder;
+    private FurnishingBuilder furnishingBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> furnishingName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(FurnishingBuilder.class);
+        this.furnishingBuilder = create(FurnishingBuilder.class);
     }
 
     @Override
@@ -48,6 +48,7 @@ class FurnishingLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String furnishingName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             furnishingName2File.put(furnishingName, file);
             queueFile(file);
         }
@@ -59,7 +60,7 @@ class FurnishingLoader extends LoaderPackage {
     protected void load(File file) {
 
         String furnishingName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        FurnishingHandle furnishingHandle = internalBuilder.build(file, furnishingName);
+        FurnishingHandle furnishingHandle = furnishingBuilder.build(file, furnishingName);
 
         furnishingManager.addFurnishingHandle(furnishingHandle);
     }

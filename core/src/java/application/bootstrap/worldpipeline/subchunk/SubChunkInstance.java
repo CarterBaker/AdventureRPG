@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.subchunk;
 
 import java.util.Arrays;
 
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
@@ -498,7 +499,7 @@ public class SubChunkInstance extends WorldRenderInstance {
 
         if (!contained)
             contentBlockPaletteHandle.constructor(
-                    EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD, ContentUtility.NONE,
+                    EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD, ContentSetting.CONTENT_NONE,
                     blockManager.getStoragePool());
 
         contentBlockPaletteHandle.setBlock(packedXYZ, content);
@@ -510,13 +511,13 @@ public class SubChunkInstance extends WorldRenderInstance {
         if (!contained)
             return;
 
-        contentBlockPaletteHandle.setBlock(packedXYZ, ContentUtility.NONE);
+        contentBlockPaletteHandle.setBlock(packedXYZ, ContentSetting.CONTENT_NONE);
     }
 
     public short getContent(int packedXYZ) {
 
         if (!contained)
-            return ContentUtility.NONE;
+            return ContentSetting.CONTENT_NONE;
 
         return contentBlockPaletteHandle.getBlock(packedXYZ);
     }

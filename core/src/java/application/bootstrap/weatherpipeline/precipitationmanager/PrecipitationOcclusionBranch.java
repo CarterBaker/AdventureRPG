@@ -1,11 +1,12 @@
 package application.bootstrap.weatherpipeline.precipitationmanager;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.precipitation.PrecipitationInstance;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
@@ -37,18 +38,19 @@ class PrecipitationOcclusionBranch extends BranchPackage {
     private int mapSize;
     private int mapMask;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Map
-        this.mapSize = EngineSetting.PRECIPITATION_MAP_SIZE;
+        this.mapSize = WeatherSetting.PRECIPITATION_MAP_SIZE;
         this.mapMask = mapSize - 1;
     }
 
     @Override
     protected void get() {
+
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
         this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
@@ -56,32 +58,32 @@ class PrecipitationOcclusionBranch extends BranchPackage {
 
     // Occlusion \\
 
-    void updateOcclusion(GridInstance grid, PrecipitationInstance precipitation) {
+    void updateOcclusion(GridInstance gridInstance, PrecipitationInstance precipitationInstance) {
 
-        WorldPositionStruct focal = grid.getFocalEntity().getWorldPositionStruct();
-        long chunkCoordinate = focal.getChunkCoordinate();
-        Vector3 position = focal.getPosition();
+        WorldPositionStruct worldPositionStruct = gridInstance.getFocalEntity().getWorldPositionStruct();
+        long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
+        Vector3 position = worldPositionStruct.getPosition();
 
         int frameX = Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE;
         int frameZ = Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE;
-        int windowX = frameX + (int) Math.floor(position.x) - mapSize / 2;
-        int windowZ = frameZ + (int) Math.floor(position.z) - mapSize / 2;
+        int windowX = frameX + (int) Math.floor(position.x) - mapSize / EngineSetting.HALVES_PER_WHOLE;
+        int windowZ = frameZ + (int) Math.floor(position.z) - mapSize / EngineSetting.HALVES_PER_WHOLE;
 
-        precipitation.setWindow(windowX, windowZ, frameX, frameZ);
+        precipitationInstance.setWindow(windowX, windowZ, frameX, frameZ);
 
-        WorldHandle world = grid.getWorldHandle();
+        WorldHandle worldHandle = gridInstance.getWorldHandle();
 
-        refreshScrolledColumns(world, precipitation, windowX, windowZ);
-        refreshRollingColumns(world, precipitation, windowX, windowZ);
+        refreshScrolledColumns(worldHandle, precipitationInstance, windowX, windowZ);
+        refreshRollingColumns(worldHandle, precipitationInstance, windowX, windowZ);
     }
 
     private void refreshScrolledColumns(
-            WorldHandle world,
-            PrecipitationInstance precipitation,
+            WorldHandle worldHandle,
+            PrecipitationInstance precipitationInstance,
             int windowX,
             int windowZ) {
 
-        int budget = EngineSetting.PRECIPITATION_STALE_REFRESH_LIMIT;
+        int budget = WeatherSetting.PRECIPITATION_STALE_REFRESH_LIMIT;
 
         for (int slotZ = 0; slotZ < mapSize; slotZ++) {
 
@@ -92,60 +94,59 @@ class PrecipitationOcclusionBranch extends BranchPackage {
                 int columnX = resolveColumn(slotX, windowX);
                 int slot = slotZ * mapSize + slotX;
 
-                if (precipitation.isColumnCurrent(slot, columnX, columnZ))
+                if (precipitationInstance.isColumnCurrent(slot, columnX, columnZ))
                     continue;
 
                 if (budget-- > 0)
-                    refreshColumn(world, precipitation, slot, columnX, columnZ);
+                    refreshColumn(worldHandle, precipitationInstance, slot, columnX, columnZ);
                 else
-                    precipitation.clearColumn(slot);
+                    precipitationInstance.clearColumn(slot);
             }
         }
     }
 
     private void refreshRollingColumns(
-            WorldHandle world,
-            PrecipitationInstance precipitation,
+            WorldHandle worldHandle,
+            PrecipitationInstance precipitationInstance,
             int windowX,
             int windowZ) {
+        for (int i = 0; i < WeatherSetting.PRECIPITATION_REFRESH_PER_FRAME; i++) {
 
-        for (int i = 0; i < EngineSetting.PRECIPITATION_REFRESH_PER_FRAME; i++) {
-
-            int slot = precipitation.advanceRefreshCursor();
+            int slot = precipitationInstance.advanceRefreshCursor();
             int columnX = resolveColumn(slot % mapSize, windowX);
             int columnZ = resolveColumn(slot / mapSize, windowZ);
 
-            refreshColumn(world, precipitation, slot, columnX, columnZ);
+            refreshColumn(worldHandle, precipitationInstance, slot, columnX, columnZ);
         }
     }
 
     private void refreshColumn(
-            WorldHandle world,
-            PrecipitationInstance precipitation,
+            WorldHandle worldHandle,
+            PrecipitationInstance precipitationInstance,
             int slot,
             int columnX,
             int columnZ) {
 
-        int blockTop = ColumnHeightUtility.findColumnTop(worldStreamManager, blockManager, world, columnX, columnZ);
+        int blockTop = ColumnHeightUtility.findColumnTop(worldStreamManager, blockManager, worldHandle, columnX,
+                columnZ);
 
         if (blockTop == EngineSetting.INDEX_NOT_FOUND) {
-            precipitation.clearColumn(slot);
+            precipitationInstance.clearColumn(slot);
             return;
         }
 
         int itemTop = worldItemSpaceSystem.findColumnTop(
-                world,
-                ColumnHeightUtility.resolveColumnChunk(world, columnX, columnZ),
+                worldHandle,
+                ColumnHeightUtility.resolveColumnChunk(worldHandle, columnX, columnZ),
                 Math.floorMod(columnX, EngineSetting.CHUNK_SIZE),
                 Math.floorMod(columnZ, EngineSetting.CHUNK_SIZE));
 
-        precipitation.setColumn(
-                slot, columnX, columnZ, Math.max(blockTop * EngineSetting.PRECIPITATION_HEIGHTS_PER_BLOCK, itemTop));
+        precipitationInstance.setColumn(
+                slot, columnX, columnZ, Math.max(blockTop * WeatherSetting.PRECIPITATION_HEIGHTS_PER_BLOCK, itemTop));
     }
 
     // Utility \\
 
-    // The one absolute column inside the window whose ring slot is this one.
     private int resolveColumn(int slot, int windowOrigin) {
         return windowOrigin + ((slot - windowOrigin) & mapMask);
     }

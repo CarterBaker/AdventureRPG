@@ -23,7 +23,7 @@ public class CloudData extends DataPackage {
     private final Vector3 cloudColor;
     private final float saturation;
 
-    // Shape — width, height, fullness
+    // Shape
     private final float scaleKm;
     private final float density;
     private final float verticalThicknessKm;
@@ -38,13 +38,13 @@ public class CloudData extends DataPackage {
     // Silhouette
     private final float silhouetteSoftness;
 
-    // Placement — elevation above sea level
+    // Placement
     private final float baseAltitudeKm;
 
     // Motion
     private final float driftSpeedScale;
 
-    // Precipitation — share of a weather's rain it carries
+    // Precipitation
     private final float precipitation;
 
     // Constructor \\

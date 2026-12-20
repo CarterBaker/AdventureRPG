@@ -4,8 +4,8 @@ import java.util.Arrays;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.matrices.Matrix4;

@@ -23,16 +23,16 @@ public class AnimationFollowerStruct extends StructPackage {
      * allocated once, so following never allocates.
      */
 
-    // Rig — and the structure revision the arrays are laid out for
+    // Rig
     private final RigHandle rigHandle;
     private final int structureRevision;
 
-    // Pose — per bone, where it stands in the body's model space and what it skins the piece by
+    // Pose
     private final Matrix4[] worldMatrices;
     private final Matrix4[] skinningMatrices;
 
-    // Springs — simulated over the pose, stepped by the time each follow hands them
-    private final AnimationSpringStruct springs;
+    // Springs
+    private final AnimationSpringStruct animationSpringStruct;
 
     // Scratch
     private final Vector3 positionScratch;
@@ -62,7 +62,7 @@ public class AnimationFollowerStruct extends StructPackage {
         }
 
         // Springs
-        this.springs = new AnimationSpringStruct(rigHandle);
+        this.animationSpringStruct = new AnimationSpringStruct(rigHandle);
 
         // Scratch
         this.positionScratch = new Vector3();
@@ -75,38 +75,32 @@ public class AnimationFollowerStruct extends StructPackage {
 
     // Springs \\
 
-    // How the body stands turned and sized in the world and how far it travelled since the last follow
     public void setFrame(Matrix4 bodyFrame, float travelX, float travelY, float travelZ) {
-        springs.setFrame(bodyFrame, travelX, travelY, travelZ);
+        animationSpringStruct.setFrame(bodyFrame, travelX, travelY, travelZ);
     }
 
-    // How fast the air moves past the body, in blocks a second along the world's axes
     public void setWind(float x, float y, float z) {
-        springs.setWind(x, y, z);
+        animationSpringStruct.setWind(x, y, z);
     }
 
-    // Whether a spring chain runs, off for one the piece does not weigh onto
     public void setActive(int chainIndex, boolean active) {
-        springs.setActive(chainIndex, active);
+        animationSpringStruct.setActive(chainIndex, active);
     }
 
-    // Every chain started afresh at the next pose, as an editor striking a still pose asks
     public void reset() {
-        springs.reset();
+        animationSpringStruct.reset();
     }
 
     // Follow \\
 
-    // The pose laid over the leader's as it stands, the springs stepped by the time given; none steps them only to
-    // place them where the pose holds them
-    public void follow(AnimationStateHandle leader, float deltaTime) {
+    public void follow(AnimationStateHandle animationStateHandle, float deltaTime) {
 
         int sharedCount = rigHandle.getSharedBoneCount();
 
         for (int i = 0; i < sharedCount; i++) {
 
-            worldMatrices[i].set(leader.getWorldMatrix(i));
-            TransformUtility.setScale(scaleScratch, leader.getBoneProportion(i));
+            worldMatrices[i].set(animationStateHandle.getWorldMatrix(i));
+            TransformUtility.setScale(scaleScratch, animationStateHandle.getBoneProportion(i));
             skinningMatrices[i]
                     .set(worldMatrices[i])
                     .multiply(scaleScratch)
@@ -114,33 +108,31 @@ public class AnimationFollowerStruct extends StructPackage {
         }
 
         for (int i = sharedCount; i < rigHandle.getBoneCount(); i++)
-            composeOwnBone(leader, i);
+            composeOwnBone(animationStateHandle, i);
 
-        if (!springs.hasChains())
+        if (!animationSpringStruct.hasChains())
             return;
 
-        springs.capture(worldMatrices);
-        springs.step(deltaTime);
-        springs.apply(worldMatrices);
+        animationSpringStruct.capture(worldMatrices);
+        animationSpringStruct.step(deltaTime);
+        animationSpringStruct.apply(worldMatrices);
 
         for (int bone : rigHandle.getSpringCarriedBones())
             skinningMatrices[bone].set(worldMatrices[bone]).multiply(rigHandle.getBindWorldInverseMatrix(bone));
     }
 
-    // A bone of the follower's own at its bind place under its parent, carried by the leader's sizing of a parent
-    // they share
-    private void composeOwnBone(AnimationStateHandle leader, int boneIndex) {
+    private void composeOwnBone(AnimationStateHandle animationStateHandle, int boneIndex) {
 
-        RigBoneStruct bone = rigHandle.getBone(boneIndex);
-        int parentIndex = bone.getParentIndex();
+        RigBoneStruct rigBoneStruct = rigHandle.getBone(boneIndex);
+        int parentIndex = rigBoneStruct.getParentIndex();
 
-        positionScratch.set(bone.getPosition());
+        positionScratch.set(rigBoneStruct.getPosition());
 
         if (parentIndex < rigHandle.getSharedBoneCount())
-            positionScratch.multiply(leader.getBoneProportion(parentIndex));
+            positionScratch.multiply(animationStateHandle.getBoneProportion(parentIndex));
 
         TransformUtility.composeLocal(
-                positionScratch, bone.getRotation(), unitScale, localScratch, matrixScratchA, matrixScratchB);
+                positionScratch, rigBoneStruct.getRotation(), unitScale, localScratch, matrixScratchA, matrixScratchB);
         worldMatrices[boneIndex].set(worldMatrices[parentIndex]).multiply(localScratch);
         skinningMatrices[boneIndex]
                 .set(worldMatrices[boneIndex])
@@ -153,7 +145,6 @@ public class AnimationFollowerStruct extends StructPackage {
         return rigHandle;
     }
 
-    // True while the follower is laid out for the rig as it stands
     public boolean isCurrent() {
         return structureRevision == rigHandle.getStructureRevision();
     }

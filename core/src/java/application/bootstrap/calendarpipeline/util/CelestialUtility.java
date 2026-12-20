@@ -1,5 +1,6 @@
 package application.bootstrap.calendarpipeline.util;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.matrices.Matrix4;
@@ -27,18 +28,12 @@ public class CelestialUtility extends EngineUtility {
      * reads the same places in its own frame, north +Y.
      */
 
-    private static final double TWO_PI = Math.PI * 2.0;
-    private static final double HALF_TURN = 0.5;
-
     // Visual Day \\
 
-    // The vertical component of the sun's direction on the visual day, -1 at visual midnight and 1 at visual noon
     public static double resolveSolarElevation(double visualTimeOfDay) {
-        return -Math.cos(visualTimeOfDay * TWO_PI);
+        return -Math.cos(visualTimeOfDay * EngineSetting.FULL_TURN_RADIANS_DOUBLE);
     }
 
-    // The share of a day the sun stands above the horizon at latitude radians with the sun at declination radians:
-    // the sunrise equation, a whole day under the midnight sun and none in the polar night
     public static double resolveDayLength(double latitude, double declination) {
 
         double cosHourAngle = -Math.tan(latitude) * Math.tan(declination);
@@ -48,35 +43,29 @@ public class CelestialUtility extends EngineUtility {
 
     // Orbit \\
 
-    // The eccentric anomaly of a body at mean anomaly radians on an orbit of this eccentricity, solving Kepler's
-    // equation by Newton's method
     public static double resolveEccentricAnomaly(double meanAnomaly, double eccentricity) {
 
         double eccentricAnomaly = meanAnomaly;
 
-        for (int i = 0; i < EngineSetting.CELESTIAL_KEPLER_ITERATIONS; i++)
+        for (int i = 0; i < CalendarSetting.CELESTIAL_KEPLER_ITERATIONS; i++)
             eccentricAnomaly -= (eccentricAnomaly - eccentricity * Math.sin(eccentricAnomaly) - meanAnomaly)
                     / (1.0 - eccentricity * Math.cos(eccentricAnomaly));
 
         return eccentricAnomaly;
     }
 
-    // Radians a body stands past its closest approach at an eccentric anomaly
     public static double resolveTrueAnomaly(double eccentricAnomaly, double eccentricity) {
-        return 2.0 * Math.atan2(
-                Math.sqrt(1.0 + eccentricity) * Math.sin(eccentricAnomaly * 0.5),
-                Math.sqrt(1.0 - eccentricity) * Math.cos(eccentricAnomaly * 0.5));
+        return EngineSetting.HALVES_PER_WHOLE_DOUBLE * Math.atan2(
+                Math.sqrt(1.0 + eccentricity) * Math.sin(eccentricAnomaly * EngineSetting.HALF_DOUBLE),
+                Math.sqrt(1.0 - eccentricity) * Math.cos(eccentricAnomaly * EngineSetting.HALF_DOUBLE));
     }
 
-    // A body's distance at an eccentric anomaly as a share of its orbit's semi-major axis
     public static double resolveOrbitDistance(double eccentricAnomaly, double eccentricity) {
         return 1.0 - eccentricity * Math.cos(eccentricAnomaly);
     }
 
     // Ecliptic \\
 
-    // A body's place on the equatorial sphere, x toward the vernal equinox and z the north celestial pole, from its
-    // ecliptic longitude and latitude in radians on a world whose axis tilts obliquity radians from its orbit
     public static void resolveEquatorialPlace(
             double longitude,
             double latitude,
@@ -96,28 +85,24 @@ public class CelestialUtility extends EngineUtility {
                 eclipticY * sinObliquity + eclipticZ * cosObliquity);
     }
 
-    // A body's declination in radians from its equatorial place
     public static double resolveDeclination(Vector3Double place) {
         return Math.asin(Math.max(-1.0, Math.min(1.0, place.z)));
     }
 
     // Horizon \\
 
-    // Local sidereal time as a fraction of a turn: the sun's hour angle at a local solar time, zero at noon, plus its
-    // right ascension, so the sun, the moon and the stars turn together
     public static double resolveSiderealTime(double localTimeOfDay, Vector3Double solarPlace) {
-        return wrapFraction(localTimeOfDay - HALF_TURN + Math.atan2(solarPlace.y, solarPlace.x) / TWO_PI);
+        return wrapFraction(localTimeOfDay - EngineSetting.HALF_DOUBLE
+                + Math.atan2(solarPlace.y, solarPlace.x) / EngineSetting.FULL_TURN_RADIANS_DOUBLE);
     }
 
-    // Direction toward a body at its equatorial place for an observer at latitude radians while the local sidereal
-    // time stands at siderealTime turns, in the sky's own frame
     public static void resolveHorizonDirection(
             Vector3Double place,
             double siderealTime,
             double latitude,
             Vector3 out) {
 
-        double turn = siderealTime * TWO_PI;
+        double turn = siderealTime * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double cosTurn = Math.cos(turn);
         double sinTurn = Math.sin(turn);
         double meridian = place.x * cosTurn + place.y * sinTurn;
@@ -131,15 +116,11 @@ public class CelestialUtility extends EngineUtility {
                 (float) (cosLatitude * place.z - sinLatitude * meridian));
     }
 
-
     // Globe \\
 
-    // Where a body at its equatorial place stands from a globe world's centre in the globe's own frame, its north pole
-    // +Y and its longitudes counted east of +Z, while the local sidereal time on its reference meridian stands at
-    // siderealTime turns; the same turn carries the star sphere, x toward the vernal equinox
     public static void resolveGlobeDirection(Vector3Double place, double siderealTime, Vector3 out) {
 
-        double turn = siderealTime * TWO_PI;
+        double turn = siderealTime * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double cosTurn = Math.cos(turn);
         double sinTurn = Math.sin(turn);
 
@@ -151,9 +132,6 @@ public class CelestialUtility extends EngineUtility {
 
     // Air \\
 
-    // The share of a body's light the air lets through to the ground along a unit direction in the sky's frame: 1
-    // straight overhead, falling as the light crosses more air toward the horizon (Kasten and Young's relative air
-    // mass through Meinel's clear-sky transmittance), and nothing once the body has set
     public static float resolveAirTransmittance(Vector3 direction) {
 
         if (direction.y <= 0f)
@@ -162,50 +140,45 @@ public class CelestialUtility extends EngineUtility {
         double sinElevation = Math.min(1.0, direction.y);
         double elevationDegrees = Math.toDegrees(Math.asin(sinElevation));
         double lift = Math.pow(
-                elevationDegrees + EngineSetting.CELESTIAL_AIR_MASS_OFFSET_DEGREES,
-                EngineSetting.CELESTIAL_AIR_MASS_EXPONENT);
-        double airMass = 1.0 / (sinElevation + EngineSetting.CELESTIAL_AIR_MASS_SCALE * lift);
+                elevationDegrees + CalendarSetting.CELESTIAL_AIR_MASS_OFFSET_DEGREES,
+                CalendarSetting.CELESTIAL_AIR_MASS_EXPONENT);
+        double airMass = 1.0 / (sinElevation + CalendarSetting.CELESTIAL_AIR_MASS_SCALE * lift);
 
         return (float) Math.pow(
-                EngineSetting.CELESTIAL_AIR_CLEAR_TRANSMITTANCE,
-                Math.pow(airMass, EngineSetting.CELESTIAL_AIR_TRANSMITTANCE_EXPONENT) - 1.0);
+                CalendarSetting.CELESTIAL_AIR_CLEAR_TRANSMITTANCE,
+                Math.pow(airMass, CalendarSetting.CELESTIAL_AIR_TRANSMITTANCE_EXPONENT) - 1.0);
     }
 
     // Refraction \\
 
-    // How far the air lifts a body seen at a true altitude in radians, in radians: Saemundsson's formula, scaled by
-    // the air's temperature in degrees Celsius as Bennett's correction scales it (colder, denser air bends light
-    // more), held below the lowest altitude it is good for and fading to nothing a little below that
     public static double resolveRefraction(double trueAltitude, double temperature) {
 
         double degrees = Math.toDegrees(trueAltitude);
-        double held = Math.max(degrees, EngineSetting.CELESTIAL_REFRACTION_MIN_ALTITUDE_DEGREES);
-        double arcMinutes = EngineSetting.CELESTIAL_REFRACTION_SCALE
-                / Math.tan(Math.toRadians(held + EngineSetting.CELESTIAL_REFRACTION_LIFT
-                / (held + EngineSetting.CELESTIAL_REFRACTION_OFFSET)));
-        double density = EngineSetting.CELESTIAL_REFRACTION_REFERENCE_KELVIN
-                / (EngineSetting.CELESTIAL_CELSIUS_TO_KELVIN + temperature);
-        double fade = Math.max(0.0, 1.0 - (held - degrees) / EngineSetting.CELESTIAL_REFRACTION_FADE_DEGREES);
+        double held = Math.max(degrees, CalendarSetting.CELESTIAL_REFRACTION_MIN_ALTITUDE_DEGREES);
+        double arcMinutes = CalendarSetting.CELESTIAL_REFRACTION_SCALE
+                / Math.tan(Math.toRadians(held + CalendarSetting.CELESTIAL_REFRACTION_LIFT
+                / (held + CalendarSetting.CELESTIAL_REFRACTION_OFFSET)));
+        double density = CalendarSetting.CELESTIAL_REFRACTION_REFERENCE_KELVIN
+                / (CalendarSetting.CELESTIAL_CELSIUS_TO_KELVIN + temperature);
+        double fade = Math.max(0.0, 1.0 - (held - degrees) / CalendarSetting.CELESTIAL_REFRACTION_FADE_DEGREES);
 
-        return Math.toRadians(arcMinutes / 60.0) * density * fade;
+        return Math.toRadians(arcMinutes / CalendarSetting.CELESTIAL_ARC_MINUTES_PER_DEGREE) * density * fade;
     }
 
-    // How much the air flattens a body's disc at a true altitude: its top lifted less than its bottom, so its height
-    // shrinks by how fast the lift falls with altitude, 1 overhead and near 0.85 on the horizon
     public static float resolveRefractionSquash(double trueAltitude, double temperature) {
 
-        double step = Math.toRadians(EngineSetting.CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES);
+        double step = Math.toRadians(CalendarSetting.CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES);
         double fall = (resolveRefraction(trueAltitude, temperature)
                 - resolveRefraction(trueAltitude + step, temperature)) / step;
 
-        return (float) Math.max(EngineSetting.CELESTIAL_REFRACTION_SQUASH_MIN, 1.0 - fall);
+        return (float) Math.max(CalendarSetting.CELESTIAL_REFRACTION_SQUASH_MIN, 1.0 - fall);
     }
 
-    // Lifts a direction in the sky's frame, up +Y, to where the air shows it, keeping its bearing
     public static void applyRefraction(Vector3 direction, double temperature) {
 
         double trueAltitude = Math.asin(Math.max(-1.0, Math.min(1.0, direction.y)));
-        double seenAltitude = Math.min(Math.PI * 0.5, trueAltitude + resolveRefraction(trueAltitude, temperature));
+        double seenAltitude = Math.min(EngineSetting.QUARTER_TURN_RADIANS_DOUBLE, trueAltitude
+                + resolveRefraction(trueAltitude, temperature));
         double flat = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
 
         if (flat <= 0.0)
@@ -221,8 +194,6 @@ public class CelestialUtility extends EngineUtility {
 
     // North Heading \\
 
-    // Turns a direction from the sky's own frame into a grid's, whose true north lies northHeading radians from its
-    // +Z toward its +X
     public static void applyNorthHeading(double northHeading, Vector3 direction) {
 
         if (northHeading == 0.0)
@@ -239,16 +210,13 @@ public class CelestialUtility extends EngineUtility {
 
     // Star Sphere \\
 
-    // The observer's latitude in radians from a grid's latitude factor in [-1, 1]
     public static double resolveObserverLatitude(double latitudeFactor) {
-        return latitudeFactor * Math.toRadians(EngineSetting.CELESTIAL_POLE_MAX_ELEVATION_DEGREES);
+        return latitudeFactor * Math.toRadians(CalendarSetting.CELESTIAL_POLE_MAX_ELEVATION_DEGREES);
     }
 
-    // Rotation from a grid's space into the star sphere's own fixed frame, whose +Z is the north celestial pole —
-    // the grid first turned back by its north heading into the sky's own frame
     public static void resolveStarRotation(double siderealTime, double latitude, double northHeading, Matrix4 out) {
 
-        double turn = siderealTime * TWO_PI;
+        double turn = siderealTime * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         float cosTurn = (float) Math.cos(turn);
         float sinTurn = (float) Math.sin(turn);
         float cosLatitude = (float) Math.cos(latitude);

@@ -1,6 +1,6 @@
 package application.bootstrap.furnishingpipeline.furnishing;
 
-import engine.root.EngineSetting;
+import application.bootstrap.lootpipeline.LootSetting;
 import engine.root.StructPackage;
 
 public class FurnishingSlotStruct extends StructPackage {
@@ -102,6 +102,6 @@ public class FurnishingSlotStruct extends StructPackage {
     }
 
     public boolean hasLoot() {
-        return lootTableID != EngineSetting.LOOT_TABLE_NONE;
+        return lootTableID != LootSetting.LOOT_TABLE_NONE;
     }
 }

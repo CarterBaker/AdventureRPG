@@ -2,8 +2,8 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class ExperienceBranch extends BranchPackage {
 
@@ -28,7 +28,7 @@ class ExperienceBranch extends BranchPackage {
     private VitalityBranch vitalityBranch;
     private ProgressionSoundBranch progressionSoundBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -42,12 +42,12 @@ class ExperienceBranch extends BranchPackage {
     // Curve \\
 
     double toKillExperience(int level) {
-        return EngineSetting.EXPERIENCE_PER_KILL_LEVEL * (double) level;
+        return ProgressionSetting.EXPERIENCE_PER_KILL_LEVEL * (double) level;
     }
 
     double toKillsForLevel(int level) {
-        return EngineSetting.KILLS_FOR_FIRST_LEVEL
-                + EngineSetting.KILLS_ADDED_PER_LEVEL * (double) (level - EngineSetting.LEVEL_START);
+        return ProgressionSetting.KILLS_FOR_FIRST_LEVEL
+                + ProgressionSetting.KILLS_ADDED_PER_LEVEL * (double) (level - ProgressionSetting.LEVEL_START);
     }
 
     double toLevelExperience(int level) {
@@ -57,17 +57,17 @@ class ExperienceBranch extends BranchPackage {
     // Window \\
 
     int toWindow(int level) {
-        return EngineSetting.LEVEL_WINDOW_BASE + (int) Math.floor(level * EngineSetting.LEVEL_WINDOW_PER_LEVEL);
+        return ProgressionSetting.LEVEL_WINDOW_BASE
+                + (int) Math.floor(level * ProgressionSetting.LEVEL_WINDOW_PER_LEVEL);
     }
 
     int toWieldLevel(int level) {
         return level + toWindow(level);
     }
 
-    // The lowest level whose window reaches an item level
     int toRequiredLevel(int itemLevel) {
 
-        int level = Math.max(EngineSetting.LEVEL_START, itemLevel - toWindow(itemLevel));
+        int level = Math.max(ProgressionSetting.LEVEL_START, itemLevel - toWindow(itemLevel));
 
         while (toWieldLevel(level) < itemLevel)
             level++;
@@ -75,23 +75,22 @@ class ExperienceBranch extends BranchPackage {
         return level;
     }
 
-    // The level a kill counts at for its killer — LEVEL_NONE for a victim below the killer
     int toKillLevel(int killerLevel, int victimLevel) {
 
         if (victimLevel < killerLevel)
-            return EngineSetting.LEVEL_NONE;
+            return ProgressionSetting.LEVEL_NONE;
 
         return Math.min(victimLevel, toWieldLevel(killerLevel));
     }
 
     // Award \\
 
-    void award(EntityInstance entity, double experience) {
+    void award(EntityInstance entityInstance, double experience) {
 
         if (experience <= 0.0)
             return;
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
         double progress = progressionHandle.getProgress()
                 + experience / toLevelExperience(progressionHandle.getLevel());
 
@@ -99,34 +98,34 @@ class ExperienceBranch extends BranchPackage {
 
             double carried = (progress - 1.0) * toLevelExperience(progressionHandle.getLevel());
 
-            gainLevel(entity);
+            gainLevel(entityInstance);
             progress = carried / toLevelExperience(progressionHandle.getLevel());
         }
 
         progressionHandle.setProgress(progress);
     }
 
-    private void gainLevel(EntityInstance entity) {
+    private void gainLevel(EntityInstance entityInstance) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
 
-        setLevel(entity, progressionHandle.getLevel() + 1);
+        setLevel(entityInstance, progressionHandle.getLevel() + 1);
         progressionHandle.setUnspentPoints(
-                progressionHandle.getUnspentPoints() + EngineSetting.ATTRIBUTE_POINTS_PER_LEVEL);
+                progressionHandle.getUnspentPoints() + ProgressionSetting.ATTRIBUTE_POINTS_PER_LEVEL);
         progressionHandle.countLevelUp();
-        vitalityBranch.restore(entity);
-        progressionSoundBranch.levelUp(entity);
+        vitalityBranch.restore(entityInstance);
+        progressionSoundBranch.levelUp(entityInstance);
     }
 
     // Level \\
 
-    void setLevel(EntityInstance entity, int level) {
+    void setLevel(EntityInstance entityInstance, int level) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
 
-        progressionHandle.setLevel(Math.max(EngineSetting.LEVEL_START, level));
+        progressionHandle.setLevel(Math.max(ProgressionSetting.LEVEL_START, level));
         progressionHandle.markChanged();
-        entity.getInventoryHandle().setWieldLevel(toWieldLevel(progressionHandle.getLevel()));
-        careerBranch.markPending(entity);
+        entityInstance.getInventoryHandle().setWieldLevel(toWieldLevel(progressionHandle.getLevel()));
+        careerBranch.markPending(entityInstance);
     }
 }

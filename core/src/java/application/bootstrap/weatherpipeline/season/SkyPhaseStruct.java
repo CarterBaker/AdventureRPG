@@ -55,15 +55,15 @@ public class SkyPhaseStruct extends StructPackage {
 
     // Blend \\
 
-    public void blend(SkyPhaseStruct from, SkyPhaseStruct to, float t) {
+    public void blend(SkyPhaseStruct fromSkyPhaseStruct, SkyPhaseStruct toSkyPhaseStruct, float t) {
 
-        SkyColorUtility.lerp(zenith, from.zenith, to.zenith, t);
-        SkyColorUtility.lerp(horizon, from.horizon, to.horizon, t);
-        SkyColorUtility.lerp(glow, from.glow, to.glow, t);
-        SkyColorUtility.lerp(belt, from.belt, to.belt, t);
-        SkyColorUtility.lerp(cloud, from.cloud, to.cloud, t);
-        SkyColorUtility.lerp(cloudLight, from.cloudLight, to.cloudLight, t);
-        SkyColorUtility.lerp(cloudShadow, from.cloudShadow, to.cloudShadow, t);
+        SkyColorUtility.lerp(zenith, fromSkyPhaseStruct.zenith, toSkyPhaseStruct.zenith, t);
+        SkyColorUtility.lerp(horizon, fromSkyPhaseStruct.horizon, toSkyPhaseStruct.horizon, t);
+        SkyColorUtility.lerp(glow, fromSkyPhaseStruct.glow, toSkyPhaseStruct.glow, t);
+        SkyColorUtility.lerp(belt, fromSkyPhaseStruct.belt, toSkyPhaseStruct.belt, t);
+        SkyColorUtility.lerp(cloud, fromSkyPhaseStruct.cloud, toSkyPhaseStruct.cloud, t);
+        SkyColorUtility.lerp(cloudLight, fromSkyPhaseStruct.cloudLight, toSkyPhaseStruct.cloudLight, t);
+        SkyColorUtility.lerp(cloudShadow, fromSkyPhaseStruct.cloudShadow, toSkyPhaseStruct.cloudShadow, t);
     }
 
     // Accessible \\

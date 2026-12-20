@@ -34,7 +34,7 @@ public class StatData extends DataPackage {
     private final float max;
 
     // Feeds
-    private final ValueMapStruct attributeFeeds;
+    private final ValueMapStruct attributeFeedsValueMapStruct;
 
     // Gear
     private final float bonusWeight;
@@ -53,7 +53,7 @@ public class StatData extends DataPackage {
             float base,
             float min,
             float max,
-            ValueMapStruct attributeFeeds,
+            ValueMapStruct attributeFeedsValueMapStruct,
             float bonusWeight,
             float bonusValue) {
 
@@ -74,7 +74,7 @@ public class StatData extends DataPackage {
         this.max = max;
 
         // Feeds
-        this.attributeFeeds = attributeFeeds;
+        this.attributeFeedsValueMapStruct = attributeFeedsValueMapStruct;
 
         // Gear
         this.bonusWeight = bonusWeight;
@@ -124,7 +124,7 @@ public class StatData extends DataPackage {
     }
 
     public ValueMapStruct getAttributeFeeds() {
-        return attributeFeeds;
+        return attributeFeedsValueMapStruct;
     }
 
     public float getBonusWeight() {

@@ -15,6 +15,7 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.DimensionValueStruct;
 import application.bootstrap.menupipeline.util.DimensionVector2Struct;
 import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attribute.AttributeHandle;
 import application.bootstrap.progressionpipeline.attributemanager.AttributeManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -399,7 +400,7 @@ public class InventoryEquipmentBranch extends BranchPackage {
         ItemDefinitionHandle item = itemInstance.getItemDefinitionHandle();
         boolean wieldable = !session.getInventory().isAboveWieldLevel(itemInstance);
 
-        if (itemInstance.getTierID() != EngineSetting.TIER_NONE) {
+        if (itemInstance.getTierID() != ProgressionSetting.TIER_NONE) {
 
             TierHandle tierHandle = tierManager.getTierHandleFromTierID(itemInstance.getTierID());
 

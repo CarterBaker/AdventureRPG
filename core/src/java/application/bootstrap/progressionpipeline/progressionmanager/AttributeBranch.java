@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -23,10 +24,9 @@ class AttributeBranch extends BranchPackage {
 
     // Stage \\
 
-    // Moves a staged point into or out of an attribute — false when the move is not allowed
-    boolean stage(EntityInstance entity, short attributeID, int points, int cap) {
+    boolean stage(EntityInstance entityInstance, short attributeID, int points, int cap) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
         int staged = progressionHandle.getStaged(attributeID) + points;
 
         if (staged < 0)
@@ -43,9 +43,9 @@ class AttributeBranch extends BranchPackage {
         return true;
     }
 
-    void clear(EntityInstance entity) {
+    void clear(EntityInstance entityInstance) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
 
         for (short attributeID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 attributeID < progressionHandle.getAttributeCount();
@@ -53,10 +53,9 @@ class AttributeBranch extends BranchPackage {
             progressionHandle.setStaged(attributeID, 0);
     }
 
-    // Spends every staged point for good — false when nothing was staged
-    boolean confirm(EntityInstance entity) {
+    boolean confirm(EntityInstance entityInstance) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
         int stagedTotal = progressionHandle.getStagedTotal();
 
         if (stagedTotal == 0)
@@ -80,17 +79,17 @@ class AttributeBranch extends BranchPackage {
 
     // Spend \\
 
-    void spendByWeights(EntityInstance entity, ValueMapStruct weights) {
+    void spendByWeights(EntityInstance entityInstance, ValueMapStruct valueMapStruct) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
-        float totalWeight = weights.getTotal();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
+        float totalWeight = valueMapStruct.getTotal();
 
-        clear(entity);
+        clear(entityInstance);
 
         while (progressionHandle.getUnspentPoints() > 0) {
 
             short attributeID = totalWeight > 0f
-                    ? findLaggingAttribute(progressionHandle, weights, totalWeight)
+                    ? findLaggingAttribute(progressionHandle, valueMapStruct, totalWeight)
                     : findLowestAttribute(progressionHandle);
 
             progressionHandle.setAttribute(attributeID, progressionHandle.getAttribute(attributeID) + 1);
@@ -100,25 +99,28 @@ class AttributeBranch extends BranchPackage {
         progressionHandle.markChanged();
     }
 
-    // The weighted attribute furthest below its share of all the points spent among the weighted attributes
-    private short findLaggingAttribute(ProgressionHandle progressionHandle, ValueMapStruct weights, float totalWeight) {
+    private short findLaggingAttribute(
+            ProgressionHandle progressionHandle,
+            ValueMapStruct valueMapStruct,
+            float totalWeight) {
 
         int spent = 0;
 
-        for (int i = 0; i < weights.size(); i++)
-            spent += progressionHandle.getAttribute(weights.getID(i)) - EngineSetting.ATTRIBUTE_START;
+        for (int i = 0; i < valueMapStruct.size(); i++)
+            spent += progressionHandle.getAttribute(valueMapStruct.getID(i)) - ProgressionSetting.ATTRIBUTE_START;
 
-        short lagging = weights.getID(0);
+        short lagging = valueMapStruct.getID(0);
         float largestLag = -Float.MAX_VALUE;
 
-        for (int i = 0; i < weights.size(); i++) {
+        for (int i = 0; i < valueMapStruct.size(); i++) {
 
-            float share = (spent + 1) * weights.getValue(i) / totalWeight;
-            float lag = share - (progressionHandle.getAttribute(weights.getID(i)) - EngineSetting.ATTRIBUTE_START);
+            float share = (spent + 1) * valueMapStruct.getValue(i) / totalWeight;
+            float lag = share
+                    - (progressionHandle.getAttribute(valueMapStruct.getID(i)) - ProgressionSetting.ATTRIBUTE_START);
 
             if (lag > largestLag) {
                 largestLag = lag;
-                lagging = weights.getID(i);
+                lagging = valueMapStruct.getID(i);
             }
         }
 

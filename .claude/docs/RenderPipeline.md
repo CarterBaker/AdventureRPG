@@ -20,7 +20,7 @@ creates them after the window pipeline, cameras before the render manager.
 | `fbomanager/`, `fbo/` | `FBOManager` (registry, canonical instances, per-window clones, resize), `FBOLoader` (scans `application/fbos`), `FBOBuilder` (data from the file, GL objects on first use), `FBOGLSLUtility`; `FBOData`, `FBOInstance`, `AttachmentStruct`, `FBOSizingStrategy`, `FBODestinationStruct`, `FBOStandInStruct` |
 | `pbomanager/`, `pbo/` | `PBOManager` (asynchronous readback), `PBOGLSLUtility`; `PBOInstance` (two slots, alternated) |
 | `rendermanager/` | `RenderManager` (the draw phase across windows), `RenderSystem` (one window's queue: depth-sorted batches, screen passes, skinned characters), `CompositeRenderSystem` (instanced composite buffers), `FBORenderSystem` (FBOs onto screens), their GL utilities |
-| `render/` | `RenderQueueHandle` (a window's frame queue and pools), `RenderCallStruct`, `RenderBatchStruct`, `CompositeBatchStruct`, `SkinnedBatchStruct`, `MaskStruct` |
+| `render/` | `RenderQueueHandle` (a window's frame queue, pools and retained targets), `RetainedCallInstance` (one static draw), `RenderCallStruct`, `RenderBatchStruct`, `RetainedTargetStruct`, `CompositeBatchStruct`, `SkinnedBatchStruct`, `MaskStruct` |
 | `photofiltermanager/`, `photofilter/` | `PhotoFilterManager`, `PhotoFilterLoader`, `PhotoFilterBuilder`; `PhotoFilterData`, `PhotoFilterHandle` |
 
 Constants: `RenderSetting` beside `RenderPipeline` (FBO Builder, Rendering Pipeline, Camera, Post Processing, SSAO,
@@ -32,6 +32,17 @@ GL values in `EngineSetting`'s Internal header.
 - **Submit:** `RenderManager.pushRenderCall`, `pushScreenCall`, `pushCompositeCall`, `pushSkinnedCall`. Calls come from
   a pool by cursor (`RenderQueueHandle`), rewound each frame, and sort into batches by target FBO, depth and material;
   nothing allocates per call. A mask is copied into the call, since submitters reuse pooled masks.
+- **Retained draws** (what stands still): `RenderManager.createRetainedCall(model)` hands the owner a
+  `RetainedCallInstance` it keeps with the model; `pushRetainedCall(call, fbo, depth, window)` each frame it is
+  visible; `removeRetainedCall(call)` when the model goes. On its first push a call binds into its queue's
+  `RetainedTargetStruct` for that FBO (batches by depth band, then material ID, made once and kept), snapshotting its
+  material's uniforms and UBOs into its own `RenderCallStruct`. A frame's push is an append to that batch, nothing
+  else: no snapshot, no hashing, no sort. It binds again on another window, FBO, depth or material, and snapshots again
+  when `MaterialInstance.getUBORevision()` moved (`setUBO` with a different instance bumps it; the same one does not).
+  Uniform values are read at draw time, so setting them needs nothing. Each queue takes at most
+  `MAX_RETAINED_CALLS_PER_FRAME` retained pushes a frame. `RenderSystem.drawDepthSortedBatches` merges a target's
+  frame and retained depth bands, the frame's first within a band. Users: the world's chunk, mega and tree entries,
+  macro land, canopy and tree models, the distant sea plane. Every later batch moves its static draws here.
 - **Draw:** `RenderManager.draw` walks windows: a logical window queues into its OS window's blit queue, an OS window
   flushes its whole queue and swaps. `RenderSystem` binds each batch's shader once, then the material's source UBOs
   through `MaterialData.getSourceUBOArray()`.
@@ -62,3 +73,8 @@ GL values in `EngineSetting`'s Internal header.
 - **Depth attachments are always 32-bit float** (`DEPTH32F`); the format name says so.
 - **VAOs and FBO completeness are per context.** Never delete a composite VAO from another window's context.
 - **`render()` pushes, `draw()` draws.** Submitting from `draw` is out of phase.
+- **A retained call is bound to one window, FBO and depth at a time.** Pushing one call to two grids or windows in a
+  frame rebinds it each push (as costly as an immediate push, and only the last binding draws); give each its own
+  call. Remove a call before disposing its model, or its target stays counted.
+- **A retained call snapshots UBOs, not values.** Change an attached UBO by `setUBO` (which moves the revision);
+  never swap the instance inside the material's map another way.

@@ -92,7 +92,7 @@ class SubVoxelArpgUtility extends EngineUtility {
 
         if (ArpgUtility.hasObject(partArpg, GeometrySetting.SUB_VOXEL_KEY_WALLS))
             parseWalls(subVoxelModelStruct, partArpg.getAsObject(GeometrySetting.SUB_VOXEL_KEY_WALLS), partName,
-            partIndex);
+                    partIndex);
     }
 
     private static void parseWalls(

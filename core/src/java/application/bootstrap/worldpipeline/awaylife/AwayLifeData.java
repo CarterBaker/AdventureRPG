@@ -81,17 +81,14 @@ public class AwayLifeData extends DataPackage {
         return warning;
     }
 
-    // The equipment slots whose things a character away long enough sets down
     public EquipmentSlot[] getSetDownSlots() {
         return setDownSlots;
     }
 
-    // How many days away a character sets its things down after
     public float getSetDownDays() {
         return setDownDays;
     }
 
-    // The stages a being of a race lives through, those for any race when the race is not named
     public AwayLifeStageStruct[] getStages(String raceName) {
 
         AwayLifeStageStruct[] raceStages = raceName2Stages.get(raceName);

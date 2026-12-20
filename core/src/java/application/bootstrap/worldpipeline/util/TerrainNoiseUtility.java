@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.util;
 
 import application.bootstrap.worldpipeline.WorldSetting;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.curves.CurveUtility;

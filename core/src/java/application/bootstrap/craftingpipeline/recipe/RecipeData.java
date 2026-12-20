@@ -22,7 +22,7 @@ public class RecipeData extends DataPackage {
     private final String stationName;
     private final String section;
 
-    // Unlocks — the options of a station this recipe lets a being use
+    // Unlocks
     private final String[] unlocks;
 
     // Requirements

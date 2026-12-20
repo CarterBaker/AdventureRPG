@@ -22,12 +22,12 @@ class RaceLoader extends LoaderPackage {
     // Internal
     private File root;
     private RaceManager raceManager;
-    private RaceBuilder internalBuilder;
+    private RaceBuilder raceBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> raceName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -39,6 +39,7 @@ class RaceLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String raceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             raceName2File.put(raceName, file);
             queueFile(file);
         }
@@ -46,8 +47,9 @@ class RaceLoader extends LoaderPackage {
 
     @Override
     protected void create() {
+
         create(AppearanceBuilder.class);
-        this.internalBuilder = create(RaceBuilder.class);
+        this.raceBuilder = create(RaceBuilder.class);
     }
 
     @Override
@@ -61,7 +63,7 @@ class RaceLoader extends LoaderPackage {
     protected void load(File file) {
 
         String raceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        RaceHandle raceHandle = internalBuilder.build(file, raceName);
+        RaceHandle raceHandle = raceBuilder.build(file, raceName);
 
         if (raceHandle == null)
             throwException("Failed to build race from: " + file.getAbsolutePath());
@@ -84,6 +86,6 @@ class RaceLoader extends LoaderPackage {
     // Preview \\
 
     RaceHandle buildPreview(String raceName, ArpgObjectStruct raceArpg) {
-        return internalBuilder.build(raceArpg, raceName);
+        return raceBuilder.build(raceArpg, raceName);
     }
 }

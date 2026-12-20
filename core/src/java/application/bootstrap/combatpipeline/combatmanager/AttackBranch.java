@@ -1,5 +1,6 @@
 package application.bootstrap.combatpipeline.combatmanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.weapon.AttackStruct;
 import application.bootstrap.combatpipeline.weapon.WeaponHandle;
 import application.bootstrap.combatpipeline.weaponmanager.WeaponManager;
@@ -63,83 +64,83 @@ class AttackBranch extends BranchPackage {
 
     // Attack \\
 
-    void attack(EntityInstance entity, CombatDirection direction) {
+    void attack(EntityInstance entityInstance, CombatDirection direction) {
 
-        short weaponID = combatManager.resolveWeapon(entity);
+        short weaponID = combatManager.resolveWeapon(entityInstance);
         WeaponHandle weaponHandle = weaponManager.getWeaponHandleFromWeaponID(weaponID);
         CombatDirection side = weaponHandle.resolveAttackSide(direction);
-        AttackStruct attack = weaponHandle.getAttack(side);
-        RigHandle rigHandle = entity.getRaceData().getRigHandle();
+        AttackStruct attackStruct = weaponHandle.getAttack(side);
+        RigHandle rigHandle = entityInstance.getRaceData().getRigHandle();
 
-        entity.getEntityActionHandle().beginMove(
+        entityInstance.getEntityActionHandle().beginMove(
                 EntityAction.ATTACK,
                 side,
                 weaponID,
                 weaponHandle.getAttackClip(rigHandle, side),
-                attack.getDuration() / combatManager.resolveAttackSpeed(entity),
-                attack.getImpact(),
+                attackStruct.getDuration() / combatManager.resolveAttackSpeed(entityInstance),
+                attackStruct.getImpact(),
                 weaponHandle.getAttackStrike(rigHandle, side));
 
-        soundCueManager.playCueAt(swingCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+        soundCueManager.playCueAt(swingCueID, entityInstance.getWorldHandle(), entityInstance.getWorldPositionStruct());
     }
 
     // Control \\
 
-    void control(EntityInstance entity, EntityInputHandle input) {
+    void control(EntityInstance entityInstance, EntityInputHandle entityInputHandle) {
 
-        EntityActionHandle actionHandle = entity.getEntityActionHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        if (input.isBlockAction() && isFeintable(actionHandle)) {
-            actionHandle.release();
-            guardBranch.raise(entity, input.getGuardDirection());
+        if (entityInputHandle.isBlockAction() && isFeintable(entityActionHandle)) {
+            entityActionHandle.release();
+            guardBranch.raise(entityInstance, entityInputHandle.getGuardDirection());
             return;
         }
 
-        queue(entity, input);
+        queue(entityInstance, entityInputHandle);
 
-        if (actionHandle.isQueued() && actionHandle.getRecoveryProgress() >= EngineSetting.ATTACK_CHAIN_FRACTION)
-            attack(entity, actionHandle.getQueuedDirection());
+        if (entityActionHandle.isQueued()
+                && entityActionHandle.getRecoveryProgress() >= CombatSetting.ATTACK_CHAIN_FRACTION)
+            attack(entityInstance, entityActionHandle.getQueuedDirection());
     }
 
-    // An attack asked for while the hands are busy waits for them
-    void queue(EntityInstance entity, EntityInputHandle input) {
-
-        if (input.isAttackAction())
-            entity.getEntityActionHandle().queue(input.getAttackDirection());
+    void queue(EntityInstance entityInstance, EntityInputHandle entityInputHandle) {
+        if (entityInputHandle.isAttackAction())
+            entityInstance.getEntityActionHandle().queue(entityInputHandle.getAttackDirection());
     }
 
-    // A windup can be dropped until the last moment before its blow lands
-    private boolean isFeintable(EntityActionHandle actionHandle) {
-        return actionHandle.isWindingUp() && actionHandle.getTimeToImpact() > EngineSetting.ATTACK_COMMIT_SECONDS;
+    private boolean isFeintable(EntityActionHandle entityActionHandle) {
+        return entityActionHandle.isWindingUp()
+                && entityActionHandle.getTimeToImpact() > CombatSetting.ATTACK_COMMIT_SECONDS;
     }
 
     // Strike \\
 
-    void strike(EntityInstance entity) {
+    void strike(EntityInstance entityInstance) {
 
-        EntityActionHandle actionHandle = entity.getEntityActionHandle();
-        CombatDirection side = actionHandle.getDirection();
-        AttackStruct attack = weaponManager.getWeaponHandleFromWeaponID(actionHandle.getWeaponID()).getAttack(side);
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
+        CombatDirection side = entityActionHandle.getDirection();
+        AttackStruct attackStruct =
+                weaponManager.getWeaponHandleFromWeaponID(entityActionHandle.getWeaponID()).getAttack(side);
 
-        strikeBranch.strike(entity, attack, side);
+        strikeBranch.strike(entityInstance, attackStruct, side);
     }
 
     // Reaction \\
 
-    void deflect(EntityInstance attacker) {
-        attacker.getEntityActionHandle().begin(
+    void deflect(EntityInstance entityInstance) {
+        entityInstance.getEntityActionHandle().begin(
                 EntityAction.RECOIL,
-                EngineSetting.RECOIL_SECONDS,
-                EngineSetting.REACTION_IMPACT);
+                CombatSetting.RECOIL_SECONDS,
+                CombatSetting.REACTION_IMPACT);
     }
 
-    void interrupt(EntityInstance target) {
+    void interrupt(EntityInstance entityInstance) {
 
-        EntityActionHandle actionHandle = target.getEntityActionHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        if (actionHandle.getAction() != EntityAction.ATTACK || !actionHandle.isWindingUp())
+        if (entityActionHandle.getAction() != EntityAction.ATTACK || !entityActionHandle.isWindingUp())
             return;
 
-        actionHandle.begin(EntityAction.STAGGER, EngineSetting.STAGGER_SECONDS, EngineSetting.REACTION_IMPACT);
+        entityActionHandle.begin(EntityAction.STAGGER, CombatSetting.STAGGER_SECONDS, CombatSetting.REACTION_IMPACT);
     }
 }

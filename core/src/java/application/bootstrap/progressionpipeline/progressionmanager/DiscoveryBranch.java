@@ -1,5 +1,6 @@
 package application.bootstrap.progressionpipeline.progressionmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
@@ -27,11 +28,11 @@ class DiscoveryBranch extends BranchPackage {
     // Internal
     private CareerBranch careerBranch;
 
-    // Site Names — a construct's, and a construct's within a layout keyed by layout ID over construct ID
+    // Site Names
     private Short2ObjectOpenHashMap<String> constructID2Name;
     private Int2ObjectOpenHashMap<String> siteKey2Name;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -50,38 +51,36 @@ class DiscoveryBranch extends BranchPackage {
 
     // Discover \\
 
-    // Records a name found and counts it toward every path above it — false when it was already found
-    boolean discover(EntityInstance entity, String name) {
+    boolean discover(EntityInstance entityInstance, String name) {
 
-        DiscoveryHandle discoveryHandle = entity.getDiscoveryHandle();
+        DiscoveryHandle discoveryHandle = entityInstance.getDiscoveryHandle();
 
         if (!discoveryHandle.addDiscovery(name))
             return false;
 
         discoveryHandle.addToPath(name);
 
-        for (int i = name.lastIndexOf(EngineSetting.DISCOVERY_SEPARATOR);
+        for (int i = name.lastIndexOf(CraftingSetting.DISCOVERY_SEPARATOR);
                 i > 0;
-                i = name.lastIndexOf(EngineSetting.DISCOVERY_SEPARATOR, i - 1))
+                i = name.lastIndexOf(CraftingSetting.DISCOVERY_SEPARATOR, i - 1))
             discoveryHandle.addToPath(name.substring(0, i));
 
         discoveryHandle.markChanged();
-        careerBranch.markPending(entity);
+        careerBranch.markPending(entityInstance);
 
         return true;
     }
 
-    // A construct stood in, and the same construct within the layout that laid it when one did
-    void discoverSite(EntityInstance entity, LayoutHandle layoutHandle, ConstructHandle constructHandle) {
+    void discoverSite(EntityInstance entityInstance, LayoutHandle layoutHandle, ConstructHandle constructHandle) {
 
-        discover(entity, resolveConstructName(constructHandle));
+        discover(entityInstance, resolveConstructName(constructHandle));
 
         if (layoutHandle != null)
-            discover(entity, resolveSiteName(layoutHandle, constructHandle));
+            discover(entityInstance, resolveSiteName(layoutHandle, constructHandle));
     }
 
-    void clear(EntityInstance entity) {
-        entity.getDiscoveryHandle().reset();
+    void clear(EntityInstance entityInstance) {
+        entityInstance.getDiscoveryHandle().reset();
     }
 
     // Names \\
@@ -92,7 +91,7 @@ class DiscoveryBranch extends BranchPackage {
         String name = constructID2Name.get(constructID);
 
         if (name == null) {
-            name = EngineSetting.DISCOVERY_PREFIX_CONSTRUCT + constructHandle.getConstructName();
+            name = CraftingSetting.DISCOVERY_PREFIX_CONSTRUCT + constructHandle.getConstructName();
             constructID2Name.put(constructID, name);
         }
 
@@ -101,12 +100,13 @@ class DiscoveryBranch extends BranchPackage {
 
     private String resolveSiteName(LayoutHandle layoutHandle, ConstructHandle constructHandle) {
 
-        int siteKey = (layoutHandle.getLayoutID() << Short.SIZE) | (constructHandle.getConstructID() & 0xFFFF);
+        int siteKey = (layoutHandle.getLayoutID() << Short.SIZE)
+                | (constructHandle.getConstructID() & EngineSetting.UNSIGNED_SHORT_MASK);
         String name = siteKey2Name.get(siteKey);
 
         if (name == null) {
-            name = EngineSetting.DISCOVERY_PREFIX_LAYOUT + layoutHandle.getLayoutName()
-                    + EngineSetting.DISCOVERY_SEPARATOR + constructHandle.getConstructName();
+            name = CraftingSetting.DISCOVERY_PREFIX_LAYOUT + layoutHandle.getLayoutName()
+                    + CraftingSetting.DISCOVERY_SEPARATOR + constructHandle.getConstructName();
             siteKey2Name.put(siteKey, name);
         }
 
@@ -115,22 +115,20 @@ class DiscoveryBranch extends BranchPackage {
 
     // Accessible \\
 
-    int countUnder(EntityInstance entity, String path) {
-        return entity.getDiscoveryHandle().getPathCount(path);
+    int countUnder(EntityInstance entityInstance, String path) {
+        return entityInstance.getDiscoveryHandle().getPathCount(path);
     }
 
-    // What a discovery requirement asks, in words
-    String describe(RequirementStruct requirement) {
-        return describe(requirement.getTargetName(), (int) requirement.getMin());
+    String describe(RequirementStruct requirementStruct) {
+        return describe(requirementStruct.getTargetName(), (int) requirementStruct.getMin());
     }
 
-    // A discovery asked for, in words: the last part of its path, and how many when more than one
     String describe(String path, int count) {
 
-        String shown = path.substring(path.lastIndexOf(EngineSetting.DISCOVERY_SEPARATOR) + 1);
+        String shown = path.substring(path.lastIndexOf(CraftingSetting.DISCOVERY_SEPARATOR) + 1);
 
-        return count > EngineSetting.DISCOVERY_DEFAULT_COUNT
-                ? String.format(EngineSetting.REQUIREMENT_FORMAT_DISCOVERED_COUNT, shown, count)
-                : String.format(EngineSetting.REQUIREMENT_FORMAT_DISCOVERED, shown);
+        return count > CraftingSetting.DISCOVERY_DEFAULT_COUNT
+                ? String.format(CraftingSetting.REQUIREMENT_FORMAT_DISCOVERED_COUNT, shown, count)
+                : String.format(CraftingSetting.REQUIREMENT_FORMAT_DISCOVERED, shown);
     }
 }

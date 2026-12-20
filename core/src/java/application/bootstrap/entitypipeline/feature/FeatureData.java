@@ -21,8 +21,8 @@ public class FeatureData extends DataPackage {
 
     // Content
     private final MeshHandle meshHandle;
-    private final MaterialInstance material;
-    private final SkinnedVariantStruct variants;
+    private final MaterialInstance materialInstance;
+    private final SkinnedVariantStruct variantsSkinnedVariantStruct;
 
     // Constructor \\
 
@@ -31,8 +31,8 @@ public class FeatureData extends DataPackage {
             short featureID,
             FeatureSlot featureSlot,
             MeshHandle meshHandle,
-            MaterialInstance material,
-            SkinnedVariantStruct variants) {
+            MaterialInstance materialInstance,
+            SkinnedVariantStruct variantsSkinnedVariantStruct) {
 
         // Identity
         this.featureName = featureName;
@@ -41,8 +41,8 @@ public class FeatureData extends DataPackage {
 
         // Content
         this.meshHandle = meshHandle;
-        this.material = material;
-        this.variants = variants;
+        this.materialInstance = materialInstance;
+        this.variantsSkinnedVariantStruct = variantsSkinnedVariantStruct;
     }
 
     // Accessible \\
@@ -64,18 +64,18 @@ public class FeatureData extends DataPackage {
     }
 
     public boolean hasMaterial() {
-        return material != null;
+        return materialInstance != null;
     }
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public boolean hasVariants() {
-        return variants != null;
+        return variantsSkinnedVariantStruct != null;
     }
 
     public SkinnedVariantStruct getVariants() {
-        return variants;
+        return variantsSkinnedVariantStruct;
     }
 }

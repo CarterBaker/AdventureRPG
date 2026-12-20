@@ -1,8 +1,8 @@
 package application.bootstrap.entitypipeline.player;
 
-import engine.root.StructPackage;
+import engine.root.InstancePackage;
 
-public class PlayerCameraStruct extends StructPackage {
+public class PlayerCameraInstance extends InstancePackage {
 
     /*
      * Per-window state of the shake CameraShakeBranch lays over a player's
@@ -25,6 +25,12 @@ public class PlayerCameraStruct extends StructPackage {
     private float health;
     private int actionSequence;
 
+    // Constructor \\
+
+    public void constructor() {
+        reset();
+    }
+
     // Management \\
 
     public void addTrauma(float amount) {
@@ -32,11 +38,13 @@ public class PlayerCameraStruct extends StructPackage {
     }
 
     public void advance(float deltaTime, float decay, float period) {
+
         trauma = Math.max(0f, trauma - decay * deltaTime);
         shakeTime = (shakeTime + deltaTime) % period;
     }
 
     public void watch(boolean airborne, float fallSpeed, float health, int actionSequence) {
+
         this.watched = true;
         this.airborne = airborne;
         this.fallSpeed = fallSpeed;
@@ -45,6 +53,7 @@ public class PlayerCameraStruct extends StructPackage {
     }
 
     public void reset() {
+
         trauma = 0f;
         watched = false;
     }

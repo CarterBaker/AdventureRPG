@@ -40,10 +40,11 @@ class SettlementWorksBranch extends BranchPackage {
     private LayoutManager layoutManager;
     private SettlementCollectBranch settlementCollectBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.saveManager = get(SaveManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.layoutManager = get(LayoutManager.class);
@@ -52,46 +53,47 @@ class SettlementWorksBranch extends BranchPackage {
 
     // Mender \\
 
-    // The settlement whose building holds a world point, SETTLEMENT_NONE when no building of one does
     long findMender(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
 
         ObjectArrayList<LayoutPlanStruct> plans = settlementCollectBranch.collectAround(
                 worldHandle, worldX, worldZ, 0.0);
-        LayoutVisitStruct visit = new LayoutVisitStruct();
+        LayoutVisitStruct layoutVisitStruct = new LayoutVisitStruct();
 
-        layoutManager.findVisit(worldHandle, plans, worldX, worldY, worldZ, visit);
+        layoutManager.findVisit(worldHandle, plans, worldX, worldY, worldZ, layoutVisitStruct);
 
-        return visit.isFound() ? toSettlement(visit.getPlan()) : WorldSetting.SETTLEMENT_NONE;
+        return layoutVisitStruct.isFound() ? toSettlement(layoutVisitStruct.getPlan()) : WorldSetting.SETTLEMENT_NONE;
     }
 
-    // A settlement as the world's memory knows it, by its plan's centre
-    static long toSettlement(LayoutPlanStruct plan) {
+    static long toSettlement(LayoutPlanStruct layoutPlanStruct) {
         return BiomeFieldUtility.hashCell(
                 WorldSetting.SETTLEMENT_KEY_SALT,
-                (int) Math.floor(plan.getReferenceX()),
-                (int) Math.floor(plan.getReferenceZ()));
+                (int) Math.floor(layoutPlanStruct.getReferenceX()),
+                (int) Math.floor(layoutPlanStruct.getReferenceZ()));
     }
 
     // Quarry \\
 
-    // Every quarry pit reaching a freshly generated chunk dug into it as deep as its settlement's tally of stone and
-    // earth has taken it, layer by layer from the ground down
-    void dig(WorldHandle worldHandle, long chunkCoordinate, GlobeFrameStruct frame, SubChunkInstance[] subChunks) {
+    void dig(
+            WorldHandle worldHandle,
+            long chunkCoordinate,
+            GlobeFrameStruct globeFrameStruct,
+            SubChunkInstance[] subChunks) {
 
-        long canonical = WorldWrapUtility.wrapAroundWorld(worldHandle, frame.getCanonicalCoordinate());
+        long canonical = WorldWrapUtility.wrapAroundWorld(worldHandle, globeFrameStruct.getCanonicalCoordinate());
         double originX = (double) Coordinate2Long.unpackX(canonical) * EngineSetting.CHUNK_SIZE;
         double originZ = (double) Coordinate2Long.unpackY(canonical) * EngineSetting.CHUNK_SIZE;
-        double half = EngineSetting.CHUNK_SIZE * 0.5;
+        double half = EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
         ObjectArrayList<LayoutPlanStruct> plans = settlementCollectBranch.collectAround(
                 worldHandle, originX + half, originZ + half, WorldSetting.SETTLEMENT_WORKS_REACH_BLOCKS);
 
         for (int i = 0; i < plans.size(); i++) {
 
-            LayoutPlanStruct plan = plans.get(i);
-            int dug = saveManager.getMaterialTally(worldHandle, toSettlement(plan), MaterialSource.QUARRY);
+            LayoutPlanStruct layoutPlanStruct = plans.get(i);
+            int dug = saveManager.getMaterialTally(worldHandle, toSettlement(layoutPlanStruct), MaterialSource.QUARRY);
 
             if (dug > 0)
-                digPit(chunkCoordinate, frame.getTurns(), subChunks, plan, dug, originX, originZ);
+                digPit(chunkCoordinate, globeFrameStruct.getTurns(), subChunks, layoutPlanStruct, dug, originX,
+                        originZ);
         }
     }
 
@@ -99,15 +101,17 @@ class SettlementWorksBranch extends BranchPackage {
             long chunkCoordinate,
             int turns,
             SubChunkInstance[] subChunks,
-            LayoutPlanStruct plan,
+            LayoutPlanStruct layoutPlanStruct,
             int dug,
             double originX,
             double originZ) {
 
         int width = WorldSetting.QUARRY_WIDTH_BLOCKS;
         int layer = width * width;
-        long pitX = (long) Math.floor(resolveSiteX(plan, WorldSetting.QUARRY_SITE_SALT)) - width / 2;
-        long pitZ = (long) Math.floor(resolveSiteZ(plan, WorldSetting.QUARRY_SITE_SALT)) - width / 2;
+        long pitX = (long) Math.floor(resolveSiteX(layoutPlanStruct, WorldSetting.QUARRY_SITE_SALT))
+                - width / EngineSetting.HALVES_PER_WHOLE;
+        long pitZ = (long) Math.floor(resolveSiteZ(layoutPlanStruct, WorldSetting.QUARRY_SITE_SALT))
+                - width / EngineSetting.HALVES_PER_WHOLE;
 
         for (int cellZ = 0; cellZ < EngineSetting.CHUNK_SIZE; cellZ++)
             for (int cellX = 0; cellX < EngineSetting.CHUNK_SIZE; cellX++) {
@@ -134,7 +138,6 @@ class SettlementWorksBranch extends BranchPackage {
 
     // Wood Lot \\
 
-    // True when a world column lies in a settlement's wood lot, cleared as wide as the trees its wood has taken
     boolean isFelled(WorldHandle worldHandle, double worldX, double worldZ) {
 
         ObjectArrayList<LayoutPlanStruct> plans = settlementCollectBranch.collectAround(
@@ -142,8 +145,9 @@ class SettlementWorksBranch extends BranchPackage {
 
         for (int i = 0; i < plans.size(); i++) {
 
-            LayoutPlanStruct plan = plans.get(i);
-            int wood = saveManager.getMaterialTally(worldHandle, toSettlement(plan), MaterialSource.WOODLOT);
+            LayoutPlanStruct layoutPlanStruct = plans.get(i);
+            int wood = saveManager.getMaterialTally(worldHandle, toSettlement(layoutPlanStruct),
+                    MaterialSource.WOODLOT);
 
             if (wood == 0)
                 continue;
@@ -151,10 +155,10 @@ class SettlementWorksBranch extends BranchPackage {
             double trees = Math.ceil((double) wood / WorldSetting.WOOD_LOT_BLOCKS_PER_TREE);
             double radius = Math.sqrt(trees * WorldSetting.WOOD_LOT_AREA_PER_TREE / Math.PI);
             double deltaX = WorldWrapUtility.wrappedBlockDeltaX(
-                    worldHandle, (long) Math.floor(worldX), (long) Math.floor(resolveSiteX(plan,
+                    worldHandle, (long) Math.floor(worldX), (long) Math.floor(resolveSiteX(layoutPlanStruct,
                             WorldSetting.WOOD_LOT_SITE_SALT)));
             double deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(
-                    worldHandle, (long) Math.floor(worldZ), (long) Math.floor(resolveSiteZ(plan,
+                    worldHandle, (long) Math.floor(worldZ), (long) Math.floor(resolveSiteZ(layoutPlanStruct,
                             WorldSetting.WOOD_LOT_SITE_SALT)));
 
             if (deltaX * deltaX + deltaZ * deltaZ <= radius * radius)
@@ -166,21 +170,23 @@ class SettlementWorksBranch extends BranchPackage {
 
     // Site \\
 
-    // Where a settlement works one of its sources: a drawn bearing out from its centre, past its edge
-    private static double resolveSiteX(LayoutPlanStruct plan, long salt) {
-        return plan.getReferenceX() + Math.cos(resolveBearing(plan, salt)) * resolveSiteDistance(plan);
+    private static double resolveSiteX(LayoutPlanStruct layoutPlanStruct, long salt) {
+        return layoutPlanStruct.getReferenceX() + Math.cos(resolveBearing(layoutPlanStruct, salt))
+                * resolveSiteDistance(layoutPlanStruct);
     }
 
-    private static double resolveSiteZ(LayoutPlanStruct plan, long salt) {
-        return plan.getReferenceZ() + Math.sin(resolveBearing(plan, salt)) * resolveSiteDistance(plan);
+    private static double resolveSiteZ(LayoutPlanStruct layoutPlanStruct, long salt) {
+        return layoutPlanStruct.getReferenceZ() + Math.sin(resolveBearing(layoutPlanStruct, salt))
+                * resolveSiteDistance(layoutPlanStruct);
     }
 
-    private static double resolveBearing(LayoutPlanStruct plan, long salt) {
-        return BiomeFieldUtility.hash01(toSettlement(plan) ^ salt) * Math.PI * 2.0;
+    private static double resolveBearing(LayoutPlanStruct layoutPlanStruct, long salt) {
+        return BiomeFieldUtility.hash01(toSettlement(layoutPlanStruct) ^ salt) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
     }
 
-    private static double resolveSiteDistance(LayoutPlanStruct plan) {
-        return Math.max(plan.getMaxX() - plan.getMinX(), plan.getMaxZ() - plan.getMinZ()) * 0.5
+    private static double resolveSiteDistance(LayoutPlanStruct layoutPlanStruct) {
+        return Math.max(layoutPlanStruct.getMaxX() - layoutPlanStruct.getMinX(), layoutPlanStruct.getMaxZ()
+                - layoutPlanStruct.getMinZ()) * EngineSetting.HALF_DOUBLE
                 + WorldSetting.SETTLEMENT_WORKS_MARGIN_BLOCKS;
     }
 }

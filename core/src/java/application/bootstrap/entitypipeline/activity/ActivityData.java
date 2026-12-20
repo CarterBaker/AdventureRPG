@@ -23,7 +23,7 @@ public class ActivityData extends DataPackage {
 
     // Keeping
     private final ActivityPlace place;
-    private final AnimationClipHandle clip;
+    private final AnimationClipHandle animationClipHandle;
     private final boolean wandering;
     private final short usesTagID;
     private final ActivityUse use;
@@ -34,7 +34,7 @@ public class ActivityData extends DataPackage {
             String activityName,
             short activityID,
             ActivityPlace place,
-            AnimationClipHandle clip,
+            AnimationClipHandle animationClipHandle,
             boolean wandering,
             short usesTagID,
             ActivityUse use) {
@@ -45,7 +45,7 @@ public class ActivityData extends DataPackage {
 
         // Keeping
         this.place = place;
-        this.clip = clip;
+        this.animationClipHandle = animationClipHandle;
         this.wandering = wandering;
         this.usesTagID = usesTagID;
         this.use = use;
@@ -65,16 +65,14 @@ public class ActivityData extends DataPackage {
         return place;
     }
 
-    // The clip kept with, none to stand idle
     public AnimationClipHandle getClip() {
-        return clip;
+        return animationClipHandle;
     }
 
     public boolean isWandering() {
         return wandering;
     }
 
-    // The tag of the possession it asks for, the reserved ID for none
     public short getUsesTagID() {
         return usesTagID;
     }

@@ -20,16 +20,16 @@ class PossessionLoader extends LoaderPackage {
     // Internal
     private File root;
     private PossessionManager possessionManager;
-    private PossessionBuilder internalBuilder;
+    private PossessionBuilder possessionBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> possessionName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(PossessionBuilder.class);
+        this.possessionBuilder = create(PossessionBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class PossessionLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String possessionName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             possessionName2File.put(possessionName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class PossessionLoader extends LoaderPackage {
     protected void load(File file) {
 
         String possessionName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        PossessionHandle possessionHandle = internalBuilder.build(file, possessionName);
+        PossessionHandle possessionHandle = possessionBuilder.build(file, possessionName);
 
         possessionManager.addPossessionHandle(possessionHandle);
     }

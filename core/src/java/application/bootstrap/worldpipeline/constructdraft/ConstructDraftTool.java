@@ -34,6 +34,7 @@ public enum ConstructDraftTool {
     // Constructor \\
 
     ConstructDraftTool(ConstructDraftLayer layer, boolean painted, boolean authoring) {
+
         this.layer = layer;
         this.painted = painted;
         this.authoring = authoring;
@@ -41,7 +42,6 @@ public enum ConstructDraftTool {
 
     // Accessible \\
 
-    // The layer of cells the tool lays, null for the roof and furniture, kept apart
     public ConstructDraftLayer getLayer() {
         return layer;
     }

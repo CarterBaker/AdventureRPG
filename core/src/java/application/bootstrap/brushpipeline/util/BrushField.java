@@ -1,6 +1,6 @@
 package application.bootstrap.brushpipeline.util;
 
-import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.brushpipeline.BrushSetting;
 
 public enum BrushField {
 
@@ -16,11 +16,11 @@ public enum BrushField {
      * how widely a tip strokes is the tool's.
      */
 
-    HARDNESS(ImageSetting.BRUSH_KEY_HARDNESS, 0f, 1f, ImageSetting.BRUSH_HARDNESS_DEFAULT),
-    DENSITY(ImageSetting.BRUSH_KEY_DENSITY, ImageSetting.BRUSH_FIELD_MIN, 1f, ImageSetting.BRUSH_DENSITY_DEFAULT),
-    SPACING(ImageSetting.BRUSH_KEY_SPACING, ImageSetting.BRUSH_FIELD_MIN, 1f, ImageSetting.BRUSH_SPACING_DEFAULT),
-    RATIO(ImageSetting.BRUSH_KEY_RATIO, ImageSetting.BRUSH_FIELD_MIN, 1f, ImageSetting.BRUSH_RATIO_DEFAULT),
-    ANGLE(ImageSetting.BRUSH_KEY_ANGLE, 0f, ImageSetting.BRUSH_ANGLE_MAX, ImageSetting.BRUSH_ANGLE_DEFAULT);
+    HARDNESS(BrushSetting.BRUSH_KEY_HARDNESS, 0f, 1f, BrushSetting.BRUSH_HARDNESS_DEFAULT),
+    DENSITY(BrushSetting.BRUSH_KEY_DENSITY, BrushSetting.BRUSH_FIELD_MIN, 1f, BrushSetting.BRUSH_DENSITY_DEFAULT),
+    SPACING(BrushSetting.BRUSH_KEY_SPACING, BrushSetting.BRUSH_FIELD_MIN, 1f, BrushSetting.BRUSH_SPACING_DEFAULT),
+    RATIO(BrushSetting.BRUSH_KEY_RATIO, BrushSetting.BRUSH_FIELD_MIN, 1f, BrushSetting.BRUSH_RATIO_DEFAULT),
+    ANGLE(BrushSetting.BRUSH_KEY_ANGLE, 0f, BrushSetting.BRUSH_ANGLE_MAX, BrushSetting.BRUSH_ANGLE_DEFAULT);
 
     // Values
     public static final BrushField[] VALUES = values();
@@ -34,6 +34,7 @@ public enum BrushField {
     // Constructor \\
 
     BrushField(String key, float min, float max, float defaultValue) {
+
         this.key = key;
         this.min = min;
         this.max = max;

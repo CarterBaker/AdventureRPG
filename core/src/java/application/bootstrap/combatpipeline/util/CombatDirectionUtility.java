@@ -1,7 +1,7 @@
 package application.bootstrap.combatpipeline.util;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
 public class CombatDirectionUtility extends EngineUtility {
@@ -27,8 +27,7 @@ public class CombatDirectionUtility extends EngineUtility {
         return y > 0f ? CombatDirection.UP : CombatDirection.DOWN;
     }
 
-    // The side a step toward points — right and left, forward as up and back as low, none as straight ahead
     public static CombatDirection resolveStep(int horizontalX, int horizontalZ) {
-        return resolve(horizontalX, horizontalZ, EngineSetting.COMBAT_STEP_DEADZONE);
+        return resolve(horizontalX, horizontalZ, CombatSetting.COMBAT_STEP_DEADZONE);
     }
 }

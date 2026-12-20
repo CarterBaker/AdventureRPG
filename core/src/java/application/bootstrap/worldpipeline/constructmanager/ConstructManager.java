@@ -59,10 +59,10 @@ public class ConstructManager extends ManagerPackage {
     private volatile ConstructHandle[] constructHandles;
     private volatile ObjectArrayList<Object2ObjectOpenHashMap<String, ConstructTagStruct>> type2TagPools;
 
-    // Live Edit — raised by every live edit, so whatever was planned from the old roads and pieces is planned again
+    // Live Edit
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -93,13 +93,6 @@ public class ConstructManager extends ManagerPackage {
         internalLoader.requestAll();
     }
 
-    // Update \\
-
-    @Override
-    protected void update() {
-        constructWeatheringBranch.watch();
-    }
-
     // Management \\
 
     short registerConstructName(String constructName) {
@@ -125,13 +118,13 @@ public class ConstructManager extends ManagerPackage {
     private void publishSnapshot() {
 
         ConstructHandle[] snapshot = constructHandleList.toArray(new ConstructHandle[0]);
+
         Arrays.sort(snapshot, Comparator.comparing(ConstructHandle::getConstructName));
 
         type2TagPools = buildTagPools(snapshot);
         constructHandles = snapshot;
     }
 
-    // Every construct of each type gathered under each tag it carries, name-sorted, with its running weights
     private ObjectArrayList<Object2ObjectOpenHashMap<String, ConstructTagStruct>> buildTagPools(
             ConstructHandle[] snapshot) {
 
@@ -177,21 +170,25 @@ public class ConstructManager extends ManagerPackage {
         ((ConstructLoader) internalLoader).request(constructName);
     }
 
+    // Update \\
+
+    @Override
+    protected void update() {
+        constructWeatheringBranch.watch();
+    }
+
     // Generation \\
 
     public void generateConstructs(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            GlobeFrameStruct frame,
+            GlobeFrameStruct globeFrameStruct,
             SubChunkInstance[] subChunks) {
         constructPlacementBranch.generateConstructs(
-                worldHandle, chunkCoordinate, frame, subChunks, constructHandles,
+                worldHandle, chunkCoordinate, globeFrameStruct, subChunks, constructHandles,
                 worldManager.getPlacements(worldHandle), worldManager.getStructurePlacements(worldHandle));
     }
 
-    // Worker — one construct's share of a chunk, built in an architecture or as authored when it is null, laid at an
-    // anchor and turned clockwise by whole quarter turns, weathered as the lot at a site's canonical anchor is, or not
-    // at all when the site is CONSTRUCT_SITE_UNWEATHERED
     public void stampConstruct(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -211,32 +208,29 @@ public class ConstructManager extends ManagerPackage {
 
     // Draw \\
 
-    // The construct of a type a roll from 0 up to 1 draws among those carrying a tag, each as likely as its weight;
-    // null when none carries it
     public ConstructHandle drawConstruct(ConstructType type, String tag, float roll) {
 
-        ConstructTagStruct pool = type2TagPools.get(type.ordinal()).get(tag);
+        ConstructTagStruct constructTagStruct = type2TagPools.get(type.ordinal()).get(tag);
 
-        if (pool == null)
+        if (constructTagStruct == null)
             return null;
 
-        return pool.getConstructs()[WeightedTableUtility.pick(pool.getCumulativeWeights(), roll)];
+        return constructTagStruct.getConstructs()[WeightedTableUtility.pick(constructTagStruct.getCumulativeWeights(),
+                roll)];
     }
 
-    // The road construct an architecture's settlements lay for a kind of road, the same one every time it is asked,
-    // a kind no road construct carries falling back to the kind before it; drawn as authored with no architecture
     public ConstructHandle resolveRoad(LayoutRoadKind kind, ArchitectureHandle architectureHandle) {
 
         long seed = architectureHandle != null ? architectureHandle.getNameSeed() : 0L;
 
         for (LayoutRoadKind tried = kind; tried != null; tried = tried.getFallback()) {
 
-            ConstructHandle road = drawConstruct(
+            ConstructHandle constructHandle = drawConstruct(
                     ConstructType.ROAD, tried.getTag(),
                     BiomeFieldUtility.hash01(seed ^ WorldSetting.CONSTRUCT_ROAD_DRAW_SALT * (tried.ordinal() + 1)));
 
-            if (road != null)
-                return road;
+            if (constructHandle != null)
+                return constructHandle;
         }
 
         return throwException("No road construct carries the \"" + kind.getTag() + "\" tag or the tag of a kind "
@@ -245,9 +239,6 @@ public class ConstructManager extends ManagerPackage {
 
     // Live Edit \\
 
-    // A loaded road or partial construct, laid only by layouts, rebuilt in place from an edit, every plan laying it
-    // planned again; throws a catchable InternalException, leaving the construct as it was, when the edit cannot go
-    // live
     public synchronized void rebuildConstruct(String constructName, ArpgObjectStruct constructArpg) {
 
         ConstructHandle constructHandle = RegistryUtility.getHandle(
@@ -270,8 +261,6 @@ public class ConstructManager extends ManagerPackage {
         revision++;
     }
 
-    // A structure a player drew and kept, registered under its name or rebuilt in place when it is known already, so
-    // generation stands it wherever the player placed it; throws a catchable InternalException when it cannot be built
     public synchronized void addSavedConstruct(String constructName, ArpgObjectStruct constructArpg) {
 
         ConstructHandle constructHandle = RegistryUtility.getHandle(
@@ -287,10 +276,10 @@ public class ConstructManager extends ManagerPackage {
 
         ConstructData constructData = ((ConstructLoader) internalLoader).parse(
                 constructArpg, constructName, registerConstructName(constructName));
-        ConstructHandle savedHandle = create(ConstructHandle.class);
+        ConstructHandle savedConstructHandle = create(ConstructHandle.class);
 
-        savedHandle.constructor(constructData);
-        addConstructHandle(savedHandle);
+        savedConstructHandle.constructor(constructData);
+        addConstructHandle(savedConstructHandle);
         revision++;
     }
 
@@ -311,20 +300,20 @@ public class ConstructManager extends ManagerPackage {
 
     public ConstructHandle getConstructHandleFromConstructName(String constructName) {
 
-        ConstructHandle handle = RegistryUtility.getHandle(
+        ConstructHandle constructHandle = RegistryUtility.getHandle(
                 constructName2ConstructID, constructID2ConstructHandle, constructName);
 
-        if (handle == null) {
+        if (constructHandle == null) {
             request(constructName);
-            handle = RegistryUtility.getHandle(
+            constructHandle = RegistryUtility.getHandle(
                     constructName2ConstructID, constructID2ConstructHandle, constructName);
         }
 
-        if (handle == null)
+        if (constructHandle == null)
             throwException("Construct \"" + constructName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the construct directory.");
 
-        return handle;
+        return constructHandle;
     }
 
     public short getConstructIDFromConstructName(String constructName) {
@@ -333,11 +322,11 @@ public class ConstructManager extends ManagerPackage {
 
     public ConstructHandle getConstructHandleFromConstructID(short constructID) {
 
-        ConstructHandle handle = RegistryUtility.getHandle(constructID2ConstructHandle, constructID);
+        ConstructHandle constructHandle = RegistryUtility.getHandle(constructID2ConstructHandle, constructID);
 
-        if (handle == null)
+        if (constructHandle == null)
             throwException("No handle registered for construct ID: " + constructID);
 
-        return handle;
+        return constructHandle;
     }
 }

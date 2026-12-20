@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.treemanager;
 import java.util.Arrays;
 import java.util.function.ToIntFunction;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeBranchStruct;
 import application.bootstrap.worldpipeline.tree.TreeData;
@@ -283,7 +284,7 @@ class TreeArpgUtility extends EngineUtility {
                 woodArpg, WorldSetting.TREE_KEY_BARK_SUB_VOXELS, WorldSetting.TREE_DEFAULT_BARK_SUB_VOXELS);
         String toolTypeName =
                 ArpgUtility.getString(woodArpg, WorldSetting.TREE_KEY_TOOL, WorldSetting.TREE_DEFAULT_TOOL);
-        int toolTier = ArpgUtility.getInt(woodArpg, WorldSetting.TREE_KEY_TOOL_TIER, EngineSetting.DEFAULT_TOOL_TIER);
+        int toolTier = ArpgUtility.getInt(woodArpg, WorldSetting.TREE_KEY_TOOL_TIER, ItemSetting.DEFAULT_TOOL_TIER);
 
         if (barkSubVoxels < 1)
             throw new InternalException("Tree \"" + treeName + "\" \"wood\" \"bark_sub_voxels\" must be at least 1.");

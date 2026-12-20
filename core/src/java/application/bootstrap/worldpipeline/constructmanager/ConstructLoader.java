@@ -22,16 +22,16 @@ class ConstructLoader extends LoaderPackage {
     // Internal
     private File root;
     private ConstructManager constructManager;
-    private ConstructBuilder internalBuilder;
+    private ConstructBuilder constructBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> constructName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ConstructBuilder.class);
+        this.constructBuilder = create(ConstructBuilder.class);
     }
 
     @Override
@@ -49,6 +49,7 @@ class ConstructLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String constructName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             constructName2File.put(constructName, file);
             queueFile(file);
         }
@@ -60,7 +61,7 @@ class ConstructLoader extends LoaderPackage {
     protected void load(File file) {
 
         String constructName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ConstructHandle constructHandle = internalBuilder.build(file, constructName);
+        ConstructHandle constructHandle = constructBuilder.build(file, constructName);
 
         if (constructHandle == null)
             throwException("Failed to build construct from: " + file.getAbsolutePath());
@@ -68,9 +69,8 @@ class ConstructLoader extends LoaderPackage {
         constructManager.addConstructHandle(constructHandle);
     }
 
-    // A construct's data parsed from ARPG through the same builder a file loads through
     ConstructData parse(ArpgObjectStruct arpg, String constructName, short constructID) {
-        return internalBuilder.parse(arpg, constructName, constructID);
+        return constructBuilder.parse(arpg, constructName, constructID);
     }
 
     // On-Demand \\

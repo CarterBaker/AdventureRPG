@@ -4,8 +4,8 @@ import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
@@ -27,41 +27,41 @@ public class ItemWornModelStruct extends StructPackage {
 
     // Mesh
     private final MeshHandle meshHandle;
-    private final MaterialInstance material;
+    private final MaterialInstance materialInstance;
 
-    // Fit — the gender it is fitted to, ITEM_WORN_GENDER_ANY for every one, and the side it is worn on, NONE for either
+    // Fit
     private final short genderID;
     private final EquipmentSide equipmentSide;
 
-    // Cover — the body bones cut from the body beneath it
-    private final SkinnedBoneMaskStruct coveredBones;
+    // Cover
+    private final SkinnedBoneMaskStruct coveredBonesSkinnedBoneMaskStruct;
     private final boolean covers;
     private final boolean[] coveredFeatures;
 
-    // Morphs — per body mesh, the body morph each of this mesh's morphs plays, INDEX_NOT_FOUND for none
+    // Morphs
     private final Reference2ObjectOpenHashMap<MeshHandle, int[]> bodyMesh2MorphSources;
 
     // Constructor \\
 
     public ItemWornModelStruct(
             MeshHandle meshHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             short genderID,
             EquipmentSide equipmentSide,
-            SkinnedBoneMaskStruct coveredBones,
+            SkinnedBoneMaskStruct coveredBonesSkinnedBoneMaskStruct,
             boolean covers,
             boolean[] coveredFeatures) {
 
         // Mesh
         this.meshHandle = meshHandle;
-        this.material = material;
+        this.materialInstance = materialInstance;
 
         // Fit
         this.genderID = genderID;
         this.equipmentSide = equipmentSide;
 
         // Cover
-        this.coveredBones = coveredBones;
+        this.coveredBonesSkinnedBoneMaskStruct = coveredBonesSkinnedBoneMaskStruct;
         this.covers = covers;
         this.coveredFeatures = coveredFeatures;
 
@@ -71,12 +71,10 @@ public class ItemWornModelStruct extends StructPackage {
 
     // Fit \\
 
-    // True when the model is worn on a body of the rig: skinned to that rig, or to a rig of its own following it
     public boolean fits(RigHandle rigHandle) {
         return meshHandle.getRigHandle().isWornOn(rigHandle);
     }
 
-    // The rig of the body the model is worn on: the one its own rig follows, or its own
     public RigHandle getWearerRig() {
 
         RigHandle rigHandle = meshHandle.getRigHandle();
@@ -89,10 +87,9 @@ public class ItemWornModelStruct extends StructPackage {
     }
 
     public boolean isFittedToAny() {
-        return genderID == EngineSetting.ITEM_WORN_GENDER_ANY;
+        return genderID == ItemSetting.ITEM_WORN_GENDER_ANY;
     }
 
-    // Whether it may be worn on a slot of the side given: one fitted to that side, or to either
     public boolean suits(EquipmentSide equipmentSide) {
         return this.equipmentSide == EquipmentSide.NONE || this.equipmentSide == equipmentSide;
     }
@@ -103,10 +100,9 @@ public class ItemWornModelStruct extends StructPackage {
 
     // Morphs \\
 
-    // The body morph each of this mesh's morphs plays on the body given, by name, resolved the first time it is asked
-    public int[] getMorphSources(MeshHandle bodyMesh) {
+    public int[] getMorphSources(MeshHandle bodyMeshHandle) {
 
-        int[] sources = bodyMesh2MorphSources.get(bodyMesh);
+        int[] sources = bodyMesh2MorphSources.get(bodyMeshHandle);
 
         if (sources != null)
             return sources;
@@ -114,9 +110,9 @@ public class ItemWornModelStruct extends StructPackage {
         sources = new int[meshHandle.getMorphCount()];
 
         for (int m = 0; m < sources.length; m++)
-            sources[m] = bodyMesh.getMorphIndex(meshHandle.getMorphName(m));
+            sources[m] = bodyMeshHandle.getMorphIndex(meshHandle.getMorphName(m));
 
-        bodyMesh2MorphSources.put(bodyMesh, sources);
+        bodyMesh2MorphSources.put(bodyMeshHandle, sources);
 
         return sources;
     }
@@ -128,11 +124,11 @@ public class ItemWornModelStruct extends StructPackage {
     }
 
     public boolean hasMaterial() {
-        return material != null;
+        return materialInstance != null;
     }
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public short getGenderID() {
@@ -148,7 +144,7 @@ public class ItemWornModelStruct extends StructPackage {
     }
 
     public SkinnedBoneMaskStruct getCoveredBones() {
-        return coveredBones;
+        return coveredBonesSkinnedBoneMaskStruct;
     }
 
     public boolean coversFeature(FeatureSlot featureSlot) {

@@ -1,12 +1,12 @@
 package application.bootstrap.craftingpipeline.craftingmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
 import application.bootstrap.craftingpipeline.drafting.DraftSessionInstance;
 import application.bootstrap.craftingpipeline.recipe.RecipeHandle;
 import application.bootstrap.craftingpipeline.recipemanager.RecipeManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -36,15 +36,15 @@ public class CraftingManager extends ManagerPackage {
     private ProgressionManager progressionManager;
 
     // Scratch
-    private StringBuilder lockText;
+    private StringBuilder stringBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.lockText = new StringBuilder();
+        this.stringBuilder = new StringBuilder();
 
         // Branches
         this.draftingBranch = create(DraftingBranch.class);
@@ -52,66 +52,61 @@ public class CraftingManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.recipeManager = get(RecipeManager.class);
         this.progressionManager = get(ProgressionManager.class);
     }
 
     // Unlocks \\
 
-    public boolean isUnlocked(EntityInstance entity, RecipeHandle recipeHandle) {
-        return progressionManager.meetsRequirements(entity, recipeHandle.getRequirementGroups());
+    public boolean isUnlocked(EntityInstance entityInstance, RecipeHandle recipeHandle) {
+        return progressionManager.meetsRequirements(entityInstance, recipeHandle.getRequirementGroups());
     }
 
-    // True when a station option is locked for a being: recipes unlock it and it has unlocked none; never for no
-    // being
-    public boolean isLocked(EntityInstance entity, String unlockName) {
-        return isLocked(entity, unlockName, null);
+    public boolean isLocked(EntityInstance entityInstance, String unlockName) {
+        return isLocked(entityInstance, unlockName, null);
     }
 
-    // As isLocked, an option no recipe names staying locked until the being has found anything at or under the
-    // discovery path given, null for none
-    public boolean isLocked(EntityInstance entity, String unlockName, String discoveryName) {
+    public boolean isLocked(EntityInstance entityInstance, String unlockName, String discoveryName) {
 
-        if (entity == null)
+        if (entityInstance == null)
             return false;
 
         IntArrayList recipeIDs = recipeManager.getUnlockRecipeIDs(unlockName);
 
         if (recipeIDs.isEmpty())
-            return discoveryName != null && progressionManager.getDiscoveryCount(entity, discoveryName) == 0;
+            return discoveryName != null && progressionManager.getDiscoveryCount(entityInstance, discoveryName) == 0;
 
         for (int i = 0; i < recipeIDs.size(); i++)
-            if (isUnlocked(entity, recipeManager.getRecipeHandleFromRecipeID(recipeIDs.getInt(i))))
+            if (isUnlocked(entityInstance, recipeManager.getRecipeHandleFromRecipeID(recipeIDs.getInt(i))))
                 return false;
 
         return true;
     }
 
-    // What unlocks a station option, in words: every unlocking recipe's requirements offered as choices
     public String describeLock(String unlockName) {
         return describeLock(unlockName, null);
     }
 
-    // As describeLock, the discovery path given standing for the recipes when none names the option
     public String describeLock(String unlockName, String discoveryName) {
 
         IntArrayList recipeIDs = recipeManager.getUnlockRecipeIDs(unlockName);
 
-        lockText.setLength(0);
+        stringBuilder.setLength(0);
 
         if (recipeIDs.isEmpty() && discoveryName != null)
-            lockText.append(progressionManager.describeDiscovery(discoveryName));
+            stringBuilder.append(progressionManager.describeDiscovery(discoveryName));
 
         for (int i = 0; i < recipeIDs.size(); i++) {
 
             if (i > 0)
-                lockText.append(EngineSetting.REQUIREMENT_TEXT_OR);
+                stringBuilder.append(CraftingSetting.REQUIREMENT_TEXT_OR);
 
-            lockText.append(progressionManager.describeRequirements(
+            stringBuilder.append(progressionManager.describeRequirements(
                     recipeManager.getRecipeHandleFromRecipeID(recipeIDs.getInt(i)).getRequirementGroups()));
         }
 
-        return lockText.toString();
+        return stringBuilder.toString();
     }
 
     // Drafting \\
@@ -124,14 +119,12 @@ public class CraftingManager extends ManagerPackage {
         return draftingBranch.redo(session);
     }
 
-    // The blueprint as it stood before the name typed was put on it, null when the name did not change it
     public <B extends DraftBlueprintStruct<B>> B renameDraft(DraftSessionInstance<B> session, String displayName) {
         return draftingBranch.rename(session, displayName);
     }
 
     // Accessible \\
 
-    // Every recipe of a station, in registration order
     public IntArrayList getStationRecipeIDs(String stationName) {
         return recipeManager.getStationRecipeIDs(stationName);
     }

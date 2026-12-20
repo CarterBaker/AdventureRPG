@@ -18,7 +18,7 @@ public class BlockCastStruct extends StructPackage {
     private Direction3Vector hitFace;
     private long chunkCoordinate;
     private int subChunkY;
-    private BlockHandle block;
+    private BlockHandle blockHandle;
     private int blockX;
     private int blockY;
     private int blockZ;
@@ -70,11 +70,11 @@ public class BlockCastStruct extends StructPackage {
     }
 
     public BlockHandle getBlock() {
-        return block;
+        return blockHandle;
     }
 
-    public void setBlock(BlockHandle block) {
-        this.block = block;
+    public void setBlock(BlockHandle blockHandle) {
+        this.blockHandle = blockHandle;
     }
 
     public int getBlockX() {

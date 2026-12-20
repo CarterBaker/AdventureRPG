@@ -63,7 +63,6 @@ public class ToolTypeData extends DataPackage {
         return defaultModelPath;
     }
 
-    // Where a settlement gets what blocks needing a tool of this type are made of
     public MaterialSource getMaterialSource() {
         return materialSource;
     }

@@ -1,9 +1,9 @@
 package application.bootstrap.entitypipeline.entity;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceHandle;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
 
 public class EntityData extends DataPackage {
@@ -67,6 +67,31 @@ public class EntityData extends DataPackage {
         this.raceHandle = raceHandle;
     }
 
+    // Utility \\
+
+    public Vector3 getRandomSize() {
+
+        float x = sizeMin.x + (float) (Math.random() * (sizeMax.x - sizeMin.x));
+        float y = sizeMin.y + (float) (Math.random() * (sizeMax.y - sizeMin.y));
+        float z = sizeMin.z + (float) (Math.random() * (sizeMax.z - sizeMin.z));
+
+        return new Vector3(x, y, z);
+    }
+
+    public float getRandomWeight() {
+        return weightMin + (float) (Math.random() * (weightMax - weightMin));
+    }
+
+    public float getWeightRatio(float weight) {
+
+        float range = weightMax - weightMin;
+
+        if (range <= 0f)
+            return EntitySetting.DEFAULT_WEIGHT_RATIO;
+
+        return Math.max(0f, Math.min(1f, (weight - weightMin) / range));
+    }
+
     // Accessible \\
 
     public Vector3 getSizeMin() {
@@ -105,28 +130,4 @@ public class EntityData extends DataPackage {
         return raceHandle.getRaceData();
     }
 
-    // Utility \\
-
-    public Vector3 getRandomSize() {
-
-        float x = sizeMin.x + (float) (Math.random() * (sizeMax.x - sizeMin.x));
-        float y = sizeMin.y + (float) (Math.random() * (sizeMax.y - sizeMin.y));
-        float z = sizeMin.z + (float) (Math.random() * (sizeMax.z - sizeMin.z));
-
-        return new Vector3(x, y, z);
-    }
-
-    public float getRandomWeight() {
-        return weightMin + (float) (Math.random() * (weightMax - weightMin));
-    }
-
-    public float getWeightRatio(float weight) {
-
-        float range = weightMax - weightMin;
-
-        if (range <= 0f)
-            return EngineSetting.DEFAULT_WEIGHT_RATIO;
-
-        return Math.max(0f, Math.min(1f, (weight - weightMin) / range));
-    }
 }

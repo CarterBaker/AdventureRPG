@@ -12,41 +12,42 @@ public class LayoutVisitStruct extends StructPackage {
      */
 
     // Visit
-    private LayoutPlanStruct plan;
-    private LayoutLotStruct lot;
+    private LayoutPlanStruct layoutPlanStruct;
+    private LayoutLotStruct layoutLotStruct;
 
     // Management \\
 
-    public void set(LayoutPlanStruct plan, LayoutLotStruct lot) {
-        this.plan = plan;
-        this.lot = lot;
+    public void set(LayoutPlanStruct layoutPlanStruct, LayoutLotStruct layoutLotStruct) {
+
+        this.layoutPlanStruct = layoutPlanStruct;
+        this.layoutLotStruct = layoutLotStruct;
     }
 
     public void clear() {
-        this.plan = null;
-        this.lot = null;
+
+        this.layoutPlanStruct = null;
+        this.layoutLotStruct = null;
     }
 
     // Accessible \\
 
     public boolean isFound() {
-        return lot != null;
+        return layoutLotStruct != null;
     }
 
-    // The layout the lot was laid by, null for a lot of the roads between settlements
     public LayoutHandle getLayoutHandle() {
-        return plan.getLayoutHandle();
+        return layoutPlanStruct.getLayoutHandle();
     }
 
     public ConstructHandle getConstructHandle() {
-        return lot.getConstructHandle();
+        return layoutLotStruct.getConstructHandle();
     }
 
     public LayoutPlanStruct getPlan() {
-        return plan;
+        return layoutPlanStruct;
     }
 
     public LayoutLotStruct getLot() {
-        return lot;
+        return layoutLotStruct;
     }
 }

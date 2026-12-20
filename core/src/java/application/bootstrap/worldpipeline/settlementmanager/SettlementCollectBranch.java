@@ -4,10 +4,11 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementPlanStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -31,7 +32,7 @@ class SettlementCollectBranch extends BranchPackage {
     private SettlementCacheBranch settlementCacheBranch;
     private SettlementCollectAsyncContainer collectContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,7 +46,6 @@ class SettlementCollectBranch extends BranchPackage {
 
     // Collect \\
 
-    // Every layout reaching a rectangle of world blocks, which may lie across the world's wrap or a globe's edges
     void collect(
             WorldHandle worldHandle,
             double minX,
@@ -73,7 +73,6 @@ class SettlementCollectBranch extends BranchPackage {
         }
     }
 
-    // A single point widened by a margin, gathered into the thread's own list
     ObjectArrayList<LayoutPlanStruct> collectAround(WorldHandle worldHandle, double x, double z, double margin) {
 
         SettlementCollectAsyncContainer scratch = collectContainer.getInstance();
@@ -86,7 +85,6 @@ class SettlementCollectBranch extends BranchPackage {
 
     // Links \\
 
-    // A torus cell owns its roads east and south; a globe pair of cells is walked from either, its road owned once
     private void collectLinks(
             SettlementCollectAsyncContainer scratch,
             WorldHandle worldHandle,
@@ -113,11 +111,13 @@ class SettlementCollectBranch extends BranchPackage {
                     int neighbourX = cellX + (direction == WorldSetting.SETTLEMENT_LINK_EAST ? 1 : 0);
                     int neighbourZ = cellZ + (direction == WorldSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0);
 
-                    long from = settlementCacheBranch.canonicalizeCell(worldHandle, cellX, cellZ, scratch.fold);
-                    int fromSide = (direction + scratch.fold.getTurns()) & 3;
+                    long from = settlementCacheBranch.canonicalizeCell(worldHandle, cellX, cellZ,
+                            scratch.globeFrameStruct);
+                    int fromSide = (direction + scratch.globeFrameStruct.getTurns()) & EngineSetting.QUARTER_TURN_MASK;
                     long to = settlementCacheBranch.canonicalizeCell(
-                            worldHandle, neighbourX, neighbourZ, scratch.fold);
-                    int toSide = (direction + 2 + scratch.fold.getTurns()) & 3;
+                            worldHandle, neighbourX, neighbourZ, scratch.globeFrameStruct);
+                    int toSide = (direction + EngineSetting.HALF_TURN_QUARTERS
+                            + scratch.globeFrameStruct.getTurns()) & EngineSetting.QUARTER_TURN_MASK;
 
                     boolean fromOwns = !globe || from < to;
                     long owner = fromOwns ? from : to;
@@ -131,18 +131,18 @@ class SettlementCollectBranch extends BranchPackage {
                     if (!linkMayReach(scratch, worldHandle, ownerX, ownerZ, otherX, otherZ, minX, minZ, maxX, maxZ))
                         continue;
 
-                    LayoutPlanStruct link = globe
+                    LayoutPlanStruct layoutPlanStruct = globe
                             ? settlementCacheBranch.getGlobeLink(worldHandle, ownerX, ownerZ, side, otherX, otherZ)
                             : settlementCacheBranch.getLink(worldHandle, ownerX, ownerZ, side);
 
-                    if (link != null && reaches(scratch, worldHandle, link, minX, minZ, maxX, maxZ))
-                        scratch.order2Layout.put(((long) ownerZ * countX + ownerX) * sides + side, link);
+                    if (layoutPlanStruct != null
+                            && reaches(scratch, worldHandle, layoutPlanStruct, minX, minZ, maxX, maxZ))
+                        scratch.order2Layout.put(((long) ownerZ * countX + ownerX) * sides + side, layoutPlanStruct);
                 }
             }
         }
     }
 
-    // True when both ends of a road stand and the straight run between them, widened, comes near the rectangle
     private boolean linkMayReach(
             SettlementCollectAsyncContainer scratch,
             WorldHandle worldHandle,
@@ -155,29 +155,36 @@ class SettlementCollectBranch extends BranchPackage {
             double maxX,
             double maxZ) {
 
-        SettlementSiteStruct from = settlementCacheBranch.getSite(worldHandle, fromCellX, fromCellZ);
+        SettlementSiteStruct fromSettlementSiteStruct = settlementCacheBranch.getSite(worldHandle, fromCellX,
+                fromCellZ);
 
-        if (from == null)
+        if (fromSettlementSiteStruct == null)
             return false;
 
-        SettlementSiteStruct to = settlementCacheBranch.getSite(worldHandle, toCellX, toCellZ);
+        SettlementSiteStruct toSettlementSiteStruct = settlementCacheBranch.getSite(worldHandle, toCellX, toCellZ);
 
-        if (to == null)
+        if (toSettlementSiteStruct == null)
             return false;
 
-        double centerX = (minX + maxX) * 0.5;
-        double centerZ = (minZ + maxZ) * 0.5;
-        FrameTransformStruct transform = scratch.transform;
+        double centerX = (minX + maxX) * EngineSetting.HALF_DOUBLE;
+        double centerZ = (minZ + maxZ) * EngineSetting.HALF_DOUBLE;
+        FrameTransformStruct frameTransformStruct = scratch.frameTransformStruct;
 
-        transform.setFrames(worldHandle, from.getCenterX(), from.getCenterZ(), centerX, centerZ);
+        frameTransformStruct.setFrames(worldHandle, fromSettlementSiteStruct.getCenterX(),
+                fromSettlementSiteStruct.getCenterZ(), centerX, centerZ);
 
-        double fromX = transform.mapX(from.getCenterX(), from.getCenterZ());
-        double fromZ = transform.mapZ(from.getCenterX(), from.getCenterZ());
+        double fromX = frameTransformStruct.mapX(fromSettlementSiteStruct.getCenterX(),
+                fromSettlementSiteStruct.getCenterZ());
+        double fromZ = frameTransformStruct.mapZ(fromSettlementSiteStruct.getCenterX(),
+                fromSettlementSiteStruct.getCenterZ());
 
-        transform.setFrames(worldHandle, to.getCenterX(), to.getCenterZ(), fromX, fromZ);
+        frameTransformStruct.setFrames(worldHandle, toSettlementSiteStruct.getCenterX(),
+                toSettlementSiteStruct.getCenterZ(), fromX, fromZ);
 
-        double toX = transform.mapX(to.getCenterX(), to.getCenterZ());
-        double toZ = transform.mapZ(to.getCenterX(), to.getCenterZ());
+        double toX = frameTransformStruct.mapX(toSettlementSiteStruct.getCenterX(),
+                toSettlementSiteStruct.getCenterZ());
+        double toZ = frameTransformStruct.mapZ(toSettlementSiteStruct.getCenterX(),
+                toSettlementSiteStruct.getCenterZ());
         double reach = WorldSetting.SETTLEMENT_LINK_REACH_BLOCKS;
 
         return Math.max(fromX, toX) + reach >= minX && Math.min(fromX, toX) - reach <= maxX
@@ -202,24 +209,30 @@ class SettlementCollectBranch extends BranchPackage {
         int lastX = (int) Math.floorDiv((long) Math.floor(maxX) + reach, cellSize);
         int firstZ = (int) Math.floorDiv((long) Math.floor(minZ) - reach, cellSize);
         int lastZ = (int) Math.floorDiv((long) Math.floor(maxZ) + reach, cellSize);
-        int sides = worldHandle.isGlobe() ? WorldSetting.SETTLEMENT_LINK_SIDES : WorldSetting.SETTLEMENT_LINK_DIRECTIONS;
+        int sides = worldHandle.isGlobe() ? WorldSetting.SETTLEMENT_LINK_SIDES
+                : WorldSetting.SETTLEMENT_LINK_DIRECTIONS;
         long settlementOrder = (long) countX * countZ * sides;
 
         for (int cellZ = firstZ; cellZ <= lastZ; cellZ++) {
             for (int cellX = firstX; cellX <= lastX; cellX++) {
 
-                long cell = settlementCacheBranch.canonicalizeCell(worldHandle, cellX, cellZ, scratch.fold);
+                long cell = settlementCacheBranch.canonicalizeCell(worldHandle, cellX, cellZ, scratch.globeFrameStruct);
                 int wrappedX = Coordinate2Long.unpackX(cell);
                 int wrappedZ = Coordinate2Long.unpackY(cell);
-                SettlementSiteStruct site = settlementCacheBranch.getSite(worldHandle, wrappedX, wrappedZ);
+                SettlementSiteStruct settlementSiteStruct = settlementCacheBranch.getSite(worldHandle, wrappedX,
+                        wrappedZ);
 
-                if (site == null || !siteMayReach(scratch, worldHandle, site, minX, minZ, maxX, maxZ))
+                if (settlementSiteStruct == null
+                        || !siteMayReach(scratch, worldHandle, settlementSiteStruct, minX, minZ, maxX, maxZ))
                     continue;
 
-                SettlementPlanStruct plan = settlementCacheBranch.getPlan(worldHandle, wrappedX, wrappedZ);
+                SettlementPlanStruct settlementPlanStruct = settlementCacheBranch.getPlan(worldHandle, wrappedX,
+                        wrappedZ);
 
-                if (plan != null && reaches(scratch, worldHandle, plan.getLayout(), minX, minZ, maxX, maxZ))
-                    scratch.order2Layout.put(settlementOrder + (long) wrappedZ * countX + wrappedX, plan.getLayout());
+                if (settlementPlanStruct != null
+                        && reaches(scratch, worldHandle, settlementPlanStruct.getLayout(), minX, minZ, maxX, maxZ))
+                    scratch.order2Layout.put(settlementOrder + (long) wrappedZ * countX + wrappedX,
+                    settlementPlanStruct.getLayout());
             }
         }
     }
@@ -227,30 +240,32 @@ class SettlementCollectBranch extends BranchPackage {
     private boolean siteMayReach(
             SettlementCollectAsyncContainer scratch,
             WorldHandle worldHandle,
-            SettlementSiteStruct site,
+            SettlementSiteStruct settlementSiteStruct,
             double minX,
             double minZ,
             double maxX,
             double maxZ) {
 
-        double reach = site.getLayoutHandle().getReachBlocks();
-        FrameTransformStruct transform = scratch.transform;
+        double reach = settlementSiteStruct.getLayoutHandle().getReachBlocks();
+        FrameTransformStruct frameTransformStruct = scratch.frameTransformStruct;
 
-        transform.setFrames(
-                worldHandle, site.getCenterX(), site.getCenterZ(), (minX + maxX) * 0.5, (minZ + maxZ) * 0.5);
+        frameTransformStruct.setFrames(
+                worldHandle, settlementSiteStruct.getCenterX(), settlementSiteStruct.getCenterZ(), (minX + maxX)
+                * EngineSetting.HALF_DOUBLE, (minZ + maxZ) * EngineSetting.HALF_DOUBLE);
 
-        double centerX = transform.mapX(site.getCenterX(), site.getCenterZ());
-        double centerZ = transform.mapZ(site.getCenterX(), site.getCenterZ());
+        double centerX = frameTransformStruct.mapX(settlementSiteStruct.getCenterX(),
+                settlementSiteStruct.getCenterZ());
+        double centerZ = frameTransformStruct.mapZ(settlementSiteStruct.getCenterX(),
+                settlementSiteStruct.getCenterZ());
 
         return centerX + reach >= minX && centerX - reach <= maxX
                 && centerZ + reach >= minZ && centerZ - reach <= maxZ;
     }
 
-    // True when a layout's bounds overlap the rectangle, brought into the layout's own frame
     private boolean reaches(
             SettlementCollectAsyncContainer scratch,
             WorldHandle worldHandle,
-            LayoutPlanStruct layout,
+            LayoutPlanStruct layoutPlanStruct,
             double minX,
             double minZ,
             double maxX,
@@ -258,23 +273,24 @@ class SettlementCollectBranch extends BranchPackage {
 
         if (!worldHandle.isGlobe()) {
 
-            double rectMinX = WorldWrapUtility.unwrapBlockX(worldHandle, minX, layout.getReferenceX());
-            double rectMinZ = WorldWrapUtility.unwrapBlockZ(worldHandle, minZ, layout.getReferenceZ());
+            double rectMinX = WorldWrapUtility.unwrapBlockX(worldHandle, minX, layoutPlanStruct.getReferenceX());
+            double rectMinZ = WorldWrapUtility.unwrapBlockZ(worldHandle, minZ, layoutPlanStruct.getReferenceZ());
 
-            return layout.overlaps(rectMinX, rectMinZ, rectMinX + (maxX - minX), rectMinZ + (maxZ - minZ));
+            return layoutPlanStruct.overlaps(rectMinX, rectMinZ, rectMinX + (maxX - minX), rectMinZ + (maxZ - minZ));
         }
 
-        FrameTransformStruct transform = scratch.transform;
+        FrameTransformStruct frameTransformStruct = scratch.frameTransformStruct;
 
-        transform.setFrames(
-                worldHandle, (minX + maxX) * 0.5, (minZ + maxZ) * 0.5, layout.getReferenceX(), layout.getReferenceZ());
+        frameTransformStruct.setFrames(
+                worldHandle, (minX + maxX) * EngineSetting.HALF_DOUBLE, (minZ + maxZ) * EngineSetting.HALF_DOUBLE,
+                layoutPlanStruct.getReferenceX(), layoutPlanStruct.getReferenceZ());
 
-        double cornerAX = transform.mapX(minX, minZ);
-        double cornerAZ = transform.mapZ(minX, minZ);
-        double cornerBX = transform.mapX(maxX, maxZ);
-        double cornerBZ = transform.mapZ(maxX, maxZ);
+        double cornerAX = frameTransformStruct.mapX(minX, minZ);
+        double cornerAZ = frameTransformStruct.mapZ(minX, minZ);
+        double cornerBX = frameTransformStruct.mapX(maxX, maxZ);
+        double cornerBZ = frameTransformStruct.mapZ(maxX, maxZ);
 
-        return layout.overlaps(
+        return layoutPlanStruct.overlaps(
                 Math.min(cornerAX, cornerBX), Math.min(cornerAZ, cornerBZ),
                 Math.max(cornerAX, cornerBX), Math.max(cornerAZ, cornerBZ));
     }

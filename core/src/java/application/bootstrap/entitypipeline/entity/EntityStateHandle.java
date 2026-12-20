@@ -38,14 +38,14 @@ public class EntityStateHandle extends HandlePackage {
     // Liquid
     private boolean inLiquid;
 
-    // Breath — a share from spent to full, and seconds held since the last tick it cost
+    // Breath
     private float breath;
     private float breathTickTime;
 
-    // Ground Offset — cosmetic only, never fed back into physics position
+    // Ground Offset
     private float groundOffset;
 
-    // Ledge — the rise and the step onto the ledge in blocks, the share of each made, and seconds spent
+    // Ledge
     private float ledgeRise;
     private float ledgeForwardX;
     private float ledgeForwardZ;
@@ -105,6 +105,33 @@ public class EntityStateHandle extends HandlePackage {
         this.heardInLiquid = false;
     }
 
+    // Utility \\
+
+    public boolean isGrounded() {
+        return !isJumping()
+                && !isSwimming()
+                && !isLedging()
+                && movementState != EntityState.FALLING;
+    }
+
+    public boolean isLedging() {
+        return movementState == EntityState.CLAMBERING
+                || movementState == EntityState.MANTLING;
+    }
+
+    public boolean isSwimming() {
+        return switch (movementState) {
+            case SWIMMING, TREADING, UNDERWATER_SWIMMING, UNDERWATER_TREADING, DIVING, SURFACING -> true;
+            default -> false;
+        };
+    }
+
+    public boolean isJumping() {
+        return movementState == EntityState.JUMPING
+                || movementState == EntityState.WATER_JUMPING
+                || movementState == EntityState.WATER_LEAPING;
+    }
+
     // Accessible \\
 
     public EntityState getMovementState() {
@@ -140,6 +167,7 @@ public class EntityStateHandle extends HandlePackage {
     }
 
     public void setSpeed(float horizontalSpeed, float verticalSpeed) {
+
         this.horizontalSpeed = horizontalSpeed;
         this.verticalSpeed = verticalSpeed;
     }
@@ -153,6 +181,7 @@ public class EntityStateHandle extends HandlePackage {
     }
 
     public void setBodyYaw(float bodyYaw, float bodyYawRate) {
+
         this.bodyYaw = bodyYaw;
         this.bodyYawRate = bodyYawRate;
     }
@@ -166,6 +195,7 @@ public class EntityStateHandle extends HandlePackage {
     }
 
     public void setLook(float lookPitch, float lookYaw) {
+
         this.lookPitch = lookPitch;
         this.lookYaw = lookYaw;
     }
@@ -202,8 +232,8 @@ public class EntityStateHandle extends HandlePackage {
         this.groundOffset = groundOffset;
     }
 
-    // A ledge climb starts in its state, with nothing of it made yet
     public void startLedge(EntityState ledgeState, float rise, float forwardX, float forwardZ) {
+
         this.movementState = ledgeState;
         this.ledgeRise = rise;
         this.ledgeForwardX = forwardX;
@@ -234,6 +264,7 @@ public class EntityStateHandle extends HandlePackage {
     }
 
     public void setLedgeProgress(float ledgeRisen, float ledgeAdvanced) {
+
         this.ledgeRisen = ledgeRisen;
         this.ledgeAdvanced = ledgeAdvanced;
     }
@@ -267,35 +298,10 @@ public class EntityStateHandle extends HandlePackage {
     }
 
     public void setHeard(boolean heardAirborne, float heardFallSpeed, boolean heardInLiquid) {
+
         this.heardAirborne = heardAirborne;
         this.heardFallSpeed = heardFallSpeed;
         this.heardInLiquid = heardInLiquid;
     }
 
-    // Utility \\
-
-    public boolean isGrounded() {
-        return !isJumping()
-                && !isSwimming()
-                && !isLedging()
-                && movementState != EntityState.FALLING;
-    }
-
-    public boolean isLedging() {
-        return movementState == EntityState.CLAMBERING
-                || movementState == EntityState.MANTLING;
-    }
-
-    public boolean isSwimming() {
-        return switch (movementState) {
-            case SWIMMING, TREADING, UNDERWATER_SWIMMING, UNDERWATER_TREADING, DIVING, SURFACING -> true;
-            default -> false;
-        };
-    }
-
-    public boolean isJumping() {
-        return movementState == EntityState.JUMPING
-                || movementState == EntityState.WATER_JUMPING
-                || movementState == EntityState.WATER_LEAPING;
-    }
 }

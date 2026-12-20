@@ -26,7 +26,7 @@ public class ConductHandle extends HandlePackage {
     private long identity;
 
     // Morality
-    private ProficiencyStruct morality;
+    private ProficiencyStruct proficiencyStruct;
 
     // Affinity
     private Long2FloatOpenHashMap identity2Affinity;
@@ -40,7 +40,7 @@ public class ConductHandle extends HandlePackage {
     protected void create() {
 
         // Morality
-        this.morality = new ProficiencyStruct();
+        this.proficiencyStruct = new ProficiencyStruct();
 
         // Affinity
         this.identity2Affinity = new Long2FloatOpenHashMap();
@@ -68,7 +68,7 @@ public class ConductHandle extends HandlePackage {
         this.identity = identity;
 
         // Morality
-        morality.reset(0f, time);
+        proficiencyStruct.reset(0f, time);
 
         // Affinity
         identity2Affinity.clear();
@@ -93,7 +93,7 @@ public class ConductHandle extends HandlePackage {
     }
 
     public ProficiencyStruct getMorality() {
-        return morality;
+        return proficiencyStruct;
     }
 
     public float getAffinity(long otherIdentity) {

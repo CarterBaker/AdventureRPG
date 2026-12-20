@@ -40,10 +40,11 @@ public class SSAOSystem extends SystemPackage {
     private FBOInstance ssaoFbo;
     private int noiseTexture;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.passManager = get(PassManager.class);
         this.renderManager = get(RenderManager.class);
         this.fboManager = get(FBOManager.class);
@@ -61,6 +62,7 @@ public class SSAOSystem extends SystemPackage {
                 generateNoise(),
                 RenderSetting.SSAO_NOISE_SIZE,
                 RenderSetting.SSAO_NOISE_SIZE,
+                RuntimeSetting.SSAO_NOISE_CHANNELS,
                 EngineSetting.GL_REPEAT,
                 EngineSetting.GL_NEAREST);
 
@@ -74,6 +76,7 @@ public class SSAOSystem extends SystemPackage {
         material.setUniform(RuntimeSetting.UNIFORM_SSAO_NOISE, noiseTexture);
 
         UBOHandle ssaoData = uboManager.getUBOHandleFromUBOName(RuntimeSetting.SSAO_DATA_UBO);
+
         ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_SAMPLES, generateKernel());
         ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_RADIUS, RuntimeSetting.SSAO_RADIUS);
         ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_BIAS, RuntimeSetting.SSAO_BIAS);
@@ -124,6 +127,7 @@ public class SSAOSystem extends SystemPackage {
             float z = (float) Math.random();
 
             float length = (float) Math.sqrt(x * x + y * y + z * z);
+
             x /= length;
             y /= length;
             z /= length;

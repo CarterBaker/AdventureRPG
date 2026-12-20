@@ -21,7 +21,7 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
     private String constructName;
     private String displayName;
 
-    // Materials — block and slot by ConstructDrawingRole
+    // Materials
     private final String[] blocks;
     private final String[] slots;
 
@@ -48,28 +48,29 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
     @Override
     public ConstructBlueprintStruct copy() {
 
-        ConstructBlueprintStruct copy = new ConstructBlueprintStruct();
-        copy.set(this);
+        ConstructBlueprintStruct constructBlueprintStruct = new ConstructBlueprintStruct();
 
-        return copy;
+        constructBlueprintStruct.set(this);
+
+        return constructBlueprintStruct;
     }
 
     @Override
-    public void set(ConstructBlueprintStruct other) {
+    public void set(ConstructBlueprintStruct constructBlueprintStruct) {
 
         // Identity
-        this.constructName = other.constructName;
-        this.displayName = other.displayName;
+        this.constructName = constructBlueprintStruct.constructName;
+        this.displayName = constructBlueprintStruct.displayName;
 
         // Materials
-        System.arraycopy(other.blocks, 0, blocks, 0, blocks.length);
-        System.arraycopy(other.slots, 0, slots, 0, slots.length);
+        System.arraycopy(constructBlueprintStruct.blocks, 0, blocks, 0, blocks.length);
+        System.arraycopy(constructBlueprintStruct.slots, 0, slots, 0, slots.length);
 
         // Storeys
         storeys.clear();
 
-        for (int i = 0; i < other.storeys.size(); i++)
-            storeys.add(other.storeys.get(i).copy());
+        for (int i = 0; i < constructBlueprintStruct.storeys.size(); i++)
+            storeys.add(constructBlueprintStruct.storeys.get(i).copy());
     }
 
     // Management \\
@@ -84,11 +85,11 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
     }
 
     public void setMaterial(ConstructDrawingRole role, String block, String slot) {
+
         blocks[role.ordinal()] = block;
         slots[role.ordinal()] = slot;
     }
 
-    // A storey added above the one given, false when no more fit
     public boolean addStorey(int below) {
 
         if (storeys.size() >= WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS)
@@ -99,7 +100,6 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
         return true;
     }
 
-    // A storey taken away, false for the last one left
     public boolean removeStorey(int storey) {
 
         if (storeys.size() <= 1)
@@ -110,24 +110,22 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
         return true;
     }
 
-    // Moves every storey by whole cells
     public void shift(int stepU, int stepV) {
         for (int i = 0; i < storeys.size(); i++)
             storeys.get(i).shift(stepU, stepV);
     }
 
-    // The bounds of everything drawn (min u, min v, max u, max v), false when nothing is
     public boolean resolveBounds(int[] bounds) {
 
-        bounds[0] = Integer.MAX_VALUE;
-        bounds[1] = Integer.MAX_VALUE;
-        bounds[2] = Integer.MIN_VALUE;
-        bounds[3] = Integer.MIN_VALUE;
+        bounds[WorldSetting.DRAFT_BOUND_MIN_U] = Integer.MAX_VALUE;
+        bounds[WorldSetting.DRAFT_BOUND_MIN_V] = Integer.MAX_VALUE;
+        bounds[WorldSetting.DRAFT_BOUND_MAX_U] = Integer.MIN_VALUE;
+        bounds[WorldSetting.DRAFT_BOUND_MAX_V] = Integer.MIN_VALUE;
 
         for (int i = 0; i < storeys.size(); i++)
             storeys.get(i).includeBounds(bounds);
 
-        return bounds[0] != Integer.MAX_VALUE;
+        return bounds[WorldSetting.DRAFT_BOUND_MIN_U] != Integer.MAX_VALUE;
     }
 
     // Accessible \\

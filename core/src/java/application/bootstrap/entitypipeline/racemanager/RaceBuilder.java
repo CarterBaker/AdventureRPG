@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.racemanager;
 
 import java.io.File;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationTreeHandle;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
@@ -60,7 +61,7 @@ class RaceBuilder extends BuilderPackage {
     private GenderManager genderManager;
     private AppearanceBuilder appearanceBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -83,29 +84,33 @@ class RaceBuilder extends BuilderPackage {
 
     RaceHandle build(ArpgObjectStruct arpg, String raceName) {
 
-        ArpgObjectStruct gendersArpg = ArpgUtility.validateObject(arpg, "genders");
+        ArpgObjectStruct gendersArpg = ArpgUtility.validateObject(arpg, EntitySetting.RACE_KEY_GENDERS);
         RaceGenderStruct[] genders = parseGenders(gendersArpg, raceName);
         RigHandle rigHandle = genders[0].getRigHandle();
         ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors = new ObjectArrayList<>();
 
-        if (ArpgUtility.hasArray(arpg, "equipment"))
-            parseEquipmentAnchors(arpg.getAsArray("equipment"), rigHandle, equipmentAnchors, raceName);
+        if (ArpgUtility.hasArray(arpg, EntitySetting.RACE_KEY_EQUIPMENT))
+            parseEquipmentAnchors(arpg.getAsArray(EntitySetting.RACE_KEY_EQUIPMENT), rigHandle, equipmentAnchors,
+                    raceName);
 
-        AppearanceData appearanceData = ArpgUtility.hasObject(arpg, "appearance")
-                ? appearanceBuilder.build(arpg.getAsObject("appearance"), gendersArpg, genders, raceName)
+        AppearanceData appearanceData = ArpgUtility.hasObject(arpg, EntitySetting.RACE_KEY_APPEARANCE)
+                ? appearanceBuilder.build(arpg.getAsObject(EntitySetting.RACE_KEY_APPEARANCE), gendersArpg, genders,
+                raceName)
                 : null;
 
-        ArpgObjectStruct lifeArpg = ArpgUtility.hasObject(arpg, "life")
-                ? arpg.getAsObject("life")
+        ArpgObjectStruct lifeArpg = ArpgUtility.hasObject(arpg, EntitySetting.RACE_KEY_LIFE)
+                ? arpg.getAsObject(EntitySetting.RACE_KEY_LIFE)
                 : new ArpgObjectStruct();
-        float lifespanYears = ArpgUtility.getFloat(lifeArpg, "lifespan", EngineSetting.DEFAULT_RACE_LIFESPAN_YEARS);
+        float lifespanYears = ArpgUtility.getFloat(lifeArpg, EntitySetting.RACE_KEY_LIFESPAN,
+                EntitySetting.DEFAULT_RACE_LIFESPAN_YEARS);
         float spreadYears = ArpgUtility.getFloat(
-                lifeArpg, "spread", EngineSetting.DEFAULT_RACE_LIFESPAN_SPREAD_YEARS);
-        float adultYears = ArpgUtility.getFloat(lifeArpg, "adult", EngineSetting.DEFAULT_RACE_ADULT_YEARS);
+                lifeArpg, EntitySetting.RACE_KEY_SPREAD, EntitySetting.DEFAULT_RACE_LIFESPAN_SPREAD_YEARS);
+        float adultYears = ArpgUtility.getFloat(lifeArpg, EntitySetting.RACE_KEY_ADULT,
+                EntitySetting.DEFAULT_RACE_ADULT_YEARS);
         float childScale = ArpgUtility.getFloat(
-                lifeArpg, "child_scale", EngineSetting.DEFAULT_RACE_CHILD_SCALE);
+                lifeArpg, EntitySetting.RACE_KEY_CHILD_SCALE, EntitySetting.DEFAULT_RACE_CHILD_SCALE);
         int ageShapeIndex = resolveAgeShape(
-                ArpgUtility.getString(lifeArpg, "age_shape", EngineSetting.RACE_AGE_SHAPE_NONE),
+                ArpgUtility.getString(lifeArpg, EntitySetting.RACE_KEY_AGE_SHAPE, EntitySetting.RACE_AGE_SHAPE_NONE),
                 appearanceData,
                 raceName);
 
@@ -116,9 +121,10 @@ class RaceBuilder extends BuilderPackage {
                     + " — a newborn stands above 0 and at most 1 of a grown one's height. Source: " + raceName);
 
         RaceHandle raceHandle = create(RaceHandle.class);
+
         raceHandle.constructor(new RaceData(
                 raceName,
-                ArpgUtility.getBoolean(arpg, "playable", true),
+                ArpgUtility.getBoolean(arpg, EntitySetting.RACE_KEY_PLAYABLE, true),
                 rigHandle,
                 genders,
                 appearanceData,
@@ -134,7 +140,6 @@ class RaceBuilder extends BuilderPackage {
 
     // Life \\
 
-    // A life must outlast coming of age even at its shortest, or no being of the race could ever hold a spot
     private void validateLife(float lifespanYears, float spreadYears, float adultYears, String raceName) {
 
         if (adultYears < 0f || spreadYears < 0f)
@@ -147,7 +152,6 @@ class RaceBuilder extends BuilderPackage {
                     + ". Source: " + raceName);
     }
 
-    // The slider a race's young weigh their youth on, none when it names none; a name no slider has is an error
     private int resolveAgeShape(String shapeName, AppearanceData appearanceData, String raceName) {
 
         if (shapeName.isEmpty())
@@ -164,7 +168,6 @@ class RaceBuilder extends BuilderPackage {
 
     // Genders \\
 
-    // Every gender in the order listed, each on the first's rig
     private RaceGenderStruct[] parseGenders(ArpgObjectStruct gendersArpg, String raceName) {
 
         if (gendersArpg.size() == 0)
@@ -176,19 +179,20 @@ class RaceBuilder extends BuilderPackage {
 
         for (String genderName : gendersArpg.keySet()) {
 
-            RaceGenderStruct gender = parseGender(
+            RaceGenderStruct raceGenderStruct = parseGender(
                     genderName,
                     gendersArpg.getAsObject(genderName),
                     materialName2Material,
                     raceName);
 
-            if (index > 0 && gender.getRigHandle() != genders[0].getRigHandle())
-                throwException("Race gender \"" + genderName + "\" is on rig \"" + gender.getRigHandle().getRigName()
-                        + "\" but the race is on \"" + genders[0].getRigHandle().getRigName()
+            if (index > 0 && raceGenderStruct.getRigHandle() != genders[0].getRigHandle())
+                throwException("Race gender \"" + genderName + "\" is on rig \""
+                        + raceGenderStruct.getRigHandle().getRigName() + "\" but the race is on \""
+                        + genders[0].getRigHandle().getRigName()
                         + "\" — every gender of a race must share one rig, since its sliders, anchors and clips "
                         + "are laid out by its bones. Source: " + raceName);
 
-            genders[index++] = gender;
+            genders[index++] = raceGenderStruct;
         }
 
         return genders;
@@ -200,10 +204,10 @@ class RaceBuilder extends BuilderPackage {
             Object2ObjectOpenHashMap<String, MaterialInstance> materialName2Material,
             String raceName) {
 
-        String meshName = ArpgUtility.validateString(genderArpg, "mesh");
-        String rigName = ArpgUtility.validateString(genderArpg, "rig");
-        String materialName = ArpgUtility.validateString(genderArpg, "material");
-        String treeName = ArpgUtility.validateString(genderArpg, "animation_tree");
+        String meshName = ArpgUtility.validateString(genderArpg, EntitySetting.RACE_KEY_MESH);
+        String rigName = ArpgUtility.validateString(genderArpg, EntitySetting.RACE_KEY_RIG);
+        String materialName = ArpgUtility.validateString(genderArpg, EntitySetting.RACE_KEY_MATERIAL);
+        String treeName = ArpgUtility.validateString(genderArpg, EntitySetting.RACE_KEY_ANIMATION_TREE);
 
         MeshHandle meshHandle = meshManager.getMeshHandleFromMeshName(meshName);
         RigHandle rigHandle = rigManager.getRigHandleFromRigName(rigName);
@@ -217,34 +221,32 @@ class RaceBuilder extends BuilderPackage {
             throwException("Race gender \"" + genderName + "\" moves by animation tree \"" + treeName
                     + "\", which targets a different rig than its rig \"" + rigName + "\". Source: " + raceName);
 
-        MaterialInstance material = materialName2Material.get(materialName);
+        MaterialInstance materialInstance = materialName2Material.get(materialName);
 
-        if (material == null) {
-            material = materialManager.cloneMaterial(materialName);
-            materialName2Material.put(materialName, material);
+        if (materialInstance == null) {
+            materialInstance = materialManager.cloneMaterial(materialName);
+            materialName2Material.put(materialName, materialInstance);
         }
 
         return new RaceGenderStruct(
                 genderManager.getGenderIDFromGenderName(genderName),
                 meshHandle,
                 rigHandle,
-                material,
+                materialInstance,
                 animationTreeHandle,
                 parseOverlays(genderArpg, genderName, raceName));
     }
 
     // Overlays \\
 
-    // Where each overlay the gender's model names lies on it: the "region" of the model's UV layout its images cover
-    // (u0, v0, u1, v1) and the "styles" it offers with the one worn by "default" (SkinnedVariantUtility)
     private SkinnedOverlayStruct[] parseOverlays(ArpgObjectStruct genderArpg, String genderName, String raceName) {
 
         SkinnedOverlayStruct[] overlays = new SkinnedOverlayStruct[SkinnedOverlay.VALUES.length];
 
-        if (!ArpgUtility.hasObject(genderArpg, "overlays"))
+        if (!ArpgUtility.hasObject(genderArpg, EntitySetting.RACE_KEY_OVERLAYS))
             return overlays;
 
-        ArpgObjectStruct overlaysArpg = genderArpg.getAsObject("overlays");
+        ArpgObjectStruct overlaysArpg = genderArpg.getAsObject(EntitySetting.RACE_KEY_OVERLAYS);
 
         for (String key : overlaysArpg.keySet()) {
 
@@ -252,7 +254,8 @@ class RaceBuilder extends BuilderPackage {
             ArpgObjectStruct overlayArpg = overlaysArpg.getAsObject(key);
 
             overlays[skinnedOverlay.ordinal()] = new SkinnedOverlayStruct(
-                    SkinnedVariantUtility.parse(overlayArpg, "styles", textureManager, genderName + " " + key,
+                    SkinnedVariantUtility.parse(overlayArpg, EntitySetting.RACE_KEY_STYLES, textureManager, genderName
+                    + " " + key,
                             raceName),
                     parseOverlayRegion(overlayArpg, genderName, key, raceName));
         }
@@ -262,14 +265,21 @@ class RaceBuilder extends BuilderPackage {
 
     private float[] parseOverlayRegion(ArpgObjectStruct overlayArpg, String genderName, String key, String raceName) {
 
-        ArpgArrayStruct regionArpg = ArpgUtility.validateArray(overlayArpg, "region", EngineSetting.COLOR_CHANNEL_COUNT);
-        float[] region = new float[EngineSetting.COLOR_CHANNEL_COUNT];
+        ArpgArrayStruct regionArpg = ArpgUtility.validateArray(
+                overlayArpg,
+                EntitySetting.RACE_KEY_REGION,
+                EntitySetting.RACE_REGION_FLOATS);
+        float[] region = new float[EntitySetting.RACE_REGION_FLOATS];
 
         for (int i = 0; i < region.length; i++)
             region[i] = regionArpg.get(i).getAsFloat();
 
-        if (region[0] < 0f || region[1] < 0f || region[2] > 1f || region[3] > 1f
-                || region[2] <= region[0] || region[3] <= region[1])
+        float minU = region[EntitySetting.RACE_REGION_MIN_U];
+        float minV = region[EntitySetting.RACE_REGION_MIN_V];
+        float maxU = region[EntitySetting.RACE_REGION_MAX_U];
+        float maxV = region[EntitySetting.RACE_REGION_MAX_V];
+
+        if (minU < 0f || minV < 0f || maxU > 1f || maxV > 1f || maxU <= minU || maxV <= minV)
             throwException("Race gender \"" + genderName + "\" gives overlay \"" + key
                     + "\" a region outside the UV layout or of no size. Source: " + raceName);
 
@@ -283,13 +293,12 @@ class RaceBuilder extends BuilderPackage {
             RigHandle rigHandle,
             ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors,
             String raceName) {
-
         for (int i = 0; i < anchorsArpg.size(); i++) {
 
             ArpgObjectStruct anchorArpg = anchorsArpg.get(i).getAsObject();
             EquipmentSlot equipmentSlot = ArpgUtility.toEnum(
-                    ArpgUtility.validateString(anchorArpg, "slot"), EquipmentSlot.class);
-            String boneName = ArpgUtility.validateString(anchorArpg, "bone");
+                    ArpgUtility.validateString(anchorArpg, EntitySetting.RACE_KEY_SLOT), EquipmentSlot.class);
+            String boneName = ArpgUtility.validateString(anchorArpg, EntitySetting.RACE_KEY_BONE);
 
             if (!rigHandle.hasBone(boneName))
                 throwException("Race equipment anchor for slot \"" + equipmentSlot
@@ -298,10 +307,10 @@ class RaceBuilder extends BuilderPackage {
             equipmentAnchors.add(new EquipmentAnchorStruct(
                     equipmentSlot,
                     rigHandle.getBoneIndex(boneName),
-                    parseAnchorVector(anchorArpg, "position", 0f),
-                    parseAnchorVector(anchorArpg, "rotation", 0f),
-                    parseAnchorVector(anchorArpg, "size", EngineSetting.DEFAULT_ENTITY_SIZE),
-                    ArpgUtility.getBoolean(anchorArpg, "hold", false)));
+                    parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_POSITION, 0f),
+                    parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_ROTATION, 0f),
+                    parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_SIZE, EntitySetting.DEFAULT_ENTITY_SIZE),
+                    ArpgUtility.getBoolean(anchorArpg, EntitySetting.RACE_KEY_HOLD, false)));
         }
     }
 
@@ -310,13 +319,13 @@ class RaceBuilder extends BuilderPackage {
         if (!ArpgUtility.hasArray(anchorArpg, key))
             return new Vector3(defaultValue);
 
-        return toVector3(ArpgUtility.validateArray(anchorArpg, key, 3));
+        return toVector3(ArpgUtility.validateArray(anchorArpg, key, EngineSetting.VECTOR3_COMPONENT_COUNT));
     }
 
     private Vector3 toVector3(ArpgArrayStruct vectorArpg) {
         return new Vector3(
-                vectorArpg.get(0).getAsFloat(),
-                vectorArpg.get(1).getAsFloat(),
-                vectorArpg.get(2).getAsFloat());
+                vectorArpg.get(EngineSetting.AXIS_X).getAsFloat(),
+                vectorArpg.get(EngineSetting.AXIS_Y).getAsFloat(),
+                vectorArpg.get(EngineSetting.AXIS_Z).getAsFloat());
     }
 }

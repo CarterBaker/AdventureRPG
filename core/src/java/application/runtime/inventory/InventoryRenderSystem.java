@@ -5,11 +5,13 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.tier.TierHandle;
 import application.bootstrap.progressionpipeline.tiermanager.TierManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -134,8 +136,8 @@ public class InventoryRenderSystem extends SystemPackage {
         this.inventoryFbo = fboManager.cloneFbo(RuntimeSetting.FBO_INVENTORY, context.getWindow());
 
         // Resources
-        this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.INVENTORY_ITEM_MATERIAL);
-        this.worldMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.EQUIPMENT_ITEM_MATERIAL);
+        this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.INVENTORY_ITEM_MATERIAL);
+        this.worldMaterialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.EQUIPMENT_ITEM_MATERIAL);
         this.frameMaterialID = materialManager.getMaterialIDFromMaterialName(RuntimeSetting.MATERIAL_INVENTORY_FRAME);
         this.frameMesh = meshManager.getMeshHandleFromMeshName(RuntimeSetting.MESH_INVENTORY_FRAME).getMeshData();
     }
@@ -272,8 +274,8 @@ public class InventoryRenderSystem extends SystemPackage {
 
         ModelInstance model = itemModelManager.acquireModel(meshData, worldMaterialID);
 
-        model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, transform);
-        renderManager.pushRenderCall(model, worldSystem.getWorldFbo(), EngineSetting.EQUIPMENT_RENDER_DEPTH, window);
+        model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, transform);
+        renderManager.pushRenderCall(model, worldSystem.getWorldFbo(), ItemSetting.EQUIPMENT_RENDER_DEPTH, window);
     }
 
     // Slots \\
@@ -311,7 +313,7 @@ public class InventoryRenderSystem extends SystemPackage {
 
         short tierID = itemInstance.getTierID();
 
-        if (tierID == EngineSetting.TIER_NONE)
+        if (tierID == ProgressionSetting.TIER_NONE)
             return;
 
         TierHandle tierHandle = tierManager.getTierHandleFromTierID(tierID);

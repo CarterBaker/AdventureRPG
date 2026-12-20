@@ -3,12 +3,24 @@ package application.bootstrap.shaderpipeline;
 import java.util.regex.Pattern;
 
 import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.brushpipeline.BrushSetting;
+import application.bootstrap.calendarpipeline.CalendarSetting;
+import application.bootstrap.combatpipeline.CombatSetting;
+import application.bootstrap.contentpipeline.ContentSetting;
+import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.lightingpipeline.LightingSetting;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.physicspipeline.PhysicsSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 
@@ -30,7 +42,19 @@ public class ShaderSetting {
             LightingSetting.class,
             WorldSetting.class,
             OceanSetting.class,
-            MapSetting.class
+            MapSetting.class,
+            FurnishingSetting.class,
+            LootSetting.class,
+            EntitySetting.class,
+            ProgressionSetting.class,
+            ItemSetting.class,
+            CraftingSetting.class,
+            PhysicsSetting.class,
+            ContentSetting.class,
+            CombatSetting.class,
+            CalendarSetting.class,
+            WeatherSetting.class,
+            BrushSetting.class
     };
 
     // Shader Builder
@@ -192,6 +216,12 @@ public class ShaderSetting {
     public static final String MATERIAL_KEY_UBOS = "ubos";
     public static final String MATERIAL_KEY_UNIFORMS = "uniforms";
     public static final String MATERIAL_KEY_UNIFORM_VALUE = "value";
+
+    // Sprite Manager
+    public static final String SLICE_DATA_UBO = "SliceData";
+    public static final String UNIFORM_SPRITE = "u_sprite";
+    public static final String UNIFORM_BORDER = "u_border";
+    public static final String UNIFORM_TEX_SIZE = "u_texSize";
 
     // Sprite Builder
     public static final String SPRITE_KEY_BORDER = "border";

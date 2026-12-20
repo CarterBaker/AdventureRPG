@@ -137,7 +137,6 @@ public class LayoutHandle extends HandlePackage {
         return layoutData.getLink();
     }
 
-    // The formula a dungeon grows by, null for every other kind
     public LayoutDungeonStruct getDungeon() {
         return layoutData.getDungeon();
     }

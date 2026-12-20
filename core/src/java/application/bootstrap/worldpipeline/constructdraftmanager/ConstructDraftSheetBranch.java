@@ -30,71 +30,74 @@ class ConstructDraftSheetBranch extends BranchPackage {
     // Scratch
     private int[] bounds;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.bounds = new int[4];
+        this.bounds = new int[WorldSetting.DRAFT_BOUNDS];
     }
 
     // Extent and View \\
 
-    // The extent worked out again from what is drawn, and the view fitted to it
-    void refresh(ConstructDraftSessionInstance session) {
+    void refresh(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
         int extentU = WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS;
         int extentV = WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS;
 
-        if (session.getBlueprint().resolveBounds(bounds)) {
-            extentU = Math.max(extentU, bounds[2] + 1 + WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
-            extentV = Math.max(extentV, bounds[3] + 1 + WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
+        if (constructDraftSessionInstance.getBlueprint().resolveBounds(bounds)) {
+            extentU = Math.max(extentU, bounds[WorldSetting.DRAFT_BOUND_MAX_U] + 1
+                    + WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
+            extentV = Math.max(extentV, bounds[WorldSetting.DRAFT_BOUND_MAX_V] + 1
+                    + WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
         }
 
-        session.setExtent(extentU, extentV);
-        moveCursor(session, session.getCursorU(), session.getCursorV());
-        fitView(session);
+        constructDraftSessionInstance.setExtent(extentU, extentV);
+        moveCursor(constructDraftSessionInstance, constructDraftSessionInstance.getCursorU(),
+                constructDraftSessionInstance.getCursorV());
+        fitView(constructDraftSessionInstance);
     }
 
-    // Moves the cursor onto a cell of the sheet, held inside the extent, the view scrolled to keep it shown
-    void moveCursor(ConstructDraftSessionInstance session, int u, int v) {
-
-        if (session.moveCursor(
-                Math.max(0, Math.min(session.getExtentU() - 1, u)),
-                Math.max(0, Math.min(session.getExtentV() - 1, v))))
-            fitView(session);
+    void moveCursor(ConstructDraftSessionInstance constructDraftSessionInstance, int u, int v) {
+        if (constructDraftSessionInstance.moveCursor(
+                Math.max(0, Math.min(constructDraftSessionInstance.getExtentU() - 1, u)),
+                Math.max(0, Math.min(constructDraftSessionInstance.getExtentV() - 1, v))))
+            fitView(constructDraftSessionInstance);
     }
 
-    // Zooms in toward the cursor or back out, never past the whole extent or the least view
-    void zoom(ConstructDraftSessionInstance session, int step) {
+    void zoom(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
 
-        int zoom = Math.max(0, session.getZoom() + step);
+        int zoom = Math.max(0, constructDraftSessionInstance.getZoom() + step);
 
-        while (zoom > 0 && (resolveFullSpan(session) >> zoom) < WorldSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS)
+        while (zoom > 0
+                && (resolveFullSpan(
+                constructDraftSessionInstance) >> zoom) < WorldSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS)
             zoom--;
 
-        session.setZoom(zoom);
-        fitView(session);
+        constructDraftSessionInstance.setZoom(zoom);
+        fitView(constructDraftSessionInstance);
     }
 
-    private void fitView(ConstructDraftSessionInstance session) {
+    private void fitView(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        int full = resolveFullSpan(session);
-        int span = Math.max(WorldSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS, full >> session.getZoom());
+        int full = resolveFullSpan(constructDraftSessionInstance);
+        int span = Math.max(WorldSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS,
+                full >> constructDraftSessionInstance.getZoom());
 
         if (span >= full) {
-            session.setView(0, 0, full);
+            constructDraftSessionInstance.setView(0, 0, full);
             return;
         }
 
-        session.setView(
-                scroll(session.getViewLeft(), session.getCursorU(), span, session.getExtentU()),
-                scroll(session.getViewBottom(), session.getCursorV(), span, session.getExtentV()),
+        constructDraftSessionInstance.setView(
+                scroll(constructDraftSessionInstance.getViewLeft(), constructDraftSessionInstance.getCursorU(), span,
+                constructDraftSessionInstance.getExtentU()),
+                scroll(constructDraftSessionInstance.getViewBottom(), constructDraftSessionInstance.getCursorV(), span,
+                constructDraftSessionInstance.getExtentV()),
                 span);
     }
 
-    // The low edge of a view moved only as far as keeps the cursor in it, held within the extent
     private static int scroll(int low, int cursor, int span, int extent) {
 
         if (cursor < low)
@@ -105,36 +108,37 @@ class ConstructDraftSheetBranch extends BranchPackage {
         return Math.max(0, Math.min(Math.max(0, extent - span), low));
     }
 
-    private static int resolveFullSpan(ConstructDraftSessionInstance session) {
-        return Math.max(session.getExtentU(), session.getExtentV());
+    private static int resolveFullSpan(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        return Math.max(constructDraftSessionInstance.getExtentU(), constructDraftSessionInstance.getExtentV());
     }
 
     // Draw \\
 
-    void draw(ConstructDraftSessionInstance session) {
+    void draw(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        int span = session.getViewSpan();
+        int span = constructDraftSessionInstance.getViewSpan();
         int texels = WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
         int size = span >= texels ? texels : span * (texels / span);
         int cellTexels = Math.max(1, size / span);
-        ConstructBlueprintStruct blueprint = session.getBlueprint();
-        ConstructDraftStoreyStruct storey = session.getDrawnStorey();
-        ConstructDraftStoreyStruct below = session.getStorey() > 0
-                ? blueprint.getStorey(session.getStorey() - 1)
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftSessionInstance.getBlueprint();
+        ConstructDraftStoreyStruct constructDraftStoreyStruct = constructDraftSessionInstance.getDrawnStorey();
+        ConstructDraftStoreyStruct belowConstructDraftStoreyStruct = constructDraftSessionInstance.getStorey() > 0
+                ? constructBlueprintStruct.getStorey(constructDraftSessionInstance.getStorey() - 1)
                 : null;
-        byte[] pixels = session.getSheetPixels();
+        byte[] pixels = constructDraftSessionInstance.getSheetPixels();
 
-        session.setSheetSize(size, size);
+        constructDraftSessionInstance.setSheetSize(size, size);
 
         for (int y = 0; y < size; y++) {
 
-            int v = session.getViewBottom() + (int) ((long) y * span / size);
+            int v = constructDraftSessionInstance.getViewBottom() + (int) ((long) y * span / size);
             int texelV = y % cellTexels;
 
             for (int x = 0; x < size; x++) {
 
-                int u = session.getViewLeft() + (int) ((long) x * span / size);
-                int color = resolveColor(session, storey, below, u, v, x % cellTexels, texelV, cellTexels);
+                int u = constructDraftSessionInstance.getViewLeft() + (int) ((long) x * span / size);
+                int color = resolveColor(constructDraftSessionInstance, constructDraftStoreyStruct,
+                        belowConstructDraftStoreyStruct, u, v, x % cellTexels, texelV, cellTexels);
 
                 writeTexel(pixels, (y * size + x) * EngineSetting.COLOR_CHANNEL_COUNT, color);
             }
@@ -142,9 +146,9 @@ class ConstructDraftSheetBranch extends BranchPackage {
     }
 
     private int resolveColor(
-            ConstructDraftSessionInstance session,
-            ConstructDraftStoreyStruct storey,
-            ConstructDraftStoreyStruct below,
+            ConstructDraftSessionInstance constructDraftSessionInstance,
+            ConstructDraftStoreyStruct constructDraftStoreyStruct,
+            ConstructDraftStoreyStruct belowConstructDraftStoreyStruct,
             int u,
             int v,
             int texelU,
@@ -153,46 +157,45 @@ class ConstructDraftSheetBranch extends BranchPackage {
 
         int cell = ConstructDraftStoreyStruct.packCell(u, v);
 
-        if (u >= session.getExtentU() || v >= session.getExtentV())
+        if (u >= constructDraftSessionInstance.getExtentU() || v >= constructDraftSessionInstance.getExtentV())
             return WorldSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
 
-        if (storey.findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
+        if (constructDraftStoreyStruct.findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
             return WorldSetting.CONSTRUCT_DRAFT_COLOR_FURNITURE;
 
-        Int2IntOpenHashMap stairs = storey.getLayer(ConstructDraftLayer.STAIRS);
+        Int2IntOpenHashMap stairs = constructDraftStoreyStruct.getLayer(ConstructDraftLayer.STAIRS);
 
         if (stairs.containsKey(cell))
             return isTread(stairs.get(cell), texelU, texelV, cellTexels)
                     ? WorldSetting.CONSTRUCT_DRAFT_COLOR_STAIR_STEP
                     : WorldSetting.CONSTRUCT_DRAFT_LAYER_COLORS[ConstructDraftLayer.STAIRS.ordinal()];
 
-        int color = resolveLayerColor(storey, cell);
+        int color = resolveLayerColor(constructDraftStoreyStruct, cell);
 
-        if (color == EngineSetting.INDEX_NOT_FOUND && isRoofed(storey.getRoofs(), cell))
+        if (color == EngineSetting.INDEX_NOT_FOUND && isRoofed(constructDraftStoreyStruct.getRoofs(), cell))
             color = WorldSetting.CONSTRUCT_DRAFT_COLOR_ROOF;
 
         if (color == EngineSetting.INDEX_NOT_FOUND)
-            color = below != null && resolveLayerColor(below, cell) != EngineSetting.INDEX_NOT_FOUND
+            color = belowConstructDraftStoreyStruct != null
+                    && resolveLayerColor(belowConstructDraftStoreyStruct, cell) != EngineSetting.INDEX_NOT_FOUND
                     ? WorldSetting.CONSTRUCT_DRAFT_COLOR_BELOW
-                    : resolvePaper(session, u, v, texelU, texelV, cellTexels);
+                    : resolvePaper(constructDraftSessionInstance, u, v, texelU, texelV, cellTexels);
 
-        Int2IntOpenHashMap wear = storey.getLayer(ConstructDraftLayer.WEAR);
+        Int2IntOpenHashMap wear = constructDraftStoreyStruct.getLayer(ConstructDraftLayer.WEAR);
 
         return wear.containsKey(cell) ? darken(color, wear.get(cell)) : color;
     }
 
-    // The color of the first layer holding a cell, a doorway cut through whatever it stands in; INDEX_NOT_FOUND for
-    // none
-    private static int resolveLayerColor(ConstructDraftStoreyStruct storey, int cell) {
+    private static int resolveLayerColor(ConstructDraftStoreyStruct constructDraftStoreyStruct, int cell) {
 
-        if (storey.getLayer(ConstructDraftLayer.DOORWAYS).containsKey(cell))
+        if (constructDraftStoreyStruct.getLayer(ConstructDraftLayer.DOORWAYS).containsKey(cell))
             return WorldSetting.CONSTRUCT_DRAFT_LAYER_COLORS[ConstructDraftLayer.DOORWAYS.ordinal()];
 
         for (int i = ConstructDraftLayer.WINDOWS.ordinal(); i >= ConstructDraftLayer.FLOORS.ordinal(); i--) {
 
             ConstructDraftLayer layer = ConstructDraftLayer.VALUES[i];
 
-            if (storey.getLayer(layer).containsKey(cell))
+            if (constructDraftStoreyStruct.getLayer(layer).containsKey(cell))
                 return WorldSetting.CONSTRUCT_DRAFT_LAYER_COLORS[i];
         }
 
@@ -208,7 +211,6 @@ class ConstructDraftSheetBranch extends BranchPackage {
         return false;
     }
 
-    // True for the texels along the side of a stair's cell its turn climbs toward
     private static boolean isTread(int turn, int texelU, int texelV, int cellTexels) {
 
         if (cellTexels < WorldSetting.CONSTRUCT_DRAFT_GRID_MIN_TEXELS)
@@ -219,14 +221,13 @@ class ConstructDraftSheetBranch extends BranchPackage {
         return switch (turn) {
             case 0 -> texelU == last;
             case 1 -> texelV == last;
-            case 2 -> texelU == 0;
+            case EngineSetting.HALF_TURN_QUARTERS -> texelU == 0;
             default -> texelV == 0;
         };
     }
 
-    // The paper under nothing drawn: the border tinted, ruled at every block once a cell is large enough
     private static int resolvePaper(
-            ConstructDraftSessionInstance session,
+            ConstructDraftSessionInstance constructDraftSessionInstance,
             int u,
             int v,
             int texelU,
@@ -235,7 +236,8 @@ class ConstructDraftSheetBranch extends BranchPackage {
 
         int border = WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS;
 
-        if (u < border || v < border || u >= session.getExtentU() - border || v >= session.getExtentV() - border)
+        if (u < border || v < border || u >= constructDraftSessionInstance.getExtentU() - border
+                || v >= constructDraftSessionInstance.getExtentV() - border)
             return WorldSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
 
         boolean ruled = cellTexels >= WorldSetting.CONSTRUCT_DRAFT_GRID_MIN_TEXELS
@@ -245,21 +247,22 @@ class ConstructDraftSheetBranch extends BranchPackage {
         return ruled ? WorldSetting.CONSTRUCT_DRAFT_COLOR_GRID : WorldSetting.CONSTRUCT_DRAFT_COLOR_PAPER;
     }
 
-    // A color darkened by how worn its cell is
     private static int darken(int color, int wear) {
 
         float keep = 1f - WorldSetting.CONSTRUCT_DRAFT_WEAR_DARKEN * wear / WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX;
-        int red = (int) ((color >>> 24 & 0xFF) * keep);
-        int green = (int) ((color >>> 16 & 0xFF) * keep);
-        int blue = (int) ((color >>> 8 & 0xFF) * keep);
+        int red = (int) ((color >>> EngineSetting.RGBA_RED_SHIFT & EngineSetting.UNSIGNED_BYTE_MASK) * keep);
+        int green = (int) ((color >>> EngineSetting.RGBA_GREEN_SHIFT & EngineSetting.UNSIGNED_BYTE_MASK) * keep);
+        int blue = (int) ((color >>> EngineSetting.RGBA_BLUE_SHIFT & EngineSetting.UNSIGNED_BYTE_MASK) * keep);
 
-        return red << 24 | green << 16 | blue << 8 | color & 0xFF;
+        return red << EngineSetting.RGBA_RED_SHIFT | green << EngineSetting.RGBA_GREEN_SHIFT
+                | blue << EngineSetting.RGBA_BLUE_SHIFT | color & EngineSetting.UNSIGNED_BYTE_MASK;
     }
 
     private static void writeTexel(byte[] pixels, int index, int color) {
-        pixels[index] = (byte) (color >>> 24);
-        pixels[index + 1] = (byte) (color >>> 16);
-        pixels[index + 2] = (byte) (color >>> 8);
-        pixels[index + 3] = (byte) color;
+
+        pixels[index + EngineSetting.RGBA_RED_OFFSET] = (byte) (color >>> EngineSetting.RGBA_RED_SHIFT);
+        pixels[index + EngineSetting.RGBA_GREEN_OFFSET] = (byte) (color >>> EngineSetting.RGBA_GREEN_SHIFT);
+        pixels[index + EngineSetting.RGBA_BLUE_OFFSET] = (byte) (color >>> EngineSetting.RGBA_BLUE_SHIFT);
+        pixels[index + EngineSetting.RGBA_ALPHA_OFFSET] = (byte) color;
     }
 }

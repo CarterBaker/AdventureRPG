@@ -52,7 +52,7 @@ class WorldShapeBufferSystem extends SystemPackage {
                 ? (float) (EngineSetting.HALF / GlobeUtility.getRadiusBlocks(activeWorldHandle))
                 : 0f;
 
-        worldShapeUBOHandle.updateUniform(EngineSetting.UNIFORM_HORIZON_CURVATURE, curvature);
+        worldShapeUBOHandle.updateUniform(WorldSetting.UNIFORM_HORIZON_CURVATURE, curvature);
         uboManager.push(worldShapeUBOHandle);
 
         this.pushedWorldHandle = activeWorldHandle;

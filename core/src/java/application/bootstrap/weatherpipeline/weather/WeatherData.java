@@ -116,7 +116,6 @@ public class WeatherData extends DataPackage {
         return windTurbulenceScale;
     }
 
-    // The momentum of its strongest gusts, in a blow's units, so a gust breaks what a blow as strong would
     public float getGustMomentum() {
         return gustMomentum;
     }

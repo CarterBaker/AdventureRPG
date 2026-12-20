@@ -64,9 +64,9 @@ class BlockCastBranch extends BranchPackage {
             Vector3 direction,
             float maxDistance,
             boolean solidOnly,
-            BlockCastStruct out) {
+            BlockCastStruct blockCastStruct) {
 
-        out.setHit(false);
+        blockCastStruct.setHit(false);
 
         int subX = SubBlockSampleUtility.toSub(rayOrigin.x);
         int subY = SubBlockSampleUtility.toSub(rayOrigin.y);
@@ -91,34 +91,41 @@ class BlockCastBranch extends BranchPackage {
 
             if (tMaxX < tMaxY && tMaxX < tMaxZ) {
                 t = tMaxX;
+
                 if (t >= maxDistance)
                     break;
+
                 subX += stepX;
                 tMaxX += tDeltaX;
                 lastFace = Direction3Vector.getDirectionX(-stepX);
             } else if (tMaxY < tMaxZ) {
                 t = tMaxY;
+
                 if (t >= maxDistance)
                     break;
+
                 subY += stepY;
                 tMaxY += tDeltaY;
                 lastFace = Direction3Vector.getDirectionY(-stepY);
             } else {
                 t = tMaxZ;
+
                 if (t >= maxDistance)
                     break;
+
                 subZ += stepZ;
                 tMaxZ += tDeltaZ;
                 lastFace = Direction3Vector.getDirectionZ(-stepZ);
             }
 
-            BlockHandle block = SubBlockSampleUtility.getSubBlockAt(
+            BlockHandle blockHandle = SubBlockSampleUtility.getSubBlockAt(
                     worldStreamManager, blockManager, chunkCoordinate, subX, subY, subZ);
 
-            if (block == null || (solidOnly && block.getGeometry() == DynamicGeometryType.LIQUID))
+            if (blockHandle == null || (solidOnly && blockHandle.getGeometry() == DynamicGeometryType.LIQUID))
                 continue;
 
-            writeHit(out, chunkCoordinate, rayOrigin, direction, t, subX, subY, subZ, lastFace, block);
+            writeHit(blockCastStruct, chunkCoordinate, rayOrigin, direction, t, subX, subY, subZ, lastFace,
+                    blockHandle);
             return;
         }
     }
@@ -137,14 +144,14 @@ class BlockCastBranch extends BranchPackage {
     // Hit \\
 
     private void writeHit(
-            BlockCastStruct out,
+            BlockCastStruct blockCastStruct,
             long chunkCoordinate,
             Vector3 rayOrigin,
             Vector3 direction,
             float t,
             int subX, int subY, int subZ,
             Direction3Vector hitFace,
-            BlockHandle block) {
+            BlockHandle blockHandle) {
 
         int cellX = Math.floorDiv(subX, divisions);
         int cellY = Math.floorDiv(subY, divisions);
@@ -154,26 +161,26 @@ class BlockCastBranch extends BranchPackage {
         float hitY = rayOrigin.y + direction.y * t;
         float hitZ = rayOrigin.z + direction.z * t;
 
-        out.setHitSubX(toSubVoxel(hitX - cellX));
-        out.setHitSubY(toSubVoxel(hitY - cellY));
-        out.setHitSubZ(toSubVoxel(hitZ - cellZ));
+        blockCastStruct.setHitSubX(toSubVoxel(hitX - cellX));
+        blockCastStruct.setHitSubY(toSubVoxel(hitY - cellY));
+        blockCastStruct.setHitSubZ(toSubVoxel(hitZ - cellZ));
 
-        out.setHit(true);
-        out.setChunkCoordinate(Coordinate2Long.add(
+        blockCastStruct.setHit(true);
+        blockCastStruct.setChunkCoordinate(Coordinate2Long.add(
                 chunkCoordinate,
                 Math.floorDiv(cellX, chunkSize),
                 Math.floorDiv(cellZ, chunkSize)));
-        out.setBlockX(Math.floorMod(cellX, chunkSize));
-        out.setBlockY(cellY % chunkSize);
-        out.setBlockZ(Math.floorMod(cellZ, chunkSize));
-        out.setSubChunkY(cellY / chunkSize);
-        out.setHitOctant(SubBlockUtility.getOctant(
+        blockCastStruct.setBlockX(Math.floorMod(cellX, chunkSize));
+        blockCastStruct.setBlockY(cellY % chunkSize);
+        blockCastStruct.setBlockZ(Math.floorMod(cellZ, chunkSize));
+        blockCastStruct.setSubChunkY(cellY / chunkSize);
+        blockCastStruct.setHitOctant(SubBlockUtility.getOctant(
                 Math.floorMod(subX, divisions),
                 Math.floorMod(subY, divisions),
                 Math.floorMod(subZ, divisions)));
-        out.setHitFace(hitFace);
-        out.setDistance(t);
-        out.setBlock(block);
+        blockCastStruct.setHitFace(hitFace);
+        blockCastStruct.setDistance(t);
+        blockCastStruct.setBlock(blockHandle);
     }
 
     private int toSubVoxel(float offsetInBlock) {

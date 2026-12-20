@@ -1,6 +1,6 @@
 package application.bootstrap.entitypipeline.pathfinding;
 
-import engine.root.EngineSetting;
+import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.StructPackage;
 
 public class PathStruct extends StructPackage {
@@ -47,27 +47,25 @@ public class PathStruct extends StructPackage {
     public PathStruct() {
 
         // Waypoints
-        this.waypointX = new int[EngineSetting.PATH_WAYPOINT_CAPACITY];
-        this.waypointLayer = new int[EngineSetting.PATH_WAYPOINT_CAPACITY];
-        this.waypointZ = new int[EngineSetting.PATH_WAYPOINT_CAPACITY];
+        this.waypointX = new int[EntitySetting.PATH_WAYPOINT_CAPACITY];
+        this.waypointLayer = new int[EntitySetting.PATH_WAYPOINT_CAPACITY];
+        this.waypointZ = new int[EntitySetting.PATH_WAYPOINT_CAPACITY];
 
         clear();
     }
 
     // Management \\
 
-    // Forgets the way and the goal, ready to be searched at once
     public void clear() {
 
         count = 0;
         index = 0;
         searched = false;
         complete = false;
-        searchSeconds = EngineSetting.PATH_REPATH_SECONDS;
+        searchSeconds = EntitySetting.PATH_REPATH_SECONDS;
         resetProgress();
     }
 
-    // A fresh search in a chunk's frame toward a goal's column in that frame, its waypoints still to come
     public void begin(long frameChunkCoordinate, float goalX, float goalZ) {
 
         this.frameChunkCoordinate = frameChunkCoordinate;
@@ -82,7 +80,6 @@ public class PathStruct extends StructPackage {
         resetProgress();
     }
 
-    // False once the path is full — the rest of the way is searched for when this much is walked
     public boolean addWaypoint(int x, int layer, int z) {
 
         if (count >= waypointX.length)
@@ -101,16 +98,16 @@ public class PathStruct extends StructPackage {
     }
 
     public void advance() {
+
         index++;
         resetProgress();
     }
 
     // Progress \\
 
-    // Records how far the walker stands from where it heads — true once it has gone too long without coming nearer
     public boolean track(float distance, float deltaTime) {
 
-        if (distance < closestDistance - EngineSetting.PATH_STUCK_PROGRESS_BLOCKS) {
+        if (distance < closestDistance - EntitySetting.PATH_STUCK_PROGRESS_BLOCKS) {
             closestDistance = distance;
             stuckSeconds = 0f;
             return false;
@@ -118,7 +115,7 @@ public class PathStruct extends StructPackage {
 
         stuckSeconds += deltaTime;
 
-        if (stuckSeconds < EngineSetting.PATH_STUCK_SECONDS)
+        if (stuckSeconds < EntitySetting.PATH_STUCK_SECONDS)
             return false;
 
         stuck = true;
@@ -129,6 +126,7 @@ public class PathStruct extends StructPackage {
     }
 
     private void resetProgress() {
+
         closestDistance = Float.MAX_VALUE;
         stuckSeconds = 0f;
         stuck = false;
@@ -172,7 +170,6 @@ public class PathStruct extends StructPackage {
         return searched;
     }
 
-    // True when the way leads all the way to its goal, not only as near as the search came
     public boolean isComplete() {
         return complete;
     }
@@ -181,8 +178,7 @@ public class PathStruct extends StructPackage {
         return stuck;
     }
 
-    // True once long enough has passed since the last search for another
     public boolean isDue() {
-        return searchSeconds >= EngineSetting.PATH_REPATH_SECONDS;
+        return searchSeconds >= EntitySetting.PATH_REPATH_SECONDS;
     }
 }

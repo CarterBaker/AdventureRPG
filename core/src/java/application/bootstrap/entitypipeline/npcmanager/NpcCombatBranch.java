@@ -2,7 +2,9 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityActionHandle;
@@ -39,7 +41,7 @@ class NpcCombatBranch extends BranchPackage {
      */
 
     // Internal
-    private NpcTableStruct residents;
+    private NpcTableStruct npcTableStruct;
     private CombatManager combatManager;
     private NpcSteerBranch npcSteerBranch;
 
@@ -63,7 +65,7 @@ class NpcCombatBranch extends BranchPackage {
     protected void get() {
 
         // Internal
-        this.residents = get(NpcManager.class).getResidents();
+        this.npcTableStruct = get(NpcManager.class).getResidents();
         this.combatManager = get(CombatManager.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
     }
@@ -72,99 +74,101 @@ class NpcCombatBranch extends BranchPackage {
 
     void fight(int resident, float deltaTime) {
 
-        EntityInstance entity = residents.getEntityInstance(resident);
-        EntityInstance foe = residents.getFoe(resident);
-        NpcCombatStruct combat = residents.getNpcCombatStruct(resident);
-        NpcTemperamentStruct temperament = residents.getNpcHandle(resident).getTemperament();
-        Vector3 offset = resolveAim(entity, foe);
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        EntityInstance foeEntityInstance = npcTableStruct.getFoe(resident);
+        NpcCombatStruct npcCombatStruct = npcTableStruct.getNpcCombatStruct(resident);
+        NpcTemperamentStruct npcTemperamentStruct = npcTableStruct.getNpcHandle(resident).getTemperament();
+        Vector3 offset = resolveAim(entityInstance, foeEntityInstance);
         float gap = (float) Math.sqrt(offset.x * offset.x + offset.z * offset.z)
-                - Math.min(foe.getSize().x, foe.getSize().z) * 0.5f;
-        float reach = resolveReach(entity);
+                - Math.min(foeEntityInstance.getSize().x, foeEntityInstance.getSize().z) * EngineSetting.HALF;
+        float reach = resolveReach(entityInstance);
 
-        combat.advance(deltaTime);
+        npcCombatStruct.advance(deltaTime);
 
-        if (gap > reach * EngineSetting.NPC_ENGAGE_REACH_SHARE) {
-            chase(resident, foe, gap, reach, deltaTime);
+        if (gap > reach * EntitySetting.NPC_ENGAGE_REACH_SHARE) {
+            chase(resident, foeEntityInstance, gap, reach, deltaTime);
             return;
         }
 
-        EntityInputHandle input = entity.getEntityInputHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
 
-        input.setFacingDirection(offset.x, offset.y, offset.z);
-        input.setStrafe(true);
+        entityInputHandle.setFacingDirection(offset.x, offset.y, offset.z);
+        entityInputHandle.setStrafe(true);
 
-        footwork(input, combat, gap, reach);
+        footwork(entityInputHandle, npcCombatStruct, gap, reach);
 
-        if (!defend(entity, foe, combat, temperament, gap))
-            attack(entity, foe, combat, temperament, gap, reach);
+        if (!defend(entityInstance, foeEntityInstance, npcCombatStruct, npcTemperamentStruct, gap))
+            attack(entityInstance, foeEntityInstance, npcCombatStruct, npcTemperamentStruct, gap, reach);
     }
 
-    // From the NPC's eye to the middle of its foe's body — level across, and up or down to the foe's chest
-    private Vector3 resolveAim(EntityInstance entity, EntityInstance foe) {
+    private Vector3 resolveAim(EntityInstance entityInstance, EntityInstance foeEntityInstance) {
 
-        Vector3 position = foe.getWorldPositionStruct().getPosition();
-        Vector3 size = foe.getSize();
+        Vector3 position = foeEntityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = foeEntityInstance.getSize();
         Vector3 offset = npcSteerBranch.resolveOffset(
-                entity,
-                foe.getWorldPositionStruct().getChunkCoordinate(),
-                position.x + size.x * 0.5f,
-                position.y + size.y * EngineSetting.NPC_AIM_HEIGHT_SHARE,
-                position.z + size.z * 0.5f,
+                entityInstance,
+                foeEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF,
+                position.y + size.y * EntitySetting.NPC_AIM_HEIGHT_SHARE,
+                position.z + size.z * EngineSetting.HALF,
                 offsetScratch);
 
-        offset.y += entity.getWorldPositionStruct().getPosition().y - entity.getEyePosition(eyeScratch).y;
+        offset.y += entityInstance.getWorldPositionStruct().getPosition().y
+                - entityInstance.getEyePosition(eyeScratch).y;
 
         return offset;
     }
 
-    // The shortest reach of a blow from any side, so a blow drawn from whichever side still lands
-    private float resolveReach(EntityInstance entity) {
+    private float resolveReach(EntityInstance entityInstance) {
 
         float reach = Float.MAX_VALUE;
 
         for (CombatDirection side : CombatDirection.VALUES)
-            reach = Math.min(reach, combatManager.getAttackReach(entity, side));
+            reach = Math.min(reach, combatManager.getAttackReach(entityInstance, side));
 
         return reach;
     }
 
     // Chase \\
 
-    private void chase(int resident, EntityInstance foe, float gap, float reach, float deltaTime) {
+    private void chase(int resident, EntityInstance entityInstance, float gap, float reach, float deltaTime) {
 
-        Vector3 position = foe.getWorldPositionStruct().getPosition();
-        Vector3 size = foe.getSize();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
         boolean walking = npcSteerBranch.steer(
                 resident,
-                foe.getWorldPositionStruct().getChunkCoordinate(),
-                position.x + size.x * 0.5f,
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF,
                 position.y,
-                position.z + size.z * 0.5f,
-                reach * EngineSetting.NPC_STRIKE_REACH_SHARE,
+                position.z + size.z * EngineSetting.HALF,
+                reach * EntitySetting.NPC_STRIKE_REACH_SHARE,
                 deltaTime);
 
-        residents.getEntityInstance(resident).getEntityInputHandle().setSprint(
-                walking && gap > EngineSetting.NPC_SPRINT_GAP_BLOCKS);
+        npcTableStruct.getEntityInstance(resident).getEntityInputHandle().setSprint(
+                walking && gap > EntitySetting.NPC_SPRINT_GAP_BLOCKS);
     }
 
     // Footwork \\
 
-    // In when too far for a blow, back when crowded, and round the foe toward whichever side was last drawn
-    private void footwork(EntityInputHandle input, NpcCombatStruct combat, float gap, float reach) {
+    private void footwork(
+            EntityInputHandle entityInputHandle,
+            NpcCombatStruct npcCombatStruct,
+            float gap,
+            float reach) {
 
-        if (gap < reach * EngineSetting.NPC_CROWD_REACH_SHARE)
-            input.setBack(true);
-        else if (gap > reach * EngineSetting.NPC_STRIKE_REACH_SHARE)
-            input.setForward(true);
+        if (gap < reach * EntitySetting.NPC_CROWD_REACH_SHARE)
+            entityInputHandle.setBack(true);
+        else if (gap > reach * EntitySetting.NPC_STRIKE_REACH_SHARE)
+            entityInputHandle.setForward(true);
 
-        if (combat.isStrafeDue())
-            combat.strafe(drawStrafeSide(), drawBetween(
-                    EngineSetting.NPC_STRAFE_MIN_SECONDS,
-                    EngineSetting.NPC_STRAFE_MAX_SECONDS));
+        if (npcCombatStruct.isStrafeDue())
+            npcCombatStruct.strafe(drawStrafeSide(), drawBetween(
+                    EntitySetting.NPC_STRAFE_MIN_SECONDS,
+                    EntitySetting.NPC_STRAFE_MAX_SECONDS));
 
-        switch (combat.getStrafeSide()) {
-            case LEFT -> input.setLeft(true);
-            case RIGHT -> input.setRight(true);
+        switch (npcCombatStruct.getStrafeSide()) {
+            case LEFT -> entityInputHandle.setLeft(true);
+            case RIGHT -> entityInputHandle.setRight(true);
             default -> {
             }
         }
@@ -173,160 +177,160 @@ class NpcCombatBranch extends BranchPackage {
     private CombatDirection drawStrafeSide() {
 
         float draw = ThreadLocalRandom.current().nextFloat();
-        float still = EngineSetting.NPC_STRAFE_STILL_CHANCE;
+        float still = EntitySetting.NPC_STRAFE_STILL_CHANCE;
 
         if (draw < still)
             return CombatDirection.NEUTRAL;
 
-        return draw < still + (1f - still) * 0.5f ? CombatDirection.LEFT : CombatDirection.RIGHT;
+        return draw < still + (1f - still) * EngineSetting.HALF ? CombatDirection.LEFT : CombatDirection.RIGHT;
     }
 
     // Defense \\
 
-    // True while the guard is up — raised against an attack seen coming once the reaction has passed, and held a
-    // moment past it; it drops the moment the foe reels, to strike
     private boolean defend(
-            EntityInstance entity,
-            EntityInstance foe,
-            NpcCombatStruct combat,
-            NpcTemperamentStruct temperament,
+            EntityInstance entityInstance,
+            EntityInstance foeEntityInstance,
+            NpcCombatStruct npcCombatStruct,
+            NpcTemperamentStruct npcTemperamentStruct,
             float gap) {
 
-        EntityActionHandle foeAction = foe.getEntityActionHandle();
+        EntityActionHandle entityActionHandle = foeEntityInstance.getEntityActionHandle();
 
-        if (isReeling(foeAction)) {
-            combat.dropGuard();
+        if (isReeling(entityActionHandle)) {
+            npcCombatStruct.dropGuard();
             return false;
         }
 
-        boolean threatened = foeAction.getAction() == EntityAction.ATTACK
-                && foeAction.isWindingUp()
-                && gap <= combatManager.getAttackReach(foe, foeAction.getDirection())
-                        * EngineSetting.NPC_THREAT_REACH_SCALE;
+        boolean threatened = entityActionHandle.getAction() == EntityAction.ATTACK
+                && entityActionHandle.isWindingUp()
+                && gap <= combatManager.getAttackReach(foeEntityInstance, entityActionHandle.getDirection())
+                        * EntitySetting.NPC_THREAT_REACH_SCALE;
 
-        if (threatened && foeAction.getSequence() != combat.getWatchedSequence())
-            combat.watch(
-                    foeAction.getSequence(),
-                    drawReaction(temperament),
-                    readGuard(temperament, foeAction.getDirection()));
+        if (threatened && entityActionHandle.getSequence() != npcCombatStruct.getWatchedSequence())
+            npcCombatStruct.watch(
+                    entityActionHandle.getSequence(),
+                    drawReaction(npcTemperamentStruct),
+                    readGuard(npcTemperamentStruct, entityActionHandle.getDirection()));
 
-        if (threatened && combat.isReactionDue() && !isTradeWon(entity.getEntityActionHandle(), foeAction))
-            combat.linger(EngineSetting.NPC_GUARD_LINGER_SECONDS);
+        if (threatened && npcCombatStruct.isReactionDue()
+                && !isTradeWon(entityInstance.getEntityActionHandle(), entityActionHandle))
+            npcCombatStruct.linger(EntitySetting.NPC_GUARD_LINGER_SECONDS);
 
-        if (!combat.isLingering())
+        if (!npcCombatStruct.isLingering())
             return false;
 
-        EntityInputHandle input = entity.getEntityInputHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
 
-        input.setBlockAction(true);
-        input.setGuardDirection(combat.getGuardDirection());
+        entityInputHandle.setBlockAction(true);
+        entityInputHandle.setGuardDirection(npcCombatStruct.getGuardDirection());
 
         return true;
     }
 
-    // The side a guard meets a blow from — the blow's mirror when read right, any other side when not
-    private CombatDirection readGuard(NpcTemperamentStruct temperament, CombatDirection attackSide) {
+    private CombatDirection readGuard(NpcTemperamentStruct npcTemperamentStruct, CombatDirection attackSide) {
 
         CombatDirection guard = attackSide.mirror();
 
-        if (ThreadLocalRandom.current().nextFloat() < temperament.getGuardChance())
+        if (ThreadLocalRandom.current().nextFloat() < npcTemperamentStruct.getGuardChance())
             return guard;
 
         return drawSide(guard, null);
     }
 
-    // True when the NPC's own blow lands far enough ahead of the foe's that it is better thrown than guarded
-    private boolean isTradeWon(EntityActionHandle ownAction, EntityActionHandle foeAction) {
-        return ownAction.getAction() == EntityAction.ATTACK
-                && ownAction.isWindingUp()
-                && ownAction.getTimeToImpact() + EngineSetting.NPC_TRADE_MARGIN_SECONDS < foeAction.getTimeToImpact();
+    private boolean isTradeWon(EntityActionHandle ownEntityActionHandle, EntityActionHandle foeEntityActionHandle) {
+        return ownEntityActionHandle.getAction() == EntityAction.ATTACK
+                && ownEntityActionHandle.isWindingUp()
+                && ownEntityActionHandle.getTimeToImpact()
+                + EntitySetting.NPC_TRADE_MARGIN_SECONDS < foeEntityActionHandle.getTimeToImpact();
     }
 
-    private boolean isReeling(EntityActionHandle actionHandle) {
-        return actionHandle.getAction() == EntityAction.RECOIL || actionHandle.getAction() == EntityAction.STAGGER;
+    private boolean isReeling(EntityActionHandle entityActionHandle) {
+        return entityActionHandle.getAction() == EntityAction.RECOIL
+                || entityActionHandle.getAction() == EntityAction.STAGGER;
     }
 
     // Offense \\
 
     private void attack(
-            EntityInstance entity,
-            EntityInstance foe,
-            NpcCombatStruct combat,
-            NpcTemperamentStruct temperament,
+            EntityInstance entityInstance,
+            EntityInstance foeEntityInstance,
+            NpcCombatStruct npcCombatStruct,
+            NpcTemperamentStruct npcTemperamentStruct,
             float gap,
             float reach) {
 
-        EntityActionHandle ownAction = entity.getEntityActionHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        if (ownAction.getAction() == EntityAction.ATTACK) {
-            press(entity, foe, combat, gap, reach);
+        if (entityActionHandle.getAction() == EntityAction.ATTACK) {
+            press(entityInstance, foeEntityInstance, npcCombatStruct, gap, reach);
             return;
         }
 
-        boolean opening = isReeling(foe.getEntityActionHandle());
+        boolean opening = isReeling(foeEntityInstance.getEntityActionHandle());
 
-        if (ownAction.isActing() || gap > reach * EngineSetting.NPC_STRIKE_REACH_SHARE)
+        if (entityActionHandle.isActing() || gap > reach * EntitySetting.NPC_STRIKE_REACH_SHARE)
             return;
 
-        if (combat.isPaused() && !opening)
+        if (npcCombatStruct.isPaused() && !opening)
             return;
 
-        EntityInputHandle input = entity.getEntityInputHandle();
-        float pause = drawPause(temperament);
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        float pause = drawPause(npcTemperamentStruct);
 
-        input.setAttackAction(true);
-        input.setAttackDirection(chooseSide(foe, null));
-        combat.beginExchange(
+        entityInputHandle.setAttackAction(true);
+        entityInputHandle.setAttackDirection(chooseSide(foeEntityInstance, null));
+        npcCombatStruct.beginExchange(
                 pause,
-                drawCombo(temperament),
-                !opening && ThreadLocalRandom.current().nextFloat() < temperament.getFeintChance());
+                drawCombo(npcTemperamentStruct),
+                !opening && ThreadLocalRandom.current().nextFloat() < npcTemperamentStruct.getFeintChance());
     }
 
-    // An attack under way is feinted into a guard just before it commits, or carried into the next once it has
-    // recovered far enough to chain
-    private void press(EntityInstance entity, EntityInstance foe, NpcCombatStruct combat, float gap, float reach) {
+    private void press(
+            EntityInstance entityInstance,
+            EntityInstance foeEntityInstance,
+            NpcCombatStruct npcCombatStruct,
+            float gap,
+            float reach) {
 
-        EntityActionHandle ownAction = entity.getEntityActionHandle();
-        EntityInputHandle input = entity.getEntityInputHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
 
-        if (combat.isFeintPlanned()) {
+        if (npcCombatStruct.isFeintPlanned()) {
 
-            float timeToImpact = ownAction.getTimeToImpact();
+            float timeToImpact = entityActionHandle.getTimeToImpact();
 
-            if (timeToImpact > EngineSetting.ATTACK_COMMIT_SECONDS
-                    && timeToImpact <= EngineSetting.NPC_FEINT_LEAD_SECONDS) {
-                input.setBlockAction(true);
-                input.setGuardDirection(CombatDirection.NEUTRAL);
-                combat.feint(EngineSetting.NPC_FEINT_FOLLOW_SECONDS);
+            if (timeToImpact > CombatSetting.ATTACK_COMMIT_SECONDS
+                    && timeToImpact <= EntitySetting.NPC_FEINT_LEAD_SECONDS) {
+                entityInputHandle.setBlockAction(true);
+                entityInputHandle.setGuardDirection(CombatDirection.NEUTRAL);
+                npcCombatStruct.feint(EntitySetting.NPC_FEINT_FOLLOW_SECONDS);
             }
 
             return;
         }
 
-        if (combat.getComboLeft() <= 0 || ownAction.isWindingUp() || ownAction.isQueued())
+        if (npcCombatStruct.getComboLeft() <= 0 || entityActionHandle.isWindingUp() || entityActionHandle.isQueued())
             return;
 
-        if (ownAction.getRecoveryProgress() < EngineSetting.ATTACK_CHAIN_FRACTION
-                || gap > reach * EngineSetting.NPC_STRIKE_REACH_SHARE)
+        if (entityActionHandle.getRecoveryProgress() < CombatSetting.ATTACK_CHAIN_FRACTION
+                || gap > reach * EntitySetting.NPC_STRIKE_REACH_SHARE)
             return;
 
-        input.setAttackAction(true);
-        input.setAttackDirection(chooseSide(foe, ownAction.getDirection()));
-        combat.spendCombo();
+        entityInputHandle.setAttackAction(true);
+        entityInputHandle.setAttackDirection(chooseSide(foeEntityInstance, entityActionHandle.getDirection()));
+        npcCombatStruct.spendCombo();
     }
 
-    // A side the foe's raised guard does not cover, other than the one just struck from
-    private CombatDirection chooseSide(EntityInstance foe, CombatDirection last) {
+    private CombatDirection chooseSide(EntityInstance entityInstance, CombatDirection last) {
 
-        EntityActionHandle foeAction = foe.getEntityActionHandle();
-        CombatDirection covered = foeAction.getAction() == EntityAction.BLOCK
-                ? foeAction.getDirection().mirror()
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
+        CombatDirection covered = entityActionHandle.getAction() == EntityAction.BLOCK
+                ? entityActionHandle.getDirection().mirror()
                 : null;
 
         return drawSide(covered, last);
     }
 
-    // Any side but the two given, either of which may be null
     private CombatDirection drawSide(CombatDirection first, CombatDirection second) {
 
         int count = 0;
@@ -342,72 +346,69 @@ class NpcCombatBranch extends BranchPackage {
 
     void flee(int resident, float deltaTime) {
 
-        NpcCombatStruct combat = residents.getNpcCombatStruct(resident);
+        NpcCombatStruct npcCombatStruct = npcTableStruct.getNpcCombatStruct(resident);
 
-        combat.advance(deltaTime);
+        npcCombatStruct.advance(deltaTime);
 
-        if (!combat.isFleeing() || residents.getPathStruct(resident).isStuck())
+        if (!npcCombatStruct.isFleeing() || npcTableStruct.getPathStruct(resident).isStuck())
             beginFlight(resident);
 
-        Vector3 target = combat.getFleeTarget();
+        Vector3 target = npcCombatStruct.getFleeTarget();
         boolean running = npcSteerBranch.steer(
                 resident,
-                combat.getFleeChunkCoordinate(),
+                npcCombatStruct.getFleeChunkCoordinate(),
                 target.x,
                 target.y,
                 target.z,
-                EngineSetting.NPC_ARRIVE_DISTANCE_BLOCKS,
+                EntitySetting.NPC_ARRIVE_DISTANCE_BLOCKS,
                 deltaTime);
 
         if (!running) {
-            combat.endFlight();
+            npcCombatStruct.endFlight();
             return;
         }
 
-        residents.getEntityInstance(resident).getEntityInputHandle().setSprint(true);
+        npcTableStruct.getEntityInstance(resident).getEntityInputHandle().setSprint(true);
     }
 
-    // A point straight away from the foe and a little to either side, NPC_FLEE_BLOCKS off, in the NPC's own chunk
     private void beginFlight(int resident) {
 
-        EntityInstance entity = residents.getEntityInstance(resident);
-        Vector3 away = resolveAim(entity, residents.getFoe(resident));
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        Vector3 away = resolveAim(entityInstance, npcTableStruct.getFoe(resident));
         double angle = Math.atan2(-away.z, -away.x) + Math.toRadians(drawBetween(
-                -EngineSetting.NPC_FLEE_SPREAD_DEGREES,
-                EngineSetting.NPC_FLEE_SPREAD_DEGREES));
-        Vector3 position = entity.getWorldPositionStruct().getPosition();
-        Vector3 size = entity.getSize();
-        float distance = EngineSetting.NPC_FLEE_BLOCKS;
+                -EntitySetting.NPC_FLEE_SPREAD_DEGREES,
+                EntitySetting.NPC_FLEE_SPREAD_DEGREES));
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
+        float distance = EntitySetting.NPC_FLEE_BLOCKS;
 
-        residents.getPathStruct(resident).clear();
-        residents.getNpcCombatStruct(resident).beginFlight(
-                entity.getWorldPositionStruct().getChunkCoordinate(),
-                position.x + size.x * 0.5f + (float) Math.cos(angle) * distance,
+        npcTableStruct.getPathStruct(resident).clear();
+        npcTableStruct.getNpcCombatStruct(resident).beginFlight(
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF + (float) Math.cos(angle) * distance,
                 position.y,
-                position.z + size.z * 0.5f + (float) Math.sin(angle) * distance);
+                position.z + size.z * EngineSetting.HALF + (float) Math.sin(angle) * distance);
     }
 
     // Draws \\
 
-    private float drawReaction(NpcTemperamentStruct temperament) {
-        return temperament.getReactionSeconds() * drawBetween(
-                EngineSetting.NPC_REACTION_JITTER_MIN,
-                EngineSetting.NPC_REACTION_JITTER_MAX);
+    private float drawReaction(NpcTemperamentStruct npcTemperamentStruct) {
+        return npcTemperamentStruct.getReactionSeconds() * drawBetween(
+                EntitySetting.NPC_REACTION_JITTER_MIN,
+                EntitySetting.NPC_REACTION_JITTER_MAX);
     }
 
-    // The pause before the next attack, shorter the more aggressive the NPC
-    private float drawPause(NpcTemperamentStruct temperament) {
-        return drawBetween(EngineSetting.NPC_ATTACK_PAUSE_MIN_SECONDS, EngineSetting.NPC_ATTACK_PAUSE_MAX_SECONDS)
-                / temperament.getAggression();
+    private float drawPause(NpcTemperamentStruct npcTemperamentStruct) {
+        return drawBetween(EntitySetting.NPC_ATTACK_PAUSE_MIN_SECONDS, EntitySetting.NPC_ATTACK_PAUSE_MAX_SECONDS)
+                / npcTemperamentStruct.getAggression();
     }
 
-    // How many more attacks an attack carries into, each one more drawn at the combo chance
-    private int drawCombo(NpcTemperamentStruct temperament) {
+    private int drawCombo(NpcTemperamentStruct npcTemperamentStruct) {
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int combo = 0;
 
-        while (combo < EngineSetting.NPC_COMBO_MAX && random.nextFloat() < temperament.getComboChance())
+        while (combo < EntitySetting.NPC_COMBO_MAX && random.nextFloat() < npcTemperamentStruct.getComboChance())
             combo++;
 
         return combo;

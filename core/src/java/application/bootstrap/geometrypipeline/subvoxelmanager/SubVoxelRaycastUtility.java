@@ -232,7 +232,7 @@ class SubVoxelRaycastUtility extends EngineUtility {
 
         if (tMax[EngineSetting.AXIS_X] < tMax[EngineSetting.AXIS_Y])
             return tMax[EngineSetting.AXIS_X] < tMax[EngineSetting.AXIS_Z] ? EngineSetting.AXIS_X
-            : EngineSetting.AXIS_Z;
+                    : EngineSetting.AXIS_Z;
 
         return tMax[EngineSetting.AXIS_Y] < tMax[EngineSetting.AXIS_Z] ? EngineSetting.AXIS_Y : EngineSetting.AXIS_Z;
     }

@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.progression;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attributemanager.AttributeManager;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
@@ -58,12 +59,12 @@ public class ProgressionHandle extends HandlePackage {
     public void reset() {
 
         // Level
-        this.level = EngineSetting.LEVEL_START;
+        this.level = ProgressionSetting.LEVEL_START;
         this.progress = 0.0;
 
         // Attributes
         for (int attributeID = EngineSetting.REGISTRY_RESERVED_ID + 1; attributeID < attributes.length; attributeID++) {
-            attributes[attributeID] = EngineSetting.ATTRIBUTE_START;
+            attributes[attributeID] = ProgressionSetting.ATTRIBUTE_START;
             staged[attributeID] = 0;
         }
 

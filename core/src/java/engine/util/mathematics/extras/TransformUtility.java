@@ -14,7 +14,9 @@ public class TransformUtility extends EngineUtility {
      * translation, rotation and scale into caller-owned matrices so the per-bone path never allocates, from Euler
      * degrees in Z, Y, X order or from a unit quaternion; toQuaternion turns the authored degrees into the same
      * order, slerp blends two turns, and setPivotTurn turns a bone about its joint onto a new direction, as a
-     * spring chain bends its bones after the joints it simulates.
+     * spring chain bends its bones after the joints it simulates. transformPoint carries a point through an affine
+     * matrix into a packed float array or a vector, transformDirection turns a direction without moving it, and
+     * getTranslation reads a matrix's origin.
      */
 
     private static final float PERPENDICULAR_AXIS_LIMIT = 0.9f;
@@ -173,6 +175,36 @@ public class TransformUtility extends EngineUtility {
                 0, 1, 0, position.y,
                 0, 0, 1, position.z,
                 0, 0, 0, 1);
+    }
+
+    public static Vector3 getTranslation(Matrix4 matrix, Vector3 out) {
+        return out.set(matrix.getM03(), matrix.getM13(), matrix.getM23());
+    }
+
+    // Points \\
+
+    public static void transformPoint(Matrix4 matrix, float x, float y, float z, float[] out, int offset) {
+
+        out[offset + EngineSetting.AXIS_X] = matrix.getM00() * x + matrix.getM01() * y + matrix.getM02() * z
+                + matrix.getM03();
+        out[offset + EngineSetting.AXIS_Y] = matrix.getM10() * x + matrix.getM11() * y + matrix.getM12() * z
+                + matrix.getM13();
+        out[offset + EngineSetting.AXIS_Z] = matrix.getM20() * x + matrix.getM21() * y + matrix.getM22() * z
+                + matrix.getM23();
+    }
+
+    public static Vector3 transformDirection(Matrix4 matrix, float x, float y, float z, Vector3 out) {
+        return out.set(
+                matrix.getM00() * x + matrix.getM01() * y + matrix.getM02() * z,
+                matrix.getM10() * x + matrix.getM11() * y + matrix.getM12() * z,
+                matrix.getM20() * x + matrix.getM21() * y + matrix.getM22() * z);
+    }
+
+    public static Vector3 transformPoint(Matrix4 matrix, float x, float y, float z, Vector3 out) {
+        return out.set(
+                matrix.getM00() * x + matrix.getM01() * y + matrix.getM02() * z + matrix.getM03(),
+                matrix.getM10() * x + matrix.getM11() * y + matrix.getM12() * z + matrix.getM13(),
+                matrix.getM20() * x + matrix.getM21() * y + matrix.getM22() * z + matrix.getM23());
     }
 
     // Scale \\

@@ -3,8 +3,8 @@ package application.bootstrap.combatpipeline.projectile;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.InstancePackage;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
@@ -24,11 +24,11 @@ public class ProjectileInstance extends InstancePackage {
      */
 
     // Internal
-    private EntityInstance thrower;
+    private EntityInstance throwerEntityInstance;
     private ItemInstance itemInstance;
     private WorldHandle worldHandle;
 
-    // Position — the centre of the item's shape
+    // Position
     private WorldPositionStruct worldPositionStruct;
 
     // Motion
@@ -45,7 +45,7 @@ public class ProjectileInstance extends InstancePackage {
     // Rest
     private boolean resting;
     private float groundY;
-    private VehicleInstance restVehicle;
+    private VehicleInstance restVehicleInstance;
     private Vector3 restModelPoint;
 
     // Internal \\
@@ -68,7 +68,7 @@ public class ProjectileInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            EntityInstance thrower,
+            EntityInstance throwerEntityInstance,
             ItemInstance itemInstance,
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -79,7 +79,7 @@ public class ProjectileInstance extends InstancePackage {
             Quaternion orientation) {
 
         // Internal
-        this.thrower = thrower;
+        this.throwerEntityInstance = throwerEntityInstance;
         this.itemInstance = itemInstance;
         this.worldHandle = worldHandle;
 
@@ -104,8 +104,8 @@ public class ProjectileInstance extends InstancePackage {
         struck = true;
     }
 
-    // Let fall loose rather than thrown — it strikes no one and lands no blow
     public void markLoose() {
+
         struck = true;
         loose = true;
     }
@@ -114,33 +114,31 @@ public class ProjectileInstance extends InstancePackage {
 
         this.resting = true;
         this.groundY = groundY;
-        this.restVehicle = null;
+        this.restVehicleInstance = null;
 
         velocity.set(0f, 0f, 0f);
         spinRate = 0f;
     }
 
-    // Rests on a vehicle's deck, at a point given in the vehicle's model blocks
-    public void restOn(VehicleInstance vehicle, float modelX, float modelY, float modelZ) {
+    public void restOn(VehicleInstance vehicleInstance, float modelX, float modelY, float modelZ) {
 
         rest(worldPositionStruct.getPosition().y);
 
-        this.restVehicle = vehicle;
+        this.restVehicleInstance = vehicleInstance;
         this.restModelPoint.set(modelX, modelY, modelZ);
     }
 
-    // Takes flight again from where it rests, its flight time begun anew, when it could not settle on a vehicle
     public void resume() {
 
         this.resting = false;
-        this.restVehicle = null;
+        this.restVehicleInstance = null;
         this.flightTime = 0f;
     }
 
     // Accessible \\
 
     public EntityInstance getThrower() {
-        return thrower;
+        return throwerEntityInstance;
     }
 
     public ItemInstance getItemInstance() {
@@ -196,11 +194,11 @@ public class ProjectileInstance extends InstancePackage {
     }
 
     public boolean isRestingOnVehicle() {
-        return restVehicle != null;
+        return restVehicleInstance != null;
     }
 
     public VehicleInstance getRestVehicle() {
-        return restVehicle;
+        return restVehicleInstance;
     }
 
     public Vector3 getRestModelPoint() {

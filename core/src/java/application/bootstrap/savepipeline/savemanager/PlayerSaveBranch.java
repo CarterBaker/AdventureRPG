@@ -16,13 +16,13 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
-import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
@@ -82,14 +82,14 @@ class PlayerSaveBranch extends BranchPackage {
 
     // Management \\
 
-    void save(File characterFile, EntityInstance player, AwayLifeRecordStruct awayLife) {
+    void save(File characterFile, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ArpgObjectStruct playerArpg = new ArpgObjectStruct();
         playerArpg.add("character", buildCharacter(player));
         playerArpg.add("location", buildLocation(player));
         playerArpg.add("inventory", buildInventory(player.getInventoryHandle()));
         playerArpg.add("discoveries", buildDiscoveries(player.getDiscoveryHandle()));
-        playerArpg.add("away", buildAwayLife(awayLife));
+        playerArpg.add("away", buildAwayLife(awayLifeRecordInstance));
 
         ArpgUtility.writeObject(characterFile, playerArpg);
     }
@@ -136,41 +136,41 @@ class PlayerSaveBranch extends BranchPackage {
 
     // The day last seen and the life made while away, its structures as the world's saves keep them, and what it set
     // down that does not stand yet
-    private ArpgObjectStruct buildAwayLife(AwayLifeRecordStruct awayLife) {
+    private ArpgObjectStruct buildAwayLife(AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ArpgObjectStruct awayArpg = new ArpgObjectStruct();
-        WorldPlacementStruct[] structures = new WorldPlacementStruct[awayLife.getStructureCount()];
+        WorldPlacementStruct[] structures = new WorldPlacementStruct[awayLifeRecordInstance.getStructureCount()];
 
         for (int i = 0; i < structures.length; i++)
-            structures[i] = awayLife.getStructure(i);
+            structures[i] = awayLifeRecordInstance.getStructure(i);
 
-        awayArpg.addProperty("seen_day", awayLife.getSeenDay());
+        awayArpg.addProperty("seen_day", awayLifeRecordInstance.getSeenDay());
 
-        if (awayLife.hasLife()) {
-            awayArpg.addProperty("began_day", awayLife.getBeganDay());
-            awayArpg.addProperty("days_lived", awayLife.getDaysLived());
-            awayArpg.addProperty("stages", awayLife.getStagesReached());
+        if (awayLifeRecordInstance.hasLife()) {
+            awayArpg.addProperty("began_day", awayLifeRecordInstance.getBeganDay());
+            awayArpg.addProperty("days_lived", awayLifeRecordInstance.getDaysLived());
+            awayArpg.addProperty("stages", awayLifeRecordInstance.getStagesReached());
         }
 
         WorldPlacementArpgUtility.writePlacements(awayArpg, structures);
 
-        if (awayLife.hasSetDown())
-            awayArpg.add("set_down", buildSetDown(awayLife));
+        if (awayLifeRecordInstance.hasSetDown())
+            awayArpg.add("set_down", buildSetDown(awayLifeRecordInstance));
 
         return awayArpg;
     }
 
     // The things set down while away not yet standing, and the structure they stand at
-    private ArpgObjectStruct buildSetDown(AwayLifeRecordStruct awayLife) {
+    private ArpgObjectStruct buildSetDown(AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ArpgObjectStruct setDownArpg = new ArpgObjectStruct();
         ArpgArrayStruct itemsArpg = new ArpgArrayStruct();
 
         WorldPlacementArpgUtility.writePlacements(
-                setDownArpg, new WorldPlacementStruct[] { awayLife.getSetDownAt() });
+                setDownArpg, new WorldPlacementStruct[] { awayLifeRecordInstance.getSetDownAt() });
 
-        for (int i = 0; i < awayLife.getSetDown().size(); i++)
-            itemsArpg.add(itemArpgBranch.buildItem(awayLife.getSetDown().get(i)));
+        for (int i = 0; i < awayLifeRecordInstance.getSetDown().size(); i++)
+            itemsArpg.add(itemArpgBranch.buildItem(awayLifeRecordInstance.getSetDown().get(i)));
 
         setDownArpg.add("items", itemsArpg);
 

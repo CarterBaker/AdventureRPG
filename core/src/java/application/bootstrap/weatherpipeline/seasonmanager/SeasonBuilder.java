@@ -2,6 +2,7 @@ package application.bootstrap.weatherpipeline.seasonmanager;
 
 import java.io.File;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.season.SeasonData;
 import application.bootstrap.weatherpipeline.season.SeasonHandle;
 import application.bootstrap.weatherpipeline.season.SkyPaletteStruct;
@@ -21,9 +22,9 @@ class SeasonBuilder extends BuilderPackage {
      * The season's name is taken directly from the file name — whatever
      * named seasons the active calendar defines is whatever files should
      * exist here. Every fallback below when a climate field is omitted
-     * comes from EngineSetting. The "sky" block is required: it carries the
+     * comes from WeatherSetting. The "sky" block is required: it carries the
      * season's full sky and cloud palette for every phase of the day named
-     * in EngineSetting.SKY_PHASE_NAMES. Bootstrap-only and on-demand.
+     * in WeatherSetting.SKY_PHASE_NAMES. Bootstrap-only and on-demand.
      */
 
     // Build \\
@@ -34,17 +35,22 @@ class SeasonBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        float baseWindSpeed = parseFloat(arpg, "baseWindSpeed", EngineSetting.DEFAULT_SEASON_BASE_WIND_SPEED);
-        float windVariance = parseFloat(arpg, "windVariance", EngineSetting.DEFAULT_SEASON_WIND_VARIANCE);
+        float baseWindSpeed = parseFloat(arpg, WeatherSetting.SEASON_KEY_BASE_WIND_SPEED,
+                WeatherSetting.DEFAULT_SEASON_BASE_WIND_SPEED);
+        float windVariance = parseFloat(arpg, WeatherSetting.SEASON_KEY_WIND_VARIANCE,
+                WeatherSetting.DEFAULT_SEASON_WIND_VARIANCE);
         float prevailingWindDirectionDegrees = parseFloat(
-                arpg, "prevailingWindDirectionDegrees",
-                EngineSetting.DEFAULT_SEASON_PREVAILING_WIND_DIRECTION_DEGREES);
-        float baseTemperature = parseFloat(arpg, "baseTemperature", EngineSetting.DEFAULT_BASE_TEMPERATURE);
+                arpg, WeatherSetting.SEASON_KEY_PREVAILING_WIND_DIRECTION_DEGREES,
+                WeatherSetting.DEFAULT_SEASON_PREVAILING_WIND_DIRECTION_DEGREES);
+        float baseTemperature = parseFloat(arpg, WeatherSetting.SEASON_KEY_BASE_TEMPERATURE,
+                WeatherSetting.DEFAULT_BASE_TEMPERATURE);
         float temperatureVariance = parseFloat(
-                arpg, "temperatureVariance", EngineSetting.DEFAULT_SEASON_TEMPERATURE_VARIANCE);
+                arpg, WeatherSetting.SEASON_KEY_TEMPERATURE_VARIANCE,
+                WeatherSetting.DEFAULT_SEASON_TEMPERATURE_VARIANCE);
         float precipitationChanceScale = parseFloat(
-                arpg, "precipitationChanceScale", EngineSetting.DEFAULT_SEASON_PRECIPITATION_CHANCE_SCALE);
-        SkyPaletteStruct skyPalette = parseSkyPalette(arpg, seasonName);
+                arpg, WeatherSetting.SEASON_KEY_PRECIPITATION_CHANCE_SCALE,
+                WeatherSetting.DEFAULT_SEASON_PRECIPITATION_CHANCE_SCALE);
+        SkyPaletteStruct skyPaletteStruct = parseSkyPalette(arpg, seasonName);
 
         SeasonData seasonData = new SeasonData(
                 seasonName,
@@ -54,9 +60,10 @@ class SeasonBuilder extends BuilderPackage {
                 baseTemperature,
                 temperatureVariance,
                 precipitationChanceScale,
-                skyPalette);
+                skyPaletteStruct);
 
         SeasonHandle seasonHandle = create(SeasonHandle.class);
+
         seasonHandle.constructor(seasonData);
 
         return seasonHandle;
@@ -74,31 +81,31 @@ class SeasonBuilder extends BuilderPackage {
 
     private SkyPaletteStruct parseSkyPalette(ArpgObjectStruct arpg, String seasonName) {
 
-        ArpgObjectStruct skyObject = ArpgUtility.validateObject(arpg, "sky");
-        ArpgObjectStruct phasesObject = ArpgUtility.validateObject(skyObject, "phases");
+        ArpgObjectStruct skyObject = ArpgUtility.validateObject(arpg, WeatherSetting.SEASON_KEY_SKY);
+        ArpgObjectStruct phasesObject = ArpgUtility.validateObject(skyObject, WeatherSetting.SEASON_KEY_PHASES);
 
-        String[] phaseNames = EngineSetting.SKY_PHASE_NAMES;
+        String[] phaseNames = WeatherSetting.SKY_PHASE_NAMES;
         SkyPhaseStruct[] phases = new SkyPhaseStruct[phaseNames.length];
 
         for (int i = 0; i < phaseNames.length; i++)
             phases[i] = parseSkyPhase(ArpgUtility.validateObject(phasesObject, phaseNames[i]), seasonName);
 
-        float glowStrength = parseStrength(skyObject, "glowStrength", seasonName);
-        float beltStrength = parseStrength(skyObject, "beltStrength", seasonName);
-        float variety = parseStrength(skyObject, "variety", seasonName);
+        float glowStrength = parseStrength(skyObject, WeatherSetting.SEASON_KEY_GLOW_STRENGTH, seasonName);
+        float beltStrength = parseStrength(skyObject, WeatherSetting.SEASON_KEY_BELT_STRENGTH, seasonName);
+        float variety = parseStrength(skyObject, WeatherSetting.SEASON_KEY_VARIETY, seasonName);
 
         return new SkyPaletteStruct(phases, glowStrength, beltStrength, variety);
     }
 
     private SkyPhaseStruct parseSkyPhase(ArpgObjectStruct phaseObject, String seasonName) {
         return new SkyPhaseStruct(
-                parseColor(phaseObject, "zenith", seasonName),
-                parseColor(phaseObject, "horizon", seasonName),
-                parseColor(phaseObject, "glow", seasonName),
-                parseColor(phaseObject, "belt", seasonName),
-                parseColor(phaseObject, "cloud", seasonName),
-                parseColor(phaseObject, "cloudLight", seasonName),
-                parseColor(phaseObject, "cloudShadow", seasonName));
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_ZENITH, seasonName),
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_HORIZON, seasonName),
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_GLOW, seasonName),
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_BELT, seasonName),
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_CLOUD, seasonName),
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_CLOUD_LIGHT, seasonName),
+                parseColor(phaseObject, WeatherSetting.SEASON_KEY_CLOUD_SHADOW, seasonName));
     }
 
     private float parseStrength(ArpgObjectStruct arpg, String field, String seasonName) {
@@ -114,11 +121,11 @@ class SeasonBuilder extends BuilderPackage {
 
     private Vector3 parseColor(ArpgObjectStruct arpg, String field, String seasonName) {
 
-        ArpgArrayStruct array = ArpgUtility.validateArray(arpg, field, 3);
+        ArpgArrayStruct array = ArpgUtility.validateArray(arpg, field, EngineSetting.COLOR_RGB_CHANNEL_COUNT);
         Vector3 color = new Vector3(
-                array.get(0).getAsFloat(),
-                array.get(1).getAsFloat(),
-                array.get(2).getAsFloat());
+                array.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
+                array.get(EngineSetting.RGBA_GREEN_OFFSET).getAsFloat(),
+                array.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat());
 
         if (color.x < 0f || color.y < 0f || color.z < 0f)
             throwException("Season \"" + seasonName + "\" sky color \"" + field +

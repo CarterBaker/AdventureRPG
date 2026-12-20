@@ -3,7 +3,8 @@
 Code guide to `application.bootstrap.worldpipeline`: where everything lives, which method owns each operation, the
 data it reads and the traps. `.claude/CLAUDE.md` still applies in full. Batch 4 covered the world, blocks, coverings,
 liquids, grids and streaming, ticks and world rendering; batch 5 terrain generation, biomes, cave biomes, rivers and
-trees (the map has its own guide, `MapPipeline.md`); settlements and constructs (batch 6) add theirs when cleaned.
+trees (the map has its own guide, `MapPipeline.md`); batch 6 settlements, constructs, layouts, roads, the drafting
+table and builder's bench, away lives and world items (their game design is `World.md`).
 
 ---
 
@@ -21,7 +22,7 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 
 | Folder | Holds |
 |---|---|
-| `worldmanager/`, `world/` | `WorldManager` (world palette, active world, live hand placements and player structures, virtual worlds), `WorldLoader`, `WorldBuilder` (world PNG, height layer, companion file), `WorldShapeBufferSystem` (world shape UBO); `WorldData`, `WorldHandle`, `WorldShape`, `WorldPlacementKind`, `WorldPlacementStruct`, `WorldEditRegionStruct`, the globe Structs (`GlobeCapStruct`, `GlobeChartStruct`, `GlobeFrameStruct`, `GlobeTexelStruct`) |
+| `worldmanager/`, `world/` | `WorldManager` (world palette, active world, live hand placements and player structures, virtual worlds), `WorldLoader`, `WorldBuilder` (world PNG, height layer, companion file), `WorldShapeBufferSystem` (world shape UBO); `WorldData`, `WorldHandle`, `WorldShape`, `WorldPlacementKind`, `WorldPlacementStruct`, `WorldEditRegionStruct`, the globe Structs (`GlobeCapStruct`, `GlobeChartStruct`, `GlobeFrameStruct`, `GlobeTexelStruct`), and the shared scratch and position records the utilities use (`WorldPositionStruct`, `SurfacePointStruct`, `TerrainFeatureStruct`, `LatticePointStruct`, `PlacementLatticeStruct`, `ScatterLatticeStruct`, `FrameTransformStruct`, `GlobeViewStruct`, `WorldImagePointStruct`, `TickQuadrant`) |
 | `blockmanager/`, `block/` | `BlockManager` (block palette, geometry type table, storage pool), `BlockLoader`, `BlockBuilder`, `BlockBufferSystem` (face tile and axis mode UBO), `BlockPlacementSystem` (the one entry for block edits); `BlockData`, `BlockHandle`, `BlockRotationType`, `SubBlockShape`, the subchunk palettes (`BlockPaletteHandle`, `BlockTypePaletteHandle`, `SubBlockPaletteHandle`, `LiquidBlockPaletteHandle`), `BlockStoragePoolStruct` |
 | `coveringmanager/`, `covering/` | `CoveringManager` (covering palette, all loaded in `awake()`), `CoveringLoader`, `CoveringBuilder`, `CoveringBufferSystem` (covering tile table UBO); `CoveringData`, `CoveringHandle` |
 | `liquidmanager/` | `LiquidManager` (flow ticks, wakes, chunk claims), `LiquidFlowBranch`, `LiquidBasinBranch` (still bodies and permanence), `LiquidTideBranch` (re-levels the sea), `LiquidCellStruct`, `LiquidVisitedStruct` |
@@ -38,7 +39,15 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 | `cavebiomemanager/`, `cavebiome/` | `CaveBiomeManager`, `CaveBiomeLoader`, `CaveBiomeBuilder`; `CaveBiomeData`, `CaveBiomeHandle`, `CaveSpeleothemStruct` |
 | `rivermanager/`, `river/` | `RiverManager` (the one entry for rivers), `RiverNetworkBranch` (drains a world), `RiverPlanBranch` (plans and smooths a reach), `RiverCacheBranch`, `RiverColumnBranch` (measures columns against reaches), the async containers; `RiverNetworkStruct`, `RiverPathStruct` and the query records |
 | `treemanager/`, `tree/` | `TreeManager` (species palette, every standing tree, the one way to touch a tree), `TreeLoader`, `TreeBuilder`, `TreeArpgUtility`, `TreeImpostorArpgUtility`, `TreeImpostorGLSLUtility`, one branch per job (`TreePlacementBranch`, `TreeSiteBranch`, `TreeRegistryBranch`, `TreeDetailBranch`, `TreeGrowthBranch`, `TreePlantBranch`, `TreeChopBranch`, `TreeFallBranch`, `TreeSpaceBranch`, `TreeRebuildBranch`, `TreeSpeciesBranch`), the bridges `TreeImpostorRenderSystem` and `TreeFallRenderSystem`; `TreeData`, `TreeHandle`, `TreeInstance`, `TreeFallInstance`, `TreePaletteHandle`, the species parts and shape records (`Tree*Struct`), the code-path enums `TreeForm`, `TreeDistribution`, `TreeStandIn`, `TreeFallState` |
-| `util/` | `ChunkCoordinateUtility` (cell tables and edges), `ChunkWriteUtility`, `ColumnHeightUtility`, `CoverageUtility` (coverage packing), `LiquidColumnUtility`, `LiquidFlowUtility` (flow codes), `MacroTerrainUtility`, `SubBlockUtility` (octants), `TickQuadrant`, `TideUtility`, `WorldPositionUtility`, `WorldPositionStruct`, `WorldWrapUtility`; for generation `BiomeFieldUtility` (field sampling, cell hashes), `GlobeUtility` (cube faces, folds, turns), `TerrainNoiseUtility`, `TerrainShapeUtility`, `TerrainCarveUtility`, `WorldElevationUtility` (height layer), `RiverPathUtility`, the `Tree*Utility` set (skeleton, shape, nodes, LOD, impostor, distribution) and their scratch (`SurfacePointStruct`, `TerrainFeatureStruct`, the lattice Structs, `FrameTransformStruct`, `GlobeViewStruct`, `WorldImagePointStruct`) |
+| `architecturemanager/`, `architecture/` | `ArchitectureManager` (architecture palette, block slots `group/place`), `ArchitectureLoader`, `ArchitectureBuilder`; `ArchitectureData`, `ArchitectureHandle`, `ArchitectureWallStruct` |
+| `constructmanager/`, `construct/` | `ConstructManager` (construct palette, tag pools, live rebuilds, player structures under `saved/`, generation's one stamping entry), `ConstructLoader`, `ConstructBuilder` (the one parse, file or live edit), `ConstructDrawingBranch` (a drawing into octants), `ConstructPlacementBranch` (hand placements), `ConstructStampBranch` (blocks, furnishing, spawns, storm damage into a chunk), `ConstructWeatheringBranch` (storm hours per lot), `ConstructStampAsyncContainer`; `ConstructData`, `ConstructHandle`, `ConstructType`, `ConstructRoofKind`, `ConstructDrawingRole`, `ConstructSurfaceType`, `ConstructConnectorRole`, the parsed parts (`Construct*Struct`) |
+| `constructdraftmanager/`, `constructdraft/` | `ConstructDraftManager` (the drafting table and the builder's bench), `ConstructDraftEditBranch` (tools, strokes, history), `ConstructDraftLibraryBranch` (read and write kept structures), `ConstructDraftSheetBranch` (extent, view, sheet pixels), `ConstructSiteBranch` (bench survey, fit map, place, pick up, take down), `ConstructSiteAsyncContainer`; `ConstructDraftSessionInstance`, `ConstructSiteInstance`, `ConstructBlueprintStruct`, `ConstructDraftStoreyStruct`, `ConstructDraftRoofStruct`, `ConstructDraftFurnitureStruct`, `ConstructDraftTool`, `ConstructDraftLayer` |
+| `layoutmanager/`, `layout/` | `LayoutManager` (layout palette; the one home of planned layouts: lot fitting, stamping, distant surface, claims), `LayoutLoader`, `LayoutBuilder`, `LayoutArpgUtility` (every layout key), `LayoutLotBranch`, `LayoutStampBranch`, `LayoutSurfaceBranch`; `LayoutData`, `LayoutHandle`, `LayoutKind`, `LayoutRoadKind`, the plan records (`LayoutDraftStruct`, `LayoutPlanStruct`, `LayoutLotStruct`, `LayoutWallStruct`, `LayoutSurfaceStruct`, `LayoutVisitStruct`) and parsed parts (`LayoutRangeStruct`, `LayoutRoleStruct`, `LayoutDungeonStruct`, `LayoutRandomStruct`) |
+| `roadmanager/`, `road/` | `RoadManager` (plan a road against the land, lay its share of a chunk), `RoadPlanBranch` (heights, grade, bridges, tunnels, map colours), `RoadStampBranch`; `RoadPathStruct`, `RoadQueryStruct`, `RoadBridgeStruct`, `RoadTunnelStruct`, `RoadSpanType` |
+| `settlementmanager/` | `SettlementManager` (generation's one settlement entry, village draw tables, revision), `SettlementSiteBranch` (one site a cell), `SettlementPlanBranch` (village formula), `SettlementDungeonBranch` (dungeon formula), `SettlementTrailBranch`, `SettlementLinkBranch` (roads east and south), `SettlementCacheBranch` (cells, guarded by its map), `SettlementCollectBranch` (layouts reaching a rectangle), `SettlementWorksBranch` (quarry pits, wood lots, mending), `SettlementVisitBranch`, the async containers; `SettlementSiteStruct`, `SettlementPlanStruct`, `SettlementCellStruct`, `SettlementDrawStruct` |
+| `awaylifemanager/`, `awaylife/` | `AwayLifeManager` (away life palette, `resume`), `AwayLifeLoader`, `AwayLifeBuilder`, `AwayLifeStayBranch`, `AwayLifeSiteBranch`, `AwayLifeSetDownBranch`; `AwayLifeData`, `AwayLifeHandle`, `AwayLifeRecordInstance` (one per character slot, owned by `SaveManager`), `AwayLifeStageStruct` |
+| `worlditemmanager/`, `worlditem/` | `WorldItemManager`, `WorldItemPlacementSystem` (the one entry to place, remove, open and turn items), `WorldItemSpaceSystem` (fit, placement, collision, casts, shelter), `WorldItemRenderSystem` (composite buffers per item type); `WorldItemInstance`, `WorldItemInstancePaletteHandle`, `WorldItemPaletteHandle`, `WorldItemCompositeInstance`, `WorldItemStruct`, `WorldItemPlacementStruct`, `WorldItemCastStruct`, `WorldItemOrigin` |
+| `util/` | `ChunkCoordinateUtility` (cell tables and edges), `ChunkWriteUtility`, `ColumnHeightUtility`, `CoverageUtility` (coverage packing), `LiquidColumnUtility`, `LiquidFlowUtility` (flow codes), `MacroTerrainUtility`, `SubBlockUtility` (octants), `TideUtility`, `WorldPositionUtility`, `WorldWrapUtility`; for generation `BiomeFieldUtility` (field sampling, cell hashes), `GlobeUtility` (cube faces, folds, turns), `TerrainNoiseUtility`, `TerrainShapeUtility`, `TerrainCarveUtility`, `WorldElevationUtility` (height layer), `RiverPathUtility`, the `Tree*Utility` set; for settlements `ConstructPlacementUtility` (cells, anchors, quarter turns, slots, joins), `RoadPathUtility` (centrelines), `WorldPlacementArpgUtility` (the hand placement keys) (skeleton, shape, nodes, LOD, impostor, distribution) |
 
 Shared math lives in the math library: `CurveUtility.smoothstep`, `smoothstepClamped`, `smootherstep` and
 `cubicBSplineWeight` (the height layer's taps), `RandomUtility.mix64` and `toUnitFloat` (every generation hash),
@@ -49,8 +58,10 @@ budgets through `constructor(maxPerFrame, maxPerBatch)`; the chunk queue passes 
 Constants: `WorldSetting` beside `WorldPipeline`, one label to a class, the labels in creation order (world, blocks,
 coverings, biomes, liquids, generation, rivers, constructs, settlements, away life, trees, grids, streams, ticks,
 rendering), then the data and utility classes, then the constants only other pipelines read and the `ENGINE_` tokens
-only shaders read. Each constant sits under the first class that reads it. Batch 5 reviewed the generation labels; batch 6 reviews the
-settlement and construct ones.
+only shaders read. Each constant sits under the first class that reads it. Batches 5 and 6 reviewed every label and
+nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*`, `CONSTRUCT_DRAWING_KEY_*`,
+`LAYOUT_KEY_*`, `ARCHITECTURE_KEY_*`, `AWAY_LIFE_KEY_*`, `WORLD_PLACEMENT_KEY_*`); a drawn structure's writer
+(`ConstructDraftLibraryBranch`) uses the reader's keys.
 `WorldSetting` is listed in `ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`. The shared sizes (`CHUNK_SIZE`,
 `MEGA_CHUNK_SIZE`, `MACRO_CHUNK_SIZE`, `WORLD_HEIGHT`, the half sizes, the sub-block divisions and axis shifts) stay in
 `EngineSetting`, as many pipelines read them.
@@ -91,9 +102,31 @@ settlement and construct ones.
   alike by chunks and macro terrain. A tree stays virtual until something near needs its shape. One LOD ladder for every
   drawer; from the shared level on, `TreeImpostorRenderSystem` draws one instance of the species' impostor, uploading
   its atlases the first frame it is seen and then releasing the CPU copy.
-- **Drawing:** `WorldRenderManager.pushSurfaceModel()` and `pushWaterModel()` are the only call sites, shared by chunks,
-  megas and macros. Water draws forward into the grid's water target. Trees are entries of their own and fade over
-  `TREE_FADE_SECONDS` when redrawn.
+- **Drawing:** `WorldRenderManager.pushSurfaceCall()` and `pushWaterCall()` are the only call sites, shared by chunks,
+  megas and macros. Every world draw is a retained call (`RenderPipeline.md`) made with its model: a `RenderEntry`
+  holds one, `MacroChunkInstance` holds its land, canopy and trees as theirs, `MacroWaterInstance` its plane's; each
+  is removed with its model. `prepareMaterial()` sets the cloud noise and sea noise textures once on every cloned
+  material; per push only the slot and grid UBOs are set. Water draws forward into the grid's water target. Trees are
+  entries of their own and fade over `TREE_FADE_SECONDS` when redrawn.
+
+- **Constructs:** `ConstructManager` resolves every construct in `awake()` and publishes an immutable name-sorted
+  snapshot with one pool per type and tag, so workers walk them lock-free. `ConstructBuilder` is the one parse for a
+  file, a live edit and a player's kept structure; a drawn construct builds through `ConstructDrawingBranch`. A chunk's
+  share goes through `ConstructManager` only: self-placed by frequency, by hand (`ConstructPlacementBranch`) or on a
+  layout's lot, each stamped by `ConstructStampBranch` (blocks in their architecture's slots, furnishing, spawns, storm
+  damage). A live edit throws a catchable `InternalException` and leaves the old data in place.
+- **Layouts and settlements:** a planner grows a `LayoutDraftStruct`, fitting every lot through `LayoutManager`, and
+  seals it into an immutable `LayoutPlanStruct`; laying, distant surface and claims then go through `LayoutManager`
+  alone. `SettlementManager` settles a cell's site, plan and roads on first request (`SettlementCacheBranch`) and
+  raises its revision on any layout edit; a hand placement is planned afresh and never cached.
+- **Roads:** `RoadManager` settles a road's heights, bridges and tunnels once from the land, so every chunk lays the
+  same road, and writes only the chunk's own columns.
+- **Drafting table and bench:** everything goes through `ConstructDraftManager`; the runtime only shows the sheet or the
+  bench map and forwards input. The bench surveys on the map thread and hands back through `ConstructSiteInstance`.
+- **Away lives:** `AwayLifeManager.resume` is the one way a returning character lives out its time away.
+- **World items:** placement, removal, opening and replacement only through `WorldItemPlacementSystem`; space queries
+  only through `WorldItemSpaceSystem`. Items draw as instanced composite buffers, one per item type per grid, so they
+  need no retained calls; settlement pieces are blocks and draw with their chunks.
 
 ## Structs kept
 
@@ -111,6 +144,17 @@ thread (`RiverNetworkStruct`, `RiverPathStruct`, `TreeImpostorStruct`, the proba
 made by the engine on the main thread, cannot be; and per-thread scratch or one job's bundle (the lattice, surface,
 terrain, cave, river query and tree shape Structs, `GenerationCacheStruct`, `BiomeChainStruct`).
 
+Batch 6 reviewed its 39 and moved one: the away life record, state `SaveManager` owns and hands out, is now
+`AwayLifeRecordInstance`. The rest stay: parsed parts of one construct, architecture, layout, away life, furnishing
+table or loot table (`Construct*Struct` parts, `ArchitectureWallStruct`, `LayoutRangeStruct`, `LayoutRoleStruct`,
+`LayoutDungeonStruct`, `RoadBridgeStruct`, `RoadTunnelStruct`, `AwayLifeStageStruct`, `FurnishingSlotStruct`,
+`LootEntryStruct`); plans made off the main thread in bulk and shared read-only (`LayoutPlanStruct`,
+`SettlementPlanStruct`, `SettlementSiteStruct`, `SettlementCellStruct`, `RoadPathStruct`, `LayoutLotStruct`); one
+planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSurfaceStruct`, `LayoutVisitStruct`,
+`WorldItemCastStruct`, `WorldItemPlacementStruct`); the drafting table's blueprint and its undo snapshots
+(`ConstructBlueprintStruct`, `ConstructDraftStoreyStruct`, `ConstructDraftRoofStruct`,
+`ConstructDraftFurnitureStruct`); and the packed per-subchunk item record (`WorldItemStruct`).
+
 ## Traps
 
 - `WorldStreamManager` must update before `WorldRenderManager`, and `WorldTickManager` after the stream.
@@ -124,6 +168,18 @@ terrain, cave, river query and tree shape Structs, `GenerationCacheStruct`, `Bio
 - A `TreeImpostorStruct`'s atlases are gone once uploaded: write the impostor file before `applyImpostor()`, never
   after.
 - Never seed a hash with a registry ID; biome and tree hashes start from `RegistryUtility.toNameSeed(name)`.
+- Two bounds layouts: a footprint is `FOOTPRINT_MIN_U, MAX_U, MIN_V, MAX_V` (min and max across, then along), a
+  drafting sheet's bounds `DRAFT_BOUND_MIN_U, MIN_V, MAX_U, MAX_V`. Index them only by those names.
+- Threads: the generation methods of `ConstructManager`, `LayoutManager`, `RoadManager` and `SettlementManager` run on
+  workers and only read published snapshots; `SettlementCacheBranch` cells are guarded by their map;
+  `ConstructWeatheringBranch.isDown` runs on any thread with its storm hours under their own lock, its hourly sweep on
+  the main thread; the drafting table, the bench and away lives run on the main thread.
+- Settlements settle again when the sum of the hand placement, layout and road construct revisions, with the biome
+  revision, changes; the first three only rise, so their sum changes whenever any does.
+- A world item enters its subchunk, its chunk's palette and the renderer in that order and leaves in reverse. A chunk's
+  item palette is staged on the streaming thread under the chunk's lock and committed on the main thread as it reaches
+  the renderer; a rebuilt palette holds new `WorldItemInstance`s.
+- A container's loot is salted by the world, chunk and spot, so it holds the same loot every session.
 
 ## Setting notes
 
@@ -200,3 +256,33 @@ terrain, cave, river query and tree shape Structs, `GenerationCacheStruct`, `Bio
 - **Tree Canopy.** The jagged blanket distant macro terrain lays over its woods.
 - **Tree Fall.** How a felled piece comes down, rests and breaks into its drops.
 - **Tree Chop.** A level stroke's wedge in sub-voxels, and the share of a cross-section that must stand for wood to hold.
+- **Construct Drawing.** A construct drawn at a land drafting table, in octants: each storey's height, how high its half
+  walls, railings, doorways and windows reach above its floor, how a cell is packed (across, along, then a byte of its
+  own: a stair's turn or a cell's wear), how steep a roof may be, and how wear crumbles a storey, the floor least and
+  the top most; a turn steps east, south, west then north.
+- **Construct Draft.** The drafting table's sheet of octant cells, the border kept clear round what is drawn, its zoom,
+  the options it steps through and the materials and slots a new drawing starts with, by `ConstructDrawingRole`; the
+  sheet's RGBA colours by `ConstructDraftLayer`.
+- **Construct Site.** The builder's bench: a square of blocks about the player surveyed at a texel a block, the climb
+  allowed where a construct's rules set none, the fit tints, the folder kept structures register under, the unlock a
+  construct is built by, the restream reach in world image pixels, and the blocks a drawn storey rises.
+- **Structure Bench and Structure Table.** The two screens' menus, entries, row templates and words; their paper,
+  cursor and colours are the ship table's.
+- **Construct Content, Tags and Slots.** The space a layer row leaves untouched, a footprint column with no solid block,
+  the salts of furnishing and spawn rolls; the tag a road construct carries for each road kind and the salt an
+  architecture's road is drawn with; a slot is `group/place`, a furniture slot a furnishing table in its folder.
+- **Roads.** Centrelines a few blocks a point, bent by seeded harmonics, and the defaults of every optional road field.
+- **Layouts and Dungeons.** How lots keep apart from each other and from roads, their ground and walls' battlements; the
+  share of further exits a dungeon follows and how many pieces it tries on an open exit.
+- **Settlements and Links.** One settlement cell per so many blocks each way, at most one settlement a margin inside
+  it; how its ring, streets, lanes, wall, lots and trails are drawn; the roads east and south and their side trails.
+- **World Placements and Menu Cameras.** A numbered layout (0 grows the cell's own) and the ground anchor height; how
+  high a camera placement may look out from, its held yaw, and the main menu's view in a world without one.
+- **Storms And Mending.** The site no lot weathers at, the days a broken block stands before mending (player or gust),
+  the quarry and wood lot reach and size, wood per tree, a gusting hour's strike chance, the sweep reach round a
+  player, and their salts.
+- **World Items.** The days an item set down in play lies in a settlement or the wild before it is taken, its salt,
+  and the save record keys.
+- **Away Life.** The default entry, the search reach and spacing of a stage's construct, its claimed-ground gap and
+  climb, how far a later stage stands from the first and a player may wander before a new life begins, the fewest days
+  that count, the home reach, the default set-down days, and the salts.

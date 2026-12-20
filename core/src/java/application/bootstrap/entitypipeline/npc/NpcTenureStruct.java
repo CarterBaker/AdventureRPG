@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.npc;
 
-import engine.root.EngineSetting;
+import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.StructPackage;
 
 public class NpcTenureStruct extends StructPackage {
@@ -19,7 +20,6 @@ public class NpcTenureStruct extends StructPackage {
      */
 
     // Sentinel
-    public static final int NONE = -1;
 
     // Tenure
     private long homeIdentity;
@@ -41,7 +41,7 @@ public class NpcTenureStruct extends StructPackage {
     private double mateDeathDay;
     private double unionDay;
 
-    // Children — laid one after another, the heir among them when the next tenure is an heir's
+    // Children
     private int childCount;
     private final long[] childIdentities;
     private final double[] childBirthDays;
@@ -49,17 +49,17 @@ public class NpcTenureStruct extends StructPackage {
     private final double[] childLeaveDays;
     private int heir;
 
-    // Lineages — described only once asked for
+    // Lineages
     private boolean described;
-    private final NpcLineageStruct keeper;
-    private final NpcLineageStruct mate;
+    private final NpcLineageStruct keeperNpcLineageStruct;
+    private final NpcLineageStruct mateNpcLineageStruct;
     private final NpcLineageStruct[] children;
 
     // Constructor \\
 
     public NpcTenureStruct() {
 
-        int capacity = EngineSetting.NPC_HOUSEHOLD_CHILD_WEIGHTS.length;
+        int capacity = EntitySetting.NPC_HOUSEHOLD_CHILD_WEIGHTS.length;
 
         // Children
         this.childIdentities = new long[capacity];
@@ -68,8 +68,8 @@ public class NpcTenureStruct extends StructPackage {
         this.childLeaveDays = new double[capacity];
 
         // Lineages
-        this.keeper = new NpcLineageStruct();
-        this.mate = new NpcLineageStruct();
+        this.keeperNpcLineageStruct = new NpcLineageStruct();
+        this.mateNpcLineageStruct = new NpcLineageStruct();
         this.children = new NpcLineageStruct[capacity];
 
         for (int i = 0; i < capacity; i++)
@@ -78,7 +78,6 @@ public class NpcTenureStruct extends StructPackage {
 
     // Management \\
 
-    // The tenure of a home's index begun afresh: its days, whether an heir holds it and whether it stands empty
     public void begin(long homeIdentity, int index, double start, double end, boolean heirHeld, boolean vacant) {
 
         // Tenure
@@ -91,23 +90,25 @@ public class NpcTenureStruct extends StructPackage {
 
         // Mate
         this.wed = false;
-        this.mateIdentity = EngineSetting.IDENTITY_NONE;
+        this.mateIdentity = ProgressionSetting.IDENTITY_NONE;
 
         // Children
         this.childCount = 0;
-        this.heir = NONE;
+        this.heir = EntitySetting.NPC_TENURE_HEIR_NONE;
 
         // Lineages
         this.described = false;
     }
 
     public void keep(long identity, double birthDay, double deathDay) {
+
         this.keeperIdentity = identity;
         this.keeperBirthDay = birthDay;
         this.keeperDeathDay = deathDay;
     }
 
     public void wed(long identity, double birthDay, double deathDay, double unionDay) {
+
         this.wed = true;
         this.mateIdentity = identity;
         this.mateBirthDay = birthDay;
@@ -115,11 +116,10 @@ public class NpcTenureStruct extends StructPackage {
         this.unionDay = unionDay;
     }
 
-    // A child born, returned by its index; none past the most a couple has
     public int addChild(long identity, double birthDay, double deathDay, double leaveDay) {
 
         if (childCount == childIdentities.length)
-            return NONE;
+            return EntitySetting.NPC_TENURE_HEIR_NONE;
 
         int child = childCount++;
 
@@ -141,7 +141,6 @@ public class NpcTenureStruct extends StructPackage {
 
     // Accessible \\
 
-    // True when this struct holds a home's tenure of an index
     public boolean holds(long homeIdentity, int index) {
         return this.homeIdentity == homeIdentity && this.index == index;
     }
@@ -218,7 +217,6 @@ public class NpcTenureStruct extends StructPackage {
         return childLeaveDays[child];
     }
 
-    // The child who keeps the next tenure, NONE when a newcomer does or the home stands empty
     public int getHeir() {
         return heir;
     }
@@ -228,11 +226,11 @@ public class NpcTenureStruct extends StructPackage {
     }
 
     public NpcLineageStruct getKeeper() {
-        return keeper;
+        return keeperNpcLineageStruct;
     }
 
     public NpcLineageStruct getMate() {
-        return mate;
+        return mateNpcLineageStruct;
     }
 
     public NpcLineageStruct getChild(int child) {

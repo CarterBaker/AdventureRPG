@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
@@ -16,7 +17,6 @@ import application.bootstrap.soundpipeline.soundcue.SoundLoopInstance;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.runtime.RuntimeSetting;
 import application.runtime.sound.SoundListenerSystem;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
@@ -196,7 +196,7 @@ public class VitalitySystem extends SystemPackage {
         float shade = (progressionManager.getMoralityShade(player) + 1f) * 0.5f;
 
         seenLevelUps = levelUps;
-        glow = EngineSetting.VITALITY_FULL;
+        glow = ProgressionSetting.VITALITY_FULL;
         glowColor.set(shade, shade, shade);
     }
 }

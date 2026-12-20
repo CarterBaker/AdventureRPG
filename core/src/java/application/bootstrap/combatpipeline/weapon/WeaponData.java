@@ -1,10 +1,10 @@
 package application.bootstrap.combatpipeline.weapon;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 
 public class WeaponData extends DataPackage {
 
@@ -26,11 +26,11 @@ public class WeaponData extends DataPackage {
     private final String weaponName;
     private final short weaponID;
 
-    // Attacks — indexed by CombatDirection ordinal
+    // Attacks
     private final AttackStruct[] attacks;
     private final CombatDirection[] attackSides;
 
-    // Guard — sides indexed by CombatDirection ordinal
+    // Guard
     private final CombatDirection[] guardSides;
     private final float guardRaise;
     private final float guardShift;
@@ -77,6 +77,42 @@ public class WeaponData extends DataPackage {
         this.rigs = rigs;
     }
 
+    // Rigs \\
+
+    public WeaponRigStruct getRig(RigHandle rigHandle) {
+
+        for (int i = 0; i < rigs.length; i++)
+            if (rigs[i].getRigHandle() == rigHandle)
+                return rigs[i];
+
+        return null;
+    }
+
+    public boolean hasRig(RigHandle rigHandle) {
+        return getRig(rigHandle) != null;
+    }
+
+    public AnimationClipHandle getAttackClip(RigHandle rigHandle, CombatDirection side) {
+
+        WeaponRigStruct weaponRigStruct = getRig(rigHandle);
+
+        return weaponRigStruct != null ? weaponRigStruct.getAttackClip(side) : null;
+    }
+
+    public float getAttackStrike(RigHandle rigHandle, CombatDirection side) {
+
+        WeaponRigStruct weaponRigStruct = getRig(rigHandle);
+
+        return weaponRigStruct != null ? weaponRigStruct.getAttackStrike(side) : CombatSetting.DEFAULT_ATTACK_STRIKE;
+    }
+
+    public AnimationClipHandle getGuardClip(RigHandle rigHandle, CombatDirection side) {
+
+        WeaponRigStruct weaponRigStruct = getRig(rigHandle);
+
+        return weaponRigStruct != null ? weaponRigStruct.getGuardClip(side) : null;
+    }
+
     // Accessible \\
 
     public String getWeaponName() {
@@ -87,17 +123,14 @@ public class WeaponData extends DataPackage {
         return weaponID;
     }
 
-    // The side the weapon attacks from when asked for one — the side itself, or the first fallback it has
     public CombatDirection resolveAttackSide(CombatDirection direction) {
         return attackSides[direction.ordinal()];
     }
 
-    // The attack from a side the weapon has
     public AttackStruct getAttack(CombatDirection side) {
         return attacks[side.ordinal()];
     }
 
-    // The side the guard is held toward when asked for one — the side itself, or the first fallback it has
     public CombatDirection resolveGuardSide(CombatDirection direction) {
         return guardSides[direction.ordinal()];
     }
@@ -116,45 +149,5 @@ public class WeaponData extends DataPackage {
 
     public float getMass() {
         return mass;
-    }
-
-    // Rigs \\
-
-    // The weapon's animation for a rig, null when it is not made for that rig
-    public WeaponRigStruct getRig(RigHandle rigHandle) {
-
-        for (int i = 0; i < rigs.length; i++)
-            if (rigs[i].getRigHandle() == rigHandle)
-                return rigs[i];
-
-        return null;
-    }
-
-    public boolean hasRig(RigHandle rigHandle) {
-        return getRig(rigHandle) != null;
-    }
-
-    // The clip an attack plays on a rig, null when the weapon has no animation for it
-    public AnimationClipHandle getAttackClip(RigHandle rigHandle, CombatDirection side) {
-
-        WeaponRigStruct rig = getRig(rigHandle);
-
-        return rig != null ? rig.getAttackClip(side) : null;
-    }
-
-    // The fraction of its clip an attack's blow lands on for a rig
-    public float getAttackStrike(RigHandle rigHandle, CombatDirection side) {
-
-        WeaponRigStruct rig = getRig(rigHandle);
-
-        return rig != null ? rig.getAttackStrike(side) : EngineSetting.DEFAULT_ATTACK_STRIKE;
-    }
-
-    // The clip a guard is held with on a rig, null when the weapon has no animation for it
-    public AnimationClipHandle getGuardClip(RigHandle rigHandle, CombatDirection side) {
-
-        WeaponRigStruct rig = getRig(rigHandle);
-
-        return rig != null ? rig.getGuardClip(side) : null;
     }
 }

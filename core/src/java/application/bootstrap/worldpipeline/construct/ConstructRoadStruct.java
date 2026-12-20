@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.construct;
 
 import application.bootstrap.worldpipeline.road.RoadBridgeStruct;
 import application.bootstrap.worldpipeline.road.RoadTunnelStruct;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class ConstructRoadStruct extends StructPackage {
@@ -38,8 +39,8 @@ public class ConstructRoadStruct extends StructPackage {
     private final float maxGrade;
 
     // Crossings
-    private final RoadBridgeStruct bridge;
-    private final RoadTunnelStruct tunnel;
+    private final RoadBridgeStruct roadBridgeStruct;
+    private final RoadTunnelStruct roadTunnelStruct;
 
     // Constructor \\
 
@@ -56,8 +57,8 @@ public class ConstructRoadStruct extends StructPackage {
             short baseSlotID,
             int clearanceBlocks,
             float maxGrade,
-            RoadBridgeStruct bridge,
-            RoadTunnelStruct tunnel) {
+            RoadBridgeStruct roadBridgeStruct,
+            RoadTunnelStruct roadTunnelStruct) {
 
         // Surface
         this.widthBlocks = widthBlocks;
@@ -78,8 +79,8 @@ public class ConstructRoadStruct extends StructPackage {
         this.maxGrade = maxGrade;
 
         // Crossings
-        this.bridge = bridge;
-        this.tunnel = tunnel;
+        this.roadBridgeStruct = roadBridgeStruct;
+        this.roadTunnelStruct = roadTunnelStruct;
     }
 
     // Accessible \\
@@ -89,7 +90,7 @@ public class ConstructRoadStruct extends StructPackage {
     }
 
     public float getHalfWidthBlocks() {
-        return widthBlocks * 0.5f;
+        return widthBlocks * EngineSetting.HALF;
     }
 
     public short[] getSurfaceBlockIDs() {
@@ -141,18 +142,18 @@ public class ConstructRoadStruct extends StructPackage {
     }
 
     public RoadBridgeStruct getBridge() {
-        return bridge;
+        return roadBridgeStruct;
     }
 
     public boolean hasBridge() {
-        return bridge != null;
+        return roadBridgeStruct != null;
     }
 
     public RoadTunnelStruct getTunnel() {
-        return tunnel;
+        return roadTunnelStruct;
     }
 
     public boolean hasTunnel() {
-        return tunnel != null;
+        return roadTunnelStruct != null;
     }
 }

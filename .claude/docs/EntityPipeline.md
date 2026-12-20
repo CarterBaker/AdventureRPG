@@ -1,0 +1,147 @@
+# EntityPipeline
+
+Code guide to `application.bootstrap.entitypipeline`: entity templates, races and their appearance, animation trees
+and their playback, the player, placement, pathfinding and every resident of the world. `.claude/CLAUDE.md` still
+applies in full; the NPC design is `Population.md`. Cleaned in batch 7.
+
+---
+
+## What it is
+
+An entity is a template (`assets/entities/`) made of a race (`assets/races/`), each race offering genders with the
+character model each requires (mesh, rig, material, animation tree) and the appearance a character starts with and may
+be shaped to. `EntityManager.spawnEntity` makes an `EntityInstance` from a template; the player and every resident are
+the same kind of instance, drawn the same way. `EntityPipeline` creates, in order: `BehaviorManager`,
+`FeatureManager`, `AnimationTreeManager`, `BoneControlManager`, `RaceManager`, `EntityManager`, `PlayerManager`,
+`PathfindingManager`, `LivingManager`, `PossessionManager`, `ActivityManager`, `ScheduleManager`, `NpcManager`. A race
+resolves its features, trees and rig controls while it loads, and a template its race, so each comes after what it
+names.
+
+## Where everything lives
+
+| Folder | Holds |
+|---|---|
+| `behaviormanager/`, `behavior/` | Behaviors (what a template does when no player drives it) |
+| `featuremanager/`, `feature/` | Appearance features by slot (head shape, hair, eyes, brows, mouth), `FeatureSlot` |
+| `animationtreemanager/`, `animationtree/` | Trees (states to nodes, blends, bone masks); `AnimationStateHandle` (one body's playback), `AnimationSpringStruct` (its spring chains), `AnimationFollowerStruct` (a worn rig following the body) |
+| `bonecontrolmanager/`, `bonecontrol/` | Rig controls (one slider driving several bone sliders along a curve) |
+| `racemanager/`, `race/` | `RaceBuilder`, `AppearanceBuilder` (a race's look and creator), `RaceData`, `RaceGenderStruct`, `EquipmentAnchorStruct` |
+| `appearance/` | `AppearanceData` (a race's sliders, bodies, expressions, creator), `AppearanceHandle` (one character's look, face and followers) |
+| `entitymanager/`, `entity/` | Templates, `EntityInstance`, its input, state and action handles, `EntityRenderSystem` (the one way characters draw) |
+| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
+| `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `ItemBranch`, `ItemActionBranch`, `CoverageBranch`, `PlacementPreviewRenderSystem` |
+| `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops), `PathSearchBranch` (A*), `PathStruct` |
+| `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
+| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine, wander, steer, perception, combat, speech, chat, repair), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats) |
+| `util/` | `BoneControlCurveUtility` (a control's monotone curve) |
+
+Constants: `EntitySetting` beside the pipeline (moved out of `EngineSetting` in batch 7), listed in
+`ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`. Labels follow the creation order: the builders' keys, the animation
+state, rig springs and colliders, bone sliders and controls, appearance and the creator, face animation, the entity rig
+and player, spring wind, rendering, the player's camera, menu view, shake, photo camera and placement preview,
+pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_KEY_<NAME>` under `<Class> Builder`.
+
+## Who owns each operation
+
+- **Spawn:** `EntityManager.spawnEntity` and `despawnEntity`; `createPuppet` makes an instance that is only drawn (a
+  recording's actor). `rerollEntity` rolls an instance again in place.
+- **Draw:** `EntityRenderSystem.pushCharacter` is the one way a character is drawn, for the player, residents, puppets
+  and the editors' previews: body, features and gear as skinned and rigid draws through the render queue, placed
+  relative to the viewer's chunk across the world's wrap. Characters move, so they stay on the per-frame path, never
+  retained calls.
+- **Animate:** `AnimationStateHandle` plays an instance's tree each frame (layers, blends, actions, masks, the face,
+  springs), allocating nothing; `TransformUtility` and `CurveUtility.smoothstep` do its math.
+- **Appearance:** `AppearanceHandle` holds one character's sliders, colours, details and features and applies them
+  to the bones (`applyProportions`); a control's curve is `BoneControlCurveUtility.evaluate` (Fritsch and Carlson
+  through the keys, `CurveUtility.hermite` per segment) into a caller's scratch.
+- **Player:** `PlayerManager` owns each window's player, camera, zoom, first person, photo mode and menu view, made
+  in `spawnPlayer` and forgotten in `despawnPlayer`. Only the hovered window's player updates.
+- **Actions:** `PlacementManager` is the one route a player's or a resident's action reaches blocks and items; the
+  preview resolves the same way the action would.
+- **Ways:** `PathfindingManager.findPath` is the one place a way is found, a capped number of searches a frame.
+- **Residents:** `NpcManager.spawnResidents` and `despawnResidents` are the one way residents enter and leave the
+  world, as their chunk's items do. Who lives where on a day is worked out from identities and the day
+  (`NpcLifeBranch`, `NpcHouseholdBranch`), never stored, so a home brings back the same family.
+
+## Setting notes
+
+- **Animation State.** The range an action's playback rate may be scaled within.
+- **Rig Springs.** Substeps no longer than the step, at most the step count per update and no more time than the delta
+  allows, reset when a body travels farther than the reset distance in one update; a joint swings at most the angle
+  whose cosine is given. The ranges and default radius a rig may author stay in `AnimationSetting`.
+- **Rig Colliders.** The floats one collider's two ends take, and the share of the way from its joint a bone must meet
+  a collider before it is pushed.
+- **Bone Slider Names.** A sided bone's suffixes, and what joins a bone slider's bone and channel in its name.
+- **Bone Controls.** The most keys one drive's curve may hold, and a key's two floats (place, share).
+- **Bone Control Curves.** The most points one holds (both ends and every key), the layout of its scratch (places,
+  shares, tangents, slopes), and the tangent limit that keeps it from overshooting.
+- **Appearance.** Detail defaults in SkinnedDetail order (iris size, pupil size, hair shine, lips, blush, freckles,
+  liner, blemishes, brows, nipples, then the chest, stomach, pubic, underarm, arm and leg hair), and the range a shape
+  slider takes when its template leaves it out.
+- **Appearance Features.** The name a look gives a slot to wear nothing there, so a gender can go bald under a race
+  that gives hair.
+- **Appearance Creator.** The blocks of a race's "player" flags, the section a layout gains for each kind of option it
+  leaves out while the player is offered it, and the layout a race without "creator" is shown in.
+- **Face Animation.** A race's expressions are clips by name: the one named blink plays by itself, once at a
+  pseudo-random moment in every interval of a length each character draws between the two given, its clip closing the
+  lids fully at the phase given; any other fades in and out over the fade given; the salt seeds each character's
+  blinks.
+- **Appearance Bones.** The least a face slider's scale may leave a bone at, so a bone never turns inside out.
+- **Race Builder.** An overlay region's four floats (least U and V, most U and V).
+- **Spring Wind.** The share of the wind's speed the air moving past a body carries into its springs' drag, and the
+  gusts it swells and eases in on the wind's own clock, as the hair shader's gusts do.
+- **Character Preview.** While a slider is worked the preview closes in on the bones it moves, framing them with this
+  margin and never tighter than the smallest radius; turning the view eases it back out, and once the turn has stopped
+  for the release time it eases back in.
+- **Placement Preview.** The frame drawn round the cell or octant a piece is laid in or a blow breaks, and the ghost of
+  an item set down, green where the game takes it, red where it refuses and black on what breaks; the frame's bars are
+  sub-voxels thick and it stands a share of its size proud of the cell.
+- **Residents.** How far an NPC wanders and how near counts as arrived, how long it walks before giving up, how far off
+  it is drawn, how what it drops is thrown clear, its default profession, the salts its level, gender, gear, loot and
+  bonds are drawn with, how many traits it draws, the bond reach and chance, how far off it overhears, how the packed
+  tables grow, and the value each table's empty slot holds.
+- **Resident Sight.** How far out NPCs are drawn, square about a player, how far off where a player looks a being
+  still shows, the height of a being's eye, how far up or down its ground is looked for, and how far a being no player
+  sees may stray from where its formula has it.
+- **Resident Speech.** How many lines hang over heads and for how long; greeting checks, reach, chance and cooldowns;
+  how many chats run at once, how they open, how near, how long apart their lines and how many, and the chance a
+  speaker notices a listener.
+- **Resident Repair.** How often a calm resident looks for damage, how far from home, how near it stands to mend, how
+  long the mending and the walk may take.
+- **Resident Minds.** An NPC's temper defaults, how often and how far it looks about, how long a blow provokes it, how
+  a defender takes a side, and how it fights (aim, reach shares, fleeing, circling, guards, feints, pauses, combos).
+- **Resident Lives.** Lifespans and coming of age unless a race says, how spots pass, stand-ins, the shares a child
+  takes after its two parents, how often residents are looked over, a player's reach that freezes comings and goings,
+  and the salts a life, size and build are drawn with.
+- **Tenures, Households, Places Backstories And Stays, Roaming, Days, Possessions.** As `Population.md` describes:
+  the lengths, chances, counts and salts each is drawn with, the bonds a family makes, the four waves of a roamer's
+  sway, and the tags and roles a possession serves when it names none.
+- **Pathfinding.** Searches a frame, nodes one may open and hold, reach, waypoints and obstacle layers, how far a body
+  climbs and drops (in sub-block layers), step costs and the goal's pull, when the goal counts as reached, and how a
+  stuck walker is found.
+
+## Structs kept
+
+The packed resident tables (`NpcTableStruct`, `NpcPlaceTableStruct`, `NpcLedgerStruct`, `NpcRoamStruct`,
+`NpcTenureStruct`) are component arrays swept by the branches; lineage, household, stay, chat, combat and speech
+Structs are scratch or short-lived records the branches trade; the animation layer and node Structs, appearance
+targets, drives, shapes, sections, tabs and options, `RaceGenderStruct`, `EquipmentAnchorStruct`, `NpcBondStruct`,
+`NpcTemperamentStruct` and `ScheduleBlockStruct` are parts of their owner's Data; `AnimationSpringStruct`,
+`AnimationFollowerStruct` and `PathStruct` are per-body simulation scratch; `UseTargetStruct` and
+`PlacementPreviewStruct` are a resolved aim handed between calls. The three per-window player records became Instances
+in batch 7.
+
+## Traps
+
+- **Never save an ID.** Residents, homes and spots are known by identity; tables, races and features by name.
+- **A spring chain runs only while something worn weighs onto one of its bones**, and a body moved farther than the
+  reset distance starts its springs afresh.
+- **The face layer is read, never copied:** the appearance's own arrays are read at every pose.
+- **A weapon clip plays only on the rig it was made for.**
+- **A life must outlast coming of age even at its shortest**, or no being of the race could ever hold a spot
+  (`RaceBuilder` refuses it).
+- **A being moving between two places never stands in both:** check `isAbsent` before standing anyone.
+- **Hidden residents only:** what comes or goes while a player watches waits until no one sees it.
+- **Scratch is per owner:** `AnimationStateHandle`, `AppearanceHandle`, the branches and the editors each hold their
+  own curve and matrix scratch; never share one across threads.

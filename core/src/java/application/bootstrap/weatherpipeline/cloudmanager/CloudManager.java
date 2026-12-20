@@ -1,7 +1,7 @@
-// CloudManager.java
 package application.bootstrap.weatherpipeline.cloudmanager;
 
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloud.CloudHandle;
 import application.bootstrap.weatherpipeline.util.CloudNoiseUtility;
 import engine.root.EngineSetting;
@@ -32,7 +32,7 @@ public class CloudManager extends ManagerPackage {
     // Noise
     private int cloudNoiseTexture;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -56,8 +56,9 @@ public class CloudManager extends ManagerPackage {
     protected void awake() {
         this.cloudNoiseTexture = textureManager.createFloatTexture2D(
                 CloudNoiseUtility.bake(),
-                EngineSetting.CLOUD_NOISE_SIZE,
-                EngineSetting.CLOUD_NOISE_SIZE,
+                WeatherSetting.CLOUD_NOISE_SIZE,
+                WeatherSetting.CLOUD_NOISE_SIZE,
+                WeatherSetting.CLOUD_NOISE_CHANNELS,
                 EngineSetting.GL_REPEAT,
                 EngineSetting.GL_LINEAR);
     }
@@ -80,8 +81,8 @@ public class CloudManager extends ManagerPackage {
             throwException("Duplicate cloud name: '" + cloudHandle.getCloudName()
                     + "' was registered more than once");
 
-        if (nextCloudTypeIndex >= EngineSetting.MAX_CLOUD_TYPES)
-            throwException("Exceeded EngineSetting.MAX_CLOUD_TYPES (" + EngineSetting.MAX_CLOUD_TYPES
+        if (nextCloudTypeIndex >= WeatherSetting.MAX_CLOUD_TYPES)
+            throwException("Exceeded WeatherSetting.MAX_CLOUD_TYPES (" + WeatherSetting.MAX_CLOUD_TYPES
                     + ") while registering cloud \"" + cloudHandle.getCloudName()
                     + "\" — raise MAX_CLOUD_TYPES or reduce the number of cloud archetypes.");
 
@@ -118,12 +119,12 @@ public class CloudManager extends ManagerPackage {
 
     public CloudHandle getCloudHandleFromCloudID(short cloudID) {
 
-        CloudHandle handle = RegistryUtility.getHandle(cloudID2CloudHandle, cloudID);
+        CloudHandle cloudHandle = RegistryUtility.getHandle(cloudID2CloudHandle, cloudID);
 
-        if (handle == null)
+        if (cloudHandle == null)
             throwException("No handle registered for cloud ID: " + cloudID);
 
-        return handle;
+        return cloudHandle;
     }
 
     public CloudHandle getCloudHandleFromCloudName(String cloudName) {

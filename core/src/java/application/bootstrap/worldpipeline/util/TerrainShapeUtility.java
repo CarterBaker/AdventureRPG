@@ -8,6 +8,8 @@ import application.bootstrap.worldpipeline.biome.BiomeCliffStruct;
 import application.bootstrap.worldpipeline.biome.BiomeCoastStruct;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeRidgeStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.TerrainFeatureStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.curves.CurveUtility;

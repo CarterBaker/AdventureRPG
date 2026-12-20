@@ -1,10 +1,11 @@
 package application.bootstrap.entitypipeline.pathfindingmanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -71,7 +72,7 @@ class PathSearchBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        int capacity = EngineSetting.PATH_NODE_CAPACITY;
+        int capacity = EntitySetting.PATH_NODE_CAPACITY;
 
         // Nodes
         this.nodeX = new int[capacity];
@@ -83,7 +84,7 @@ class PathSearchBranch extends BranchPackage {
         this.nodeClosed = new boolean[capacity];
         this.nodeHeapIndex = new int[capacity];
         this.key2Node = new Long2IntOpenHashMap(capacity);
-        this.key2Node.defaultReturnValue(EngineSetting.PATH_NODE_NONE);
+        this.key2Node.defaultReturnValue(EntitySetting.PATH_NODE_NONE);
 
         // Heap
         this.heap = new int[capacity];
@@ -104,44 +105,43 @@ class PathSearchBranch extends BranchPackage {
 
     // Search \\
 
-    // The best way from where the entity stands toward a goal on the ground of a chunk, written into the path
     void search(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             long goalChunkCoordinate,
             float goalPositionX,
             float goalPositionY,
             float goalPositionZ,
-            PathStruct path) {
+            PathStruct pathStruct) {
 
-        WorldPositionStruct worldPositionStruct = entity.getWorldPositionStruct();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
         long frameChunkCoordinate = worldPositionStruct.getChunkCoordinate();
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                entity.getWorldHandle(),
+                entityInstance.getWorldHandle(),
                 frameChunkCoordinate,
                 goalChunkCoordinate);
         Vector3 position = worldPositionStruct.getPosition();
-        Vector3 size = entity.getSize();
+        Vector3 size = entityInstance.getSize();
         float frameGoalX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + goalPositionX;
         float frameGoalZ = Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + goalPositionZ;
 
-        startX = (int) Math.floor(position.x + size.x * 0.5f);
-        startZ = (int) Math.floor(position.z + size.z * 0.5f);
+        startX = (int) Math.floor(position.x + size.x * EngineSetting.HALF);
+        startZ = (int) Math.floor(position.z + size.z * EngineSetting.HALF);
         goalX = (int) Math.floor(frameGoalX);
         goalLayer = toLayer(goalPositionY);
         goalZ = (int) Math.floor(frameGoalZ);
 
         int startLayer = toLayer(position.y);
 
-        path.begin(frameChunkCoordinate, frameGoalX, frameGoalZ);
-        pathTerrainBranch.begin(entity, startX, startLayer, startZ);
+        pathStruct.begin(frameChunkCoordinate, frameGoalX, frameGoalZ);
+        pathTerrainBranch.begin(entityInstance, startX, startLayer, startZ);
         reset();
 
-        int best = open(startX, startLayer, startZ, EngineSetting.PATH_NODE_NONE, 0f);
+        int best = open(startX, startLayer, startZ, EntitySetting.PATH_NODE_NONE, 0f);
         float bestHeuristic = heuristic(startX, startLayer, startZ);
-        int reached = EngineSetting.PATH_NODE_NONE;
+        int reached = EntitySetting.PATH_NODE_NONE;
         int expanded = 0;
 
-        while (heapSize > 0 && expanded < EngineSetting.PATH_NODE_LIMIT) {
+        while (heapSize > 0 && expanded < EntitySetting.PATH_NODE_LIMIT) {
 
             int node = pop();
 
@@ -163,27 +163,25 @@ class PathSearchBranch extends BranchPackage {
             expand(node);
         }
 
-        boolean reachedGoal = reached != EngineSetting.PATH_NODE_NONE;
-        boolean written = write(path, reachedGoal ? reached : best);
+        boolean reachedGoal = reached != EntitySetting.PATH_NODE_NONE;
+        boolean written = write(pathStruct, reachedGoal ? reached : best);
 
-        path.finish(reachedGoal && written);
+        pathStruct.finish(reachedGoal && written);
     }
 
     private void reset() {
+
         nodeCount = 0;
         heapSize = 0;
         key2Node.clear();
     }
 
-    // The sub-block layer the feet stand in, lifted a hair so feet resting on a face read the layer above it
     private int toLayer(float feetY) {
-        return SubBlockSampleUtility.toSub(feetY + EngineSetting.PATH_FEET_LIFT_BLOCKS);
+        return SubBlockSampleUtility.toSub(feetY + EntitySetting.PATH_FEET_LIFT_BLOCKS);
     }
 
     // Expand \\
 
-    // Every column around a node the body can step into — the four sides first, then each corner whose two sides
-    // are open to it on level ground
     private void expand(int node) {
 
         int x = nodeX[node];
@@ -193,8 +191,7 @@ class PathSearchBranch extends BranchPackage {
         int count = Direction2Vector.LENGTH;
 
         for (int i = 0; i < count; i++)
-            stepFloors[i] = isDiagonal(directions[i])
-                    ? EngineSetting.PATH_LAYER_NONE
+            stepFloors[i] = isDiagonal(directions[i]) ? EntitySetting.PATH_LAYER_NONE
                     : resolveStep(x, layer, z, directions[i]);
 
         for (int i = 0; i < count; i++) {
@@ -215,39 +212,38 @@ class PathSearchBranch extends BranchPackage {
 
             int floor = stepFloors[i];
 
-            if (floor == EngineSetting.PATH_LAYER_NONE)
+            if (floor == EntitySetting.PATH_LAYER_NONE)
                 continue;
 
             relax(node, x + directions[i].x, floor, z + directions[i].y, resolveStepCost(directions[i], layer, floor));
         }
     }
 
-    // The floor a step from a column toward a direction lands on, PATH_LAYER_NONE when it cannot be taken
     private int resolveStep(int x, int layer, int z, Direction2Vector direction) {
 
         int nextX = x + direction.x;
         int nextZ = z + direction.y;
-        int radius = EngineSetting.PATH_SEARCH_RADIUS_BLOCKS;
+        int radius = EntitySetting.PATH_SEARCH_RADIUS_BLOCKS;
 
         if (Math.abs(nextX - startX) > radius || Math.abs(nextZ - startZ) > radius)
-            return EngineSetting.PATH_LAYER_NONE;
+            return EntitySetting.PATH_LAYER_NONE;
 
         int floor = pathTerrainBranch.resolveFloor(nextX, nextZ, layer);
 
         if (floor > layer && !pathTerrainBranch.hasHeadroom(x, z, layer, floor))
-            return EngineSetting.PATH_LAYER_NONE;
+            return EntitySetting.PATH_LAYER_NONE;
 
         return floor;
     }
 
     private float resolveStepCost(Direction2Vector direction, int fromLayer, int toLayer) {
 
-        float cost = isDiagonal(direction) ? EngineSetting.PATH_DIAGONAL_COST : EngineSetting.PATH_STRAIGHT_COST;
+        float cost = isDiagonal(direction) ? EntitySetting.PATH_DIAGONAL_COST : EntitySetting.PATH_STRAIGHT_COST;
 
         if (toLayer > fromLayer)
-            return cost + (toLayer - fromLayer) * EngineSetting.PATH_CLIMB_COST_PER_LAYER;
+            return cost + (toLayer - fromLayer) * EntitySetting.PATH_CLIMB_COST_PER_LAYER;
 
-        return cost + (fromLayer - toLayer) * EngineSetting.PATH_DROP_COST_PER_LAYER;
+        return cost + (fromLayer - toLayer) * EntitySetting.PATH_DROP_COST_PER_LAYER;
     }
 
     private boolean isDiagonal(Direction2Vector direction) {
@@ -256,14 +252,13 @@ class PathSearchBranch extends BranchPackage {
 
     // Nodes \\
 
-    // A node reached more cheaply than before is opened again with its new cost; one already closed stays closed
     private void relax(int parent, int x, int layer, int z, float stepCost) {
 
         long key = Coordinate3Long.pack(x, layer, z);
         int node = key2Node.get(key);
         float cost = nodeCost[parent] + stepCost;
 
-        if (node == EngineSetting.PATH_NODE_NONE) {
+        if (node == EntitySetting.PATH_NODE_NONE) {
             open(x, layer, z, parent, cost);
             return;
         }
@@ -273,15 +268,14 @@ class PathSearchBranch extends BranchPackage {
 
         nodeParent[node] = parent;
         nodeCost[node] = cost;
-        nodeEstimate[node] = cost + heuristic(x, layer, z) * EngineSetting.PATH_HEURISTIC_WEIGHT;
+        nodeEstimate[node] = cost + heuristic(x, layer, z) * EntitySetting.PATH_HEURISTIC_WEIGHT;
         siftUp(nodeHeapIndex[node]);
     }
 
-    // A new node on the heap — none once every node is spent, the search going on with those it has
     private int open(int x, int layer, int z, int parent, float cost) {
 
         if (nodeCount >= nodeX.length)
-            return EngineSetting.PATH_NODE_NONE;
+            return EntitySetting.PATH_NODE_NONE;
 
         int node = nodeCount++;
 
@@ -290,7 +284,7 @@ class PathSearchBranch extends BranchPackage {
         nodeZ[node] = z;
         nodeParent[node] = parent;
         nodeCost[node] = cost;
-        nodeEstimate[node] = cost + heuristic(x, layer, z) * EngineSetting.PATH_HEURISTIC_WEIGHT;
+        nodeEstimate[node] = cost + heuristic(x, layer, z) * EntitySetting.PATH_HEURISTIC_WEIGHT;
         nodeClosed[node] = false;
         key2Node.put(Coordinate3Long.pack(x, layer, z), node);
         push(node);
@@ -298,7 +292,6 @@ class PathSearchBranch extends BranchPackage {
         return node;
     }
 
-    // Octile distance to the goal's column, plus its height at the cheapest cost a layer can be crossed
     private float heuristic(int x, int layer, int z) {
 
         int distanceX = Math.abs(x - goalX);
@@ -306,16 +299,15 @@ class PathSearchBranch extends BranchPackage {
         int diagonal = Math.min(distanceX, distanceZ);
         int straight = Math.max(distanceX, distanceZ) - diagonal;
 
-        return straight * EngineSetting.PATH_STRAIGHT_COST
-                + diagonal * EngineSetting.PATH_DIAGONAL_COST
-                + Math.abs(layer - goalLayer) * EngineSetting.PATH_DROP_COST_PER_LAYER;
+        return straight * EntitySetting.PATH_STRAIGHT_COST
+                + diagonal * EntitySetting.PATH_DIAGONAL_COST
+                + Math.abs(layer - goalLayer) * EntitySetting.PATH_DROP_COST_PER_LAYER;
     }
 
-    // Within a column of the goal on either side, near enough its height to step or drop to it
     private boolean isGoal(int node) {
-        return Math.abs(nodeX[node] - goalX) <= EngineSetting.PATH_GOAL_RADIUS_BLOCKS
-                && Math.abs(nodeZ[node] - goalZ) <= EngineSetting.PATH_GOAL_RADIUS_BLOCKS
-                && Math.abs(nodeLayer[node] - goalLayer) <= EngineSetting.PATH_GOAL_LAYER_TOLERANCE;
+        return Math.abs(nodeX[node] - goalX) <= EntitySetting.PATH_GOAL_RADIUS_BLOCKS
+                && Math.abs(nodeZ[node] - goalZ) <= EntitySetting.PATH_GOAL_RADIUS_BLOCKS
+                && Math.abs(nodeLayer[node] - goalLayer) <= EntitySetting.PATH_GOAL_LAYER_TOLERANCE;
     }
 
     // Heap \\
@@ -388,36 +380,36 @@ class PathSearchBranch extends BranchPackage {
     }
 
     private void place(int node, int index) {
+
         heap[index] = node;
         nodeHeapIndex[node] = index;
     }
 
     // Write \\
 
-    // The way from the start to a node, every waypoint along a straight level run left out — false when the path
-    // filled before the way was all written
-    private boolean write(PathStruct path, int end) {
+    private boolean write(PathStruct pathStruct, int end) {
 
         int length = 0;
 
-        for (int node = end; node != EngineSetting.PATH_NODE_NONE; node = nodeParent[node])
+        for (int node = end; node != EntitySetting.PATH_NODE_NONE; node = nodeParent[node])
             chain[length++] = node;
 
-        for (int i = length - 2; i >= 0; i--) {
+        int startIndex = length - 1;
+
+        for (int i = startIndex - 1; i >= 0; i--) {
 
             int node = chain[i];
 
             if (i > 0 && isStraight(chain[i + 1], node, chain[i - 1]))
                 continue;
 
-            if (!path.addWaypoint(nodeX[node], nodeLayer[node], nodeZ[node]))
+            if (!pathStruct.addWaypoint(nodeX[node], nodeLayer[node], nodeZ[node]))
                 return false;
         }
 
         return true;
     }
 
-    // True when a node carries on its predecessor's step unchanged, level and in the same direction
     private boolean isStraight(int previous, int node, int next) {
         return nodeLayer[previous] == nodeLayer[node]
                 && nodeLayer[node] == nodeLayer[next]

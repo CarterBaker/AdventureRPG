@@ -4,13 +4,14 @@ import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleRiderStruct;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -84,8 +85,8 @@ public class VehicleRiderSystem extends SystemPackage {
 
         // Settings
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.skin = EngineSetting.COLLISION_SKIN_BLOCKS;
-        this.stepHeight = EngineSetting.STEP_UP_HEIGHT_BLOCKS;
+        this.skin = PhysicsSetting.COLLISION_SKIN_BLOCKS;
+        this.stepHeight = PhysicsSetting.STEP_UP_HEIGHT_BLOCKS;
 
         // Box
         this.boxMin = new float[EngineSetting.AXIS_COUNT];

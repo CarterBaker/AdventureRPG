@@ -6,12 +6,12 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.pass.PassInstance;
 import application.bootstrap.shaderpipeline.passmanager.PassManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.runtime.RuntimeSetting;
 import application.runtime.postprocessing.PostEffectsSystem;
 import application.runtime.world.WorldSystem;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 public class WeatherSystem extends SystemPackage {
@@ -56,7 +56,7 @@ public class WeatherSystem extends SystemPackage {
         this.weatherFbo = fboManager.cloneFbo(RuntimeSetting.FBO_WEATHER, context.getWindow());
 
         weatherPass.getModelInstance().getMaterial().setUniform(
-                EngineSetting.UNIFORM_CLOUD_NOISE,
+                WeatherSetting.UNIFORM_CLOUD_NOISE,
                 cloudManager.getCloudNoiseTexture());
     }
 

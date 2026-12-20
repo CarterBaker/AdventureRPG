@@ -26,13 +26,13 @@ public class LayoutSurfaceStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.kind = LayoutSurfaceKind.NONE;
         this.heightBlocks = -Float.MAX_VALUE;
         this.topColor = 0;
         this.sideColor = 0;
     }
 
-    // Keeps what stands highest, anything raised standing over a road on the ground
     public void offer(LayoutSurfaceKind kind, float heightBlocks, int topColor, int sideColor) {
 
         boolean better = kind.ordinal() > this.kind.ordinal()

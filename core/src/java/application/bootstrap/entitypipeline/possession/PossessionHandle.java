@@ -1,7 +1,7 @@
 package application.bootstrap.entitypipeline.possession;
 
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
-import engine.root.EngineSetting;
+import application.bootstrap.lootpipeline.LootSetting;
 import engine.root.HandlePackage;
 
 public class PossessionHandle extends HandlePackage {
@@ -22,7 +22,6 @@ public class PossessionHandle extends HandlePackage {
 
     // Need \\
 
-    // True when a member in a role, of an age and holding so many of its traits is one the possession serves
     public boolean serves(NpcHouseholdRole role, float ageYears, short[] traitIDs, int traitCount) {
         return (possessionData.getRoleMask() & (1 << role.ordinal())) != 0
                 && ageYears >= possessionData.getAgeMinYears()
@@ -32,7 +31,6 @@ public class PossessionHandle extends HandlePackage {
                 && !holdsAny(possessionData.getNotTraitIDs(), traitIDs, traitCount);
     }
 
-    // True when any of the traits held is among those asked for
     private static boolean holdsAny(short[] asked, short[] traitIDs, int traitCount) {
 
         for (int i = 0; i < traitCount; i++)
@@ -43,7 +41,6 @@ public class PossessionHandle extends HandlePackage {
         return false;
     }
 
-    // True when activities may ask for it by a tag
     public boolean hasTag(short tagID) {
 
         short[] tagIDs = possessionData.getTagIDs();
@@ -82,7 +79,7 @@ public class PossessionHandle extends HandlePackage {
     }
 
     public boolean hasLoot() {
-        return possessionData.getLootTableID() != EngineSetting.LOOT_TABLE_NONE;
+        return possessionData.getLootTableID() != LootSetting.LOOT_TABLE_NONE;
     }
 
     public short[] getTagIDs() {
@@ -93,7 +90,6 @@ public class PossessionHandle extends HandlePackage {
         return possessionData.getRestBlocks();
     }
 
-    // True when a being rests on its top rather than at a height of its own
     public boolean restsOnTop() {
         return possessionData.getRestBlocks() < 0f;
     }

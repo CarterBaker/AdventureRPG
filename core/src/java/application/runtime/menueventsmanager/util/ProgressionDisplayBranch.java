@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.stat.StatHandle;
@@ -153,6 +154,6 @@ public class ProgressionDisplayBranch extends BranchPackage {
 
     // The colour a tier tints names with, null for anything with no tier
     public MenuColorStruct getTierColor(short tierID) {
-        return tierID == EngineSetting.TIER_NONE ? null : tierID2Color[tierID];
+        return tierID == ProgressionSetting.TIER_NONE ? null : tierID2Color[tierID];
     }
 }

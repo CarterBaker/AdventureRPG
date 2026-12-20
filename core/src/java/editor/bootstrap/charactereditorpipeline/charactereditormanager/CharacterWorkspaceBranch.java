@@ -12,6 +12,7 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentSide;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
@@ -627,7 +628,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
                 EditorSetting.INFO_SCHEMA_ITEMS,
                 item.getDefinitionName(),
                 item.getEntryName(),
-                itemArpg -> itemArpg.addProperty(EngineSetting.ITEM_PAINTED_FIELD, meshName));
+                itemArpg -> itemArpg.addProperty(ItemSetting.ITEM_PAINTED_FIELD, meshName));
 
         return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
                 ? null
@@ -694,8 +695,8 @@ class CharacterWorkspaceBranch extends BranchPackage {
             String sideName,
             String rigName) {
 
-        ArpgArrayStruct worn = ArpgUtility.hasArray(itemArpg, EngineSetting.ITEM_WORN_FIELD)
-                ? itemArpg.getAsArray(EngineSetting.ITEM_WORN_FIELD)
+        ArpgArrayStruct worn = ArpgUtility.hasArray(itemArpg, ItemSetting.ITEM_WORN_FIELD)
+                ? itemArpg.getAsArray(ItemSetting.ITEM_WORN_FIELD)
                 : new ArpgArrayStruct();
 
         for (int i = worn.size() - 1; i >= 0; i--) {
@@ -703,7 +704,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
             ArpgObjectStruct wornArpg = worn.get(i).getAsObject();
 
             if (genderName.equals(ArpgUtility.getString(
-                    wornArpg, EditorSetting.INFO_ITEM_WORN_GENDER_FIELD, EngineSetting.ITEM_WORN_GENDER_NONE))
+                    wornArpg, EditorSetting.INFO_ITEM_WORN_GENDER_FIELD, ItemSetting.ITEM_WORN_GENDER_NONE))
                     && sideName.equals(ArpgUtility.getString(
                             wornArpg, EditorSetting.INFO_ITEM_WORN_SIDE_FIELD, EditorSetting.INFO_ITEM_WORN_SIDE_NONE))
                     && isOnRig(ArpgUtility.getString(wornArpg, EditorSetting.INFO_ITEM_WORN_MESH_FIELD, ""),
@@ -721,7 +722,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
             wornArpg.addProperty(EditorSetting.INFO_ITEM_WORN_SIDE_FIELD, sideName);
 
         worn.add(wornArpg);
-        itemArpg.add(EngineSetting.ITEM_WORN_FIELD, worn);
+        itemArpg.add(ItemSetting.ITEM_WORN_FIELD, worn);
     }
 
     // Whether a worn model's mesh is the one imported or another worn on a body of the same rig

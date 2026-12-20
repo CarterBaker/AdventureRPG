@@ -9,6 +9,7 @@ import application.bootstrap.renderpipeline.cameramanager.CameraManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.render.MaskStruct;
+import application.bootstrap.renderpipeline.render.RetainedCallInstance;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.kernel.profilerpipeline.profilermanager.ProfilerManager;
@@ -29,7 +30,9 @@ public class RenderManager extends ManagerPackage {
      * composite, order 1 after. Each OS window's full draw is one profiler
      * GPU frame. Per-window state the renderer does not own — the player's
      * position, say — is pushed by window draw steps its owners add, so the
-     * renderer never reaches past rendering.
+     * renderer never reaches past rendering. A static draw is made once as a
+     * RetainedCallInstance its owner keeps: it holds its place in the queue's
+     * sorted batches, so a frame that shows it only appends it.
      */
 
     @FunctionalInterface
@@ -185,6 +188,31 @@ public class RenderManager extends ManagerPackage {
             WindowInstance windowInstance) {
         renderSystem.pushRenderCall(modelInstance, fboInstance, depth, maskStruct, windowInstance);
     }
+
+    // Retained Calls \\
+
+    public RetainedCallInstance createRetainedCall(ModelInstance modelInstance) {
+
+        RetainedCallInstance retainedCallInstance = create(RetainedCallInstance.class);
+
+        retainedCallInstance.constructor(modelInstance);
+
+        return retainedCallInstance;
+    }
+
+    public void pushRetainedCall(
+            RetainedCallInstance retainedCallInstance,
+            FBOInstance fboInstance,
+            int depth,
+            WindowInstance windowInstance) {
+        renderSystem.pushRetainedCall(retainedCallInstance, fboInstance, depth, windowInstance);
+    }
+
+    public void removeRetainedCall(RetainedCallInstance retainedCallInstance) {
+        retainedCallInstance.unbind();
+    }
+
+    // Screen Calls \\
 
     public void pushScreenCall(ModelInstance modelInstance) {
         renderSystem.pushScreenCall(modelInstance, null, resolveDefaultWindow(), EngineSetting.SCREEN_ORDER_BACKGROUND);

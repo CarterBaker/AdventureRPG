@@ -3,6 +3,7 @@ package application.bootstrap.physicspipeline.movementmanager;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.progressionpipeline.damagetypemanager.DamageTypeManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
@@ -47,6 +48,7 @@ class HazardBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.combatManager = get(CombatManager.class);
         this.damageTypeManager = get(DamageTypeManager.class);
         this.statManager = get(StatManager.class);
@@ -57,96 +59,94 @@ class HazardBranch extends BranchPackage {
     // Update \\
 
     void update(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             boolean inWater,
             boolean swimming,
             boolean climbing,
             boolean eyeSubmerged) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        boolean airborne = !state.isGrounded() && !swimming && !climbing;
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        boolean airborne = !entityStateHandle.isGrounded() && !swimming && !climbing;
 
-        if (!airborne && state.isHeardAirborne() && !inWater)
-            land(entity, state.getHeardFallSpeed());
+        if (!airborne && entityStateHandle.isHeardAirborne() && !inWater)
+            land(entityInstance, entityStateHandle.getHeardFallSpeed());
 
-        breathe(entity, state, eyeSubmerged);
+        breathe(entityInstance, entityStateHandle, eyeSubmerged);
     }
 
     // Fall \\
 
-    // A landing hurts by the share of the way from the safe height's speed to the lethal height's its speed reached,
-    // measured in the energy of the fall so the share grows with the height dropped
-    private void land(EntityInstance entity, float speed) {
+    private void land(EntityInstance entityInstance, float speed) {
 
-        float pull = 2f * EngineSetting.GRAVITY_FORCE * entity.getWorldHandle().getGravityMultiplier();
-        float safe = pull * EngineSetting.FALL_SAFE_BLOCKS;
-        float lethal = pull * EngineSetting.FALL_LETHAL_BLOCKS;
+        float pull = PhysicsSetting.FALL_SPEED_SQUARED_FACTOR * PhysicsSetting.GRAVITY_FORCE
+                * entityInstance.getWorldHandle().getGravityMultiplier();
+        float safe = pull * PhysicsSetting.FALL_SAFE_BLOCKS;
+        float lethal = pull * PhysicsSetting.FALL_LETHAL_BLOCKS;
         float energy = speed * speed;
 
         if (energy <= safe)
             return;
 
-        hurt(entity, (energy - safe) / (lethal - safe), damageTypeManager.getFallDamageTypeID());
+        hurt(entityInstance, (energy - safe) / (lethal - safe), damageTypeManager.getFallDamageTypeID());
     }
 
     // Breath \\
 
-    private void breathe(EntityInstance entity, EntityStateHandle state, boolean eyeSubmerged) {
+    private void breathe(EntityInstance entityInstance, EntityStateHandle entityStateHandle, boolean eyeSubmerged) {
 
         float deltaTime = internal.getDeltaTime();
-        boolean buried = !eyeSubmerged && isHeadBuried(entity);
+        boolean buried = !eyeSubmerged && isHeadBuried(entityInstance);
 
         if (!eyeSubmerged && !buried) {
-            state.setBreath(Math.min(1f, state.getBreath() + deltaTime / EngineSetting.BREATH_RECOVER_SECONDS));
-            state.setBreathTickTime(0f);
+            entityStateHandle.setBreath(Math.min(1f, entityStateHandle.getBreath()
+                    + deltaTime / PhysicsSetting.BREATH_RECOVER_SECONDS));
+            entityStateHandle.setBreathTickTime(0f);
             return;
         }
 
-        float breath = Math.max(0f, state.getBreath() - deltaTime / EngineSetting.BREATH_HOLD_SECONDS);
+        float breath = Math.max(0f, entityStateHandle.getBreath() - deltaTime / PhysicsSetting.BREATH_HOLD_SECONDS);
 
-        state.setBreath(breath);
+        entityStateHandle.setBreath(breath);
 
         if (breath > 0f)
             return;
 
-        float held = state.getBreathTickTime() + deltaTime;
+        float held = entityStateHandle.getBreathTickTime() + deltaTime;
 
-        if (held >= EngineSetting.BREATH_TICK_SECONDS) {
-            held -= EngineSetting.BREATH_TICK_SECONDS;
+        if (held >= PhysicsSetting.BREATH_TICK_SECONDS) {
+            held -= PhysicsSetting.BREATH_TICK_SECONDS;
             hurt(
-                    entity,
-                    EngineSetting.BREATH_SHARE_PER_TICK,
+                    entityInstance,
+                    PhysicsSetting.BREATH_SHARE_PER_TICK,
                     eyeSubmerged
                             ? damageTypeManager.getDrowningDamageTypeID()
                             : damageTypeManager.getAsphyxiationDamageTypeID());
         }
 
-        state.setBreathTickTime(held);
+        entityStateHandle.setBreathTickTime(held);
     }
 
-    // Whether the sub-cell holding the entity's eyes is solid
-    private boolean isHeadBuried(EntityInstance entity) {
+    private boolean isHeadBuried(EntityInstance entityInstance) {
 
-        Vector3 position = entity.getWorldPositionStruct().getPosition();
-        Vector3 size = entity.getSize();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
 
         return SubBlockSampleUtility.isSolid(
                 worldStreamManager,
                 blockManager,
-                entity.getWorldPositionStruct().getChunkCoordinate(),
-                SubBlockSampleUtility.toSub(position.x + size.x * 0.5f),
-                SubBlockSampleUtility.toSub(position.y + entity.getEyeHeight()),
-                SubBlockSampleUtility.toSub(position.z + size.z * 0.5f));
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                SubBlockSampleUtility.toSub(position.x + size.x * EngineSetting.HALF),
+                SubBlockSampleUtility.toSub(position.y + entityInstance.getEyeHeight()),
+                SubBlockSampleUtility.toSub(position.z + size.z * EngineSetting.HALF));
     }
 
     // Hurt \\
 
-    // A share of the entity's health, given to the damage path as the amount that comes to it
-    private void hurt(EntityInstance entity, float share, short damageTypeID) {
+    private void hurt(EntityInstance entityInstance, float share, short damageTypeID) {
         combatManager.damage(
                 null,
-                entity,
-                share * entity.getStat(statManager.getHealthStatID()),
+                entityInstance,
+                share * entityInstance.getStat(statManager.getHealthStatID()),
                 damageTypeID,
                 still);
     }

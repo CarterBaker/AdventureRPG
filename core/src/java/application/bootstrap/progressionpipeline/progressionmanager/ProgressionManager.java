@@ -2,9 +2,11 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
@@ -12,7 +14,6 @@ import application.bootstrap.progressionpipeline.professionmanager.ProfessionMan
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -55,7 +56,7 @@ public class ProgressionManager extends ManagerPackage {
     private ObjectArrayList<EntityInstance> beings;
     private int settleCursor;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -84,6 +85,61 @@ public class ProgressionManager extends ManagerPackage {
         this.professionManager = get(ProfessionManager.class);
     }
 
+    // Management \\
+
+    public void addBeing(EntityInstance entityInstance) {
+        if (!beings.contains(entityInstance))
+            beings.add(entityInstance);
+    }
+
+    public void removeBeing(EntityInstance entityInstance) {
+        beings.remove(entityInstance);
+    }
+
+    public void resetBeing(EntityInstance entityInstance, long identity) {
+
+        double time = getTime();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
+
+        progressionHandle.reset();
+        entityInstance.getProficiencyHandle().reset(time);
+        entityInstance.getConductHandle().reset(identity, time);
+        entityInstance.getCareerHandle().reset();
+        entityInstance.getDispositionHandle().reset(time);
+        entityInstance.getLifeHandle().reset();
+        discoveryBranch.clear(entityInstance);
+        entityInstance.getStatisticsHandle().resetVitality();
+
+        experienceBranch.setLevel(entityInstance, ProgressionSetting.LEVEL_START);
+        progressionHandle.setUnspentPoints(ProgressionSetting.ATTRIBUTE_CREATION_POINTS);
+    }
+
+    public void identify(EntityInstance entityInstance, long identity) {
+        entityInstance.getConductHandle().setIdentity(identity);
+    }
+
+    public void raiseBeing(EntityInstance entityInstance, int level, short professionID) {
+
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
+        ProfessionHandle professionHandle = professionManager.getProfessionHandleFromProfessionID(professionID);
+        ValueMapStruct valueMapStruct = professionHandle.getStartingTrades();
+        int raisedLevel = Math.max(ProgressionSetting.LEVEL_START, level);
+
+        experienceBranch.setLevel(entityInstance, raisedLevel);
+        progressionHandle.setUnspentPoints(ProgressionSetting.ATTRIBUTE_CREATION_POINTS
+                + (raisedLevel - ProgressionSetting.LEVEL_START) * ProgressionSetting.ATTRIBUTE_POINTS_PER_LEVEL);
+        attributeBranch.spendByWeights(entityInstance, professionHandle.getAttributeWeights());
+        careerBranch.choose(entityInstance, professionID);
+
+        for (int i = 0; i < valueMapStruct.size(); i++)
+            proficiencyBranch.seedTrade(
+                    entityInstance,
+                    valueMapStruct.getID(i),
+                    valueMapStruct.getValue(i) * (1f + raisedLevel * CraftingSetting.NPC_TRADE_GROWTH_PER_LEVEL));
+
+        careerBranch.evaluate(entityInstance);
+    }
+
     // Update \\
 
     @Override
@@ -96,25 +152,24 @@ public class ProgressionManager extends ManagerPackage {
 
         for (int i = 0; i < beings.size(); i++) {
 
-            EntityInstance being = beings.get(i);
+            EntityInstance entityInstance = beings.get(i);
 
-            vitalityBranch.regenerate(being, deltaTime);
+            vitalityBranch.regenerate(entityInstance, deltaTime);
 
-            if (being.getCareerHandle().isPending())
-                careerBranch.evaluate(being);
+            if (entityInstance.getCareerHandle().isPending())
+                careerBranch.evaluate(entityInstance);
         }
 
         settleTurn();
     }
 
-    // A few beings each frame have their trades and skills caught up with the clock, in turn
     private void settleTurn() {
 
         if (beings.isEmpty())
             return;
 
         double time = getTime();
-        int count = Math.min(beings.size(), EngineSetting.PROFICIENCY_SETTLE_BEINGS_PER_FRAME);
+        int count = Math.min(beings.size(), ProgressionSetting.PROFICIENCY_SETTLE_BEINGS_PER_FRAME);
 
         for (int i = 0; i < count; i++) {
 
@@ -123,73 +178,14 @@ public class ProgressionManager extends ManagerPackage {
         }
     }
 
-    // Management \\
-
-    public void addBeing(EntityInstance entity) {
-
-        if (!beings.contains(entity))
-            beings.add(entity);
-    }
-
-    public void removeBeing(EntityInstance entity) {
-        beings.remove(entity);
-    }
-
-    // Starts a being over at the first level, unknown to everyone, with its creation points unspent
-    public void resetBeing(EntityInstance entity, long identity) {
-
-        double time = getTime();
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
-
-        progressionHandle.reset();
-        entity.getProficiencyHandle().reset(time);
-        entity.getConductHandle().reset(identity, time);
-        entity.getCareerHandle().reset();
-        entity.getDispositionHandle().reset(time);
-        entity.getLifeHandle().reset();
-        discoveryBranch.clear(entity);
-        entity.getStatisticsHandle().resetVitality();
-
-        experienceBranch.setLevel(entity, EngineSetting.LEVEL_START);
-        progressionHandle.setUnspentPoints(EngineSetting.ATTRIBUTE_CREATION_POINTS);
-    }
-
-    public void identify(EntityInstance entity, long identity) {
-        entity.getConductHandle().setIdentity(identity);
-    }
-
-    // Grows a being straight to a level in a profession — every point it would have earned spent by the profession's
-    // attribute weights, and its starting trades grown with its level
-    public void raiseBeing(EntityInstance entity, int level, short professionID) {
-
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
-        ProfessionHandle professionHandle = professionManager.getProfessionHandleFromProfessionID(professionID);
-        ValueMapStruct startingTrades = professionHandle.getStartingTrades();
-        int raisedLevel = Math.max(EngineSetting.LEVEL_START, level);
-
-        experienceBranch.setLevel(entity, raisedLevel);
-        progressionHandle.setUnspentPoints(EngineSetting.ATTRIBUTE_CREATION_POINTS
-                + (raisedLevel - EngineSetting.LEVEL_START) * EngineSetting.ATTRIBUTE_POINTS_PER_LEVEL);
-        attributeBranch.spendByWeights(entity, professionHandle.getAttributeWeights());
-        careerBranch.choose(entity, professionID);
-
-        for (int i = 0; i < startingTrades.size(); i++)
-            proficiencyBranch.seedTrade(
-                    entity,
-                    startingTrades.getID(i),
-                    startingTrades.getValue(i) * (1f + raisedLevel * EngineSetting.NPC_TRADE_GROWTH_PER_LEVEL));
-
-        careerBranch.evaluate(entity);
-    }
-
     // Stats \\
 
-    public float[] resolveStats(EntityInstance entity) {
-        return statBranch.resolve(entity);
+    public float[] resolveStats(EntityInstance entityInstance) {
+        return statBranch.resolve(entityInstance);
     }
 
-    public void previewStats(EntityInstance entity, float[] totals) {
-        statBranch.preview(entity, totals);
+    public void previewStats(EntityInstance entityInstance, float[] totals) {
+        statBranch.preview(entityInstance, totals);
     }
 
     // Experience \\
@@ -210,160 +206,153 @@ public class ProgressionManager extends ManagerPackage {
         return experienceBranch.toLevelExperience(level);
     }
 
-    public double getExperienceIntoLevel(EntityInstance entity) {
+    public double getExperienceIntoLevel(EntityInstance entityInstance) {
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
 
         return progressionHandle.getProgress() * experienceBranch.toLevelExperience(progressionHandle.getLevel());
     }
 
-    public void awardExperience(EntityInstance entity, double experience) {
-        experienceBranch.award(entity, experience);
+    public void awardExperience(EntityInstance entityInstance, double experience) {
+        experienceBranch.award(entityInstance, experience);
     }
 
-    public void recordKill(EntityInstance killer, EntityInstance victim) {
-        conductBranch.recordKill(killer, victim);
+    public void recordKill(EntityInstance killerEntityInstance, EntityInstance victimEntityInstance) {
+        conductBranch.recordKill(killerEntityInstance, victimEntityInstance);
     }
 
     // Attributes \\
 
-    public boolean stageAttribute(EntityInstance entity, short attributeID, int points) {
-        return attributeBranch.stage(entity, attributeID, points, Integer.MAX_VALUE);
+    public boolean stageAttribute(EntityInstance entityInstance, short attributeID, int points) {
+        return attributeBranch.stage(entityInstance, attributeID, points, Integer.MAX_VALUE);
     }
 
-    // Stages a point as character creation does, no attribute rising past the creation cap
-    public boolean stageCreationAttribute(EntityInstance entity, short attributeID, int points) {
-        return attributeBranch.stage(entity, attributeID, points, EngineSetting.ATTRIBUTE_CREATION_MAX);
+    public boolean stageCreationAttribute(EntityInstance entityInstance, short attributeID, int points) {
+        return attributeBranch.stage(entityInstance, attributeID, points, ProgressionSetting.ATTRIBUTE_CREATION_MAX);
     }
 
-    public void clearStagedAttributes(EntityInstance entity) {
-        attributeBranch.clear(entity);
+    public void clearStagedAttributes(EntityInstance entityInstance) {
+        attributeBranch.clear(entityInstance);
     }
 
-    public boolean confirmAttributes(EntityInstance entity) {
-        return attributeBranch.confirm(entity);
+    public boolean confirmAttributes(EntityInstance entityInstance) {
+        return attributeBranch.confirm(entityInstance);
     }
 
     // Proficiency \\
 
-    public void practiceSkill(EntityInstance entity, short skillID, float amount) {
-        proficiencyBranch.practiceSkill(entity, skillID, amount);
+    public void practiceSkill(EntityInstance entityInstance, short skillID, float amount) {
+        proficiencyBranch.practiceSkill(entityInstance, skillID, amount);
     }
 
-    // Practices the skill of whatever the main hand holds, or the unarmed skill for bare hands
-    public void practiceHeldSkill(EntityInstance entity, float amount) {
-        proficiencyBranch.practiceSkill(entity, proficiencyBranch.resolveHeldSkillID(entity), amount);
+    public void practiceHeldSkill(EntityInstance entityInstance, float amount) {
+        proficiencyBranch.practiceSkill(entityInstance, proficiencyBranch.resolveHeldSkillID(entityInstance), amount);
     }
 
-    public void practiceTrade(EntityInstance entity, short tradeID, float amount) {
-        proficiencyBranch.learnTrade(entity, tradeID, amount, true);
+    public void practiceTrade(EntityInstance entityInstance, short tradeID, float amount) {
+        proficiencyBranch.learnTrade(entityInstance, tradeID, amount, true);
     }
 
-    public float getEffectiveSkill(EntityInstance entity, short skillID) {
-        return proficiencyBranch.resolveEffectiveSkill(entity, skillID);
+    public float getEffectiveSkill(EntityInstance entityInstance, short skillID) {
+        return proficiencyBranch.resolveEffectiveSkill(entityInstance, skillID);
     }
 
     // Conduct \\
 
-    public void performDeed(EntityInstance entity, short deedID, float magnitude) {
-        conductBranch.perform(entity, deedID, magnitude, entity.getLevel());
+    public void performDeed(EntityInstance entityInstance, short deedID, float magnitude) {
+        conductBranch.perform(entityInstance, deedID, magnitude, entityInstance.getLevel());
     }
 
-    public void shiftAffinity(EntityInstance entity, EntityInstance other, float amount) {
-        conductBranch.shiftAffinity(entity, other, amount);
+    public void shiftAffinity(EntityInstance entityInstance, EntityInstance otherEntityInstance, float amount) {
+        conductBranch.shiftAffinity(entityInstance, otherEntityInstance, amount);
     }
 
-    // A being's regard for another, by identity, set back to what play last left it at
-    public void recallAffinity(EntityInstance entity, long otherIdentity, float affinity) {
-        entity.getConductHandle().setAffinity(otherIdentity, affinity);
+    public void recallAffinity(EntityInstance entityInstance, long otherIdentity, float affinity) {
+        entityInstance.getConductHandle().setAffinity(otherIdentity, affinity);
     }
 
-    public float getOpinion(EntityInstance entity, EntityInstance other) {
-        return conductBranch.resolveOpinion(entity, other);
+    public float getOpinion(EntityInstance entityInstance, EntityInstance otherEntityInstance) {
+        return conductBranch.resolveOpinion(entityInstance, otherEntityInstance);
     }
 
-    public float getMoralityShade(EntityInstance entity) {
-        return conductBranch.resolveMoralityShade(entity);
+    public float getMoralityShade(EntityInstance entityInstance) {
+        return conductBranch.resolveMoralityShade(entityInstance);
     }
 
     // Career \\
 
-    public void chooseProfession(EntityInstance entity, short professionID) {
-        careerBranch.choose(entity, professionID);
+    public void chooseProfession(EntityInstance entityInstance, short professionID) {
+        careerBranch.choose(entityInstance, professionID);
     }
 
-    public boolean switchProfession(EntityInstance entity, short professionID) {
-        return careerBranch.switchTo(entity, professionID);
+    public boolean switchProfession(EntityInstance entityInstance, short professionID) {
+        return careerBranch.switchTo(entityInstance, professionID);
     }
 
-    public void grantProfession(EntityInstance entity, short professionID) {
-        careerBranch.grant(entity, professionID);
+    public void grantProfession(EntityInstance entityInstance, short professionID) {
+        careerBranch.grant(entityInstance, professionID);
     }
 
-    public boolean isRequirementMet(EntityInstance entity, short professionID, RequirementStruct requirement) {
-        return careerBranch.isMet(entity, professionID, requirement);
+    public boolean isRequirementMet(
+            EntityInstance entityInstance,
+            short professionID,
+            RequirementStruct requirementStruct) {
+        return careerBranch.isMet(entityInstance, professionID, requirementStruct);
     }
 
-    public float getRequirementValue(EntityInstance entity, RequirementStruct requirement) {
-        return careerBranch.resolveRequirementValue(entity, requirement);
+    public float getRequirementValue(EntityInstance entityInstance, RequirementStruct requirementStruct) {
+        return careerBranch.resolveRequirementValue(entityInstance, requirementStruct);
     }
 
-    // True when a being meets any one group of requirements given, as a recipe asks; true for none
-    public boolean meetsRequirements(EntityInstance entity, RequirementGroupStruct[] groups) {
-        return careerBranch.meetsAny(entity, groups);
+    public boolean meetsRequirements(EntityInstance entityInstance, RequirementGroupStruct[] groups) {
+        return careerBranch.meetsAny(entityInstance, groups);
     }
 
-    // What a requirement asks, in words
-    public String describeRequirement(RequirementStruct requirement) {
-        return careerBranch.describeRequirement(requirement);
+    public String describeRequirement(RequirementStruct requirementStruct) {
+        return careerBranch.describeRequirement(requirementStruct);
     }
 
-    // Every group of requirements in words, the groups offered as choices
     public String describeRequirements(RequirementGroupStruct[] groups) {
         return careerBranch.describeRequirements(groups);
     }
 
     // Discovery \\
 
-    // The one door every finding passes through, whatever found it — a place walked into, a room explored, a talk
-    // with an architect: a path such as layout/Castle/plans, counted toward every path above it; false when found
-    public boolean discover(EntityInstance entity, String name) {
-        return discoveryBranch.discover(entity, name);
+    public boolean discover(EntityInstance entityInstance, String name) {
+        return discoveryBranch.discover(entityInstance, name);
     }
 
-    // The construct a being stands in, and the construct within the layout that laid it when one did
-    public void discoverSite(EntityInstance entity, LayoutHandle layoutHandle, ConstructHandle constructHandle) {
-        discoveryBranch.discoverSite(entity, layoutHandle, constructHandle);
+    public void discoverSite(
+            EntityInstance entityInstance,
+            LayoutHandle layoutHandle,
+            ConstructHandle constructHandle) {
+        discoveryBranch.discoverSite(entityInstance, layoutHandle, constructHandle);
     }
 
-    // Forgets every discovery, as a save is restored over a being
-    public void clearDiscoveries(EntityInstance entity) {
-        discoveryBranch.clear(entity);
+    public void clearDiscoveries(EntityInstance entityInstance) {
+        discoveryBranch.clear(entityInstance);
     }
 
-    public boolean hasDiscovered(EntityInstance entity, String name) {
-        return entity.getDiscoveryHandle().hasDiscovered(name);
+    public boolean hasDiscovered(EntityInstance entityInstance, String name) {
+        return entityInstance.getDiscoveryHandle().hasDiscovered(name);
     }
 
-    // How many discoveries lie at or under a path
-    public int getDiscoveryCount(EntityInstance entity, String path) {
-        return discoveryBranch.countUnder(entity, path);
+    public int getDiscoveryCount(EntityInstance entityInstance, String path) {
+        return discoveryBranch.countUnder(entityInstance, path);
     }
 
-    // A discovery asked for, in words
     public String describeDiscovery(String path) {
-        return discoveryBranch.describe(path, EngineSetting.DISCOVERY_DEFAULT_COUNT);
+        return discoveryBranch.describe(path, CraftingSetting.DISCOVERY_DEFAULT_COUNT);
     }
 
     // Vitality \\
 
-    // Takes a share of a being's health — true when it leaves the being with none
-    public boolean wound(EntityInstance entity, float share, boolean bleeding) {
-        return vitalityBranch.wound(entity, share, bleeding);
+    public boolean wound(EntityInstance entityInstance, float share, boolean bleeding) {
+        return vitalityBranch.wound(entityInstance, share, bleeding);
     }
 
-    public void restore(EntityInstance entity) {
-        vitalityBranch.restore(entity);
+    public void restore(EntityInstance entityInstance) {
+        vitalityBranch.restore(entityInstance);
     }
 
     // Gear \\
@@ -380,21 +369,20 @@ public class ProgressionManager extends ManagerPackage {
         return gearBranch.resolveConditionFactor(itemInstance);
     }
 
-    public boolean canWield(EntityInstance entity, ItemInstance itemInstance) {
-        return gearBranch.canWield(entity, itemInstance);
+    public boolean canWield(EntityInstance entityInstance, ItemInstance itemInstance) {
+        return gearBranch.canWield(entityInstance, itemInstance);
     }
 
-    public void wearGear(EntityInstance owner, ItemInstance itemInstance, float amount) {
-        gearBranch.wear(owner, itemInstance, amount);
+    public void wearGear(EntityInstance entityInstance, ItemInstance itemInstance, float amount) {
+        gearBranch.wear(entityInstance, itemInstance, amount);
     }
 
-    public void wearArmor(EntityInstance entity, float amount) {
-        gearBranch.wearArmor(entity, amount);
+    public void wearArmor(EntityInstance entityInstance, float amount) {
+        gearBranch.wearArmor(entityInstance, amount);
     }
 
     // Time \\
 
-    // Game seconds on the world clock, zero until a world's clock is running
     public double getTime() {
 
         ClockHandle clockHandle = clockManager.getClockHandle();

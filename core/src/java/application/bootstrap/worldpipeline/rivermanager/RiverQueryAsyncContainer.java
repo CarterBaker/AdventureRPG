@@ -2,7 +2,7 @@ package application.bootstrap.worldpipeline.rivermanager;
 
 import application.bootstrap.worldpipeline.river.RiverGatherStruct;
 import application.bootstrap.worldpipeline.river.RiverQueryStruct;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import engine.root.AsyncContainerPackage;
 

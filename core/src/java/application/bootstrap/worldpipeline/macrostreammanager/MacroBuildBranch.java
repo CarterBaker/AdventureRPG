@@ -5,7 +5,7 @@ import application.bootstrap.mappipeline.util.MapShadeUtility;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroDataSyncContainer;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;

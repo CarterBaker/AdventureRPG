@@ -1,7 +1,7 @@
 package application.bootstrap.entitypipeline.npc;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -60,7 +60,7 @@ public class NpcCombatStruct extends StructPackage {
         feintPlanned = false;
 
         // Defense
-        watchedSequence = EngineSetting.NPC_SEQUENCE_NONE;
+        watchedSequence = EntitySetting.NPC_SEQUENCE_NONE;
         reactionSeconds = 0f;
         guardDirection = CombatDirection.NEUTRAL;
         guardLinger = 0f;
@@ -74,6 +74,7 @@ public class NpcCombatStruct extends StructPackage {
     }
 
     public void advance(float deltaTime) {
+
         attackPause -= deltaTime;
         reactionSeconds -= deltaTime;
         guardLinger -= deltaTime;
@@ -82,8 +83,8 @@ public class NpcCombatStruct extends StructPackage {
 
     // Offense \\
 
-    // An attack pressed — the pause before the next, the attacks it carries into, and whether it is feinted
     public void beginExchange(float pause, int combo, boolean feint) {
+
         attackPause = pause;
         comboLeft = combo;
         feintPlanned = feint;
@@ -93,8 +94,8 @@ public class NpcCombatStruct extends StructPackage {
         comboLeft--;
     }
 
-    // A feint thrown — the next attack follows it after the pause given
     public void feint(float pause) {
+
         feintPlanned = false;
         comboLeft = 0;
         attackPause = pause;
@@ -102,8 +103,8 @@ public class NpcCombatStruct extends StructPackage {
 
     // Defense \\
 
-    // An attack of the foe's seen coming, answered after the reaction given by a guard toward a side
     public void watch(int sequence, float reaction, CombatDirection direction) {
+
         watchedSequence = sequence;
         reactionSeconds = reaction;
         guardDirection = direction;
@@ -119,8 +120,8 @@ public class NpcCombatStruct extends StructPackage {
 
     // Footwork \\
 
-    // Circling toward the foe's left or right, or standing its ground for NEUTRAL, for some seconds
     public void strafe(CombatDirection side, float seconds) {
+
         strafeSide = side;
         strafeSeconds = seconds;
     }
@@ -128,6 +129,7 @@ public class NpcCombatStruct extends StructPackage {
     // Flight \\
 
     public void beginFlight(long chunkCoordinate, float x, float y, float z) {
+
         fleeing = true;
         fleeChunkCoordinate = chunkCoordinate;
         fleeTarget.set(x, y, z);
@@ -155,7 +157,6 @@ public class NpcCombatStruct extends StructPackage {
         return watchedSequence;
     }
 
-    // True once the reaction to the attack last seen coming has passed
     public boolean isReactionDue() {
         return reactionSeconds <= 0f;
     }

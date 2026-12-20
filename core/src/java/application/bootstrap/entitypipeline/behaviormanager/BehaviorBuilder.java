@@ -2,10 +2,10 @@ package application.bootstrap.entitypipeline.behaviormanager;
 
 import java.io.File;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.behavior.BehaviorData;
 import application.bootstrap.entitypipeline.behavior.BehaviorHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -20,7 +20,7 @@ class BehaviorBuilder extends BuilderPackage {
     // Internal
     private BehaviorManager behaviorManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -33,13 +33,13 @@ class BehaviorBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         short behaviorID = behaviorManager.registerBehaviorName(behaviorName);
-        float jumpDuration = arpg.has("jump_duration")
-                ? arpg.get("jump_duration").getAsFloat()
-                : EngineSetting.DEFAULT_JUMP_DURATION;
+        float jumpDuration = arpg.has(EntitySetting.BEHAVIOR_KEY_JUMP_DURATION)
+                ? arpg.get(EntitySetting.BEHAVIOR_KEY_JUMP_DURATION).getAsFloat()
+                : EntitySetting.DEFAULT_JUMP_DURATION;
         float turnResponsiveness = ArpgUtility.getFloat(
                 arpg,
-                "turn_responsiveness",
-                EngineSetting.DEFAULT_TURN_RESPONSIVENESS);
+                EntitySetting.BEHAVIOR_KEY_TURN_RESPONSIVENESS,
+                EntitySetting.DEFAULT_TURN_RESPONSIVENESS);
 
         if (turnResponsiveness <= 0f)
             throwException("Behavior \"" + behaviorName + "\" must have a positive \"turn_responsiveness\". File: "
@@ -47,9 +47,10 @@ class BehaviorBuilder extends BuilderPackage {
 
         BehaviorData behaviorData = new BehaviorData(behaviorName, behaviorID, jumpDuration, turnResponsiveness);
 
-        BehaviorHandle handle = create(BehaviorHandle.class);
-        handle.constructor(behaviorData);
+        BehaviorHandle behaviorHandle = create(BehaviorHandle.class);
 
-        return handle;
+        behaviorHandle.constructor(behaviorData);
+
+        return behaviorHandle;
     }
 }

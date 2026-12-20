@@ -3,10 +3,12 @@ package application.bootstrap.entitypipeline.possessionmanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.possession.PossessionData;
 import application.bootstrap.entitypipeline.possession.PossessionHandle;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
@@ -39,10 +41,11 @@ class PossessionBuilder extends BuilderPackage {
     private LootTableManager lootTableManager;
     private TraitManager traitManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.possessionManager = get(PossessionManager.class);
         this.furnishingManager = get(FurnishingManager.class);
         this.lootTableManager = get(LootTableManager.class);
@@ -55,13 +58,17 @@ class PossessionBuilder extends BuilderPackage {
 
         short possessionID = possessionManager.registerPossessionName(possessionName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String lootTableName = ArpgUtility.getString(arpg, "loot", EngineSetting.LOOT_TABLE_NAME_NONE);
-        float ageMinYears = ArpgUtility.getFloat(arpg, "age_min", 0f);
-        float ageMaxYears = ArpgUtility.getFloat(arpg, "age_max", EngineSetting.DEFAULT_POSSESSION_AGE_MAX_YEARS);
-        int serves = ArpgUtility.getInt(arpg, "serves", EngineSetting.DEFAULT_POSSESSION_SERVES);
-        float chance = ArpgUtility.getFloat(arpg, "chance", EngineSetting.DEFAULT_POSSESSION_CHANCE);
-        float lastsYears = ArpgUtility.getFloat(arpg, "lasts_years", 0f);
-        ArpgArrayStruct delayArpg = ArpgUtility.validateArray(arpg, "delay_days");
+        String lootTableName = ArpgUtility.getString(arpg, EntitySetting.POSSESSION_KEY_LOOT,
+                LootSetting.LOOT_TABLE_NAME_NONE);
+        float ageMinYears = ArpgUtility.getFloat(arpg, EntitySetting.POSSESSION_KEY_AGE_MIN, 0f);
+        float ageMaxYears = ArpgUtility.getFloat(arpg, EntitySetting.POSSESSION_KEY_AGE_MAX,
+                EntitySetting.DEFAULT_POSSESSION_AGE_MAX_YEARS);
+        int serves = ArpgUtility.getInt(arpg, EntitySetting.POSSESSION_KEY_SERVES,
+                EntitySetting.DEFAULT_POSSESSION_SERVES);
+        float chance = ArpgUtility.getFloat(arpg, EntitySetting.POSSESSION_KEY_CHANCE,
+                EntitySetting.DEFAULT_POSSESSION_CHANCE);
+        float lastsYears = ArpgUtility.getFloat(arpg, EntitySetting.POSSESSION_KEY_LASTS_YEARS, 0f);
+        ArpgArrayStruct delayArpg = ArpgUtility.validateArray(arpg, EntitySetting.POSSESSION_KEY_DELAY_DAYS);
 
         if (ageMaxYears < ageMinYears)
             throwException("Possession \"" + possessionName + "\" serves from age " + ageMinYears + " to "
@@ -79,7 +86,7 @@ class PossessionBuilder extends BuilderPackage {
             throwException("Possession \"" + possessionName + "\" lasts " + lastsYears
                     + " years — none for good, never fewer. File: " + file.getName());
 
-        if (delayArpg.size() != 2)
+        if (delayArpg.size() != EngineSetting.RANGE_ENDS)
             throwException("Possession \"" + possessionName + "\" delay_days must hold the least and the most days. "
                     + "File: " + file.getName());
 
@@ -95,15 +102,18 @@ class PossessionBuilder extends BuilderPackage {
                 possessionName,
                 possessionID,
                 RegistryUtility.toNameSeed(possessionName),
-                furnishingManager.getFurnishingIDFromFurnishingName(ArpgUtility.validateString(arpg, "furnishing")),
+                furnishingManager.getFurnishingIDFromFurnishingName(ArpgUtility.validateString(arpg,
+                EntitySetting.POSSESSION_KEY_FURNISHING)),
                 lootTableName.isEmpty()
-                        ? EngineSetting.LOOT_TABLE_NONE
+                        ? LootSetting.LOOT_TABLE_NONE
                         : lootTableManager.getLootTableIDFromLootTableName(lootTableName),
                 parseTags(arpg),
-                ArpgUtility.getFloat(arpg, "rest_blocks", EngineSetting.POSSESSION_REST_TOP),
+                ArpgUtility.getFloat(arpg, EntitySetting.POSSESSION_KEY_REST_BLOCKS, EntitySetting.POSSESSION_REST_TOP),
                 parseRoles(arpg),
-                ProgressionArpgUtility.parseNames(arpg, "traits", traitManager::getTraitIDFromTraitName),
-                ProgressionArpgUtility.parseNames(arpg, "not_traits", traitManager::getTraitIDFromTraitName),
+                ProgressionArpgUtility.parseNames(arpg, EntitySetting.POSSESSION_KEY_TRAITS,
+                traitManager::getTraitIDFromTraitName),
+                ProgressionArpgUtility.parseNames(arpg, EntitySetting.POSSESSION_KEY_NOT_TRAITS,
+                traitManager::getTraitIDFromTraitName),
                 ageMinYears,
                 ageMaxYears,
                 serves,
@@ -113,6 +123,7 @@ class PossessionBuilder extends BuilderPackage {
                 lastsYears);
 
         PossessionHandle possessionHandle = create(PossessionHandle.class);
+
         possessionHandle.constructor(possessionData);
 
         return possessionHandle;
@@ -122,10 +133,10 @@ class PossessionBuilder extends BuilderPackage {
 
     private short[] parseTags(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, "tags"))
+        if (!ArpgUtility.hasArray(arpg, EntitySetting.POSSESSION_KEY_TAGS))
             return new short[0];
 
-        ArpgArrayStruct tagsArpg = arpg.getAsArray("tags");
+        ArpgArrayStruct tagsArpg = arpg.getAsArray(EntitySetting.POSSESSION_KEY_TAGS);
         short[] tagIDs = new short[tagsArpg.size()];
 
         for (int i = 0; i < tagIDs.length; i++)
@@ -134,12 +145,12 @@ class PossessionBuilder extends BuilderPackage {
         return tagIDs;
     }
 
-    // The roles it serves, one bit to each, the family's when none are named
     private static int parseRoles(ArpgObjectStruct arpg) {
 
-        String[] roleNames = EngineSetting.DEFAULT_POSSESSION_ROLES;
-        ArpgArrayStruct rolesArpg = ArpgUtility.hasArray(arpg, "roles") && arpg.getAsArray("roles").size() > 0
-                ? arpg.getAsArray("roles")
+        String[] roleNames = EntitySetting.DEFAULT_POSSESSION_ROLES;
+        ArpgArrayStruct rolesArpg = ArpgUtility.hasArray(arpg, EntitySetting.POSSESSION_KEY_ROLES)
+                && arpg.getAsArray(EntitySetting.POSSESSION_KEY_ROLES).size() > 0
+                ? arpg.getAsArray(EntitySetting.POSSESSION_KEY_ROLES)
                 : null;
         int count = rolesArpg != null ? rolesArpg.size() : roleNames.length;
         int roleMask = 0;

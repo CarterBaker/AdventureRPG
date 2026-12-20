@@ -23,7 +23,7 @@ public class LivingManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> livingName2LivingID;
     private ObjectArrayList<LivingHandle> livingID2LivingHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -70,29 +70,27 @@ public class LivingManager extends ManagerPackage {
         return RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName) != null;
     }
 
-    // How many livings there are, counting the reserved slot, so every ID is below it
     public int getLivingIDCount() {
         return livingID2LivingHandle.size();
     }
 
-    // The living of an ID, null for the reserved slot
     public LivingHandle getLivingHandleFromLivingID(short livingID) {
         return livingID2LivingHandle.get(livingID);
     }
 
     public LivingHandle getLivingHandleFromLivingName(String livingName) {
 
-        LivingHandle handle = RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName);
+        LivingHandle livingHandle = RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName);
 
-        if (handle == null) {
+        if (livingHandle == null) {
             request(livingName);
-            handle = RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName);
+            livingHandle = RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName);
         }
 
-        if (handle == null)
+        if (livingHandle == null)
             throwException("Living \"" + livingName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the living directory.");
 
-        return handle;
+        return livingHandle;
     }
 }

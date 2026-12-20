@@ -665,7 +665,7 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   the race's rig (`AppearanceExpressionStruct`), the facial-clip standard: its bone tracks move face bones and its
   `morphs` curves (`MorphTrackStruct`, a curve of keys as a bone axis has, the blink's linear,
   `AnimationClipUtility.sampleMorph`) weigh morphs by name, resolved on every body when the race is built. The one named
-  `blink` (`AnimationSetting.FACE_EXPRESSION_BLINK`) plays by itself: `AppearanceHandle.updateFace(deltaTime)`, called
+  `blink` (`EntitySetting.FACE_EXPRESSION_BLINK`) plays by itself: `AppearanceHandle.updateFace(deltaTime)`, called
   from `EntityInstance.updateAnimation` before the tree updates, places it once at a pseudo-random moment in every
   interval of a length each character draws (`FACE_BLINK_INTERVAL_MIN` to `MAX`, `BiomeFieldUtility.hash01`); every
   other expression fades toward the level asked of it (`setExpression`, over `FACE_EXPRESSION_FADE`), a looping clip

@@ -21,7 +21,7 @@ public class ScheduleManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> scheduleName2ScheduleID;
     private ObjectArrayList<ScheduleHandle> scheduleID2ScheduleHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -69,31 +69,30 @@ public class ScheduleManager extends ManagerPackage {
         return RegistryUtility.getHandle(scheduleName2ScheduleID, scheduleID2ScheduleHandle, scheduleName) != null;
     }
 
-    // How many schedules there are, counting the reserved slot, so every ID is below it
     public int getScheduleIDCount() {
         return scheduleID2ScheduleHandle.size();
     }
 
-    // The schedule of an ID, null for the reserved slot
     public ScheduleHandle getScheduleHandleFromScheduleID(short scheduleID) {
         return scheduleID2ScheduleHandle.get(scheduleID);
     }
 
     public ScheduleHandle getScheduleHandleFromScheduleName(String scheduleName) {
 
-        ScheduleHandle handle = RegistryUtility.getHandle(
+        ScheduleHandle scheduleHandle = RegistryUtility.getHandle(
                 scheduleName2ScheduleID, scheduleID2ScheduleHandle, scheduleName);
 
-        if (handle == null) {
+        if (scheduleHandle == null) {
             request(scheduleName);
-            handle = RegistryUtility.getHandle(scheduleName2ScheduleID, scheduleID2ScheduleHandle, scheduleName);
+            scheduleHandle = RegistryUtility.getHandle(scheduleName2ScheduleID, scheduleID2ScheduleHandle,
+                    scheduleName);
         }
 
-        if (handle == null)
+        if (scheduleHandle == null)
             throwException("Schedule \"" + scheduleName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the schedule directory.");
 
-        return handle;
+        return scheduleHandle;
     }
 
     public short getScheduleIDFromScheduleName(String scheduleName) {

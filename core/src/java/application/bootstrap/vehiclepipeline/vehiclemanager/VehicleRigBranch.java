@@ -1,6 +1,7 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
@@ -303,7 +304,7 @@ class VehicleRigBranch extends BranchPackage {
         float height = vehicle.getWorldPositionStruct().getPosition().y + pointScratch.y
                 - tideManager.getSurfaceHeightBlocks();
         float thinning = (float) Math.exp(-Math.max(0f, height) / EngineSetting.VEHICLE_AIR_SCALE_HEIGHT);
-        float lift = volume * vehicle.getInflation() * thinning * EngineSetting.GRAVITY_FORCE
+        float lift = volume * vehicle.getInflation() * thinning * PhysicsSetting.GRAVITY_FORCE
                 * vehicle.getVehicleHandle().getHandling().getEnvelopeLift();
         Vector3 velocity = vehicle.getVelocity();
         float speed = velocity.length();

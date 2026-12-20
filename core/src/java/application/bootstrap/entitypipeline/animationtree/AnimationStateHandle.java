@@ -1,14 +1,15 @@
 package application.bootstrap.entitypipeline.animationtree;
 
-import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animation.AnimationClipUtility;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.quaternions.Quaternion;
@@ -50,15 +51,15 @@ public class AnimationStateHandle extends HandlePackage {
      * constructor(), so updates never allocate.
      */
 
-    // Rig — and the structure revision of the rig the per-bone arrays are laid out for
+    // Rig
     private RigHandle rigHandle;
     private AnimationTreeHandle animationTreeHandle;
     private int rigRevision;
 
-    // Parameters — indexed by AnimationParameter ordinal
+    // Parameters
     private float[] parameters;
 
-    // Layers — indexed by layer
+    // Layers
     private int[] layerCurrentNodes;
     private int[] layerPreviousNodes;
     private int[] layerPendingNodes;
@@ -69,47 +70,45 @@ public class AnimationStateHandle extends HandlePackage {
     private boolean[] layerCaptured;
     private float[][] layerNodePhases;
 
-    // Actions — per layer, whether its current node follows the action, the action it last followed, and the
-    // weapon clip its current node plays in place of its own
+    // Actions
     private boolean[] layerActionDriven;
     private int[] layerActionSequences;
     private AnimationClipHandle[] layerMoveClips;
     private float actionPhase;
 
-    // Layer Pose — the offsets each layer last produced, per bone
+    // Layer Pose
     private Vector3[][] layerPositions;
     private Quaternion[][] layerRotations;
     private Vector3[][] layerScales;
 
-    // Capture — the frozen layer pose an interrupted cross-fade fades out of
+    // Capture
     private Vector3[][] capturePositions;
     private Quaternion[][] captureRotations;
     private Vector3[][] captureScales;
 
-    // Proportions — per bone, non-inherited
+    // Proportions
     private Vector3[] boneProportions;
 
-    // Shaping — per bone, the move in blocks and the turn in degrees the appearance lays on the bind pose
+    // Shaping
     private Vector3[] boneShapePositions;
     private Vector3[] boneShapeRotations;
 
-    // Posture — per bone, rotation in degrees laid over the tree's pose
+    // Posture
     private Vector3[] bonePostures;
 
-    // Springs — simulated over the pose, stepped by the time the update hands them
-    private AnimationSpringStruct springs;
+    // Springs
+    private AnimationSpringStruct animationSpringStruct;
     private float springTime;
 
-    // Expressions — the face layer an appearance hands over: per expression its clip, the phase it plays at and its
-    // level; none until one is handed over
+    // Expressions
     private AnimationClipHandle[] expressionClips;
     private float[] expressionPhases;
     private float[] expressionLevels;
 
-    // Output — consumed by rendering
+    // Output
     private Matrix4[] skinningMatrices;
 
-    // Scratch — reused every update(), never reallocated
+    // Scratch
     private Matrix4[] currentWorldMatrices;
     private Matrix4 localScratch;
     private Matrix4 proportionScratch;
@@ -127,7 +126,7 @@ public class AnimationStateHandle extends HandlePackage {
     private Quaternion boneTurnScratch;
     private Quaternion turnScratch;
 
-    // Bracket — the two clips a node blends between this sample
+    // Bracket
     private int bracketLow;
     private int bracketHigh;
     private float bracketWeight;
@@ -215,30 +214,25 @@ public class AnimationStateHandle extends HandlePackage {
     }
 
     private void enterInitialNodes(EntityState initialState) {
-
         for (int l = 0; l < animationTreeHandle.getLayerCount(); l++) {
 
-            AnimationLayerStruct layer = animationTreeHandle.getLayer(l);
+            AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(l);
 
-            if (!layer.hasStateNode(initialState.ordinal()))
+            if (!animationLayerStruct.hasStateNode(initialState.ordinal()))
                 continue;
 
-            enterNode(l, layer.getStateNode(initialState.ordinal()), false);
+            enterNode(l, animationLayerStruct.getStateNode(initialState.ordinal()), false);
             layerActivations[l] = 1f;
         }
     }
 
     // Bones \\
 
-    // Lays the per-bone arrays out again whenever the rig's bones changed since they were laid
     private void holdRig() {
-
         if (rigRevision != rigHandle.getStructureRevision())
             layBones();
     }
 
-    // Every per-bone array sized to the rig's bones, each bone already held keeping its entries and each new one at
-    // rest, the springs started again on the rig's chains; the pose follows at the next update or pose
     private void layBones() {
 
         int boneCount = rigHandle.getBoneCount();
@@ -258,7 +252,7 @@ public class AnimationStateHandle extends HandlePackage {
         this.bonePostures = resizeVectors(bonePostures, boneCount, 0f);
         this.skinningMatrices = resizeMatrices(skinningMatrices, boneCount);
         this.currentWorldMatrices = resizeMatrices(currentWorldMatrices, boneCount);
-        this.springs = new AnimationSpringStruct(rigHandle);
+        this.animationSpringStruct = new AnimationSpringStruct(rigHandle);
         this.rigRevision = rigHandle.getStructureRevision();
     }
 
@@ -322,59 +316,66 @@ public class AnimationStateHandle extends HandlePackage {
     // Proportions \\
 
     public void setBoneProportion(int boneIndex, float x, float y, float z) {
+
         holdRig();
         boneProportions[boneIndex].set(x, y, z);
     }
 
     public Vector3 getBoneProportion(int boneIndex) {
+
         holdRig();
+
         return boneProportions[boneIndex];
     }
 
     // Shaping \\
 
-    // How the appearance shapes a bone's bind pose under every pose: its joint moved and its turn added to
     public void setBoneShape(int boneIndex, Vector3 position, Vector3 rotation) {
+
         holdRig();
         boneShapePositions[boneIndex].set(position);
         boneShapeRotations[boneIndex].set(rotation);
     }
 
     public void clearBoneShape(int boneIndex) {
+
         holdRig();
         boneShapePositions[boneIndex].set(0f, 0f, 0f);
         boneShapeRotations[boneIndex].set(0f, 0f, 0f);
     }
 
     public Vector3 getBoneShapePosition(int boneIndex) {
+
         holdRig();
+
         return boneShapePositions[boneIndex];
     }
 
     public Vector3 getBoneShapeRotation(int boneIndex) {
+
         holdRig();
+
         return boneShapeRotations[boneIndex];
     }
 
     // Posture \\
 
     public void setBonePosture(int boneIndex, float x, float y, float z) {
+
         holdRig();
         bonePostures[boneIndex].set(x, y, z);
     }
 
     // Expressions \\
 
-    // The face layer laid over every pose: the arrays are the appearance's own, read at every pose, never copied
     public void setExpressionLayer(AnimationClipHandle[] clips, float[] phases, float[] levels) {
+
         this.expressionClips = clips;
         this.expressionPhases = phases;
         this.expressionLevels = levels;
     }
 
-    // Every expression playing that keys the bone, its offset added on by its level
     private void applyExpressions(int boneIndex) {
-
         for (int e = 0; e < expressionClips.length; e++) {
 
             float level = expressionLevels[e];
@@ -396,21 +397,18 @@ public class AnimationStateHandle extends HandlePackage {
 
     // Springs \\
 
-    // How the body stands turned and sized in the world and how far it travelled since the last update, for the
-    // springs to keep their momentum through
     public void setSpringFrame(Matrix4 bodyFrame, float travelX, float travelY, float travelZ) {
-        springs.setFrame(bodyFrame, travelX, travelY, travelZ);
+        animationSpringStruct.setFrame(bodyFrame, travelX, travelY, travelZ);
     }
 
-    // How fast the air moves past the body, in blocks a second along the world's axes, for the springs' drag
     public void setSpringWind(float x, float y, float z) {
-        springs.setWind(x, y, z);
+        animationSpringStruct.setWind(x, y, z);
     }
 
-    // Whether a spring chain runs, off for one nothing worn weighs onto
     public void setSpringActive(int chainIndex, boolean active) {
+
         holdRig();
-        springs.setActive(chainIndex, active);
+        animationSpringStruct.setActive(chainIndex, active);
     }
 
     // Update \\
@@ -418,7 +416,7 @@ public class AnimationStateHandle extends HandlePackage {
     public void update(
             EntityState movementState,
             EntityAction action,
-            AnimationClipHandle actionClip,
+            AnimationClipHandle actionAnimationClipHandle,
             float actionPhase,
             int actionSequence,
             float deltaTime) {
@@ -426,15 +424,18 @@ public class AnimationStateHandle extends HandlePackage {
         holdRig();
 
         this.actionPhase = actionPhase;
-        AnimationClipHandle moveClip = resolveMoveClip(actionClip);
+
+        AnimationClipHandle moveAnimationClipHandle = resolveMoveClip(actionAnimationClipHandle);
 
         for (int l = 0; l < animationTreeHandle.getLayerCount(); l++) {
 
-            AnimationLayerStruct layer = animationTreeHandle.getLayer(l);
-            layerActionDriven[l] = layer.hasActionNode(action.ordinal());
+            AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(l);
+
+            layerActionDriven[l] = animationLayerStruct.hasActionNode(action.ordinal());
 
             if (layerActionDriven[l])
-                resolveActionNode(l, layer.getActionNode(action.ordinal()), moveClip, actionSequence, deltaTime);
+                resolveActionNode(l, animationLayerStruct.getActionNode(action.ordinal()), moveAnimationClipHandle,
+                        actionSequence, deltaTime);
             else
                 resolveLayerNode(l, movementState.ordinal(), deltaTime);
 
@@ -446,6 +447,7 @@ public class AnimationStateHandle extends HandlePackage {
     }
 
     public void refreshPose() {
+
         holdRig();
         evaluatePose();
     }
@@ -454,16 +456,17 @@ public class AnimationStateHandle extends HandlePackage {
 
     private void resolveLayerNode(int layerIndex, int stateOrdinal, float deltaTime) {
 
-        AnimationLayerStruct layer = animationTreeHandle.getLayer(layerIndex);
-        float fadeStep = layer.getBlendDuration() > 0f ? deltaTime / layer.getBlendDuration() : 1f;
+        AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(layerIndex);
+        float fadeStep = animationLayerStruct.getBlendDuration() > 0f
+                ? deltaTime / animationLayerStruct.getBlendDuration() : 1f;
 
-        if (!layer.hasStateNode(stateOrdinal)) {
+        if (!animationLayerStruct.hasStateNode(stateOrdinal)) {
             layerPendingNodes[layerIndex] = EngineSetting.INDEX_NOT_FOUND;
             layerActivations[layerIndex] = Math.max(0f, layerActivations[layerIndex] - fadeStep);
             return;
         }
 
-        int targetNode = layer.getStateNode(stateOrdinal);
+        int targetNode = animationLayerStruct.getStateNode(stateOrdinal);
 
         if (layerActivations[layerIndex] <= 0f)
             enterNode(layerIndex, targetNode, false);
@@ -475,21 +478,21 @@ public class AnimationStateHandle extends HandlePackage {
         layerActivations[layerIndex] = Math.min(1f, layerActivations[layerIndex] + fadeStep);
     }
 
-    // A weapon clip plays only on the rig it was made for
-    private AnimationClipHandle resolveMoveClip(AnimationClipHandle actionClip) {
-        return actionClip != null && actionClip.getRigHandle() == rigHandle ? actionClip : null;
+    private AnimationClipHandle resolveMoveClip(AnimationClipHandle animationClipHandle) {
+        return animationClipHandle != null && animationClipHandle.getRigHandle() == rigHandle ? animationClipHandle
+                : null;
     }
 
-    // An action takes its node at once; a fresh action on the node already playing fades in from where it left
     private void resolveActionNode(
             int layerIndex,
             int actionNode,
-            AnimationClipHandle moveClip,
+            AnimationClipHandle animationClipHandle,
             int actionSequence,
             float deltaTime) {
 
-        AnimationLayerStruct layer = animationTreeHandle.getLayer(layerIndex);
-        float fadeStep = layer.getBlendDuration() > 0f ? deltaTime / layer.getBlendDuration() : 1f;
+        AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(layerIndex);
+        float fadeStep = animationLayerStruct.getBlendDuration() > 0f
+                ? deltaTime / animationLayerStruct.getBlendDuration() : 1f;
 
         if (layerActivations[layerIndex] <= 0f)
             enterNode(layerIndex, actionNode, false);
@@ -498,7 +501,7 @@ public class AnimationStateHandle extends HandlePackage {
         else if (actionSequence != layerActionSequences[layerIndex])
             restartNode(layerIndex, actionNode);
 
-        layerMoveClips[layerIndex] = moveClip;
+        layerMoveClips[layerIndex] = animationClipHandle;
         layerActionSequences[layerIndex] = actionSequence;
         layerPendingNodes[layerIndex] = EngineSetting.INDEX_NOT_FOUND;
         layerActivations[layerIndex] = Math.min(1f, layerActivations[layerIndex] + fadeStep);
@@ -523,16 +526,16 @@ public class AnimationStateHandle extends HandlePackage {
 
         layerPendingElapsed[layerIndex] += deltaTime;
 
-        AnimationNodeStruct node = animationTreeHandle.getLayer(layerIndex).getNode(targetNode);
+        AnimationNodeStruct animationNodeStruct = animationTreeHandle.getLayer(layerIndex).getNode(targetNode);
 
-        return layerPendingElapsed[layerIndex] >= node.getDelay();
+        return layerPendingElapsed[layerIndex] >= animationNodeStruct.getDelay();
     }
 
     private void enterNode(int layerIndex, int targetNode, boolean crossFade) {
 
-        AnimationLayerStruct layer = animationTreeHandle.getLayer(layerIndex);
+        AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(layerIndex);
         int outgoingNode = layerCurrentNodes[layerIndex];
-        float blendDuration = crossFade ? layer.getTransitionBlend(outgoingNode, targetNode) : 0f;
+        float blendDuration = crossFade ? animationLayerStruct.getTransitionBlend(outgoingNode, targetNode) : 0f;
 
         if (blendDuration > 0f && (isLayerBlending(layerIndex) || layerMoveClips[layerIndex] != null))
             captureLayer(layerIndex);
@@ -549,15 +552,15 @@ public class AnimationStateHandle extends HandlePackage {
         layerBlendDurations[layerIndex] = blendDuration;
     }
 
-    // Two looping nodes share a phase across the switch, so footfalls carry from one gait into the next
     private float resolveEntryPhase(int layerIndex, int outgoingNode, int targetNode) {
 
         if (outgoingNode == EngineSetting.INDEX_NOT_FOUND)
             return 0f;
 
-        AnimationLayerStruct layer = animationTreeHandle.getLayer(layerIndex);
+        AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(layerIndex);
 
-        if (!layer.getNode(outgoingNode).isLooping() || !layer.getNode(targetNode).isLooping())
+        if (!animationLayerStruct.getNode(outgoingNode).isLooping()
+                || !animationLayerStruct.getNode(targetNode).isLooping())
             return 0f;
 
         return layerNodePhases[layerIndex][outgoingNode];
@@ -610,22 +613,21 @@ public class AnimationStateHandle extends HandlePackage {
 
     private void advanceNode(int layerIndex, int nodeIndex, float deltaTime) {
 
-        AnimationNodeStruct node = animationTreeHandle.getLayer(layerIndex).getNode(nodeIndex);
+        AnimationNodeStruct animationNodeStruct = animationTreeHandle.getLayer(layerIndex).getNode(nodeIndex);
 
-        resolveBracket(node);
+        resolveBracket(animationNodeStruct);
 
-        float lowFrequency = 1f / node.getClip(bracketLow).getDuration();
-        float highFrequency = 1f / node.getClip(bracketHigh).getDuration();
+        float lowFrequency = 1f / animationNodeStruct.getClip(bracketLow).getDuration();
+        float highFrequency = 1f / animationNodeStruct.getClip(bracketHigh).getDuration();
         float frequency = lerp(lowFrequency, highFrequency, bracketWeight);
         float phase = layerNodePhases[layerIndex][nodeIndex]
-                + deltaTime * frequency * node.getRate() * resolveRateScale(node);
+                + deltaTime * frequency * animationNodeStruct.getRate() * resolveRateScale(animationNodeStruct);
 
-        layerNodePhases[layerIndex][nodeIndex] = node.isLooping()
+        layerNodePhases[layerIndex][nodeIndex] = animationNodeStruct.isLooping()
                 ? phase - (float) Math.floor(phase)
                 : Math.min(phase, 1f);
     }
 
-    // A weapon clip left playing once its action ends runs on to its last frame at its own pace
     private void advanceMoveClip(int layerIndex, float deltaTime) {
 
         int nodeIndex = layerCurrentNodes[layerIndex];
@@ -635,48 +637,48 @@ public class AnimationStateHandle extends HandlePackage {
                 layerNodePhases[layerIndex][nodeIndex] + deltaTime / layerMoveClips[layerIndex].getDuration());
     }
 
-    // A parameter past either end of a rate-scaled blend space plays its edge clip faster or slower in proportion
-    private float resolveRateScale(AnimationNodeStruct node) {
+    private float resolveRateScale(AnimationNodeStruct animationNodeStruct) {
 
-        if (!node.isRateScaled())
+        if (!animationNodeStruct.isRateScaled())
             return 1f;
 
-        float value = parameters[node.getParameter().ordinal()];
-        float first = node.getValue(0);
-        float last = node.getValue(node.getClipCount() - 1);
+        float value = parameters[animationNodeStruct.getParameter().ordinal()];
+        float first = animationNodeStruct.getValue(0);
+        float last = animationNodeStruct.getValue(animationNodeStruct.getClipCount() - 1);
         float edge = value < first ? first : value > last ? last : 0f;
 
         if (edge <= 0f)
             return 1f;
 
         return Math.max(
-                AnimationSetting.ANIMATION_RATE_SCALE_MIN,
-                Math.min(AnimationSetting.ANIMATION_RATE_SCALE_MAX, value / edge));
+                EntitySetting.ANIMATION_RATE_SCALE_MIN,
+                Math.min(EntitySetting.ANIMATION_RATE_SCALE_MAX, value / edge));
     }
 
-    private void resolveBracket(AnimationNodeStruct node) {
+    private void resolveBracket(AnimationNodeStruct animationNodeStruct) {
 
-        int last = node.getClipCount() - 1;
-        float value = node.hasParameter() ? parameters[node.getParameter().ordinal()] : 0f;
+        int last = animationNodeStruct.getClipCount() - 1;
+        float value = animationNodeStruct.hasParameter() ? parameters[animationNodeStruct.getParameter().ordinal()]
+                : 0f;
 
-        if (last == 0 || value <= node.getValue(0)) {
+        if (last == 0 || value <= animationNodeStruct.getValue(0)) {
             setBracket(0, 0, 0f);
             return;
         }
 
-        if (value >= node.getValue(last)) {
+        if (value >= animationNodeStruct.getValue(last)) {
             setBracket(last, last, 0f);
             return;
         }
 
         int low = 0;
 
-        while (value >= node.getValue(low + 1))
+        while (value >= animationNodeStruct.getValue(low + 1))
             low++;
 
-        float span = node.getValue(low + 1) - node.getValue(low);
+        float span = animationNodeStruct.getValue(low + 1) - animationNodeStruct.getValue(low);
 
-        setBracket(low, low + 1, (value - node.getValue(low)) / span);
+        setBracket(low, low + 1, (value - animationNodeStruct.getValue(low)) / span);
     }
 
     private void setBracket(int low, int high, float weight) {
@@ -706,45 +708,42 @@ public class AnimationStateHandle extends HandlePackage {
         resolveSprings();
     }
 
-    // The springs stepped by the time the update handed them over the pose just composed and laid on it, each bone
-    // they turn skinned again
     private void resolveSprings() {
 
-        if (!springs.hasChains())
+        if (!animationSpringStruct.hasChains())
             return;
 
-        springs.capture(currentWorldMatrices);
-        springs.step(springTime);
-        springs.apply(currentWorldMatrices);
+        animationSpringStruct.capture(currentWorldMatrices);
+        animationSpringStruct.step(springTime);
+        animationSpringStruct.apply(currentWorldMatrices);
         this.springTime = 0f;
 
         for (int bone : rigHandle.getSpringCarriedBones())
             writeSkinning(bone);
     }
 
-    // Poses the rig straight from one clip at a time in seconds, outside the tree — the still an editor scrubs
-    public void poseClip(AnimationClipHandle clip, float time) {
+    public void poseClip(AnimationClipHandle animationClipHandle, float time) {
 
-        if (clip.getRigHandle() != rigHandle)
-            throwException("Clip \"" + clip.getClipName() + "\" targets a different rig than this pose.");
+        if (animationClipHandle.getRigHandle() != rigHandle)
+            throwException("Clip \"" + animationClipHandle.getClipName()
+                    + "\" targets a different rig than this pose.");
 
         holdRig();
 
-        float phase = Math.max(0f, Math.min(1f, time / clip.getDuration()));
+        float phase = Math.max(0f, Math.min(1f, time / animationClipHandle.getDuration()));
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++) {
 
-            AnimationClipUtility.sampleClip(clip, phase, i, positionScratch, eulerScratch, scaleScratch);
+            AnimationClipUtility.sampleClip(animationClipHandle, phase, i, positionScratch, eulerScratch, scaleScratch);
             TransformUtility.toQuaternion(eulerScratch, rotationScratch);
             applyExpressions(i);
             rotationScratch.multiply(TransformUtility.toQuaternion(bonePostures[i], turnScratch));
             composeBone(i);
         }
 
-        springs.reset();
+        animationSpringStruct.reset();
     }
 
-    // Poses the rig in its bind pose, keeping its proportions and its posture
     public void poseRest() {
 
         holdRig();
@@ -760,31 +759,29 @@ public class AnimationStateHandle extends HandlePackage {
             composeBone(i);
         }
 
-        springs.reset();
+        animationSpringStruct.reset();
     }
 
-    // Composes one bone from the offsets in the pose scratch over its bind pose as the appearance shapes it, parent
-    // before child: the bind rotation, the shaping's turn within it, then the pose's
     private void composeBone(int boneIndex) {
 
-        RigBoneStruct bone = rigHandle.getBone(boneIndex);
+        RigBoneStruct rigBoneStruct = rigHandle.getBone(boneIndex);
 
-        positionScratch.add(bone.getPosition()).add(boneShapePositions[boneIndex]);
-        TransformUtility.toQuaternion(bone.getRotation(), boneTurnScratch)
+        positionScratch.add(rigBoneStruct.getPosition()).add(boneShapePositions[boneIndex]);
+        TransformUtility.toQuaternion(rigBoneStruct.getRotation(), boneTurnScratch)
                 .multiply(TransformUtility.toQuaternion(boneShapeRotations[boneIndex], turnScratch))
                 .multiply(rotationScratch);
 
-        if (!bone.isRoot())
-            positionScratch.multiply(boneProportions[bone.getParentIndex()]);
+        if (!rigBoneStruct.isRoot())
+            positionScratch.multiply(boneProportions[rigBoneStruct.getParentIndex()]);
 
         TransformUtility.composeLocal(positionScratch, boneTurnScratch, scaleScratch, localScratch, matrixScratchA);
 
         Matrix4 currentWorld = currentWorldMatrices[boneIndex];
 
-        if (bone.isRoot())
+        if (rigBoneStruct.isRoot())
             currentWorld.set(localScratch);
         else
-            currentWorld.set(currentWorldMatrices[bone.getParentIndex()]).multiply(localScratch);
+            currentWorld.set(currentWorldMatrices[rigBoneStruct.getParentIndex()]).multiply(localScratch);
 
         writeSkinning(boneIndex);
     }
@@ -801,9 +798,9 @@ public class AnimationStateHandle extends HandlePackage {
 
     private void applyLayer(int layerIndex, int boneIndex) {
 
-        AnimationLayerStruct layer = animationTreeHandle.getLayer(layerIndex);
-        float weight = layer.getWeight() * smoothStep(layerActivations[layerIndex])
-                * layer.resolveBoneMask(rigHandle, boneIndex);
+        AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(layerIndex);
+        float weight = animationLayerStruct.getWeight() * CurveUtility.smoothstep(layerActivations[layerIndex])
+                * animationLayerStruct.resolveBoneMask(rigHandle, boneIndex);
 
         if (weight <= 0f)
             return;
@@ -814,7 +811,7 @@ public class AnimationStateHandle extends HandlePackage {
         Quaternion rotation = layerRotations[layerIndex][boneIndex];
         Vector3 scale = layerScales[layerIndex][boneIndex];
 
-        if (!layer.isAdditive()) {
+        if (!animationLayerStruct.isAdditive()) {
             lerpInto(positionScratch, position, weight);
             TransformUtility.slerp(rotationScratch, rotation, weight);
             lerpInto(scaleScratch, scale, weight);
@@ -824,8 +821,6 @@ public class AnimationStateHandle extends HandlePackage {
         addOffset(position, rotation, scale, weight);
     }
 
-    // An additive offset laid on the pose scratch by a weight: its move added, its turn multiplied on and its scale
-    // multiplied in, each scaled toward none
     private void addOffset(Vector3 position, Quaternion rotation, Vector3 scale, float weight) {
 
         positionScratch.add(position.x * weight, position.y * weight, position.z * weight);
@@ -848,7 +843,8 @@ public class AnimationStateHandle extends HandlePackage {
         if (!isLayerBlending(layerIndex))
             return;
 
-        float sourceWeight = 1f - smoothStep(layerBlendElapsed[layerIndex] / layerBlendDurations[layerIndex]);
+        float sourceWeight = 1f
+                - CurveUtility.smoothstep(layerBlendElapsed[layerIndex] / layerBlendDurations[layerIndex]);
 
         if (layerCaptured[layerIndex]) {
             lerpInto(position, capturePositions[layerIndex][boneIndex], sourceWeight);
@@ -880,7 +876,7 @@ public class AnimationStateHandle extends HandlePackage {
             Quaternion outRotation,
             Vector3 outScale) {
 
-        AnimationNodeStruct node = animationTreeHandle.getLayer(layerIndex).getNode(nodeIndex);
+        AnimationNodeStruct animationNodeStruct = animationTreeHandle.getLayer(layerIndex).getNode(nodeIndex);
         float phase = layerNodePhases[layerIndex][nodeIndex];
 
         if (nodeIndex == layerCurrentNodes[layerIndex] && layerMoveClips[layerIndex] != null) {
@@ -895,16 +891,16 @@ public class AnimationStateHandle extends HandlePackage {
             return;
         }
 
-        resolveBracket(node);
+        resolveBracket(animationNodeStruct);
         AnimationClipUtility.sampleClip(
-                node.getClip(bracketLow), phase, boneIndex, outPosition, eulerScratch, outScale);
+                animationNodeStruct.getClip(bracketLow), phase, boneIndex, outPosition, eulerScratch, outScale);
         TransformUtility.toQuaternion(eulerScratch, outRotation);
 
         if (bracketWeight <= 0f)
             return;
 
         AnimationClipUtility.sampleClip(
-                node.getClip(bracketHigh),
+                animationNodeStruct.getClip(bracketHigh),
                 phase,
                 boneIndex,
                 clipPositionScratch,
@@ -928,10 +924,6 @@ public class AnimationStateHandle extends HandlePackage {
 
     private static float lerp(float a, float b, float t) {
         return a + (b - a) * t;
-    }
-
-    private static float smoothStep(float t) {
-        return t * t * (3f - 2f * t);
     }
 
     // Accessible \\

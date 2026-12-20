@@ -6,6 +6,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.savepipeline.worlditemrecord.WorldItemRecordKind;
 import application.bootstrap.savepipeline.worlditemrecord.WorldItemRecordStruct;
 import application.bootstrap.savepipeline.worlditemrecord.WorldItemRecordTableStruct;
@@ -292,7 +293,7 @@ class WorldItemBranch extends BranchPackage {
                             palette.addItem(new WorldItemStruct(
                                     packedPosition,
                                     record.getItemID(),
-                                    EngineSetting.LOOT_TABLE_NONE,
+                                    LootSetting.LOOT_TABLE_NONE,
                                     WorldItemOrigin.PLACED,
                                     record.getKept(),
                                     null));

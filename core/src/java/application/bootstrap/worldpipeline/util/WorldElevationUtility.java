@@ -4,6 +4,7 @@ import java.io.File;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;

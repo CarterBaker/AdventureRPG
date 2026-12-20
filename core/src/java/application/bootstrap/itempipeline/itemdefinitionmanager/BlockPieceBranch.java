@@ -1,10 +1,13 @@
 package application.bootstrap.itempipeline.itemdefinitionmanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionData;
@@ -12,6 +15,7 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -60,7 +64,7 @@ class BlockPieceBranch extends BranchPackage {
                 ItemRegistryUtility.toBlockPieceName(blockHandle.getBlockName()),
                 blockHandle.getLocalName(),
                 blockHandle.getItemTextureName(),
-                EngineSetting.BLOCK_PIECE_DESCRIPTION,
+                ItemSetting.BLOCK_PIECE_DESCRIPTION,
                 blockHandle.getBlockID());
     }
 
@@ -74,11 +78,10 @@ class BlockPieceBranch extends BranchPackage {
                 ItemRegistryUtility.toContentPieceName(contentHandle.getContentName()),
                 contentHandle.getDisplayName(),
                 contentHandle.getItemTextureName(),
-                EngineSetting.CONTENT_PIECE_DESCRIPTION,
-                EngineSetting.BLOCK_PIECE_NONE);
+                ContentSetting.CONTENT_PIECE_DESCRIPTION,
+                ItemSetting.BLOCK_PIECE_NONE);
     }
 
-    // A cube of the item texture under the piece's own item name, building the block it names, if any
     private ItemDefinitionHandle buildPiece(
             String itemName,
             String localName,
@@ -86,9 +89,9 @@ class BlockPieceBranch extends BranchPackage {
             String description,
             short blockID) {
 
-        SubVoxelModelStruct model = buildModel(itemTextureName);
-        MeshHandle meshHandle = subVoxelManager.createMeshHandle(itemName, model);
-        int materialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.DEFAULT_ITEM_MATERIAL);
+        SubVoxelModelStruct subVoxelModelStruct = buildModel(itemTextureName);
+        MeshHandle meshHandle = subVoxelManager.createMeshHandle(itemName, subVoxelModelStruct);
+        int materialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.DEFAULT_ITEM_MATERIAL);
 
         ItemDefinitionData itemDefinitionData = new ItemDefinitionData(
                 itemName,
@@ -97,51 +100,53 @@ class BlockPieceBranch extends BranchPackage {
                 localName,
                 description,
                 ItemCategory.MATERIAL,
-                EngineSetting.BLOCK_PIECE_WEIGHT,
+                ItemSetting.BLOCK_PIECE_WEIGHT,
                 false,
                 true,
                 EquipmentType.NONE,
                 new ObjectArrayList<>(),
                 ValueMapStruct.EMPTY,
-                new ItemShapeStruct(model),
+                new ItemShapeStruct(subVoxelModelStruct),
                 null,
                 meshHandle,
                 null,
                 null,
                 materialID,
-                EngineSetting.TOOL_NONE,
-                EngineSetting.DEFAULT_TOOL_TIER,
-                EngineSetting.WEAPON_NONE,
+                ItemSetting.TOOL_NONE,
+                ItemSetting.DEFAULT_TOOL_TIER,
+                CombatSetting.WEAPON_NONE,
                 EngineSetting.INSTRUMENT_NONE,
-                EngineSetting.SKILL_NONE,
-                EngineSetting.BLOCK_PIECE_STACK_SIZE,
+                ProgressionSetting.SKILL_NONE,
+                ItemSetting.BLOCK_PIECE_STACK_SIZE,
                 blockID,
                 new ObjectArrayList<>(),
-                EngineSetting.ITEM_PICK_UP_AS_SELF,
-                EngineSetting.ITEM_PLANTS_NONE,
-                EngineSetting.ITEM_SOWS_NONE,
-                EngineSetting.ITEM_NURTURES_NONE,
+                ItemSetting.ITEM_PICK_UP_AS_SELF,
+                ItemSetting.ITEM_PLANTS_NONE,
+                ItemSetting.ITEM_SOWS_NONE,
+                ItemSetting.ITEM_NURTURES_NONE,
                 ItemStation.NONE);
 
-        ItemDefinitionHandle item = create(ItemDefinitionHandle.class);
-        item.constructor(itemDefinitionData);
+        ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
-        return item;
+        itemDefinitionHandle.constructor(itemDefinitionData);
+
+        return itemDefinitionHandle;
     }
 
     // Model \\
 
     private SubVoxelModelStruct buildModel(String textureName) {
 
-        SubVoxelModelStruct model = new SubVoxelModelStruct();
-        int partIndex = model.addPart(new SubVoxelPartStruct(EngineSetting.BLOCK_PIECE_PART_NAME, textureName));
-        int size = EngineSetting.BLOCK_PIECE_SIZE;
+        SubVoxelModelStruct subVoxelModelStruct = new SubVoxelModelStruct();
+        int partIndex = subVoxelModelStruct.addPart(new SubVoxelPartStruct(ItemSetting.BLOCK_PIECE_PART_NAME,
+                textureName));
+        int size = ItemSetting.BLOCK_PIECE_SIZE;
 
         for (int z = 0; z < size; z++)
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
-                    model.setCell(x, y, z, partIndex);
+                    subVoxelModelStruct.setCell(x, y, z, partIndex);
 
-        return model;
+        return subVoxelModelStruct;
     }
 }

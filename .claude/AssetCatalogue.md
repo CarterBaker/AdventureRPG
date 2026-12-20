@@ -937,6 +937,9 @@ One line per session that changed this file: the date, what was added or removed
   `postprocessing/ssao/SSAOShader.vsh`, `shipwright/ShipwrightPaperShader.vsh` and `trees/includes/TreeDither.glsl`.
 - 2026-12-19: World cleanup (delivery 223). Rewrote `shaders/surface/includes/TiledSampling.glsl` to read the block face
   axis modes as `ENGINE_` tokens from the world settings instead of its own numbers.
+- 2026-12-19: Render follow-ups (delivery 224). Rewrote `shaders/liquid/includes/OceanSurface.glsl` (reads the baked
+  sea noise map), `shaders/includes/OceanData.glsl` and `ubos/OceanData.arpg` (`u_oceanNoiseShape` became the two-value
+  `u_oceanNoiseRange`).
 
 ## Textures and Sprites (2626 files)
 

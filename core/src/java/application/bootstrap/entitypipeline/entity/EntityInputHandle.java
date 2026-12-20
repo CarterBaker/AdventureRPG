@@ -64,6 +64,33 @@ public class EntityInputHandle extends HandlePackage {
         this.facingDirection = new Vector3(0f, 0f, 1f);
     }
 
+    // Utility \\
+
+    public int getHorizontalX() {
+        return (right ? 1 : 0) - (left ? 1 : 0);
+    }
+
+    public int getHorizontalZ() {
+        return (forward ? 1 : 0) - (back ? 1 : 0);
+    }
+
+    public int getVertical() {
+        return jump ? 1 : 0;
+    }
+
+    public boolean hasHorizontalInput() {
+        return forward || back || left || right;
+    }
+
+    public void clear() {
+
+        forward = back = left = right = false;
+        jump = walk = sprint = strafe = false;
+        primaryAction = activateAction = false;
+        aimAction = throwAction = blockAction = attackAction = false;
+        attackDirection = guardDirection = CombatDirection.NEUTRAL;
+    }
+
     // Accessible \\
 
     public boolean isForward() {
@@ -210,29 +237,4 @@ public class EntityInputHandle extends HandlePackage {
         facingDirection.set(x, y, z);
     }
 
-    // Utility \\
-
-    public int getHorizontalX() {
-        return (right ? 1 : 0) - (left ? 1 : 0);
-    }
-
-    public int getHorizontalZ() {
-        return (forward ? 1 : 0) - (back ? 1 : 0);
-    }
-
-    public int getVertical() {
-        return jump ? 1 : 0;
-    }
-
-    public boolean hasHorizontalInput() {
-        return forward || back || left || right;
-    }
-
-    public void clear() {
-        forward = back = left = right = false;
-        jump = walk = sprint = strafe = false;
-        primaryAction = activateAction = false;
-        aimAction = throwAction = blockAction = attackAction = false;
-        attackDirection = guardDirection = CombatDirection.NEUTRAL;
-    }
 }

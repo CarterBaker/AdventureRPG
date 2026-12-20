@@ -3,6 +3,7 @@ package application.bootstrap.musicpipeline.performance;
 import java.util.Arrays;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityActionHandle;
@@ -240,7 +241,7 @@ public class PerformanceInstance extends InstancePackage {
         if (playing && clip == shownClip || !playing && actionHandle.isActing())
             return;
 
-        actionHandle.holdMove(EntityAction.PLAY, CombatDirection.NEUTRAL, EngineSetting.WEAPON_NONE, clip,
+        actionHandle.holdMove(EntityAction.PLAY, CombatDirection.NEUTRAL, CombatSetting.WEAPON_NONE, clip,
                 clip.getDuration());
         this.shownClip = clip;
     }

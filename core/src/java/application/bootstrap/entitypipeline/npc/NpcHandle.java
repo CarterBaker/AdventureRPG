@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.npc;
 
+import application.bootstrap.lootpipeline.LootSetting;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
@@ -48,7 +49,7 @@ public class NpcHandle extends HandlePackage {
     }
 
     public boolean hasLoot() {
-        return npcData.getLootTableID() != EngineSetting.LOOT_TABLE_NONE;
+        return npcData.getLootTableID() != LootSetting.LOOT_TABLE_NONE;
     }
 
     public float getWanderBlocks() {
@@ -63,7 +64,6 @@ public class NpcHandle extends HandlePackage {
         return npcData.getScheduleID();
     }
 
-    // True when a construct carrying any of the tags is somewhere its residents work
     public boolean worksAt(String[] constructTags) {
 
         String[] workTags = npcData.getWorkTags();

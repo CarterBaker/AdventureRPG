@@ -130,17 +130,17 @@ public class SpriteManager extends ManagerPackage {
 
         MaterialInstance materialInstance = materialManager.cloneMaterial(spriteLoader.getDefaultMaterialID());
 
-        materialInstance.setUniform(EngineSetting.UNIFORM_SPRITE, spriteHandle.getGpuHandle());
+        materialInstance.setUniform(ShaderSetting.UNIFORM_SPRITE, spriteHandle.getGpuHandle());
 
-        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SLICE_DATA_UBO);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(ShaderSetting.SLICE_DATA_UBO);
         UBOInstance uboInstance = uboManager.createUBOInstance(uboHandle);
 
-        uboInstance.updateUniform(EngineSetting.UNIFORM_BORDER, new Vector4(
+        uboInstance.updateUniform(ShaderSetting.UNIFORM_BORDER, new Vector4(
                 spriteHandle.getBorderLeft(),
                 spriteHandle.getBorderBottom(),
                 spriteHandle.getBorderRight(),
                 spriteHandle.getBorderTop()));
-        uboInstance.updateUniform(EngineSetting.UNIFORM_TEX_SIZE, new Vector2(
+        uboInstance.updateUniform(ShaderSetting.UNIFORM_TEX_SIZE, new Vector2(
                 (float) spriteHandle.getWidth(),
                 (float) spriteHandle.getHeight()));
         uboInstance.updateUniform(ShaderSetting.SPRITE_STRETCH_UNIFORM, spriteHandle.isStretch() ? 1f : 0f);

@@ -6,6 +6,7 @@ import java.util.Arrays;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -61,7 +62,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
     private int[] bounds;
     private int[] cellScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -70,7 +71,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
         this.assetRoot = new File(EngineSetting.CONSTRUCT_PATH, WorldSetting.CONSTRUCT_DRAFT_ASSET_FOLDER);
 
         // Scratch
-        this.bounds = new int[4];
+        this.bounds = new int[WorldSetting.DRAFT_BOUNDS];
         this.cellScratch = new int[0];
     }
 
@@ -81,7 +82,6 @@ class ConstructDraftLibraryBranch extends BranchPackage {
 
     // Library \\
 
-    // Every structure kept in a storage, by resource name, sorted
     ObjectArrayList<String> listStructures(DraftStorage storage) {
 
         if (storage == DraftStorage.SAVES)
@@ -106,34 +106,31 @@ class ConstructDraftLibraryBranch extends BranchPackage {
                 : resolveAssetFile(constructName).isFile();
     }
 
-    // The path of the file a structure is kept in, as it is shown
     String describeFile(DraftStorage storage, String constructName) {
         return storage == DraftStorage.SAVES
                 ? saveManager.resolveLibraryFile(SaveLibrary.STRUCTURES, constructName).getPath()
                 : resolveAssetFile(constructName).getPath();
     }
 
-    // Load \\
+    // Read \\
 
-    // A structure read from its storage, null when it cannot be read
     ConstructBlueprintStruct load(DraftStorage storage, String constructName) {
 
         ArpgObjectStruct arpg = read(storage, constructName);
 
-        if (arpg == null || !ArpgUtility.hasObject(arpg, "drawing")) {
+        if (arpg == null || !ArpgUtility.hasObject(arpg, WorldSetting.CONSTRUCT_KEY_DRAWING)) {
             errorLog("Structure '" + constructName + "' holds no drawing: " + describeFile(storage, constructName));
             return null;
         }
 
         try {
-            return parse(arpg.getAsObject("drawing"), constructName);
+            return parse(arpg.getAsObject(WorldSetting.CONSTRUCT_KEY_DRAWING), constructName);
         } catch (RuntimeException exception) {
             errorLog("Structure '" + constructName + "' could not be read: " + exception.getMessage());
             return null;
         }
     }
 
-    // A structure's construct file as it is kept, null when it cannot be read
     ArpgObjectStruct read(DraftStorage storage, String constructName) {
         return storage == DraftStorage.SAVES
                 ? saveManager.readLibraryEntry(SaveLibrary.STRUCTURES, constructName)
@@ -142,42 +139,47 @@ class ConstructDraftLibraryBranch extends BranchPackage {
 
     private ConstructBlueprintStruct parse(ArpgObjectStruct drawingArpg, String constructName) {
 
-        ConstructBlueprintStruct blueprint = new ConstructBlueprintStruct();
+        ConstructBlueprintStruct constructBlueprintStruct = new ConstructBlueprintStruct();
         int border = WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS;
 
-        blueprint.setConstructName(constructName);
-        blueprint.setDisplayName(ArpgUtility.getString(drawingArpg, "display_name",
+        constructBlueprintStruct.setConstructName(constructName);
+        constructBlueprintStruct.setDisplayName(ArpgUtility.getString(drawingArpg,
+                WorldSetting.CONSTRUCT_KEY_DISPLAY_NAME,
                 DraftNameUtility.toWords(constructName)));
 
-        if (ArpgUtility.hasObject(drawingArpg, "materials")) {
+        if (ArpgUtility.hasObject(drawingArpg, WorldSetting.CONSTRUCT_KEY_MATERIALS)) {
 
-            ArpgObjectStruct materialsArpg = drawingArpg.getAsObject("materials");
+            ArpgObjectStruct materialsArpg = drawingArpg.getAsObject(WorldSetting.CONSTRUCT_KEY_MATERIALS);
 
             for (ConstructDrawingRole role : ConstructDrawingRole.VALUES)
                 if (ArpgUtility.hasObject(materialsArpg, role.getKey())) {
                     ArpgObjectStruct materialArpg = materialsArpg.getAsObject(role.getKey());
-                    blueprint.setMaterial(role,
-                            ArpgUtility.getString(materialArpg, "block", blueprint.getBlock(role)),
-                            ArpgUtility.getString(materialArpg, "slot", blueprint.getSlot(role)));
+
+                    constructBlueprintStruct.setMaterial(role,
+                            ArpgUtility.getString(materialArpg, WorldSetting.CONSTRUCT_KEY_BLOCK,
+                            constructBlueprintStruct.getBlock(role)),
+                            ArpgUtility.getString(materialArpg, WorldSetting.CONSTRUCT_KEY_SLOT,
+                            constructBlueprintStruct.getSlot(role)));
                 }
         }
 
-        ArpgArrayStruct storeysArpg = ArpgUtility.validateArray(drawingArpg, "storeys");
+        ArpgArrayStruct storeysArpg = ArpgUtility.validateArray(drawingArpg,
+                WorldSetting.CONSTRUCT_DRAWING_KEY_STOREYS);
 
         for (int storey = 0; storey < storeysArpg.size(); storey++) {
 
             if (storey > 0)
-                blueprint.addStorey(storey - 1);
+                constructBlueprintStruct.addStorey(storey - 1);
 
-            parseStorey(storeysArpg.get(storey).getAsObject(), blueprint.getStorey(storey));
+            parseStorey(storeysArpg.get(storey).getAsObject(), constructBlueprintStruct.getStorey(storey));
         }
 
-        blueprint.shift(border, border);
+        constructBlueprintStruct.shift(border, border);
 
-        return blueprint;
+        return constructBlueprintStruct;
     }
 
-    private void parseStorey(ArpgObjectStruct storeyArpg, ConstructDraftStoreyStruct storey) {
+    private void parseStorey(ArpgObjectStruct storeyArpg, ConstructDraftStoreyStruct constructDraftStoreyStruct) {
 
         for (ConstructDraftLayer layer : ConstructDraftLayer.VALUES) {
 
@@ -186,42 +188,49 @@ class ConstructDraftLibraryBranch extends BranchPackage {
             if (cells == null)
                 continue;
 
-            Int2IntOpenHashMap layerCells = storey.getLayer(layer);
+            Int2IntOpenHashMap layerCells = constructDraftStoreyStruct.getLayer(layer);
 
             for (int i = 0; i < cells.size(); i++) {
                 int packed = cells.getInt(i);
+
                 layerCells.put(packed & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK,
                         packed >>> WorldSetting.CONSTRUCT_DRAWING_DATA_SHIFT);
             }
         }
 
-        if (ArpgUtility.hasArray(storeyArpg, "roofs"))
-            for (ArpgElementStruct element : storeyArpg.getAsArray("roofs")) {
+        if (ArpgUtility.hasArray(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_ROOFS))
+            for (ArpgElementStruct element : storeyArpg.getAsArray(WorldSetting.CONSTRUCT_DRAWING_KEY_ROOFS)) {
 
                 ArpgObjectStruct roofArpg = element.getAsObject();
-                ConstructDraftRoofStruct roof = new ConstructDraftRoofStruct(
-                        ArpgUtility.getEnum(roofArpg, "kind", ConstructRoofKind.class, ConstructRoofKind.GABLE),
-                        ArpgUtility.getFloat(roofArpg, "pitch", WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH),
-                        ArpgUtility.getInt(roofArpg, "turn", 0));
-                ArpgBufferStruct cells = ArpgUtility.validateBuffer(roofArpg, "cells", ArpgBufferType.INT32);
+                ConstructDraftRoofStruct constructDraftRoofStruct = new ConstructDraftRoofStruct(
+                        ArpgUtility.getEnum(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_KIND, ConstructRoofKind.class,
+                        ConstructRoofKind.GABLE),
+                        ArpgUtility.getFloat(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_PITCH,
+                        WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH),
+                        ArpgUtility.getInt(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_TURN, 0));
+                ArpgBufferStruct cells = ArpgUtility.validateBuffer(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CELLS,
+                        ArpgBufferType.INT32);
 
                 for (int i = 0; i < cells.size(); i++)
-                    roof.getCells().add(cells.getInt(i) & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK);
+                    constructDraftRoofStruct.getCells()
+                            .add(cells.getInt(i) & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK);
 
-                storey.getRoofs().add(roof);
+                constructDraftStoreyStruct.getRoofs().add(constructDraftRoofStruct);
             }
 
-        if (ArpgUtility.hasArray(storeyArpg, "furniture"))
-            for (ArpgElementStruct element : storeyArpg.getAsArray("furniture")) {
+        if (ArpgUtility.hasArray(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE))
+            for (ArpgElementStruct element : storeyArpg.getAsArray(WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE)) {
 
                 ArpgObjectStruct pieceArpg = element.getAsObject();
 
-                storey.getFurniture().add(new ConstructDraftFurnitureStruct(
-                        ArpgUtility.validateString(pieceArpg, "furnishing"),
-                        ArpgUtility.validateInt(pieceArpg, "cell"),
-                        ArpgUtility.getInt(pieceArpg, "spin", 0),
-                        ArpgUtility.getFloat(pieceArpg, "chance", WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE),
-                        ArpgUtility.getString(pieceArpg, "loot", EngineSetting.LOOT_TABLE_NAME_NONE)));
+                constructDraftStoreyStruct.getFurniture().add(new ConstructDraftFurnitureStruct(
+                        ArpgUtility.validateString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FURNISHING),
+                        ArpgUtility.validateInt(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CELL),
+                        ArpgUtility.getInt(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_SPIN, 0),
+                        ArpgUtility.getFloat(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CHANCE,
+                        WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE),
+                        ArpgUtility.getString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_LOOT,
+                        LootSetting.LOOT_TABLE_NAME_NONE)));
             }
     }
 
@@ -231,24 +240,23 @@ class ConstructDraftLibraryBranch extends BranchPackage {
         this.assetWriter = assetWriter;
     }
 
-    // Only the writer still set is cleared, so a table closing never takes away another's
     void clearAssetWriter(DraftAssetWriter clearedWriter) {
         if (assetWriter == clearedWriter)
             this.assetWriter = null;
     }
 
-    // Why a structure could not be written to its storage under its resource name, empty once it is
-    String save(DraftStorage storage, ConstructBlueprintStruct blueprint) {
+    String save(DraftStorage storage, ConstructBlueprintStruct constructBlueprintStruct) {
 
-        ArpgObjectStruct arpg = write(blueprint);
+        ArpgObjectStruct arpg = write(constructBlueprintStruct);
 
         if (storage == DraftStorage.ASSETS && assetWriter != null)
             return assetWriter.write(WorldSetting.CONSTRUCT_DRAFT_ASSET_FOLDER + EngineSetting.PATH_SEPARATOR
-                    + blueprint.getConstructName(), arpg);
+                    + constructBlueprintStruct.getConstructName(), arpg);
 
         boolean written = storage == DraftStorage.SAVES
-                ? saveManager.writeLibraryEntry(SaveLibrary.STRUCTURES, blueprint.getConstructName(), arpg)
-                : writeAsset(blueprint.getConstructName(), arpg);
+                ? saveManager.writeLibraryEntry(SaveLibrary.STRUCTURES, constructBlueprintStruct.getConstructName(),
+                arpg)
+                : writeAsset(constructBlueprintStruct.getConstructName(), arpg);
 
         return written
                 ? EngineSetting.DRAFTING_STATUS_NONE
@@ -264,13 +272,12 @@ class ConstructDraftLibraryBranch extends BranchPackage {
         return ArpgUtility.tryWriteObject(file, arpg);
     }
 
-    // A structure as a construct file holding its drawing, its cells from the corner of what is drawn
-    private ArpgObjectStruct write(ConstructBlueprintStruct blueprint) {
+    private ArpgObjectStruct write(ConstructBlueprintStruct constructBlueprintStruct) {
 
-        blueprint.resolveBounds(bounds);
+        constructBlueprintStruct.resolveBounds(bounds);
 
-        int minU = bounds[0];
-        int minV = bounds[1];
+        int minU = bounds[WorldSetting.DRAFT_BOUND_MIN_U];
+        int minV = bounds[WorldSetting.DRAFT_BOUND_MIN_V];
         ArpgObjectStruct arpg = new ArpgObjectStruct();
         ArpgObjectStruct drawingArpg = new ArpgObjectStruct();
         ArpgObjectStruct materialsArpg = new ArpgObjectStruct();
@@ -278,30 +285,31 @@ class ConstructDraftLibraryBranch extends BranchPackage {
 
         for (ConstructDrawingRole role : ConstructDrawingRole.VALUES) {
             ArpgObjectStruct materialArpg = new ArpgObjectStruct();
-            materialArpg.addProperty("block", blueprint.getBlock(role));
-            materialArpg.addProperty("slot", blueprint.getSlot(role));
+
+            materialArpg.addProperty(WorldSetting.CONSTRUCT_KEY_BLOCK, constructBlueprintStruct.getBlock(role));
+            materialArpg.addProperty(WorldSetting.CONSTRUCT_KEY_SLOT, constructBlueprintStruct.getSlot(role));
             materialsArpg.add(role.getKey(), materialArpg);
         }
 
-        for (int storey = 0; storey < blueprint.getStoreyCount(); storey++)
-            storeysArpg.add(writeStorey(blueprint.getStorey(storey), minU, minV));
+        for (int storey = 0; storey < constructBlueprintStruct.getStoreyCount(); storey++)
+            storeysArpg.add(writeStorey(constructBlueprintStruct.getStorey(storey), minU, minV));
 
-        drawingArpg.addProperty("display_name", blueprint.getDisplayName());
-        drawingArpg.add("materials", materialsArpg);
-        drawingArpg.add("storeys", storeysArpg);
-        arpg.addProperty("type", WorldSetting.CONSTRUCT_DRAFT_TYPE);
-        arpg.add("drawing", drawingArpg);
+        drawingArpg.addProperty(WorldSetting.CONSTRUCT_KEY_DISPLAY_NAME, constructBlueprintStruct.getDisplayName());
+        drawingArpg.add(WorldSetting.CONSTRUCT_KEY_MATERIALS, materialsArpg);
+        drawingArpg.add(WorldSetting.CONSTRUCT_DRAWING_KEY_STOREYS, storeysArpg);
+        arpg.addProperty(WorldSetting.CONSTRUCT_KEY_TYPE, WorldSetting.CONSTRUCT_DRAFT_TYPE);
+        arpg.add(WorldSetting.CONSTRUCT_KEY_DRAWING, drawingArpg);
 
         return arpg;
     }
 
-    private ArpgObjectStruct writeStorey(ConstructDraftStoreyStruct storey, int minU, int minV) {
+    private ArpgObjectStruct writeStorey(ConstructDraftStoreyStruct constructDraftStoreyStruct, int minU, int minV) {
 
         ArpgObjectStruct storeyArpg = new ArpgObjectStruct();
 
         for (ConstructDraftLayer layer : ConstructDraftLayer.VALUES) {
 
-            Int2IntOpenHashMap cells = storey.getLayer(layer);
+            Int2IntOpenHashMap cells = constructDraftStoreyStruct.getLayer(layer);
 
             if (cells.isEmpty())
                 continue;
@@ -317,46 +325,51 @@ class ConstructDraftLibraryBranch extends BranchPackage {
             storeyArpg.add(layer.getKey(), ArpgUtility.toBuffer(ArpgBufferType.INT32, packed, count));
         }
 
-        if (!storey.getRoofs().isEmpty()) {
+        if (!constructDraftStoreyStruct.getRoofs().isEmpty()) {
 
             ArpgArrayStruct roofsArpg = new ArpgArrayStruct();
 
-            for (int i = 0; i < storey.getRoofs().size(); i++)
-                roofsArpg.add(writeRoof(storey.getRoofs().get(i), minU, minV));
+            for (int i = 0; i < constructDraftStoreyStruct.getRoofs().size(); i++)
+                roofsArpg.add(writeRoof(constructDraftStoreyStruct.getRoofs().get(i), minU, minV));
 
-            storeyArpg.add("roofs", roofsArpg);
+            storeyArpg.add(WorldSetting.CONSTRUCT_DRAWING_KEY_ROOFS, roofsArpg);
         }
 
-        if (!storey.getFurniture().isEmpty()) {
+        if (!constructDraftStoreyStruct.getFurniture().isEmpty()) {
 
             ArpgArrayStruct furnitureArpg = new ArpgArrayStruct();
 
-            for (int i = 0; i < storey.getFurniture().size(); i++) {
+            for (int i = 0; i < constructDraftStoreyStruct.getFurniture().size(); i++) {
 
-                ConstructDraftFurnitureStruct piece = storey.getFurniture().get(i);
+                ConstructDraftFurnitureStruct constructDraftFurnitureStruct =
+                        constructDraftStoreyStruct.getFurniture().get(i);
                 ArpgObjectStruct pieceArpg = new ArpgObjectStruct();
 
-                pieceArpg.addProperty("furnishing", piece.getFurnishingName());
-                pieceArpg.addProperty("cell", shiftCell(piece.getCell(), minU, minV));
-                pieceArpg.addProperty("spin", piece.getSpin());
-                pieceArpg.addProperty("chance", piece.getChance());
+                pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_FURNISHING,
+                        constructDraftFurnitureStruct.getFurnishingName());
+                pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_CELL,
+                        shiftCell(constructDraftFurnitureStruct.getCell(), minU, minV));
+                pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_SPIN, constructDraftFurnitureStruct.getSpin());
+                pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_CHANCE,
+                        constructDraftFurnitureStruct.getChance());
 
-                if (!piece.getLootName().equals(EngineSetting.LOOT_TABLE_NAME_NONE))
-                    pieceArpg.addProperty("loot", piece.getLootName());
+                if (!constructDraftFurnitureStruct.getLootName().equals(LootSetting.LOOT_TABLE_NAME_NONE))
+                    pieceArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_LOOT,
+                            constructDraftFurnitureStruct.getLootName());
 
                 furnitureArpg.add(pieceArpg);
             }
 
-            storeyArpg.add("furniture", furnitureArpg);
+            storeyArpg.add(WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE, furnitureArpg);
         }
 
         return storeyArpg;
     }
 
-    private ArpgObjectStruct writeRoof(ConstructDraftRoofStruct roof, int minU, int minV) {
+    private ArpgObjectStruct writeRoof(ConstructDraftRoofStruct constructDraftRoofStruct, int minU, int minV) {
 
         ArpgObjectStruct roofArpg = new ArpgObjectStruct();
-        IntOpenHashSet cells = roof.getCells();
+        IntOpenHashSet cells = constructDraftRoofStruct.getCells();
         int[] packed = reserve(cells.size());
         IntIterator iterator = cells.iterator();
         int count = 0;
@@ -365,10 +378,12 @@ class ConstructDraftLibraryBranch extends BranchPackage {
             packed[count++] = shiftCell(iterator.nextInt(), minU, minV);
 
         Arrays.sort(packed, 0, count);
-        roofArpg.addProperty("kind", ArpgUtility.toEnumName(roof.getKind()));
-        roofArpg.addProperty("pitch", roof.getPitch());
-        roofArpg.addProperty("turn", roof.getTurn());
-        roofArpg.add("cells", ArpgUtility.toBuffer(ArpgBufferType.INT32, packed, count));
+        roofArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_KIND,
+                ArpgUtility.toEnumName(constructDraftRoofStruct.getKind()));
+        roofArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_PITCH, constructDraftRoofStruct.getPitch());
+        roofArpg.addProperty(WorldSetting.CONSTRUCT_DRAWING_KEY_TURN, constructDraftRoofStruct.getTurn());
+        roofArpg.add(WorldSetting.CONSTRUCT_DRAWING_KEY_CELLS,
+                ArpgUtility.toBuffer(ArpgBufferType.INT32, packed, count));
 
         return roofArpg;
     }

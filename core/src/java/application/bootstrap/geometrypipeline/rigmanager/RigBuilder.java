@@ -149,8 +149,8 @@ class RigBuilder extends BuilderPackage {
 
         if (shared == 0)
             throwException("Rig follows \"" + leaderRigHandle.getRigName()
-            + "\" but does not open with its root bone \""
-                    + leaderRigHandle.getBone(0).getName() + "\": " + sourceName);
+                    + "\" but does not open with its root bone \"" + leaderRigHandle.getBone(0).getName() + "\": "
+                    + sourceName);
 
         for (int i = shared; i < bones.length; i++)
             if (leaderRigHandle.hasBone(bones[i].getName()))
@@ -684,22 +684,20 @@ class RigBuilder extends BuilderPackage {
     private Vector3 parseSize(ArpgObjectStruct arpg, String sourceName) {
 
         if (!arpg.has(GeometrySetting.RIG_KEY_SIZE) || arpg.get(GeometrySetting.RIG_KEY_SIZE).isNull())
-            return new Vector3(
-                    EngineSetting.DEFAULT_BONE_SIZE,
-                    EngineSetting.DEFAULT_BONE_SIZE,
-                    EngineSetting.DEFAULT_BONE_SIZE);
+            return new Vector3(GeometrySetting.DEFAULT_BONE_SIZE, GeometrySetting.DEFAULT_BONE_SIZE,
+                    GeometrySetting.DEFAULT_BONE_SIZE);
 
         ArpgObjectStruct size = arpg.getAsObject(GeometrySetting.RIG_KEY_SIZE);
 
         return new Vector3(
                 size.has(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_X])
                 ? size.get(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_X]).getAsFloat()
-                : EngineSetting.DEFAULT_BONE_SIZE,
+                : GeometrySetting.DEFAULT_BONE_SIZE,
                 size.has(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_Y])
                 ? size.get(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_Y]).getAsFloat()
-                : EngineSetting.DEFAULT_BONE_SIZE,
+                : GeometrySetting.DEFAULT_BONE_SIZE,
                 size.has(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_Z])
                 ? size.get(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_Z]).getAsFloat()
-                : EngineSetting.DEFAULT_BONE_SIZE);
+                : GeometrySetting.DEFAULT_BONE_SIZE);
     }
 }

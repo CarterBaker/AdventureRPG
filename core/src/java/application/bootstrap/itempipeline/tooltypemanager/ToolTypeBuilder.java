@@ -2,6 +2,7 @@ package application.bootstrap.itempipeline.tooltypemanager;
 
 import java.io.File;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
 import application.bootstrap.itempipeline.tooltype.ToolTypeData;
 import application.bootstrap.itempipeline.tooltype.ToolTypeHandle;
@@ -25,7 +26,7 @@ class ToolTypeBuilder extends BuilderPackage {
     // Internal
     private ToolTypeManager toolTypeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -38,14 +39,15 @@ class ToolTypeBuilder extends BuilderPackage {
 
         String pathPrefix = FileUtility.getPathWithFileNameWithoutExtension(root, arpgFile);
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct toolArray = ArpgUtility.validateArray(rootArpg, "tools");
+        ArpgArrayStruct toolArray = ArpgUtility.validateArray(rootArpg, ItemSetting.TOOL_TYPE_KEY_TOOLS);
         ObjectArrayList<ToolTypeHandle> tools = new ObjectArrayList<>();
 
         for (int i = 0; i < toolArray.size(); i++) {
             ArpgObjectStruct toolArpg = toolArray.get(i).getAsObject();
-            ToolTypeHandle tool = parseTool(toolArpg, pathPrefix);
-            if (tool != null)
-                tools.add(tool);
+            ToolTypeHandle toolTypeHandle = parseTool(toolArpg, pathPrefix);
+
+            if (toolTypeHandle != null)
+                tools.add(toolTypeHandle);
         }
 
         return tools;
@@ -55,21 +57,23 @@ class ToolTypeBuilder extends BuilderPackage {
 
     private ToolTypeHandle parseTool(ArpgObjectStruct toolArpg, String pathPrefix) {
 
-        String localName = ArpgUtility.validateString(toolArpg, "name");
-        String toolTypeName = pathPrefix + "/" + localName;
+        String localName = ArpgUtility.validateString(toolArpg, ItemSetting.TOOL_TYPE_KEY_NAME);
+        String toolTypeName = pathPrefix + ItemSetting.ITEM_REGISTRY_PATH_SEPARATOR + localName;
         short toolTypeID = toolTypeManager.registerToolTypeName(toolTypeName);
-        String defaultModelPath = ArpgUtility.getString(toolArpg, "model", "");
+        String defaultModelPath = ArpgUtility.getString(toolArpg, ItemSetting.TOOL_TYPE_KEY_MODEL, "");
 
         ToolTypeData toolTypeData = new ToolTypeData(
                 toolTypeName,
                 localName,
                 toolTypeID,
                 defaultModelPath,
-                ArpgUtility.getEnum(toolArpg, "source", MaterialSource.class, MaterialSource.BOUGHT));
+                ArpgUtility.getEnum(toolArpg, ItemSetting.TOOL_TYPE_KEY_SOURCE, MaterialSource.class,
+                MaterialSource.BOUGHT));
 
-        ToolTypeHandle tool = create(ToolTypeHandle.class);
-        tool.constructor(toolTypeData);
+        ToolTypeHandle toolTypeHandle = create(ToolTypeHandle.class);
 
-        return tool;
+        toolTypeHandle.constructor(toolTypeData);
+
+        return toolTypeHandle;
     }
 }

@@ -20,16 +20,16 @@ class ActivityLoader extends LoaderPackage {
     // Internal
     private File root;
     private ActivityManager activityManager;
-    private ActivityBuilder internalBuilder;
+    private ActivityBuilder activityBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> activityName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ActivityBuilder.class);
+        this.activityBuilder = create(ActivityBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class ActivityLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String activityName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             activityName2File.put(activityName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class ActivityLoader extends LoaderPackage {
     protected void load(File file) {
 
         String activityName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ActivityHandle activityHandle = internalBuilder.build(file, activityName);
+        ActivityHandle activityHandle = activityBuilder.build(file, activityName);
 
         activityManager.addActivityHandle(activityHandle);
     }

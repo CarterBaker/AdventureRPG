@@ -27,7 +27,6 @@ public class PhysicsNoiseManager extends ManagerPackage {
 
     // Accessible \\
 
-    // Detail and warp at a chunk-local position — see NaturalNoiseUtility.sampleFields()
     public void sampleFields(
             long chunkCoordinate,
             float localX, float localY, float localZ,

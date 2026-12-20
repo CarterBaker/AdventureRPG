@@ -3,7 +3,6 @@ package application.bootstrap.shaderpipeline.sprite;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector4;
 
@@ -37,7 +36,7 @@ public class SpriteInstance extends InstancePackage {
     // Texture \\
 
     public void setTexture(int gpuHandle) {
-        spriteData.getModelInstance().getMaterial().setUniform(EngineSetting.UNIFORM_SPRITE, gpuHandle);
+        spriteData.getModelInstance().getMaterial().setUniform(ShaderSetting.UNIFORM_SPRITE, gpuHandle);
     }
 
     // Accessible \\

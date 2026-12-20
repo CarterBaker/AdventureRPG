@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.constructmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 
 public class ConstructStampAsyncContainer extends AsyncContainerPackage {
 
@@ -11,13 +11,11 @@ public class ConstructStampAsyncContainer extends AsyncContainerPackage {
      * foundation is filled up to.
      */
 
-    static final int COLUMN_COUNT = EngineSetting.CHUNK_SIZE * EngineSetting.CHUNK_SIZE;
-
     // Foundation
     int[] columnFloorY;
 
     @Override
     protected void create() {
-        this.columnFloorY = new int[COLUMN_COUNT];
+        this.columnFloorY = new int[WorldSetting.CONSTRUCT_STAMP_COLUMN_COUNT];
     }
 }

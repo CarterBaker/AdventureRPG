@@ -20,16 +20,16 @@ class LayoutLoader extends LoaderPackage {
     // Internal
     private File root;
     private LayoutManager layoutManager;
-    private LayoutBuilder internalBuilder;
+    private LayoutBuilder layoutBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> layoutName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(LayoutBuilder.class);
+        this.layoutBuilder = create(LayoutBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class LayoutLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String layoutName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             layoutName2File.put(layoutName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class LayoutLoader extends LoaderPackage {
     protected void load(File file) {
 
         String layoutName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        LayoutHandle layoutHandle = internalBuilder.build(file, layoutName);
+        LayoutHandle layoutHandle = layoutBuilder.build(file, layoutName);
 
         layoutManager.addLayoutHandle(layoutHandle);
     }

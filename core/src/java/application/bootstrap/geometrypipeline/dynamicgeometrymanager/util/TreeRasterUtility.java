@@ -135,8 +135,10 @@ public final class TreeRasterUtility extends EngineUtility {
         for (int z = box[EngineSetting.BOX_MIN_Z]; z < box[EngineSetting.BOX_MAX_Z]; z++)
             for (int y = box[EngineSetting.BOX_MIN_Y]; y < box[EngineSetting.BOX_MAX_Y]; y++)
                 for (int x = box[EngineSetting.BOX_MIN_X]; x < box[EngineSetting.BOX_MAX_X]; x++)
-                    if (treeCarveStruct.contains(x + EngineSetting.HALF - rootX, y + EngineSetting.HALF - rootY,
-                    z + EngineSetting.HALF - rootZ))
+                    if (treeCarveStruct.contains(
+                            x + EngineSetting.HALF - rootX,
+                            y + EngineSetting.HALF - rootY,
+                            z + EngineSetting.HALF - rootZ))
                         subVoxelGridStruct.clearCell(x, y, z);
     }
 }

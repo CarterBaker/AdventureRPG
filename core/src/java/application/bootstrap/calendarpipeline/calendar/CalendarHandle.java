@@ -24,48 +24,6 @@ public class CalendarHandle extends HandlePackage {
         this.calendarData = calendarData;
     }
 
-    // Accessible \\
-
-    public CalendarData getCalendarData() {
-        return calendarData;
-    }
-
-    public String getCalendarName() {
-        return calendarData.getCalendarName();
-    }
-
-    public int getDaysPerWeek() {
-        return calendarData.getDaysOfWeek().size();
-    }
-
-    public int getMonthCount() {
-        return calendarData.getMonthNames().size();
-    }
-
-    public int getTotalDaysInYear() {
-        return calendarData.getTotalDaysInYear();
-    }
-
-    public String getDay(int index) {
-        return calendarData.getDaysOfWeek().get(index);
-    }
-
-    public String getMonthName(int index) {
-        return calendarData.getMonthNames().get(index);
-    }
-
-    public byte getMonthDays(int index) {
-        return calendarData.getMonthDays().getByte(calendarData.getMonthNames().get(index));
-    }
-
-    public byte getMonthDays(String monthName) {
-        return calendarData.getMonthDays().getByte(monthName);
-    }
-
-    public int getDayOfYearZeroIndexed(int month, int dayOfMonth) {
-        return calendarData.getDayOfYearZeroIndexed(month, dayOfMonth);
-    }
-
     // Starting Point \\
 
     public int getStartYear() {
@@ -174,12 +132,10 @@ public class CalendarHandle extends HandlePackage {
         return calendarData.getMoon().getSizeVariation();
     }
 
-    // The moon's mean distance from the world's centre, in the world's radii
     public float getMoonDistance() {
         return calendarData.getMoon().getDistance();
     }
 
-    // The moon's radius, in the world's radii
     public float getMoonRadius() {
         return calendarData.getMoon().getRadius();
     }
@@ -200,5 +156,47 @@ public class CalendarHandle extends HandlePackage {
 
     public float getDayLengthForYearProgress(double yearProgress) {
         return calendarData.getDayLengthForYearProgress(yearProgress);
+    }
+
+    // Accessible \\
+
+    public CalendarData getCalendarData() {
+        return calendarData;
+    }
+
+    public String getCalendarName() {
+        return calendarData.getCalendarName();
+    }
+
+    public int getDaysPerWeek() {
+        return calendarData.getDaysOfWeek().size();
+    }
+
+    public int getMonthCount() {
+        return calendarData.getMonthNames().size();
+    }
+
+    public int getTotalDaysInYear() {
+        return calendarData.getTotalDaysInYear();
+    }
+
+    public String getDay(int index) {
+        return calendarData.getDaysOfWeek().get(index);
+    }
+
+    public String getMonthName(int index) {
+        return calendarData.getMonthNames().get(index);
+    }
+
+    public byte getMonthDays(int index) {
+        return calendarData.getMonthDays().getByte(calendarData.getMonthNames().get(index));
+    }
+
+    public byte getMonthDays(String monthName) {
+        return calendarData.getMonthDays().getByte(monthName);
+    }
+
+    public int getDayOfYearZeroIndexed(int month, int dayOfMonth) {
+        return calendarData.getDayOfYearZeroIndexed(month, dayOfMonth);
     }
 }

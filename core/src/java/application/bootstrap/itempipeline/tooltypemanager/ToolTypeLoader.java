@@ -2,6 +2,7 @@ package application.bootstrap.itempipeline.tooltypemanager;
 
 import java.io.File;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.tooltype.ToolTypeHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,13 +24,13 @@ class ToolTypeLoader extends LoaderPackage {
     // Internal
     private File root;
     private ToolTypeManager toolTypeManager;
-    private ToolTypeBuilder internalBuilder;
+    private ToolTypeBuilder toolTypeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
     private Object2ObjectOpenHashMap<String, String> toolTypeName2ResourceName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -42,6 +43,7 @@ class ToolTypeLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             preRegisterToolTypeNames(file, resourceName);
             queueFile(file);
@@ -50,7 +52,7 @@ class ToolTypeLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ToolTypeBuilder.class);
+        this.toolTypeBuilder = create(ToolTypeBuilder.class);
     }
 
     @Override
@@ -58,36 +60,12 @@ class ToolTypeLoader extends LoaderPackage {
         this.toolTypeManager = get(ToolTypeManager.class);
     }
 
-    // Pre-Registration \\
-
-    private void preRegisterToolTypeNames(File file, String resourceName) {
-
-        try {
-            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-            ArpgArrayStruct toolArray = arpg.getAsArray("tools");
-
-            if (toolArray == null)
-                return;
-
-            for (int i = 0; i < toolArray.size(); i++) {
-                ArpgObjectStruct toolArpg = toolArray.get(i).getAsObject();
-                if (!toolArpg.has("name"))
-                    continue;
-                String localName = toolArpg.get("name").getAsString();
-                String toolTypeName = resourceName + "/" + localName;
-                toolTypeName2ResourceName.put(toolTypeName, resourceName);
-            }
-        } catch (Exception e) {
-            throwException("Failed to pre-register tool type names from: " + file.getPath(), e);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<ToolTypeHandle> tools = internalBuilder.build(file, root);
+        ObjectArrayList<ToolTypeHandle> tools = toolTypeBuilder.build(file, root);
 
         for (int i = 0; i < tools.size(); i++)
             toolTypeManager.addToolType(tools.get(i));
@@ -103,5 +81,31 @@ class ToolTypeLoader extends LoaderPackage {
             throwException("On-demand tool type load failed — no file found for: \"" + toolTypeName + "\"");
 
         request(resourceName2File.get(resourceName));
+    }
+
+    // Pre-Registration \\
+
+    private void preRegisterToolTypeNames(File file, String resourceName) {
+        try {
+            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
+            ArpgArrayStruct toolArray = arpg.getAsArray(ItemSetting.TOOL_TYPE_LOADER_KEY_TOOLS);
+
+            if (toolArray == null)
+                return;
+
+            for (int i = 0; i < toolArray.size(); i++) {
+                ArpgObjectStruct toolArpg = toolArray.get(i).getAsObject();
+
+                if (!toolArpg.has(ItemSetting.TOOL_TYPE_LOADER_KEY_NAME))
+                    continue;
+
+                String localName = toolArpg.get(ItemSetting.TOOL_TYPE_LOADER_KEY_NAME).getAsString();
+                String toolTypeName = resourceName + ItemSetting.ITEM_REGISTRY_PATH_SEPARATOR + localName;
+
+                toolTypeName2ResourceName.put(toolTypeName, resourceName);
+            }
+        } catch (Exception e) {
+            throwException("Failed to pre-register tool type names from: " + file.getPath(), e);
+        }
     }
 }

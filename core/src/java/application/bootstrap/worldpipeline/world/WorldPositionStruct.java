@@ -1,4 +1,4 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.worldpipeline.world;
 
 import engine.root.StructPackage;
 import engine.util.mathematics.extras.Coordinate2Long;

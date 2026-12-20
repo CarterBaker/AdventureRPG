@@ -2,7 +2,7 @@ package application.bootstrap.entitypipeline.npc;
 
 import java.util.Arrays;
 
-import engine.root.EngineSetting;
+import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.StructPackage;
 
 public class NpcRoamStruct extends StructPackage {
@@ -35,10 +35,11 @@ public class NpcRoamStruct extends StructPackage {
     // Constructor \\
 
     public NpcRoamStruct() {
-        allocate(EngineSetting.NPC_ROAM_FOUND_CAPACITY);
+        allocate(EntitySetting.NPC_ROAM_FOUND_CAPACITY);
     }
 
     private void allocate(int capacity) {
+
         this.livingIDs = livingIDs == null ? new short[capacity] : Arrays.copyOf(livingIDs, capacity);
         this.streams = streams == null ? new int[capacity] : Arrays.copyOf(streams, capacity);
         this.pointX = pointX == null ? new double[capacity] : Arrays.copyOf(pointX, capacity);
@@ -58,7 +59,6 @@ public class NpcRoamStruct extends StructPackage {
         this.count = 0;
     }
 
-    // One being found, its life and where it stands
     public void add(
             short livingID,
             int stream,
@@ -73,7 +73,7 @@ public class NpcRoamStruct extends StructPackage {
             double atZ) {
 
         if (count == identities.length)
-            allocate(identities.length * 2);
+            allocate(identities.length * EntitySetting.NPC_TABLE_GROWTH_FACTOR);
 
         livingIDs[count] = livingID;
         streams[count] = stream;

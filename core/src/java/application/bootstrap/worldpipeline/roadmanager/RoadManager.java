@@ -4,7 +4,7 @@ import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
@@ -25,18 +25,17 @@ public class RoadManager extends ManagerPackage {
     private RoadPlanBranch roadPlanBranch;
     private RoadStampBranch roadStampBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
         this.roadPlanBranch = create(RoadPlanBranch.class);
         this.roadStampBranch = create(RoadStampBranch.class);
     }
 
     // Plan \\
 
-    // Worker — a road construct's centreline settled against the land: its heights, bridges and tunnels, either end
-    // pinned to a height unless given ROAD_HEIGHT_FREE, built in an architecture or as authored when it is null
     public RoadPathStruct planPath(
             WorldHandle worldHandle,
             ConstructHandle constructHandle,
@@ -50,13 +49,12 @@ public class RoadManager extends ManagerPackage {
 
     // Stamp \\
 
-    // Worker — the road's share of a chunk
     public void stampPath(
             WorldHandle worldHandle,
             long chunkCoordinate,
             SubChunkInstance[] subChunks,
-            RoadPathStruct path,
-            FrameTransformStruct chunkToPath) {
-        roadStampBranch.stamp(worldHandle, chunkCoordinate, subChunks, path, chunkToPath);
+            RoadPathStruct roadPathStruct,
+            FrameTransformStruct frameTransformStruct) {
+        roadStampBranch.stamp(worldHandle, chunkCoordinate, subChunks, roadPathStruct, frameTransformStruct);
     }
 }

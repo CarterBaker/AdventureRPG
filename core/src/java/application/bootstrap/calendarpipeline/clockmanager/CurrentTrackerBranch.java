@@ -1,5 +1,6 @@
 package application.bootstrap.calendarpipeline.clockmanager;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
@@ -27,18 +28,6 @@ class CurrentTrackerBranch extends BranchPackage {
      * winter nights toward the poles, as the world's tilt alone decides.
      */
 
-    // Internal
-    private long MILLIS_PER_REAL_DAY;
-
-    // Seasonal Bending
-    private double SUNRISE_MIN;
-    private double SUNRISE_MAX;
-    private double SUNSET_MIN;
-    private double SUNSET_MAX;
-    private double NOON;
-    private double QUARTER;
-    private double THREE_QUARTERS;
-
     // Calendar
     private CalendarHandle calendarHandle;
     private long millisPerGameDay;
@@ -55,17 +44,6 @@ class CurrentTrackerBranch extends BranchPackage {
 
     @Override
     protected void create() {
-
-        this.MILLIS_PER_REAL_DAY = EngineSetting.MILLIS_PER_REAL_DAY;
-
-        this.SUNRISE_MIN = EngineSetting.CLOCK_SUNRISE_MIN;
-        this.SUNRISE_MAX = EngineSetting.CLOCK_SUNRISE_MAX;
-        this.SUNSET_MIN = EngineSetting.CLOCK_SUNSET_MIN;
-        this.SUNSET_MAX = EngineSetting.CLOCK_SUNSET_MAX;
-        this.NOON = EngineSetting.CLOCK_NOON;
-        this.QUARTER = EngineSetting.CLOCK_QUARTER;
-        this.THREE_QUARTERS = EngineSetting.CLOCK_THREE_QUARTERS;
-
         this.lastDay = -1;
     }
 
@@ -75,7 +53,7 @@ class CurrentTrackerBranch extends BranchPackage {
 
         this.clockHandle = clockHandle;
         this.calendarHandle = calendarHandle;
-        this.millisPerGameDay = MILLIS_PER_REAL_DAY / calendarHandle.getDaysPerDay();
+        this.millisPerGameDay = CalendarSetting.MILLIS_PER_REAL_DAY / calendarHandle.getDaysPerDay();
         this.startMillisIntoDay = calculateStartMillisIntoDay();
         this.totalDaysInYear = calendarHandle.getTotalDaysInYear();
 
@@ -114,6 +92,7 @@ class CurrentTrackerBranch extends BranchPackage {
         clockHandle.setCurrentMinute(minuteOfDay % calendarHandle.getMinutesPerHour());
 
         boolean dayChanged = lastDay != totalDaysElapsed;
+
         lastDay = totalDaysElapsed;
 
         return dayChanged;
@@ -121,7 +100,6 @@ class CurrentTrackerBranch extends BranchPackage {
 
     // Move \\
 
-    // Rebases the epoch so the clock reads the start of this minute on this day right now
     void moveTo(long totalDaysElapsed, int minuteOfDay) {
 
         long elapsedSinceStartDay = totalDaysElapsed * millisPerGameDay + resolveMillisIntoDay(minuteOfDay);
@@ -129,7 +107,6 @@ class CurrentTrackerBranch extends BranchPackage {
         clockHandle.setWorldEpochStart(internal.getTime() - (elapsedSinceStartDay - startMillisIntoDay));
     }
 
-    // The day a clock this many milliseconds past its epoch stands on
     long resolveTotalDays(long elapsedSinceEpoch) {
         return Math.floorDiv(elapsedSinceEpoch + startMillisIntoDay, millisPerGameDay);
     }
@@ -146,7 +123,6 @@ class CurrentTrackerBranch extends BranchPackage {
 
     // Location Time \\
 
-    // The solar time of day where the world stands locationOffset of a turn from its reference meridian
     double computeLocalTimeOfDay(double locationOffset) {
         return wrapFraction(clockHandle.getRawTimeOfDay() + locationOffset);
     }
@@ -163,15 +139,13 @@ class CurrentTrackerBranch extends BranchPackage {
     // Calculations \\
 
     double calculateRawTimeOfDay(double dayProgress) {
-        return wrapFraction(dayProgress - calendarHandle.getMiddayOffset() + NOON);
+        return wrapFraction(dayProgress - calendarHandle.getMiddayOffset() + CalendarSetting.CLOCK_NOON);
     }
 
-    // Whole-millisecond math, so a minute's first millisecond never reads as the minute before
     int calculateMinuteOfDay(long millisIntoDay) {
         return (int) (millisIntoDay * resolveMinutesPerDay() / millisPerGameDay);
     }
 
-    // The first whole millisecond of a minute
     private long resolveMillisIntoDay(int minuteOfDay) {
         return Math.ceilDiv(minuteOfDay * millisPerGameDay, resolveMinutesPerDay());
     }
@@ -182,21 +156,28 @@ class CurrentTrackerBranch extends BranchPackage {
 
     double calculateVisualTimeOfDay(double rawTimeOfDay, double dayLength) {
 
-        double shift = (dayLength - 0.5) * 0.5;
+        double shift = (dayLength - EngineSetting.HALF_DOUBLE) * EngineSetting.HALF_DOUBLE;
 
-        double actualSunrise = Math.max(SUNRISE_MIN, Math.min(SUNRISE_MAX, QUARTER - shift));
-        double actualSunset = Math.max(SUNSET_MIN, Math.min(SUNSET_MAX, THREE_QUARTERS + shift));
+        double actualSunrise = Math.max(CalendarSetting.CLOCK_SUNRISE_MIN,
+                Math.min(CalendarSetting.CLOCK_SUNRISE_MAX, CalendarSetting.CLOCK_QUARTER - shift));
+        double actualSunset = Math.max(CalendarSetting.CLOCK_SUNSET_MIN,
+                Math.min(CalendarSetting.CLOCK_SUNSET_MAX, CalendarSetting.CLOCK_THREE_QUARTERS + shift));
 
         if (rawTimeOfDay < actualSunrise)
-            return (rawTimeOfDay / actualSunrise) * QUARTER;
+            return (rawTimeOfDay / actualSunrise) * CalendarSetting.CLOCK_QUARTER;
 
-        if (rawTimeOfDay < NOON)
-            return QUARTER + ((rawTimeOfDay - actualSunrise) / (NOON - actualSunrise)) * QUARTER;
+        if (rawTimeOfDay < CalendarSetting.CLOCK_NOON)
+            return CalendarSetting.CLOCK_QUARTER
+                    + ((rawTimeOfDay - actualSunrise) / (CalendarSetting.CLOCK_NOON - actualSunrise))
+                    * CalendarSetting.CLOCK_QUARTER;
 
         if (rawTimeOfDay < actualSunset)
-            return NOON + ((rawTimeOfDay - NOON) / (actualSunset - NOON)) * QUARTER;
+            return CalendarSetting.CLOCK_NOON
+                    + ((rawTimeOfDay - CalendarSetting.CLOCK_NOON) / (actualSunset - CalendarSetting.CLOCK_NOON))
+                    * CalendarSetting.CLOCK_QUARTER;
 
-        return THREE_QUARTERS + ((rawTimeOfDay - actualSunset) / (1.0 - actualSunset)) * QUARTER;
+        return CalendarSetting.CLOCK_THREE_QUARTERS
+                + ((rawTimeOfDay - actualSunset) / (1.0 - actualSunset)) * CalendarSetting.CLOCK_QUARTER;
     }
 
     double wrapFraction(double value) {

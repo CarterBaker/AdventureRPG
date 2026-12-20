@@ -1,11 +1,11 @@
 package application.bootstrap.calendarpipeline.clockmanager;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -36,6 +36,7 @@ class ClockBufferSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
     }
@@ -44,6 +45,7 @@ class ClockBufferSystem extends SystemPackage {
     protected void update() {
 
         float deltaTime = internal.getDeltaTime();
+
         elapsedTime += deltaTime;
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
@@ -62,20 +64,21 @@ class ClockBufferSystem extends SystemPackage {
 
     // Buffer \\
 
-    private void pushData(GridInstance grid, float deltaTime) {
+    private void pushData(GridInstance gridInstance, float deltaTime) {
 
-        UBOInstance timeData = grid.getTimeDataUBO();
+        UBOInstance uboInstance = gridInstance.getTimeDataUBO();
 
-        timeData.updateUniform(EngineSetting.UNIFORM_TIME_OF_DAY, (float) grid.getClockInstance().getVisualTimeOfDay());
-        timeData.updateUniform(EngineSetting.UNIFORM_TIME_OF_YEAR, (float) clockHandle.getVisualYearProgress());
-        timeData.updateUniform(EngineSetting.UNIFORM_RAW_TIME_OF_DAY, (float) clockHandle.getDayProgress());
-        timeData.updateUniform(EngineSetting.UNIFORM_TIME, elapsedTime);
-        timeData.updateUniform(EngineSetting.UNIFORM_RANDOM_NOISE_FROM_DAY, clockHandle.getRandomNoiseFromDay());
-        timeData.updateUniform(EngineSetting.UNIFORM_DELTA_TIME, deltaTime);
-        timeData.updateUniform(EngineSetting.UNIFORM_CURRENT_HOUR, clockHandle.getCurrentHour());
-        timeData.updateUniform(EngineSetting.UNIFORM_CURRENT_MINUTE, clockHandle.getCurrentMinute());
-        timeData.updateUniform(EngineSetting.UNIFORM_CURRENT_DAY, clockHandle.getCurrentDayOfMonth());
-        uboManager.push(timeData);
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_TIME_OF_DAY,
+                (float) gridInstance.getClockInstance().getVisualTimeOfDay());
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_TIME_OF_YEAR, (float) clockHandle.getVisualYearProgress());
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_RAW_TIME_OF_DAY, (float) clockHandle.getDayProgress());
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_TIME, elapsedTime);
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_RANDOM_NOISE_FROM_DAY, clockHandle.getRandomNoiseFromDay());
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_DELTA_TIME, deltaTime);
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_CURRENT_HOUR, clockHandle.getCurrentHour());
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_CURRENT_MINUTE, clockHandle.getCurrentMinute());
+        uboInstance.updateUniform(CalendarSetting.UNIFORM_CURRENT_DAY, clockHandle.getCurrentDayOfMonth());
+        uboManager.push(uboInstance);
     }
 
     // Accessible \\

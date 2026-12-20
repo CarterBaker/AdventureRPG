@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.tiermanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.tier.TierHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,12 +24,12 @@ class TierLoader extends LoaderPackage {
     // Internal
     private File root;
     private TierManager tierManager;
-    private TierBuilder internalBuilder;
+    private TierBuilder tierBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> tierName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +47,7 @@ class TierLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(TierBuilder.class);
+        this.tierBuilder = create(TierBuilder.class);
     }
 
     @Override
@@ -54,24 +55,12 @@ class TierLoader extends LoaderPackage {
         this.tierManager = get(TierManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct tierArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "tiers");
-
-        for (int i = 0; i < tierArray.size(); i++) {
-            ArpgObjectStruct tierArpg = tierArray.get(i).getAsObject();
-            tierName2File.put(ArpgUtility.validateString(tierArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<TierHandle> tiers = internalBuilder.build(file);
+        ObjectArrayList<TierHandle> tiers = tierBuilder.build(file);
 
         for (int i = 0; i < tiers.size(); i++)
             tierManager.addTierHandle(tiers.get(i));
@@ -87,5 +76,19 @@ class TierLoader extends LoaderPackage {
             throwException("On-demand tier load failed — no file found for: \"" + tierName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct tierArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.TIER_LOADER_KEY_TIERS);
+
+        for (int i = 0; i < tierArray.size(); i++) {
+            ArpgObjectStruct tierArpg = tierArray.get(i).getAsObject();
+
+            tierName2File.put(ArpgUtility.validateString(tierArpg, ProgressionSetting.TIER_LOADER_KEY_NAME), file);
+        }
     }
 }

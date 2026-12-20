@@ -18,6 +18,7 @@ public class CraftingPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(RecipeManager.class);
         create(CraftingManager.class);
     }

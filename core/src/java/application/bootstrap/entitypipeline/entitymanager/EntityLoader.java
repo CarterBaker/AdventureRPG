@@ -20,12 +20,12 @@ class EntityLoader extends LoaderPackage {
     // Internal
     private File root;
     private EntityManager entityManager;
-    private EntityBuilder internalBuilder;
+    private EntityBuilder entityBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> templateName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -37,6 +37,7 @@ class EntityLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String templateName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             templateName2File.put(templateName, file);
             queueFile(file);
         }
@@ -44,7 +45,7 @@ class EntityLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(EntityBuilder.class);
+        this.entityBuilder = create(EntityBuilder.class);
     }
 
     @Override
@@ -58,7 +59,7 @@ class EntityLoader extends LoaderPackage {
     protected void load(File file) {
 
         String templateName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        EntityHandle entityHandle = internalBuilder.build(file);
+        EntityHandle entityHandle = entityBuilder.build(file);
 
         if (entityHandle == null)
             throwException("Failed to build entity template from: " + file.getAbsolutePath());

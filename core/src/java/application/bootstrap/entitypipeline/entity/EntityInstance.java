@@ -1,7 +1,7 @@
 package application.bootstrap.entitypipeline.entity;
 
-import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.animationtree.AnimationStateHandle;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
@@ -21,9 +21,9 @@ import application.bootstrap.progressionpipeline.progressionmanager.ProgressionM
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.weatherpipeline.wind.WindHandle;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -77,16 +77,16 @@ public class EntityInstance extends InstancePackage {
     // Input
     private EntityInputHandle EntityInputHandle;
 
-    // Animation — on the animation tree of the gender worn
+    // Animation
     private AnimationStateHandle animationStateHandle;
 
-    // Appearance — created only if the race has one
+    // Appearance
     private AppearanceHandle appearanceHandle;
 
     // Physics
     private WorldPositionStruct worldPositionStruct;
 
-    // Springs — where the body stood at the last update, and how it stands turned and sized now
+    // Springs
     private long springChunkCoordinate;
     private Vector3 springPosition;
     private Matrix4 springFrame;
@@ -101,11 +101,11 @@ public class EntityInstance extends InstancePackage {
     private float weight;
     private RaceData raceData;
     private short genderID;
-    private RaceGenderStruct raceGender;
+    private RaceGenderStruct raceGenderStruct;
 
-    // Texture — the texture user holding the tiles the entity draws while it is in the world, and those tiles
+    // Texture
     private int textureUser;
-    private TextureTileSetStruct textureTiles;
+    private TextureTileSetStruct textureTileSetStruct;
 
     // Internal \\
 
@@ -144,7 +144,7 @@ public class EntityInstance extends InstancePackage {
 
         // Texture
         this.textureUser = EngineSetting.INDEX_NOT_FOUND;
-        this.textureTiles = new TextureTileSetStruct();
+        this.textureTileSetStruct = new TextureTileSetStruct();
     }
 
     @Override
@@ -191,8 +191,6 @@ public class EntityInstance extends InstancePackage {
 
     // Race \\
 
-    // Makes the entity of another race, its size carried over in proportion to the two races' model heights, in the
-    // race's default gender and look
     public void setRaceData(RaceData raceData) {
 
         if (raceData == this.raceData)
@@ -202,16 +200,15 @@ public class EntityInstance extends InstancePackage {
         applyRace(raceData);
     }
 
-    // The one way an entity takes on a race: its default gender's model and tree, and an appearance when it has one
     private void applyRace(RaceData raceData) {
 
         this.raceData = raceData;
         this.genderID = raceData.getDefaultGenderID();
-        this.raceGender = raceData.getGender(genderID);
+        this.raceGenderStruct = raceData.getGender(genderID);
 
         // Animation
         animationStateHandle.constructor(
-                raceGender.getAnimationTreeHandle(),
+                raceGenderStruct.getAnimationTreeHandle(),
                 entityStateHandle.getMovementState());
 
         // Appearance
@@ -234,7 +231,6 @@ public class EntityInstance extends InstancePackage {
         return raceData;
     }
 
-    // How far the race's model stands against the template's own, the factor the template's sizes take for it
     public float getRaceScale() {
         return raceData.getModelHeight() / entityData.getRaceData().getModelHeight();
     }
@@ -250,10 +246,9 @@ public class EntityInstance extends InstancePackage {
                 deltaTime);
     }
 
-    // Animates the entity's movement under an action given from outside — a recording replaying what it did
     public void updateAnimation(
             EntityAction action,
-            AnimationClipHandle clip,
+            AnimationClipHandle animationClipHandle,
             float phase,
             int sequence,
             float deltaTime) {
@@ -273,7 +268,7 @@ public class EntityInstance extends InstancePackage {
         animationStateHandle.update(
                 entityStateHandle.getMovementState(),
                 action,
-                clip,
+                animationClipHandle,
                 phase,
                 sequence,
                 deltaTime);
@@ -282,8 +277,6 @@ public class EntityInstance extends InstancePackage {
             appearanceHandle.followPose(deltaTime);
     }
 
-    // How the body stands turned and sized for its springs, and how far it moved since the last update, measured
-    // across chunk edges and the world's wrap
     private void moveSprings() {
 
         Vector3 position = worldPositionStruct.getPosition();
@@ -293,7 +286,9 @@ public class EntityInstance extends InstancePackage {
 
         springTurn.set(0f, entityStateHandle.getBodyYaw(), 0f);
         springScale.set(scale, scale, scale);
-        TransformUtility.composeLocal(springOrigin, springTurn, springScale, springFrame, springScratchA, springScratchB);
+        TransformUtility.composeLocal(springOrigin, springTurn, springScale, springFrame, springScratchA,
+                springScratchB);
+
         float travelX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + position.x - springPosition.x;
         float travelY = position.y - springPosition.y;
         float travelZ = Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + position.z - springPosition.z;
@@ -308,17 +303,16 @@ public class EntityInstance extends InstancePackage {
         blowSprings();
     }
 
-    // The wind the springs' drag works against: the global wind's share that moves past a body, swelling and easing
-    // in gusts on the wind's own clock
     private void blowSprings() {
 
         WindHandle windHandle = windManager.getWindHandle();
         Vector3 direction = windHandle.getGlobalWindDirection();
         float time = windManager.getGustTime();
-        float swell = 0.5f + 0.5f * (float) (Math.sin(time * AnimationSetting.RIG_SPRING_GUST_SPEED)
-                * Math.sin(time * AnimationSetting.RIG_SPRING_GUST_SWELL + AnimationSetting.RIG_SPRING_GUST_PHASE));
-        float gust = AnimationSetting.RIG_SPRING_GUST_FLOOR + (1f - AnimationSetting.RIG_SPRING_GUST_FLOOR) * swell;
-        float speed = windHandle.getGlobalWindSpeed() * AnimationSetting.RIG_SPRING_WIND_SHARE * gust;
+        float swell = EngineSetting.HALF + EngineSetting.HALF
+                * (float) (Math.sin(time * EntitySetting.RIG_SPRING_GUST_SPEED)
+                * Math.sin(time * EntitySetting.RIG_SPRING_GUST_SWELL + EntitySetting.RIG_SPRING_GUST_PHASE));
+        float gust = EntitySetting.RIG_SPRING_GUST_FLOOR + (1f - EntitySetting.RIG_SPRING_GUST_FLOOR) * swell;
+        float speed = windHandle.getGlobalWindSpeed() * EntitySetting.RIG_SPRING_WIND_SHARE * gust;
 
         animationStateHandle.setSpringWind(direction.x * speed, direction.y * speed, direction.z * speed);
 
@@ -427,7 +421,7 @@ public class EntityInstance extends InstancePackage {
     }
 
     public TextureTileSetStruct getTextureTiles() {
-        return textureTiles;
+        return textureTileSetStruct;
     }
 
     public void setLocation(Vector3 position, long chunkCoordinate) {
@@ -460,20 +454,19 @@ public class EntityInstance extends InstancePackage {
         return genderID;
     }
 
-    // The one way a being changes gender — it takes on the gender's model, moving by its tree from where it stands
     public void setGenderID(short genderID) {
 
         if (!raceData.allowsGender(genderID))
             throwException("Race \"" + raceData.getRaceName() + "\" does not allow gender ID " + genderID + ".");
 
-        RaceGenderStruct previousGender = raceGender;
+        RaceGenderStruct previousRaceGenderStruct = raceGenderStruct;
 
         this.genderID = genderID;
-        this.raceGender = raceData.getGender(genderID);
+        this.raceGenderStruct = raceData.getGender(genderID);
 
-        if (raceGender.getAnimationTreeHandle() != previousGender.getAnimationTreeHandle())
+        if (raceGenderStruct.getAnimationTreeHandle() != previousRaceGenderStruct.getAnimationTreeHandle())
             animationStateHandle.constructor(
-                    raceGender.getAnimationTreeHandle(),
+                    raceGenderStruct.getAnimationTreeHandle(),
                     entityStateHandle.getMovementState());
 
         if (appearanceHandle != null)
@@ -481,27 +474,23 @@ public class EntityInstance extends InstancePackage {
     }
 
     public RaceGenderStruct getRaceGender() {
-        return raceGender;
+        return raceGenderStruct;
     }
 
     public float getEyeHeight() {
         return size.y * entityData.getEyeLevel();
     }
 
-    // The chunk-local point the entity looks and aims from — the centre of its footprint, at eye height above
-    // the ground it is drawn standing on
     public Vector3 getEyePosition(Vector3 out) {
 
         Vector3 position = worldPositionStruct.getPosition();
 
         return out.set(
-                position.x + size.x * 0.5f,
+                position.x + size.x * EngineSetting.HALF,
                 position.y + entityStateHandle.getGroundOffset() + getEyeHeight(),
-                position.z + size.z * 0.5f);
+                position.z + size.z * EngineSetting.HALF);
     }
 
-    // The chunk-local point a point of its model stands at — turned to its body yaw and scaled to its size about
-    // the centre of its footprint, on the ground it is drawn standing on, exactly as EntityRenderSystem draws it
     public Vector3 getModelPoint(float modelX, float modelY, float modelZ, Vector3 out) {
 
         Vector3 position = worldPositionStruct.getPosition();
@@ -511,8 +500,8 @@ public class EntityInstance extends InstancePackage {
         float sin = (float) Math.sin(yaw);
 
         return out.set(
-                position.x + size.x * 0.5f + (modelX * cos + modelZ * sin) * scale,
+                position.x + size.x * EngineSetting.HALF + (modelX * cos + modelZ * sin) * scale,
                 position.y + entityStateHandle.getGroundOffset() + modelY * scale,
-                position.z + size.z * 0.5f + (modelZ * cos - modelX * sin) * scale);
+                position.z + size.z * EngineSetting.HALF + (modelZ * cos - modelX * sin) * scale);
     }
 }

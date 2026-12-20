@@ -1,5 +1,6 @@
 package application.bootstrap.combatpipeline.combat;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -25,9 +26,9 @@ public class BlowStruct extends StructPackage {
      */
 
     // Source
-    private EntityInstance source;
-    private ItemInstance item;
-    private ProjectileInstance projectile;
+    private EntityInstance sourceEntityInstance;
+    private ItemInstance itemInstance;
+    private ProjectileInstance projectileInstance;
 
     // Motion
     private float mass;
@@ -53,12 +54,10 @@ public class BlowStruct extends StructPackage {
 
     // Management \\
 
-    // Starts a blow by a source with an item, or with its own weapon when the item is null, carried by a projectile
-    // or struck by hand when that is null
     public void set(
-            EntityInstance source,
-            ItemInstance item,
-            ProjectileInstance projectile,
+            EntityInstance sourceEntityInstance,
+            ItemInstance itemInstance,
+            ProjectileInstance projectileInstance,
             float mass,
             Vector3 velocity,
             float base,
@@ -69,9 +68,9 @@ public class BlowStruct extends StructPackage {
         float speed = velocity.length();
 
         // Source
-        this.source = source;
-        this.item = item;
-        this.projectile = projectile;
+        this.sourceEntityInstance = sourceEntityInstance;
+        this.itemInstance = itemInstance;
+        this.projectileInstance = projectileInstance;
 
         // Motion
         this.mass = mass;
@@ -91,7 +90,6 @@ public class BlowStruct extends StructPackage {
         this.side = side;
     }
 
-    // Spends work out of what the blow carries, never more than it has left
     public void spend(float work) {
         spent = Math.min(1f, spent + work / Math.max(EngineSetting.DIVISION_EPSILON, getWork()));
     }
@@ -99,20 +97,19 @@ public class BlowStruct extends StructPackage {
     // Accessible \\
 
     public EntityInstance getSource() {
-        return source;
+        return sourceEntityInstance;
     }
 
     public ItemInstance getItem() {
-        return item;
+        return itemInstance;
     }
 
     public ProjectileInstance getProjectile() {
-        return projectile;
+        return projectileInstance;
     }
 
-    // True for a blow carried by a projectile, false for one struck by hand
     public boolean isThrown() {
-        return projectile != null;
+        return projectileInstance != null;
     }
 
     public float getMass() {
@@ -131,19 +128,16 @@ public class BlowStruct extends StructPackage {
         return momentum;
     }
 
-    // The work the blow does on a block or a tree, in points of durability
     public float getWork() {
-        return momentum / EngineSetting.BLOW_MOMENTUM_PER_DURABILITY;
+        return momentum / CombatSetting.BLOW_MOMENTUM_PER_DURABILITY;
     }
 
-    // The share of its momentum it still carries, from 0 to 1
     public float getRemaining() {
         return 1f - spent;
     }
 
-    // What it opens with plus what its momentum drives in, never less than the least a blow does, scaled by its attack
     public float getDamage() {
-        return Math.max(EngineSetting.BLOW_DAMAGE_MIN, base + momentum * EngineSetting.BLOW_DAMAGE_PER_MOMENTUM)
+        return Math.max(CombatSetting.BLOW_DAMAGE_MIN, base + momentum * CombatSetting.BLOW_DAMAGE_PER_MOMENTUM)
                 * scale;
     }
 

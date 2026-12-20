@@ -1,5 +1,6 @@
 package editor.bootstrap.animationeditorpipeline.animationeditormanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigIkChainStruct;
@@ -106,7 +107,7 @@ public class AnimationEditorManager extends ManagerPackage {
         this.paletteClipNames = new ObjectArrayList<>();
 
         // Active
-        this.characterName = EngineSetting.DEFAULT_PLAYER_RACE;
+        this.characterName = EntitySetting.DEFAULT_PLAYER_RACE;
     }
 
     @Override
@@ -247,8 +248,8 @@ public class AnimationEditorManager extends ManagerPackage {
         if (characterNames.contains(characterName))
             return;
 
-        if (characterNames.contains(EngineSetting.DEFAULT_PLAYER_RACE))
-            setCharacter(EngineSetting.DEFAULT_PLAYER_RACE);
+        if (characterNames.contains(EntitySetting.DEFAULT_PLAYER_RACE))
+            setCharacter(EntitySetting.DEFAULT_PLAYER_RACE);
         else
             setCharacter(characterNames.isEmpty() ? null : characterNames.get(0));
     }

@@ -33,19 +33,14 @@ public class ConstructSiteInstance extends InstancePackage {
      * it, and the cursor, an anchor of the square.
      */
 
-    // Survey — the state the map thread hands back through
-    public static final int SURVEY_NONE = 0;
-    public static final int SURVEY_RUNNING = 1;
-    public static final int SURVEY_DONE = 2;
-
-    // Home — the chunk the square is laid in the coordinates of, and its corner there
+    // Home
     private WorldHandle worldHandle;
     private long homeChunk;
     private long homeCanonicalChunk;
     private int homeTurns;
     private long originX;
     private long originZ;
-    private EntityInstance crafter;
+    private EntityInstance crafterEntityInstance;
 
     // Survey
     private volatile int surveyState;
@@ -56,7 +51,7 @@ public class ConstructSiteInstance extends InstancePackage {
     private int[] waterSums;
     private int[] takenSums;
 
-    // Placed — the player's structures reaching the square, their anchors and turns, and which stands on a block
+    // Placed
     private ObjectArrayList<WorldPlacementStruct> placements;
     private IntArrayList placedU;
     private IntArrayList placedV;
@@ -65,14 +60,14 @@ public class ConstructSiteInstance extends InstancePackage {
     private boolean[] owned;
     private int[] ownedSums;
 
-    // Choice — the structures offered by resource name and as shown, the one chosen and its turn
+    // Choice
     private ObjectArrayList<String> constructNames;
     private ObjectArrayList<String> labels;
     private int chosen;
     private int turns;
     private int level;
 
-    // Fit — the chosen footprint's bounds about its anchor, every anchor's fit and the map drawn from them
+    // Fit
     private int footprintMinU;
     private int footprintMaxU;
     private int footprintMinV;
@@ -81,7 +76,7 @@ public class ConstructSiteInstance extends InstancePackage {
     private byte[] pixels;
     private boolean fitStale;
 
-    // Joins — the anchor, floor block, turn and four bounds of every join, and the join covering each block
+    // Joins
     private IntArrayList joinU;
     private IntArrayList joinV;
     private IntArrayList joinY;
@@ -147,8 +142,6 @@ public class ConstructSiteInstance extends InstancePackage {
 
     // Home \\
 
-    // The square homed about a chart block of a chunk the player stands in, the cursor at its middle, its survey to
-    // be made afresh
     public void home(
             WorldHandle worldHandle,
             long homeChunk,
@@ -156,9 +149,9 @@ public class ConstructSiteInstance extends InstancePackage {
             int homeTurns,
             long centreX,
             long centreZ,
-            EntityInstance crafter) {
+            EntityInstance crafterEntityInstance) {
 
-        int half = WorldSetting.CONSTRUCT_SITE_BLOCKS / 2;
+        int half = WorldSetting.CONSTRUCT_SITE_BLOCKS / EngineSetting.HALVES_PER_WHOLE;
 
         this.worldHandle = worldHandle;
         this.homeChunk = homeChunk;
@@ -166,8 +159,8 @@ public class ConstructSiteInstance extends InstancePackage {
         this.homeTurns = homeTurns;
         this.originX = centreX - half;
         this.originZ = centreZ - half;
-        this.crafter = crafter;
-        this.surveyState = SURVEY_RUNNING;
+        this.crafterEntityInstance = crafterEntityInstance;
+        this.surveyState = WorldSetting.CONSTRUCT_SITE_SURVEY_RUNNING;
         this.cursorU = half;
         this.cursorV = half;
         clearPlacements();
@@ -179,20 +172,23 @@ public class ConstructSiteInstance extends InstancePackage {
     // Survey \\
 
     public void finishSurvey() {
+
         this.fitStale = true;
-        this.surveyState = SURVEY_DONE;
+        this.surveyState = WorldSetting.CONSTRUCT_SITE_SURVEY_DONE;
     }
 
     // Placed \\
 
-    public void addPlacement(WorldPlacementStruct placement, int anchorU, int anchorV, int quarterTurns) {
-        placements.add(placement);
+    public void addPlacement(WorldPlacementStruct worldPlacementStruct, int anchorU, int anchorV, int quarterTurns) {
+
+        placements.add(worldPlacementStruct);
         placedU.add(anchorU);
         placedV.add(anchorV);
         placedTurns.add(quarterTurns);
     }
 
     public void removePlacement(int index) {
+
         placements.remove(index);
         placedU.removeInt(index);
         placedV.removeInt(index);
@@ -200,6 +196,7 @@ public class ConstructSiteInstance extends InstancePackage {
     }
 
     private void clearPlacements() {
+
         placements.clear();
         placedU.clear();
         placedV.clear();
@@ -209,19 +206,21 @@ public class ConstructSiteInstance extends InstancePackage {
     // Choice \\
 
     public void setChosen(int chosen) {
+
         this.chosen = chosen;
         this.fitStale = true;
         markChanged();
     }
 
     public void setTurns(int turns) {
+
         this.turns = turns;
         this.fitStale = true;
         markChanged();
     }
 
-    // The storey of the player's structure the one chosen is set on, 0 for its ground floor or open ground
     public void setLevel(int level) {
+
         this.level = level;
         this.fitStale = true;
         markChanged();
@@ -230,18 +229,19 @@ public class ConstructSiteInstance extends InstancePackage {
     // Fit \\
 
     public void setFootprint(int minU, int maxU, int minV, int maxV) {
+
         this.footprintMinU = minU;
         this.footprintMaxU = maxU;
         this.footprintMinV = minV;
         this.footprintMaxV = maxV;
     }
 
-    // Every anchor's fit to be worked out again, after the ground taken changed
     public void markFitStale() {
         this.fitStale = true;
     }
 
     public void clearFitStale() {
+
         this.fitStale = false;
         markChanged();
     }
@@ -249,6 +249,7 @@ public class ConstructSiteInstance extends InstancePackage {
     // Joins \\
 
     public void clearJoins() {
+
         joinU.clear();
         joinV.clear();
         joinY.clear();
@@ -257,7 +258,6 @@ public class ConstructSiteInstance extends InstancePackage {
         Arrays.fill(joinAt, EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // A join the piece chosen may be set on, naming every block it covers that no earlier join does
     public void addJoin(int anchorU, int anchorV, int anchorY, int quarterTurns, int[] rect) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
@@ -268,11 +268,11 @@ public class ConstructSiteInstance extends InstancePackage {
         joinY.add(anchorY);
         joinTurns.add(quarterTurns);
 
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < WorldSetting.FOOTPRINT_BOUNDS; i++)
             joinRects.add(rect[i]);
 
-        for (int v = rect[2]; v <= rect[3]; v++)
-            for (int u = rect[0]; u <= rect[1]; u++)
+        for (int v = rect[WorldSetting.FOOTPRINT_MIN_V]; v <= rect[WorldSetting.FOOTPRINT_MAX_V]; v++)
+            for (int u = rect[WorldSetting.FOOTPRINT_MIN_U]; u <= rect[WorldSetting.FOOTPRINT_MAX_U]; u++)
                 if (joinAt[v * size + u] == EngineSetting.INDEX_NOT_FOUND)
                     joinAt[v * size + u] = index;
     }
@@ -296,6 +296,7 @@ public class ConstructSiteInstance extends InstancePackage {
     // Status \\
 
     public void setStatus(String status) {
+
         this.status = status;
         markChanged();
     }
@@ -331,7 +332,7 @@ public class ConstructSiteInstance extends InstancePackage {
     }
 
     public EntityInstance getCrafter() {
-        return crafter;
+        return crafterEntityInstance;
     }
 
     public int getSurveyState() {
@@ -339,7 +340,7 @@ public class ConstructSiteInstance extends InstancePackage {
     }
 
     public boolean isSurveyed() {
-        return surveyState == SURVEY_DONE;
+        return surveyState == WorldSetting.CONSTRUCT_SITE_SURVEY_DONE;
     }
 
     public float[] getHeights() {
@@ -398,7 +399,6 @@ public class ConstructSiteInstance extends InstancePackage {
         return ownedSums;
     }
 
-    // The player's structure standing on the block under the cursor, INDEX_NOT_FOUND for none
     public int getOwnerAtCursor() {
         return owners[cursorV * WorldSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
     }
@@ -468,7 +468,6 @@ public class ConstructSiteInstance extends InstancePackage {
         return joinAt;
     }
 
-    // The join covering the block under the cursor, INDEX_NOT_FOUND for none
     public int getJoinAtCursor() {
         return joinAt[cursorV * WorldSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
     }
@@ -489,7 +488,6 @@ public class ConstructSiteInstance extends InstancePackage {
         return joinTurns.getInt(index);
     }
 
-    // The way the piece chosen faces at the cursor: a join's turn there, else the turn chosen
     public int getCursorTurns() {
 
         int join = getJoinAtCursor();
@@ -497,28 +495,28 @@ public class ConstructSiteInstance extends InstancePackage {
         return join != EngineSetting.INDEX_NOT_FOUND ? joinTurns.getInt(join) : turns;
     }
 
-    // The blocks the piece chosen covers at the cursor, a join's there, as min and max across, then along
     public int getCursorMinU() {
-        return resolveCursorBound(0, cursorU + footprintMinU);
+        return resolveCursorBound(WorldSetting.FOOTPRINT_MIN_U, cursorU + footprintMinU);
     }
 
     public int getCursorMaxU() {
-        return resolveCursorBound(1, cursorU + footprintMaxU);
+        return resolveCursorBound(WorldSetting.FOOTPRINT_MAX_U, cursorU + footprintMaxU);
     }
 
     public int getCursorMinV() {
-        return resolveCursorBound(2, cursorV + footprintMinV);
+        return resolveCursorBound(WorldSetting.FOOTPRINT_MIN_V, cursorV + footprintMinV);
     }
 
     public int getCursorMaxV() {
-        return resolveCursorBound(3, cursorV + footprintMaxV);
+        return resolveCursorBound(WorldSetting.FOOTPRINT_MAX_V, cursorV + footprintMaxV);
     }
 
     private int resolveCursorBound(int bound, int free) {
 
         int join = getJoinAtCursor();
 
-        return join != EngineSetting.INDEX_NOT_FOUND ? joinRects.getInt(join * 4 + bound) : free;
+        return join != EngineSetting.INDEX_NOT_FOUND ? joinRects.getInt(join * WorldSetting.FOOTPRINT_BOUNDS + bound)
+                : free;
     }
 
     public byte[] getPixels() {

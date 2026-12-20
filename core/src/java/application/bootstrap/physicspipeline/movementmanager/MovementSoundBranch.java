@@ -10,7 +10,7 @@ import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -43,12 +43,13 @@ class MovementSoundBranch extends BranchPackage {
     private int splashCueID;
     private int splashBigCueID;
     private int climbCueID;
-    private SoundSurfaceStruct deckSurface;
+    private SoundSurfaceStruct deckSoundSurfaceStruct;
 
     // Internal \\
 
     @Override
     protected void get() {
+
         this.soundCueManager = get(SoundCueManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
@@ -67,141 +68,139 @@ class MovementSoundBranch extends BranchPackage {
         this.splashCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SPLASH);
         this.splashBigCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SPLASH_BIG);
         this.climbCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_CLIMB);
-        this.deckSurface = soundCueManager.getSurfaceStruct(EngineSetting.SOUND_SURFACE_DECK);
+        this.deckSoundSurfaceStruct = soundCueManager.getSurfaceStruct(EngineSetting.SOUND_SURFACE_DECK);
     }
 
     // Update \\
 
-    void update(EntityInstance entity, boolean inWater, boolean swimming, boolean climbing, boolean onDeck) {
+    void update(EntityInstance entityInstance, boolean inWater, boolean swimming, boolean climbing, boolean onDeck) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        boolean airborne = !state.isGrounded() && !swimming && !climbing;
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        boolean airborne = !entityStateHandle.isGrounded() && !swimming && !climbing;
 
-        hearWater(entity, state, inWater);
-        hearGround(entity, state, airborne, inWater, onDeck);
-        hearStride(entity, state, airborne, inWater, swimming, climbing, onDeck);
+        hearWater(entityInstance, entityStateHandle, inWater);
+        hearGround(entityInstance, entityStateHandle, airborne, inWater, onDeck);
+        hearStride(entityInstance, entityStateHandle, airborne, inWater, swimming, climbing, onDeck);
 
-        state.setHeard(
+        entityStateHandle.setHeard(
                 airborne,
-                airborne ? Math.max(state.getHeardFallSpeed(), -state.getVerticalSpeed()) : 0f,
+                airborne ? Math.max(entityStateHandle.getHeardFallSpeed(), -entityStateHandle.getVerticalSpeed()) : 0f,
                 inWater);
     }
 
-    // The water met, louder and fuller the faster it was met
-    private void hearWater(EntityInstance entity, EntityStateHandle state, boolean inWater) {
+    private void hearWater(EntityInstance entityInstance, EntityStateHandle entityStateHandle, boolean inWater) {
 
-        if (!inWater || state.isHeardInLiquid())
+        if (!inWater || entityStateHandle.isHeardInLiquid())
             return;
 
-        float speed = Math.max(state.getHeardFallSpeed(), state.getHorizontalSpeed());
+        float speed = Math.max(entityStateHandle.getHeardFallSpeed(), entityStateHandle.getHorizontalSpeed());
 
         play(speed >= EngineSetting.SOUND_SPLASH_SPEED_BIG ? splashBigCueID : splashCueID,
-                resolveLoudness(speed), entity);
+                resolveLoudness(speed), entityInstance);
     }
 
-    // Leaving the ground, and meeting it again by how fast it fell
     private void hearGround(
-            EntityInstance entity,
-            EntityStateHandle state,
+            EntityInstance entityInstance,
+            EntityStateHandle entityStateHandle,
             boolean airborne,
             boolean inWater,
             boolean onDeck) {
 
-        if (airborne && !state.isHeardAirborne() && state.isJumping()) {
-            play(jumpCueID, 1f, entity);
+        if (airborne && !entityStateHandle.isHeardAirborne() && entityStateHandle.isJumping()) {
+            play(jumpCueID, 1f, entityInstance);
             return;
         }
 
-        float speed = state.getHeardFallSpeed();
+        float speed = entityStateHandle.getHeardFallSpeed();
 
-        if (airborne || !state.isHeardAirborne() || inWater || speed < EngineSetting.SOUND_LAND_SPEED_MIN)
+        if (airborne || !entityStateHandle.isHeardAirborne() || inWater || speed < EngineSetting.SOUND_LAND_SPEED_MIN)
             return;
 
-        play(speed >= EngineSetting.SOUND_LAND_SPEED_HARD ? landHardCueID : landCueID, resolveLoudness(speed), entity);
-        playSurface(resolveSurface(entity, onDeck), resolveLoudness(speed), entity);
+        play(speed >= EngineSetting.SOUND_LAND_SPEED_HARD ? landHardCueID : landCueID, resolveLoudness(speed),
+                entityInstance);
+        playSurface(resolveSurface(entityInstance, onDeck), resolveLoudness(speed), entityInstance);
     }
 
-    // A step each stride walked, a stroke each stride swum
     private void hearStride(
-            EntityInstance entity,
-            EntityStateHandle state,
+            EntityInstance entityInstance,
+            EntityStateHandle entityStateHandle,
             boolean airborne,
             boolean inWater,
             boolean swimming,
             boolean climbing,
             boolean onDeck) {
 
-        float speed = climbing ? Math.abs(state.getVerticalSpeed()) : state.getHorizontalSpeed();
+        float speed = climbing ? Math.abs(entityStateHandle.getVerticalSpeed())
+                : entityStateHandle.getHorizontalSpeed();
         float stride = swimming
                 ? EngineSetting.SOUND_SWIM_STRIDE
                 : EngineSetting.SOUND_STEP_STRIDE + speed * EngineSetting.SOUND_STEP_STRIDE_PER_SPEED;
 
         if (airborne || speed < EngineSetting.SOUND_STEP_SPEED_MIN) {
-            state.setStepStride(stride * EngineSetting.SOUND_STEP_FIRST_SHARE);
+            entityStateHandle.setStepStride(stride * EngineSetting.SOUND_STEP_FIRST_SHARE);
             return;
         }
 
-        float walked = state.getStepStride() + speed * internal.getDeltaTime();
+        float walked = entityStateHandle.getStepStride() + speed * internal.getDeltaTime();
 
         if (walked < stride) {
-            state.setStepStride(walked);
+            entityStateHandle.setStepStride(walked);
             return;
         }
 
-        state.setStepStride(walked - stride);
+        entityStateHandle.setStepStride(walked - stride);
 
         float loudness = resolveLoudness(speed);
 
         if (swimming)
-            play(swimCueID, loudness, entity);
+            play(swimCueID, loudness, entityInstance);
         else if (climbing)
-            play(climbCueID, loudness, entity);
+            play(climbCueID, loudness, entityInstance);
         else if (inWater)
-            play(wadeCueID, loudness, entity);
+            play(wadeCueID, loudness, entityInstance);
         else
-            playSurface(resolveSurface(entity, onDeck), loudness, entity);
+            playSurface(resolveSurface(entityInstance, onDeck), loudness, entityInstance);
     }
 
     // Surface \\
 
-    // What the feet stand on: a ship's deck, else the covering over the block below, else that block
-    private SoundSurfaceStruct resolveSurface(EntityInstance entity, boolean onDeck) {
+    private SoundSurfaceStruct resolveSurface(EntityInstance entityInstance, boolean onDeck) {
 
         if (onDeck)
-            return deckSurface;
+            return deckSoundSurfaceStruct;
 
-        WorldPositionStruct place = entity.getWorldPositionStruct();
-        Vector3 position = place.getPosition();
-        Vector3 size = entity.getSize();
-        long chunkCoordinate = place.getChunkCoordinate();
-        int subX = SubBlockSampleUtility.toSub(position.x + size.x * 0.5f);
-        int subY = SubBlockSampleUtility.toSub(position.y - GeometrySetting.SUB_BLOCK_SIZE * 0.5f);
-        int subZ = SubBlockSampleUtility.toSub(position.z + size.z * 0.5f);
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 size = entityInstance.getSize();
+        long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
+        int subX = SubBlockSampleUtility.toSub(position.x + size.x * EngineSetting.HALF);
+        int subY = SubBlockSampleUtility.toSub(position.y - GeometrySetting.SUB_BLOCK_SIZE * EngineSetting.HALF);
+        int subZ = SubBlockSampleUtility.toSub(position.z + size.z * EngineSetting.HALF);
 
-        CoveringHandle covering = coveringManager.getCoveringHandleFromCoverage(
+        CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoverage(
                 SubBlockSampleUtility.getCoverageAt(worldStreamManager, chunkCoordinate, subX, subY, subZ));
 
-        if (covering != null && covering.hasSoundSurface())
-            return covering.getSoundSurface();
+        if (coveringHandle != null && coveringHandle.hasSoundSurface())
+            return coveringHandle.getSoundSurface();
 
-        BlockHandle below = SubBlockSampleUtility.getSubBlockAt(
+        BlockHandle blockHandle = SubBlockSampleUtility.getSubBlockAt(
                 worldStreamManager, blockManager, chunkCoordinate, subX, subY, subZ);
 
-        return below != null ? below.getSoundSurface() : null;
+        return blockHandle != null ? blockHandle.getSoundSurface() : null;
     }
 
     // Utility \\
 
-    private void playSurface(SoundSurfaceStruct surface, float loudness, EntityInstance entity) {
-        if (surface != null)
-            play(surface.getStepCueID(), loudness, entity);
+    private void playSurface(SoundSurfaceStruct soundSurfaceStruct, float loudness, EntityInstance entityInstance) {
+        if (soundSurfaceStruct != null)
+            play(soundSurfaceStruct.getStepCueID(), loudness, entityInstance);
     }
 
-    private void play(int cueID, float loudness, EntityInstance entity) {
-        soundCueManager.playCueAt(cueID, loudness, entity.getWorldHandle(), entity.getWorldPositionStruct());
+    private void play(int cueID, float loudness, EntityInstance entityInstance) {
+        soundCueManager.playCueAt(cueID, loudness, entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct());
     }
 
-    // From the quietest step at a stroll to full at a sprint
     private float resolveLoudness(float speed) {
 
         float share = Math.min(1f, speed / EngineSetting.SOUND_STEP_SPEED_LOUD);

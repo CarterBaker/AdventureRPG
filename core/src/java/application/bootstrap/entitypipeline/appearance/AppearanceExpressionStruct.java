@@ -16,20 +16,23 @@ public class AppearanceExpressionStruct extends StructPackage {
     private final String expressionName;
 
     // Clip
-    private final AnimationClipHandle clip;
+    private final AnimationClipHandle animationClipHandle;
 
-    // Morphs — per body, the morph each of the clip's curves weighs
+    // Morphs
     private final int[][] trackMorphs;
 
     // Constructor \\
 
-    public AppearanceExpressionStruct(String expressionName, AnimationClipHandle clip, int[][] trackMorphs) {
+    public AppearanceExpressionStruct(
+            String expressionName,
+            AnimationClipHandle animationClipHandle,
+            int[][] trackMorphs) {
 
         // Identity
         this.expressionName = expressionName;
 
         // Clip
-        this.clip = clip;
+        this.animationClipHandle = animationClipHandle;
 
         // Morphs
         this.trackMorphs = trackMorphs;
@@ -42,22 +45,21 @@ public class AppearanceExpressionStruct extends StructPackage {
     }
 
     public AnimationClipHandle getClip() {
-        return clip;
+        return animationClipHandle;
     }
 
     public int getTrackCount() {
-        return clip.getMorphTrackCount();
+        return animationClipHandle.getMorphTrackCount();
     }
 
     public int getTrackMorph(int bodyIndex, int trackIndex) {
         return trackMorphs[bodyIndex][trackIndex];
     }
 
-    // Whether any of the clip's curves weighs a morph by its name
     public boolean playsMorph(String morphName) {
 
-        for (int t = 0; t < clip.getMorphTrackCount(); t++)
-            if (clip.getMorphTrack(t).getMorphName().equals(morphName))
+        for (int t = 0; t < animationClipHandle.getMorphTrackCount(); t++)
+            if (animationClipHandle.getMorphTrack(t).getMorphName().equals(morphName))
                 return true;
 
         return false;

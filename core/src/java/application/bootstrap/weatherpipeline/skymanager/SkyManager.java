@@ -17,7 +17,7 @@ public class SkyManager extends ManagerPackage {
     private SkyPaletteBranch skyPaletteBranch;
     private SkyColorSystem skyColorSystem;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {

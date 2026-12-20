@@ -42,6 +42,7 @@ public class RenderSetting {
     public static final String DEFAULT_BLIT_MESH = "util/BlitMesh";
     public static final float DEFAULT_FBO_RESOLUTION_SCALE = 1.0f;
     public static final int MAX_RENDER_CALLS_PER_FRAME = 16384;
+    public static final int MAX_RETAINED_CALLS_PER_FRAME = 65536;
     public static final String ORTHO_DATA_UBO = "OrthoData";
     public static final int QUAD_INDEX_COUNT = 6;
     public static final int QUAD_VERTEX_COUNT = 4;
@@ -54,6 +55,28 @@ public class RenderSetting {
 
     // Camera
     public static final float CHARACTER_PREVIEW_CENTER_HEIGHT = 0.5f;
+
+    // Camera Buffer
+    public static final String UNIFORM_CAM_FAR_PLANE = "u_farPlane";
+    public static final String UNIFORM_CAM_FOV = "u_cameraFOV";
+    public static final String UNIFORM_CAM_INVERSE_PROJECTION = "u_inverseProjection";
+    public static final String UNIFORM_CAM_INVERSE_VIEW = "u_inverseView";
+    public static final String UNIFORM_CAM_NEAR_PLANE = "u_nearPlane";
+    public static final String UNIFORM_CAM_POSITION = "u_cameraPosition";
+    public static final String UNIFORM_CAM_PROJECTION = "u_projection";
+    public static final String UNIFORM_CAM_VIEW = "u_view";
+    public static final String UNIFORM_CAM_VIEWPORT = "u_viewport";
+    public static final String UNIFORM_CAM_VIEW_PROJECTION = "u_viewProjection";
+    public static final String UNIFORM_ORTHO_PROJECTION = "u_orthoProjection";
+    public static final String UNIFORM_ORTHO_SCREEN_SIZE = "u_screenSize";
+
+    // Render System
+    public static final String UNIFORM_BONE_PALETTE = "u_bonePalette";
+
+    // FBO Render
+    public static final String UNIFORM_SOURCE = "u_source";
+    public static final String UNIFORM_DEST_RECT = "u_destRect";
+    public static final String UNIFORM_RESOLUTION = "u_resolution";
 
     // Post Processing
     public static final String UNIFORM_ANTI_ALIASING = "u_antiAliasing";

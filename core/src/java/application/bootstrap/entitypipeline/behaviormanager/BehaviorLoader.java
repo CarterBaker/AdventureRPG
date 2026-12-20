@@ -19,12 +19,12 @@ class BehaviorLoader extends LoaderPackage {
     // Internal
     private File root;
     private BehaviorManager behaviorManager;
-    private BehaviorBuilder internalBuilder;
+    private BehaviorBuilder behaviorBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> behaviorName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -36,6 +36,7 @@ class BehaviorLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String behaviorName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             behaviorName2File.put(behaviorName, file);
             queueFile(file);
         }
@@ -43,7 +44,7 @@ class BehaviorLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(BehaviorBuilder.class);
+        this.behaviorBuilder = create(BehaviorBuilder.class);
     }
 
     @Override
@@ -57,12 +58,12 @@ class BehaviorLoader extends LoaderPackage {
     protected void load(File file) {
 
         String behaviorName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        BehaviorHandle handle = internalBuilder.build(file, behaviorName);
+        BehaviorHandle behaviorHandle = behaviorBuilder.build(file, behaviorName);
 
-        if (handle == null)
+        if (behaviorHandle == null)
             throwException("Failed to build behavior from: " + file.getAbsolutePath());
 
-        behaviorManager.addBehavior(handle);
+        behaviorManager.addBehavior(behaviorHandle);
     }
 
     // On-Demand \\

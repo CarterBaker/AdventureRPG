@@ -1,0 +1,59 @@
+# Physics Pipeline — Instructions for Claude
+
+How entities move, collide, swim, climb and get hurt by the world, and how rays find blocks. `.claude/CLAUDE.md` still
+applies in full.
+
+---
+
+## What it is
+
+`PhysicsPipeline` creates `PhysicsNoiseManager` (first: collision reads it on every axis test), `MovementManager` and
+`RaycastManager`. Everything runs in sub-block units against the chunk grid; nothing here draws.
+
+## Where everything lives
+
+| Folder | Holds |
+|---|---|
+| `movementmanager/` | `MovementManager` and its branches: `MovementBranch` (horizontal), `GravityBranch` (gravity, the one jump impulse), `SwimBranch` (every liquid interaction), `LedgeBranch` (clambering), `FlightBranch` (free flight), `FacingBranch`, `BlockCollisionBranch`, `HazardBranch` (falls, breath), `NaturalGroundOffsetBranch`, `MovementSoundBranch` |
+| `physicsnoisemanager/` | `NaturalNoiseSystem` (bakes the natural noise lattice once and pushes it to `NaturalNoiseData`), `PhysicsNoiseManager` (CPU sampling of it) |
+| `raycastmanager/` | `RaycastManager`, `BlockCastBranch` (sub-block DDA) |
+| `util/` | `BlockCastStruct` (a cast's result, written in place), `RayBoxUtility` (the one ray-against-box test), `SubBlockSampleUtility` (sub-block world queries) |
+
+## Who owns each operation
+
+- **Moving an entity:** only `MovementManager.move`, in its fixed order: liquid contact and ladders, leaps, horizontal
+  movement, swimming or climbing or gravity, collision against vehicles then the world, correction, water state.
+- **A jump:** only `GravityBranch.jump`, with the height already adjusted by `SwimBranch`.
+- **Collision:** only `BlockCollisionBranch`, one axis at a time with a thin skin; solid world items near the move are
+  gathered once per move and clamp the same sweep.
+- **Hurt by the world:** only `HazardBranch`, through the combat damage path as a share of health with no source.
+- **Ray against a box:** only `RayBoxUtility` (world item picking and combat targeting both use it).
+- **Ray against blocks:** only `BlockCastBranch`; callers pass a `BlockCastStruct` they own.
+
+## Settings
+
+`PhysicsSetting` beside `PhysicsPipeline`:
+
+- **Physics & Movement.** Gravity, skin, ground snapping, and `FALL_SPEED_SQUARED_FACTOR` (the 2 in `v² = 2gh`, used
+  by the jump impulse and by fall damage alike). `STEP_UP_HEIGHT_BLOCKS` is one `GeometrySetting.SUB_BLOCK_SIZE`.
+- **Ledges.** A grounded entity walked into a ledge no higher than the clamber height climbs it with its hands, and one
+  in the air blocked by a ledge its arms reach above its head grabs the edge and pulls itself up; each moves along a
+  path swept clear before it starts, rising over its rise span and stepping onto the ledge over its forward span, both
+  shares of its duration, and plays the state's clip for exactly that long.
+- **Hazards.** A landing faster than a fall from the safe height hurts by the share of the way on to the lethal height
+  its speed reached; a breath lasts so long under water or buried and returns once clear, and once spent every tick
+  costs a share of health.
+- **Facing**, **Flight.** Turn smoothing and twist limits; free-camera flight speeds.
+
+The fixed step (`FIXED_TIME_STEP`, `MAX_FIXED_STEPS_PER_FRAME`) is `EngineSetting`'s: `EnginePackage` runs it.
+
+## Structs kept
+
+`BlockCastStruct` is a caller-owned result written in place, never allocated per cast.
+
+## Traps
+
+- Y is owned by gravity on land and by swimming once submerged; `MovementBranch` never touches it.
+- Collision scratch (item boxes, ledge reach) lives on the branch; never allocate per move.
+- The natural ground offset reads the same lattice the tessellation stages displace terrain with; change both or
+  neither.

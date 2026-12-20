@@ -3,6 +3,8 @@ package application.bootstrap.worldpipeline.util;
 import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeVeinStruct;
+import application.bootstrap.worldpipeline.world.LatticePointStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.curves.CurveUtility;

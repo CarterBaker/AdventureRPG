@@ -12,10 +12,10 @@ import application.bootstrap.worldpipeline.construct.ConstructSurfaceType;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.PlacementLatticeStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -71,6 +71,7 @@ class ConstructPlacementBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.constructManager = get(ConstructManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
@@ -84,7 +85,7 @@ class ConstructPlacementBranch extends BranchPackage {
     void generateConstructs(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            GlobeFrameStruct frame,
+            GlobeFrameStruct globeFrameStruct,
             SubChunkInstance[] subChunks,
             ConstructHandle[] constructHandles,
             WorldPlacementStruct[] placements,
@@ -97,8 +98,9 @@ class ConstructPlacementBranch extends BranchPackage {
         scratch.chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         scratch.chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
         scratch.subChunks = subChunks;
-        scratch.home.setHome(worldHandle, chunkCoordinate, frame.getCanonicalCoordinate(), frame.getTurns());
-        scratch.lattice.setHome(scratch.home);
+        scratch.surfacePointStruct.setHome(worldHandle, chunkCoordinate, globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns());
+        scratch.placementLatticeStruct.setHome(scratch.surfacePointStruct);
 
         for (int i = 0; i < constructHandles.length; i++) {
 
@@ -123,8 +125,8 @@ class ConstructPlacementBranch extends BranchPackage {
         int reach = constructHandle.getHorizontalReachBlocks();
         int spacingBlocks = constructHandle.getFrequency().getSpacingBlocks();
 
-        scratch.lattice.configure(spacingBlocks);
-        scratch.lattice.collectCells(
+        scratch.placementLatticeStruct.configure(spacingBlocks);
+        scratch.placementLatticeStruct.collectCells(
                 scratch.chunkOriginX - reach,
                 scratch.chunkOriginZ - reach,
                 scratch.chunkOriginX + chunkSize - 1 + reach,
@@ -145,33 +147,35 @@ class ConstructPlacementBranch extends BranchPackage {
             int latticeX,
             int latticeZ) {
 
-        ConstructFrequencyStruct frequency = constructHandle.getFrequency();
-        PlacementLatticeStruct lattice = scratch.lattice;
+        ConstructFrequencyStruct constructFrequencyStruct = constructHandle.getFrequency();
+        PlacementLatticeStruct placementLatticeStruct = scratch.placementLatticeStruct;
         int nameSeed = constructHandle.getNameSeed();
         long seed = scratch.worldHandle.getSeed();
 
-        lattice.resolveCell(latticeX, latticeZ);
+        placementLatticeStruct.resolveCell(latticeX, latticeZ);
 
-        int cellX = lattice.getKeyX();
-        int cellZ = lattice.getKeyZ();
+        int cellX = placementLatticeStruct.getKeyX();
+        int cellZ = placementLatticeStruct.getKeyZ();
 
         float chanceRoll = ConstructPlacementUtility.rollCell(
                 seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_CHANCE_SALT);
 
-        if (chanceRoll >= frequency.getChance())
+        if (chanceRoll >= constructFrequencyStruct.getChance())
             return;
 
         float offsetRollX = ConstructPlacementUtility.rollCell(
                 seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_OFFSET_X_SALT);
         float offsetRollZ = ConstructPlacementUtility.rollCell(
                 seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_OFFSET_Z_SALT);
-        long anchorX = lattice.anchorX(offsetRollX, offsetRollZ, frequency.getSeparationBlocks());
-        long anchorZ = lattice.anchorZ(offsetRollX, offsetRollZ, frequency.getSeparationBlocks());
+        long anchorX = placementLatticeStruct.anchorX(offsetRollX, offsetRollZ,
+                constructFrequencyStruct.getSeparationBlocks());
+        long anchorZ = placementLatticeStruct.anchorZ(offsetRollX, offsetRollZ,
+                constructFrequencyStruct.getSeparationBlocks());
 
-        int quarterTurns = (frequency.hasRandomRotation()
+        int quarterTurns = (constructFrequencyStruct.hasRandomRotation()
                 ? ConstructPlacementUtility.rollQuarterTurns(ConstructPlacementUtility.rollCell(
                         seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_ROTATION_SALT))
-                : 0) + lattice.getChartTurns();
+                : 0) + placementLatticeStruct.getChartTurns();
 
         if (!reachesChunk(scratch, constructHandle, anchorX, anchorZ))
             return;
@@ -179,10 +183,10 @@ class ConstructPlacementBranch extends BranchPackage {
         if (!passesRules(scratch, constructHandle, anchorX, anchorZ, quarterTurns))
             return;
 
-        SurfacePointStruct anchor = scratch.home.resolveBlock(anchorX, anchorZ);
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct.resolveBlock(anchorX, anchorZ);
 
         if (!isUnderground(constructHandle) && settlementManager.isClaimed(
-                scratch.worldHandle, anchor.getCanonicalBlockX(), anchor.getCanonicalBlockZ(),
+                scratch.worldHandle, surfacePointStruct.getCanonicalBlockX(), surfacePointStruct.getCanonicalBlockZ(),
                 constructHandle.getHorizontalReachBlocks()))
             return;
 
@@ -204,21 +208,25 @@ class ConstructPlacementBranch extends BranchPackage {
     private void generateFixedPlacement(
             ConstructPlacementAsyncContainer scratch,
             ConstructHandle constructHandle,
-            ConstructFixedPlacementStruct placement) {
+            ConstructFixedPlacementStruct constructFixedPlacementStruct) {
 
-        long anchorX = scratch.home.toChartBlockX(placement.getWorldX(), placement.getWorldZ());
-        long anchorZ = scratch.home.toChartBlockZ(placement.getWorldX(), placement.getWorldZ());
+        long anchorX = scratch.surfacePointStruct.toChartBlockX(constructFixedPlacementStruct.getWorldX(),
+                constructFixedPlacementStruct.getWorldZ());
+        long anchorZ = scratch.surfacePointStruct.toChartBlockZ(constructFixedPlacementStruct.getWorldX(),
+                constructFixedPlacementStruct.getWorldZ());
 
         if (!reachesChunk(scratch, constructHandle, anchorX, anchorZ))
             return;
 
-        int quarterTurns = placement.getQuarterTurns() + scratch.home.resolveBlock(anchorX, anchorZ).getTurns();
+        int quarterTurns = constructFixedPlacementStruct.getQuarterTurns()
+                + scratch.surfacePointStruct.resolveBlock(anchorX, anchorZ).getTurns();
 
-        if (placement.isEnforceRules() && !passesRules(scratch, constructHandle, anchorX, anchorZ, quarterTurns))
+        if (constructFixedPlacementStruct.isEnforceRules()
+                && !passesRules(scratch, constructHandle, anchorX, anchorZ, quarterTurns))
             return;
 
-        int anchorY = placement.hasWorldY()
-                ? placement.getWorldY()
+        int anchorY = constructFixedPlacementStruct.hasWorldY()
+                ? constructFixedPlacementStruct.getWorldY()
                 : resolveAnchorY(scratch, constructHandle, anchorX, anchorZ);
 
         stampConstruct(scratch, constructHandle, null, anchorX, anchorZ, anchorY, quarterTurns);
@@ -226,41 +234,40 @@ class ConstructPlacementBranch extends BranchPackage {
 
     // World Placement \\
 
-    // Every construct the world's placements stand up by hand, unruled, anchored on the ground, built in the
-    // architecture the placement names or as authored
-    // Authored placements name constructs the game must have; a player's structure whose drawing was taken away is
-    // passed over
     private void generateWorldPlacements(
             ConstructPlacementAsyncContainer scratch,
             WorldPlacementStruct[] placements,
             boolean authored) {
-
         for (int i = 0; i < placements.length; i++) {
 
-            WorldPlacementStruct placement = placements[i];
+            WorldPlacementStruct worldPlacementStruct = placements[i];
 
-            if (placement.getKind() != WorldPlacementKind.CONSTRUCT
-                    || !authored && !constructManager.hasConstruct(placement.getName()))
+            if (worldPlacementStruct.getKind() != WorldPlacementKind.CONSTRUCT
+                    || !authored && !constructManager.hasConstruct(worldPlacementStruct.getName()))
                 continue;
 
-            ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
-            long anchorX = scratch.home.toChartBlockX(placement.getWorldX(), placement.getWorldZ());
-            long anchorZ = scratch.home.toChartBlockZ(placement.getWorldX(), placement.getWorldZ());
+            ConstructHandle constructHandle =
+                    constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName());
+            long anchorX = scratch.surfacePointStruct.toChartBlockX(worldPlacementStruct.getWorldX(),
+                    worldPlacementStruct.getWorldZ());
+            long anchorZ = scratch.surfacePointStruct.toChartBlockZ(worldPlacementStruct.getWorldX(),
+                    worldPlacementStruct.getWorldZ());
 
             if (!reachesChunk(scratch, constructHandle, anchorX, anchorZ))
                 continue;
 
-            int quarterTurns = placement.getQuarterTurns() + scratch.home.resolveBlock(anchorX, anchorZ).getTurns();
+            int quarterTurns = worldPlacementStruct.getQuarterTurns()
+                    + scratch.surfacePointStruct.resolveBlock(anchorX, anchorZ).getTurns();
 
             stampConstruct(
                     scratch, constructHandle,
-                    placement.hasArchitecture()
+                    worldPlacementStruct.hasArchitecture()
                             ? architectureManager.getArchitectureHandleFromArchitectureName(
-                                    placement.getArchitectureName())
+                                    worldPlacementStruct.getArchitectureName())
                             : null,
                     anchorX, anchorZ,
-                    placement.hasAnchorY()
-                            ? placement.getAnchorY()
+                    worldPlacementStruct.hasAnchorY()
+                            ? worldPlacementStruct.getAnchorY()
                             : resolveAnchorY(scratch, constructHandle, anchorX, anchorZ),
                     quarterTurns);
         }
@@ -292,66 +299,64 @@ class ConstructPlacementBranch extends BranchPackage {
             long anchorZ,
             int quarterTurns) {
 
-        ConstructRulesStruct rules = constructHandle.getRules();
+        ConstructRulesStruct constructRulesStruct = constructHandle.getRules();
 
-        if (rules.getSurfaceType() == ConstructSurfaceType.CAVE)
-            return passesBiomeRule(scratch, rules, anchorX, anchorZ)
-                    && passesCaveRule(scratch, constructHandle, rules, anchorX, anchorZ, quarterTurns);
+        if (constructRulesStruct.getSurfaceType() == ConstructSurfaceType.CAVE)
+            return passesBiomeRule(scratch, constructRulesStruct, anchorX, anchorZ)
+                    && passesCaveRule(scratch, constructHandle, constructRulesStruct, anchorX, anchorZ, quarterTurns);
 
-        return passesBiomeRule(scratch, rules, anchorX, anchorZ)
-                && passesSurfaceRule(scratch, rules, anchorX, anchorZ)
-                && passesHeightRule(scratch, rules, anchorX, anchorZ)
-                && passesSlopeRule(scratch, constructHandle, rules, anchorX, anchorZ, quarterTurns);
+        return passesBiomeRule(scratch, constructRulesStruct, anchorX, anchorZ)
+                && passesSurfaceRule(scratch, constructRulesStruct, anchorX, anchorZ)
+                && passesHeightRule(scratch, constructRulesStruct, anchorX, anchorZ)
+                && passesSlopeRule(scratch, constructHandle, constructRulesStruct, anchorX, anchorZ, quarterTurns);
     }
 
     private boolean passesBiomeRule(
             ConstructPlacementAsyncContainer scratch,
-            ConstructRulesStruct rules,
+            ConstructRulesStruct constructRulesStruct,
             long anchorX,
             long anchorZ) {
 
-        if (!rules.hasBiomeRule())
+        if (!constructRulesStruct.hasBiomeRule())
             return true;
 
-        biomeManager.sampleBiomeField(scratch.home.resolve(anchorX, anchorZ), scratch.anchorBlend);
+        biomeManager.sampleBiomeField(scratch.surfacePointStruct.resolve(anchorX, anchorZ), scratch.biomeBlendStruct);
 
-        return rules.getBiomeIDs().contains(scratch.anchorBlend.getDominantBiome().getBiomeID());
+        return constructRulesStruct.getBiomeIDs().contains(scratch.biomeBlendStruct.getDominantBiome().getBiomeID());
     }
 
     private boolean passesSurfaceRule(
             ConstructPlacementAsyncContainer scratch,
-            ConstructRulesStruct rules,
+            ConstructRulesStruct constructRulesStruct,
             long anchorX,
             long anchorZ) {
-        return switch (rules.getSurfaceType()) {
+        return switch (constructRulesStruct.getSurfaceType()) {
             case LAND -> !probeFlooded(scratch, anchorX, anchorZ);
             case UNDERWATER -> probeFlooded(scratch, anchorX, anchorZ);
             case ANY, CAVE -> true;
         };
     }
 
-    // A dry cave floor in the height range with room above for the construct, and where the slope is limited, a dry
-    // floor under every corner of its footprint within that slope of it
     private boolean passesCaveRule(
             ConstructPlacementAsyncContainer scratch,
             ConstructHandle constructHandle,
-            ConstructRulesStruct rules,
+            ConstructRulesStruct constructRulesStruct,
             long anchorX,
             long anchorZ,
             int quarterTurns) {
 
         int floorY = probeConstructFloor(
                 scratch, constructHandle, anchorX, anchorZ,
-                rules.getMinGroundHeightBlocks(), rules.getMaxGroundHeightBlocks());
+                constructRulesStruct.getMinGroundHeightBlocks(), constructRulesStruct.getMaxGroundHeightBlocks());
 
         if (floorY == WorldSetting.CAVE_FLOOR_NONE)
             return false;
 
-        if (!rules.isSlopeLimited())
+        if (!constructRulesStruct.isSlopeLimited())
             return true;
 
-        int lowestY = floorY - rules.getMaxSlopeBlocks();
-        int highestY = floorY + rules.getMaxSlopeBlocks();
+        int lowestY = floorY - constructRulesStruct.getMaxSlopeBlocks();
+        int highestY = floorY + constructRulesStruct.getMaxSlopeBlocks();
         int minX = constructHandle.getMinOffsetX();
         int maxX = constructHandle.getMaxOffsetX();
         int minZ = constructHandle.getMinOffsetZ();
@@ -379,7 +384,6 @@ class ConstructPlacementBranch extends BranchPackage {
                 lowestY, highestY, 1) != WorldSetting.CAVE_FLOOR_NONE;
     }
 
-    // The highest dry cave floor in a height range with room above it for the whole construct
     private int probeConstructFloor(
             ConstructPlacementAsyncContainer scratch,
             ConstructHandle constructHandle,
@@ -399,24 +403,25 @@ class ConstructPlacementBranch extends BranchPackage {
 
     private boolean passesHeightRule(
             ConstructPlacementAsyncContainer scratch,
-            ConstructRulesStruct rules,
+            ConstructRulesStruct constructRulesStruct,
             long anchorX,
             long anchorZ) {
 
         int groundHeight = probeGroundHeight(scratch, anchorX, anchorZ);
 
-        return groundHeight >= rules.getMinGroundHeightBlocks() && groundHeight <= rules.getMaxGroundHeightBlocks();
+        return groundHeight >= constructRulesStruct.getMinGroundHeightBlocks()
+                && groundHeight <= constructRulesStruct.getMaxGroundHeightBlocks();
     }
 
     private boolean passesSlopeRule(
             ConstructPlacementAsyncContainer scratch,
             ConstructHandle constructHandle,
-            ConstructRulesStruct rules,
+            ConstructRulesStruct constructRulesStruct,
             long anchorX,
             long anchorZ,
             int quarterTurns) {
 
-        if (!rules.isSlopeLimited())
+        if (!constructRulesStruct.isSlopeLimited())
             return true;
 
         int minX = constructHandle.getMinOffsetX();
@@ -433,7 +438,7 @@ class ConstructPlacementBranch extends BranchPackage {
         int lowest = Math.min(Math.min(Math.min(height00, height10), Math.min(height01, height11)), anchorHeight);
         int highest = Math.max(Math.max(Math.max(height00, height10), Math.max(height01, height11)), anchorHeight);
 
-        return highest - lowest <= rules.getMaxSlopeBlocks();
+        return highest - lowest <= constructRulesStruct.getMaxSlopeBlocks();
     }
 
     private int probeFootprintHeight(
@@ -451,7 +456,6 @@ class ConstructPlacementBranch extends BranchPackage {
 
     // Anchor \\
 
-    // On the ground plus the construct's Y offset, or on its cave floor — CAVE_FLOOR_NONE when it finds none
     private int resolveAnchorY(
             ConstructPlacementAsyncContainer scratch,
             ConstructHandle constructHandle,
@@ -460,10 +464,10 @@ class ConstructPlacementBranch extends BranchPackage {
 
         if (isUnderground(constructHandle)) {
 
-            ConstructRulesStruct rules = constructHandle.getRules();
+            ConstructRulesStruct constructRulesStruct = constructHandle.getRules();
             int floorY = probeConstructFloor(
                     scratch, constructHandle, anchorX, anchorZ,
-                    rules.getMinGroundHeightBlocks(), rules.getMaxGroundHeightBlocks());
+                    constructRulesStruct.getMinGroundHeightBlocks(), constructRulesStruct.getMaxGroundHeightBlocks());
 
             return floorY == WorldSetting.CAVE_FLOOR_NONE
                     ? WorldSetting.CAVE_FLOOR_NONE
@@ -479,18 +483,18 @@ class ConstructPlacementBranch extends BranchPackage {
 
     private int probeGroundHeight(ConstructPlacementAsyncContainer scratch, long chartX, long chartZ) {
 
-        SurfacePointStruct point = scratch.home.resolveBlock(chartX, chartZ);
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct.resolveBlock(chartX, chartZ);
 
         return worldGenerationManager.probeGroundHeight(
-                scratch.worldHandle, point.getCanonicalBlockX(), point.getCanonicalBlockZ());
+                scratch.worldHandle, surfacePointStruct.getCanonicalBlockX(), surfacePointStruct.getCanonicalBlockZ());
     }
 
     private boolean probeFlooded(ConstructPlacementAsyncContainer scratch, long chartX, long chartZ) {
 
-        SurfacePointStruct point = scratch.home.resolveBlock(chartX, chartZ);
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct.resolveBlock(chartX, chartZ);
 
         return worldGenerationManager.probeFlooded(
-                scratch.worldHandle, point.getCanonicalBlockX(), point.getCanonicalBlockZ());
+                scratch.worldHandle, surfacePointStruct.getCanonicalBlockX(), surfacePointStruct.getCanonicalBlockZ());
     }
 
     private int probeCaveFloor(
@@ -501,10 +505,10 @@ class ConstructPlacementBranch extends BranchPackage {
             int maxY,
             int clearanceBlocks) {
 
-        SurfacePointStruct point = scratch.home.resolveBlock(chartX, chartZ);
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct.resolveBlock(chartX, chartZ);
 
         return worldGenerationManager.probeCaveFloor(
-                scratch.worldHandle, point.getCanonicalBlockX(), point.getCanonicalBlockZ(),
+                scratch.worldHandle, surfacePointStruct.getCanonicalBlockX(), surfacePointStruct.getCanonicalBlockZ(),
                 minY, maxY, clearanceBlocks);
     }
 

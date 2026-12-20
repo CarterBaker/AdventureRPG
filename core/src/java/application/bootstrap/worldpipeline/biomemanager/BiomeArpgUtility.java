@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.biomemanager;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeCaveBiomeStruct;
 import application.bootstrap.worldpipeline.biome.BiomeCaveStruct;
@@ -211,7 +212,7 @@ public class BiomeArpgUtility extends EngineUtility {
 
         if (element.isValue()) {
             names.add(element.getAsString());
-            chances.add(EngineSetting.DEFAULT_BIOME_WEATHER_CHANCE);
+            chances.add(WeatherSetting.DEFAULT_BIOME_WEATHER_CHANCE);
             return;
         }
 
@@ -219,7 +220,7 @@ public class BiomeArpgUtility extends EngineUtility {
 
         names.add(requireString(entryArpg, WorldSetting.BIOME_KEY_NAME, biomeName, WorldSetting.BIOME_KEY_WEATHERS));
         chances.add(ArpgUtility.getFloat(entryArpg, WorldSetting.BIOME_KEY_CHANCE,
-                EngineSetting.DEFAULT_BIOME_WEATHER_CHANCE));
+                WeatherSetting.DEFAULT_BIOME_WEATHER_CHANCE));
     }
 
     // Map Color \\

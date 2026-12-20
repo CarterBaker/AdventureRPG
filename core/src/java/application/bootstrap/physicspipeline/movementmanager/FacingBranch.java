@@ -3,6 +3,7 @@ package application.bootstrap.physicspipeline.movementmanager;
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector2;
@@ -21,49 +22,48 @@ public class FacingBranch extends BranchPackage {
 
     // Update \\
 
-    void update(EntityInstance entity) {
+    void update(EntityInstance entityInstance) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        EntityInputHandle input = entity.getEntityInputHandle();
-        Vector3 facing = input.getFacingDirection();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        Vector3 facing = entityInputHandle.getFacingDirection();
         float delta = internal.getDeltaTime();
 
         float facingYaw = toYaw(facing.x, facing.z);
-        float bodyYaw = state.getBodyYaw();
-        float targetYaw = resolveTargetYaw(state, input, facingYaw, bodyYaw);
-        float smoothing = Math.min(1f, delta * entity.getBehaviorHandle().getTurnResponsiveness());
+        float bodyYaw = entityStateHandle.getBodyYaw();
+        float targetYaw = resolveTargetYaw(entityStateHandle, entityInputHandle, facingYaw, bodyYaw);
+        float smoothing = Math.min(1f, delta * entityInstance.getBehaviorHandle().getTurnResponsiveness());
         float step = wrapDegrees(targetYaw - bodyYaw) * smoothing;
         float nextYaw = wrapDegrees(bodyYaw + step);
 
-        state.setBodyYaw(nextYaw, resolveTurnRate(state, step, delta));
-        state.setLook(toPitch(facing), wrapDegrees(facingYaw - nextYaw));
+        entityStateHandle.setBodyYaw(nextYaw, resolveTurnRate(entityStateHandle, step, delta));
+        entityStateHandle.setLook(toPitch(facing), wrapDegrees(facingYaw - nextYaw));
     }
 
     private float resolveTargetYaw(
-            EntityStateHandle state,
-            EntityInputHandle input,
+            EntityStateHandle entityStateHandle,
+            EntityInputHandle entityInputHandle,
             float facingYaw,
             float bodyYaw) {
 
-        if (input.isStrafe())
-            return input.isTwist() && !input.hasHorizontalInput()
+        if (entityInputHandle.isStrafe())
+            return entityInputHandle.isTwist() && !entityInputHandle.hasHorizontalInput()
                     ? resolveTwistYaw(facingYaw, bodyYaw)
                     : facingYaw;
 
-        Vector2 velocity = state.getHorizontalVelocity();
+        Vector2 velocity = entityStateHandle.getHorizontalVelocity();
         float speed = (float) Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
 
-        if (!input.hasHorizontalInput() || speed < EngineSetting.FACING_VELOCITY_EPSILON)
+        if (!entityInputHandle.hasHorizontalInput() || speed < PhysicsSetting.FACING_VELOCITY_EPSILON)
             return bodyYaw;
 
         return toYaw(velocity.x, velocity.y);
     }
 
-    // The nearest yaw to the body's that keeps the look within the twist limit
     private float resolveTwistYaw(float facingYaw, float bodyYaw) {
 
         float twist = wrapDegrees(facingYaw - bodyYaw);
-        float limit = EngineSetting.FACING_TWIST_LIMIT_DEGREES;
+        float limit = PhysicsSetting.FACING_TWIST_LIMIT_DEGREES;
 
         if (Math.abs(twist) <= limit)
             return bodyYaw;
@@ -71,13 +71,13 @@ public class FacingBranch extends BranchPackage {
         return wrapDegrees(facingYaw - Math.copySign(limit, twist));
     }
 
-    private float resolveTurnRate(EntityStateHandle state, float step, float delta) {
+    private float resolveTurnRate(EntityStateHandle entityStateHandle, float step, float delta) {
 
         if (delta <= 0f)
-            return state.getBodyYawRate();
+            return entityStateHandle.getBodyYawRate();
 
-        float previous = state.getBodyYawRate();
-        float smoothing = Math.min(1f, delta * EngineSetting.TURN_RATE_SMOOTHING);
+        float previous = entityStateHandle.getBodyYawRate();
+        float smoothing = Math.min(1f, delta * PhysicsSetting.TURN_RATE_SMOOTHING);
 
         return previous + (step / delta - previous) * smoothing;
     }
@@ -101,7 +101,7 @@ public class FacingBranch extends BranchPackage {
     private static float wrapDegrees(float degrees) {
 
         float turn = (float) EngineSetting.DEGREES_PER_FULL_ROTATION;
-        float halfTurn = turn / 2f;
+        float halfTurn = turn / EngineSetting.HALVES_PER_WHOLE_FLOAT;
         float wrapped = degrees % turn;
 
         if (wrapped > halfTurn)

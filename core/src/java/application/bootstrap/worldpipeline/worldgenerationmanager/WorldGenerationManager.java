@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -28,14 +29,14 @@ import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import application.bootstrap.worldpipeline.util.LiquidFlowUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
-import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
 import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
 import application.bootstrap.worldpipeline.util.TideUtility;
 import application.bootstrap.worldpipeline.util.WorldElevationUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.TerrainFeatureStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.graphics.color.Color;
 import engine.graphics.color.PackedColorUtility;
@@ -909,7 +910,7 @@ public class WorldGenerationManager extends ManagerPackage {
         }
 
         if (terrainCaveProfileStruct == null)
-            return ContentUtility.NONE;
+            return ContentSetting.CONTENT_NONE;
 
         for (int i = 0; i < terrainCaveProfileStruct.veins.length; i++) {
 
@@ -924,7 +925,7 @@ public class WorldGenerationManager extends ManagerPackage {
                 return packCellContent(terrainCaveProfileStruct.veinContentIDs[i], richness);
         }
 
-        return ContentUtility.NONE;
+        return ContentSetting.CONTENT_NONE;
     }
 
     private boolean canHold(short contentID, short blockID) {
@@ -1925,7 +1926,7 @@ public class WorldGenerationManager extends ManagerPackage {
                                             column, columnIndex, terrainCaveProfileStruct, localX, localZ, worldY,
                                             offsetY,
                                             resultBlockID)
-                                    : ContentUtility.NONE;
+                                    : ContentSetting.CONTENT_NONE;
 
                             if (ContentUtility.isContained(content)) {
                                 subChunkInstance.setContent(packedXYZ, content);

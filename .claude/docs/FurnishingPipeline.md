@@ -1,0 +1,40 @@
+# FurnishingPipeline
+
+Code guide to `application.bootstrap.furnishingpipeline`: the shared tables of furniture a place is furnished from.
+`.claude/CLAUDE.md` still applies in full. Cleaned in batch 6.
+
+---
+
+## What it is
+
+A furnishing table (`assets/furnishings/`, Furnishings schema) lists weighted items. Every owner that comes furnished
+(a construct's `furnishings`, a drawing's furniture, an architecture's furniture slots, a ship's fittings) lists its
+places alike and draws one item from a table for each place furnished, so a cabin and a hall furnish the same way.
+`FurnishingPipeline` creates `FurnishingManager` after the item pipeline, whose definitions every table names, and
+ahead of the vehicle and world pipelines that furnish from it.
+
+## Where everything lives
+
+| Folder | Holds |
+|---|---|
+| `furnishingmanager/` | `FurnishingManager` (palette, the one draw), `FurnishingLoader`, `FurnishingBuilder` |
+| `furnishing/` | `FurnishingData`, `FurnishingHandle`, `FurnishingSlotStruct` (one furnished place, a part of its owner's Data) |
+| `util/` | `FurnishingArpgUtility` (the one reader of a furnished place, and `createSlot`, the one way one is made) |
+
+Constants: `FurnishingSetting` beside the pipeline (`Furnishing Builder` keys, then `Furnishing Arpg` keys), listed in
+`ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`. The folder path stays `EngineSetting.FURNISHING_PATH`.
+
+## Who owns each operation
+
+- **Tables:** every table resolves in `FurnishingManager.awake()`, before any vehicle enters the world or any chunk
+  generates, so worker threads only read the palette. `drawItem(furnishingID, roll)` is the one draw, each item as
+  likely as its weight; `collectFurnishingNames(folder, out)` lists a folder's tables in registration order.
+- **Places:** `FurnishingArpgUtility.parseSlots` reads an owner's places (`furnishing`, `corner` in the owner's
+  sub-voxels, `spin` in quarter turns, `chance`, optional `loot`) and resolves every table, so an unknown table fails
+  at boot. A place drawn at the drafting table goes through `createSlot` and is checked the same way.
+
+## Traps
+
+- Never save a furnishing ID; tables are named in files and saves.
+- A place's `loot` names a loot table (`LootPipeline.md`); a container standing there is filled the first time it is
+  needed, never at generation.

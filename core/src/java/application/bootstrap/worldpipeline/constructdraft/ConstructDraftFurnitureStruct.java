@@ -21,6 +21,7 @@ public class ConstructDraftFurnitureStruct extends StructPackage {
     // Constructor \\
 
     public ConstructDraftFurnitureStruct(String furnishingName, int cell, int spin, float chance, String lootName) {
+
         this.furnishingName = furnishingName;
         this.cell = cell;
         this.spin = spin;

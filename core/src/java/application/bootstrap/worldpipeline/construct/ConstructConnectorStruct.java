@@ -79,10 +79,9 @@ public class ConstructConnectorStruct extends StructPackage {
         return facing;
     }
 
-    // True when this exit takes that entrance: an exit and an entrance cut for the same socket
-    public boolean joins(ConstructConnectorStruct entrance) {
+    public boolean joins(ConstructConnectorStruct constructConnectorStruct) {
         return role == ConstructConnectorRole.EXIT
-                && entrance.role == ConstructConnectorRole.ENTRANCE
-                && socket.equals(entrance.socket);
+                && constructConnectorStruct.role == ConstructConnectorRole.ENTRANCE
+                && socket.equals(constructConnectorStruct.socket);
     }
 }

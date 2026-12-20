@@ -2,6 +2,7 @@ package application.bootstrap.itempipeline.itemdefinition;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
+import application.bootstrap.itempipeline.ItemSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.matrices.Matrix4;
@@ -24,12 +25,12 @@ public class ItemShapeStruct extends StructPackage {
      * reach says how many, turned any way at all.
      */
 
-    // Grid Size — the item's model grid in sub-voxel cells
+    // Grid Size
     private final int gridSizeX;
     private final int gridSizeY;
     private final int gridSizeZ;
 
-    // Offset — the trimmed shape's first cell inside the item's model grid
+    // Offset
     private final int offsetX;
     private final int offsetY;
     private final int offsetZ;
@@ -39,22 +40,23 @@ public class ItemShapeStruct extends StructPackage {
     private final int sizeY;
     private final int sizeZ;
 
-    // Reach — blocks beyond its corner's block the shape can reach, turned any way
+    // Reach
     private final int reachBefore;
     private final int reachAfter;
 
-    // Cells — shape-local coordinates of every filled cell
+    // Cells
     private final int[] cellX;
     private final int[] cellY;
     private final int[] cellZ;
 
-    // Grid — one bit per model-grid cell, set where the shape claims it
+    // Grid
     private final long[] gridMask;
 
     // Constructor \\
 
-    public ItemShapeStruct(SubVoxelModelStruct model) {
-        this(resolveOccupied(model), model.getSizeX(), model.getSizeY(), model.getSizeZ());
+    public ItemShapeStruct(SubVoxelModelStruct subVoxelModelStruct) {
+        this(resolveOccupied(subVoxelModelStruct), subVoxelModelStruct.getSizeX(), subVoxelModelStruct.getSizeY(),
+                subVoxelModelStruct.getSizeZ());
     }
 
     public ItemShapeStruct(boolean[] occupied, int gridSizeX, int gridSizeY, int gridSizeZ) {
@@ -102,6 +104,7 @@ public class ItemShapeStruct extends StructPackage {
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
         int lowest = Math.min(minX, Math.min(minY, minZ));
         int highest = Math.max(maxX, Math.max(maxY, maxZ));
+
         this.reachBefore = -Math.floorDiv(Math.min(lowest, resolution - 1 - highest), resolution);
         this.reachAfter = Math.floorDiv(resolution - 1 + Math.max(highest, resolution - 1 - lowest), resolution);
 
@@ -133,27 +136,26 @@ public class ItemShapeStruct extends StructPackage {
                 }
     }
 
-    // Every cell of the model grid a cube fills or a wall claims
-    public static boolean[] resolveOccupied(SubVoxelModelStruct model) {
+    public static boolean[] resolveOccupied(SubVoxelModelStruct subVoxelModelStruct) {
 
-        int sizeX = model.getSizeX();
-        int sizeY = model.getSizeY();
-        int sizeZ = model.getSizeZ();
+        int sizeX = subVoxelModelStruct.getSizeX();
+        int sizeY = subVoxelModelStruct.getSizeY();
+        int sizeZ = subVoxelModelStruct.getSizeZ();
         boolean[] occupied = new boolean[sizeX * sizeY * sizeZ];
 
         for (int z = 0; z <= sizeZ; z++)
             for (int y = 0; y <= sizeY; y++)
                 for (int x = 0; x <= sizeX; x++) {
 
-                    if (model.isFilled(x, y, z))
+                    if (subVoxelModelStruct.isFilled(x, y, z))
                         occupied[toCellIndex(x, y, z, sizeX, sizeY)] = true;
 
                     for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
-                        if (model.hasWall(axis, x, y, z))
+                        if (subVoxelModelStruct.hasWall(axis, x, y, z))
                             occupied[toCellIndex(
-                                    axis == 0 ? Math.min(x, sizeX - 1) : x,
-                                    axis == 1 ? Math.min(y, sizeY - 1) : y,
-                                    axis == 2 ? Math.min(z, sizeZ - 1) : z,
+                                    axis == EngineSetting.AXIS_X ? Math.min(x, sizeX - 1) : x,
+                                    axis == EngineSetting.AXIS_Y ? Math.min(y, sizeY - 1) : y,
+                                    axis == EngineSetting.AXIS_Z ? Math.min(z, sizeZ - 1) : z,
                                     sizeX,
                                     sizeY)] = true;
                 }
@@ -161,7 +163,6 @@ public class ItemShapeStruct extends StructPackage {
         return occupied;
     }
 
-    // A cell's index in a model grid of the size given on x and y
     public static int toCellIndex(int x, int y, int z, int gridSizeX, int gridSizeY) {
         return x + gridSizeX * (y + gridSizeY * z);
     }
@@ -177,40 +178,36 @@ public class ItemShapeStruct extends StructPackage {
     }
 
     public int getRotatedCellX(int cellIndex, int rotation) {
-
         return switch (normalizeRotation(rotation)) {
             case 1 -> sizeZ - 1 - cellZ[cellIndex];
-            case 2 -> sizeX - 1 - cellX[cellIndex];
-            case 3 -> cellZ[cellIndex];
+            case EngineSetting.HALF_TURN_QUARTERS -> sizeX - 1 - cellX[cellIndex];
+            case EngineSetting.THREE_QUARTER_TURN_QUARTERS -> cellZ[cellIndex];
             default -> cellX[cellIndex];
         };
     }
 
     public int getRotatedCellZ(int cellIndex, int rotation) {
-
         return switch (normalizeRotation(rotation)) {
             case 1 -> cellX[cellIndex];
-            case 2 -> sizeZ - 1 - cellZ[cellIndex];
-            case 3 -> sizeX - 1 - cellX[cellIndex];
+            case EngineSetting.HALF_TURN_QUARTERS -> sizeZ - 1 - cellZ[cellIndex];
+            case EngineSetting.THREE_QUARTER_TURN_QUARTERS -> sizeX - 1 - cellX[cellIndex];
             default -> cellZ[cellIndex];
         };
     }
 
-    // Maps shape-local space into its rotated bounds — the continuous form of the rotated cells above
     public Matrix4 composeRotation(Matrix4 out, int rotation) {
-
         return switch (normalizeRotation(rotation)) {
             case 1 -> out.set(
                     0, 0, -1, sizeZ,
                     0, 1, 0, 0,
                     1, 0, 0, 0,
                     0, 0, 0, 1);
-            case 2 -> out.set(
+            case EngineSetting.HALF_TURN_QUARTERS -> out.set(
                     -1, 0, 0, sizeX,
                     0, 1, 0, 0,
                     0, 0, -1, sizeZ,
                     0, 0, 0, 1);
-            case 3 -> out.set(
+            case EngineSetting.THREE_QUARTER_TURN_QUARTERS -> out.set(
                     0, 0, 1, 0,
                     0, 1, 0, 0,
                     -1, 0, 0, sizeX,
@@ -220,16 +217,15 @@ public class ItemShapeStruct extends StructPackage {
     }
 
     public static int normalizeRotation(int rotation) {
-        return Math.floorMod(rotation, EngineSetting.ITEM_ROTATION_COUNT);
+        return Math.floorMod(rotation, ItemSetting.ITEM_ROTATION_COUNT);
     }
 
     private boolean isQuarterTurn(int rotation) {
-        return normalizeRotation(rotation) % 2 == 1;
+        return normalizeRotation(rotation) % EngineSetting.HALF_TURN_QUARTERS == 1;
     }
 
     // Grid \\
 
-    // True where the shape claims this cell of the item's model grid, false outside the grid
     public boolean claimsGridCell(int x, int y, int z) {
 
         if (x < 0 || y < 0 || z < 0 || x >= gridSizeX || y >= gridSizeY || z >= gridSizeZ)
@@ -266,12 +262,10 @@ public class ItemShapeStruct extends StructPackage {
         return sizeZ;
     }
 
-    // How many blocks before its corner's block the shape can reach on any axis, turned any way
     public int getReachBefore() {
         return reachBefore;
     }
 
-    // How many blocks after its corner's block the shape can reach on any axis, turned any way
     public int getReachAfter() {
         return reachAfter;
     }

@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.util;
 
 import java.util.function.ToIntFunction;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -39,8 +40,8 @@ public class DialogueArpgUtility extends EngineUtility {
 
         ArpgObjectStruct whenArpg = ownerArpg.getAsObject("when");
         short[] traitIDs = ProgressionArpgUtility.parseNames(whenArpg, "traits", resolver::resolveTrait);
-        float affinityMin = ArpgUtility.getFloat(whenArpg, "affinity_min", -EngineSetting.AFFINITY_MAX);
-        float affinityMax = ArpgUtility.getFloat(whenArpg, "affinity_max", EngineSetting.AFFINITY_MAX);
+        float affinityMin = ArpgUtility.getFloat(whenArpg, "affinity_min", -ProgressionSetting.AFFINITY_MAX);
+        float affinityMax = ArpgUtility.getFloat(whenArpg, "affinity_max", ProgressionSetting.AFFINITY_MAX);
         boolean wordless = false;
 
         if (affinityMin > affinityMax)

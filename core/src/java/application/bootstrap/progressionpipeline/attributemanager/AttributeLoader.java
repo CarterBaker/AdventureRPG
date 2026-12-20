@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.attributemanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attribute.AttributeHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -24,12 +25,12 @@ class AttributeLoader extends LoaderPackage {
     // Internal
     private File root;
     private AttributeManager attributeManager;
-    private AttributeBuilder internalBuilder;
+    private AttributeBuilder attributeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> attributeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +48,7 @@ class AttributeLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(AttributeBuilder.class);
+        this.attributeBuilder = create(AttributeBuilder.class);
     }
 
     @Override
@@ -55,24 +56,12 @@ class AttributeLoader extends LoaderPackage {
         this.attributeManager = get(AttributeManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct attributeArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "attributes");
-
-        for (int i = 0; i < attributeArray.size(); i++) {
-            ArpgObjectStruct attributeArpg = attributeArray.get(i).getAsObject();
-            attributeName2File.put(ArpgUtility.validateString(attributeArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<AttributeHandle> attributes = internalBuilder.build(file);
+        ObjectArrayList<AttributeHandle> attributes = attributeBuilder.build(file);
 
         for (int i = 0; i < attributes.size(); i++)
             attributeManager.addAttributeHandle(attributes.get(i));
@@ -88,5 +77,20 @@ class AttributeLoader extends LoaderPackage {
             throwException("On-demand attribute load failed — no file found for: \"" + attributeName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct attributeArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.ATTRIBUTE_LOADER_KEY_ATTRIBUTES);
+
+        for (int i = 0; i < attributeArray.size(); i++) {
+            ArpgObjectStruct attributeArpg = attributeArray.get(i).getAsObject();
+
+            attributeName2File.put(ArpgUtility.validateString(attributeArpg,
+                    ProgressionSetting.ATTRIBUTE_LOADER_KEY_NAME), file);
+        }
     }
 }

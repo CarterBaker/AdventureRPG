@@ -4,6 +4,7 @@ import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeShapeMeshBranch;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeFallInstance;
@@ -201,7 +202,7 @@ class TreeFallBranch extends BranchPackage {
 
         if (!treeFallInstance.isToppling()) {
 
-            float dropSpeed = treeFallInstance.getDropSpeed() + EngineSetting.GRAVITY_FORCE * deltaTime;
+            float dropSpeed = treeFallInstance.getDropSpeed() + PhysicsSetting.GRAVITY_FORCE * deltaTime;
 
             treeFallInstance.setDrop(treeFallInstance.getDrop() + dropSpeed * deltaTime, dropSpeed);
 
@@ -214,7 +215,7 @@ class TreeFallBranch extends BranchPackage {
         float length = Math.max(
                 treeFallInstance.getPiece().getMaxY() - treeFallInstance.getPivotY(),
                 WorldSetting.TREE_FALL_MIN_LENGTH_BLOCKS);
-        float acceleration = WorldSetting.TREE_FALL_HINGE_ACCELERATION * EngineSetting.GRAVITY_FORCE / length
+        float acceleration = WorldSetting.TREE_FALL_HINGE_ACCELERATION * PhysicsSetting.GRAVITY_FORCE / length
                 * (float) Math.sin(treeFallInstance.getAngle());
         float angularSpeed = treeFallInstance.getAngularSpeed() + acceleration * deltaTime;
         float angle =

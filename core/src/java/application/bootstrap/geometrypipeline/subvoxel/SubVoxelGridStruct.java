@@ -122,12 +122,13 @@ public class SubVoxelGridStruct extends StructPackage {
         verifyCell(minX, minY, minZ);
         verifyPart(partIndex);
 
-        for (int blockZ = minZ / EngineSetting.SUB_VOXEL_RESOLUTION; blockZ <= (maxZ
-                - 1) / EngineSetting.SUB_VOXEL_RESOLUTION; blockZ++)
-            for (int blockY = minY / EngineSetting.SUB_VOXEL_RESOLUTION; blockY <= (maxY
-            - 1) / EngineSetting.SUB_VOXEL_RESOLUTION; blockY++)
-                for (int blockX = minX / EngineSetting.SUB_VOXEL_RESOLUTION; blockX <= (maxX
-                - 1) / EngineSetting.SUB_VOXEL_RESOLUTION; blockX++) {
+        int lastBlockX = (maxX - 1) / EngineSetting.SUB_VOXEL_RESOLUTION;
+        int lastBlockY = (maxY - 1) / EngineSetting.SUB_VOXEL_RESOLUTION;
+        int lastBlockZ = (maxZ - 1) / EngineSetting.SUB_VOXEL_RESOLUTION;
+
+        for (int blockZ = minZ / EngineSetting.SUB_VOXEL_RESOLUTION; blockZ <= lastBlockZ; blockZ++)
+            for (int blockY = minY / EngineSetting.SUB_VOXEL_RESOLUTION; blockY <= lastBlockY; blockY++)
+                for (int blockX = minX / EngineSetting.SUB_VOXEL_RESOLUTION; blockX <= lastBlockX; blockX++) {
 
                     int fromX = Math.max(minX - blockX * EngineSetting.SUB_VOXEL_RESOLUTION, 0);
                     int fromY = Math.max(minY - blockY * EngineSetting.SUB_VOXEL_RESOLUTION, 0);
@@ -233,7 +234,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
             if (getUniformPart(existing) == EngineSetting.INDEX_NOT_FOUND)
                 fillInBlock(blockX, blockY, blockZ, 0, 0, 0, EngineSetting.SUB_VOXEL_RESOLUTION,
-                EngineSetting.SUB_VOXEL_RESOLUTION, EngineSetting.SUB_VOXEL_RESOLUTION, partIndex, true);
+                        EngineSetting.SUB_VOXEL_RESOLUTION, EngineSetting.SUB_VOXEL_RESOLUTION, partIndex, true);
 
             return;
         }

@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.statmanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.stat.StatHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,12 +24,12 @@ class StatLoader extends LoaderPackage {
     // Internal
     private File root;
     private StatManager statManager;
-    private StatBuilder internalBuilder;
+    private StatBuilder statBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> statName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +47,7 @@ class StatLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(StatBuilder.class);
+        this.statBuilder = create(StatBuilder.class);
     }
 
     @Override
@@ -54,24 +55,12 @@ class StatLoader extends LoaderPackage {
         this.statManager = get(StatManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct statArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "stats");
-
-        for (int i = 0; i < statArray.size(); i++) {
-            ArpgObjectStruct statArpg = statArray.get(i).getAsObject();
-            statName2File.put(ArpgUtility.validateString(statArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<StatHandle> stats = internalBuilder.build(file);
+        ObjectArrayList<StatHandle> stats = statBuilder.build(file);
 
         for (int i = 0; i < stats.size(); i++)
             statManager.addStatHandle(stats.get(i));
@@ -87,5 +76,19 @@ class StatLoader extends LoaderPackage {
             throwException("On-demand stat load failed — no file found for: \"" + statName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct statArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.STAT_LOADER_KEY_STATS);
+
+        for (int i = 0; i < statArray.size(); i++) {
+            ArpgObjectStruct statArpg = statArray.get(i).getAsObject();
+
+            statName2File.put(ArpgUtility.validateString(statArpg, ProgressionSetting.STAT_LOADER_KEY_NAME), file);
+        }
     }
 }

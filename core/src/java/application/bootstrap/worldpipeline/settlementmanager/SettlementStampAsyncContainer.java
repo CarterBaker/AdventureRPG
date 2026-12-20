@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import engine.root.AsyncContainerPackage;
 
 public class SettlementStampAsyncContainer extends AsyncContainerPackage {
@@ -13,14 +13,15 @@ public class SettlementStampAsyncContainer extends AsyncContainerPackage {
      */
 
     // Chunk
-    SurfacePointStruct home;
+    SurfacePointStruct surfacePointStruct;
 
     // Layout
-    FrameTransformStruct chunkToLayout;
+    FrameTransformStruct frameTransformStruct;
 
     @Override
     protected void create() {
-        this.home = new SurfacePointStruct();
-        this.chunkToLayout = new FrameTransformStruct();
+
+        this.surfacePointStruct = new SurfacePointStruct();
+        this.frameTransformStruct = new FrameTransformStruct();
     }
 }

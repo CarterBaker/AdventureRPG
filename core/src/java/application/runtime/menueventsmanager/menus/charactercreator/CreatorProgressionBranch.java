@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attribute.AttributeHandle;
 import application.bootstrap.progressionpipeline.attributemanager.AttributeManager;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
@@ -102,7 +103,7 @@ public class CreatorProgressionBranch extends BranchPackage {
         characterCreatorBranch.injectSectionHeader(session, String.format(
                 RuntimeSetting.CREATOR_FORMAT_POINTS,
                 progressionHandle.getUnspentPoints() - progressionHandle.getStagedTotal(),
-                EngineSetting.ATTRIBUTE_CREATION_MAX));
+                ProgressionSetting.ATTRIBUTE_CREATION_MAX));
 
         for (short attributeID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 attributeID < attributeManager.getAttributeIDCount();

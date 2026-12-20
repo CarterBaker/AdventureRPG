@@ -22,7 +22,7 @@ public class TradeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> tradeName2TradeID;
     private ObjectArrayList<TradeHandle> tradeID2TradeHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -76,19 +76,18 @@ public class TradeManager extends ManagerPackage {
 
     public TradeHandle getTradeHandleFromTradeID(short tradeID) {
 
-        TradeHandle handle = RegistryUtility.getHandle(tradeID2TradeHandle, tradeID);
+        TradeHandle tradeHandle = RegistryUtility.getHandle(tradeID2TradeHandle, tradeID);
 
-        if (handle == null)
+        if (tradeHandle == null)
             throwException("Trade ID not found: " + tradeID);
 
-        return handle;
+        return tradeHandle;
     }
 
     public TradeHandle getTradeHandleFromTradeName(String tradeName) {
         return getTradeHandleFromTradeID(getTradeIDFromTradeName(tradeName));
     }
 
-    // Every trade ID lies below this — the length of an array indexed by trade ID
     public int getTradeIDCount() {
         return tradeID2TradeHandle.size();
     }

@@ -1,11 +1,12 @@
 package application.bootstrap.weatherpipeline.skymanager;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.season.SkyPaletteStruct;
 import application.bootstrap.weatherpipeline.season.SkyPhaseStruct;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector3;
 
 class SkyPaletteBranch extends BranchPackage {
@@ -37,13 +38,13 @@ class SkyPaletteBranch extends BranchPackage {
     protected void create() {
 
         // Palette
-        this.phases = new SkyPhaseStruct[EngineSetting.SKY_PHASE_NAMES.length];
+        this.phases = new SkyPhaseStruct[WeatherSetting.SKY_PHASE_NAMES.length];
 
         for (int i = 0; i < phases.length; i++)
             phases[i] = createPhaseBuffer();
 
         // Elevation
-        this.phaseElevations = EngineSetting.SKY_PHASE_ELEVATIONS;
+        this.phaseElevations = WeatherSetting.SKY_PHASE_ELEVATIONS;
     }
 
     @Override
@@ -55,31 +56,33 @@ class SkyPaletteBranch extends BranchPackage {
 
     void resolvePalette() {
 
-        SkyPaletteStruct from = seasonManager.getPreviousSeason().getSkyPalette();
-        SkyPaletteStruct to = seasonManager.getNextSeason().getSkyPalette();
+        SkyPaletteStruct fromSkyPaletteStruct = seasonManager.getPreviousSeason().getSkyPalette();
+        SkyPaletteStruct toSkyPaletteStruct = seasonManager.getNextSeason().getSkyPalette();
         float t = seasonManager.getSeasonBlendFactor();
 
         for (int i = 0; i < phases.length; i++)
-            phases[i].blend(from.getPhase(i), to.getPhase(i), t);
+            phases[i].blend(fromSkyPaletteStruct.getPhase(i), toSkyPaletteStruct.getPhase(i), t);
 
-        this.glowStrength = SkyColorUtility.lerp(from.getGlowStrength(), to.getGlowStrength(), t);
-        this.beltStrength = SkyColorUtility.lerp(from.getBeltStrength(), to.getBeltStrength(), t);
-        this.variety = SkyColorUtility.lerp(from.getVariety(), to.getVariety(), t);
+        this.glowStrength = SkyColorUtility.lerp(fromSkyPaletteStruct.getGlowStrength(),
+                toSkyPaletteStruct.getGlowStrength(), t);
+        this.beltStrength = SkyColorUtility.lerp(fromSkyPaletteStruct.getBeltStrength(),
+                toSkyPaletteStruct.getBeltStrength(), t);
+        this.variety = SkyColorUtility.lerp(fromSkyPaletteStruct.getVariety(), toSkyPaletteStruct.getVariety(), t);
     }
 
     // Phase \\
 
-    void resolvePhase(float solarElevation, SkyPhaseStruct target) {
+    void resolvePhase(float solarElevation, SkyPhaseStruct skyPhaseStruct) {
 
         int last = phases.length - 1;
 
         if (solarElevation <= phaseElevations[0]) {
-            target.blend(phases[0], phases[0], 0f);
+            skyPhaseStruct.blend(phases[0], phases[0], 0f);
             return;
         }
 
         if (solarElevation >= phaseElevations[last]) {
-            target.blend(phases[last], phases[last], 0f);
+            skyPhaseStruct.blend(phases[last], phases[last], 0f);
             return;
         }
 
@@ -88,9 +91,9 @@ class SkyPaletteBranch extends BranchPackage {
         while (solarElevation >= phaseElevations[upper])
             upper++;
 
-        float t = SkyColorUtility.smoothstep(phaseElevations[upper - 1], phaseElevations[upper], solarElevation);
+        float t = CurveUtility.smoothstep(phaseElevations[upper - 1], phaseElevations[upper], solarElevation);
 
-        target.blend(phases[upper - 1], phases[upper], t);
+        skyPhaseStruct.blend(phases[upper - 1], phases[upper], t);
     }
 
     // Utility \\

@@ -13,7 +13,7 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
-import application.bootstrap.worldpipeline.util.GlobeViewStruct;
+import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;

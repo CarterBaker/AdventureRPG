@@ -10,9 +10,9 @@ import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlement.SettlementPlanStruct;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import engine.root.EngineSetting;
@@ -57,14 +57,13 @@ public class SettlementManager extends ManagerPackage {
     private SettlementWorksBranch settlementWorksBranch;
     private SettlementStampAsyncContainer stampContainer;
 
-    // Draw — per architecture, the village layouts it grows and their running weight totals, replaced whole on a
-    // rebuild
+    // Draw
     private volatile Short2ObjectOpenHashMap<SettlementDrawStruct> architectureID2Draw;
 
     // Live Edit
     private volatile int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -88,6 +87,7 @@ public class SettlementManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.architectureManager = get(ArchitectureManager.class);
         this.layoutManager = get(LayoutManager.class);
     }
@@ -99,8 +99,6 @@ public class SettlementManager extends ManagerPackage {
 
     // Management \\
 
-    // Each architecture's village layouts, in name order, with weights above zero, ready to draw from, published at
-    // once
     private void buildDrawTables() {
 
         ObjectArrayList<ArchitectureHandle> architectures = architectureManager.getArchitectureHandles();
@@ -136,23 +134,21 @@ public class SettlementManager extends ManagerPackage {
         this.architectureID2Draw = draws;
     }
 
-    // Draw \
+    // Draw \\
 
-    // The village layout an architecture grows for a roll from 0 up to 1, null when it grows none on its own
     LayoutHandle drawLayout(ArchitectureHandle architectureHandle, float roll) {
 
-        SettlementDrawStruct draw = architectureID2Draw.get(architectureHandle.getArchitectureID());
+        SettlementDrawStruct settlementDrawStruct = architectureID2Draw.get(architectureHandle.getArchitectureID());
 
-        if (draw == null)
+        if (settlementDrawStruct == null)
             return null;
 
-        return draw.getLayouts()[WeightedTableUtility.pick(draw.getCumulativeWeights(), roll)];
+        return settlementDrawStruct.getLayouts()[WeightedTableUtility.pick(settlementDrawStruct.getCumulativeWeights(),
+                roll)];
     }
 
-    // Live Edit \
+    // Live Edit \\
 
-    // A layout edited live, every settlement settled from it again; throws a catchable InternalException, leaving
-    // the layout as it was, when the edit cannot go live
     public synchronized void rebuildLayout(String layoutName, ArpgObjectStruct layoutArpg) {
 
         layoutManager.rebuildLayout(layoutName, layoutArpg);
@@ -160,58 +156,55 @@ public class SettlementManager extends ManagerPackage {
         revision++;
     }
 
-    // Raised by every live edit, so whatever was settled from the old layouts is settled again
     public int getRevision() {
         return revision;
     }
 
     // Generation \\
 
-    // Worker — every settlement and road between settlements reaching a freshly generated chunk, laid into it, and
-    // every settlement's quarry pit dug into it as far as its tally has taken it
     public void generateSettlements(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            GlobeFrameStruct frame,
+            GlobeFrameStruct globeFrameStruct,
             SubChunkInstance[] subChunks) {
 
         SettlementStampAsyncContainer scratch = stampContainer.getInstance();
-        SurfacePointStruct home = scratch.home;
-        double half = EngineSetting.CHUNK_SIZE * 0.5;
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct;
+        double half = EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
         double centerX = (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + half;
         double centerZ = (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + half;
 
-        home.setHome(worldHandle, chunkCoordinate, frame.getCanonicalCoordinate(), frame.getTurns());
-        home.resolve(centerX, centerZ);
+        surfacePointStruct.setHome(worldHandle, chunkCoordinate, globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns());
+        surfacePointStruct.resolve(centerX, centerZ);
 
         ObjectArrayList<LayoutPlanStruct> layouts = settlementCollectBranch.collectAround(
-                worldHandle, home.getCanonicalX(), home.getCanonicalZ(), half);
+                worldHandle, surfacePointStruct.getCanonicalX(), surfacePointStruct.getCanonicalZ(), half);
 
         for (int i = 0; i < layouts.size(); i++) {
 
-            LayoutPlanStruct layout = layouts.get(i);
+            LayoutPlanStruct layoutPlanStruct = layouts.get(i);
 
-            scratch.chunkToLayout.setChartToFrame(
-                    home, centerX, centerZ, layout.getReferenceX(), layout.getReferenceZ());
-            layoutManager.stampLayout(worldHandle, chunkCoordinate, subChunks, layout, scratch.chunkToLayout);
+            scratch.frameTransformStruct.setChartToFrame(
+                    surfacePointStruct, centerX, centerZ, layoutPlanStruct.getReferenceX(),
+                    layoutPlanStruct.getReferenceZ());
+            layoutManager.stampLayout(worldHandle, chunkCoordinate, subChunks, layoutPlanStruct,
+                    scratch.frameTransformStruct);
         }
 
-        settlementWorksBranch.dig(worldHandle, chunkCoordinate, frame, subChunks);
+        settlementWorksBranch.dig(worldHandle, chunkCoordinate, globeFrameStruct, subChunks);
     }
 
     // Works \\
 
-    // Any thread — the settlement whose building holds a world point, which mends it, SETTLEMENT_NONE when none does
     public long findMender(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
         return settlementWorksBranch.findMender(worldHandle, worldX, worldY, worldZ);
     }
 
-    // Any thread — true when a world column lies in a settlement's wood lot, cleared of its trees
     public boolean isFelled(WorldHandle worldHandle, double worldX, double worldZ) {
         return settlementWorksBranch.isFelled(worldHandle, worldX, worldZ);
     }
 
-    // Any thread — true when a settlement or road claims ground within a margin of a world column
     public boolean isClaimed(WorldHandle worldHandle, double worldX, double worldZ, double marginBlocks) {
         return layoutManager.isClaimed(
                 worldHandle,
@@ -219,7 +212,6 @@ public class SettlementManager extends ManagerPackage {
                 worldX, worldZ, marginBlocks);
     }
 
-    // Any thread — every settlement and road reaching a rectangle of world blocks
     public void collectLayouts(
             WorldHandle worldHandle,
             double minX,
@@ -230,32 +222,27 @@ public class SettlementManager extends ManagerPackage {
         settlementCollectBranch.collect(worldHandle, minX, minZ, maxX, maxZ, out);
     }
 
-    // Any thread — the settlement or road lot whose construct holds a world point, among layouts already collected
-    // about it, written to out
     public void findLot(
             WorldHandle worldHandle,
             ObjectArrayList<LayoutPlanStruct> layouts,
             double worldX,
             double worldY,
             double worldZ,
-            LayoutVisitStruct out) {
-        layoutManager.findVisit(worldHandle, layouts, worldX, worldY, worldZ, out);
+            LayoutVisitStruct layoutVisitStruct) {
+        layoutManager.findVisit(worldHandle, layouts, worldX, worldY, worldZ, layoutVisitStruct);
     }
 
-    // Main thread — the settlement or road lot whose construct a being stands in, written to out
-    public void findVisit(EntityInstance entity, LayoutVisitStruct out) {
-        settlementVisitBranch.findVisit(entity, out);
+    public void findVisit(EntityInstance entityInstance, LayoutVisitStruct layoutVisitStruct) {
+        settlementVisitBranch.findVisit(entityInstance, layoutVisitStruct);
     }
 
     // Editor \\
 
-    // Any thread — the settlement a hand placement stands up, planned afresh wherever it is and never cached
-    public SettlementPlanStruct planPlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    public SettlementPlanStruct planPlacement(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
         return settlementPlanBranch.plan(
-                worldHandle, settlementSiteBranch.resolvePlacementSite(worldHandle, placement));
+                worldHandle, settlementSiteBranch.resolvePlacementSite(worldHandle, worldPlacementStruct));
     }
 
-    // The settlement placed by hand in the settlement cell a world column falls in, null when none is
     public WorldPlacementStruct findPlacedSettlement(WorldHandle worldHandle, long worldX, long worldZ) {
         return settlementSiteBranch.findPlacedSettlement(
                 worldHandle,

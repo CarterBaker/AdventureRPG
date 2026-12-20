@@ -2,6 +2,7 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
@@ -9,7 +10,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehicleCastStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -109,7 +110,7 @@ public class VehicleControlSystem extends SystemPackage {
                 position.z + size.z * 0.5f,
                 offsetScratch);
 
-        float reach = entity.getStatisticsHandle().getReach() * EngineSetting.REACH_SCALE
+        float reach = entity.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE
                 + EngineSetting.VEHICLE_HELM_SLACK;
 
         return offsetScratch.subtract(pivot).lengthSquared() <= reach * reach;
@@ -156,7 +157,7 @@ public class VehicleControlSystem extends SystemPackage {
     public boolean findControl(EntityInstance entity, Vector3 origin, Vector3 direction) {
 
         WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        float reach = entity.getStatisticsHandle().getReach() * EngineSetting.REACH_SCALE;
+        float reach = entity.getStatisticsHandle().getReach() * PhysicsSetting.REACH_SCALE;
 
         raycastManager.castBlock(worldPosition.getChunkCoordinate(), origin, direction, reach, blockCastStruct);
 

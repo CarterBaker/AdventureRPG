@@ -2,11 +2,12 @@ package editor.bootstrap.recorderpipeline.util;
 
 import java.util.Locale;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveKind;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveProperty;
 import editor.bootstrap.recorderpipeline.recording.RecordingCameraTrackStruct;
@@ -160,7 +161,7 @@ public class RecordingCurveUtility extends EngineUtility {
     }
 
     private static long resolveMillisPerDay(CalendarHandle calendar) {
-        return EngineSetting.MILLIS_PER_REAL_DAY / calendar.getDaysPerDay();
+        return CalendarSetting.MILLIS_PER_REAL_DAY / calendar.getDaysPerDay();
     }
 
     private static int resolveMinutesPerDay(CalendarHandle calendar) {

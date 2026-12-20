@@ -29,6 +29,7 @@ public class ProficiencyStruct extends StructPackage {
     // Management \\
 
     public void reset(float value, double time) {
+
         this.value = value;
         this.peak = Math.max(0f, value);
         this.lastUsedTime = time;

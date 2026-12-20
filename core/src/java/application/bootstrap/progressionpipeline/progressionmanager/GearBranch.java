@@ -6,6 +6,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.stat.StatHandle;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.tiermanager.TierManager;
@@ -40,7 +41,7 @@ class GearBranch extends BranchPackage {
     // Scratch
     private float[] weightScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -74,14 +75,14 @@ class GearBranch extends BranchPackage {
 
         for (int i = 0; i < bonusCount; i++) {
 
-            long bonusSeed = BiomeFieldUtility.hashCell(seed ^ EngineSetting.GEAR_BONUS_SALT, i, tierID);
+            long bonusSeed = BiomeFieldUtility.hashCell(seed ^ ProgressionSetting.GEAR_BONUS_SALT, i, tierID);
             short statID = pickBonusStat(BiomeFieldUtility.hash01(bonusSeed));
 
             if (statID == EngineSetting.REGISTRY_RESERVED_ID)
                 break;
 
-            float roll = BiomeFieldUtility.hash01(bonusSeed ^ EngineSetting.GEAR_BONUS_VALUE_SALT);
-            float share = EngineSetting.GEAR_BONUS_ROLL_MIN + (1f - EngineSetting.GEAR_BONUS_ROLL_MIN) * roll;
+            float roll = BiomeFieldUtility.hash01(bonusSeed ^ ProgressionSetting.GEAR_BONUS_VALUE_SALT);
+            float share = ProgressionSetting.GEAR_BONUS_ROLL_MIN + (1f - ProgressionSetting.GEAR_BONUS_ROLL_MIN) * roll;
 
             bonusStatIDs[rolled] = statID;
             bonusValues[rolled] = statManager.getStatHandleFromStatID(statID).getBonusValue() * share;
@@ -91,11 +92,11 @@ class GearBranch extends BranchPackage {
 
         if (rolled == 0)
             itemInstance.forge(
-                    Math.max(EngineSetting.LEVEL_START, level), tierID,
-                    EngineSetting.GEAR_BONUS_IDS_NONE, EngineSetting.GEAR_BONUS_VALUES_NONE);
+                    Math.max(ProgressionSetting.LEVEL_START, level), tierID,
+                    ProgressionSetting.GEAR_BONUS_IDS_NONE, ProgressionSetting.GEAR_BONUS_VALUES_NONE);
         else
             itemInstance.forge(
-                    Math.max(EngineSetting.LEVEL_START, level), tierID,
+                    Math.max(ProgressionSetting.LEVEL_START, level), tierID,
                     Arrays.copyOf(bonusStatIDs, rolled), Arrays.copyOf(bonusValues, rolled));
     }
 
@@ -104,7 +105,6 @@ class GearBranch extends BranchPackage {
             weightScratch[statID] = statManager.getStatHandleFromStatID((short) statID).getBonusWeight();
     }
 
-    // The stat a unit roll lands on by the remaining weights, RESERVED_ID when no weight is left
     private short pickBonusStat(float roll) {
 
         float total = 0f;
@@ -134,23 +134,23 @@ class GearBranch extends BranchPackage {
 
     // Stats \\
 
-    // Every stat the wielded gear of a being lends it, added into the totals given, each read at the being's level
-    void accumulate(EntityInstance entity, float[] totals) {
+    void accumulate(EntityInstance entityInstance, float[] totals) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
-        int level = entity.getLevel();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        int level = entityInstance.getLevel();
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 
             ItemInstance itemInstance = inventoryHandle.getItem(equipmentSlot);
 
-            if (itemInstance == null || !canWield(entity, itemInstance))
+            if (itemInstance == null || !canWield(entityInstance, itemInstance))
                 continue;
 
-            ValueMapStruct stats = itemInstance.getItemDefinitionHandle().getStats();
+            ValueMapStruct valueMapStruct = itemInstance.getItemDefinitionHandle().getStats();
 
-            for (int i = 0; i < stats.size(); i++)
-                totals[stats.getID(i)] += scale(itemInstance, stats.getID(i), stats.getValue(i), level);
+            for (int i = 0; i < valueMapStruct.size(); i++)
+                totals[valueMapStruct.getID(i)] += scale(itemInstance, valueMapStruct.getID(i),
+                        valueMapStruct.getValue(i), level);
 
             for (int i = 0; i < itemInstance.getBonusCount(); i++)
                 totals[itemInstance.getBonusStatID(i)] += scale(
@@ -158,7 +158,6 @@ class GearBranch extends BranchPackage {
         }
     }
 
-    // One stat of one piece of gear read at a level — relative to that level when the stat is scaled
     float resolveItemStat(ItemInstance itemInstance, short statID, int level) {
 
         float value = itemInstance.getItemDefinitionHandle().getStat(statID);
@@ -185,25 +184,25 @@ class GearBranch extends BranchPackage {
 
         short tierID = itemInstance.getTierID();
 
-        return tierID == EngineSetting.TIER_NONE ? 1f : tierManager.getTierHandleFromTierID(tierID).getMultiplier();
+        return tierID == ProgressionSetting.TIER_NONE ? 1f
+                : tierManager.getTierHandleFromTierID(tierID).getMultiplier();
     }
 
     float resolveConditionFactor(ItemInstance itemInstance) {
-        return EngineSetting.CONDITION_FLOOR
-                + (1f - EngineSetting.CONDITION_FLOOR) * toConditionPercent(itemInstance.getCondition())
+        return ProgressionSetting.CONDITION_FLOOR
+                + (1f - ProgressionSetting.CONDITION_FLOOR) * toConditionPercent(itemInstance.getCondition())
                         / EngineSetting.PERCENT_MAX;
     }
 
     // Wield \\
 
-    boolean canWield(EntityInstance entity, ItemInstance itemInstance) {
-        return !entity.getInventoryHandle().isAboveWieldLevel(itemInstance);
+    boolean canWield(EntityInstance entityInstance, ItemInstance itemInstance) {
+        return !entityInstance.getInventoryHandle().isAboveWieldLevel(itemInstance);
     }
 
     // Wear \\
 
-    // Wears a piece of gear down by an amount of its condition — its owner's stats move once a whole percent goes
-    void wear(EntityInstance owner, ItemInstance itemInstance, float amount) {
+    void wear(EntityInstance entityInstance, ItemInstance itemInstance, float amount) {
 
         if (amount <= 0f || !itemInstance.getItemDefinitionHandle().isGear())
             return;
@@ -212,14 +211,13 @@ class GearBranch extends BranchPackage {
 
         itemInstance.setCondition(itemInstance.getCondition() - amount);
 
-        if (owner != null && toConditionPercent(itemInstance.getCondition()) != before)
-            owner.getInventoryHandle().markChanged();
+        if (entityInstance != null && toConditionPercent(itemInstance.getCondition()) != before)
+            entityInstance.getInventoryHandle().markChanged();
     }
 
-    // Wears everything a being wears that turns blows aside, by an amount of its condition
-    void wearArmor(EntityInstance entity, float amount) {
+    void wearArmor(EntityInstance entityInstance, float amount) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         short armorStatID = statManager.getArmorStatID();
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
@@ -227,7 +225,7 @@ class GearBranch extends BranchPackage {
             ItemInstance itemInstance = inventoryHandle.getItem(equipmentSlot);
 
             if (itemInstance != null && itemInstance.getItemDefinitionHandle().getStat(armorStatID) != 0f)
-                wear(entity, itemInstance, amount);
+                wear(entityInstance, itemInstance, amount);
         }
     }
 

@@ -668,7 +668,7 @@ public class GltfImportUtility extends EngineUtility {
         if (sum <= 0f)
             throw new InternalException("A vertex of the skinned model is weighed onto no bone");
 
-        float scale = Math.abs(sum - 1f) > EngineSetting.BONE_WEIGHT_SUM_EPSILON ? 1f / sum : 1f;
+        float scale = Math.abs(sum - 1f) > GeometrySetting.BONE_WEIGHT_SUM_EPSILON ? 1f / sum : 1f;
 
         for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
             if (model.weights[base + i] > 0f)

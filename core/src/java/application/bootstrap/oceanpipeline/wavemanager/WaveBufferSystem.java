@@ -50,7 +50,7 @@ class WaveBufferSystem extends SystemPackage {
     private Vector4 seaState;
     private Vector4 whitecap;
     private Vector4 noise;
-    private Vector4 noiseShape;
+    private Vector2 noiseRange;
     private Vector2 noisePeriod;
     private Vector4 exposureGrid;
     private Vector4 camera;
@@ -80,11 +80,7 @@ class WaveBufferSystem extends SystemPackage {
                 OceanSetting.OCEAN_WHITECAP_CREST_START,
                 OceanSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
         this.noise = new Vector4();
-        this.noiseShape = new Vector4(
-                OceanSetting.OCEAN_SEA_NOISE_MIN,
-                OceanSetting.OCEAN_SEA_NOISE_MAX,
-                OceanSetting.OCEAN_SEA_NOISE_CONTRAST,
-                OceanSetting.OCEAN_SEA_NOISE_DETAIL_WEIGHT);
+        this.noiseRange = new Vector2(OceanSetting.OCEAN_SEA_NOISE_MIN, OceanSetting.OCEAN_SEA_NOISE_MAX);
         this.noisePeriod = new Vector2();
         this.exposureGrid = new Vector4();
         this.camera = new Vector4();
@@ -165,7 +161,7 @@ class WaveBufferSystem extends SystemPackage {
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_SEA_STATE, seaState);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_WHITECAP, whitecap);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE, noise);
-        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE_SHAPE, noiseShape);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE_RANGE, noiseRange);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_EXPOSURE_GRID, exposureGrid);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_CAMERA, camera);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TESSELLATION, tessellation);

@@ -1,6 +1,7 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCastStruct;
@@ -261,7 +262,7 @@ class VehicleCastSystem extends SystemPackage {
 
             int min = (int) (boundsMin[axis] * resolution);
             int max = (int) (boundsMax[axis] * resolution);
-            int entered = (int) Math.floor(rayOrigin[axis] + rayDirection[axis] * (t + EngineSetting.ITEM_RAY_EPSILON));
+            int entered = (int) Math.floor(rayOrigin[axis] + rayDirection[axis] * (t + ItemSetting.ITEM_RAY_EPSILON));
 
             cell[axis] = Math.max(min, Math.min(max - 1, entered));
             step[axis] = rayDirection[axis] > 0f ? 1 : (rayDirection[axis] < 0f ? -1 : 0);

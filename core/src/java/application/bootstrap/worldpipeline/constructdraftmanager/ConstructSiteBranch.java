@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.constructdraftmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -21,13 +22,13 @@ import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
-import application.bootstrap.worldpipeline.util.WorldImagePointStruct;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
@@ -83,45 +84,46 @@ class ConstructSiteBranch extends BranchPackage {
     private MapManager mapManager;
     private ConstructSiteAsyncContainer siteContainer;
 
-    // Scratch — main thread only
-    private GlobeFrameStruct frame;
-    private SurfacePointStruct home;
-    private WorldImagePointStruct imagePoint;
+    // Scratch
+    private GlobeFrameStruct globeFrameStruct;
+    private SurfacePointStruct homeSurfacePointStruct;
+    private WorldImagePointStruct worldImagePointStruct;
     private int[] bounds;
     private int[] ownerBounds;
     private int[] nestedBounds;
     private int[] joinBounds;
-    private ConstructJoinStruct join;
+    private ConstructJoinStruct constructJoinStruct;
 
-    // Hosts — every one of the player's structures' blocks in the square, four to each, and its highest floor
+    // Hosts
     private int[] hostRects;
     private int[] hostTops;
 
-    // Take Down — the turn the structure last taken down stood at, and whether the player's saves kept the change
+    // Take Down
     private int takenTurns;
     private boolean takenKept;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
         this.siteContainer = create(ConstructSiteAsyncContainer.class);
-        this.frame = new GlobeFrameStruct();
-        this.home = new SurfacePointStruct();
-        this.imagePoint = new WorldImagePointStruct();
-        this.bounds = new int[4];
-        this.ownerBounds = new int[4];
-        this.nestedBounds = new int[4];
-        this.joinBounds = new int[4];
-        this.join = new ConstructJoinStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
+        this.homeSurfacePointStruct = new SurfacePointStruct();
+        this.worldImagePointStruct = new WorldImagePointStruct();
+        this.bounds = new int[WorldSetting.FOOTPRINT_BOUNDS];
+        this.ownerBounds = new int[WorldSetting.FOOTPRINT_BOUNDS];
+        this.nestedBounds = new int[WorldSetting.FOOTPRINT_BOUNDS];
+        this.joinBounds = new int[WorldSetting.FOOTPRINT_BOUNDS];
+        this.constructJoinStruct = new ConstructJoinStruct();
         this.hostRects = new int[0];
         this.hostTops = new int[0];
     }
 
     @Override
     protected void get() {
+
         this.threadHandle = getThreadHandleFromThreadName(MapSetting.MAP_THREAD_NAME);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
@@ -135,51 +137,47 @@ class ConstructSiteBranch extends BranchPackage {
 
     // Open \\
 
-    // The square about a being homed and surveyed, and the structures it may build offered; false while a survey
-    // still runs or the being stands in no streamed grid
-    boolean open(ConstructSiteInstance site, EntityInstance entity) {
+    boolean open(ConstructSiteInstance constructSiteInstance, EntityInstance entityInstance) {
 
-        if (site.getSurveyState() == ConstructSiteInstance.SURVEY_RUNNING)
+        if (constructSiteInstance.getSurveyState() == WorldSetting.CONSTRUCT_SITE_SURVEY_RUNNING)
             return false;
 
-        GridInstance grid = worldStreamManager.getGridForFocal(entity);
+        GridInstance gridInstance = worldStreamManager.getGridForFocal(entityInstance);
 
-        if (grid == null)
+        if (gridInstance == null)
             return false;
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        long chunkCoordinate = worldPosition.getChunkCoordinate();
-        Vector3 position = worldPosition.getPosition();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
+        Vector3 position = worldPositionStruct.getPosition();
 
-        grid.resolveFrame(chunkCoordinate, frame);
-        site.home(
-                entity.getWorldHandle(),
+        gridInstance.resolveFrame(chunkCoordinate, globeFrameStruct);
+        constructSiteInstance.home(
+                entityInstance.getWorldHandle(),
                 chunkCoordinate,
-                frame.getCanonicalCoordinate(),
-                frame.getTurns(),
+                globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns(),
                 (long) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (long) position.x,
                 (long) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (long) position.z,
-                entity);
-        site.setStatus(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING);
-        collectOffered(site, entity);
-        survey(site);
+                entityInstance);
+        constructSiteInstance.setStatus(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING);
+        collectOffered(constructSiteInstance, entityInstance);
+        survey(constructSiteInstance);
 
         return true;
     }
 
-    // The player's own kept structures and every simple construct or piece on land the being has unlocked, sorted by
-    // name
-    private void collectOffered(ConstructSiteInstance site, EntityInstance entity) {
+    private void collectOffered(ConstructSiteInstance constructSiteInstance, EntityInstance entityInstance) {
 
-        ObjectArrayList<String> constructNames = site.getConstructNames();
-        ObjectArrayList<String> labels = site.getLabels();
+        ObjectArrayList<String> constructNames = constructSiteInstance.getConstructNames();
+        ObjectArrayList<String> labels = constructSiteInstance.getLabels();
         ConstructHandle[] constructHandles = constructManager.getConstructHandles();
 
         constructNames.clear();
         labels.clear();
 
         for (int i = 0; i < constructHandles.length; i++)
-            if (isOffered(constructHandles[i], entity))
+            if (isOffered(constructHandles[i], entityInstance))
                 constructNames.add(constructHandles[i].getConstructName());
 
         constructNames.sort((first, second) -> toLabel(first).compareToIgnoreCase(toLabel(second)));
@@ -187,11 +185,11 @@ class ConstructSiteBranch extends BranchPackage {
         for (int i = 0; i < constructNames.size(); i++)
             labels.add(toLabel(constructNames.get(i)));
 
-        site.setChosen(constructNames.isEmpty() ? EngineSetting.INDEX_NOT_FOUND : 0);
-        site.setTurns(0);
+        constructSiteInstance.setChosen(constructNames.isEmpty() ? EngineSetting.INDEX_NOT_FOUND : 0);
+        constructSiteInstance.setTurns(0);
     }
 
-    private boolean isOffered(ConstructHandle constructHandle, EntityInstance entity) {
+    private boolean isOffered(ConstructHandle constructHandle, EntityInstance entityInstance) {
 
         String constructName = constructHandle.getConstructName();
         ConstructSurfaceType surfaceType = constructHandle.getRules().getSurfaceType();
@@ -203,12 +201,11 @@ class ConstructSiteBranch extends BranchPackage {
 
         return constructName.startsWith(WorldSetting.CONSTRUCT_SAVED_FOLDER)
                 || !craftingManager.isLocked(
-                        entity,
+                        entityInstance,
                         WorldSetting.CONSTRUCT_SITE_UNLOCK_PREFIX + constructName,
-                        EngineSetting.DISCOVERY_PREFIX_CONSTRUCT + constructName);
+                        CraftingSetting.DISCOVERY_PREFIX_CONSTRUCT + constructName);
     }
 
-    // A construct's name as the bench lists it: its last part in words
     static String toLabel(String constructName) {
         return DraftNameUtility.toWords(
                 constructName.substring(constructName.lastIndexOf(EngineSetting.PATH_SEPARATOR) + 1));
@@ -216,31 +213,32 @@ class ConstructSiteBranch extends BranchPackage {
 
     // Survey \\
 
-    private void survey(ConstructSiteInstance site) {
-
+    private void survey(ConstructSiteInstance constructSiteInstance) {
         executeAsync(threadHandle, () -> {
 
             ConstructSiteAsyncContainer scratch = siteContainer.getInstance();
 
             try {
-                scratch.home.setHome(
-                        site.getWorldHandle(), site.getHomeChunk(), site.getHomeCanonicalChunk(), site.getHomeTurns());
-                gatherLayouts(scratch, site);
-                sampleGround(scratch, site);
-                shadeGround(site);
-                takePlacements(scratch, site, worldManager.getPlacements(site.getWorldHandle()), false);
-                takePlacements(scratch, site, worldManager.getStructurePlacements(site.getWorldHandle()), true);
-                stampOwners(site, scratch.footprint);
-                buildSums(site);
+                scratch.surfacePointStruct.setHome(
+                        constructSiteInstance.getWorldHandle(), constructSiteInstance.getHomeChunk(),
+                        constructSiteInstance.getHomeCanonicalChunk(), constructSiteInstance.getHomeTurns());
+                gatherLayouts(scratch, constructSiteInstance);
+                sampleGround(scratch, constructSiteInstance);
+                shadeGround(constructSiteInstance);
+                takePlacements(scratch, constructSiteInstance,
+                        worldManager.getPlacements(constructSiteInstance.getWorldHandle()), false);
+                takePlacements(scratch, constructSiteInstance,
+                        worldManager.getStructurePlacements(constructSiteInstance.getWorldHandle()), true);
+                stampOwners(constructSiteInstance, scratch.footprint);
+                buildSums(constructSiteInstance);
             } finally {
                 scratch.reset();
-                site.finishSurvey();
+                constructSiteInstance.finishSurvey();
             }
         });
     }
 
-    // Every settlement and road reaching the square, gathered over the world blocks its corners stand on
-    private void gatherLayouts(ConstructSiteAsyncContainer scratch, ConstructSiteInstance site) {
+    private void gatherLayouts(ConstructSiteAsyncContainer scratch, ConstructSiteInstance constructSiteInstance) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         double minX = Double.MAX_VALUE;
@@ -248,48 +246,50 @@ class ConstructSiteBranch extends BranchPackage {
         double maxX = -Double.MAX_VALUE;
         double maxZ = -Double.MAX_VALUE;
 
-        for (int corner = 0; corner < 4; corner++) {
+        for (int corner = 0; corner < WorldSetting.FOOTPRINT_CORNERS; corner++) {
 
-            scratch.home.resolveBlock(
-                    site.getOriginX() + (corner & 1) * (size - 1),
-                    site.getOriginZ() + (corner >> 1) * (size - 1));
-            minX = Math.min(minX, scratch.home.getCanonicalX());
-            minZ = Math.min(minZ, scratch.home.getCanonicalZ());
-            maxX = Math.max(maxX, scratch.home.getCanonicalX());
-            maxZ = Math.max(maxZ, scratch.home.getCanonicalZ());
+            scratch.surfacePointStruct.resolveBlock(
+                    constructSiteInstance.getOriginX() + (corner & 1) * (size - 1),
+                    constructSiteInstance.getOriginZ() + (corner >> 1) * (size - 1));
+            minX = Math.min(minX, scratch.surfacePointStruct.getCanonicalX());
+            minZ = Math.min(minZ, scratch.surfacePointStruct.getCanonicalZ());
+            maxX = Math.max(maxX, scratch.surfacePointStruct.getCanonicalX());
+            maxZ = Math.max(maxZ, scratch.surfacePointStruct.getCanonicalZ());
         }
 
-        settlementManager.collectLayouts(site.getWorldHandle(), minX, minZ, maxX, maxZ, scratch.layouts);
+        settlementManager.collectLayouts(constructSiteInstance.getWorldHandle(), minX, minZ, maxX, maxZ,
+                scratch.layouts);
     }
 
-    // The ground of every block of the square, and whether water or a settlement or road lies on it
-    private void sampleGround(ConstructSiteAsyncContainer scratch, ConstructSiteInstance site) {
+    private void sampleGround(ConstructSiteAsyncContainer scratch, ConstructSiteInstance constructSiteInstance) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        WorldHandle worldHandle = site.getWorldHandle();
-        TerrainSurfaceSampleStruct sample = scratch.sample;
-        float[] heights = site.getHeights();
-        int[] colors = site.getColors();
-        boolean[] water = site.getWater();
-        boolean[] taken = site.getTaken();
+        WorldHandle worldHandle = constructSiteInstance.getWorldHandle();
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = scratch.terrainSurfaceSampleStruct;
+        float[] heights = constructSiteInstance.getHeights();
+        int[] colors = constructSiteInstance.getColors();
+        boolean[] water = constructSiteInstance.getWater();
+        boolean[] taken = constructSiteInstance.getTaken();
 
         for (int v = 0; v < size; v++) {
             for (int u = 0; u < size; u++) {
 
                 int texel = v * size + u;
 
-                scratch.home.resolveBlock(site.getOriginX() + u, site.getOriginZ() + v);
+                scratch.surfacePointStruct.resolveBlock(constructSiteInstance.getOriginX() + u,
+                        constructSiteInstance.getOriginZ() + v);
 
-                double worldX = scratch.home.getCanonicalX();
-                double worldZ = scratch.home.getCanonicalZ();
+                double worldX = scratch.surfacePointStruct.getCanonicalX();
+                double worldZ = scratch.surfacePointStruct.getCanonicalZ();
 
-                worldGenerationManager.sampleSurface(worldHandle, worldX, worldZ, 1.0, sample);
-                heights[texel] = sample.getGroundHeightBlocks();
-                water[texel] = sample.isOpenWater() || sample.isLakeWater();
+                worldGenerationManager.sampleSurface(worldHandle, worldX, worldZ, 1.0, terrainSurfaceSampleStruct);
+                heights[texel] = terrainSurfaceSampleStruct.getGroundHeightBlocks();
+                water[texel] = terrainSurfaceSampleStruct.isOpenWater() || terrainSurfaceSampleStruct.isLakeWater();
                 colors[texel] = water[texel]
                         ? MapShadeUtility.shadeWater(
-                                sample.getTopColor(), sample.getWaterSurfaceBlocks() - heights[texel])
-                        : sample.getTopColor();
+                                terrainSurfaceSampleStruct.getTopColor(),
+                                terrainSurfaceSampleStruct.getWaterSurfaceBlocks() - heights[texel])
+                        : terrainSurfaceSampleStruct.getTopColor();
                 taken[texel] = !scratch.layouts.isEmpty()
                         && layoutManager.isClaimed(worldHandle, scratch.layouts, worldX, worldZ, 0.0);
 
@@ -307,18 +307,18 @@ class ConstructSiteBranch extends BranchPackage {
             int groundColor) {
 
         layoutManager.sampleSurface(
-                worldHandle, scratch.layouts, worldX, worldZ, WorldSetting.BLOCK_CENTER_OFFSET, scratch.layoutSurface);
+                worldHandle, scratch.layouts, worldX, worldZ, WorldSetting.BLOCK_CENTER_OFFSET,
+                scratch.layoutSurfaceStruct);
 
-        return scratch.layoutSurface.isFound() ? scratch.layoutSurface.getTopColor() : groundColor;
+        return scratch.layoutSurfaceStruct.isFound() ? scratch.layoutSurfaceStruct.getTopColor() : groundColor;
     }
 
-    // Dry ground hill-shaded by the slope across its neighbours, as the map shades it
-    private void shadeGround(ConstructSiteInstance site) {
+    private void shadeGround(ConstructSiteInstance constructSiteInstance) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        float[] heights = site.getHeights();
-        int[] colors = site.getColors();
-        boolean[] water = site.getWater();
+        float[] heights = constructSiteInstance.getHeights();
+        int[] colors = constructSiteInstance.getColors();
+        boolean[] water = constructSiteInstance.getWater();
 
         for (int v = 0; v < size; v++) {
             for (int u = 0; u < size; u++) {
@@ -329,9 +329,9 @@ class ConstructSiteBranch extends BranchPackage {
                     continue;
 
                 float slopeX = (heights[v * size + Math.min(size - 1, u + 1)]
-                        - heights[v * size + Math.max(0, u - 1)]) * 0.5f;
+                        - heights[v * size + Math.max(0, u - 1)]) * EngineSetting.HALF;
                 float slopeZ = (heights[Math.min(size - 1, v + 1) * size + u]
-                        - heights[Math.max(0, v - 1) * size + u]) * 0.5f;
+                        - heights[Math.max(0, v - 1) * size + u]) * EngineSetting.HALF;
 
                 colors[texel] = MapShadeUtility.shadeLand(
                         colors[texel], colors[texel], slopeX, slopeZ,
@@ -340,37 +340,40 @@ class ConstructSiteBranch extends BranchPackage {
         }
     }
 
-    // Every block a placed construct of the world's covers within the square taken, or every structure the player
-    // placed reaching it kept with its anchor and turn there
     private void takePlacements(
             ConstructSiteAsyncContainer scratch,
-            ConstructSiteInstance site,
+            ConstructSiteInstance constructSiteInstance,
             WorldPlacementStruct[] placements,
             boolean players) {
 
-        SurfacePointStruct siteHome = scratch.home;
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct;
 
         for (int i = 0; i < placements.length; i++) {
 
-            WorldPlacementStruct placement = placements[i];
+            WorldPlacementStruct worldPlacementStruct = placements[i];
 
-            if (placement.getKind() != WorldPlacementKind.CONSTRUCT
-                    || !constructManager.hasConstruct(placement.getName()))
+            if (worldPlacementStruct.getKind() != WorldPlacementKind.CONSTRUCT
+                    || !constructManager.hasConstruct(worldPlacementStruct.getName()))
                 continue;
 
-            long anchorX = siteHome.toChartBlockX(placement.getWorldX(), placement.getWorldZ());
-            long anchorZ = siteHome.toChartBlockZ(placement.getWorldX(), placement.getWorldZ());
+            long anchorX = surfacePointStruct.toChartBlockX(worldPlacementStruct.getWorldX(),
+                    worldPlacementStruct.getWorldZ());
+            long anchorZ = surfacePointStruct.toChartBlockZ(worldPlacementStruct.getWorldX(),
+                    worldPlacementStruct.getWorldZ());
             int quarterTurns = Math.floorMod(
-                    placement.getQuarterTurns() + siteHome.resolveBlock(anchorX, anchorZ).getTurns(),
+                    worldPlacementStruct.getQuarterTurns()
+                    + surfacePointStruct.resolveBlock(anchorX, anchorZ).getTurns(),
                     WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT);
-            ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
-            long anchorU = anchorX - site.getOriginX();
-            long anchorV = anchorZ - site.getOriginZ();
+            ConstructHandle constructHandle =
+                    constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName());
+            long anchorU = anchorX - constructSiteInstance.getOriginX();
+            long anchorV = anchorZ - constructSiteInstance.getOriginZ();
 
             if (!players)
-                takeFootprint(site, constructHandle, quarterTurns, anchorU, anchorV, scratch.footprint);
+                takeFootprint(constructSiteInstance, constructHandle, quarterTurns, anchorU, anchorV,
+                        scratch.footprint);
             else if (reachesSquare(constructHandle, quarterTurns, anchorU, anchorV, scratch.footprint))
-                site.addPlacement(placement, (int) anchorU, (int) anchorV, quarterTurns);
+                constructSiteInstance.addPlacement(worldPlacementStruct, (int) anchorU, (int) anchorV, quarterTurns);
         }
     }
 
@@ -385,12 +388,14 @@ class ConstructSiteBranch extends BranchPackage {
 
         resolveBounds(constructHandle, quarterTurns, footprint);
 
-        return anchorU + footprint[1] >= 0 && anchorU + footprint[0] < size
-                && anchorV + footprint[3] >= 0 && anchorV + footprint[2] < size;
+        return anchorU + footprint[WorldSetting.FOOTPRINT_MAX_U] >= 0 && anchorU
+                + footprint[WorldSetting.FOOTPRINT_MIN_U] < size
+                && anchorV + footprint[WorldSetting.FOOTPRINT_MAX_V] >= 0 && anchorV
+                + footprint[WorldSetting.FOOTPRINT_MIN_V] < size;
     }
 
     private void takeFootprint(
-            ConstructSiteInstance site,
+            ConstructSiteInstance constructSiteInstance,
             ConstructHandle constructHandle,
             int quarterTurns,
             long anchorU,
@@ -398,36 +403,37 @@ class ConstructSiteBranch extends BranchPackage {
             int[] footprint) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        boolean[] taken = site.getTaken();
+        boolean[] taken = constructSiteInstance.getTaken();
 
         resolveBounds(constructHandle, quarterTurns, footprint);
 
-        long minU = Math.max(0, anchorU + footprint[0]);
-        long maxU = Math.min(size - 1, anchorU + footprint[1]);
-        long minV = Math.max(0, anchorV + footprint[2]);
-        long maxV = Math.min(size - 1, anchorV + footprint[3]);
+        long minU = Math.max(0, anchorU + footprint[WorldSetting.FOOTPRINT_MIN_U]);
+        long maxU = Math.min(size - 1, anchorU + footprint[WorldSetting.FOOTPRINT_MAX_U]);
+        long minV = Math.max(0, anchorV + footprint[WorldSetting.FOOTPRINT_MIN_V]);
+        long maxV = Math.min(size - 1, anchorV + footprint[WorldSetting.FOOTPRINT_MAX_V]);
 
         for (long v = minV; v <= maxV; v++)
             for (long u = minU; u <= maxU; u++)
                 taken[(int) v * size + (int) u] = true;
     }
 
-    // Every block one of the player's structures covers named by it, a later one over an earlier
-    private void stampOwners(ConstructSiteInstance site, int[] rect) {
+    private void stampOwners(ConstructSiteInstance constructSiteInstance, int[] rect) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        int[] owners = site.getOwners();
-        boolean[] owned = site.getOwned();
+        int[] owners = constructSiteInstance.getOwners();
+        boolean[] owned = constructSiteInstance.getOwned();
 
         Arrays.fill(owners, EngineSetting.INDEX_NOT_FOUND);
         Arrays.fill(owned, false);
 
-        for (int index = 0; index < site.getPlacementCount(); index++) {
+        for (int index = 0; index < constructSiteInstance.getPlacementCount(); index++) {
 
-            resolvePlacedRect(site, index, rect);
+            resolvePlacedRect(constructSiteInstance, index, rect);
 
-            for (int v = Math.max(0, rect[2]); v <= Math.min(size - 1, rect[3]); v++) {
-                for (int u = Math.max(0, rect[0]); u <= Math.min(size - 1, rect[1]); u++) {
+            for (int v = Math.max(0, rect[WorldSetting.FOOTPRINT_MIN_V]); v <= Math.min(size - 1,
+                    rect[WorldSetting.FOOTPRINT_MAX_V]); v++) {
+                for (int u = Math.max(0, rect[WorldSetting.FOOTPRINT_MIN_U]); u <= Math.min(size - 1,
+                        rect[WorldSetting.FOOTPRINT_MAX_U]); u++) {
                     owners[v * size + u] = index;
                     owned[v * size + u] = true;
                 }
@@ -435,26 +441,26 @@ class ConstructSiteBranch extends BranchPackage {
         }
     }
 
-    // The blocks one of the player's structures covers in the square, as min and max across, then along
-    private void resolvePlacedRect(ConstructSiteInstance site, int index, int[] out) {
+    private void resolvePlacedRect(ConstructSiteInstance constructSiteInstance, int index, int[] out) {
 
-        resolveBounds(resolvePlacedHandle(site, index), site.getPlacedTurns(index), out);
-        out[0] += site.getPlacedU(index);
-        out[1] += site.getPlacedU(index);
-        out[2] += site.getPlacedV(index);
-        out[3] += site.getPlacedV(index);
+        resolveBounds(resolvePlacedHandle(constructSiteInstance, index), constructSiteInstance.getPlacedTurns(index),
+                out);
+        out[WorldSetting.FOOTPRINT_MIN_U] += constructSiteInstance.getPlacedU(index);
+        out[WorldSetting.FOOTPRINT_MAX_U] += constructSiteInstance.getPlacedU(index);
+        out[WorldSetting.FOOTPRINT_MIN_V] += constructSiteInstance.getPlacedV(index);
+        out[WorldSetting.FOOTPRINT_MAX_V] += constructSiteInstance.getPlacedV(index);
     }
 
-    private ConstructHandle resolvePlacedHandle(ConstructSiteInstance site, int index) {
-        return constructManager.getConstructHandleFromConstructName(site.getPlacement(index).getName());
+    private ConstructHandle resolvePlacedHandle(ConstructSiteInstance constructSiteInstance, int index) {
+        return constructManager.getConstructHandleFromConstructName(constructSiteInstance.getPlacement(
+                index).getName());
     }
 
-    // The running sums of water, of ground taken and of ground the player's structures stand on, a row and a column
-    // of zeros before the square
-    private void buildSums(ConstructSiteInstance site) {
-        buildSums(site.getWater(), site.getWaterSums());
-        buildSums(site.getTaken(), site.getTakenSums());
-        buildSums(site.getOwned(), site.getOwnedSums());
+    private void buildSums(ConstructSiteInstance constructSiteInstance) {
+
+        buildSums(constructSiteInstance.getWater(), constructSiteInstance.getWaterSums());
+        buildSums(constructSiteInstance.getTaken(), constructSiteInstance.getTakenSums());
+        buildSums(constructSiteInstance.getOwned(), constructSiteInstance.getOwnedSums());
     }
 
     private static void buildSums(boolean[] cells, int[] sums) {
@@ -483,139 +489,141 @@ class ConstructSiteBranch extends BranchPackage {
 
     // Choice \\
 
-    void step(ConstructSiteInstance site, int step) {
+    void step(ConstructSiteInstance constructSiteInstance, int step) {
 
-        int count = site.getConstructNames().size();
+        int count = constructSiteInstance.getConstructNames().size();
 
         if (count > 0)
-            site.setChosen(Math.floorMod(site.getChosen() + step, count));
+            constructSiteInstance.setChosen(Math.floorMod(constructSiteInstance.getChosen() + step, count));
     }
 
-    void choose(ConstructSiteInstance site, String constructName) {
+    void choose(ConstructSiteInstance constructSiteInstance, String constructName) {
 
-        int index = site.getConstructNames().indexOf(constructName);
+        int index = constructSiteInstance.getConstructNames().indexOf(constructName);
 
         if (index != EngineSetting.INDEX_NOT_FOUND)
-            site.setChosen(index);
+            constructSiteInstance.setChosen(index);
     }
 
-    void turn(ConstructSiteInstance site, int step) {
-        site.setTurns(Math.floorMod(site.getTurns() + step, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
+    void turn(ConstructSiteInstance constructSiteInstance, int step) {
+        constructSiteInstance.setTurns(Math.floorMod(constructSiteInstance.getTurns() + step,
+                WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
     }
 
-    // The storey of one of the player's structures the one chosen is set on, up or down
-    void stepLevel(ConstructSiteInstance site, int step) {
-        site.setLevel(Math.max(0, Math.min(WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS - 1, site.getLevel() + step)));
+    void stepLevel(ConstructSiteInstance constructSiteInstance, int step) {
+        constructSiteInstance.setLevel(Math.max(0,
+                Math.min(WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS - 1, constructSiteInstance.getLevel() + step)));
     }
 
     // Fit \\
 
-    // Once surveyed, every anchor judged again for the structure chosen and its turn after either changed, and the
-    // map drawn from them
-    void update(ConstructSiteInstance site) {
+    void update(ConstructSiteInstance constructSiteInstance) {
 
-        if (!site.isSurveyed() || !site.isFitStale())
+        if (!constructSiteInstance.isSurveyed() || !constructSiteInstance.isFitStale())
             return;
 
-        if (site.getStatus().equals(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING))
-            site.setStatus(site.hasChosen()
+        if (constructSiteInstance.getStatus().equals(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING))
+            constructSiteInstance.setStatus(constructSiteInstance.hasChosen()
                     ? EngineSetting.DRAFTING_STATUS_NONE
                     : WorldSetting.CONSTRUCT_SITE_STATUS_NOTHING);
 
-        resolveFits(site);
-        draw(site);
-        site.clearFitStale();
+        resolveFits(constructSiteInstance);
+        draw(constructSiteInstance);
+        constructSiteInstance.clearFitStale();
     }
 
-    private void resolveFits(ConstructSiteInstance site) {
+    private void resolveFits(ConstructSiteInstance constructSiteInstance) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        boolean[] fits = site.getFits();
+        boolean[] fits = constructSiteInstance.getFits();
 
-        if (!site.hasChosen()) {
+        if (!constructSiteInstance.hasChosen()) {
             Arrays.fill(fits, false);
-            site.setFootprint(0, 0, 0, 0);
-            site.clearJoins();
+            constructSiteInstance.setFootprint(0, 0, 0, 0);
+            constructSiteInstance.clearJoins();
             return;
         }
 
-        ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(site.getChosenName());
-        ConstructRulesStruct rules = constructHandle.getRules();
-        int maxSlope = rules.isSlopeLimited()
-                ? rules.getMaxSlopeBlocks()
+        ConstructHandle constructHandle =
+                constructManager.getConstructHandleFromConstructName(constructSiteInstance.getChosenName());
+        ConstructRulesStruct constructRulesStruct = constructHandle.getRules();
+        int maxSlope = constructRulesStruct.isSlopeLimited()
+                ? constructRulesStruct.getMaxSlopeBlocks()
                 : WorldSetting.CONSTRUCT_SITE_MAX_SLOPE_BLOCKS;
-        boolean dryOnly = rules.getSurfaceType() == ConstructSurfaceType.LAND;
+        boolean dryOnly = constructRulesStruct.getSurfaceType() == ConstructSurfaceType.LAND;
 
-        resolveBounds(constructHandle, site.getTurns(), bounds);
-        site.setFootprint(bounds[0], bounds[1], bounds[2], bounds[3]);
-        resolveHosts(site);
+        resolveBounds(constructHandle, constructSiteInstance.getTurns(), bounds);
+        constructSiteInstance.setFootprint(bounds[WorldSetting.FOOTPRINT_MIN_U], bounds[WorldSetting.FOOTPRINT_MAX_U],
+                bounds[WorldSetting.FOOTPRINT_MIN_V], bounds[WorldSetting.FOOTPRINT_MAX_V]);
+        resolveHosts(constructSiteInstance);
 
         for (int v = 0; v < size; v++)
             for (int u = 0; u < size; u++)
-                fits[v * size + u] = fits(site, u, v, maxSlope, dryOnly);
+                fits[v * size + u] = fits(constructSiteInstance, u, v, maxSlope, dryOnly);
 
-        resolveJoins(site, constructHandle);
+        resolveJoins(constructSiteInstance, constructHandle);
     }
 
-    // Every open exit of the player's own pieces the piece chosen joins by an entrance, the first entrance that
-    // takes each exit, so the next piece of a castle or a dungeon is set on where the last one leads
-    private void resolveJoins(ConstructSiteInstance site, ConstructHandle constructHandle) {
+    private void resolveJoins(ConstructSiteInstance constructSiteInstance, ConstructHandle constructHandle) {
 
         ConstructConnectorStruct[] entrances = constructHandle.getConnectors();
 
-        site.clearJoins();
+        constructSiteInstance.clearJoins();
 
         if (entrances.length == 0)
             return;
 
-        for (int host = 0; host < site.getPlacementCount(); host++) {
+        for (int host = 0; host < constructSiteInstance.getPlacementCount(); host++) {
 
-            ConstructConnectorStruct[] exits = resolvePlacedHandle(site, host).getConnectors();
+            ConstructConnectorStruct[] exits = resolvePlacedHandle(constructSiteInstance, host).getConnectors();
 
             if (exits.length == 0)
                 continue;
 
-            int hostY = resolvePlacedY(site, host);
+            int hostY = resolvePlacedY(constructSiteInstance, host);
 
             for (int e = 0; e < exits.length; e++)
                 for (int k = 0; k < entrances.length; k++)
                     if (exits[e].joins(entrances[k])
-                            && addJoin(site, constructHandle, host, hostY, exits[e], entrances[k]))
+                            && addJoin(constructSiteInstance, constructHandle, host, hostY, exits[e], entrances[k]))
                         break;
         }
     }
 
-    // The piece chosen joined at one exit of a host, kept when it lies within the square clear of everything taken
-    // and of every structure of the player's but the host; false otherwise
     private boolean addJoin(
-            ConstructSiteInstance site,
+            ConstructSiteInstance constructSiteInstance,
             ConstructHandle constructHandle,
             int host,
             int hostY,
-            ConstructConnectorStruct exit,
-            ConstructConnectorStruct entrance) {
+            ConstructConnectorStruct exitConstructConnectorStruct,
+            ConstructConnectorStruct entranceConstructConnectorStruct) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        int[] owners = site.getOwners();
+        int[] owners = constructSiteInstance.getOwners();
 
         ConstructPlacementUtility.resolveJoin(
-                site.getPlacedU(host), hostY, site.getPlacedV(host), site.getPlacedTurns(host), exit, entrance, join);
-        resolveBounds(constructHandle, join.getQuarterTurns(), joinBounds);
+                constructSiteInstance.getPlacedU(host), hostY, constructSiteInstance.getPlacedV(host),
+                constructSiteInstance.getPlacedTurns(host), exitConstructConnectorStruct,
+                entranceConstructConnectorStruct, constructJoinStruct);
+        resolveBounds(constructHandle, constructJoinStruct.getQuarterTurns(), joinBounds);
 
-        int anchorU = (int) join.getX();
-        int anchorV = (int) join.getZ();
+        int anchorU = (int) constructJoinStruct.getX();
+        int anchorV = (int) constructJoinStruct.getZ();
 
-        joinBounds[0] += anchorU;
-        joinBounds[1] += anchorU;
-        joinBounds[2] += anchorV;
-        joinBounds[3] += anchorV;
+        joinBounds[WorldSetting.FOOTPRINT_MIN_U] += anchorU;
+        joinBounds[WorldSetting.FOOTPRINT_MAX_U] += anchorU;
+        joinBounds[WorldSetting.FOOTPRINT_MIN_V] += anchorV;
+        joinBounds[WorldSetting.FOOTPRINT_MAX_V] += anchorV;
 
-        if (joinBounds[0] < 0 || joinBounds[2] < 0 || joinBounds[1] >= size || joinBounds[3] >= size
-                || sumRect(site.getTakenSums(), joinBounds[0], joinBounds[2], joinBounds[1], joinBounds[3]) != 0)
+        if (joinBounds[WorldSetting.FOOTPRINT_MIN_U] < 0 || joinBounds[WorldSetting.FOOTPRINT_MIN_V] < 0
+                || joinBounds[WorldSetting.FOOTPRINT_MAX_U] >= size || joinBounds[WorldSetting.FOOTPRINT_MAX_V] >= size
+                || sumRect(constructSiteInstance.getTakenSums(), joinBounds[WorldSetting.FOOTPRINT_MIN_U],
+                joinBounds[WorldSetting.FOOTPRINT_MIN_V], joinBounds[WorldSetting.FOOTPRINT_MAX_U],
+                joinBounds[WorldSetting.FOOTPRINT_MAX_V]) != 0)
             return false;
 
-        for (int v = joinBounds[2]; v <= joinBounds[3]; v++) {
-            for (int u = joinBounds[0]; u <= joinBounds[1]; u++) {
+        for (int v = joinBounds[WorldSetting.FOOTPRINT_MIN_V]; v <= joinBounds[WorldSetting.FOOTPRINT_MAX_V]; v++) {
+            for (int u = joinBounds[WorldSetting.FOOTPRINT_MIN_U]; u <= joinBounds[WorldSetting.FOOTPRINT_MAX_U]; u++) {
 
                 int owner = owners[v * size + u];
 
@@ -624,55 +632,54 @@ class ConstructSiteBranch extends BranchPackage {
             }
         }
 
-        site.addJoin(anchorU, anchorV, join.getY(), join.getQuarterTurns(), joinBounds);
+        constructSiteInstance.addJoin(anchorU, anchorV, constructJoinStruct.getY(),
+                constructJoinStruct.getQuarterTurns(), joinBounds);
 
         return true;
     }
 
-    // Every one of the player's structures as a host: the blocks it covers and the highest storey floor it holds
-    private void resolveHosts(ConstructSiteInstance site) {
+    private void resolveHosts(ConstructSiteInstance constructSiteInstance) {
 
-        int count = site.getPlacementCount();
+        int count = constructSiteInstance.getPlacementCount();
 
-        if (hostRects.length < count * 4) {
-            this.hostRects = new int[count * 4];
+        if (hostRects.length < count * WorldSetting.FOOTPRINT_BOUNDS) {
+            this.hostRects = new int[count * WorldSetting.FOOTPRINT_BOUNDS];
             this.hostTops = new int[count];
         }
 
         for (int index = 0; index < count; index++) {
-            resolvePlacedRect(site, index, ownerBounds);
-            System.arraycopy(ownerBounds, 0, hostRects, index * 4, 4);
-            hostTops[index] = resolvePlacedHandle(site, index).getMaxOffsetY();
+            resolvePlacedRect(constructSiteInstance, index, ownerBounds);
+            System.arraycopy(ownerBounds, 0, hostRects, index * WorldSetting.FOOTPRINT_BOUNDS,
+                    WorldSetting.FOOTPRINT_BOUNDS);
+            hostTops[index] = resolvePlacedHandle(constructSiteInstance, index).getMaxOffsetY();
         }
     }
 
-    // Inside one of the player's structures the footprint keeps within it on a storey it holds; on open ground it
-    // stands on its ground floor clear of everything, dry where it must be and within its climb
-    private boolean fits(ConstructSiteInstance site, int u, int v, int maxSlope, boolean dryOnly) {
+    private boolean fits(ConstructSiteInstance constructSiteInstance, int u, int v, int maxSlope, boolean dryOnly) {
 
         int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        int minU = u + bounds[0];
-        int maxU = u + bounds[1];
-        int minV = v + bounds[2];
-        int maxV = v + bounds[3];
+        int minU = u + bounds[WorldSetting.FOOTPRINT_MIN_U];
+        int maxU = u + bounds[WorldSetting.FOOTPRINT_MAX_U];
+        int minV = v + bounds[WorldSetting.FOOTPRINT_MIN_V];
+        int maxV = v + bounds[WorldSetting.FOOTPRINT_MAX_V];
 
         if (minU < 0 || minV < 0 || maxU >= size || maxV >= size)
             return false;
 
-        int host = site.getOwners()[v * size + u];
+        int host = constructSiteInstance.getOwners()[v * size + u];
 
         if (host != EngineSetting.INDEX_NOT_FOUND)
-            return fitsInside(site, host, minU, minV, maxU, maxV);
+            return fitsInside(constructSiteInstance, host, minU, minV, maxU, maxV);
 
-        if (site.getLevel() != 0)
+        if (constructSiteInstance.getLevel() != 0)
             return false;
 
-        if (sumRect(site.getTakenSums(), minU, minV, maxU, maxV) != 0
-                || sumRect(site.getOwnedSums(), minU, minV, maxU, maxV) != 0
-                || dryOnly && sumRect(site.getWaterSums(), minU, minV, maxU, maxV) != 0)
+        if (sumRect(constructSiteInstance.getTakenSums(), minU, minV, maxU, maxV) != 0
+                || sumRect(constructSiteInstance.getOwnedSums(), minU, minV, maxU, maxV) != 0
+                || dryOnly && sumRect(constructSiteInstance.getWaterSums(), minU, minV, maxU, maxV) != 0)
             return false;
 
-        float[] heights = site.getHeights();
+        float[] heights = constructSiteInstance.getHeights();
         float anchor = heights[v * size + u];
         float low = Math.min(anchor, Math.min(
                 Math.min(heights[minV * size + minU], heights[minV * size + maxU]),
@@ -684,16 +691,23 @@ class ConstructSiteBranch extends BranchPackage {
         return (int) Math.floor(high) - (int) Math.floor(low) <= maxSlope;
     }
 
-    private boolean fitsInside(ConstructSiteInstance site, int host, int minU, int minV, int maxU, int maxV) {
+    private boolean fitsInside(
+            ConstructSiteInstance constructSiteInstance,
+            int host,
+            int minU,
+            int minV,
+            int maxU,
+            int maxV) {
 
-        int rect = host * 4;
+        int rect = host * WorldSetting.FOOTPRINT_BOUNDS;
 
-        return minU >= hostRects[rect] && maxU <= hostRects[rect + 1]
-                && minV >= hostRects[rect + 2] && maxV <= hostRects[rect + 3]
-                && site.getLevel() * WorldSetting.CONSTRUCT_SITE_STOREY_BLOCKS <= hostTops[host];
+        return minU >= hostRects[rect + WorldSetting.FOOTPRINT_MIN_U]
+                && maxU <= hostRects[rect + WorldSetting.FOOTPRINT_MAX_U]
+                && minV >= hostRects[rect + WorldSetting.FOOTPRINT_MIN_V]
+                && maxV <= hostRects[rect + WorldSetting.FOOTPRINT_MAX_V]
+                && constructSiteInstance.getLevel() * WorldSetting.CONSTRUCT_SITE_STOREY_BLOCKS <= hostTops[host];
     }
 
-    // A construct's footprint about its anchor turned by quarter turns, as min and max across, then along
     private static void resolveBounds(ConstructHandle constructHandle, int quarterTurns, int[] out) {
 
         int firstU = ConstructPlacementUtility.rotateX(
@@ -705,34 +719,32 @@ class ConstructSiteBranch extends BranchPackage {
         int secondV = ConstructPlacementUtility.rotateZ(
                 constructHandle.getMaxOffsetX(), constructHandle.getMaxOffsetZ(), quarterTurns);
 
-        out[0] = Math.min(firstU, secondU);
-        out[1] = Math.max(firstU, secondU);
-        out[2] = Math.min(firstV, secondV);
-        out[3] = Math.max(firstV, secondV);
+        out[WorldSetting.FOOTPRINT_MIN_U] = Math.min(firstU, secondU);
+        out[WorldSetting.FOOTPRINT_MAX_U] = Math.max(firstU, secondU);
+        out[WorldSetting.FOOTPRINT_MIN_V] = Math.min(firstV, secondV);
+        out[WorldSetting.FOOTPRINT_MAX_V] = Math.max(firstV, secondV);
     }
 
-    // The ground's colours tinted green where the structure chosen fits, blue where the player's structures stand
-    // and it does not, and red elsewhere it does not
-    private void draw(ConstructSiteInstance site) {
+    private void draw(ConstructSiteInstance constructSiteInstance) {
 
         int texels = WorldSetting.CONSTRUCT_SITE_BLOCKS * WorldSetting.CONSTRUCT_SITE_BLOCKS;
-        int[] colors = site.getColors();
-        boolean[] owned = site.getOwned();
-        boolean[] fits = site.getFits();
-        int[] joinAt = site.getJoinAt();
-        byte[] pixels = site.getPixels();
+        int[] colors = constructSiteInstance.getColors();
+        boolean[] owned = constructSiteInstance.getOwned();
+        boolean[] fits = constructSiteInstance.getFits();
+        int[] joinAt = constructSiteInstance.getJoinAt();
+        byte[] pixels = constructSiteInstance.getPixels();
 
         for (int texel = 0; texel < texels; texel++) {
 
             int color = colors[texel];
 
-            if (site.hasChosen() && (fits[texel] || joinAt[texel] != EngineSetting.INDEX_NOT_FOUND))
+            if (constructSiteInstance.hasChosen() && (fits[texel] || joinAt[texel] != EngineSetting.INDEX_NOT_FOUND))
                 color = PackedColorUtility.mix(
                         color, WorldSetting.CONSTRUCT_SITE_COLOR_FITS, WorldSetting.CONSTRUCT_SITE_TINT);
             else if (owned[texel])
                 color = PackedColorUtility.mix(
                         color, WorldSetting.CONSTRUCT_SITE_COLOR_OWNED, WorldSetting.CONSTRUCT_SITE_TINT);
-            else if (site.hasChosen())
+            else if (constructSiteInstance.hasChosen())
                 color = PackedColorUtility.mix(
                         color, WorldSetting.CONSTRUCT_SITE_COLOR_REFUSED, WorldSetting.CONSTRUCT_SITE_TINT);
 
@@ -742,196 +754,197 @@ class ConstructSiteBranch extends BranchPackage {
 
     // Place \\
 
-    // The structure chosen stood at the cursor as the player's, or where the join under the cursor puts it, kept in
-    // their saves and streamed in around it
-    void place(ConstructSiteInstance site) {
+    void place(ConstructSiteInstance constructSiteInstance) {
 
-        if (!site.hasChosen()) {
-            site.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_UNCHOSEN);
+        if (!constructSiteInstance.hasChosen()) {
+            constructSiteInstance.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_UNCHOSEN);
             return;
         }
 
-        if (!site.isSurveyed() || !site.fitsAtCursor()) {
-            site.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_GROUND);
+        if (!constructSiteInstance.isSurveyed() || !constructSiteInstance.fitsAtCursor()) {
+            constructSiteInstance.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_GROUND);
             return;
         }
 
-        WorldHandle worldHandle = site.getWorldHandle();
-        ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(site.getChosenName());
-        int joined = site.getJoinAtCursor();
+        WorldHandle worldHandle = constructSiteInstance.getWorldHandle();
+        ConstructHandle constructHandle =
+                constructManager.getConstructHandleFromConstructName(constructSiteInstance.getChosenName());
+        int joined = constructSiteInstance.getJoinAtCursor();
         boolean joining = joined != EngineSetting.INDEX_NOT_FOUND;
-        int anchorU = joining ? site.getJoinU(joined) : site.getCursorU();
-        int anchorV = joining ? site.getJoinV(joined) : site.getCursorV();
-        int quarterTurns = site.getCursorTurns();
-        long anchorX = site.getOriginX() + anchorU;
-        long anchorZ = site.getOriginZ() + anchorV;
+        int anchorU = joining ? constructSiteInstance.getJoinU(joined) : constructSiteInstance.getCursorU();
+        int anchorV = joining ? constructSiteInstance.getJoinV(joined) : constructSiteInstance.getCursorV();
+        int quarterTurns = constructSiteInstance.getCursorTurns();
+        long anchorX = constructSiteInstance.getOriginX() + anchorU;
+        long anchorZ = constructSiteInstance.getOriginZ() + anchorV;
 
-        home.setHome(worldHandle, site.getHomeChunk(), site.getHomeCanonicalChunk(), site.getHomeTurns());
+        homeSurfacePointStruct.setHome(worldHandle, constructSiteInstance.getHomeChunk(),
+                constructSiteInstance.getHomeCanonicalChunk(), constructSiteInstance.getHomeTurns());
 
-        int anchorY = joining ? site.getJoinY(joined) : resolveAnchorY(site, constructHandle, anchorX, anchorZ);
+        int anchorY = joining ? constructSiteInstance.getJoinY(joined)
+                : resolveAnchorY(constructSiteInstance, constructHandle, anchorX, anchorZ);
 
-        home.resolveBlock(anchorX, anchorZ);
+        homeSurfacePointStruct.resolveBlock(anchorX, anchorZ);
 
-        WorldPlacementStruct placement = new WorldPlacementStruct(
+        WorldPlacementStruct worldPlacementStruct = new WorldPlacementStruct(
                 WorldPlacementKind.CONSTRUCT,
-                site.getChosenName(),
+                constructSiteInstance.getChosenName(),
                 EngineSetting.DRAFTING_NAME_NONE,
                 WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
-                home.getCanonicalBlockX(),
-                home.getCanonicalBlockZ(),
-                Math.floorMod(quarterTurns - home.getTurns(), WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
+                homeSurfacePointStruct.getCanonicalBlockX(),
+                homeSurfacePointStruct.getCanonicalBlockZ(),
+                Math.floorMod(quarterTurns - homeSurfacePointStruct.getTurns(),
+                WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
                 anchorY,
                 0f,
                 0f,
                 0f);
-        boolean kept = worldManager.addStructurePlacement(worldHandle, placement);
+        boolean kept = worldManager.addStructurePlacement(worldHandle, worldPlacementStruct);
 
-        site.addPlacement(placement, anchorU, anchorV, quarterTurns);
-        refreshOwners(site);
-        restream(worldHandle, placement);
-        site.setStatus(kept
-                ? WorldSetting.CONSTRUCT_SITE_STATUS_PLACED + site.getLabels().get(site.getChosen())
+        constructSiteInstance.addPlacement(worldPlacementStruct, anchorU, anchorV, quarterTurns);
+        refreshOwners(constructSiteInstance);
+        restream(worldHandle, worldPlacementStruct);
+        constructSiteInstance.setStatus(kept
+                ? WorldSetting.CONSTRUCT_SITE_STATUS_PLACED
+                + constructSiteInstance.getLabels().get(constructSiteInstance.getChosen())
                 : WorldSetting.CONSTRUCT_SITE_STATUS_NOT_KEPT);
     }
 
-    // The block a structure set at the cursor stands at: on the storey chosen of the player's structure there, or on
-    // the ground
     private int resolveAnchorY(
-            ConstructSiteInstance site,
+            ConstructSiteInstance constructSiteInstance,
             ConstructHandle constructHandle,
             long anchorX,
             long anchorZ) {
 
-        int host = site.getOwnerAtCursor();
+        int host = constructSiteInstance.getOwnerAtCursor();
 
         return constructHandle.getYOffsetBlocks() + (host != EngineSetting.INDEX_NOT_FOUND
-                ? resolvePlacedY(site, host) + site.getLevel() * WorldSetting.CONSTRUCT_SITE_STOREY_BLOCKS
-                : resolveGroundY(site.getWorldHandle(), anchorX, anchorZ));
+                ? resolvePlacedY(constructSiteInstance, host) + constructSiteInstance.getLevel()
+                * WorldSetting.CONSTRUCT_SITE_STOREY_BLOCKS
+                : resolveGroundY(constructSiteInstance.getWorldHandle(), anchorX, anchorZ));
     }
 
-    // The block one of the player's structures stands at, worked out from the ground it stands on when it keeps none
-    private int resolvePlacedY(ConstructSiteInstance site, int index) {
+    private int resolvePlacedY(ConstructSiteInstance constructSiteInstance, int index) {
 
-        WorldPlacementStruct placement = site.getPlacement(index);
+        WorldPlacementStruct worldPlacementStruct = constructSiteInstance.getPlacement(index);
 
-        if (placement.hasAnchorY())
-            return placement.getAnchorY();
+        if (worldPlacementStruct.hasAnchorY())
+            return worldPlacementStruct.getAnchorY();
 
-        return resolvePlacedHandle(site, index).getYOffsetBlocks() + resolveGroundY(
-                site.getWorldHandle(),
-                site.getOriginX() + site.getPlacedU(index),
-                site.getOriginZ() + site.getPlacedV(index));
+        return resolvePlacedHandle(constructSiteInstance, index).getYOffsetBlocks() + resolveGroundY(
+                constructSiteInstance.getWorldHandle(),
+                constructSiteInstance.getOriginX() + constructSiteInstance.getPlacedU(index),
+                constructSiteInstance.getOriginZ() + constructSiteInstance.getPlacedV(index));
     }
 
-    // The block above the ground of a column of the square's chart, as generation stands a construct on it
     private int resolveGroundY(WorldHandle worldHandle, long chartX, long chartZ) {
 
-        home.resolveBlock(chartX, chartZ);
+        homeSurfacePointStruct.resolveBlock(chartX, chartZ);
 
         return worldGenerationManager.probeGroundHeight(
-                worldHandle, home.getCanonicalBlockX(), home.getCanonicalBlockZ()) + 1;
+                worldHandle, homeSurfacePointStruct.getCanonicalBlockX(), homeSurfacePointStruct.getCanonicalBlockZ())
+                + 1;
     }
 
     // Take Down \\
 
-    // The player's structure under the cursor taken down, its structure then chosen at its turn to be placed again
-    void pickUp(ConstructSiteInstance site) {
+    void pickUp(ConstructSiteInstance constructSiteInstance) {
 
-        WorldPlacementStruct placement = takeDown(site);
+        WorldPlacementStruct worldPlacementStruct = takeDown(constructSiteInstance);
 
-        if (placement == null)
+        if (worldPlacementStruct == null)
             return;
 
-        choose(site, placement.getName());
-        site.setTurns(takenTurns);
-        site.setStatus(takenKept
-                ? WorldSetting.CONSTRUCT_SITE_STATUS_PICKED_UP + toLabel(placement.getName())
+        choose(constructSiteInstance, worldPlacementStruct.getName());
+        constructSiteInstance.setTurns(takenTurns);
+        constructSiteInstance.setStatus(takenKept
+                ? WorldSetting.CONSTRUCT_SITE_STATUS_PICKED_UP + toLabel(worldPlacementStruct.getName())
                         + WorldSetting.CONSTRUCT_SITE_STATUS_PLACE_AGAIN
                 : WorldSetting.CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN);
     }
 
-    void remove(ConstructSiteInstance site) {
+    void remove(ConstructSiteInstance constructSiteInstance) {
 
-        WorldPlacementStruct placement = takeDown(site);
+        WorldPlacementStruct worldPlacementStruct = takeDown(constructSiteInstance);
 
-        if (placement != null)
-            site.setStatus(takenKept
-                    ? WorldSetting.CONSTRUCT_SITE_STATUS_TAKEN_DOWN + toLabel(placement.getName())
+        if (worldPlacementStruct != null)
+            constructSiteInstance.setStatus(takenKept
+                    ? WorldSetting.CONSTRUCT_SITE_STATUS_TAKEN_DOWN + toLabel(worldPlacementStruct.getName())
                     : WorldSetting.CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN);
     }
 
-    // The player's structure under the cursor taken out of the world and their saves, its turn and whether the saves
-    // kept the change left for the caller; null, the status saying why, when none of theirs stands there
-    private WorldPlacementStruct takeDown(ConstructSiteInstance site) {
+    private WorldPlacementStruct takeDown(ConstructSiteInstance constructSiteInstance) {
 
-        int owner = site.isSurveyed() ? site.getOwnerAtCursor() : EngineSetting.INDEX_NOT_FOUND;
+        int owner = constructSiteInstance.isSurveyed() ? constructSiteInstance.getOwnerAtCursor()
+                : EngineSetting.INDEX_NOT_FOUND;
 
         if (owner == EngineSetting.INDEX_NOT_FOUND) {
-            site.setStatus(site.isSurveyed() && site.isTakenAtCursor()
+            constructSiteInstance.setStatus(constructSiteInstance.isSurveyed()
+                    && constructSiteInstance.isTakenAtCursor()
                     ? WorldSetting.CONSTRUCT_SITE_REFUSAL_NOT_YOURS
                     : WorldSetting.CONSTRUCT_SITE_REFUSAL_NOTHING_HERE);
             return null;
         }
 
-        if (holdsAnother(site, owner)) {
-            site.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_HOLDS);
+        if (holdsAnother(constructSiteInstance, owner)) {
+            constructSiteInstance.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_HOLDS);
             return null;
         }
 
-        WorldHandle worldHandle = site.getWorldHandle();
-        WorldPlacementStruct placement = site.getPlacement(owner);
+        WorldHandle worldHandle = constructSiteInstance.getWorldHandle();
+        WorldPlacementStruct worldPlacementStruct = constructSiteInstance.getPlacement(owner);
 
-        this.takenTurns = site.getPlacedTurns(owner);
-        this.takenKept = worldManager.removeStructurePlacement(worldHandle, placement);
-        site.removePlacement(owner);
-        refreshOwners(site);
-        restream(worldHandle, placement);
+        this.takenTurns = constructSiteInstance.getPlacedTurns(owner);
+        this.takenKept = worldManager.removeStructurePlacement(worldHandle, worldPlacementStruct);
+        constructSiteInstance.removePlacement(owner);
+        refreshOwners(constructSiteInstance);
+        restream(worldHandle, worldPlacementStruct);
 
-        return placement;
+        return worldPlacementStruct;
     }
 
-    // True while another of the player's structures stands inside this one, placed after it within its blocks
-    private boolean holdsAnother(ConstructSiteInstance site, int host) {
+    private boolean holdsAnother(ConstructSiteInstance constructSiteInstance, int host) {
 
-        resolvePlacedRect(site, host, ownerBounds);
+        resolvePlacedRect(constructSiteInstance, host, ownerBounds);
 
-        for (int index = host + 1; index < site.getPlacementCount(); index++) {
+        for (int index = host + 1; index < constructSiteInstance.getPlacementCount(); index++) {
 
-            resolvePlacedRect(site, index, nestedBounds);
+            resolvePlacedRect(constructSiteInstance, index, nestedBounds);
 
-            if (nestedBounds[0] >= ownerBounds[0] && nestedBounds[1] <= ownerBounds[1]
-                    && nestedBounds[2] >= ownerBounds[2] && nestedBounds[3] <= ownerBounds[3])
+            if (nestedBounds[WorldSetting.FOOTPRINT_MIN_U] >= ownerBounds[WorldSetting.FOOTPRINT_MIN_U]
+                    && nestedBounds[WorldSetting.FOOTPRINT_MAX_U] <= ownerBounds[WorldSetting.FOOTPRINT_MAX_U]
+                    && nestedBounds[WorldSetting.FOOTPRINT_MIN_V] >= ownerBounds[WorldSetting.FOOTPRINT_MIN_V]
+                    && nestedBounds[WorldSetting.FOOTPRINT_MAX_V] <= ownerBounds[WorldSetting.FOOTPRINT_MAX_V])
                 return true;
         }
 
         return false;
     }
 
-    private void refreshOwners(ConstructSiteInstance site) {
-        stampOwners(site, ownerBounds);
-        buildSums(site.getOwned(), site.getOwnedSums());
-        site.markFitStale();
+    private void refreshOwners(ConstructSiteInstance constructSiteInstance) {
+
+        stampOwners(constructSiteInstance, ownerBounds);
+        buildSums(constructSiteInstance.getOwned(), constructSiteInstance.getOwnedSums());
+        constructSiteInstance.markFitStale();
     }
 
-    // The map and the world streamed again as far as the placed construct reaches
-    void restream(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    void restream(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
+        ConstructHandle constructHandle =
+                constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName());
 
         restreamAround(
                 worldHandle,
-                placement.getWorldX() + WorldSetting.BLOCK_CENTER_OFFSET,
-                placement.getWorldZ() + WorldSetting.BLOCK_CENTER_OFFSET,
+                worldPlacementStruct.getWorldX() + WorldSetting.BLOCK_CENTER_OFFSET,
+                worldPlacementStruct.getWorldZ() + WorldSetting.BLOCK_CENTER_OFFSET,
                 constructHandle.getHorizontalReachBlocks());
     }
 
-    // Main thread — the world and its map about a world column built again, out to a reach in blocks
     void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
 
-        imagePoint.locateImage(worldHandle, worldX, worldZ);
+        worldImagePointStruct.locateImage(worldHandle, worldX, worldZ);
 
-        int pixelX = (int) Math.floor(imagePoint.getImageX());
-        int pixelZ = (int) Math.floor(imagePoint.getImageY());
+        int pixelX = (int) Math.floor(worldImagePointStruct.getImageX());
+        int pixelZ = (int) Math.floor(worldImagePointStruct.getImageY());
         int reach = WorldSetting.CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS + (int) Math.ceil(
                 reachBlocks / WorldImagePointStruct.resolvePixelBlocks());
 

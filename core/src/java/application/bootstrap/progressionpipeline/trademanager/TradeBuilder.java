@@ -2,12 +2,12 @@ package application.bootstrap.progressionpipeline.trademanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.trade.TradeData;
 import application.bootstrap.progressionpipeline.trade.TradeHandle;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -27,10 +27,11 @@ class TradeBuilder extends BuilderPackage {
     private TradeManager tradeManager;
     private StatManager statManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.tradeManager = get(TradeManager.class);
         this.statManager = get(StatManager.class);
     }
@@ -40,7 +41,7 @@ class TradeBuilder extends BuilderPackage {
     ObjectArrayList<TradeHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct tradeArray = ArpgUtility.validateArray(rootArpg, "trades");
+        ArpgArrayStruct tradeArray = ArpgUtility.validateArray(rootArpg, ProgressionSetting.TRADE_KEY_TRADES);
         ObjectArrayList<TradeHandle> trades = new ObjectArrayList<>();
 
         for (int i = 0; i < tradeArray.size(); i++)
@@ -53,12 +54,15 @@ class TradeBuilder extends BuilderPackage {
 
     private TradeHandle parseTrade(ArpgObjectStruct tradeArpg, File arpgFile) {
 
-        String tradeName = ArpgUtility.validateString(tradeArpg, "name");
+        String tradeName = ArpgUtility.validateString(tradeArpg, ProgressionSetting.TRADE_KEY_NAME);
         String owner = "Trade '" + tradeName + "' in " + arpgFile.getPath();
         short tradeID = tradeManager.registerTradeName(tradeName);
-        float min = ArpgUtility.getFloat(tradeArpg, "min", EngineSetting.PROFICIENCY_DEFAULT_MIN);
-        float max = ArpgUtility.getFloat(tradeArpg, "max", EngineSetting.PROFICIENCY_DEFAULT_MAX);
-        float learnRate = ArpgUtility.getFloat(tradeArpg, "learn_rate", EngineSetting.PROFICIENCY_DEFAULT_LEARN_RATE);
+        float min = ArpgUtility.getFloat(tradeArpg, ProgressionSetting.TRADE_KEY_MIN,
+                ProgressionSetting.PROFICIENCY_DEFAULT_MIN);
+        float max = ArpgUtility.getFloat(tradeArpg, ProgressionSetting.TRADE_KEY_MAX,
+                ProgressionSetting.PROFICIENCY_DEFAULT_MAX);
+        float learnRate = ArpgUtility.getFloat(tradeArpg, ProgressionSetting.TRADE_KEY_LEARN_RATE,
+                ProgressionSetting.PROFICIENCY_DEFAULT_LEARN_RATE);
 
         if (min > 0f || max < 0f || learnRate < 0f)
             throwException(owner + " needs a \"min\" of at most 0, a \"max\" of at least 0, "
@@ -67,17 +71,20 @@ class TradeBuilder extends BuilderPackage {
         TradeData tradeData = new TradeData(
                 tradeName,
                 tradeID,
-                ArpgUtility.getString(tradeArpg, "display_name", tradeName),
-                ArpgUtility.getString(tradeArpg, "description", EngineSetting.PROGRESSION_TEXT_NONE),
-                ArpgUtility.getString(tradeArpg, "group", EngineSetting.PROGRESSION_TEXT_NONE),
+                ArpgUtility.getString(tradeArpg, ProgressionSetting.TRADE_KEY_DISPLAY_NAME, tradeName),
+                ArpgUtility.getString(tradeArpg, ProgressionSetting.TRADE_KEY_DESCRIPTION,
+                ProgressionSetting.PROGRESSION_TEXT_NONE),
+                ArpgUtility.getString(tradeArpg, ProgressionSetting.TRADE_KEY_GROUP,
+                ProgressionSetting.PROGRESSION_TEXT_NONE),
                 min,
                 max,
                 learnRate,
-                ArpgUtility.getBoolean(tradeArpg, "decays", true),
+                ArpgUtility.getBoolean(tradeArpg, ProgressionSetting.TRADE_KEY_DECAYS, true),
                 ProgressionArpgUtility.parseValueMap(
-                        tradeArpg, "stats", statManager::getStatIDFromStatName, owner));
+                        tradeArpg, ProgressionSetting.TRADE_KEY_STATS, statManager::getStatIDFromStatName, owner));
 
         TradeHandle tradeHandle = create(TradeHandle.class);
+
         tradeHandle.constructor(tradeData);
 
         return tradeHandle;

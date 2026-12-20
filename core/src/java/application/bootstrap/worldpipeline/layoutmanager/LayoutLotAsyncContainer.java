@@ -13,19 +13,20 @@ public class LayoutLotAsyncContainer extends AsyncContainerPackage {
      */
 
     // Surface
-    TerrainSurfaceSampleStruct sample;
+    TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
 
     // Query
-    RoadQueryStruct query;
+    RoadQueryStruct roadQueryStruct;
 
     @Override
     protected void create() {
-        this.sample = new TerrainSurfaceSampleStruct();
-        this.query = new RoadQueryStruct();
+
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
+        this.roadQueryStruct = new RoadQueryStruct();
     }
 
     @Override
     public void reset() {
-        sample.getBlend().reset();
+        terrainSurfaceSampleStruct.getBlend().reset();
     }
 }

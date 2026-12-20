@@ -21,16 +21,16 @@ class ArchitectureLoader extends LoaderPackage {
     // Internal
     private File root;
     private ArchitectureManager architectureManager;
-    private ArchitectureBuilder internalBuilder;
+    private ArchitectureBuilder architectureBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> architectureName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ArchitectureBuilder.class);
+        this.architectureBuilder = create(ArchitectureBuilder.class);
     }
 
     @Override
@@ -48,6 +48,7 @@ class ArchitectureLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String architectureName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             architectureName2File.put(architectureName, file);
             queueFile(file);
         }
@@ -59,7 +60,7 @@ class ArchitectureLoader extends LoaderPackage {
     protected void load(File file) {
 
         String architectureName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ArchitectureHandle architectureHandle = internalBuilder.build(file, architectureName);
+        ArchitectureHandle architectureHandle = architectureBuilder.build(file, architectureName);
 
         architectureManager.addArchitectureHandle(architectureHandle);
     }

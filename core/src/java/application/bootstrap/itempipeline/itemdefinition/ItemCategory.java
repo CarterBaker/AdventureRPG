@@ -1,6 +1,6 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
-import engine.root.EngineSetting;
+import application.bootstrap.itempipeline.ItemSetting;
 
 public enum ItemCategory {
 
@@ -10,16 +10,16 @@ public enum ItemCategory {
      * category by the lower-case constant name.
      */
 
-    WEAPON(EngineSetting.ITEM_CATEGORY_TITLE_WEAPON),
-    TOOL(EngineSetting.ITEM_CATEGORY_TITLE_TOOL),
-    ARMOR(EngineSetting.ITEM_CATEGORY_TITLE_ARMOR),
-    CLOTHING(EngineSetting.ITEM_CATEGORY_TITLE_CLOTHING),
-    JEWELRY(EngineSetting.ITEM_CATEGORY_TITLE_JEWELRY),
-    CONTAINER(EngineSetting.ITEM_CATEGORY_TITLE_CONTAINER),
-    FURNITURE(EngineSetting.ITEM_CATEGORY_TITLE_FURNITURE),
-    CONSUMABLE(EngineSetting.ITEM_CATEGORY_TITLE_CONSUMABLE),
-    MATERIAL(EngineSetting.ITEM_CATEGORY_TITLE_MATERIAL),
-    MISC(EngineSetting.ITEM_CATEGORY_TITLE_MISC);
+    WEAPON(ItemSetting.ITEM_CATEGORY_TITLE_WEAPON),
+    TOOL(ItemSetting.ITEM_CATEGORY_TITLE_TOOL),
+    ARMOR(ItemSetting.ITEM_CATEGORY_TITLE_ARMOR),
+    CLOTHING(ItemSetting.ITEM_CATEGORY_TITLE_CLOTHING),
+    JEWELRY(ItemSetting.ITEM_CATEGORY_TITLE_JEWELRY),
+    CONTAINER(ItemSetting.ITEM_CATEGORY_TITLE_CONTAINER),
+    FURNITURE(ItemSetting.ITEM_CATEGORY_TITLE_FURNITURE),
+    CONSUMABLE(ItemSetting.ITEM_CATEGORY_TITLE_CONSUMABLE),
+    MATERIAL(ItemSetting.ITEM_CATEGORY_TITLE_MATERIAL),
+    MISC(ItemSetting.ITEM_CATEGORY_TITLE_MISC);
 
     // Values
     public static final ItemCategory[] VALUES = values();

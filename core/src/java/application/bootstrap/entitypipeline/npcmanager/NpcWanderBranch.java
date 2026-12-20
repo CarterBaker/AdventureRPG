@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import engine.root.BranchPackage;
@@ -23,7 +24,7 @@ class NpcWanderBranch extends BranchPackage {
      */
 
     // Internal
-    private NpcTableStruct residents;
+    private NpcTableStruct npcTableStruct;
     private NpcSteerBranch npcSteerBranch;
     private NpcLifeBranch npcLifeBranch;
 
@@ -33,93 +34,89 @@ class NpcWanderBranch extends BranchPackage {
     protected void get() {
 
         // Internal
-        this.residents = get(NpcManager.class).getResidents();
+        this.npcTableStruct = get(NpcManager.class).getResidents();
         this.npcSteerBranch = get(NpcSteerBranch.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
     }
 
     // Wander \\
 
-    // About its own spot, as far as its NPC strays
     void wander(int resident, float deltaTime) {
         wanderAbout(
                 resident,
-                residents.getHomeX(resident),
-                residents.getHomeY(resident),
-                residents.getHomeZ(resident),
-                residents.getNpcHandle(resident).getWanderBlocks(),
+                npcTableStruct.getHomeX(resident),
+                npcTableStruct.getHomeY(resident),
+                npcTableStruct.getHomeZ(resident),
+                npcTableStruct.getNpcHandle(resident).getWanderBlocks(),
                 deltaTime);
     }
 
-    // About a point of its home chunk's frame within a reach, to the point each window of game time draws
     void wanderAbout(int resident, float x, float y, float z, float reach, float deltaTime) {
 
-        long window = npcLifeBranch.resolveWindow(EngineSetting.NPC_WANDER_WINDOW_SECONDS);
+        long window = npcLifeBranch.resolveWindow(EntitySetting.NPC_WANDER_WINDOW_SECONDS);
 
-        if (window != residents.getWanderWindow(resident)) {
+        if (window != npcTableStruct.getWanderWindow(resident)) {
 
-            long identity = residents.getEntityInstance(resident).getConductHandle().getIdentity();
-            double angle = npcLifeBranch.drawAt(identity, EngineSetting.NPC_WANDER_SALT, window) * Math.PI * 2.0;
+            long identity = npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity();
+            double angle = npcLifeBranch.drawAt(identity, EntitySetting.NPC_WANDER_SALT, window)
+                    * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
             float radius = (float) Math.sqrt(npcLifeBranch.drawAt(
-                    identity, EngineSetting.NPC_WANDER_SALT + 1, window)) * reach;
+                    identity, EntitySetting.NPC_WANDER_SALT + 1, window)) * reach;
 
-            residents.setWanderWindow(resident, window);
-            residents.beginWalk(
+            npcTableStruct.setWanderWindow(resident, window);
+            npcTableStruct.beginWalk(
                     resident, x + (float) Math.cos(angle) * radius, z + (float) Math.sin(angle) * radius);
         }
 
-        walkTo(resident, y, EngineSetting.NPC_ARRIVE_DISTANCE_BLOCKS, deltaTime);
+        walkTo(resident, y, EntitySetting.NPC_ARRIVE_DISTANCE_BLOCKS, deltaTime);
     }
 
-    // The walk toward the resident's target carried on at a stroll, ended once there or once it has gone on too long
     void walkTo(int resident, float y, float arriveBlocks, float deltaTime) {
 
-        if (!residents.isWalking(resident))
+        if (!npcTableStruct.isWalking(resident))
             return;
 
-        residents.advanceWalk(resident, deltaTime);
+        npcTableStruct.advanceWalk(resident, deltaTime);
 
-        boolean walking = residents.getWalkSeconds(resident) < EngineSetting.NPC_WALK_MAX_SECONDS
+        boolean walking = npcTableStruct.getWalkSeconds(resident) < EntitySetting.NPC_WALK_MAX_SECONDS
                 && npcSteerBranch.steer(
                         resident,
-                        residents.getHomeChunkCoordinate(resident),
-                        residents.getTargetX(resident),
+                        npcTableStruct.getHomeChunkCoordinate(resident),
+                        npcTableStruct.getTargetX(resident),
                         y,
-                        residents.getTargetZ(resident),
+                        npcTableStruct.getTargetZ(resident),
                         arriveBlocks,
                         deltaTime);
 
         if (!walking) {
-            residents.endWalk(resident);
+            npcTableStruct.endWalk(resident);
             return;
         }
 
-        residents.getEntityInstance(resident).getEntityInputHandle().setWalk(true);
+        npcTableStruct.getEntityInstance(resident).getEntityInputHandle().setWalk(true);
     }
 
-    // A resident in talk stands where it is, turned to whoever talks with it
     void attend(int resident) {
-        npcSteerBranch.face(residents.getEntityInstance(resident), residents.getTalker(resident));
+        npcSteerBranch.face(npcTableStruct.getEntityInstance(resident), npcTableStruct.getTalker(resident));
     }
 
     // Return \\
 
-    // Back to its spot at an even pace, calmed there — or wherever it stands once the way home has taken too long
     void returnHome(int resident, float deltaTime) {
 
-        residents.advanceWalk(resident, deltaTime);
+        npcTableStruct.advanceWalk(resident, deltaTime);
 
-        if (residents.getWalkSeconds(resident) < EngineSetting.NPC_RETURN_MAX_SECONDS && npcSteerBranch.steer(
+        if (npcTableStruct.getWalkSeconds(resident) < EntitySetting.NPC_RETURN_MAX_SECONDS && npcSteerBranch.steer(
                 resident,
-                residents.getHomeChunkCoordinate(resident),
-                residents.getHomeX(resident),
-                residents.getHomeY(resident),
-                residents.getHomeZ(resident),
-                EngineSetting.NPC_ARRIVE_DISTANCE_BLOCKS,
+                npcTableStruct.getHomeChunkCoordinate(resident),
+                npcTableStruct.getHomeX(resident),
+                npcTableStruct.getHomeY(resident),
+                npcTableStruct.getHomeZ(resident),
+                EntitySetting.NPC_ARRIVE_DISTANCE_BLOCKS,
                 deltaTime))
             return;
 
-        residents.setMind(resident, NpcMind.CALM);
-        residents.endWalk(resident);
+        npcTableStruct.setMind(resident, NpcMind.CALM);
+        npcTableStruct.endWalk(resident);
     }
 }

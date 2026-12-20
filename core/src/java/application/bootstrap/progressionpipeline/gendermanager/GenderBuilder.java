@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.gendermanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.gender.GenderData;
 import application.bootstrap.progressionpipeline.gender.GenderHandle;
 import engine.root.BuilderPackage;
@@ -21,7 +22,7 @@ class GenderBuilder extends BuilderPackage {
     // Internal
     private GenderManager genderManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -33,7 +34,7 @@ class GenderBuilder extends BuilderPackage {
     ObjectArrayList<GenderHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct genderArray = ArpgUtility.validateArray(rootArpg, "genders");
+        ArpgArrayStruct genderArray = ArpgUtility.validateArray(rootArpg, ProgressionSetting.GENDER_KEY_GENDERS);
         ObjectArrayList<GenderHandle> genders = new ObjectArrayList<>();
 
         for (int i = 0; i < genderArray.size(); i++)
@@ -46,15 +47,16 @@ class GenderBuilder extends BuilderPackage {
 
     private GenderHandle parseGender(ArpgObjectStruct genderArpg) {
 
-        String genderName = ArpgUtility.validateString(genderArpg, "name");
+        String genderName = ArpgUtility.validateString(genderArpg, ProgressionSetting.GENDER_KEY_NAME);
         short genderID = genderManager.registerGenderName(genderName);
 
         GenderData genderData = new GenderData(
                 genderName,
                 genderID,
-                ArpgUtility.getString(genderArpg, "display_name", genderName));
+                ArpgUtility.getString(genderArpg, ProgressionSetting.GENDER_KEY_DISPLAY_NAME, genderName));
 
         GenderHandle genderHandle = create(GenderHandle.class);
+
         genderHandle.constructor(genderData);
 
         return genderHandle;

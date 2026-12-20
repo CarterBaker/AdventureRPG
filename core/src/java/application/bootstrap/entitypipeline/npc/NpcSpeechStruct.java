@@ -13,60 +13,60 @@ public class NpcSpeechStruct extends StructPackage {
      */
 
     // Speaker
-    private EntityInstance speaker;
+    private EntityInstance speakerEntityInstance;
 
     // Line
-    private final StringBuilder text;
+    private final StringBuilder stringBuilder;
     private float seconds;
     private int revision;
 
     // Constructor \\
 
     public NpcSpeechStruct() {
-        this.text = new StringBuilder();
+        this.stringBuilder = new StringBuilder();
     }
 
     // Management \\
 
-    public void say(EntityInstance speaker, CharSequence line, float seconds) {
+    public void say(EntityInstance speakerEntityInstance, CharSequence line, float seconds) {
 
-        this.speaker = speaker;
+        this.speakerEntityInstance = speakerEntityInstance;
         this.seconds = seconds;
         this.revision++;
 
-        text.setLength(0);
-        text.append(line);
+        stringBuilder.setLength(0);
+        stringBuilder.append(line);
     }
 
     public void silence() {
-        this.speaker = null;
+
+        this.speakerEntityInstance = null;
         this.seconds = 0f;
     }
 
-    // The line ages, and lets its speaker go once it has hung its time
     public void advance(float deltaTime) {
 
-        if (speaker == null)
+        if (speakerEntityInstance == null)
             return;
 
         this.seconds -= deltaTime;
 
         if (seconds <= 0f)
-            this.speaker = null;
+            this.speakerEntityInstance = null;
     }
 
     // Accessible \\
 
     public EntityInstance getSpeaker() {
-        return speaker;
+        return speakerEntityInstance;
     }
 
     public boolean isShown() {
-        return speaker != null;
+        return speakerEntityInstance != null;
     }
 
     public CharSequence getText() {
-        return text;
+        return stringBuilder;
     }
 
     public float getSeconds() {

@@ -2,9 +2,9 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class VitalityBranch extends BranchPackage {
 
@@ -21,7 +21,7 @@ class VitalityBranch extends BranchPackage {
     // Internal
     private StatManager statManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -32,9 +32,9 @@ class VitalityBranch extends BranchPackage {
 
     // Regenerate \\
 
-    void regenerate(EntityInstance entity, float deltaTime) {
+    void regenerate(EntityInstance entityInstance, float deltaTime) {
 
-        StatisticsHandle statisticsHandle = entity.getStatisticsHandle();
+        StatisticsHandle statisticsHandle = entityInstance.getStatisticsHandle();
 
         if (statisticsHandle.isDefeated())
             return;
@@ -49,8 +49,8 @@ class VitalityBranch extends BranchPackage {
 
         float health = statisticsHandle.getHealth();
         float regained = Math.min(
-                EngineSetting.VITALITY_FULL - health,
-                Math.max(0f, entity.getStat(statManager.getHealthRegenStatID())) * deltaTime);
+                ProgressionSetting.VITALITY_FULL - health,
+                Math.max(0f, entityInstance.getStat(statManager.getHealthRegenStatID())) * deltaTime);
 
         statisticsHandle.setHealth(health + regained);
         fadeBleed(statisticsHandle, regained, deltaTime);
@@ -64,41 +64,40 @@ class VitalityBranch extends BranchPackage {
             return;
 
         statisticsHandle.setBleed(Math.max(0f, bleed
-                - EngineSetting.BLEED_FADE_PER_SECOND * deltaTime
-                - regained * EngineSetting.BLEED_HEAL_SHARE));
+                - ProgressionSetting.BLEED_FADE_PER_SECOND * deltaTime
+                - regained * ProgressionSetting.BLEED_HEAL_SHARE));
     }
 
     // Wound \\
 
-    // Takes a share of a being's health — true when it leaves the being with none
-    boolean wound(EntityInstance entity, float share, boolean bleeding) {
+    boolean wound(EntityInstance entityInstance, float share, boolean bleeding) {
 
-        StatisticsHandle statisticsHandle = entity.getStatisticsHandle();
+        StatisticsHandle statisticsHandle = entityInstance.getStatisticsHandle();
 
         if (statisticsHandle.isDefeated() || share <= 0f)
             return false;
 
         statisticsHandle.setHealth(Math.max(0f, statisticsHandle.getHealth() - share));
-        statisticsHandle.setRegenerationDelay(EngineSetting.REGENERATION_DELAY_SECONDS);
+        statisticsHandle.setRegenerationDelay(ProgressionSetting.REGENERATION_DELAY_SECONDS);
 
         if (bleeding)
             statisticsHandle.setBleed(Math.min(
-                    EngineSetting.VITALITY_FULL,
-                    statisticsHandle.getBleed() + share * EngineSetting.BLEED_PER_WOUND));
+                    ProgressionSetting.VITALITY_FULL,
+                    statisticsHandle.getBleed() + share * ProgressionSetting.BLEED_PER_WOUND));
 
         return statisticsHandle.getHealth() <= 0f;
     }
 
     // Restore \\
 
-    void restore(EntityInstance entity) {
+    void restore(EntityInstance entityInstance) {
 
-        StatisticsHandle statisticsHandle = entity.getStatisticsHandle();
+        StatisticsHandle statisticsHandle = entityInstance.getStatisticsHandle();
 
         if (statisticsHandle.isDefeated())
             return;
 
-        statisticsHandle.setHealth(EngineSetting.VITALITY_FULL);
+        statisticsHandle.setHealth(ProgressionSetting.VITALITY_FULL);
         statisticsHandle.setBleed(0f);
         statisticsHandle.setRegenerationDelay(0f);
     }

@@ -11,8 +11,8 @@ import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkWriteUtility;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
@@ -38,7 +38,7 @@ class LayoutStampBranch extends BranchPackage {
     // Settings
     private int chunkSize;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,6 +52,7 @@ class LayoutStampBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.roadManager = get(RoadManager.class);
         this.constructManager = get(ConstructManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
@@ -63,52 +64,53 @@ class LayoutStampBranch extends BranchPackage {
             WorldHandle worldHandle,
             long chunkCoordinate,
             SubChunkInstance[] subChunks,
-            LayoutPlanStruct plan,
-            FrameTransformStruct chunkToLayout) {
+            LayoutPlanStruct layoutPlanStruct,
+            FrameTransformStruct frameTransformStruct) {
 
         double originX = (double) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         double originZ = (double) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
-        double cornerAX = chunkToLayout.mapX(originX, originZ);
-        double cornerAZ = chunkToLayout.mapZ(originX, originZ);
-        double cornerBX = chunkToLayout.mapX(originX + chunkSize, originZ + chunkSize);
-        double cornerBZ = chunkToLayout.mapZ(originX + chunkSize, originZ + chunkSize);
+        double cornerAX = frameTransformStruct.mapX(originX, originZ);
+        double cornerAZ = frameTransformStruct.mapZ(originX, originZ);
+        double cornerBX = frameTransformStruct.mapX(originX + chunkSize, originZ + chunkSize);
+        double cornerBZ = frameTransformStruct.mapZ(originX + chunkSize, originZ + chunkSize);
         double chunkMinX = Math.min(cornerAX, cornerBX);
         double chunkMinZ = Math.min(cornerAZ, cornerBZ);
         double chunkMaxX = Math.max(cornerAX, cornerBX);
         double chunkMaxZ = Math.max(cornerAZ, cornerBZ);
 
-        if (!plan.overlaps(chunkMinX, chunkMinZ, chunkMaxX, chunkMaxZ))
+        if (!layoutPlanStruct.overlaps(chunkMinX, chunkMinZ, chunkMaxX, chunkMaxZ))
             return;
 
-        RoadPathStruct[] paths = plan.getPaths();
+        RoadPathStruct[] paths = layoutPlanStruct.getPaths();
 
         for (int i = 0; i < paths.length; i++)
-            roadManager.stampPath(worldHandle, chunkCoordinate, subChunks, paths[i], chunkToLayout);
+            roadManager.stampPath(worldHandle, chunkCoordinate, subChunks, paths[i], frameTransformStruct);
 
-        LayoutWallStruct[] walls = plan.getWalls();
+        LayoutWallStruct[] walls = layoutPlanStruct.getWalls();
 
         for (int i = 0; i < walls.length; i++)
-            stampWall(chunkCoordinate, subChunks, walls[i], chunkToLayout);
+            stampWall(chunkCoordinate, subChunks, walls[i], frameTransformStruct);
 
-        LayoutLotStruct[] lots = plan.getLots();
+        LayoutLotStruct[] lots = layoutPlanStruct.getLots();
 
         for (int i = 0; i < lots.length; i++) {
 
-            LayoutLotStruct lot = lots[i];
+            LayoutLotStruct layoutLotStruct = lots[i];
 
-            if (lot.getMaxX() < chunkMinX || lot.getMinX() > chunkMaxX
-                    || lot.getMaxZ() < chunkMinZ || lot.getMinZ() > chunkMaxZ)
+            if (layoutLotStruct.getMaxX() < chunkMinX || layoutLotStruct.getMinX() > chunkMaxX
+                    || layoutLotStruct.getMaxZ() < chunkMinZ || layoutLotStruct.getMinZ() > chunkMaxZ)
                 continue;
 
-            double anchorX = lot.getAnchorX() + WorldSetting.BLOCK_CENTER_OFFSET;
-            double anchorZ = lot.getAnchorZ() + WorldSetting.BLOCK_CENTER_OFFSET;
+            double anchorX = layoutLotStruct.getAnchorX() + WorldSetting.BLOCK_CENTER_OFFSET;
+            double anchorZ = layoutLotStruct.getAnchorZ() + WorldSetting.BLOCK_CENTER_OFFSET;
 
             constructManager.stampConstruct(
-                    worldHandle, chunkCoordinate, subChunks, lot.getConstructHandle(), plan.getArchitectureHandle(),
-                    (long) Math.floor(chunkToLayout.unmapX(anchorX, anchorZ)),
-                    (long) Math.floor(chunkToLayout.unmapZ(anchorX, anchorZ)),
-                    lot.getAnchorY(), lot.getQuarterTurns() + chunkToLayout.getTurns(),
-                    lot.getAnchorX(), lot.getAnchorZ());
+                    worldHandle, chunkCoordinate, subChunks, layoutLotStruct.getConstructHandle(),
+                    layoutPlanStruct.getArchitectureHandle(),
+                    (long) Math.floor(frameTransformStruct.unmapX(anchorX, anchorZ)),
+                    (long) Math.floor(frameTransformStruct.unmapZ(anchorX, anchorZ)),
+                    layoutLotStruct.getAnchorY(), layoutLotStruct.getQuarterTurns() + frameTransformStruct.getTurns(),
+                    layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ());
         }
     }
 
@@ -117,14 +119,14 @@ class LayoutStampBranch extends BranchPackage {
     private void stampWall(
             long chunkCoordinate,
             SubChunkInstance[] subChunks,
-            LayoutWallStruct layoutWall,
-            FrameTransformStruct chunkToLayout) {
+            LayoutWallStruct layoutWallStruct,
+            FrameTransformStruct frameTransformStruct) {
 
-        RoadPathStruct centerline = layoutWall.getCenterline();
-        ArchitectureWallStruct wall = layoutWall.getWall();
+        RoadPathStruct roadPathStruct = layoutWallStruct.getCenterline();
+        ArchitectureWallStruct architectureWallStruct = layoutWallStruct.getWall();
         LayoutQueryAsyncContainer scratch = queryContainer.getInstance();
-        RoadQueryStruct query = scratch.query;
-        double halfThickness = wall.getHalfThicknessBlocks();
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
+        double halfThickness = architectureWallStruct.getHalfThicknessBlocks();
         double originX = (double) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         double originZ = (double) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
 
@@ -133,31 +135,35 @@ class LayoutStampBranch extends BranchPackage {
 
                 double columnX = originX + localX + WorldSetting.BLOCK_CENTER_OFFSET;
                 double columnZ = originZ + localZ + WorldSetting.BLOCK_CENTER_OFFSET;
-                double x = chunkToLayout.mapX(columnX, columnZ);
-                double z = chunkToLayout.mapZ(columnX, columnZ);
+                double x = frameTransformStruct.mapX(columnX, columnZ);
+                double z = frameTransformStruct.mapZ(columnX, columnZ);
 
-                if (!RoadPathUtility.reaches(centerline, x, z, halfThickness))
+                if (!RoadPathUtility.reaches(roadPathStruct, x, z, halfThickness))
                     continue;
 
-                double distance = RoadPathUtility.locate(centerline, x, z, query);
+                double distance = RoadPathUtility.locate(roadPathStruct, x, z, roadQueryStruct);
 
-                if (distance > halfThickness || layoutWall.isGate(query.getAlong()))
+                if (distance > halfThickness || layoutWallStruct.isGate(roadQueryStruct.getAlong()))
                     continue;
 
                 int groundHeight = worldGenerationManager.getColumnGroundHeight(chunkCoordinate, localX, localZ);
-                int topY = Math.max((int) Math.floor(query.getSurfaceY()), groundHeight) + wall.getHeightBlocks();
+                int topY = Math.max((int) Math.floor(roadQueryStruct.getSurfaceY()), groundHeight)
+                        + architectureWallStruct.getHeightBlocks();
 
                 for (int worldY = groundHeight + 1; worldY < topY; worldY++)
-                    ChunkWriteUtility.writeSolid(subChunks, localX, worldY, localZ, wall.getWallBlockID());
+                    ChunkWriteUtility.writeSolid(subChunks, localX, worldY, localZ,
+                            architectureWallStruct.getWallBlockID());
 
-                ChunkWriteUtility.writeSolid(subChunks, localX, topY, localZ, wall.getCapBlockID());
+                ChunkWriteUtility.writeSolid(subChunks, localX, topY, localZ, architectureWallStruct.getCapBlockID());
 
                 boolean face = distance > halfThickness - WorldSetting.LAYOUT_WALL_CRENEL_DEPTH_BLOCKS;
-                boolean merlon = ((int) Math.floor(query.getAlong() / WorldSetting.LAYOUT_WALL_CRENEL_SPACING_BLOCKS)
+                boolean merlon =
+                        ((int) Math.floor(roadQueryStruct.getAlong() / WorldSetting.LAYOUT_WALL_CRENEL_SPACING_BLOCKS)
                         & 1) == 0;
 
                 if (face && merlon)
-                    ChunkWriteUtility.writeSolid(subChunks, localX, topY + 1, localZ, wall.getCapBlockID());
+                    ChunkWriteUtility.writeSolid(subChunks, localX, topY + 1, localZ,
+                            architectureWallStruct.getCapBlockID());
             }
         }
     }

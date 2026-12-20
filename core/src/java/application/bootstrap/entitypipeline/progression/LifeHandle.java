@@ -1,6 +1,6 @@
 package application.bootstrap.entitypipeline.progression;
 
-import engine.root.EngineSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.HandlePackage;
 
 public class LifeHandle extends HandlePackage {
@@ -37,7 +37,7 @@ public class LifeHandle extends HandlePackage {
 
         // Lineage
         this.generation = 0;
-        this.parentIdentity = EngineSetting.IDENTITY_NONE;
+        this.parentIdentity = ProgressionSetting.IDENTITY_NONE;
     }
 
     public void live(double birthDay, double deathDay, int generation, long parentIdentity) {
@@ -74,12 +74,10 @@ public class LifeHandle extends HandlePackage {
         return parentIdentity;
     }
 
-    // True when the being was born to the place it holds, false for a newcomer
     public boolean isBornToSpot() {
-        return parentIdentity != EngineSetting.IDENTITY_NONE;
+        return parentIdentity != ProgressionSetting.IDENTITY_NONE;
     }
 
-    // Its age in whole years on a calendar day, as a birthday counts it
     public int resolveAgeYears(double calendarDay, int daysPerYear) {
         return (int) Math.floor((calendarDay - birthDay) / daysPerYear);
     }

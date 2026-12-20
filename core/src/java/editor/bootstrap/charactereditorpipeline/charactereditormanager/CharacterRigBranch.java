@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.function.Consumer;
 
 import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -320,7 +321,7 @@ class CharacterRigBranch extends BranchPackage {
                 boneIndex));
         readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, 0f, positions.get(boneIndex));
         readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, 0f, rotations.get(boneIndex));
-        readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, EngineSetting.DEFAULT_BONE_SIZE,
+        readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, GeometrySetting.DEFAULT_BONE_SIZE,
                 sizes.get(boneIndex));
 
         TransformUtility.composeLocal(
@@ -442,7 +443,7 @@ class CharacterRigBranch extends BranchPackage {
             return;
 
         float defaultValue = field.equals(EditorSetting.CHARACTER_EDITOR_FIELD_SIZE)
-                ? EngineSetting.DEFAULT_BONE_SIZE
+                ? GeometrySetting.DEFAULT_BONE_SIZE
                 : 0f;
         float written = field.equals(EditorSetting.CHARACTER_EDITOR_FIELD_SIZE)
                 ? Math.max(EditorSetting.CHARACTER_RIG_SIZE_MIN, value)

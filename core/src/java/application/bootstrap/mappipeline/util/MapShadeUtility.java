@@ -1,10 +1,10 @@
 package application.bootstrap.mappipeline.util;
 
 import application.bootstrap.mappipeline.MapSetting;
-import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 
 public final class MapShadeUtility extends EngineUtility {
 
@@ -42,7 +42,7 @@ public final class MapShadeUtility extends EngineUtility {
 
         float steepness = slopeX * slopeX + slopeZ * slopeZ;
         float facingUp = 1f / (float) Math.sqrt(1f + steepness);
-        float slope = SkyColorUtility.smoothstep(
+        float slope = CurveUtility.smoothstep(
                 MapSetting.MAP_SLOPE_START, MapSetting.MAP_SLOPE_END, 1f - facingUp);
         int baseColor = PackedColorUtility.mix(topColor, sideColor, slope);
 
@@ -57,8 +57,8 @@ public final class MapShadeUtility extends EngineUtility {
 
     public static int shadeWater(int floorColor, float depthBlocks) {
 
-        float deep = SkyColorUtility.smoothstep(0f, MapSetting.MAP_WATER_DEEP_BLOCKS, depthBlocks);
-        float clear = 1f - SkyColorUtility.smoothstep(0f, MapSetting.MAP_WATER_CLEAR_BLOCKS, depthBlocks);
+        float deep = CurveUtility.smoothstep(0f, MapSetting.MAP_WATER_DEEP_BLOCKS, depthBlocks);
+        float clear = 1f - CurveUtility.smoothstep(0f, MapSetting.MAP_WATER_CLEAR_BLOCKS, depthBlocks);
         int waterColor = PackedColorUtility.mix(
                 MapSetting.MAP_COLOR_WATER_SHALLOW, MapSetting.MAP_COLOR_WATER_DEEP, deep);
 

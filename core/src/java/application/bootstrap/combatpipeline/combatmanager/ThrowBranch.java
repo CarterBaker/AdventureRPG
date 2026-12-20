@@ -1,5 +1,6 @@
 package application.bootstrap.combatpipeline.combatmanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
@@ -77,53 +78,52 @@ class ThrowBranch extends BranchPackage {
 
     // Release \\
 
-    void release(EntityInstance entity) {
+    void release(EntityInstance entityInstance) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
         if (!inventoryHandle.hasMainHand())
             return;
 
         ItemInstance itemInstance = inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
-        Vector3 eye = entity.getEyePosition(eyeScratch);
-        direction.set(entity.getEntityInputHandle().getFacingDirection()).normalize();
+        Vector3 eye = entityInstance.getEyePosition(eyeScratch);
 
-        resolveVelocity(entity, itemInstance);
+        direction.set(entityInstance.getEntityInputHandle().getFacingDirection()).normalize();
+
+        resolveVelocity(entityInstance, itemInstance);
         resolveSpinAxis();
         orientation.setFromAxisAngle(0f, 1f, 0f, (float) Math.atan2(direction.x, direction.z));
 
-        float clearance = placementManager.findBlockDistance(entity, eye, direction)
-                - EngineSetting.THROW_RELEASE_MARGIN;
-        float releaseDistance = Math.max(0f, Math.min(EngineSetting.THROW_RELEASE_DISTANCE, clearance));
+        float clearance = placementManager.findBlockDistance(entityInstance, eye, direction)
+                - CombatSetting.THROW_RELEASE_MARGIN;
+        float releaseDistance = Math.max(0f, Math.min(CombatSetting.THROW_RELEASE_DISTANCE, clearance));
 
         eye.add(direction.x * releaseDistance, direction.y * releaseDistance, direction.z * releaseDistance);
 
         projectileManager.launch(
-                entity,
+                entityInstance,
                 itemInstance,
-                entity.getWorldPositionStruct().getChunkCoordinate(),
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 eye,
                 velocity,
                 spinAxis,
-                EngineSetting.THROW_SPIN_RATE / (1f + itemInstance.getTotalWeight()),
+                CombatSetting.THROW_SPIN_RATE / (1f + itemInstance.getTotalWeight()),
                 orientation);
 
-        soundCueManager.playCueAt(throwCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+        soundCueManager.playCueAt(throwCueID, entityInstance.getWorldHandle(), entityInstance.getWorldPositionStruct());
     }
 
-    // Impulse over mass, plus the thrower's own run
-    private void resolveVelocity(EntityInstance entity, ItemInstance itemInstance) {
+    private void resolveVelocity(EntityInstance entityInstance, ItemInstance itemInstance) {
 
         float speed = combatManager.resolveDriveSpeed(
                 itemInstance.getTotalWeight(),
-                EngineSetting.THROW_IMPULSE,
-                entity.getStat(statManager.getThrowPowerStatID()));
-        Vector2 run = entity.getEntityStateHandle().getHorizontalVelocity();
+                CombatSetting.THROW_IMPULSE,
+                entityInstance.getStat(statManager.getThrowPowerStatID()));
+        Vector2 run = entityInstance.getEntityStateHandle().getHorizontalVelocity();
 
         velocity.set(direction.x * speed + run.x, direction.y * speed, direction.z * speed + run.y);
     }
 
-    // The throw's horizontal axis, so the item turns end over end away from the thrower
     private void resolveSpinAxis() {
 
         float length = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);

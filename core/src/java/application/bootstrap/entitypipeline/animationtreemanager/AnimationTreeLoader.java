@@ -22,12 +22,12 @@ class AnimationTreeLoader extends LoaderPackage {
     // Internal
     private File root;
     private AnimationTreeManager animationTreeManager;
-    private AnimationTreeBuilder internalBuilder;
+    private AnimationTreeBuilder animationTreeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> treeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -39,6 +39,7 @@ class AnimationTreeLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String treeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             treeName2File.put(treeName, file);
             queueFile(file);
         }
@@ -46,7 +47,7 @@ class AnimationTreeLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(AnimationTreeBuilder.class);
+        this.animationTreeBuilder = create(AnimationTreeBuilder.class);
     }
 
     @Override
@@ -60,17 +61,16 @@ class AnimationTreeLoader extends LoaderPackage {
     protected void load(File file) {
 
         String treeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        AnimationTreeHandle handle = internalBuilder.build(file, treeName);
+        AnimationTreeHandle animationTreeHandle = animationTreeBuilder.build(file, treeName);
 
-        if (handle == null)
+        if (animationTreeHandle == null)
             throwException("Failed to build animation tree from: " + file.getAbsolutePath());
 
-        animationTreeManager.addAnimationTree(handle);
+        animationTreeManager.addAnimationTree(animationTreeHandle);
     }
 
     // On-Demand \\
 
-    // A tree written while the game runs made known under its name, so it loads on demand like any scanned one
     void registerFile(String name, File file) {
         treeName2File.put(name, file);
     }
@@ -88,6 +88,6 @@ class AnimationTreeLoader extends LoaderPackage {
     // Preview \\
 
     AnimationTreeHandle buildPreview(String treeName, ArpgObjectStruct treeArpg) {
-        return internalBuilder.build(treeArpg, treeName, treeName);
+        return animationTreeBuilder.build(treeArpg, treeName, treeName);
     }
 }

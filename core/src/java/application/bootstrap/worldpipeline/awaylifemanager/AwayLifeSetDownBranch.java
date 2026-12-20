@@ -5,7 +5,7 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
@@ -43,20 +43,21 @@ class AwayLifeSetDownBranch extends BranchPackage {
     private WorldItemSpaceSystem worldItemSpaceSystem;
     private WorldItemPlacementSystem worldItemPlacementSystem;
 
-    // Scratch — main thread only
-    private WorldItemPlacementStruct placement;
+    // Scratch
+    private WorldItemPlacementStruct worldItemPlacementStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.placement = new WorldItemPlacementStruct();
+        this.worldItemPlacementStruct = new WorldItemPlacementStruct();
     }
 
     @Override
     protected void get() {
+
         this.saveManager = get(SaveManager.class);
         this.windowManager = get(WindowManager.class);
         this.playerManager = get(PlayerManager.class);
@@ -68,87 +69,86 @@ class AwayLifeSetDownBranch extends BranchPackage {
 
     // Set Down \\
 
-    // Every thing the playing character set down while away stood at its structure, once the structure is in the
-    // world
     void stand() {
 
-        AwayLifeRecordStruct record = saveManager.getActiveAwayLife();
+        AwayLifeRecordInstance awayLifeRecordInstance = saveManager.getActiveAwayLife();
 
-        if (!record.hasSetDown())
+        if (!awayLifeRecordInstance.hasSetDown())
             return;
 
-        EntityInstance player = playerManager.getPlayerForWindow(windowManager.getMainWindow().getWindowID());
+        EntityInstance entityInstance = playerManager.getPlayerForWindow(windowManager.getMainWindow().getWindowID());
 
-        if (player == null)
+        if (entityInstance == null)
             return;
 
-        WorldHandle worldHandle = player.getWorldHandle();
-        WorldPlacementStruct at = record.getSetDownAt();
-        ConstructHandle construct = constructManager.getConstructHandleFromConstructName(at.getName());
-        long chunkX = Math.floorDiv(at.getWorldX(), EngineSetting.CHUNK_SIZE);
-        long chunkZ = Math.floorDiv(at.getWorldZ(), EngineSetting.CHUNK_SIZE);
+        WorldHandle worldHandle = entityInstance.getWorldHandle();
+        WorldPlacementStruct worldPlacementStruct = awayLifeRecordInstance.getSetDownAt();
+        ConstructHandle constructHandle =
+                constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName());
+        long chunkX = Math.floorDiv(worldPlacementStruct.getWorldX(), EngineSetting.CHUNK_SIZE);
+        long chunkZ = Math.floorDiv(worldPlacementStruct.getWorldZ(), EngineSetting.CHUNK_SIZE);
         long frameChunk = WorldWrapUtility.wrapAroundWorld(
                 worldHandle, Coordinate2Long.pack((int) chunkX, (int) chunkZ));
-        int originX = (int) (at.getWorldX() - chunkX * EngineSetting.CHUNK_SIZE);
-        int originZ = (int) (at.getWorldZ() - chunkZ * EngineSetting.CHUNK_SIZE);
-        int turns = at.getQuarterTurns();
+        int originX = (int) (worldPlacementStruct.getWorldX() - chunkX * EngineSetting.CHUNK_SIZE);
+        int originZ = (int) (worldPlacementStruct.getWorldZ() - chunkZ * EngineSetting.CHUNK_SIZE);
+        int turns = worldPlacementStruct.getQuarterTurns();
 
         if (worldStreamManager.getChunkInstance(frameChunk) == null || !worldItemSpaceSystem.isRegionLoaded(
                 worldHandle,
                 frameChunk,
-                originX + ConstructPlacementUtility.resolveTurnedMinX(construct, turns),
-                at.getAnchorY(),
-                originZ + ConstructPlacementUtility.resolveTurnedMinZ(construct, turns),
-                originX + ConstructPlacementUtility.resolveTurnedMaxX(construct, turns) + 1,
-                at.getAnchorY() + 1,
-                originZ + ConstructPlacementUtility.resolveTurnedMaxZ(construct, turns) + 1))
+                originX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, turns),
+                worldPlacementStruct.getAnchorY(),
+                originZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, turns),
+                originX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, turns) + 1,
+                worldPlacementStruct.getAnchorY() + 1,
+                originZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, turns) + 1))
             return;
 
-        ObjectArrayList<ItemInstance> things = record.getSetDown();
+        ObjectArrayList<ItemInstance> things = awayLifeRecordInstance.getSetDown();
 
         for (int i = 0; i < things.size(); i++) {
 
-            ItemInstance thing = things.get(i);
+            ItemInstance itemInstance = things.get(i);
 
-            if (findFloor(worldHandle, frameChunk, construct, at, originX, originZ, thing))
-                saveManager.recordItemPlaced(worldItemPlacementSystem.placeItem(placement, thing));
+            if (findFloor(worldHandle, frameChunk, constructHandle, worldPlacementStruct, originX, originZ,
+                    itemInstance))
+                saveManager.recordItemPlaced(worldItemPlacementSystem.placeItem(worldItemPlacementStruct,
+                itemInstance));
             else
-                player.getInventoryHandle().give(thing);
+                entityInstance.getInventoryHandle().give(itemInstance);
         }
 
-        record.clearSetDown();
+        awayLifeRecordInstance.clearSetDown();
     }
 
-    // True, the spot written to the placement, when a floor cell of the structure takes the thing, counting from the
-    // one past where the character is found and coming round to that one last
     private boolean findFloor(
             WorldHandle worldHandle,
             long frameChunk,
-            ConstructHandle construct,
-            WorldPlacementStruct at,
+            ConstructHandle constructHandle,
+            WorldPlacementStruct worldPlacementStruct,
             int originX,
             int originZ,
-            ItemInstance thing) {
+            ItemInstance itemInstance) {
 
-        int count = construct.getFloorCellCount();
+        int count = constructHandle.getFloorCellCount();
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int turns = at.getQuarterTurns();
+        int turns = worldPlacementStruct.getQuarterTurns();
 
         for (int tried = 1; tried <= count; tried++) {
 
             int cell = tried % count;
-            int cellX = construct.getFloorCellX(cell);
-            int cellZ = construct.getFloorCellZ(cell);
+            int cellX = constructHandle.getFloorCellX(cell);
+            int cellZ = constructHandle.getFloorCellZ(cell);
 
             if (worldItemSpaceSystem.fitsAt(
                     worldHandle,
                     frameChunk,
-                    thing.getItemDefinitionHandle(),
+                    itemInstance.getItemDefinitionHandle(),
                     WorldSetting.DEFAULT_BLOCK_ORIENTATION,
                     (originX + ConstructPlacementUtility.rotateX(cellX, cellZ, turns)) * resolution,
-                    (at.getAnchorY() + construct.getFloorCellY(cell)) * resolution,
+                    (worldPlacementStruct.getAnchorY() + constructHandle.getFloorCellY(cell)) * resolution,
                     (originZ + ConstructPlacementUtility.rotateZ(cellX, cellZ, turns)) * resolution,
-                    placement))
+                    worldItemPlacementStruct))
                 return true;
         }
 

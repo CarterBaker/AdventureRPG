@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.treemanager;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
@@ -121,8 +122,8 @@ public class TreeFallRenderSystem extends SystemPackage {
 
             ModelInstance modelInstance = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
 
-            modelInstance.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, fallMatrix);
-            renderManager.pushRenderCall(modelInstance, targetFBOInstance, EngineSetting.EQUIPMENT_RENDER_DEPTH,
+            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, fallMatrix);
+            renderManager.pushRenderCall(modelInstance, targetFBOInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
                     windowInstance);
         }
     }

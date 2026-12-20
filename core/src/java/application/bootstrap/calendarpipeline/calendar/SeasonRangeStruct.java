@@ -17,6 +17,7 @@ public class SeasonRangeStruct extends StructPackage {
     private final float dayLength;
 
     public SeasonRangeStruct(String name, int startMonth, int startDayOfMonth, float dayLength) {
+
         this.name = name;
         this.startMonth = startMonth;
         this.startDayOfMonth = startDayOfMonth;

@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
@@ -318,7 +319,7 @@ public class VehicleMeshBranch extends BranchPackage {
 
         int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
 
-        if (paintedVertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE + sideVertices
+        if (paintedVertices.size() / ItemSetting.PAINTED_ITEM_VERTEX_STRIDE + sideVertices
                 > GeometrySetting.MESH_VERT_LIMIT)
             return;
 
@@ -330,7 +331,7 @@ public class VehicleMeshBranch extends BranchPackage {
             float facing = front ? 1f : -1f;
             int[] indexCorners = front ? GeometrySetting.QUAD_INDEX_CORNERS
                     : GeometrySetting.QUAD_INDEX_CORNERS_REVERSED;
-            int base = paintedVertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE;
+            int base = paintedVertices.size() / ItemSetting.PAINTED_ITEM_VERTEX_STRIDE;
 
             writeDesignCorner(0, sail, column, row, facing, tile, paintedVertices);
             writeDesignCorner(1, sail, column, row + 1, facing, tile, paintedVertices);

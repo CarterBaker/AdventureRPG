@@ -45,10 +45,11 @@ class ArchitectureBuilder extends BuilderPackage {
     private FurnishingManager furnishingManager;
     private ItemDefinitionManager itemDefinitionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.architectureManager = get(ArchitectureManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.blockManager = get(BlockManager.class);
@@ -67,13 +68,14 @@ class ArchitectureBuilder extends BuilderPackage {
                 architectureName,
                 architectureID,
                 RegistryUtility.toNameSeed(architectureName),
-                ArpgUtility.getString(arpg, "display_name", architectureName),
+                ArpgUtility.getString(arpg, WorldSetting.ARCHITECTURE_KEY_DISPLAY_NAME, architectureName),
                 parseLayouts(arpg),
                 parseWall(arpg, architectureName),
                 parseBlockSlots(arpg, architectureName),
                 parseFurniture(arpg));
 
         ArchitectureHandle architectureHandle = create(ArchitectureHandle.class);
+
         architectureHandle.constructor(architectureData);
 
         return architectureHandle;
@@ -85,10 +87,10 @@ class ArchitectureBuilder extends BuilderPackage {
 
         ShortOpenHashSet layoutIDs = new ShortOpenHashSet();
 
-        if (!ArpgUtility.hasArray(arpg, "layouts"))
+        if (!ArpgUtility.hasArray(arpg, WorldSetting.ARCHITECTURE_KEY_LAYOUTS))
             return layoutIDs;
 
-        for (ArpgElementStruct element : arpg.getAsArray("layouts"))
+        for (ArpgElementStruct element : arpg.getAsArray(WorldSetting.ARCHITECTURE_KEY_LAYOUTS))
             layoutIDs.add(layoutManager.getLayoutIDFromLayoutName(element.getAsString()));
 
         return layoutIDs;
@@ -98,44 +100,44 @@ class ArchitectureBuilder extends BuilderPackage {
 
     private ArchitectureWallStruct parseWall(ArpgObjectStruct arpg, String architectureName) {
 
-        if (!ArpgUtility.hasObject(arpg, "wall"))
+        if (!ArpgUtility.hasObject(arpg, WorldSetting.ARCHITECTURE_KEY_WALL))
             return null;
 
-        ArpgObjectStruct wallArpg = arpg.getAsObject("wall");
-        BlockHandle wallBlock = blockManager.getSolidBlockHandleFromBlockName(
-                ArpgUtility.validateString(wallArpg, "block"), architectureName);
-        BlockHandle capBlock = wallArpg.has("cap_block")
+        ArpgObjectStruct wallArpg = arpg.getAsObject(WorldSetting.ARCHITECTURE_KEY_WALL);
+        BlockHandle wallBlockHandle = blockManager.getSolidBlockHandleFromBlockName(
+                ArpgUtility.validateString(wallArpg, WorldSetting.ARCHITECTURE_KEY_BLOCK), architectureName);
+        BlockHandle capBlockHandle = wallArpg.has(WorldSetting.ARCHITECTURE_KEY_CAP_BLOCK)
                 ? blockManager.getSolidBlockHandleFromBlockName(
-                        wallArpg.get("cap_block").getAsString(), architectureName)
-                : wallBlock;
-        int heightBlocks = ArpgUtility.validateInt(wallArpg, "height_blocks");
-        float thicknessBlocks = ArpgUtility.validateFloat(wallArpg, "thickness_blocks");
+                        wallArpg.get(WorldSetting.ARCHITECTURE_KEY_CAP_BLOCK).getAsString(), architectureName)
+                : wallBlockHandle;
+        int heightBlocks = ArpgUtility.validateInt(wallArpg, WorldSetting.ARCHITECTURE_KEY_HEIGHT_BLOCKS);
+        float thicknessBlocks = ArpgUtility.validateFloat(wallArpg, WorldSetting.ARCHITECTURE_KEY_THICKNESS_BLOCKS);
 
         if (heightBlocks < 1 || thicknessBlocks < 1f)
             throwException("Architecture \"" + architectureName
                     + "\" wall must stand at least 1 block high and 1 block thick.");
 
         return new ArchitectureWallStruct(
-                wallBlock.getBlockID(),
-                capBlock.getBlockID(),
+                wallBlockHandle.getBlockID(),
+                capBlockHandle.getBlockID(),
                 heightBlocks,
                 thicknessBlocks,
-                capBlock.getMapColorForFace(Direction3Vector.UP),
-                wallBlock.getMapColorForFace(Direction3Vector.NORTH));
+                capBlockHandle.getMapColorForFace(Direction3Vector.UP),
+                wallBlockHandle.getMapColorForFace(Direction3Vector.NORTH));
     }
 
     // Slots \\
 
-    // Every place of every group a whole solid block fills, keyed by the slot's ID
     private Short2ShortOpenHashMap parseBlockSlots(ArpgObjectStruct arpg, String architectureName) {
 
         Short2ShortOpenHashMap blockSlotID2BlockID = new Short2ShortOpenHashMap();
+
         blockSlotID2BlockID.defaultReturnValue(EngineSetting.REGISTRY_RESERVED_ID);
 
-        if (!ArpgUtility.hasObject(arpg, "blocks"))
+        if (!ArpgUtility.hasObject(arpg, WorldSetting.ARCHITECTURE_KEY_BLOCKS))
             return blockSlotID2BlockID;
 
-        ArpgObjectStruct blocksArpg = arpg.getAsObject("blocks");
+        ArpgObjectStruct blocksArpg = arpg.getAsObject(WorldSetting.ARCHITECTURE_KEY_BLOCKS);
 
         for (String group : blocksArpg.keySet()) {
 
@@ -161,15 +163,14 @@ class ArchitectureBuilder extends BuilderPackage {
         return blockSlotID2BlockID;
     }
 
-    // Every furnishing table this fills with one item of its own, keyed by the table's ID
     private Short2ObjectOpenHashMap<ItemDefinitionHandle> parseFurniture(ArpgObjectStruct arpg) {
 
         Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item = new Short2ObjectOpenHashMap<>();
 
-        if (!ArpgUtility.hasObject(arpg, "furniture"))
+        if (!ArpgUtility.hasObject(arpg, WorldSetting.ARCHITECTURE_KEY_FURNITURE))
             return furnishingID2Item;
 
-        ArpgObjectStruct furnitureArpg = arpg.getAsObject("furniture");
+        ArpgObjectStruct furnitureArpg = arpg.getAsObject(WorldSetting.ARCHITECTURE_KEY_FURNITURE);
 
         for (String furnishingName : furnitureArpg.keySet())
             furnishingID2Item.put(

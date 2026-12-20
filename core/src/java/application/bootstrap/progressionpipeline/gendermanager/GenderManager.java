@@ -21,7 +21,7 @@ public class GenderManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> genderName2GenderID;
     private ObjectArrayList<GenderHandle> genderID2GenderHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -75,19 +75,18 @@ public class GenderManager extends ManagerPackage {
 
     public GenderHandle getGenderHandleFromGenderID(short genderID) {
 
-        GenderHandle handle = RegistryUtility.getHandle(genderID2GenderHandle, genderID);
+        GenderHandle genderHandle = RegistryUtility.getHandle(genderID2GenderHandle, genderID);
 
-        if (handle == null)
+        if (genderHandle == null)
             throwException("Gender ID not found: " + genderID);
 
-        return handle;
+        return genderHandle;
     }
 
     public GenderHandle getGenderHandleFromGenderName(String genderName) {
         return getGenderHandleFromGenderID(getGenderIDFromGenderName(genderName));
     }
 
-    // Every gender ID lies below this — the length of an array indexed by gender ID
     public int getGenderIDCount() {
         return genderID2GenderHandle.size();
     }

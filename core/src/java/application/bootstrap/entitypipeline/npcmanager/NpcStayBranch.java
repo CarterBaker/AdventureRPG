@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.living.LivingHandle;
 import application.bootstrap.entitypipeline.living.LivingPlace;
 import application.bootstrap.entitypipeline.livingmanager.LivingManager;
@@ -9,7 +10,6 @@ import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcStayStruct;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 class NpcStayBranch extends BranchPackage {
@@ -42,10 +42,10 @@ class NpcStayBranch extends BranchPackage {
     private NpcPlaceBranch npcPlaceBranch;
     private NpcHouseholdBranch npcHouseholdBranch;
 
-    // Road — the first living taking a being to the road, the one no other leaves it short of
-    private LivingHandle roadLiving;
+    // Road
+    private LivingHandle roadLivingHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -61,90 +61,86 @@ class NpcStayBranch extends BranchPackage {
     @Override
     protected void awake() {
 
-        for (short livingID = 1; livingID < livingManager.getLivingIDCount() && roadLiving == null; livingID++)
+        for (short livingID = 1; livingID < livingManager.getLivingIDCount() && roadLivingHandle == null; livingID++)
             if (livingManager.getLivingHandleFromLivingID(livingID).getPlace() == LivingPlace.ROAD)
-                roadLiving = livingManager.getLivingHandleFromLivingID(livingID);
+                roadLivingHandle = livingManager.getLivingHandleFromLivingID(livingID);
 
-        if (roadLiving == null)
+        if (roadLivingHandle == null)
             throwException("No living takes a being to the road — at least one living must, for one no other "
                     + "admits.");
     }
 
     // Stays \\
 
-    // The stay of a being born in a home that a day falls in, written to out: none before it left or once its life
-    // has run out — the stay drawn once and kept on the being until a day past it is asked about, a squat sending it
-    // to the road once its home is lived in again
-    void resolveStay(int origin, NpcLineageStruct being, double day, NpcStayStruct out) {
+    void resolveStay(int origin, NpcLineageStruct npcLineageStruct, double day, NpcStayStruct outNpcStayStruct) {
 
-        out.clear();
+        outNpcStayStruct.clear();
 
-        if (day < being.getLeaveDay() || day >= being.getDeathDay())
+        if (day < npcLineageStruct.getLeaveDay() || day >= npcLineageStruct.getDeathDay())
             return;
 
-        NpcStayStruct known = being.getStay();
+        NpcStayStruct knownNpcStayStruct = npcLineageStruct.getStay();
 
-        if (!known.holds(day))
-            drawStay(origin, being, day, known);
+        if (!knownNpcStayStruct.holds(day))
+            drawStay(origin, npcLineageStruct, day, knownNpcStayStruct);
 
-        out.copyFrom(known);
+        outNpcStayStruct.copyFrom(knownNpcStayStruct);
 
-        if (out.getPlace() != NpcPlaceTableStruct.NONE
-                && livingManager.getLivingHandleFromLivingID(out.getLivingID()).getPlace() == LivingPlace.SQUAT
-                && !npcHouseholdBranch.isVacant(out.getPlace(), day))
-            out.set(out.getStart(), out.getEnd(), roadLiving.getLivingID(), NpcPlaceTableStruct.NONE);
+        if (outNpcStayStruct.getPlace() != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE
+                && livingManager.getLivingHandleFromLivingID(
+                outNpcStayStruct.getLivingID()).getPlace() == LivingPlace.SQUAT
+                && !npcHouseholdBranch.isVacant(outNpcStayStruct.getPlace(), day))
+            outNpcStayStruct.set(outNpcStayStruct.getStart(), outNpcStayStruct.getEnd(), roadLivingHandle.getLivingID(),
+            EntitySetting.NPC_PLACE_TABLE_INDEX_NONE);
     }
 
-    // The stay a day falls in, drawn afresh: its days on the being's grid, the living it takes up then and the place
-    // that takes it, the road when none does
-    private void drawStay(int origin, NpcLineageStruct being, double day, NpcStayStruct out) {
+    private void drawStay(int origin, NpcLineageStruct npcLineageStruct, double day, NpcStayStruct npcStayStruct) {
 
-        long identity = being.getIdentity();
-        double leaveDay = being.getLeaveDay();
-        double periodDays = EngineSetting.NPC_STAY_YEARS * clockManager.getDaysPerYear();
+        long identity = npcLineageStruct.getIdentity();
+        double leaveDay = npcLineageStruct.getLeaveDay();
+        double periodDays = EntitySetting.NPC_STAY_YEARS * clockManager.getDaysPerYear();
         int number = (int) Math.floor((day - leaveDay) / periodDays);
 
         if (day < resolveStayStart(identity, leaveDay, number, periodDays))
             number--;
 
         double start = resolveStayStart(identity, leaveDay, number, periodDays);
-        double end = Math.min(being.getDeathDay(), resolveStayStart(identity, leaveDay, number + 1, periodDays));
-        LivingHandle living = drawLiving(origin, being, start, number);
-        int place = drawPlace(origin, living.getPlace(), start, identity, number);
+        double end = Math.min(npcLineageStruct.getDeathDay(),
+                resolveStayStart(identity, leaveDay, number + 1, periodDays));
+        LivingHandle livingHandle = drawLiving(origin, npcLineageStruct, start, number);
+        int place = drawPlace(origin, livingHandle.getPlace(), start, identity, number);
 
-        if (place == NpcPlaceTableStruct.NONE)
-            living = roadLiving;
+        if (place == EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
+            livingHandle = roadLivingHandle;
 
-        out.set(start, end, living.getLivingID(), place);
+        npcStayStruct.set(start, end, livingHandle.getLivingID(), place);
     }
 
-    // The day a stay starts: the day the being left for the first, else its place on the grid, strayed later by a
-    // drawn share
     private double resolveStayStart(long identity, double leaveDay, int number, double periodDays) {
 
         if (number <= 0)
             return leaveDay;
 
-        return leaveDay + (number + npcLifeBranch.drawAt(identity, EngineSetting.NPC_STAY_JITTER_SALT, number)
-                * EngineSetting.NPC_STAY_JITTER_SHARE) * periodDays;
+        return leaveDay + (number + npcLifeBranch.drawAt(identity, EntitySetting.NPC_STAY_JITTER_SALT, number)
+                * EntitySetting.NPC_STAY_JITTER_SHARE) * periodDays;
     }
 
-    // The living taken up, by weight among those admitting the being as it stands on a day and whose kind of place
-    // stands within reach of the home it was born in
-    private LivingHandle drawLiving(int origin, NpcLineageStruct being, double day, int number) {
+    private LivingHandle drawLiving(int origin, NpcLineageStruct npcLineageStruct, double day, int number) {
 
-        float ageYears = (float) ((day - being.getBirthDay()) / clockManager.getDaysPerYear());
+        float ageYears = (float) ((day - npcLineageStruct.getBirthDay()) / clockManager.getDaysPerYear());
         float total = 0f;
 
         for (short livingID = 1; livingID < livingManager.getLivingIDCount(); livingID++)
-            total += resolveWeight(origin, being, livingManager.getLivingHandleFromLivingID(livingID), ageYears);
+            total += resolveWeight(origin, npcLineageStruct, livingManager.getLivingHandleFromLivingID(livingID),
+                    ageYears);
 
-        float roll = npcLifeBranch.drawAt(being.getIdentity(), EngineSetting.NPC_STAY_LIVING_SALT, number) * total;
+        float roll = npcLifeBranch.drawAt(npcLineageStruct.getIdentity(), EntitySetting.NPC_STAY_LIVING_SALT, number)
+                * total;
 
         for (short livingID = 1; livingID < livingManager.getLivingIDCount(); livingID++) {
 
-            LivingHandle living = livingManager.getLivingHandleFromLivingID(livingID);
-            float weight = resolveWeight(origin, being, living, ageYears);
+            LivingHandle livingHandle = livingManager.getLivingHandleFromLivingID(livingID);
+            float weight = resolveWeight(origin, npcLineageStruct, livingHandle, ageYears);
 
             if (weight <= 0f)
                 continue;
@@ -152,46 +148,46 @@ class NpcStayBranch extends BranchPackage {
             roll -= weight;
 
             if (roll < 0f)
-                return living;
+                return livingHandle;
         }
 
-        return roadLiving;
+        return roadLivingHandle;
     }
 
-    // How likely a living is for a being: its weight when it admits the being and its kind of place stands within
-    // reach, none otherwise
-    private float resolveWeight(int origin, NpcLineageStruct being, LivingHandle living, float ageYears) {
+    private float resolveWeight(
+            int origin,
+            NpcLineageStruct npcLineageStruct,
+            LivingHandle livingHandle,
+            float ageYears) {
 
-        if (!living.admits(ageYears, being.getTraitIDs(), being.getTraitCount()))
+        if (!livingHandle.admits(ageYears, npcLineageStruct.getTraitIDs(), npcLineageStruct.getTraitCount()))
             return 0f;
 
-        LivingPlace livingPlace = living.getPlace();
+        LivingPlace livingPlace = livingHandle.getPlace();
 
         return livingPlace == LivingPlace.ROAD || npcHouseholdBranch.isNear(origin, livingPlace.getKind())
-                ? living.getWeight()
+                ? livingHandle.getWeight()
                 : 0f;
     }
 
-    // The place a living takes the being to on a day: the first of its kind within reach, counting round from a drawn
-    // one, that takes it then, none on the road or when none within the tries does
     private int drawPlace(int origin, LivingPlace livingPlace, double day, long identity, int number) {
 
         if (livingPlace == LivingPlace.ROAD)
-            return NpcPlaceTableStruct.NONE;
+            return EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
 
-        NpcPlaceTableStruct places = npcPlaceBranch.getPlaces();
+        NpcPlaceTableStruct npcPlaceTableStruct = npcPlaceBranch.getPlaces();
         NpcPlaceKind kind = livingPlace.getKind();
         IntArrayList near = npcHouseholdBranch.resolveNear(origin);
         int count = near.size();
         int first = Math.min(count - 1, (int) (npcLifeBranch.drawAt(
-                identity, EngineSetting.NPC_STAY_PLACE_SALT, number) * count));
+                identity, EntitySetting.NPC_STAY_PLACE_SALT, number) * count));
         int tries = 0;
 
-        for (int i = 0; i < count && tries < EngineSetting.NPC_STAY_PLACE_TRIES; i++) {
+        for (int i = 0; i < count && tries < EntitySetting.NPC_STAY_PLACE_TRIES; i++) {
 
             int place = near.getInt((first + i) % count);
 
-            if (place == origin || places.getKind(place) != kind)
+            if (place == origin || npcPlaceTableStruct.getKind(place) != kind)
                 continue;
 
             tries++;
@@ -200,11 +196,9 @@ class NpcStayBranch extends BranchPackage {
                 return place;
         }
 
-        return NpcPlaceTableStruct.NONE;
+        return EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
     }
 
-    // True when a place takes one living there on a day: a lodging home while lived in, a squat while empty, any inn
-    // or commons
     private boolean takes(int place, LivingPlace livingPlace, double day) {
         return switch (livingPlace) {
             case LODGE -> !npcHouseholdBranch.isVacant(place, day);

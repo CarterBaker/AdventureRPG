@@ -25,7 +25,7 @@ public class SeasonData extends DataPackage {
 
     private final float precipitationChanceScale;
 
-    private final SkyPaletteStruct skyPalette;
+    private final SkyPaletteStruct skyPaletteStruct;
 
     public SeasonData(
             String seasonName,
@@ -35,7 +35,7 @@ public class SeasonData extends DataPackage {
             float baseTemperature,
             float temperatureVariance,
             float precipitationChanceScale,
-            SkyPaletteStruct skyPalette) {
+            SkyPaletteStruct skyPaletteStruct) {
 
         this.seasonName = seasonName;
         this.baseWindSpeed = baseWindSpeed;
@@ -44,7 +44,7 @@ public class SeasonData extends DataPackage {
         this.baseTemperature = baseTemperature;
         this.temperatureVariance = temperatureVariance;
         this.precipitationChanceScale = precipitationChanceScale;
-        this.skyPalette = skyPalette;
+        this.skyPaletteStruct = skyPaletteStruct;
     }
 
     public String getSeasonName() {
@@ -76,6 +76,6 @@ public class SeasonData extends DataPackage {
     }
 
     public SkyPaletteStruct getSkyPalette() {
-        return skyPalette;
+        return skyPaletteStruct;
     }
 }

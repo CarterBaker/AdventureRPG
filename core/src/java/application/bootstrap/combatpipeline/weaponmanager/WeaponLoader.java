@@ -20,12 +20,12 @@ class WeaponLoader extends LoaderPackage {
     // Internal
     private File root;
     private WeaponManager weaponManager;
-    private WeaponBuilder internalBuilder;
+    private WeaponBuilder weaponBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> weaponName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -37,6 +37,7 @@ class WeaponLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String weaponName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             weaponName2File.put(weaponName, file);
             queueFile(file);
         }
@@ -44,7 +45,7 @@ class WeaponLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(WeaponBuilder.class);
+        this.weaponBuilder = create(WeaponBuilder.class);
     }
 
     @Override
@@ -58,12 +59,12 @@ class WeaponLoader extends LoaderPackage {
     protected void load(File file) {
 
         String weaponName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        WeaponHandle handle = internalBuilder.build(file, weaponName);
+        WeaponHandle weaponHandle = weaponBuilder.build(file, weaponName);
 
-        if (handle == null)
+        if (weaponHandle == null)
             throwException("Failed to build weapon from: " + file.getAbsolutePath());
 
-        weaponManager.addWeapon(handle);
+        weaponManager.addWeapon(weaponHandle);
     }
 
     // On-Demand \\

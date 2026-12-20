@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.blockmanager;
 import java.io.File;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
@@ -133,14 +134,14 @@ class BlockBuilder extends BuilderPackage {
         int breakTier = ArpgUtility.getInt(blockArpg, WorldSetting.BLOCK_KEY_BREAK_TIER, 0);
         int durability = ArpgUtility.getInt(blockArpg, WorldSetting.BLOCK_KEY_DURABILITY, 1);
 
-        short requiredToolTypeID = EngineSetting.TOOL_NONE;
+        short requiredToolTypeID = ItemSetting.TOOL_NONE;
 
         if (blockArpg.has(WorldSetting.BLOCK_KEY_REQUIRED_TOOL))
             requiredToolTypeID = toolTypeManager.getToolTypeIDFromToolTypeName(
                     ArpgUtility.validateString(blockArpg, WorldSetting.BLOCK_KEY_REQUIRED_TOOL));
 
         String itemTextureName = ArpgUtility.getString(
-                blockArpg, WorldSetting.BLOCK_KEY_ITEM_TEXTURE, EngineSetting.BLOCK_ITEM_TEXTURE_NONE);
+                blockArpg, WorldSetting.BLOCK_KEY_ITEM_TEXTURE, ItemSetting.BLOCK_ITEM_TEXTURE_NONE);
 
         if (isBreakableSolid(dynamicGeometryType, breakTier))
             validatePieceSource(blockName, requiredToolTypeID, itemTextureName);
@@ -207,7 +208,7 @@ class BlockBuilder extends BuilderPackage {
 
     private void validatePieceSource(String blockName, short requiredToolTypeID, String itemTextureName) {
 
-        if (requiredToolTypeID == EngineSetting.TOOL_NONE)
+        if (requiredToolTypeID == ItemSetting.TOOL_NONE)
             throwException("Breakable block \"" + blockName + "\" must name the \"required_tool\" that breaks it.");
 
         if (itemTextureName.isEmpty())

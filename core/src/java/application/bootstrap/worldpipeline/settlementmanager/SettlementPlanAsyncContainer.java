@@ -2,7 +2,7 @@ package application.bootstrap.worldpipeline.settlementmanager;
 
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import engine.root.AsyncContainerPackage;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -23,7 +23,7 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
     DoubleArrayList pointZ;
 
     // Query
-    RoadQueryStruct query;
+    RoadQueryStruct roadQueryStruct;
 
     // Streets
     ObjectArrayList<RoadPathStruct> streets;
@@ -43,15 +43,16 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
     FloatArrayList gateStarts;
     FloatArrayList gateEnds;
 
-    // Frames — a linked settlement's frame carried into the one a road is drawn in, and that frame itself
-    FrameTransformStruct transform;
-    FrameTransformStruct identity;
+    // Frames
+    FrameTransformStruct frameTransformStruct;
+    FrameTransformStruct identityFrameTransformStruct;
 
     @Override
     protected void create() {
+
         this.pointX = new DoubleArrayList();
         this.pointZ = new DoubleArrayList();
-        this.query = new RoadQueryStruct();
+        this.roadQueryStruct = new RoadQueryStruct();
         this.streets = new ObjectArrayList<>();
         this.spokes = new ObjectArrayList<>();
         this.roleQueue = new ObjectArrayList<>();
@@ -62,12 +63,13 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
         this.exitHeadingZ = new DoubleArrayList();
         this.gateStarts = new FloatArrayList();
         this.gateEnds = new FloatArrayList();
-        this.transform = new FrameTransformStruct();
-        this.identity = new FrameTransformStruct();
+        this.frameTransformStruct = new FrameTransformStruct();
+        this.identityFrameTransformStruct = new FrameTransformStruct();
     }
 
     @Override
     public void reset() {
+
         pointX.clear();
         pointZ.clear();
         streets.clear();

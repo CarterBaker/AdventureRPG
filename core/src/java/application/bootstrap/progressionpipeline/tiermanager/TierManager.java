@@ -1,5 +1,6 @@
 package application.bootstrap.progressionpipeline.tiermanager;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.tier.TierHandle;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.EngineSetting;
@@ -27,7 +28,7 @@ public class TierManager extends ManagerPackage {
     // Scratch
     private float[] weightScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -71,11 +72,9 @@ public class TierManager extends ManagerPackage {
 
     // Roll \\
 
-    // A tier drawn for new gear — each tier's weight tilted toward the rarer ranks by the finder's luck and the
-    // source's bias, the same seed always landing the same tier
     public short rollTier(long seed, float luck, float bias) {
 
-        float tilt = (luck + bias) * EngineSetting.TIER_LUCK_TILT;
+        float tilt = (luck + bias) * ProgressionSetting.TIER_LUCK_TILT;
         float total = 0f;
 
         for (int tierID = EngineSetting.REGISTRY_RESERVED_ID + 1; tierID < weightScratch.length; tierID++) {
@@ -90,7 +89,7 @@ public class TierManager extends ManagerPackage {
         if (total <= 0f)
             return getLowestTierID();
 
-        float pick = BiomeFieldUtility.hash01(seed ^ EngineSetting.TIER_ROLL_SALT) * total;
+        float pick = BiomeFieldUtility.hash01(seed ^ ProgressionSetting.TIER_ROLL_SALT) * total;
 
         for (int tierID = EngineSetting.REGISTRY_RESERVED_ID + 1; tierID < weightScratch.length; tierID++) {
 
@@ -126,19 +125,18 @@ public class TierManager extends ManagerPackage {
 
     public TierHandle getTierHandleFromTierID(short tierID) {
 
-        TierHandle handle = RegistryUtility.getHandle(tierID2TierHandle, tierID);
+        TierHandle tierHandle = RegistryUtility.getHandle(tierID2TierHandle, tierID);
 
-        if (handle == null)
+        if (tierHandle == null)
             throwException("Tier ID not found: " + tierID);
 
-        return handle;
+        return tierHandle;
     }
 
     public TierHandle getTierHandleFromTierName(String tierName) {
         return getTierHandleFromTierID(getTierIDFromTierName(tierName));
     }
 
-    // Every tier ID lies below this — the length of an array indexed by tier ID
     public int getTierIDCount() {
         return tierID2TierHandle.size();
     }

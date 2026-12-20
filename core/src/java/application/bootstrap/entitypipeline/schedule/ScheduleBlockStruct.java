@@ -40,7 +40,6 @@ public class ScheduleBlockStruct extends StructPackage {
         this.cumulativeWeights = cumulativeWeights;
     }
 
-    // True when the block is kept at an hour of the day by a being of a place and age
     public boolean admits(float hour, NpcHouseholdRole role, float ageYears) {
 
         boolean inHours = fromHour <= toHour

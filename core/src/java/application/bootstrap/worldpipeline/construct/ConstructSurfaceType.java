@@ -9,8 +9,8 @@ public enum ConstructSurfaceType {
      * exactly as caves are carved.
      */
 
-    LAND, // Anchor column must be dry
-    UNDERWATER, // Anchor column must be flooded
-    ANY, // Anchor column may be either
-    CAVE // Anchor stands on a dry cave floor within the height range, with room above for the construct
+    LAND,
+    UNDERWATER,
+    ANY,
+    CAVE
 }

@@ -4,6 +4,7 @@ import java.io.File;
 
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.npc.NpcBondStruct;
 import application.bootstrap.entitypipeline.npc.NpcData;
@@ -11,7 +12,9 @@ import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
@@ -61,10 +64,11 @@ class NpcBuilder extends BuilderPackage {
     private ScheduleManager scheduleManager;
     private PossessionManager possessionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.npcManager = get(NpcManager.class);
         this.entityManager = get(EntityManager.class);
         this.lootTableManager = get(LootTableManager.class);
@@ -82,30 +86,35 @@ class NpcBuilder extends BuilderPackage {
         short npcID = npcManager.registerNpcName(npcName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        int entityTemplateID = entityManager.getTemplateIDFromTemplateName(ArpgUtility.validateString(arpg, "entity"));
+        int entityTemplateID = entityManager.getTemplateIDFromTemplateName(ArpgUtility.validateString(arpg,
+                EntitySetting.NPC_KEY_ENTITY));
         short[] gearTableIDs = parseGear(arpg);
-        String lootTableName = ArpgUtility.getString(arpg, "loot", EngineSetting.LOOT_TABLE_NAME_NONE);
+        String lootTableName = ArpgUtility.getString(arpg, EntitySetting.NPC_KEY_LOOT,
+                LootSetting.LOOT_TABLE_NAME_NONE);
         short lootTableID = lootTableName.isEmpty()
-                ? EngineSetting.LOOT_TABLE_NONE
+                ? LootSetting.LOOT_TABLE_NONE
                 : lootTableManager.getLootTableIDFromLootTableName(lootTableName);
-        float wanderBlocks = ArpgUtility.getFloat(arpg, "wander_blocks", EngineSetting.DEFAULT_NPC_WANDER_BLOCKS);
-        NpcTemperamentStruct temperament = parseTemperament(arpg, npcName, file);
+        float wanderBlocks = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_WANDER_BLOCKS,
+                EntitySetting.DEFAULT_NPC_WANDER_BLOCKS);
+        NpcTemperamentStruct npcTemperamentStruct = parseTemperament(arpg, npcName, file);
 
         short professionID = professionManager.getProfessionIDFromProfessionName(
-                ArpgUtility.getString(arpg, "profession", EngineSetting.NPC_DEFAULT_PROFESSION));
-        int levelMin = ArpgUtility.getInt(arpg, "level_min", EngineSetting.LEVEL_START);
-        int levelMax = ArpgUtility.getInt(arpg, "level_max", levelMin);
-        short[] traitIDs = ProgressionArpgUtility.parseNames(arpg, "traits", traitManager::getTraitIDFromTraitName);
+                ArpgUtility.getString(arpg, EntitySetting.NPC_KEY_PROFESSION, EntitySetting.NPC_DEFAULT_PROFESSION));
+        int levelMin = ArpgUtility.getInt(arpg, EntitySetting.NPC_KEY_LEVEL_MIN, ProgressionSetting.LEVEL_START);
+        int levelMax = ArpgUtility.getInt(arpg, EntitySetting.NPC_KEY_LEVEL_MAX, levelMin);
+        short[] traitIDs = ProgressionArpgUtility.parseNames(arpg, EntitySetting.NPC_KEY_TRAITS,
+                traitManager::getTraitIDFromTraitName);
         short[] traitPoolIDs = ProgressionArpgUtility.parseNames(
-                arpg, "trait_pool", traitManager::getTraitIDFromTraitName);
-        int traitDraws = ArpgUtility.getInt(arpg, "trait_draws", EngineSetting.DEFAULT_NPC_TRAIT_DRAWS);
+                arpg, EntitySetting.NPC_KEY_TRAIT_POOL, traitManager::getTraitIDFromTraitName);
+        int traitDraws = ArpgUtility.getInt(arpg, EntitySetting.NPC_KEY_TRAIT_DRAWS,
+                EntitySetting.DEFAULT_NPC_TRAIT_DRAWS);
 
         if (wanderBlocks < 0f)
             throwException("NPC \"" + npcName + "\" must wander 0 blocks or more. File: " + file.getName());
 
-        if (levelMin < EngineSetting.LEVEL_START || levelMax < levelMin)
+        if (levelMin < ProgressionSetting.LEVEL_START || levelMax < levelMin)
             throwException("NPC \"" + npcName + "\" is drawn from level " + levelMin + " to " + levelMax
-                    + " — levels must start at " + EngineSetting.LEVEL_START + " or more and never fall. File: "
+                    + " — levels must start at " + ProgressionSetting.LEVEL_START + " or more and never fall. File: "
                     + file.getName());
 
         if (traitDraws < 0 || traitDraws > traitPoolIDs.length
@@ -116,15 +125,16 @@ class NpcBuilder extends BuilderPackage {
                     + file.getName());
 
         NpcData npcData = new NpcData(
-                npcName, npcID, entityTemplateID, gearTableIDs, lootTableID, wanderBlocks, temperament,
+                npcName, npcID, entityTemplateID, gearTableIDs, lootTableID, wanderBlocks, npcTemperamentStruct,
                 professionID, levelMin, levelMax, traitIDs, traitPoolIDs, traitDraws,
                 parseBonds(arpg, npcName, file),
                 parseSchedule(arpg),
                 parseWorkTags(arpg),
                 ProgressionArpgUtility.parseNames(
-                        arpg, "possessions", possessionManager::getPossessionIDFromPossessionName));
+                        arpg, EntitySetting.NPC_KEY_POSSESSIONS, possessionManager::getPossessionIDFromPossessionName));
 
         NpcHandle npcHandle = create(NpcHandle.class);
+
         npcHandle.constructor(npcData);
 
         return npcHandle;
@@ -134,24 +144,33 @@ class NpcBuilder extends BuilderPackage {
 
     private NpcTemperamentStruct parseTemperament(ArpgObjectStruct arpg, String npcName, File file) {
 
-        float sightBlocks = ArpgUtility.getFloat(arpg, "sight_blocks", EngineSetting.DEFAULT_NPC_SIGHT_BLOCKS);
-        float leashBlocks = ArpgUtility.getFloat(arpg, "leash_blocks", EngineSetting.DEFAULT_NPC_LEASH_BLOCKS);
-        float hostility = ArpgUtility.getFloat(arpg, "hostility", EngineSetting.DEFAULT_NPC_HOSTILITY);
-        float fleeHealth = ArpgUtility.getFloat(arpg, "flee_health", EngineSetting.DEFAULT_NPC_FLEE_HEALTH);
-        boolean defends = ArpgUtility.getBoolean(arpg, "defends", EngineSetting.DEFAULT_NPC_DEFENDS);
+        float sightBlocks = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_SIGHT_BLOCKS,
+                EntitySetting.DEFAULT_NPC_SIGHT_BLOCKS);
+        float leashBlocks = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_LEASH_BLOCKS,
+                EntitySetting.DEFAULT_NPC_LEASH_BLOCKS);
+        float hostility = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_HOSTILITY,
+                EntitySetting.DEFAULT_NPC_HOSTILITY);
+        float fleeHealth = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_FLEE_HEALTH,
+                EntitySetting.DEFAULT_NPC_FLEE_HEALTH);
+        boolean defends = ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_DEFENDS,
+                EntitySetting.DEFAULT_NPC_DEFENDS);
         float reactionSeconds = ArpgUtility.getFloat(
-                arpg, "reaction_seconds", EngineSetting.DEFAULT_NPC_REACTION_SECONDS);
-        float guardChance = ArpgUtility.getFloat(arpg, "guard_chance", EngineSetting.DEFAULT_NPC_GUARD_CHANCE);
-        float aggression = ArpgUtility.getFloat(arpg, "aggression", EngineSetting.DEFAULT_NPC_AGGRESSION);
-        float comboChance = ArpgUtility.getFloat(arpg, "combo_chance", EngineSetting.DEFAULT_NPC_COMBO_CHANCE);
-        float feintChance = ArpgUtility.getFloat(arpg, "feint_chance", EngineSetting.DEFAULT_NPC_FEINT_CHANCE);
+                arpg, EntitySetting.NPC_KEY_REACTION_SECONDS, EntitySetting.DEFAULT_NPC_REACTION_SECONDS);
+        float guardChance = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_GUARD_CHANCE,
+                EntitySetting.DEFAULT_NPC_GUARD_CHANCE);
+        float aggression = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_AGGRESSION,
+                EntitySetting.DEFAULT_NPC_AGGRESSION);
+        float comboChance = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_COMBO_CHANCE,
+                EntitySetting.DEFAULT_NPC_COMBO_CHANCE);
+        float feintChance = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_FEINT_CHANCE,
+                EntitySetting.DEFAULT_NPC_FEINT_CHANCE);
 
         if (sightBlocks < 0f || leashBlocks < 0f)
             throwException("NPC \"" + npcName + "\" must see and chase 0 blocks or more. File: " + file.getName());
 
-        if (Math.abs(hostility) > EngineSetting.AFFINITY_MAX)
+        if (Math.abs(hostility) > ProgressionSetting.AFFINITY_MAX)
             throwException("NPC \"" + npcName + "\" has a \"hostility\" of " + hostility + " — opinions run from -"
-                    + EngineSetting.AFFINITY_MAX + " to " + EngineSetting.AFFINITY_MAX + ". File: " + file.getName());
+                    + ProgressionSetting.AFFINITY_MAX + " to " + ProgressionSetting.AFFINITY_MAX + ". File: " + file.getName());
 
         if (!isShare(fleeHealth) || !isShare(guardChance) || !isShare(comboChance) || !isShare(feintChance))
             throwException("NPC \"" + npcName + "\" must give \"flee_health\", \"guard_chance\", \"combo_chance\" "
@@ -168,17 +187,19 @@ class NpcBuilder extends BuilderPackage {
 
     private NpcBondStruct[] parseBonds(ArpgObjectStruct arpg, String npcName, File file) {
 
-        if (!ArpgUtility.hasArray(arpg, "bonds"))
+        if (!ArpgUtility.hasArray(arpg, EntitySetting.NPC_KEY_BONDS))
             return new NpcBondStruct[0];
 
-        ArpgArrayStruct bondsArpg = arpg.getAsArray("bonds");
+        ArpgArrayStruct bondsArpg = arpg.getAsArray(EntitySetting.NPC_KEY_BONDS);
         NpcBondStruct[] bonds = new NpcBondStruct[bondsArpg.size()];
 
         for (int i = 0; i < bonds.length; i++) {
 
             ArpgObjectStruct bondArpg = bondsArpg.get(i).getAsObject();
-            float blocks = ArpgUtility.getFloat(bondArpg, "blocks", EngineSetting.DEFAULT_NPC_BOND_BLOCKS);
-            float chance = ArpgUtility.getFloat(bondArpg, "chance", EngineSetting.DEFAULT_NPC_BOND_CHANCE);
+            float blocks = ArpgUtility.getFloat(bondArpg, EntitySetting.NPC_KEY_BLOCKS,
+                    EntitySetting.DEFAULT_NPC_BOND_BLOCKS);
+            float chance = ArpgUtility.getFloat(bondArpg, EntitySetting.NPC_KEY_CHANCE,
+                    EntitySetting.DEFAULT_NPC_BOND_CHANCE);
 
             if (blocks <= 0f)
                 throwException("NPC \"" + npcName + "\" must bind within more than 0 blocks. File: "
@@ -189,8 +210,9 @@ class NpcBuilder extends BuilderPackage {
                         + ", which must lie from 0 to 1. File: " + file.getName());
 
             bonds[i] = new NpcBondStruct(
-                    npcManager.registerNpcName(ArpgUtility.validateString(bondArpg, "npc")),
-                    relationManager.getRelationIDFromRelationName(ArpgUtility.validateString(bondArpg, "relation")),
+                    npcManager.registerNpcName(ArpgUtility.validateString(bondArpg, EntitySetting.NPC_KEY_NPC)),
+                    relationManager.getRelationIDFromRelationName(ArpgUtility.validateString(bondArpg,
+                    EntitySetting.NPC_KEY_RELATION)),
                     blocks,
                     chance);
         }
@@ -198,22 +220,22 @@ class NpcBuilder extends BuilderPackage {
         return bonds;
     }
 
-    // The schedule its residents keep, the reserved ID for none
     private short parseSchedule(ArpgObjectStruct arpg) {
 
-        String scheduleName = ArpgUtility.getString(arpg, "schedule", EngineSetting.NPC_SCHEDULE_NONE);
+        String scheduleName = ArpgUtility.getString(arpg, EntitySetting.NPC_KEY_SCHEDULE,
+                EntitySetting.NPC_SCHEDULE_NONE);
 
-        return scheduleName.equals(EngineSetting.NPC_SCHEDULE_NONE)
+        return scheduleName.equals(EntitySetting.NPC_SCHEDULE_NONE)
                 ? EngineSetting.REGISTRY_RESERVED_ID
                 : scheduleManager.getScheduleIDFromScheduleName(scheduleName);
     }
 
     private String[] parseWorkTags(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, "workplaces"))
+        if (!ArpgUtility.hasArray(arpg, EntitySetting.NPC_KEY_WORKPLACES))
             return new String[0];
 
-        ArpgArrayStruct workArpg = arpg.getAsArray("workplaces");
+        ArpgArrayStruct workArpg = arpg.getAsArray(EntitySetting.NPC_KEY_WORKPLACES);
         String[] workTags = new String[workArpg.size()];
 
         for (int i = 0; i < workTags.length; i++)
@@ -228,10 +250,10 @@ class NpcBuilder extends BuilderPackage {
 
     private short[] parseGear(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, "gear"))
+        if (!ArpgUtility.hasArray(arpg, EntitySetting.NPC_KEY_GEAR))
             return new short[0];
 
-        ArpgArrayStruct gearArpg = arpg.getAsArray("gear");
+        ArpgArrayStruct gearArpg = arpg.getAsArray(EntitySetting.NPC_KEY_GEAR);
         short[] gearTableIDs = new short[gearArpg.size()];
 
         for (int i = 0; i < gearTableIDs.length; i++)

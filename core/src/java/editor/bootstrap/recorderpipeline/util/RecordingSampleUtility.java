@@ -1,9 +1,9 @@
 package editor.bootstrap.recorderpipeline.util;
 
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTrackStruct;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;

@@ -15,14 +15,13 @@ public class WorldItemStruct extends StructPackage {
      * filled from the loot table.
      */
 
-    public long packedPosition; // chunk-local sub-voxel XYZ + rotation via Coordinate4Long
-    public int packedItem; // item ID + metadata
-    public short lootTableID; // the loot table its contents are drawn from, LOOT_TABLE_NONE when it comes empty
-    public WorldItemOrigin origin; // how it came to stand here
-    public ArpgObjectStruct kept; // the real item as the world's saves kept it, null when they keep nothing of it
-    public ItemInstance itemInstance; // the real item standing here, null until one is needed
+    public long packedPosition;
+    public int packedItem;
+    public short lootTableID;
+    public WorldItemOrigin origin;
+    public ArpgObjectStruct kept;
+    public ItemInstance itemInstance;
 
-    // Generated where it stands, nothing of it kept
     public WorldItemStruct(long packedPosition, int packedItem, short lootTableID, ItemInstance itemInstance) {
         this(packedPosition, packedItem, lootTableID, WorldItemOrigin.GENERATED, null, itemInstance);
     }
@@ -34,6 +33,7 @@ public class WorldItemStruct extends StructPackage {
             WorldItemOrigin origin,
             ArpgObjectStruct kept,
             ItemInstance itemInstance) {
+
         this.packedPosition = packedPosition;
         this.packedItem = packedItem;
         this.lootTableID = lootTableID;

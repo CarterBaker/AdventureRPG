@@ -1,8 +1,9 @@
 package application.bootstrap.worldpipeline.constructdraftmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import engine.root.AsyncContainerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -17,30 +18,31 @@ public class ConstructSiteAsyncContainer extends AsyncContainerPackage {
      */
 
     // Home
-    SurfacePointStruct home;
+    SurfacePointStruct surfacePointStruct;
 
     // Surface
-    TerrainSurfaceSampleStruct sample;
+    TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
 
     // Layouts
     ObjectArrayList<LayoutPlanStruct> layouts;
-    LayoutSurfaceStruct layoutSurface;
+    LayoutSurfaceStruct layoutSurfaceStruct;
 
-    // Footprint — a placed construct's bounds about its anchor
     int[] footprint;
 
     @Override
     protected void create() {
-        this.home = new SurfacePointStruct();
-        this.sample = new TerrainSurfaceSampleStruct();
+
+        this.surfacePointStruct = new SurfacePointStruct();
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.layouts = new ObjectArrayList<>();
-        this.layoutSurface = new LayoutSurfaceStruct();
-        this.footprint = new int[4];
+        this.layoutSurfaceStruct = new LayoutSurfaceStruct();
+        this.footprint = new int[WorldSetting.FOOTPRINT_BOUNDS];
     }
 
     @Override
     public void reset() {
-        sample.getBlend().reset();
+
+        terrainSurfaceSampleStruct.getBlend().reset();
         layouts.clear();
     }
 }

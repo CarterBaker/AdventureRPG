@@ -21,6 +21,7 @@ public class ConstructJoinStruct extends StructPackage {
     // Management \\
 
     public void set(long x, int y, long z, int quarterTurns) {
+
         this.x = x;
         this.y = y;
         this.z = z;

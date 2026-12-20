@@ -10,6 +10,7 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
@@ -40,7 +41,8 @@ class MacroWaterRenderSystem extends SystemPackage {
      * only when the anchor or the drawn chunks changed, so chunk water takes
      * over chunk by chunk exactly where the land does. The plane leaves out
      * the cells the grid always draws, the same cells the macro ring never
-     * builds, so the water nearest the camera costs nothing here.
+     * builds, so the water nearest the camera costs nothing here. The plane is
+     * drawn through a retained call made with it and removed with it.
      */
 
     // Internal
@@ -51,6 +53,7 @@ class MacroWaterRenderSystem extends SystemPackage {
     private MaterialManager materialManager;
     private TextureManager textureManager;
     private VAOManager vaoManager;
+    private RenderManager renderManager;
 
     // Handles
     private VAOHandle macroWaterVAOHandle;
@@ -106,6 +109,7 @@ class MacroWaterRenderSystem extends SystemPackage {
         this.materialManager = get(MaterialManager.class);
         this.textureManager = get(TextureManager.class);
         this.vaoManager = get(VAOManager.class);
+        this.renderManager = get(RenderManager.class);
     }
 
     @Override
@@ -130,6 +134,9 @@ class MacroWaterRenderSystem extends SystemPackage {
 
         MeshInstance meshInstance = meshManager.createMesh(macroWaterVAOHandle, planeVertices, planeIndices);
         MaterialInstance materialInstance = materialManager.cloneMaterial(macroWaterMaterialID);
+
+        worldRenderManager.prepareMaterial(materialInstance);
+
         int maskTexture = textureManager.createTexture2D(
                 WorldSetting.MACRO_WATER_MASK_SIZE,
                 WorldSetting.MACRO_WATER_MASK_SIZE,
@@ -147,7 +154,7 @@ class MacroWaterRenderSystem extends SystemPackage {
         macroWaterInstance = create(MacroWaterInstance.class);
         macroWaterInstance.constructor(
                 meshInstance,
-                modelManager.createModel(meshInstance, materialInstance),
+                renderManager.createRetainedCall(modelManager.createModel(meshInstance, materialInstance)),
                 maskTexture,
                 coverageTexture);
         macroWaterInstance.setPlaneRenderDistance(renderDistance);
@@ -164,6 +171,7 @@ class MacroWaterRenderSystem extends SystemPackage {
         if (macroWaterInstance == null)
             return;
 
+        renderManager.removeRetainedCall(macroWaterInstance.getRetainedCall());
         modelManager.removeMesh(macroWaterInstance.getModelInstance());
         textureManager.deleteTexture2D(macroWaterInstance.getMaskTexture());
         textureManager.deleteTexture2D(macroWaterInstance.getCoverageTexture());
@@ -338,11 +346,9 @@ class MacroWaterRenderSystem extends SystemPackage {
         refreshPlane(macroWaterInstance, gridInstance);
         refreshCoverage(macroWaterInstance, gridInstance);
 
-        ModelInstance modelInstance = macroWaterInstance.getModelInstance();
-
-        modelInstance.getMaterial().setUniform(WorldSetting.UNIFORM_MACRO_WATER_ANCHOR,
+        macroWaterInstance.getModelInstance().getMaterial().setUniform(WorldSetting.UNIFORM_MACRO_WATER_ANCHOR,
                 macroWaterInstance.getAnchorUniform());
 
-        worldRenderManager.pushWaterModel(modelInstance, gridInstance, windowInstance);
+        worldRenderManager.pushWaterCall(macroWaterInstance.getRetainedCall(), gridInstance, windowInstance);
     }
 }

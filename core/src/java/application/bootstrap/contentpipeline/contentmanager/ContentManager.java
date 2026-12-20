@@ -1,10 +1,10 @@
 package application.bootstrap.contentpipeline.contentmanager;
 
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import engine.graphics.color.PackedColorUtility;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -33,7 +33,7 @@ public class ContentManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> contentName2ContentID;
     private ObjectArrayList<ContentHandle> contentID2ContentHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -55,6 +55,7 @@ public class ContentManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         internalLoader.requestAll();
         contentBufferSystem.pushContentTable(contentID2ContentHandle);
         dynamicGeometryManager.bindContentManager(this);
@@ -64,7 +65,7 @@ public class ContentManager extends ManagerPackage {
 
     short registerContentName(String contentName) {
         return (short) RegistryUtility.registerID(
-                contentName2ContentID, contentID2ContentHandle, contentName, EngineSetting.CONTENT_ID_COUNT);
+                contentName2ContentID, contentID2ContentHandle, contentName, ContentSetting.CONTENT_ID_COUNT);
     }
 
     void addContentHandle(ContentHandle contentHandle) {
@@ -86,7 +87,6 @@ public class ContentManager extends ManagerPackage {
 
     // Content \\
 
-    // A named content at its most for a host block, refused naming its owner when the block cannot hold it
     public short resolveContent(String contentName, short hostBlockID, String ownerName) {
 
         ContentHandle contentHandle = getContentHandleFromContentName(contentName);
@@ -98,8 +98,6 @@ public class ContentManager extends ManagerPackage {
         return ContentUtility.pack(contentHandle.getContentID(), contentHandle.getMaxAmount());
     }
 
-    // A face's color with the content its block holds laid over it by the share of its tile its amount shows — the
-    // same approximation the surface shader draws distant faces with
     public int resolveContentColor(int faceColor, short content) {
 
         ContentHandle contentHandle = getContentHandleFromContent(content);
@@ -113,7 +111,6 @@ public class ContentManager extends ManagerPackage {
                 contentHandle.getRevealShare(ContentUtility.getAmount(content)));
     }
 
-    // The content a cell holds, null when it holds none
     public ContentHandle getContentHandleFromContent(short content) {
 
         if (!ContentUtility.isContained(content))
@@ -128,39 +125,37 @@ public class ContentManager extends ManagerPackage {
         return findContentHandle(contentName) != null;
     }
 
-    // A loaded content by name, null when none carries it — never loads, so any thread may ask
     public ContentHandle findContentHandle(String contentName) {
         return RegistryUtility.getHandle(contentName2ContentID, contentID2ContentHandle, contentName);
     }
 
     public ContentHandle getContentHandleFromContentName(String contentName) {
 
-        ContentHandle handle = findContentHandle(contentName);
+        ContentHandle contentHandle = findContentHandle(contentName);
 
-        if (handle == null) {
+        if (contentHandle == null) {
             request(contentName);
-            handle = findContentHandle(contentName);
+            contentHandle = findContentHandle(contentName);
         }
 
-        if (handle == null)
+        if (contentHandle == null)
             throwException("Content \"" + contentName
                     + "\" was not registered after its on-demand load completed — "
                     + "check for a resource-name/path mismatch in the content directory.");
 
-        return handle;
+        return contentHandle;
     }
 
     public ContentHandle getContentHandleFromContentID(int contentID) {
 
-        ContentHandle handle = RegistryUtility.getHandle(contentID2ContentHandle, contentID);
+        ContentHandle contentHandle = RegistryUtility.getHandle(contentID2ContentHandle, contentID);
 
-        if (handle == null)
+        if (contentHandle == null)
             throwException("No handle registered for content ID: " + contentID);
 
-        return handle;
+        return contentHandle;
     }
 
-    // Every content ID lies below this — the length of an array indexed by content ID
     public int getContentIDCount() {
         return contentID2ContentHandle.size();
     }

@@ -30,11 +30,11 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
     private int wear;
     private int furnitureIndex;
 
-    // Stroke — the cell a painted stroke last laid, INDEX_NOT_FOUND before it laid one, and the roof it paints
+    // Stroke
     private int lastCell;
-    private ConstructDraftRoofStruct strokeRoof;
+    private ConstructDraftRoofStruct strokeConstructDraftRoofStruct;
 
-    // Sheet — the cells the sheet spans, and the view's zoom and the cell it is centred on
+    // Sheet
     private int extentU;
     private int extentV;
     private int zoom;
@@ -55,7 +55,7 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
 
     // Constructor \\
 
-    public void constructor(DraftStorage storage, ConstructBlueprintStruct blueprint) {
+    public void constructor(DraftStorage storage, ConstructBlueprintStruct constructBlueprintStruct) {
 
         // Storage
         setStorage(storage);
@@ -68,58 +68,64 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
 
         // Cursor
         moveCursor(
-                WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / 2,
-                WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / 2);
+                WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / EngineSetting.HALVES_PER_WHOLE,
+                WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / EngineSetting.HALVES_PER_WHOLE);
 
-        load(blueprint, EngineSetting.DRAFTING_NAME_NONE);
+        load(constructBlueprintStruct, EngineSetting.DRAFTING_NAME_NONE);
     }
 
     // Blueprint \\
 
-    // Puts a blueprint on the sheet, forgetting the one before and all its history, on the ground storey zoomed out
     @Override
-    public void load(ConstructBlueprintStruct blueprint, String savedName) {
+    public void load(ConstructBlueprintStruct constructBlueprintStruct, String savedName) {
 
         this.storey = 0;
         this.zoom = 0;
         this.lastCell = EngineSetting.INDEX_NOT_FOUND;
-        this.strokeRoof = null;
-        super.load(blueprint, savedName);
+        this.strokeConstructDraftRoofStruct = null;
+        super.load(constructBlueprintStruct, savedName);
     }
 
     // Tool \\
 
     public void setTool(ConstructDraftTool tool) {
+
         this.tool = tool;
         markChanged();
     }
 
     public void setStorey(int storey) {
+
         this.storey = storey;
         markChanged();
     }
 
     public void setRoofKind(ConstructRoofKind roofKind) {
+
         this.roofKind = roofKind;
         markChanged();
     }
 
     public void setRoofPitch(float roofPitch) {
+
         this.roofPitch = roofPitch;
         markChanged();
     }
 
     public void setSpin(int spin) {
+
         this.spin = spin;
         markChanged();
     }
 
     public void setWear(int wear) {
+
         this.wear = wear;
         markChanged();
     }
 
     public void setFurnitureIndex(int furnitureIndex) {
+
         this.furnitureIndex = furnitureIndex;
         markChanged();
     }
@@ -130,24 +136,27 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
         this.lastCell = lastCell;
     }
 
-    public void setStrokeRoof(ConstructDraftRoofStruct strokeRoof) {
-        this.strokeRoof = strokeRoof;
+    public void setStrokeRoof(ConstructDraftRoofStruct strokeConstructDraftRoofStruct) {
+        this.strokeConstructDraftRoofStruct = strokeConstructDraftRoofStruct;
     }
 
     // Sheet \\
 
     public void setExtent(int extentU, int extentV) {
+
         this.extentU = extentU;
         this.extentV = extentV;
         markChanged();
     }
 
     public void setZoom(int zoom) {
+
         this.zoom = zoom;
         markChanged();
     }
 
     public void setView(int viewLeft, int viewBottom, int viewSpan) {
+
         this.viewLeft = viewLeft;
         this.viewBottom = viewBottom;
         this.viewSpan = viewSpan;
@@ -159,7 +168,6 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
         return tool;
     }
 
-    // The storey every tool works on, always one of the blueprint's
     public int getStorey() {
         return Math.min(storey, getBlueprint().getStoreyCount() - 1);
     }
@@ -193,7 +201,7 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
     }
 
     public ConstructDraftRoofStruct getStrokeRoof() {
-        return strokeRoof;
+        return strokeConstructDraftRoofStruct;
     }
 
     public int getExtentU() {

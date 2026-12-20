@@ -1,7 +1,7 @@
 package application.bootstrap.dialoguepipeline.util;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class DialogueLeanStruct extends StructPackage {
@@ -55,7 +55,7 @@ public class DialogueLeanStruct extends StructPackage {
     public float resolve(DialogueProfileStruct profile, float talkTone) {
 
         float total = weight
-                + affinity * profile.getAffinity() / EngineSetting.AFFINITY_MAX
+                + affinity * profile.getAffinity() / ProgressionSetting.AFFINITY_MAX
                 + morality * profile.getMorality()
                 + tone * talkTone
                 + relations.find(profile.getRelationID(), 0f);

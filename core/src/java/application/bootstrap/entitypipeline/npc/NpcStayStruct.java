@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.npc;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -23,22 +24,24 @@ public class NpcStayStruct extends StructPackage {
 
     // Management \\
 
-    // No stay: the being has not left home, or no longer lives
     public void clear() {
+
         this.found = false;
         this.livingID = EngineSetting.REGISTRY_RESERVED_ID;
-        this.place = NpcPlaceTableStruct.NONE;
+        this.place = EntitySetting.NPC_PLACE_TABLE_INDEX_NONE;
     }
 
-    public void copyFrom(NpcStayStruct other) {
-        this.found = other.found;
-        this.start = other.start;
-        this.end = other.end;
-        this.livingID = other.livingID;
-        this.place = other.place;
+    public void copyFrom(NpcStayStruct npcStayStruct) {
+
+        this.found = npcStayStruct.found;
+        this.start = npcStayStruct.start;
+        this.end = npcStayStruct.end;
+        this.livingID = npcStayStruct.livingID;
+        this.place = npcStayStruct.place;
     }
 
     public void set(double start, double end, short livingID, int place) {
+
         this.found = true;
         this.start = start;
         this.end = end;
@@ -52,7 +55,6 @@ public class NpcStayStruct extends StructPackage {
         return found;
     }
 
-    // True when a stay was found and a day falls within it
     public boolean holds(double day) {
         return found && start <= day && day < end;
     }
@@ -69,7 +71,6 @@ public class NpcStayStruct extends StructPackage {
         return livingID;
     }
 
-    // The place the stay took the being to, NpcPlaceTableStruct.NONE on the road
     public int getPlace() {
         return place;
     }

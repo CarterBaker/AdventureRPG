@@ -6,6 +6,7 @@ import java.util.Arrays;
 import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationBlendMode;
 import application.bootstrap.entitypipeline.animationtree.AnimationLayerStruct;
 import application.bootstrap.entitypipeline.animationtree.AnimationNodeStruct;
@@ -44,7 +45,7 @@ class AnimationTreeBuilder extends BuilderPackage {
     private RigManager rigManager;
     private AnimationManager animationManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -62,8 +63,9 @@ class AnimationTreeBuilder extends BuilderPackage {
 
     AnimationTreeHandle build(ArpgObjectStruct arpg, String treeName, String sourceName) {
 
-        RigHandle rigHandle = rigManager.getRigHandleFromRigName(ArpgUtility.validateString(arpg, "rig"));
-        ArpgArrayStruct layersArpg = ArpgUtility.validateArray(arpg, "layers");
+        RigHandle rigHandle = rigManager.getRigHandleFromRigName(ArpgUtility.validateString(arpg,
+                EntitySetting.ANIMATION_TREE_KEY_RIG));
+        ArpgArrayStruct layersArpg = ArpgUtility.validateArray(arpg, EntitySetting.ANIMATION_TREE_KEY_LAYERS);
 
         if (layersArpg.size() == 0)
             throwException("Animation tree \"" + treeName + "\" declares no layers. Source: " + sourceName);
@@ -75,10 +77,11 @@ class AnimationTreeBuilder extends BuilderPackage {
 
         AnimationTreeData animationTreeData = new AnimationTreeData(treeName, rigHandle, layers);
 
-        AnimationTreeHandle handle = create(AnimationTreeHandle.class);
-        handle.constructor(animationTreeData);
+        AnimationTreeHandle animationTreeHandle = create(AnimationTreeHandle.class);
 
-        return handle;
+        animationTreeHandle.constructor(animationTreeData);
+
+        return animationTreeHandle;
     }
 
     // Layer Parsing \\
@@ -89,12 +92,15 @@ class AnimationTreeBuilder extends BuilderPackage {
             RigHandle rigHandle,
             String sourceName) {
 
-        String layerName = ArpgUtility.validateString(layerArpg, "name");
-        AnimationBlendMode blendMode = ArpgUtility.hasString(layerArpg, "mode")
-                ? parseEnum(AnimationBlendMode.class, layerArpg.get("mode").getAsString(), layerName, sourceName)
+        String layerName = ArpgUtility.validateString(layerArpg, EntitySetting.ANIMATION_TREE_KEY_NAME);
+        AnimationBlendMode blendMode = ArpgUtility.hasString(layerArpg, EntitySetting.ANIMATION_TREE_KEY_MODE)
+                ? parseEnum(AnimationBlendMode.class,
+                layerArpg.get(EntitySetting.ANIMATION_TREE_KEY_MODE).getAsString(), layerName, sourceName)
                 : AnimationBlendMode.OVERRIDE;
-        float weight = ArpgUtility.getFloat(layerArpg, "weight", AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
-        float blendDuration = ArpgUtility.getFloat(layerArpg, "blend", AnimationSetting.ANIMATION_BLEND_SECONDS);
+        float weight = ArpgUtility.getFloat(layerArpg, EntitySetting.ANIMATION_TREE_KEY_WEIGHT,
+                AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
+        float blendDuration = ArpgUtility.getFloat(layerArpg, EntitySetting.ANIMATION_TREE_KEY_BLEND,
+                AnimationSetting.ANIMATION_BLEND_SECONDS);
 
         if (weight < 0f || weight > 1f)
             throwException("Layer \"" + layerName + "\" weight must be between 0 and 1. Source: " + sourceName);
@@ -105,13 +111,14 @@ class AnimationTreeBuilder extends BuilderPackage {
         if (base)
             validateBaseLayer(layerArpg, layerName, blendMode, weight, sourceName);
 
-        ArpgObjectStruct nodesArpg = ArpgUtility.validateObject(layerArpg, "nodes");
+        ArpgObjectStruct nodesArpg = ArpgUtility.validateObject(layerArpg, EntitySetting.ANIMATION_TREE_KEY_NODES);
 
         if (nodesArpg.size() == 0)
             throwException("Layer \"" + layerName + "\" declares no nodes. Source: " + sourceName);
 
         AnimationNodeStruct[] nodes = new AnimationNodeStruct[nodesArpg.size()];
         Object2IntOpenHashMap<String> nodeName2NodeIndex = new Object2IntOpenHashMap<>();
+
         nodeName2NodeIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
 
         for (String nodeName : nodesArpg.keySet()) {
@@ -149,13 +156,13 @@ class AnimationTreeBuilder extends BuilderPackage {
         if (blendMode != AnimationBlendMode.OVERRIDE)
             throwException("Base layer \"" + layerName + "\" must use the override mode. Source: " + sourceName);
 
-        if (layerArpg.has("mask"))
+        if (layerArpg.has(EntitySetting.ANIMATION_TREE_KEY_MASK))
             throwException("Base layer \"" + layerName + "\" cannot declare a \"mask\". Source: " + sourceName);
 
         if (weight != AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT)
             throwException("Base layer \"" + layerName + "\" must play at full weight. Source: " + sourceName);
 
-        if (layerArpg.has("actions"))
+        if (layerArpg.has(EntitySetting.ANIMATION_TREE_KEY_ACTIONS))
             throwException("Base layer \"" + layerName + "\" cannot declare \"actions\" — play them on a layer "
                     + "above it. Source: " + sourceName);
     }
@@ -170,12 +177,12 @@ class AnimationTreeBuilder extends BuilderPackage {
 
         float[] boneMask = new float[rigHandle.getBoneCount()];
 
-        if (!ArpgUtility.hasObject(layerArpg, "mask")) {
+        if (!ArpgUtility.hasObject(layerArpg, EntitySetting.ANIMATION_TREE_KEY_MASK)) {
             Arrays.fill(boneMask, AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
             return boneMask;
         }
 
-        ArpgObjectStruct maskArpg = layerArpg.getAsObject("mask");
+        ArpgObjectStruct maskArpg = layerArpg.getAsObject(EntitySetting.ANIMATION_TREE_KEY_MASK);
 
         if (maskArpg.size() == 0)
             throwException("Layer \"" + layerName + "\" declares an empty \"mask\". Source: " + sourceName);
@@ -207,15 +214,17 @@ class AnimationTreeBuilder extends BuilderPackage {
             RigHandle rigHandle,
             String sourceName) {
 
-        boolean single = ArpgUtility.hasString(nodeArpg, "clip");
-        ArpgArrayStruct clipsArpg = single ? null : ArpgUtility.validateArray(nodeArpg, "clips");
+        boolean single = ArpgUtility.hasString(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_CLIP);
+        ArpgArrayStruct clipsArpg = single ? null
+                : ArpgUtility.validateArray(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_CLIPS);
         int clipCount = single ? 1 : clipsArpg.size();
 
         if (clipCount == 0)
             throwException("Node \"" + nodeName + "\" lists no clips. Source: " + sourceName);
 
-        AnimationParameter parameter = ArpgUtility.hasString(nodeArpg, "parameter")
-                ? parseEnum(AnimationParameter.class, nodeArpg.get("parameter").getAsString(), nodeName, sourceName)
+        AnimationParameter parameter = ArpgUtility.hasString(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_PARAMETER)
+                ? parseEnum(AnimationParameter.class,
+                nodeArpg.get(EntitySetting.ANIMATION_TREE_KEY_PARAMETER).getAsString(), nodeName, sourceName)
                 : null;
 
         if (!single && parameter == null)
@@ -226,15 +235,19 @@ class AnimationTreeBuilder extends BuilderPackage {
         float[] values = new float[clipCount];
 
         if (single)
-            clips[0] = resolveClip(nodeArpg.get("clip").getAsString(), nodeName, rigHandle, sourceName);
+            clips[0] = resolveClip(nodeArpg.get(EntitySetting.ANIMATION_TREE_KEY_CLIP).getAsString(), nodeName,
+                    rigHandle, sourceName);
         else
             parseBlendSpace(clipsArpg, clips, values, nodeName, rigHandle, sourceName);
 
         boolean looping = resolveLooping(clips, nodeName, sourceName);
-        float rate = ArpgUtility.getFloat(nodeArpg, "rate", AnimationSetting.DEFAULT_ANIMATION_NODE_RATE);
-        boolean rateScale = ArpgUtility.getBoolean(nodeArpg, "rate_scale", false);
-        float blendDuration = ArpgUtility.getFloat(nodeArpg, "blend", layerBlendDuration);
-        float delay = ArpgUtility.getFloat(nodeArpg, "delay", AnimationSetting.DEFAULT_ANIMATION_NODE_DELAY);
+        float rate = ArpgUtility.getFloat(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_RATE,
+                AnimationSetting.DEFAULT_ANIMATION_NODE_RATE);
+        boolean rateScale = ArpgUtility.getBoolean(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_RATE_SCALE, false);
+        float blendDuration = ArpgUtility.getFloat(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_BLEND,
+                layerBlendDuration);
+        float delay = ArpgUtility.getFloat(nodeArpg, EntitySetting.ANIMATION_TREE_KEY_DELAY,
+                AnimationSetting.DEFAULT_ANIMATION_NODE_DELAY);
 
         if (rate <= 0f)
             throwException("Node \"" + nodeName + "\" must have a positive \"rate\". Source: " + sourceName);
@@ -266,13 +279,13 @@ class AnimationTreeBuilder extends BuilderPackage {
             String nodeName,
             RigHandle rigHandle,
             String sourceName) {
-
         for (int i = 0; i < clips.length; i++) {
 
             ArpgObjectStruct entryArpg = clipsArpg.get(i).getAsObject();
 
-            clips[i] = resolveClip(ArpgUtility.validateString(entryArpg, "clip"), nodeName, rigHandle, sourceName);
-            values[i] = ArpgUtility.validateFloat(entryArpg, "value");
+            clips[i] = resolveClip(ArpgUtility.validateString(entryArpg, EntitySetting.ANIMATION_TREE_KEY_CLIP),
+                    nodeName, rigHandle, sourceName);
+            values[i] = ArpgUtility.validateFloat(entryArpg, EntitySetting.ANIMATION_TREE_KEY_VALUE);
 
             if (i > 0 && values[i] <= values[i - 1])
                 throwException("Node \"" + nodeName + "\" clip " + i
@@ -282,13 +295,13 @@ class AnimationTreeBuilder extends BuilderPackage {
 
     private AnimationClipHandle resolveClip(String clipName, String nodeName, RigHandle rigHandle, String sourceName) {
 
-        AnimationClipHandle clip = animationManager.getClipHandleFromClipName(clipName);
+        AnimationClipHandle animationClipHandle = animationManager.getClipHandleFromClipName(clipName);
 
-        if (clip.getRigHandle() != rigHandle)
+        if (animationClipHandle.getRigHandle() != rigHandle)
             throwException("Node \"" + nodeName + "\" clip \"" + clipName
                     + "\" targets a different rig than its tree. Source: " + sourceName);
 
-        return clip;
+        return animationClipHandle;
     }
 
     private boolean resolveLooping(AnimationClipHandle[] clips, String nodeName, String sourceName) {
@@ -313,15 +326,16 @@ class AnimationTreeBuilder extends BuilderPackage {
             String sourceName) {
 
         int[] stateNodes = new int[EntityState.VALUES.length];
-        int defaultNode = ArpgUtility.hasString(layerArpg, "default")
-                ? resolveNodeIndex(layerArpg.get("default").getAsString(), layerName, nodeName2NodeIndex, sourceName)
+        int defaultNode = ArpgUtility.hasString(layerArpg, EntitySetting.ANIMATION_TREE_KEY_DEFAULT)
+                ? resolveNodeIndex(layerArpg.get(EntitySetting.ANIMATION_TREE_KEY_DEFAULT).getAsString(), layerName,
+                nodeName2NodeIndex, sourceName)
                 : EngineSetting.INDEX_NOT_FOUND;
 
         Arrays.fill(stateNodes, defaultNode);
 
-        if (ArpgUtility.hasObject(layerArpg, "states")) {
+        if (ArpgUtility.hasObject(layerArpg, EntitySetting.ANIMATION_TREE_KEY_STATES)) {
 
-            ArpgObjectStruct statesArpg = layerArpg.getAsObject("states");
+            ArpgObjectStruct statesArpg = layerArpg.getAsObject(EntitySetting.ANIMATION_TREE_KEY_STATES);
 
             for (String stateName : statesArpg.keySet()) {
 
@@ -354,12 +368,13 @@ class AnimationTreeBuilder extends BuilderPackage {
             String sourceName) {
 
         int[] actionNodes = new int[EntityAction.VALUES.length];
+
         Arrays.fill(actionNodes, EngineSetting.INDEX_NOT_FOUND);
 
-        if (!ArpgUtility.hasObject(layerArpg, "actions"))
+        if (!ArpgUtility.hasObject(layerArpg, EntitySetting.ANIMATION_TREE_KEY_ACTIONS))
             return actionNodes;
 
-        ArpgObjectStruct actionsArpg = layerArpg.getAsObject("actions");
+        ArpgObjectStruct actionsArpg = layerArpg.getAsObject(EntitySetting.ANIMATION_TREE_KEY_ACTIONS);
 
         for (String actionName : actionsArpg.keySet()) {
 
@@ -400,19 +415,21 @@ class AnimationTreeBuilder extends BuilderPackage {
             for (int to = 0; to < nodes.length; to++)
                 transitionBlends[from][to] = nodes[to].getBlendDuration();
 
-        if (!ArpgUtility.hasArray(layerArpg, "transitions"))
+        if (!ArpgUtility.hasArray(layerArpg, EntitySetting.ANIMATION_TREE_KEY_TRANSITIONS))
             return transitionBlends;
 
-        ArpgArrayStruct transitionsArpg = layerArpg.getAsArray("transitions");
+        ArpgArrayStruct transitionsArpg = layerArpg.getAsArray(EntitySetting.ANIMATION_TREE_KEY_TRANSITIONS);
 
         for (int i = 0; i < transitionsArpg.size(); i++) {
 
             ArpgObjectStruct transitionArpg = transitionsArpg.get(i).getAsObject();
             int from = resolveNodeIndex(
-                    ArpgUtility.validateString(transitionArpg, "from"), layerName, nodeName2NodeIndex, sourceName);
+                    ArpgUtility.validateString(transitionArpg, EntitySetting.ANIMATION_TREE_KEY_FROM), layerName,
+                    nodeName2NodeIndex, sourceName);
             int to = resolveNodeIndex(
-                    ArpgUtility.validateString(transitionArpg, "to"), layerName, nodeName2NodeIndex, sourceName);
-            float blendDuration = ArpgUtility.validateFloat(transitionArpg, "blend");
+                    ArpgUtility.validateString(transitionArpg, EntitySetting.ANIMATION_TREE_KEY_TO), layerName,
+                    nodeName2NodeIndex, sourceName);
+            float blendDuration = ArpgUtility.validateFloat(transitionArpg, EntitySetting.ANIMATION_TREE_KEY_BLEND);
 
             if (blendDuration < 0f)
                 throwException("Layer \"" + layerName + "\" transition " + i

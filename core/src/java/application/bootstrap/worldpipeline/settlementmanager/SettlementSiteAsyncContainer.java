@@ -11,15 +11,15 @@ public class SettlementSiteAsyncContainer extends AsyncContainerPackage {
      */
 
     // Biome
-    BiomeBlendStruct blend;
+    BiomeBlendStruct biomeBlendStruct;
 
     @Override
     protected void create() {
-        this.blend = new BiomeBlendStruct();
+        this.biomeBlendStruct = new BiomeBlendStruct();
     }
 
     @Override
     public void reset() {
-        blend.reset();
+        biomeBlendStruct.reset();
     }
 }

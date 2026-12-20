@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloud.CloudHandle;
 import application.bootstrap.weatherpipeline.util.WeatherScaleUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
@@ -48,46 +49,53 @@ class WeatherMapBufferSystem extends SystemPackage {
     private Vector4[] layerPrecipitation;
 
     // Scratch
-    private final WeatherWindowStruct windowScratch = new WeatherWindowStruct();
-    private final Vector2 shapeOriginScratch = new Vector2();
-    private final Vector4 mapOrigin = new Vector4();
-    private final Vector2 dome = new Vector2();
+    private WeatherWindowStruct weatherWindowStruct;
+    private Vector2 shapeOriginScratch;
+    private Vector4 mapOrigin;
+    private Vector2 dome;
     private float[] cellCoverage;
     private float[] cellDensityWeighted;
     private float[] cellDensityWeight;
     private float[] slotPrecipitation;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int maxLayers = EngineSetting.WEATHER_MAP_MAX_LAYERS;
+        int maxLayers = WeatherSetting.WEATHER_MAP_MAX_LAYERS;
 
         // Cells
-        this.cells = new Vector4Int[EngineSetting.WEATHER_MAP_CELL_COUNT];
+        this.cells = new Vector4Int[WeatherSetting.WEATHER_MAP_CELL_COUNT];
 
         for (int i = 0; i < cells.length; i++)
             cells[i] = new Vector4Int();
 
         // Layers
-        this.layerHandles = new CloudHandle[EngineSetting.MAX_CLOUD_TYPES];
-        this.cloudTypeIndex2LayerSlot = new int[EngineSetting.MAX_CLOUD_TYPES];
+        this.layerHandles = new CloudHandle[WeatherSetting.MAX_CLOUD_TYPES];
+        this.cloudTypeIndex2LayerSlot = new int[WeatherSetting.MAX_CLOUD_TYPES];
         this.layerColor = allocate(maxLayers);
         this.layerShape = allocate(maxLayers);
         this.layerNoise = allocate(maxLayers);
         this.layerSurface = allocate(maxLayers);
-        this.layerPrecipitation = allocate(EngineSetting.WEATHER_MAP_PRECIPITATION_VECTORS);
+        this.layerPrecipitation = allocate(WeatherSetting.WEATHER_MAP_PRECIPITATION_VECTORS);
 
         // Scratch
         this.cellCoverage = new float[maxLayers];
         this.cellDensityWeighted = new float[maxLayers];
         this.cellDensityWeight = new float[maxLayers];
         this.slotPrecipitation = new float[maxLayers];
+
+        // Scratch
+        this.weatherWindowStruct = new WeatherWindowStruct();
+        this.shapeOriginScratch = new Vector2();
+        this.mapOrigin = new Vector4();
+        this.dome = new Vector2();
     }
 
     @Override
     protected void get() {
+
         this.weatherPatternManager = get(WeatherPatternManager.class);
         this.uboManager = get(UBOManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
@@ -109,35 +117,35 @@ class WeatherMapBufferSystem extends SystemPackage {
             writeGrid((GridInstance) elements[i]);
     }
 
-    private void writeGrid(GridInstance grid) {
+    private void writeGrid(GridInstance gridInstance) {
 
-        weatherPatternManager.resolveWindow(grid, windowScratch);
+        weatherPatternManager.resolveWindow(gridInstance, weatherWindowStruct);
 
         resolveLayers();
-        writeLayerTable(grid);
+        writeLayerTable(gridInstance);
         writeCells();
 
         mapOrigin.set(
-                windowScratch.getMapOriginXBlocks(),
-                windowScratch.getMapOriginZBlocks(),
+                weatherWindowStruct.getMapOriginXBlocks(),
+                weatherWindowStruct.getMapOriginZBlocks(),
                 weatherPatternManager.getCellSizeBlocks(),
                 weatherPatternManager.getShapePeriodBlocks());
 
         dome.set(WorldSetting.MACRO_RENDER_DISTANCE_BLOCKS, WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS);
 
-        UBOInstance weatherMapUBO = grid.getWeatherMapUBO();
+        UBOInstance uboInstance = gridInstance.getWeatherMapUBO();
 
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_CELLS, cells);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_LAYER_COLOR, layerColor);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_LAYER_SHAPE, layerShape);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_LAYER_NOISE, layerNoise);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_LAYER_SURFACE, layerSurface);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_LAYER_PRECIPITATION, layerPrecipitation);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_MAP_ORIGIN, mapOrigin);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_DOME, dome);
-        weatherMapUBO.updateUniform(EngineSetting.UNIFORM_WEATHER_LAYER_COUNT, layerCount);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_CELLS, cells);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_LAYER_COLOR, layerColor);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_LAYER_SHAPE, layerShape);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_LAYER_NOISE, layerNoise);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_LAYER_SURFACE, layerSurface);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_LAYER_PRECIPITATION, layerPrecipitation);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_MAP_ORIGIN, mapOrigin);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_DOME, dome);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WEATHER_LAYER_COUNT, layerCount);
 
-        uboManager.push(weatherMapUBO);
+        uboManager.push(uboInstance);
     }
 
     // Layers \\
@@ -152,13 +160,13 @@ class WeatherMapBufferSystem extends SystemPackage {
         for (int z = 0; z < resolution; z++) {
             for (int x = 0; x < resolution; x++) {
 
-                WeatherInstance cell = weatherPatternManager.getCell(windowScratch, x, z);
+                WeatherInstance weatherInstance = weatherPatternManager.getCell(weatherWindowStruct, x, z);
 
-                if (cell == null)
+                if (weatherInstance == null)
                     continue;
 
-                collectCloudTypes(cell.getPreviousWeatherHandle());
-                collectCloudTypes(cell.getWeatherHandle());
+                collectCloudTypes(weatherInstance.getPreviousWeatherHandle());
+                collectCloudTypes(weatherInstance.getWeatherHandle());
             }
         }
 
@@ -171,7 +179,7 @@ class WeatherMapBufferSystem extends SystemPackage {
         Arrays.fill(layerHandles, layerCount, layerHandles.length, null);
         sortLayersByAltitude();
 
-        layerCount = Math.min(layerCount, EngineSetting.WEATHER_MAP_MAX_LAYERS);
+        layerCount = Math.min(layerCount, WeatherSetting.WEATHER_MAP_MAX_LAYERS);
 
         for (int slot = 0; slot < layerCount; slot++)
             cloudTypeIndex2LayerSlot[layerHandles[slot].getCloudTypeIndex()] = slot;
@@ -183,61 +191,63 @@ class WeatherMapBufferSystem extends SystemPackage {
 
         for (int i = 0; i < cloudCount; i++) {
             CloudHandle cloudHandle = weatherHandle.getCloudHandle(i);
+
             layerHandles[cloudHandle.getCloudTypeIndex()] = cloudHandle;
         }
     }
 
     private void sortLayersByAltitude() {
-
         for (int i = 1; i < layerCount; i++) {
 
-            CloudHandle handle = layerHandles[i];
+            CloudHandle cloudHandle = layerHandles[i];
             int j = i - 1;
 
-            while (j >= 0 && layerHandles[j].getBaseAltitudeKm() > handle.getBaseAltitudeKm()) {
+            while (j >= 0 && layerHandles[j].getBaseAltitudeKm() > cloudHandle.getBaseAltitudeKm()) {
                 layerHandles[j + 1] = layerHandles[j];
                 j--;
             }
 
-            layerHandles[j + 1] = handle;
+            layerHandles[j + 1] = cloudHandle;
         }
     }
 
-    private void writeLayerTable(GridInstance grid) {
+    private void writeLayerTable(GridInstance gridInstance) {
 
         float shapePeriodBlocks = weatherPatternManager.getShapePeriodBlocks();
 
         for (int slot = 0; slot < layerCount; slot++) {
 
-            CloudHandle cloud = layerHandles[slot];
-            float scaleBlocks = WeatherScaleUtility.cloudKilometersToBlocks(cloud.getScaleKm());
+            CloudHandle cloudHandle = layerHandles[slot];
+            float scaleBlocks = WeatherScaleUtility.cloudKilometersToBlocks(cloudHandle.getScaleKm());
 
-            weatherPatternManager.resolveShapeOrigin(grid, cloud.getDriftSpeedScale(), shapeOriginScratch);
+            weatherPatternManager.resolveShapeOrigin(gridInstance, cloudHandle.getDriftSpeedScale(),
+                    shapeOriginScratch);
 
             layerColor[slot].set(
-                    cloud.getCloudColor().x,
-                    cloud.getCloudColor().y,
-                    cloud.getCloudColor().z,
-                    cloud.getSaturation());
+                    cloudHandle.getCloudColor().x,
+                    cloudHandle.getCloudColor().y,
+                    cloudHandle.getCloudColor().z,
+                    cloudHandle.getSaturation());
 
             layerShape[slot].set(
                     WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS
-                            + WeatherScaleUtility.cloudAltitudeToBlocks(cloud.getBaseAltitudeKm()),
-                    WeatherScaleUtility.cloudKilometersToBlocks(cloud.getVerticalThicknessKm()),
-                    cloud.getDensity(),
-                    cloud.getFullness());
+                            + WeatherScaleUtility.cloudAltitudeToBlocks(cloudHandle.getBaseAltitudeKm()),
+                    WeatherScaleUtility.cloudKilometersToBlocks(cloudHandle.getVerticalThicknessKm()),
+                    cloudHandle.getDensity(),
+                    cloudHandle.getFullness());
 
             layerNoise[slot].set(
-                    resolveLatticeCount(shapePeriodBlocks, scaleBlocks * cloud.getElongation()),
+                    resolveLatticeCount(shapePeriodBlocks, scaleBlocks * cloudHandle.getElongation()),
                     resolveLatticeCount(shapePeriodBlocks, scaleBlocks),
-                    Math.max(1f, Math.round(EngineSetting.CLOUD_DETAIL_FREQUENCY_RATIO * cloud.getDensityNoiseScale())),
-                    cloud.getNoiseWarpStrength());
+                    Math.max(1f,
+                    Math.round(WeatherSetting.CLOUD_DETAIL_FREQUENCY_RATIO * cloudHandle.getDensityNoiseScale())),
+                    cloudHandle.getNoiseWarpStrength());
 
             layerSurface[slot].set(
                     shapeOriginScratch.x,
                     shapeOriginScratch.y,
-                    cloud.getCoverageBias(),
-                    cloud.getSilhouetteSoftness());
+                    cloudHandle.getCoverageBias(),
+                    cloudHandle.getSilhouetteSoftness());
         }
 
         writeLayerPrecipitation();
@@ -252,18 +262,16 @@ class WeatherMapBufferSystem extends SystemPackage {
 
         for (int i = 0; i < layerPrecipitation.length; i++) {
 
-            int first = i * EngineSetting.WEATHER_MAP_LAYERS_PER_COMPONENT;
+            int first = i * WeatherSetting.WEATHER_MAP_LAYERS_PER_COMPONENT;
 
             layerPrecipitation[i].set(
                     slotPrecipitation[first],
-                    slotPrecipitation[first + 1],
-                    slotPrecipitation[first + 2],
-                    slotPrecipitation[first + 3]);
+                    slotPrecipitation[first + EngineSetting.AXIS_Y],
+                    slotPrecipitation[first + EngineSetting.AXIS_Z],
+                    slotPrecipitation[first + EngineSetting.AXIS_W]);
         }
     }
 
-    // Whole lattice cells across the shape period, so the shape noise tiles
-    // exactly at the period and never seams where the world wraps.
     private float resolveLatticeCount(float shapePeriodBlocks, float featureSizeBlocks) {
         return Math.max(1f, Math.round(shapePeriodBlocks / Math.max(featureSizeBlocks, 1f)));
     }
@@ -277,42 +285,42 @@ class WeatherMapBufferSystem extends SystemPackage {
         for (int z = 0; z < resolution; z++) {
             for (int x = 0; x < resolution; x++) {
 
-                WeatherInstance cell = weatherPatternManager.getCell(windowScratch, x, z);
+                WeatherInstance weatherInstance = weatherPatternManager.getCell(weatherWindowStruct, x, z);
                 Vector4Int packed = cells[z * resolution + x];
 
-                if (cell == null || layerCount == 0) {
+                if (weatherInstance == null || layerCount == 0) {
                     packed.set(0, 0, 0, 0);
                     continue;
                 }
 
-                resolveCellLayers(cell);
+                resolveCellLayers(weatherInstance);
 
                 packed.set(
                         packCoverage(0),
-                        packCoverage(EngineSetting.WEATHER_MAP_LAYERS_PER_COMPONENT),
+                        packCoverage(WeatherSetting.WEATHER_MAP_LAYERS_PER_COMPONENT),
                         packDensity(0),
-                        packDensity(EngineSetting.WEATHER_MAP_LAYERS_PER_COMPONENT));
+                        packDensity(WeatherSetting.WEATHER_MAP_LAYERS_PER_COMPONENT));
             }
         }
     }
 
-    private void resolveCellLayers(WeatherInstance cell) {
+    private void resolveCellLayers(WeatherInstance weatherInstance) {
 
         Arrays.fill(cellCoverage, 0f);
         Arrays.fill(cellDensityWeighted, 0f);
         Arrays.fill(cellDensityWeight, 0f);
 
-        WeatherHandle previousWeather = cell.getPreviousWeatherHandle();
-        WeatherHandle currentWeather = cell.getWeatherHandle();
-        float transitionT = cell.getEasedTransitionT();
+        WeatherHandle previousWeatherHandle = weatherInstance.getPreviousWeatherHandle();
+        WeatherHandle currentWeatherHandle = weatherInstance.getWeatherHandle();
+        float transitionT = weatherInstance.getEasedTransitionT();
 
-        if (previousWeather == currentWeather || transitionT >= 1f) {
-            accumulateWeather(currentWeather, 1f);
+        if (previousWeatherHandle == currentWeatherHandle || transitionT >= 1f) {
+            accumulateWeather(currentWeatherHandle, 1f);
             return;
         }
 
-        accumulateWeather(previousWeather, 1f - transitionT);
-        accumulateWeather(currentWeather, transitionT);
+        accumulateWeather(previousWeatherHandle, 1f - transitionT);
+        accumulateWeather(currentWeatherHandle, transitionT);
     }
 
     private void accumulateWeather(WeatherHandle weatherHandle, float weight) {
@@ -338,7 +346,7 @@ class WeatherMapBufferSystem extends SystemPackage {
 
         int packed = 0;
 
-        for (int i = 0; i < EngineSetting.WEATHER_MAP_LAYERS_PER_COMPONENT; i++)
+        for (int i = 0; i < WeatherSetting.WEATHER_MAP_LAYERS_PER_COMPONENT; i++)
             packed |= toByte(cellCoverage[firstSlot + i]) << (i * Byte.SIZE);
 
         return packed;
@@ -348,21 +356,21 @@ class WeatherMapBufferSystem extends SystemPackage {
 
         int packed = 0;
 
-        for (int i = 0; i < EngineSetting.WEATHER_MAP_LAYERS_PER_COMPONENT; i++) {
+        for (int i = 0; i < WeatherSetting.WEATHER_MAP_LAYERS_PER_COMPONENT; i++) {
 
             int slot = firstSlot + i;
             float density = cellDensityWeight[slot] > 0f
                     ? cellDensityWeighted[slot] / cellDensityWeight[slot]
                     : 0f;
 
-            packed |= toByte(density / EngineSetting.WEATHER_MAP_DENSITY_SCALE_MAX) << (i * Byte.SIZE);
+            packed |= toByte(density / WeatherSetting.WEATHER_MAP_DENSITY_SCALE_MAX) << (i * Byte.SIZE);
         }
 
         return packed;
     }
 
     private int toByte(float unit) {
-        return Math.round(Math.max(0f, Math.min(1f, unit)) * EngineSetting.WEATHER_MAP_CHANNEL_MAX);
+        return Math.round(Math.max(0f, Math.min(1f, unit)) * WeatherSetting.WEATHER_MAP_CHANNEL_MAX);
     }
 
     // Utility \\

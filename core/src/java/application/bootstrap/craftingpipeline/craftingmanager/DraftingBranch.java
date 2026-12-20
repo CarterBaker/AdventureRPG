@@ -15,7 +15,6 @@ class DraftingBranch extends BranchPackage {
 
     // History \\
 
-    // The last change taken back, its status shown — false when there was none
     <B extends DraftBlueprintStruct<B>> boolean undo(DraftSessionInstance<B> session) {
 
         if (!session.undo())
@@ -38,8 +37,6 @@ class DraftingBranch extends BranchPackage {
 
     // Naming \\
 
-    // The name typed put on the blueprint, the naming ended; the blueprint as it stood before, for the table to keep
-    // in its history, or null when the name was empty or unchanged
     <B extends DraftBlueprintStruct<B>> B rename(DraftSessionInstance<B> session, String displayName) {
 
         session.endNaming();
@@ -50,6 +47,7 @@ class DraftingBranch extends BranchPackage {
             return null;
 
         B before = blueprint.copy();
+
         blueprint.setDisplayName(displayName);
 
         return before;

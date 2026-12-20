@@ -17,6 +17,7 @@ public class AwayLifeStageStruct extends StructPackage {
     private final boolean replaces;
 
     public AwayLifeStageStruct(float days, String[] constructNames, float[] cumulativeWeights, boolean replaces) {
+
         this.days = days;
         this.constructNames = constructNames;
         this.cumulativeWeights = cumulativeWeights;

@@ -1,11 +1,11 @@
 package editor.runtime.dev.time;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.calendar.SeasonRangeStruct;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import editor.runtime.EditorSetting;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
 public class DevTimeUtility extends EngineUtility {
@@ -206,7 +206,7 @@ public class DevTimeUtility extends EngineUtility {
 
         int minutesPerDay = resolveMinutesPerDay(calendar);
         double dayProgress = CelestialUtility.wrapFraction(
-                rawTimeOfDay - EngineSetting.CLOCK_NOON + calendar.getMiddayOffset());
+                rawTimeOfDay - CalendarSetting.CLOCK_NOON + calendar.getMiddayOffset());
 
         return (int) (Math.round(dayProgress * minutesPerDay) % minutesPerDay);
     }

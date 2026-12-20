@@ -23,8 +23,8 @@ and File, Open picks one there in the system's file dialog.
   `BrushManager`) are application code, created in `ApplicationBootstrapAssembly`, so the game's design table paints
   with the very code the Image Editor does. Only what lays out editor rows stays in the editor
   (`editor.bootstrap.imageeditorpipeline.util.MapRowUtility`), and the brushes' Hierarchy hooks (live edit, delete,
-  pick, `showActiveBrush`) live in the editor's `ToolManager`. Their constants are `ImageSetting`'s Images And
-  Brushes group.
+  pick, `showActiveBrush`) live in the editor's `ToolManager`. Their constants are `ImageSetting`'s Images label
+  and `BrushSetting`.
 
 - **Layered images are shared.** `ImageLayeredInstance` (`application.bootstrap.imagepipeline.imagelayer`: name, file,
   document prefix, stack, composite, undo and redo documents) and `ImageLayeredBranch` (through `ImageManager`:

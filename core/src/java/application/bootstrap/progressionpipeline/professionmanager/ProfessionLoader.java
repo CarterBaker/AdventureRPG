@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.professionmanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -24,12 +25,12 @@ class ProfessionLoader extends LoaderPackage {
     // Internal
     private File root;
     private ProfessionManager professionManager;
-    private ProfessionBuilder internalBuilder;
+    private ProfessionBuilder professionBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> professionName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +48,7 @@ class ProfessionLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ProfessionBuilder.class);
+        this.professionBuilder = create(ProfessionBuilder.class);
     }
 
     @Override
@@ -55,24 +56,12 @@ class ProfessionLoader extends LoaderPackage {
         this.professionManager = get(ProfessionManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct professionArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "professions");
-
-        for (int i = 0; i < professionArray.size(); i++) {
-            ArpgObjectStruct professionArpg = professionArray.get(i).getAsObject();
-            professionName2File.put(ArpgUtility.validateString(professionArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<ProfessionHandle> professions = internalBuilder.build(file);
+        ObjectArrayList<ProfessionHandle> professions = professionBuilder.build(file);
 
         for (int i = 0; i < professions.size(); i++)
             professionManager.addProfessionHandle(professions.get(i));
@@ -88,5 +77,20 @@ class ProfessionLoader extends LoaderPackage {
             throwException("On-demand profession load failed — no file found for: \"" + professionName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct professionArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.PROFESSION_LOADER_KEY_PROFESSIONS);
+
+        for (int i = 0; i < professionArray.size(); i++) {
+            ArpgObjectStruct professionArpg = professionArray.get(i).getAsObject();
+
+            professionName2File.put(ArpgUtility.validateString(professionArpg,
+                    ProgressionSetting.PROFESSION_LOADER_KEY_NAME), file);
+        }
     }
 }

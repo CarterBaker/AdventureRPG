@@ -11,10 +11,10 @@ public class RoadStampAsyncContainer extends AsyncContainerPackage {
      */
 
     // Query
-    RoadQueryStruct query;
+    RoadQueryStruct roadQueryStruct;
 
     @Override
     protected void create() {
-        this.query = new RoadQueryStruct();
+        this.roadQueryStruct = new RoadQueryStruct();
     }
 }

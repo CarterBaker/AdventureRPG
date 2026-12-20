@@ -8,6 +8,7 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -132,14 +133,14 @@ public class VehicleRenderSystem extends SystemPackage {
         // Material
         this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.VEHICLE_ITEM_MATERIAL);
         this.equipmentMaterialID = materialManager.getMaterialIDFromMaterialName(
-                EngineSetting.EQUIPMENT_ITEM_MATERIAL);
+                ItemSetting.EQUIPMENT_ITEM_MATERIAL);
         this.cableTile = subVoxelManager.resolveTile(EngineSetting.VEHICLE_CABLE_TEXTURE);
 
         // Rig
         this.rigVAO = vaoManager.getVAOHandleFromVAOName(GeometrySetting.SUB_VOXEL_VAO);
 
         // Designs
-        this.paintedVAO = vaoManager.getVAOHandleFromVAOName(EngineSetting.PAINTED_ITEM_VAO);
+        this.paintedVAO = vaoManager.getVAOHandleFromVAOName(ItemSetting.PAINTED_ITEM_VAO);
     }
 
     // Every rig mesh free again for the frame's vehicles
@@ -283,8 +284,8 @@ public class VehicleRenderSystem extends SystemPackage {
 
             ModelInstance model = itemModelManager.acquireModel(definition.getMeshHandle(), equipmentMaterialID);
 
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, drawMatrix);
-            renderManager.pushRenderCall(model, targetFbo, EngineSetting.EQUIPMENT_RENDER_DEPTH, window);
+            model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, drawMatrix);
+            renderManager.pushRenderCall(model, targetFbo, ItemSetting.EQUIPMENT_RENDER_DEPTH, window);
         }
     }
 
@@ -299,7 +300,7 @@ public class VehicleRenderSystem extends SystemPackage {
 
         ModelInstance model = itemModelManager.acquireModel(mesh.getMeshData(), materialID);
 
-        model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, transform);
-        renderManager.pushRenderCall(model, targetFbo, EngineSetting.EQUIPMENT_RENDER_DEPTH, window);
+        model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, transform);
+        renderManager.pushRenderCall(model, targetFbo, ItemSetting.EQUIPMENT_RENDER_DEPTH, window);
     }
 }

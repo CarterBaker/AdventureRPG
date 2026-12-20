@@ -2,6 +2,7 @@ package application.bootstrap.furnishingpipeline.furnishingmanager;
 
 import java.io.File;
 
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingData;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
@@ -26,10 +27,11 @@ class FurnishingBuilder extends BuilderPackage {
     private FurnishingManager furnishingManager;
     private ItemDefinitionManager itemDefinitionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.furnishingManager = get(FurnishingManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
     }
@@ -40,7 +42,7 @@ class FurnishingBuilder extends BuilderPackage {
 
         short furnishingID = furnishingManager.registerFurnishingName(furnishingName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        ArpgArrayStruct itemsArpg = ArpgUtility.validateArray(arpg, "items");
+        ArpgArrayStruct itemsArpg = ArpgUtility.validateArray(arpg, FurnishingSetting.FURNISHING_KEY_ITEMS);
 
         ItemDefinitionHandle[] items = new ItemDefinitionHandle[itemsArpg.size()];
         FloatArrayList weights = new FloatArrayList(itemsArpg.size());
@@ -49,8 +51,9 @@ class FurnishingBuilder extends BuilderPackage {
 
             ArpgObjectStruct entry = itemsArpg.get(i).getAsObject();
 
-            items[i] = itemDefinitionManager.getItemHandleFromItemName(ArpgUtility.validateString(entry, "item"));
-            weights.add(ArpgUtility.getFloat(entry, "weight", 1f));
+            items[i] = itemDefinitionManager.getItemHandleFromItemName(ArpgUtility.validateString(entry,
+                    FurnishingSetting.FURNISHING_KEY_ITEM));
+            weights.add(ArpgUtility.getFloat(entry, FurnishingSetting.FURNISHING_KEY_WEIGHT, 1f));
         }
 
         FurnishingData furnishingData = new FurnishingData(
@@ -60,6 +63,7 @@ class FurnishingBuilder extends BuilderPackage {
                 WeightedTableUtility.buildCumulative(weights, furnishingName));
 
         FurnishingHandle furnishingHandle = create(FurnishingHandle.class);
+
         furnishingHandle.constructor(furnishingData);
 
         return furnishingHandle;

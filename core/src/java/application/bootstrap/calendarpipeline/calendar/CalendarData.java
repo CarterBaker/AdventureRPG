@@ -2,6 +2,8 @@ package application.bootstrap.calendarpipeline.calendar;
 
 import java.util.Arrays;
 
+import application.bootstrap.calendarpipeline.CalendarSetting;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.Object2ByteOpenHashMap;
@@ -30,20 +32,20 @@ public class CalendarData extends DataPackage {
     private final int totalDaysInYear;
 
     // Starting Point
-    private final CalendarStartStruct start;
+    private final CalendarStartStruct calendarStartStruct;
 
     // Time Structure
-    private final CalendarTimeStruct time;
+    private final CalendarTimeStruct calendarTimeStruct;
 
     // Star
-    private final CalendarStarStruct star;
+    private final CalendarStarStruct calendarStarStruct;
 
     // Moon
-    private final CalendarMoonStruct moon;
+    private final CalendarMoonStruct calendarMoonStruct;
 
     // Seasons
     private final ObjectArrayList<SeasonRangeStruct> seasons;
-    private SeasonKeyframeStruct seasonKeyframes;
+    private SeasonKeyframeStruct keyframesSeasonKeyframeStruct;
 
     // Day Length Blend
     private float[] seasonDayLengths;
@@ -59,10 +61,10 @@ public class CalendarData extends DataPackage {
             ObjectArrayList<String> monthNames,
             Object2ByteOpenHashMap<String> monthDays,
             int totalDaysInYear,
-            CalendarStartStruct start,
-            CalendarTimeStruct time,
-            CalendarStarStruct star,
-            CalendarMoonStruct moon,
+            CalendarStartStruct calendarStartStruct,
+            CalendarTimeStruct calendarTimeStruct,
+            CalendarStarStruct calendarStarStruct,
+            CalendarMoonStruct calendarMoonStruct,
             ObjectArrayList<SeasonRangeStruct> seasons) {
 
         // Internal
@@ -75,19 +77,175 @@ public class CalendarData extends DataPackage {
         this.totalDaysInYear = totalDaysInYear;
 
         // Starting Point
-        this.start = start;
+        this.calendarStartStruct = calendarStartStruct;
 
         // Time Structure
-        this.time = time;
+        this.calendarTimeStruct = calendarTimeStruct;
 
         // Star
-        this.star = star;
+        this.calendarStarStruct = calendarStarStruct;
 
         // Moon
-        this.moon = moon;
+        this.calendarMoonStruct = calendarMoonStruct;
 
         // Seasons
         this.seasons = seasons;
+    }
+
+    // Season Resolution \\
+
+    public String getSeasonNameForDate(int monthIndex, int dayOfMonth) {
+
+        if (seasons.isEmpty())
+            return null;
+
+        String result = seasons.get(seasons.size() - 1).getName();
+
+        for (int i = 0; i < seasons.size(); i++) {
+
+            SeasonRangeStruct seasonRangeStruct = seasons.get(i);
+
+            if (isAtOrAfterStart(monthIndex, dayOfMonth, seasonRangeStruct))
+                result = seasonRangeStruct.getName();
+            else
+                break;
+        }
+
+        return result;
+    }
+
+    private boolean isAtOrAfterStart(int monthIndex, int dayOfMonth, SeasonRangeStruct seasonRangeStruct) {
+
+        if (monthIndex != seasonRangeStruct.getStartMonth())
+            return monthIndex > seasonRangeStruct.getStartMonth();
+
+        return dayOfMonth >= seasonRangeStruct.getStartDayOfMonth();
+    }
+
+    // Season Keyframes \\
+
+    public SeasonKeyframeStruct getSeasonKeyframes() {
+
+        if (keyframesSeasonKeyframeStruct != null)
+            return keyframesSeasonKeyframeStruct;
+
+        int count = seasons.size();
+        double[] startFractions = new double[count];
+
+        for (int i = 0; i < count; i++) {
+            SeasonRangeStruct seasonRangeStruct = seasons.get(i);
+            int dayOfYear = getDayOfYearZeroIndexed(seasonRangeStruct.getStartMonth(),
+                    seasonRangeStruct.getStartDayOfMonth());
+
+            startFractions[i] = dayOfYear / (double) totalDaysInYear;
+        }
+
+        double[] rawCenters = new double[count];
+
+        for (int i = 0; i < count; i++) {
+            double calendarStartStruct = startFractions[i];
+            double end = (i + 1 < count) ? startFractions[i + 1] : startFractions[0] + 1.0;
+
+            rawCenters[i] = wrapFraction((calendarStartStruct + end) * EngineSetting.HALF_DOUBLE);
+        }
+
+        Integer[] order = new Integer[count];
+
+        for (int i = 0; i < count; i++)
+            order[i] = i;
+
+        Arrays.sort(order, (a, b) -> Double.compare(rawCenters[a], rawCenters[b]));
+
+        double[] sortedCenters = new double[count];
+        int[] sortedOrder = new int[count];
+
+        for (int i = 0; i < count; i++) {
+            sortedOrder[i] = order[i];
+            sortedCenters[i] = rawCenters[order[i]];
+        }
+
+        this.keyframesSeasonKeyframeStruct = new SeasonKeyframeStruct(sortedCenters, sortedOrder, count);
+
+        return keyframesSeasonKeyframeStruct;
+    }
+
+    public int getDayOfYearZeroIndexed(int month, int dayOfMonth) {
+
+        int dayOfYear = 0;
+
+        for (int i = 0; i < month; i++)
+            dayOfYear += monthDays.getByte(monthNames.get(i));
+
+        dayOfYear += dayOfMonth - 1;
+
+        return dayOfYear;
+    }
+
+    // Day Length \\
+
+    public float getDayLengthForYearProgress(double yearProgress) {
+
+        float[] dayLengths = getSeasonDayLengths();
+
+        if (dayLengths.length == 0)
+            return CalendarSetting.CALENDAR_DEFAULT_DAY_LENGTH;
+
+        if (dayLengths.length == 1)
+            return dayLengths[0];
+
+        double wrapped = wrapFraction(yearProgress);
+
+        if (lastDayLengthYearProgress >= 0.0
+                && Math.abs(
+                        wrappedDiff(wrapped,
+                        lastDayLengthYearProgress)) < WeatherSetting.SEASON_BLEND_RECOMPUTE_EPSILON)
+            return lastDayLength;
+
+        double easedT = getSeasonKeyframes().resolveEasedT(yearProgress, dayLengthIndexScratch);
+
+        float prevLength = dayLengths[dayLengthIndexScratch[0]];
+        float nextLength = dayLengths[dayLengthIndexScratch[1]];
+
+        lastDayLength = prevLength + (nextLength - prevLength) * (float) easedT;
+        lastDayLengthYearProgress = wrapped;
+
+        return lastDayLength;
+    }
+
+    private float[] getSeasonDayLengths() {
+
+        if (seasonDayLengths != null)
+            return seasonDayLengths;
+
+        SeasonKeyframeStruct seasonKeyframeStruct = getSeasonKeyframes();
+        int[] order = seasonKeyframeStruct.getOrder();
+        int count = seasonKeyframeStruct.getCount();
+
+        seasonDayLengths = new float[count];
+
+        for (int i = 0; i < count; i++)
+            seasonDayLengths[i] = seasons.get(order[i]).getDayLength();
+
+        return seasonDayLengths;
+    }
+
+    private double wrapFraction(double value) {
+
+        double wrapped = value % 1.0;
+
+        if (wrapped < 0)
+            wrapped += 1.0;
+
+        return wrapped;
+    }
+
+    private double wrappedDiff(double a, double b) {
+
+        double d = a - b;
+
+        d = ((d + EngineSetting.HALF_DOUBLE) % 1.0 + 1.0) % 1.0 - EngineSetting.HALF_DOUBLE;
+
+        return d;
     }
 
     // Accessible \\
@@ -113,166 +271,22 @@ public class CalendarData extends DataPackage {
     }
 
     public CalendarStartStruct getStart() {
-        return start;
+        return calendarStartStruct;
     }
 
     public CalendarTimeStruct getTime() {
-        return time;
+        return calendarTimeStruct;
     }
 
     public CalendarStarStruct getStar() {
-        return star;
+        return calendarStarStruct;
     }
 
     public CalendarMoonStruct getMoon() {
-        return moon;
+        return calendarMoonStruct;
     }
 
     public ObjectArrayList<SeasonRangeStruct> getSeasons() {
         return seasons;
-    }
-
-    // Season Resolution \\
-
-    public String getSeasonNameForDate(int monthIndex, int dayOfMonth) {
-
-        if (seasons.isEmpty())
-            return null;
-
-        String result = seasons.get(seasons.size() - 1).getName();
-
-        for (int i = 0; i < seasons.size(); i++) {
-
-            SeasonRangeStruct entry = seasons.get(i);
-
-            if (isAtOrAfterStart(monthIndex, dayOfMonth, entry))
-                result = entry.getName();
-            else
-                break;
-        }
-
-        return result;
-    }
-
-    private boolean isAtOrAfterStart(int monthIndex, int dayOfMonth, SeasonRangeStruct entry) {
-
-        if (monthIndex != entry.getStartMonth())
-            return monthIndex > entry.getStartMonth();
-
-        return dayOfMonth >= entry.getStartDayOfMonth();
-    }
-
-    // Season Keyframes \\
-
-    public SeasonKeyframeStruct getSeasonKeyframes() {
-
-        if (seasonKeyframes != null)
-            return seasonKeyframes;
-
-        int count = seasons.size();
-        double[] startFractions = new double[count];
-
-        for (int i = 0; i < count; i++) {
-            SeasonRangeStruct season = seasons.get(i);
-            int dayOfYear = getDayOfYearZeroIndexed(season.getStartMonth(), season.getStartDayOfMonth());
-            startFractions[i] = dayOfYear / (double) totalDaysInYear;
-        }
-
-        double[] rawCenters = new double[count];
-
-        for (int i = 0; i < count; i++) {
-            double start = startFractions[i];
-            double end = (i + 1 < count) ? startFractions[i + 1] : startFractions[0] + 1.0;
-            rawCenters[i] = wrapFraction((start + end) * 0.5);
-        }
-
-        Integer[] order = new Integer[count];
-        for (int i = 0; i < count; i++)
-            order[i] = i;
-
-        Arrays.sort(order, (a, b) -> Double.compare(rawCenters[a], rawCenters[b]));
-
-        double[] sortedCenters = new double[count];
-        int[] sortedOrder = new int[count];
-
-        for (int i = 0; i < count; i++) {
-            sortedOrder[i] = order[i];
-            sortedCenters[i] = rawCenters[order[i]];
-        }
-
-        this.seasonKeyframes = new SeasonKeyframeStruct(sortedCenters, sortedOrder, count);
-        return seasonKeyframes;
-    }
-
-    public int getDayOfYearZeroIndexed(int month, int dayOfMonth) {
-
-        int dayOfYear = 0;
-
-        for (int i = 0; i < month; i++)
-            dayOfYear += monthDays.getByte(monthNames.get(i));
-
-        dayOfYear += dayOfMonth - 1;
-
-        return dayOfYear;
-    }
-
-    // Day Length \\
-
-    public float getDayLengthForYearProgress(double yearProgress) {
-
-        float[] dayLengths = getSeasonDayLengths();
-
-        if (dayLengths.length == 0)
-            return 0.5f;
-
-        if (dayLengths.length == 1)
-            return dayLengths[0];
-
-        double wrapped = wrapFraction(yearProgress);
-
-        if (lastDayLengthYearProgress >= 0.0
-                && Math.abs(
-                        wrappedDiff(wrapped, lastDayLengthYearProgress)) < EngineSetting.SEASON_BLEND_RECOMPUTE_EPSILON)
-            return lastDayLength;
-
-        double easedT = getSeasonKeyframes().resolveEasedT(yearProgress, dayLengthIndexScratch);
-
-        float prevLength = dayLengths[dayLengthIndexScratch[0]];
-        float nextLength = dayLengths[dayLengthIndexScratch[1]];
-
-        lastDayLength = prevLength + (nextLength - prevLength) * (float) easedT;
-        lastDayLengthYearProgress = wrapped;
-
-        return lastDayLength;
-    }
-
-    private float[] getSeasonDayLengths() {
-
-        if (seasonDayLengths != null)
-            return seasonDayLengths;
-
-        SeasonKeyframeStruct keyframes = getSeasonKeyframes();
-        int[] order = keyframes.getOrder();
-        int count = keyframes.getCount();
-
-        seasonDayLengths = new float[count];
-
-        for (int i = 0; i < count; i++)
-            seasonDayLengths[i] = seasons.get(order[i]).getDayLength();
-
-        return seasonDayLengths;
-    }
-
-    private double wrapFraction(double value) {
-        double wrapped = value % 1.0;
-        if (wrapped < 0)
-            wrapped += 1.0;
-        return wrapped;
-    }
-
-    private double wrappedDiff(double a, double b) {
-        double d = a - b;
-        d = ((d + 0.5) % 1.0 + 1.0) % 1.0 - 0.5;
-        return d;
     }
 }

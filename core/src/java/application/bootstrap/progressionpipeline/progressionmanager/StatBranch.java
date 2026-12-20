@@ -6,6 +6,7 @@ import application.bootstrap.entitypipeline.progression.ProficiencyHandle;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
 import application.bootstrap.progressionpipeline.stat.StatHandle;
@@ -45,7 +46,7 @@ class StatBranch extends BranchPackage {
     private float[] gearScratch;
     private float[] bonusScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -69,42 +70,42 @@ class StatBranch extends BranchPackage {
 
     // Resolve \\
 
-    float[] resolve(EntityInstance entity) {
+    float[] resolve(EntityInstance entityInstance) {
 
-        StatisticsHandle statisticsHandle = entity.getStatisticsHandle();
-        int inventoryRevision = entity.getInventoryHandle().getRevision();
-        int progressionRevision = entity.getProgressionHandle().getRevision();
-        int proficiencyRevision = entity.getProficiencyHandle().getRevision();
-        int careerRevision = entity.getCareerHandle().getRevision();
+        StatisticsHandle statisticsHandle = entityInstance.getStatisticsHandle();
+        int inventoryRevision = entityInstance.getInventoryHandle().getRevision();
+        int progressionRevision = entityInstance.getProgressionHandle().getRevision();
+        int proficiencyRevision = entityInstance.getProficiencyHandle().getRevision();
+        int careerRevision = entityInstance.getCareerHandle().getRevision();
 
         if (statisticsHandle.isResolved(inventoryRevision, progressionRevision, proficiencyRevision, careerRevision))
             return statisticsHandle.getStats();
 
         statisticsHandle.markResolved(inventoryRevision, progressionRevision, proficiencyRevision, careerRevision);
-        build(entity, statisticsHandle.getStats(), false);
+        build(entityInstance, statisticsHandle.getStats(), false);
 
         return statisticsHandle.getStats();
     }
 
-    void preview(EntityInstance entity, float[] totals) {
-        build(entity, totals, true);
+    void preview(EntityInstance entityInstance, float[] totals) {
+        build(entityInstance, totals, true);
     }
 
-    // Build \\
+    // Totals \\
 
-    private void build(EntityInstance entity, float[] totals, boolean staged) {
+    private void build(EntityInstance entityInstance, float[] totals, boolean staged) {
 
         for (int statID = 0; statID < gearScratch.length; statID++) {
             gearScratch[statID] = 0f;
             bonusScratch[statID] = 0f;
         }
 
-        gearBranch.accumulate(entity, gearScratch);
-        accumulateTrades(entity.getProficiencyHandle());
-        accumulateProfession(entity.getCareerHandle());
-        accumulateHeldSkills(entity);
+        gearBranch.accumulate(entityInstance, gearScratch);
+        accumulateTrades(entityInstance.getProficiencyHandle());
+        accumulateProfession(entityInstance.getCareerHandle());
+        accumulateHeldSkills(entityInstance);
 
-        ProgressionHandle progressionHandle = entity.getProgressionHandle();
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
 
         for (short statID = EngineSetting.REGISTRY_RESERVED_ID + 1; statID < gearScratch.length; statID++) {
 
@@ -119,23 +120,22 @@ class StatBranch extends BranchPackage {
 
     private float resolveAttributeFactor(StatHandle statHandle, ProgressionHandle progressionHandle, boolean staged) {
 
-        ValueMapStruct attributeFeeds = statHandle.getAttributeFeeds();
+        ValueMapStruct valueMapStruct = statHandle.getAttributeFeeds();
         float factor = 1f;
 
-        for (int i = 0; i < attributeFeeds.size(); i++) {
+        for (int i = 0; i < valueMapStruct.size(); i++) {
 
-            short attributeID = attributeFeeds.getID(i);
+            short attributeID = valueMapStruct.getID(i);
             int value = progressionHandle.getAttribute(attributeID)
                     + (staged ? progressionHandle.getStaged(attributeID) : 0);
 
-            factor += attributeFeeds.getValue(i) * (value - EngineSetting.ATTRIBUTE_START);
+            factor += valueMapStruct.getValue(i) * (value - ProgressionSetting.ATTRIBUTE_START);
         }
 
         return factor;
     }
 
     private void accumulateTrades(ProficiencyHandle proficiencyHandle) {
-
         for (short tradeID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 tradeID < proficiencyHandle.getTradeCount();
                 tradeID++) {
@@ -158,32 +158,31 @@ class StatBranch extends BranchPackage {
                 1f);
     }
 
-    // The skills of what both hands wield, bare hands counting as the unarmed skill and a skill held twice counting
-    // once
-    private void accumulateHeldSkills(EntityInstance entity) {
+    private void accumulateHeldSkills(EntityInstance entityInstance) {
 
-        ItemInstance offHand = entity.getInventoryHandle().getOffHand();
-        short mainSkillID = proficiencyBranch.resolveHeldSkillID(entity);
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getOffHand();
+        short mainSkillID = proficiencyBranch.resolveHeldSkillID(entityInstance);
 
-        accumulateSkill(entity, entity.getInventoryHandle().getMainHand(), mainSkillID);
+        accumulateSkill(entityInstance, entityInstance.getInventoryHandle().getMainHand(), mainSkillID);
 
-        if (offHand != null && offHand.getItemDefinitionHandle().getSkillID() != mainSkillID)
-            accumulateSkill(entity, offHand, offHand.getItemDefinitionHandle().getSkillID());
+        if (itemInstance != null && itemInstance.getItemDefinitionHandle().getSkillID() != mainSkillID)
+            accumulateSkill(entityInstance, itemInstance, itemInstance.getItemDefinitionHandle().getSkillID());
     }
 
-    private void accumulateSkill(EntityInstance entity, ItemInstance held, short skillID) {
+    private void accumulateSkill(EntityInstance entityInstance, ItemInstance itemInstance, short skillID) {
 
-        if (skillID == EngineSetting.SKILL_NONE || held != null && !gearBranch.canWield(entity, held))
+        if (skillID == ProgressionSetting.SKILL_NONE || itemInstance != null
+                && !gearBranch.canWield(entityInstance, itemInstance))
             return;
 
-        int step = ProficiencyUtility.step(proficiencyBranch.resolveEffectiveSkill(entity, skillID));
+        int step = ProficiencyUtility.step(proficiencyBranch.resolveEffectiveSkill(entityInstance, skillID));
 
         if (step != 0)
             accumulateBonuses(skillManager.getSkillHandleFromSkillID(skillID).getStatBonuses(), step);
     }
 
-    private void accumulateBonuses(ValueMapStruct statBonuses, float scale) {
-        for (int i = 0; i < statBonuses.size(); i++)
-            bonusScratch[statBonuses.getID(i)] += statBonuses.getValue(i) * scale;
+    private void accumulateBonuses(ValueMapStruct valueMapStruct, float scale) {
+        for (int i = 0; i < valueMapStruct.size(); i++)
+            bonusScratch[valueMapStruct.getID(i)] += valueMapStruct.getValue(i) * scale;
     }
 }

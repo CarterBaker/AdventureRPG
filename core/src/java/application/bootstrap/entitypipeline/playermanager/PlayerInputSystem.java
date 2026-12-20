@@ -34,26 +34,28 @@ class PlayerInputSystem extends SystemPackage {
 
     // Translate \\
 
-    void translate(RawInputHandle raw, EntityInputHandle entity) {
+    void translate(RawInputHandle rawInputHandle, EntityInputHandle entityInputHandle) {
+
         if (inputLocked) {
-            entity.clear();
+            entityInputHandle.clear();
             return;
         }
 
-        entity.setForward(raw.isBindingHeld(KeyBindings.MOVE_FORWARD));
-        entity.setBack(raw.isBindingHeld(KeyBindings.MOVE_BACK));
-        entity.setLeft(raw.isBindingHeld(KeyBindings.MOVE_LEFT));
-        entity.setRight(raw.isBindingHeld(KeyBindings.MOVE_RIGHT));
-        entity.setJump(raw.isBindingHeld(KeyBindings.JUMP));
-        entity.setWalk(raw.isBindingHeld(KeyBindings.WALK));
-        entity.setSprint(raw.isBindingHeld(KeyBindings.SPRINT));
-        entity.setPrimaryAction(raw.isBindingHeld(KeyBindings.PRIMARY));
-        entity.setActivateAction(raw.isBindingClicked(KeyBindings.ACTIVATE));
-        entity.setAimAction(raw.isBindingClicked(KeyBindings.SPRINT) && !entity.hasHorizontalInput());
-        entity.setThrowAction(raw.isBindingClicked(KeyBindings.PRIMARY));
-        entity.setBlockAction(raw.isBindingHeld(KeyBindings.SECONDARY));
+        entityInputHandle.setForward(rawInputHandle.isBindingHeld(KeyBindings.MOVE_FORWARD));
+        entityInputHandle.setBack(rawInputHandle.isBindingHeld(KeyBindings.MOVE_BACK));
+        entityInputHandle.setLeft(rawInputHandle.isBindingHeld(KeyBindings.MOVE_LEFT));
+        entityInputHandle.setRight(rawInputHandle.isBindingHeld(KeyBindings.MOVE_RIGHT));
+        entityInputHandle.setJump(rawInputHandle.isBindingHeld(KeyBindings.JUMP));
+        entityInputHandle.setWalk(rawInputHandle.isBindingHeld(KeyBindings.WALK));
+        entityInputHandle.setSprint(rawInputHandle.isBindingHeld(KeyBindings.SPRINT));
+        entityInputHandle.setPrimaryAction(rawInputHandle.isBindingHeld(KeyBindings.PRIMARY));
+        entityInputHandle.setActivateAction(rawInputHandle.isBindingClicked(KeyBindings.ACTIVATE));
+        entityInputHandle.setAimAction(rawInputHandle.isBindingClicked(KeyBindings.SPRINT)
+                && !entityInputHandle.hasHorizontalInput());
+        entityInputHandle.setThrowAction(rawInputHandle.isBindingClicked(KeyBindings.PRIMARY));
+        entityInputHandle.setBlockAction(rawInputHandle.isBindingHeld(KeyBindings.SECONDARY));
 
-        playerGestureSystem.read(raw, entity);
+        playerGestureSystem.read(rawInputHandle, entityInputHandle);
     }
 
     // Lock \\

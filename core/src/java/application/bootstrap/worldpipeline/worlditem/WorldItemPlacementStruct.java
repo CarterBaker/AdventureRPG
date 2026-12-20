@@ -26,6 +26,7 @@ public class WorldItemPlacementStruct extends StructPackage {
     }
 
     public void set(long chunkCoordinate, long packedPosition) {
+
         this.chunkCoordinate = chunkCoordinate;
         this.packedPosition = packedPosition;
     }

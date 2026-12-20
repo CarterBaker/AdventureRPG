@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.npc;
 
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -23,27 +24,28 @@ public class NpcChatStruct extends StructPackage {
     private int second;
 
     // Talk
-    private final DialogueExchangeStruct exchange;
+    private final DialogueExchangeStruct dialogueExchangeStruct;
     private short topicID;
     private int turns;
     private float lineSeconds;
     private boolean noticed;
 
     // Lines
-    private final StringBuilder said;
+    private final StringBuilder saidStringBuilder;
     private int saidBy;
-    private final StringBuilder answered;
+    private final StringBuilder answeredStringBuilder;
     private int answeredBy;
     private int revision;
 
     // Constructor \\
 
-    public NpcChatStruct(DialogueExchangeStruct exchange) {
-        this.first = NpcTableStruct.NONE;
-        this.second = NpcTableStruct.NONE;
-        this.exchange = exchange;
-        this.said = new StringBuilder();
-        this.answered = new StringBuilder();
+    public NpcChatStruct(DialogueExchangeStruct dialogueExchangeStruct) {
+
+        this.first = EntitySetting.NPC_TABLE_SLOT_NONE;
+        this.second = EntitySetting.NPC_TABLE_SLOT_NONE;
+        this.dialogueExchangeStruct = dialogueExchangeStruct;
+        this.saidStringBuilder = new StringBuilder();
+        this.answeredStringBuilder = new StringBuilder();
     }
 
     // Management \\
@@ -56,26 +58,26 @@ public class NpcChatStruct extends StructPackage {
         this.turns = 0;
         this.lineSeconds = 0f;
         this.noticed = false;
-        this.saidBy = NpcTableStruct.NONE;
-        this.answeredBy = NpcTableStruct.NONE;
+        this.saidBy = EntitySetting.NPC_TABLE_SLOT_NONE;
+        this.answeredBy = EntitySetting.NPC_TABLE_SLOT_NONE;
 
-        said.setLength(0);
-        answered.setLength(0);
-        exchange.begin(seed);
+        saidStringBuilder.setLength(0);
+        answeredStringBuilder.setLength(0);
+        dialogueExchangeStruct.begin(seed);
     }
 
     public void end() {
-        this.first = NpcTableStruct.NONE;
-        this.second = NpcTableStruct.NONE;
+
+        this.first = EntitySetting.NPC_TABLE_SLOT_NONE;
+        this.second = EntitySetting.NPC_TABLE_SLOT_NONE;
     }
 
-    // A line said: what was last said becomes what it answered
     public void record(int speaker, CharSequence line, float seconds) {
 
-        answered.setLength(0);
-        answered.append(said);
-        said.setLength(0);
-        said.append(line);
+        answeredStringBuilder.setLength(0);
+        answeredStringBuilder.append(saidStringBuilder);
+        saidStringBuilder.setLength(0);
+        saidStringBuilder.append(line);
 
         this.answeredBy = saidBy;
         this.saidBy = speaker;
@@ -99,7 +101,7 @@ public class NpcChatStruct extends StructPackage {
     // Accessible \\
 
     public boolean isActive() {
-        return first != NpcTableStruct.NONE;
+        return first != EntitySetting.NPC_TABLE_SLOT_NONE;
     }
 
     public int getFirst() {
@@ -110,13 +112,12 @@ public class NpcChatStruct extends StructPackage {
         return second;
     }
 
-    // The one of the two who did not say the last line
     public int getNextSpeaker() {
         return saidBy == first ? second : first;
     }
 
     public DialogueExchangeStruct getExchange() {
-        return exchange;
+        return dialogueExchangeStruct;
     }
 
     public short getTopicID() {
@@ -136,7 +137,7 @@ public class NpcChatStruct extends StructPackage {
     }
 
     public CharSequence getSaid() {
-        return said;
+        return saidStringBuilder;
     }
 
     public int getSaidBy() {
@@ -144,7 +145,7 @@ public class NpcChatStruct extends StructPackage {
     }
 
     public CharSequence getAnswered() {
-        return answered;
+        return answeredStringBuilder;
     }
 
     public int getAnsweredBy() {

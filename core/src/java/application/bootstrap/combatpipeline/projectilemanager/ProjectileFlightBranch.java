@@ -1,5 +1,6 @@
 package application.bootstrap.combatpipeline.projectilemanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
@@ -7,9 +8,11 @@ import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.damagetypemanager.DamageTypeManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
@@ -23,8 +26,8 @@ import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -77,9 +80,9 @@ class ProjectileFlightBranch extends BranchPackage {
     private short thrownSkillID;
 
     // Scratch
-    private BlowStruct blow;
-    private BlockCastStruct castStruct;
-    private TreeCastStruct treeCast;
+    private BlowStruct blowStruct;
+    private BlockCastStruct blockCastStruct;
+    private TreeCastStruct treeCastStruct;
     private VehicleCastStruct vehicleCastStruct;
     private Vector3 direction;
     private Vector3 normalScratch;
@@ -92,9 +95,9 @@ class ProjectileFlightBranch extends BranchPackage {
     protected void create() {
 
         // Scratch
-        this.blow = new BlowStruct();
-        this.castStruct = new BlockCastStruct();
-        this.treeCast = new TreeCastStruct();
+        this.blowStruct = new BlowStruct();
+        this.blockCastStruct = new BlockCastStruct();
+        this.treeCastStruct = new TreeCastStruct();
         this.vehicleCastStruct = new VehicleCastStruct();
         this.direction = new Vector3();
         this.normalScratch = new Vector3();
@@ -126,95 +129,97 @@ class ProjectileFlightBranch extends BranchPackage {
         this.bounceCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_PROJECTILE_BOUNCE);
 
         // Skills
-        this.thrownSkillID = skillManager.getSkillIDFromSkillName(EngineSetting.SKILL_THROWN);
+        this.thrownSkillID = skillManager.getSkillIDFromSkillName(ProgressionSetting.SKILL_THROWN);
     }
 
     // Step \\
 
-    void step(ProjectileInstance projectile, float timeStep) {
+    void step(ProjectileInstance projectileInstance, float timeStep) {
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
 
-        if (worldStreamManager.getChunkInstance(worldPosition.getChunkCoordinate()) == null)
+        if (worldStreamManager.getChunkInstance(worldPositionStruct.getChunkCoordinate()) == null)
             return;
 
-        projectile.advanceFlightTime(timeStep);
+        projectileInstance.advanceFlightTime(timeStep);
 
-        applyForces(projectile, timeStep);
-        spin(projectile, timeStep);
-        travel(projectile, timeStep);
+        applyForces(projectileInstance, timeStep);
+        spin(projectileInstance, timeStep);
+        travel(projectileInstance, timeStep);
 
-        WorldPositionUtility.settleChunk(projectile.getWorldHandle(), worldPosition);
+        WorldPositionUtility.settleChunk(projectileInstance.getWorldHandle(), worldPositionStruct);
 
-        if (!projectile.isResting() && projectile.getFlightTime() >= EngineSetting.PROJECTILE_MAX_FLIGHT_SECONDS)
-            projectile.rest(worldPosition.getPosition().y);
+        if (!projectileInstance.isResting()
+                && projectileInstance.getFlightTime() >= CombatSetting.PROJECTILE_MAX_FLIGHT_SECONDS)
+            projectileInstance.rest(worldPositionStruct.getPosition().y);
     }
 
     // Forces \\
 
-    private void applyForces(ProjectileInstance projectile, float timeStep) {
+    private void applyForces(ProjectileInstance projectileInstance, float timeStep) {
 
-        Vector3 velocity = projectile.getVelocity();
-        float drag = isInLiquid(projectile) ? EngineSetting.PROJECTILE_LIQUID_DRAG : EngineSetting.PROJECTILE_AIR_DRAG;
+        Vector3 velocity = projectileInstance.getVelocity();
+        float drag = isInLiquid(projectileInstance) ? CombatSetting.PROJECTILE_LIQUID_DRAG
+                : CombatSetting.PROJECTILE_AIR_DRAG;
 
-        velocity.y -= EngineSetting.GRAVITY_FORCE * timeStep;
+        velocity.y -= PhysicsSetting.GRAVITY_FORCE * timeStep;
         velocity.multiply((float) Math.exp(-drag * timeStep));
     }
 
-    private boolean isInLiquid(ProjectileInstance projectile) {
+    private boolean isInLiquid(ProjectileInstance projectileInstance) {
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        BlockHandle block = SubBlockSampleUtility.getSubBlockAt(
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        BlockHandle blockHandle = SubBlockSampleUtility.getSubBlockAt(
                 worldStreamManager,
                 blockManager,
-                worldPosition.getChunkCoordinate(),
+                worldPositionStruct.getChunkCoordinate(),
                 SubBlockSampleUtility.toSub(position.x),
                 SubBlockSampleUtility.toSub(position.y),
                 SubBlockSampleUtility.toSub(position.z));
 
-        return block != null && block.getGeometry() == DynamicGeometryType.LIQUID;
+        return blockHandle != null && blockHandle.getGeometry() == DynamicGeometryType.LIQUID;
     }
 
-    // World-axis spin applied ahead of the current orientation
-    private void spin(ProjectileInstance projectile, float timeStep) {
+    private void spin(ProjectileInstance projectileInstance, float timeStep) {
 
-        if (projectile.getSpinRate() == 0f)
+        if (projectileInstance.getSpinRate() == 0f)
             return;
 
-        Vector3 axis = projectile.getSpinAxis();
-        Quaternion orientation = projectile.getOrientation();
+        Vector3 axis = projectileInstance.getSpinAxis();
+        Quaternion orientation = projectileInstance.getOrientation();
 
-        spinScratch.setFromAxisAngle(axis.x, axis.y, axis.z, projectile.getSpinRate() * timeStep);
+        spinScratch.setFromAxisAngle(axis.x, axis.y, axis.z, projectileInstance.getSpinRate() * timeStep);
         orientation.set(spinScratch.multiply(orientation)).normalize();
     }
 
     // Travel \\
 
-    private void travel(ProjectileInstance projectile, float timeStep) {
+    private void travel(ProjectileInstance projectileInstance, float timeStep) {
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        Vector3 velocity = projectile.getVelocity();
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 velocity = projectileInstance.getVelocity();
         float speed = velocity.length();
 
         if (speed <= 0f)
             return;
 
         float distance = speed * timeStep;
+
         direction.set(velocity).divide(speed);
 
         raycastManager.castSolidBlock(
-                worldPosition.getChunkCoordinate(),
+                worldPositionStruct.getChunkCoordinate(),
                 position,
                 direction,
                 distance,
-                castStruct);
+                blockCastStruct);
 
-        float reach = castStruct.isHit() ? castStruct.getDistance() : distance;
+        float reach = blockCastStruct.isHit() ? blockCastStruct.getDistance() : distance;
         boolean vehicleHit = vehicleCargoSystem.castSolid(
-                projectile.getWorldHandle(),
-                worldPosition.getChunkCoordinate(),
+                projectileInstance.getWorldHandle(),
+                worldPositionStruct.getChunkCoordinate(),
                 position,
                 direction,
                 reach,
@@ -223,65 +228,64 @@ class ProjectileFlightBranch extends BranchPackage {
         if (vehicleHit)
             reach = vehicleCastStruct.getDistance();
 
-        boolean treeHit = castTree(projectile, reach);
+        boolean treeHit = castTree(projectileInstance, reach);
 
-        if (treeHit && treeCast.isWood())
-            reach = treeCast.getDistance();
+        if (treeHit && treeCastStruct.isWood())
+            reach = treeCastStruct.getDistance();
 
-        if (!projectile.hasStruck())
-            strikeEntity(projectile, reach);
+        if (!projectileInstance.hasStruck())
+            strikeEntity(projectileInstance, reach);
 
-        if (treeHit && meetTree(projectile, reach))
+        if (treeHit && meetTree(projectileInstance, reach))
             return;
 
         if (vehicleHit) {
-            meetVehicle(projectile, reach);
+            meetVehicle(projectileInstance, reach);
             return;
         }
 
-        if (!castStruct.isHit()) {
+        if (!blockCastStruct.isHit()) {
             position.add(direction.x * distance, direction.y * distance, direction.z * distance);
             return;
         }
 
-        if (breakBlock(projectile)) {
+        if (breakBlock(projectileInstance)) {
             position.add(direction.x * reach, direction.y * reach, direction.z * reach);
             return;
         }
 
-        Direction3Vector face = castStruct.getHitFace();
-        float offset = EngineSetting.PROJECTILE_SURFACE_OFFSET;
+        Direction3Vector face = blockCastStruct.getHitFace();
+        float offset = CombatSetting.PROJECTILE_SURFACE_OFFSET;
 
         position.add(
                 direction.x * reach + face.x * offset,
                 direction.y * reach + face.y * offset,
                 direction.z * reach + face.z * offset);
 
-        bounce(projectile, face, position.y - face.y * offset);
+        bounce(projectileInstance, face, position.y - face.y * offset);
     }
 
-    // Reflects off a face with restitution and friction — or rests, when it drops slowly onto a block's top
-    private void bounce(ProjectileInstance projectile, Direction3Vector face, float faceY) {
+    private void bounce(ProjectileInstance projectileInstance, Direction3Vector face, float faceY) {
 
-        Vector3 velocity = projectile.getVelocity();
+        Vector3 velocity = projectileInstance.getVelocity();
         float normalSpeed = velocity.x * face.x + velocity.y * face.y + velocity.z * face.z;
 
-        if (face == Direction3Vector.UP && normalSpeed < 0f && -normalSpeed < EngineSetting.PROJECTILE_LAND_SPEED) {
-            projectile.rest(faceY);
+        if (face == Direction3Vector.UP && normalSpeed < 0f && -normalSpeed < CombatSetting.PROJECTILE_LAND_SPEED) {
+            projectileInstance.rest(faceY);
             return;
         }
 
         soundCueManager.playCueAt(
                 bounceCueID,
                 Math.min(1f, Math.abs(normalSpeed) / EngineSetting.SOUND_PROJECTILE_SPEED_LOUD),
-                projectile.getWorldHandle(),
-                projectile.getWorldPositionStruct());
-        reflect(projectile, face);
+                projectileInstance.getWorldHandle(),
+                projectileInstance.getWorldPositionStruct());
+        reflect(projectileInstance, face);
     }
 
-    private void reflect(ProjectileInstance projectile, Direction3Vector face) {
+    private void reflect(ProjectileInstance projectileInstance, Direction3Vector face) {
 
-        Vector3 velocity = projectile.getVelocity();
+        Vector3 velocity = projectileInstance.getVelocity();
         float normalSpeed = velocity.x * face.x + velocity.y * face.y + velocity.z * face.z;
 
         if (normalSpeed >= 0f)
@@ -290,35 +294,34 @@ class ProjectileFlightBranch extends BranchPackage {
         float tangentX = velocity.x - normalSpeed * face.x;
         float tangentY = velocity.y - normalSpeed * face.y;
         float tangentZ = velocity.z - normalSpeed * face.z;
-        float friction = EngineSetting.PROJECTILE_BOUNCE_FRICTION;
-        float rebound = -normalSpeed * EngineSetting.PROJECTILE_BOUNCE_RESTITUTION;
+        float friction = CombatSetting.PROJECTILE_BOUNCE_FRICTION;
+        float rebound = -normalSpeed * CombatSetting.PROJECTILE_BOUNCE_RESTITUTION;
 
         velocity.set(
                 tangentX * friction + face.x * rebound,
                 tangentY * friction + face.y * rebound,
                 tangentZ * friction + face.z * rebound);
 
-        projectile.setSpinRate(projectile.getSpinRate() * EngineSetting.PROJECTILE_BOUNCE_SPIN_DAMPING);
+        projectileInstance.setSpinRate(projectileInstance.getSpinRate() * CombatSetting.PROJECTILE_BOUNCE_SPIN_DAMPING);
     }
 
     // Vehicle \\
 
-    // Travels to the vehicle face the sweep met and bounces off it as the vehicle moves under it — or rests on the
-    // vehicle, when it drops slowly onto the top of its deck
-    private void meetVehicle(ProjectileInstance projectile, float reach) {
+    private void meetVehicle(ProjectileInstance projectileInstance, float reach) {
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        VehicleInstance vehicle = vehicleCastStruct.getVehicleInstance();
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        VehicleInstance vehicleInstance = vehicleCastStruct.getVehicleInstance();
         Direction3Vector face = vehicleCastStruct.getHitFace();
-        Vector3 normal = VehicleSpaceUtility.toWorldDirection(vehicle, face.x, face.y, face.z, normalScratch);
-        Vector3 deckVelocity = vehicle.getVelocity();
-        Vector3 velocity = projectile.getVelocity();
-        float offset = EngineSetting.PROJECTILE_SURFACE_OFFSET;
+        Vector3 normal = VehicleSpaceUtility.toWorldDirection(vehicleInstance, face.x, face.y, face.z, normalScratch);
+        Vector3 deckVelocity = vehicleInstance.getVelocity();
+        Vector3 velocity = projectileInstance.getVelocity();
+        float offset = CombatSetting.PROJECTILE_SURFACE_OFFSET;
 
         position.add(direction.x * reach, direction.y * reach, direction.z * reach);
         VehicleSpaceUtility.toModel(
-                vehicle, worldPosition.getChunkCoordinate(), position.x, position.y, position.z, modelScratch);
+                vehicleInstance, worldPositionStruct.getChunkCoordinate(), position.x, position.y, position.z,
+                modelScratch);
         position.add(normal.x * offset, normal.y * offset, normal.z * offset);
 
         float relativeX = velocity.x - deckVelocity.x;
@@ -329,38 +332,36 @@ class ProjectileFlightBranch extends BranchPackage {
         if (normalSpeed >= 0f)
             return;
 
-        if (face == Direction3Vector.UP && normal.y > 0f && -normalSpeed < EngineSetting.PROJECTILE_LAND_SPEED) {
-            projectile.restOn(vehicle, modelScratch.x, modelScratch.y, modelScratch.z);
+        if (face == Direction3Vector.UP && normal.y > 0f && -normalSpeed < CombatSetting.PROJECTILE_LAND_SPEED) {
+            projectileInstance.restOn(vehicleInstance, modelScratch.x, modelScratch.y, modelScratch.z);
             return;
         }
 
-        float friction = EngineSetting.PROJECTILE_BOUNCE_FRICTION;
-        float rebound = -normalSpeed * EngineSetting.PROJECTILE_BOUNCE_RESTITUTION;
+        float friction = CombatSetting.PROJECTILE_BOUNCE_FRICTION;
+        float rebound = -normalSpeed * CombatSetting.PROJECTILE_BOUNCE_RESTITUTION;
 
         velocity.set(
                 deckVelocity.x + (relativeX - normalSpeed * normal.x) * friction + normal.x * rebound,
                 deckVelocity.y + (relativeY - normalSpeed * normal.y) * friction + normal.y * rebound,
                 deckVelocity.z + (relativeZ - normalSpeed * normal.z) * friction + normal.z * rebound);
 
-        projectile.setSpinRate(projectile.getSpinRate() * EngineSetting.PROJECTILE_BOUNCE_SPIN_DAMPING);
+        projectileInstance.setSpinRate(projectileInstance.getSpinRate() * CombatSetting.PROJECTILE_BOUNCE_SPIN_DAMPING);
     }
 
     // Blow \\
 
-    // The blow the projectile carries as it flies — its item's own damage at its thrower's level and the momentum its
-    // weight carries at its speed, blunt and from no side in particular
-    private void fill(ProjectileInstance projectile) {
+    private void fill(ProjectileInstance projectileInstance) {
 
-        ItemInstance itemInstance = projectile.getItemInstance();
-        EntityInstance thrower = projectile.getThrower();
-        int level = thrower != null ? thrower.getLevel() : itemInstance.getLevel();
+        ItemInstance itemInstance = projectileInstance.getItemInstance();
+        EntityInstance entityInstance = projectileInstance.getThrower();
+        int level = entityInstance != null ? entityInstance.getLevel() : itemInstance.getLevel();
 
-        blow.set(
-                thrower,
+        blowStruct.set(
+                entityInstance,
                 itemInstance,
-                projectile,
+                projectileInstance,
                 itemInstance.getTotalWeight(),
-                projectile.getVelocity(),
+                projectileInstance.getVelocity(),
                 progressionManager.getItemStat(itemInstance, statManager.getDamageStatID(), level),
                 1f,
                 damageTypeManager.getBluntDamageTypeID(),
@@ -369,83 +370,83 @@ class ProjectileFlightBranch extends BranchPackage {
 
     // Strike \\
 
-    private void strikeEntity(ProjectileInstance projectile, float reach) {
+    private void strikeEntity(ProjectileInstance projectileInstance, float reach) {
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
-        EntityInstance target = combatManager.findTarget(
-                projectile.getThrower(),
-                worldPosition.getChunkCoordinate(),
-                worldPosition.getPosition(),
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        EntityInstance targetEntityInstance = combatManager.findTarget(
+                projectileInstance.getThrower(),
+                worldPositionStruct.getChunkCoordinate(),
+                worldPositionStruct.getPosition(),
                 direction,
                 reach);
 
-        if (target == null)
+        if (targetEntityInstance == null)
             return;
 
-        EntityInstance thrower = projectile.getThrower();
+        EntityInstance throwerEntityInstance = projectileInstance.getThrower();
 
-        fill(projectile);
-        combatManager.land(blow, target);
-        projectile.markStruck();
+        fill(projectileInstance);
+        combatManager.land(blowStruct, targetEntityInstance);
+        projectileInstance.markStruck();
 
-        if (thrower != null)
-            progressionManager.practiceSkill(thrower, thrownSkillID, EngineSetting.SKILL_PRACTICE_PER_THROW);
+        if (throwerEntityInstance != null)
+            progressionManager.practiceSkill(throwerEntityInstance, thrownSkillID,
+                    ProgressionSetting.SKILL_PRACTICE_PER_THROW);
 
-        Vector3 velocity = projectile.getVelocity();
+        Vector3 velocity = projectileInstance.getVelocity();
+
         velocity.set(
-                -velocity.x * EngineSetting.PROJECTILE_STRIKE_REBOUND,
+                -velocity.x * CombatSetting.PROJECTILE_STRIKE_REBOUND,
                 velocity.y,
-                -velocity.z * EngineSetting.PROJECTILE_STRIKE_REBOUND);
+                -velocity.z * CombatSetting.PROJECTILE_STRIKE_REBOUND);
     }
 
     // Tree \\
 
-    // True when a thrown projectile's path meets a tree within reach — one let fall loose passes through
-    private boolean castTree(ProjectileInstance projectile, float reach) {
+    private boolean castTree(ProjectileInstance projectileInstance, float reach) {
 
-        if (projectile.isLoose())
+        if (projectileInstance.isLoose())
             return false;
 
-        WorldPositionStruct worldPosition = projectile.getWorldPositionStruct();
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
 
         treeManager.castTree(
-                projectile.getWorldHandle(),
-                worldPosition.getChunkCoordinate(),
-                worldPosition.getPosition(),
+                projectileInstance.getWorldHandle(),
+                worldPositionStruct.getChunkCoordinate(),
+                worldPositionStruct.getPosition(),
                 direction,
                 reach,
-                treeCast);
+                treeCastStruct);
 
-        return treeCast.isHit();
+        return treeCastStruct.isHit();
     }
 
-    // Lands the blow on the tree met — a leaf knocked off lets it fly on, wood reflects it where it struck, true then
-    private boolean meetTree(ProjectileInstance projectile, float reach) {
+    private boolean meetTree(ProjectileInstance projectileInstance, float reach) {
 
-        fill(projectile);
-        combatManager.land(blow, treeCast);
+        fill(projectileInstance);
+        combatManager.land(blowStruct, treeCastStruct);
 
-        if (!treeCast.isWood())
+        if (!treeCastStruct.isWood())
             return false;
 
         Direction3Vector face = resolveTreeFace();
-        Vector3 position = projectile.getWorldPositionStruct().getPosition();
-        float offset = EngineSetting.PROJECTILE_SURFACE_OFFSET;
+        Vector3 position = projectileInstance.getWorldPositionStruct().getPosition();
+        float offset = CombatSetting.PROJECTILE_SURFACE_OFFSET;
 
         position.add(
                 direction.x * reach + face.x * offset,
                 direction.y * reach + face.y * offset,
                 direction.z * reach + face.z * offset);
 
-        reflect(projectile, face);
+        reflect(projectileInstance, face);
+
         return true;
     }
 
-    // The outward face of the wood the tree cast met
     private Direction3Vector resolveTreeFace() {
 
-        int sign = treeCast.isFacePositive() ? 1 : -1;
-        int axis = treeCast.getFaceAxis();
+        int sign = treeCastStruct.isFacePositive() ? 1 : -1;
+        int axis = treeCastStruct.getFaceAxis();
 
         return Direction3Vector.getDirection(
                 axis == EngineSetting.AXIS_X ? sign : 0,
@@ -455,18 +456,18 @@ class ProjectileFlightBranch extends BranchPackage {
 
     // Block \\
 
-    // Lands the blow on the block met — true when it broke and the projectile flies on, slowed by what the break took
-    private boolean breakBlock(ProjectileInstance projectile) {
+    private boolean breakBlock(ProjectileInstance projectileInstance) {
 
-        if (projectile.isLoose())
+        if (projectileInstance.isLoose())
             return false;
 
-        fill(projectile);
+        fill(projectileInstance);
 
-        if (combatManager.land(blow, castStruct) != BlowOutcome.BROKEN)
+        if (combatManager.land(blowStruct, blockCastStruct) != BlowOutcome.BROKEN)
             return false;
 
-        projectile.getVelocity().multiply(blow.getRemaining());
+        projectileInstance.getVelocity().multiply(blowStruct.getRemaining());
+
         return true;
     }
 }

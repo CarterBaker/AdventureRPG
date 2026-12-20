@@ -5,6 +5,7 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.activity.ActivityHandle;
 import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -18,8 +19,8 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.runtime.world.WorldSystem;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
@@ -245,7 +246,7 @@ public class DevInfoSystem extends SystemPackage {
 
         int resident = npcManager.findResident(faced);
 
-        if (resident == NpcTableStruct.NONE)
+        if (resident == EntitySetting.NPC_TABLE_SLOT_NONE)
             return;
 
         NpcTableStruct residents = npcManager.getResidents();

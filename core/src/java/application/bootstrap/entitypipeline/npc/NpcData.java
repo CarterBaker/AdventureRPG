@@ -31,7 +31,7 @@ public class NpcData extends DataPackage {
 
     // Behavior
     private final float wanderBlocks;
-    private final NpcTemperamentStruct temperament;
+    private final NpcTemperamentStruct npcTemperamentStruct;
 
     // Progression
     private final short professionID;
@@ -60,7 +60,7 @@ public class NpcData extends DataPackage {
             short[] gearTableIDs,
             short lootTableID,
             float wanderBlocks,
-            NpcTemperamentStruct temperament,
+            NpcTemperamentStruct npcTemperamentStruct,
             short professionID,
             int levelMin,
             int levelMax,
@@ -85,7 +85,7 @@ public class NpcData extends DataPackage {
 
         // Behavior
         this.wanderBlocks = wanderBlocks;
-        this.temperament = temperament;
+        this.npcTemperamentStruct = npcTemperamentStruct;
 
         // Progression
         this.professionID = professionID;
@@ -114,7 +114,6 @@ public class NpcData extends DataPackage {
         return workTags;
     }
 
-    // The possessions a household of it keeps
     public short[] getPossessionIDs() {
         return possessionIDs;
     }
@@ -146,7 +145,7 @@ public class NpcData extends DataPackage {
     }
 
     public NpcTemperamentStruct getTemperament() {
-        return temperament;
+        return npcTemperamentStruct;
     }
 
     public short getProfessionID() {

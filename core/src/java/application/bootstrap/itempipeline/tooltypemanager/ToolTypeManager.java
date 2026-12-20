@@ -21,7 +21,7 @@ public class ToolTypeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> toolTypeName2ToolTypeID;
     private ObjectArrayList<ToolTypeHandle> toolTypeID2ToolTypeHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -40,15 +40,15 @@ public class ToolTypeManager extends ManagerPackage {
                 EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
-    void addToolType(ToolTypeHandle tool) {
+    void addToolType(ToolTypeHandle toolTypeHandle) {
 
-        short id = tool.getToolTypeID();
+        short id = toolTypeHandle.getToolTypeID();
 
         if (toolTypeID2ToolTypeHandle.get(id) != null)
-            throwException("Duplicate tool type name: '" + tool.getToolTypeName()
+            throwException("Duplicate tool type name: '" + toolTypeHandle.getToolTypeName()
                     + "' is declared more than once — every tool type name must be unique");
 
-        toolTypeID2ToolTypeHandle.set(id, tool);
+        toolTypeID2ToolTypeHandle.set(id, toolTypeHandle);
     }
 
     // Accessible \\
@@ -70,12 +70,12 @@ public class ToolTypeManager extends ManagerPackage {
 
     public ToolTypeHandle getToolTypeHandleFromToolTypeID(short toolTypeID) {
 
-        ToolTypeHandle handle = RegistryUtility.getHandle(toolTypeID2ToolTypeHandle, toolTypeID);
+        ToolTypeHandle toolTypeHandle = RegistryUtility.getHandle(toolTypeID2ToolTypeHandle, toolTypeID);
 
-        if (handle == null)
+        if (toolTypeHandle == null)
             throwException("ToolType ID not found: " + toolTypeID);
 
-        return handle;
+        return toolTypeHandle;
     }
 
     public ToolTypeHandle getToolTypeHandleFromToolTypeName(String toolTypeName) {

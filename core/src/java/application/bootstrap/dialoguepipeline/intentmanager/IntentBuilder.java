@@ -8,6 +8,7 @@ import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
@@ -85,9 +86,9 @@ class IntentBuilder extends BuilderPackage {
         if (replyIDs.length == 0)
             throwException(owner + " needs at least one reply under \"replies\".");
 
-        if (Math.abs(affinity) > EngineSetting.AFFINITY_MAX)
+        if (Math.abs(affinity) > ProgressionSetting.AFFINITY_MAX)
             throwException(owner + " moves affinity by " + affinity + " — regard runs from -"
-                    + EngineSetting.AFFINITY_MAX + " to " + EngineSetting.AFFINITY_MAX + ".");
+                    + ProgressionSetting.AFFINITY_MAX + " to " + ProgressionSetting.AFFINITY_MAX + ".");
 
         IntentData intentData = new IntentData(
                 intentName,

@@ -19,7 +19,7 @@ public class SeasonManager extends ManagerPackage {
     // Palette
     private Object2ObjectOpenHashMap<String, SeasonHandle> seasonName2SeasonHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,27 +45,6 @@ public class SeasonManager extends ManagerPackage {
         ((SeasonLoader) internalLoader).request(seasonName);
     }
 
-    // Accessible \\
-
-    public boolean hasSeason(String seasonName) {
-        return seasonName2SeasonHandle.containsKey(seasonName);
-    }
-
-    public SeasonHandle getSeasonHandleFromSeasonName(String seasonName) {
-
-        SeasonHandle handle = seasonName2SeasonHandle.get(seasonName);
-
-        if (handle == null) {
-            request(seasonName);
-            handle = seasonName2SeasonHandle.get(seasonName);
-        }
-
-        if (handle == null)
-            throwException("No handle registered for season: \"" + seasonName + "\"");
-
-        return handle;
-    }
-
     // Season Blend \\
 
     public SeasonHandle getPreviousSeason() {
@@ -86,5 +65,26 @@ public class SeasonManager extends ManagerPackage {
 
     public float getBlendedTemperatureVariance() {
         return seasonBlendSystem.getTemperatureVariance();
+    }
+
+    // Accessible \\
+
+    public boolean hasSeason(String seasonName) {
+        return seasonName2SeasonHandle.containsKey(seasonName);
+    }
+
+    public SeasonHandle getSeasonHandleFromSeasonName(String seasonName) {
+
+        SeasonHandle seasonHandle = seasonName2SeasonHandle.get(seasonName);
+
+        if (seasonHandle == null) {
+            request(seasonName);
+            seasonHandle = seasonName2SeasonHandle.get(seasonName);
+        }
+
+        if (seasonHandle == null)
+            throwException("No handle registered for season: \"" + seasonName + "\"");
+
+        return seasonHandle;
     }
 }

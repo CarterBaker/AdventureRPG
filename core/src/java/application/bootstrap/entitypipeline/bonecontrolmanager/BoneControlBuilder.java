@@ -1,11 +1,11 @@
 package application.bootstrap.entitypipeline.bonecontrolmanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlData;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlDriveStruct;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlHandle;
 import application.bootstrap.entitypipeline.bonecontrol.BoneControlStruct;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -27,7 +27,7 @@ class BoneControlBuilder extends BuilderPackage {
     // Internal
     private BoneControlManager boneControlManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -38,15 +38,16 @@ class BoneControlBuilder extends BuilderPackage {
 
     BoneControlHandle build(ArpgObjectStruct arpg, String rigName) {
 
-        BoneControlHandle handle = create(BoneControlHandle.class);
-        handle.constructor(parse(arpg, rigName, boneControlManager.registerRigName(rigName)));
+        BoneControlHandle boneControlHandle = create(BoneControlHandle.class);
 
-        return handle;
+        boneControlHandle.constructor(parse(arpg, rigName, boneControlManager.registerRigName(rigName)));
+
+        return boneControlHandle;
     }
 
     BoneControlData parse(ArpgObjectStruct arpg, String rigName, short boneControlID) {
 
-        ArpgArrayStruct controlsArpg = ArpgUtility.validateArray(arpg, "controls");
+        ArpgArrayStruct controlsArpg = ArpgUtility.validateArray(arpg, EntitySetting.BONE_CONTROL_KEY_CONTROLS);
         BoneControlStruct[] controls = new BoneControlStruct[controlsArpg.size()];
 
         for (int i = 0; i < controls.length; i++) {
@@ -66,8 +67,8 @@ class BoneControlBuilder extends BuilderPackage {
 
     private BoneControlStruct parseControl(ArpgObjectStruct controlArpg, String rigName) {
 
-        String controlName = ArpgUtility.validateString(controlArpg, "name");
-        ArpgArrayStruct drivesArpg = ArpgUtility.validateArray(controlArpg, "drives");
+        String controlName = ArpgUtility.validateString(controlArpg, EntitySetting.BONE_CONTROL_KEY_NAME);
+        ArpgArrayStruct drivesArpg = ArpgUtility.validateArray(controlArpg, EntitySetting.BONE_CONTROL_KEY_DRIVES);
         BoneControlDriveStruct[] drives = new BoneControlDriveStruct[drivesArpg.size()];
 
         if (drives.length == 0)
@@ -85,29 +86,31 @@ class BoneControlBuilder extends BuilderPackage {
 
         return new BoneControlStruct(
                 controlName,
-                ArpgUtility.getString(controlArpg, "group", EngineSetting.APPEARANCE_SHAPE_GROUP_DEFAULT),
+                ArpgUtility.getString(controlArpg, EntitySetting.BONE_CONTROL_KEY_GROUP,
+                EntitySetting.APPEARANCE_SHAPE_GROUP_DEFAULT),
                 drives);
     }
 
     private BoneControlDriveStruct parseDrive(ArpgObjectStruct driveArpg, String controlName, String rigName) {
 
-        String sliderName = ArpgUtility.validateString(driveArpg, "slider");
+        String sliderName = ArpgUtility.validateString(driveArpg, EntitySetting.BONE_CONTROL_KEY_SLIDER);
         float[] keys = parseKeys(driveArpg, controlName, sliderName, rigName);
 
-        return new BoneControlDriveStruct(sliderName, ArpgUtility.getBoolean(driveArpg, "increase", true), keys);
+        return new BoneControlDriveStruct(sliderName,
+                ArpgUtility.getBoolean(driveArpg, EntitySetting.BONE_CONTROL_KEY_INCREASE, true), keys);
     }
 
-    // Each key a place and a share, both within 0 to 1, the places rising
     private float[] parseKeys(ArpgObjectStruct driveArpg, String controlName, String sliderName, String rigName) {
 
-        if (!ArpgUtility.hasArray(driveArpg, "keys"))
+        if (!ArpgUtility.hasArray(driveArpg, EntitySetting.BONE_CONTROL_KEY_KEYS))
             return new float[0];
 
-        ArpgArrayStruct keysArpg = driveArpg.getAsArray("keys");
+        ArpgArrayStruct keysArpg = driveArpg.getAsArray(EntitySetting.BONE_CONTROL_KEY_KEYS);
 
-        if (keysArpg.size() % 2 != 0 || keysArpg.size() > EngineSetting.BONE_CONTROL_MAX_KEYS * 2)
+        if (keysArpg.size() % EntitySetting.BONE_CONTROL_KEY_FLOATS != 0
+                || keysArpg.size() > EntitySetting.BONE_CONTROL_MAX_KEYS * EntitySetting.BONE_CONTROL_KEY_FLOATS)
             throwException("Bone control \"" + controlName + "\" of rig \"" + rigName + "\" gives slider \""
-                    + sliderName + "\" keys that are not up to " + EngineSetting.BONE_CONTROL_MAX_KEYS
+                    + sliderName + "\" keys that are not up to " + EntitySetting.BONE_CONTROL_MAX_KEYS
                     + " place and share pairs");
 
         float[] keys = new float[keysArpg.size()];
@@ -117,7 +120,9 @@ class BoneControlBuilder extends BuilderPackage {
             keys[i] = keysArpg.get(i).getAsFloat();
 
             boolean outside = keys[i] < 0f || keys[i] > 1f;
-            boolean falling = i % 2 == 0 && i >= 2 && keys[i] <= keys[i - 2];
+            boolean place = i % EntitySetting.BONE_CONTROL_KEY_FLOATS == EntitySetting.BONE_CONTROL_KEY_PLACE;
+            boolean falling = place && i >= EntitySetting.BONE_CONTROL_KEY_FLOATS
+                    && keys[i] <= keys[i - EntitySetting.BONE_CONTROL_KEY_FLOATS];
 
             if (outside || falling)
                 throwException("Bone control \"" + controlName + "\" of rig \"" + rigName + "\" gives slider \""

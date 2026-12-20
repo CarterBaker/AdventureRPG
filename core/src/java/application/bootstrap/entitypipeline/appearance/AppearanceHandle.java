@@ -2,9 +2,9 @@ package application.bootstrap.entitypipeline.appearance;
 
 import java.util.Arrays;
 
-import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animation.AnimationClipUtility;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationFollowerStruct;
 import application.bootstrap.entitypipeline.animationtree.AnimationStateHandle;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
@@ -64,13 +64,13 @@ public class AppearanceHandle extends HandlePackage {
     private AppearanceData appearanceData;
     private AnimationStateHandle animationStateHandle;
 
-    // Colors — indexed by SkinnedColor ordinal
+    // Colors
     private Color[] colors;
 
-    // Details — indexed by SkinnedDetail ordinal
+    // Details
     private float[] details;
 
-    // Shapes — slider values, and the weight of every morph of the body worn
+    // Shapes
     private float[] shapeValues;
     private float[] morphWeights;
 
@@ -78,8 +78,7 @@ public class AppearanceHandle extends HandlePackage {
     private short genderID;
     private int bodyIndex;
 
-    // Face — the face's own clock and this character's blink pattern, and per expression its clip, the level asked
-    // of it, the level it stands at and the phase it plays at; the clips, phases and levels are the pose's face layer
+    // Face
     private float faceTime;
     private long blinkSeed;
     private boolean faceAnimated;
@@ -88,26 +87,24 @@ public class AppearanceHandle extends HandlePackage {
     private float[] expressionLevels;
     private float[] expressionPhases;
 
-    // Features — indexed by FeatureSlot ordinal
+    // Features
     private FeatureHandle[] features;
 
-    // Feature Variants — indexed by FeatureSlot ordinal, INDEX_NOT_FOUND for the worn feature's default
+    // Feature Variants
     private int[] featureVariants;
 
-    // Overlay Styles — indexed by SkinnedOverlay ordinal, INDEX_NOT_FOUND for the model's default
+    // Overlay Styles
     private int[] overlayStyles;
 
-    // Worn — indexed by EquipmentSlot ordinal, the model each slot's item is worn as, null where none is; the body
-    // bones they cover and whether they cover any; the inventory revision and gender they were taken on for
+    // Worn
     private ItemWornModelStruct[] wornModels;
-    private SkinnedBoneMaskStruct coveredBones;
+    private SkinnedBoneMaskStruct skinnedBoneMaskStruct;
     private boolean bodyCovered;
     private boolean[] coveredFeatures;
     private int wornRevision;
     private short wornGenderID;
 
-    // Followers — indexed by FeatureSlot and by EquipmentSlot ordinal, the pose of the feature's or worn model's own
-    // rig where it follows the body's, null where it is skinned to the body's rig itself
+    // Followers
     private AnimationFollowerStruct[] featureFollowers;
     private AnimationFollowerStruct[] wornFollowers;
 
@@ -115,8 +112,7 @@ public class AppearanceHandle extends HandlePackage {
     private float weightRatio;
     private Vector3 headProportion;
 
-    // Bone Shaping — per bone, what the sliders driving it add up to, and per slider, its own value with every
-    // control's push on it
+    // Bone Shaping
     private Vector3[] boneMoves;
     private Vector3[] boneTurns;
     private Vector3[] boneScales;
@@ -167,7 +163,7 @@ public class AppearanceHandle extends HandlePackage {
 
         // Worn
         this.wornModels = new ItemWornModelStruct[EquipmentSlot.VALUES.length];
-        this.coveredBones = new SkinnedBoneMaskStruct();
+        this.skinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
         this.coveredFeatures = new boolean[FeatureSlot.VALUES.length];
         this.wornRevision = EngineSetting.INDEX_NOT_FOUND;
 
@@ -193,7 +189,7 @@ public class AppearanceHandle extends HandlePackage {
         }
 
         this.sliderTotals = new float[appearanceData.getShapeCount()];
-        this.curveScratch = new float[EngineSetting.BONE_CONTROL_CURVE_SCRATCH_FLOATS];
+        this.curveScratch = new float[EntitySetting.BONE_CONTROL_CURVE_SCRATCH_FLOATS];
 
         resetToDefaults();
     }
@@ -229,8 +225,8 @@ public class AppearanceHandle extends HandlePackage {
 
     // Gender \\
 
-    // Takes on a gender, wearing its body, and resets to the look it starts with
     public void setGender(short genderID) {
+
         this.genderID = genderID;
         this.bodyIndex = appearanceData.getBodyIndex(genderID);
         resetToDefaults();
@@ -240,28 +236,27 @@ public class AppearanceHandle extends HandlePackage {
         return genderID;
     }
 
-    // The mesh of the body worn, the one the sliders' morphs weigh
     public MeshHandle getBodyMesh() {
         return appearanceData.getBodyMesh(bodyIndex);
     }
 
     private void applyGenderPreset() {
 
-        AppearanceGenderStruct preset = appearanceData.getGenderPreset(genderID);
+        AppearanceGenderStruct appearanceGenderStruct = appearanceData.getGenderPreset(genderID);
 
-        if (preset == null)
+        if (appearanceGenderStruct == null)
             return;
 
         for (int i = 0; i < shapeValues.length; i++)
-            if (!Float.isNaN(preset.getShapeValue(i)))
-                writeShapeValue(i, preset.getShapeValue(i));
+            if (!Float.isNaN(appearanceGenderStruct.getShapeValue(i)))
+                writeShapeValue(i, appearanceGenderStruct.getShapeValue(i));
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
-            if (preset.namesFeature(featureSlot.ordinal()))
-                features[featureSlot.ordinal()] = preset.getFeature(featureSlot.ordinal());
+            if (appearanceGenderStruct.namesFeature(featureSlot.ordinal()))
+                features[featureSlot.ordinal()] = appearanceGenderStruct.getFeature(featureSlot.ordinal());
 
-            featureVariants[featureSlot.ordinal()] = preset.getFeatureVariant(featureSlot.ordinal());
+            featureVariants[featureSlot.ordinal()] = appearanceGenderStruct.getFeatureVariant(featureSlot.ordinal());
         }
     }
 
@@ -277,8 +272,6 @@ public class AppearanceHandle extends HandlePackage {
 
     // Overlay Styles \\
 
-    // The style an overlay is painted in, by its place among the styles the worn gender's model offers;
-    // INDEX_NOT_FOUND for the model's default
     public int getOverlayStyle(SkinnedOverlay skinnedOverlay) {
         return overlayStyles[skinnedOverlay.ordinal()];
     }
@@ -303,7 +296,6 @@ public class AppearanceHandle extends HandlePackage {
         return shapeValues[shapeIndex];
     }
 
-    // Sets a slider within its range, weighing its morph by the value and re-posing the bones it drives
     public void setShapeValue(int shapeIndex, float value) {
 
         writeShapeValue(shapeIndex, value);
@@ -312,8 +304,6 @@ public class AppearanceHandle extends HandlePackage {
             applyProportions();
     }
 
-    // Sets a slider without re-posing, for a caller setting many at once; the bones it drives take it up at the next
-    // proportions pass, the next build or head shape set
     public void stageShapeValue(int shapeIndex, float value) {
         writeShapeValue(shapeIndex, value);
     }
@@ -331,9 +321,6 @@ public class AppearanceHandle extends HandlePackage {
 
     // Face \\
 
-    // Plays the face on by the time passed: the blink falls once at a pseudo-random moment in every interval of this
-    // character's own, and every other expression fades toward the level asked of it, a looping clip playing on and
-    // any other held at its end; the morphs they weigh are written after
     public void updateFace(float deltaTime) {
 
         if (!faceAnimated)
@@ -355,10 +342,10 @@ public class AppearanceHandle extends HandlePackage {
 
     private void advanceExpression(int expressionIndex, float deltaTime) {
 
-        float step = deltaTime / AnimationSetting.FACE_EXPRESSION_FADE;
+        float step = deltaTime / EntitySetting.FACE_EXPRESSION_FADE;
         float level = expressionLevels[expressionIndex];
         float target = expressionTargets[expressionIndex];
-        AnimationClipHandle clip = expressionClips[expressionIndex];
+        AnimationClipHandle animationClipHandle = expressionClips[expressionIndex];
 
         level = level < target ? Math.min(target, level + step) : Math.max(target, level - step);
         expressionLevels[expressionIndex] = level;
@@ -368,19 +355,19 @@ public class AppearanceHandle extends HandlePackage {
             return;
         }
 
-        float phase = expressionPhases[expressionIndex] + deltaTime / clip.getDuration();
+        float phase = expressionPhases[expressionIndex] + deltaTime / animationClipHandle.getDuration();
 
-        expressionPhases[expressionIndex] = clip.isLooping() ? phase - (float) Math.floor(phase) : Math.min(1f, phase);
+        expressionPhases[expressionIndex] = animationClipHandle.isLooping() ? phase - (float) Math.floor(phase)
+                : Math.min(1f, phase);
     }
 
-    // The blink's phase where the face's clock stands within this interval, wholly on while it plays and off outside
     private void placeBlink(int blink) {
 
-        float range = AnimationSetting.FACE_BLINK_INTERVAL_MAX - AnimationSetting.FACE_BLINK_INTERVAL_MIN;
-        float interval = AnimationSetting.FACE_BLINK_INTERVAL_MIN + range * BiomeFieldUtility.hash01(blinkSeed);
+        float range = EntitySetting.FACE_BLINK_INTERVAL_MAX - EntitySetting.FACE_BLINK_INTERVAL_MIN;
+        float interval = EntitySetting.FACE_BLINK_INTERVAL_MIN + range * BiomeFieldUtility.hash01(blinkSeed);
         float duration = expressionClips[blink].getDuration();
         long cycle = (long) Math.floor(faceTime / interval);
-        float start = BiomeFieldUtility.hash01(blinkSeed ^ AnimationSetting.FACE_BLINK_SALT ^ cycle)
+        float start = BiomeFieldUtility.hash01(blinkSeed ^ EntitySetting.FACE_BLINK_SALT ^ cycle)
                 * Math.max(0f, interval - duration);
         float local = faceTime - cycle * interval - start;
         boolean playing = local >= 0f && local <= duration;
@@ -389,17 +376,14 @@ public class AppearanceHandle extends HandlePackage {
         expressionPhases[blink] = playing ? local / duration : 0f;
     }
 
-    // Whether updateFace() plays the face; an editor holding a pose of the face turns it off
     public void setFaceAnimated(boolean faceAnimated) {
         this.faceAnimated = faceAnimated;
     }
 
-    // Asks an expression for a level, toward which it fades as the face plays
     public void setExpression(int expressionIndex, float level) {
         expressionTargets[expressionIndex] = level;
     }
 
-    // Holds an expression at a phase and a level outright, as an editor strikes it, and weighs its morphs at once
     public void poseExpression(int expressionIndex, float phase, float level) {
 
         expressionTargets[expressionIndex] = level;
@@ -408,13 +392,12 @@ public class AppearanceHandle extends HandlePackage {
         writeExpressions();
     }
 
-    // Closes both eyes by an amount, holding the blink where its clip closes them that far: fully at its middle
     public void setBlink(float closed) {
 
         int blink = appearanceData.getBlinkExpression();
 
         if (blink != EngineSetting.INDEX_NOT_FOUND)
-            poseExpression(blink, closed * AnimationSetting.FACE_BLINK_CLOSED_PHASE, 1f);
+            poseExpression(blink, closed * EntitySetting.FACE_BLINK_CLOSED_PHASE, 1f);
     }
 
     public float getExpressionLevel(int expressionIndex) {
@@ -425,15 +408,14 @@ public class AppearanceHandle extends HandlePackage {
         return expressionPhases[expressionIndex];
     }
 
-    // Every morph an expression weighs set to what the expressions playing add up to there
     private void writeExpressions() {
 
         for (int e = 0; e < expressionClips.length; e++) {
 
-            AppearanceExpressionStruct expression = appearanceData.getExpression(e);
+            AppearanceExpressionStruct appearanceExpressionStruct = appearanceData.getExpression(e);
 
-            for (int t = 0; t < expression.getTrackCount(); t++)
-                morphWeights[expression.getTrackMorph(bodyIndex, t)] = 0f;
+            for (int t = 0; t < appearanceExpressionStruct.getTrackCount(); t++)
+                morphWeights[appearanceExpressionStruct.getTrackMorph(bodyIndex, t)] = 0f;
         }
 
         for (int e = 0; e < expressionClips.length; e++) {
@@ -443,10 +425,10 @@ public class AppearanceHandle extends HandlePackage {
             if (level <= 0f)
                 continue;
 
-            AppearanceExpressionStruct expression = appearanceData.getExpression(e);
+            AppearanceExpressionStruct appearanceExpressionStruct = appearanceData.getExpression(e);
 
-            for (int t = 0; t < expression.getTrackCount(); t++)
-                morphWeights[expression.getTrackMorph(bodyIndex, t)] +=
+            for (int t = 0; t < appearanceExpressionStruct.getTrackCount(); t++)
+                morphWeights[appearanceExpressionStruct.getTrackMorph(bodyIndex, t)] +=
                         AnimationClipUtility.sampleMorph(expressionClips[e], t, expressionPhases[e]) * level;
         }
     }
@@ -473,13 +455,12 @@ public class AppearanceHandle extends HandlePackage {
     }
 
     public void clearFeature(FeatureSlot featureSlot) {
+
         features[featureSlot.ordinal()] = null;
         featureVariants[featureSlot.ordinal()] = EngineSetting.INDEX_NOT_FOUND;
         resolveSprings();
     }
 
-    // The variant a worn feature shows, by its place among the variants the feature offers; INDEX_NOT_FOUND for the
-    // feature's default
     public int getFeatureVariant(FeatureSlot featureSlot) {
         return featureVariants[featureSlot.ordinal()];
     }
@@ -490,38 +471,32 @@ public class AppearanceHandle extends HandlePackage {
 
     // Worn \\
 
-    // Takes on the gear the inventory shows, once each time it or the gender changes: each body slot's item worn as
-    // its model for this rig, gender and the slot's side where it has one
-    public void wear(InventoryHandle inventory) {
+    public void wear(InventoryHandle inventoryHandle) {
 
-        if (inventory.getRevision() == wornRevision && genderID == wornGenderID)
+        if (inventoryHandle.getRevision() == wornRevision && genderID == wornGenderID)
             return;
 
-        this.wornRevision = inventory.getRevision();
+        this.wornRevision = inventoryHandle.getRevision();
         this.wornGenderID = genderID;
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            wornModels[equipmentSlot.ordinal()] = !equipmentSlot.isHand() && inventory.isShown(equipmentSlot)
-                    ? inventory.getItem(equipmentSlot).getItemDefinitionHandle()
+            wornModels[equipmentSlot.ordinal()] = !equipmentSlot.isHand() && inventoryHandle.isShown(equipmentSlot)
+                    ? inventoryHandle.getItem(equipmentSlot).getItemDefinitionHandle()
                             .getWornModel(appearanceData.getRigHandle(), genderID, equipmentSlot.getEquipmentSide())
                     : null;
 
         resolveWorn();
     }
 
-    // Wears a model in a slot outside any inventory, as an editor previews gear; null takes it off. resolveWorn()
-    // takes up every change made so
-    public void setWornModel(EquipmentSlot equipmentSlot, ItemWornModelStruct wornModel) {
-        wornModels[equipmentSlot.ordinal()] = wornModel;
+    public void setWornModel(EquipmentSlot equipmentSlot, ItemWornModelStruct itemWornModelStruct) {
+        wornModels[equipmentSlot.ordinal()] = itemWornModelStruct;
     }
 
-    // The bones and features the models worn cover, gathered once, and the springs run again for whatever now weighs
-    // onto them
     public void resolveWorn() {
 
         this.bodyCovered = false;
-        coveredBones.clear();
-        coveredBones.setMode(SkinnedMaskMode.HIDE);
+        skinnedBoneMaskStruct.clear();
+        skinnedBoneMaskStruct.setMode(SkinnedMaskMode.HIDE);
         Arrays.fill(coveredFeatures, false);
 
         for (ItemWornModelStruct wornModel : wornModels) {
@@ -535,14 +510,13 @@ public class AppearanceHandle extends HandlePackage {
             if (!wornModel.covers())
                 continue;
 
-            coveredBones.addBones(wornModel.getCoveredBones());
+            skinnedBoneMaskStruct.addBones(wornModel.getCoveredBones());
             this.bodyCovered = true;
         }
 
         resolveSprings();
     }
 
-    // The model a slot's item is worn as, null where it is worn on an anchor or the slot shows nothing
     public ItemWornModelStruct getWornModel(EquipmentSlot equipmentSlot) {
         return wornModels[equipmentSlot.ordinal()];
     }
@@ -551,21 +525,16 @@ public class AppearanceHandle extends HandlePackage {
         return bodyCovered;
     }
 
-    // Every body bone the worn models cover, a mask that hides them
     public SkinnedBoneMaskStruct getCoveredBones() {
-        return coveredBones;
+        return skinnedBoneMaskStruct;
     }
 
-    // Whether a worn model leaves the feature worn in the slot off
     public boolean isFeatureCovered(FeatureSlot featureSlot) {
         return coveredFeatures[featureSlot.ordinal()];
     }
 
     // Springs \\
 
-    // Each spring chain of the rig runs only while something worn on the rig weighs onto one of its bones, and every
-    // feature and worn model on a rig of its own following the body's is posed by a follower of that rig, each of its
-    // chains running only while the model weighs onto it
     public void resolveSprings() {
 
         RigHandle rigHandle = appearanceData.getRigHandle();
@@ -582,16 +551,15 @@ public class AppearanceHandle extends HandlePackage {
                     wornModels[i] != null ? wornModels[i].getMeshHandle() : null);
     }
 
-    private boolean isWorn(RigSpringChainStruct chain) {
+    private boolean isWorn(RigSpringChainStruct rigSpringChainStruct) {
 
-        for (int j = 0; j < chain.getBoneCount(); j++)
-            if (weighsOnto(chain.getBone(j)))
+        for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++)
+            if (weighsOnto(rigSpringChainStruct.getBone(j)))
                 return true;
 
         return false;
     }
 
-    // True when the body, or a feature or worn model skinned to the body's own rig, weighs onto the bone
     private boolean weighsOnto(int boneIndex) {
 
         if (getBodyMesh().weighsOnto(boneIndex))
@@ -615,35 +583,35 @@ public class AppearanceHandle extends HandlePackage {
 
     // Followers \\
 
-    // The follower a mesh on a rig of its own is posed by, kept while it follows that rig as it stands, each chain
-    // running while the mesh weighs onto it; null for no mesh or one on the body's own rig
-    private AnimationFollowerStruct resolveFollower(AnimationFollowerStruct current, MeshHandle meshHandle) {
+    private AnimationFollowerStruct resolveFollower(
+            AnimationFollowerStruct currentAnimationFollowerStruct,
+            MeshHandle meshHandle) {
 
         if (meshHandle == null || !meshHandle.hasRig() || !meshHandle.getRigHandle().isFollower())
             return null;
 
         RigHandle rigHandle = meshHandle.getRigHandle();
-        AnimationFollowerStruct follower = current != null && current.getRigHandle() == rigHandle && current.isCurrent()
-                ? current
+        AnimationFollowerStruct animationFollowerStruct = currentAnimationFollowerStruct != null
+                && currentAnimationFollowerStruct.getRigHandle() == rigHandle
+                && currentAnimationFollowerStruct.isCurrent()
+                ? currentAnimationFollowerStruct
                 : new AnimationFollowerStruct(rigHandle);
 
         for (int c = 0; c < rigHandle.getSpringChainCount(); c++)
-            follower.setActive(c, weighsOnChain(meshHandle, rigHandle.getSpringChain(c)));
+            animationFollowerStruct.setActive(c, weighsOnChain(meshHandle, rigHandle.getSpringChain(c)));
 
-        return follower;
+        return animationFollowerStruct;
     }
 
-    private static boolean weighsOnChain(MeshHandle meshHandle, RigSpringChainStruct chain) {
+    private static boolean weighsOnChain(MeshHandle meshHandle, RigSpringChainStruct rigSpringChainStruct) {
 
-        for (int j = 0; j < chain.getBoneCount(); j++)
-            if (meshHandle.weighsOnto(chain.getBone(j)))
+        for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++)
+            if (meshHandle.weighsOnto(rigSpringChainStruct.getBone(j)))
                 return true;
 
         return false;
     }
 
-    // Every follower laid over the body's pose as it now stands, its springs stepped by the time given; a follower
-    // whose rig has changed since it was made is made again first
     public void followPose(float deltaTime) {
 
         if (isFollowerStale(featureFollowers) || isFollowerStale(wornFollowers))
@@ -667,7 +635,6 @@ public class AppearanceHandle extends HandlePackage {
         return false;
     }
 
-    // How the body stands turned and sized in the world and how far it travelled, handed to every follower's springs
     public void setSpringFrame(Matrix4 bodyFrame, float travelX, float travelY, float travelZ) {
 
         for (int i = 0; i < featureFollowers.length; i++)
@@ -679,7 +646,6 @@ public class AppearanceHandle extends HandlePackage {
                 wornFollowers[i].setFrame(bodyFrame, travelX, travelY, travelZ);
     }
 
-    // How fast the air moves past the body, handed to every follower's springs
     public void setSpringWind(float x, float y, float z) {
 
         for (int i = 0; i < featureFollowers.length; i++)
@@ -691,7 +657,6 @@ public class AppearanceHandle extends HandlePackage {
                 wornFollowers[i].setWind(x, y, z);
     }
 
-    // Every follower's chains started afresh at the next pose, as an editor striking a still pose asks
     public void resetFollowerSprings() {
 
         for (int i = 0; i < featureFollowers.length; i++)
@@ -703,17 +668,14 @@ public class AppearanceHandle extends HandlePackage {
                 wornFollowers[i].reset();
     }
 
-    // The follower a feature worn on a rig of its own is posed by, null where it is skinned to the body's rig
     public AnimationFollowerStruct getFeatureFollower(FeatureSlot featureSlot) {
         return featureFollowers[featureSlot.ordinal()];
     }
 
-    // The follower a slot's worn model on a rig of its own is posed by, null where it is skinned to the body's rig
     public AnimationFollowerStruct getWornFollower(EquipmentSlot equipmentSlot) {
         return wornFollowers[equipmentSlot.ordinal()];
     }
 
-    // The follower of the rig, as a feature or worn model wears it; null when nothing worn is on that rig
     public AnimationFollowerStruct findFollower(RigHandle rigHandle) {
 
         for (int i = 0; i < featureFollowers.length; i++)
@@ -729,16 +691,15 @@ public class AppearanceHandle extends HandlePackage {
 
     // Draw \\
 
-    // Hands every color, amount and morph weight to a skinned draw's appearance
-    public void writeAppearance(SkinnedAppearanceStruct appearance) {
+    public void writeAppearance(SkinnedAppearanceStruct skinnedAppearanceStruct) {
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            appearance.setColor(skinnedColor, colors[skinnedColor.ordinal()]);
+            skinnedAppearanceStruct.setColor(skinnedColor, colors[skinnedColor.ordinal()]);
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            appearance.setDetail(skinnedDetail, details[skinnedDetail.ordinal()]);
+            skinnedAppearanceStruct.setDetail(skinnedDetail, details[skinnedDetail.ordinal()]);
 
-        appearance.setMorphWeights(getBodyMesh(), morphWeights);
+        skinnedAppearanceStruct.setMorphWeights(getBodyMesh(), morphWeights);
     }
 
     // Proportions \\
@@ -748,6 +709,7 @@ public class AppearanceHandle extends HandlePackage {
     }
 
     public void setWeightRatio(float weightRatio) {
+
         this.weightRatio = weightRatio;
         applyProportions();
     }
@@ -757,12 +719,11 @@ public class AppearanceHandle extends HandlePackage {
     }
 
     public void setHeadProportion(float width, float height, float depth) {
+
         headProportion.set(width, height, depth);
         applyProportions();
     }
 
-    // Every bone's proportion from the build, the head shape and the sliders scaling it, and its shaping from the
-    // sliders moving and turning it, then the pose struck again
     private void applyProportions() {
 
         float buildFactor = appearanceData.getBuildFactor(weightRatio);
@@ -792,8 +753,6 @@ public class AppearanceHandle extends HandlePackage {
         followPose(0f);
     }
 
-    // Each bone's move, turn and scale summed over the bone sliders driving it, each at its own value with every
-    // control's push added and held to its range; a scale is held above the least a bone may shrink to
     private void accumulateBoneShaping() {
 
         for (int i = 0; i < boneMoves.length; i++) {
@@ -810,16 +769,16 @@ public class AppearanceHandle extends HandlePackage {
 
         for (int s = 0; s < shapeValues.length; s++) {
 
-            AppearanceShapeStruct shape = appearanceData.getShape(s);
-            float value = shape.clamp(sliderTotals[s]);
+            AppearanceShapeStruct appearanceShapeStruct = appearanceData.getShape(s);
+            float value = appearanceShapeStruct.clamp(sliderTotals[s]);
 
-            for (int t = 0; t < shape.getBoneTargetCount(); t++) {
+            for (int t = 0; t < appearanceShapeStruct.getBoneTargetCount(); t++) {
 
-                AppearanceBoneTargetStruct target = shape.getBoneTarget(t);
-                Vector3 move = target.getMove();
-                Vector3 turn = target.getTurn();
-                Vector3 scale = target.getScale();
-                int boneIndex = target.getBoneIndex();
+                AppearanceBoneTargetStruct appearanceBoneTargetStruct = appearanceShapeStruct.getBoneTarget(t);
+                Vector3 move = appearanceBoneTargetStruct.getMove();
+                Vector3 turn = appearanceBoneTargetStruct.getTurn();
+                Vector3 scale = appearanceBoneTargetStruct.getScale();
+                int boneIndex = appearanceBoneTargetStruct.getBoneIndex();
 
                 boneMoves[boneIndex].add(move.x * value, move.y * value, move.z * value);
                 boneTurns[boneIndex].add(turn.x * value, turn.y * value, turn.z * value);
@@ -827,7 +786,7 @@ public class AppearanceHandle extends HandlePackage {
             }
         }
 
-        float least = EngineSetting.APPEARANCE_BONE_SCALE_MIN;
+        float least = EntitySetting.APPEARANCE_BONE_SCALE_MIN;
 
         for (int i = 0; i < boneScales.length; i++)
             boneScales[i].set(
@@ -836,13 +795,12 @@ public class AppearanceHandle extends HandlePackage {
                     Math.max(least, boneScales[i].z));
     }
 
-    // Every push a control makes, at the value it stands at, on the bone sliders it drives
     private void pushControl(int controlIndex) {
 
-        AppearanceShapeStruct control = appearanceData.getShape(controlIndex);
+        AppearanceShapeStruct appearanceShapeStruct = appearanceData.getShape(controlIndex);
 
-        for (int d = 0; d < control.getDriveCount(); d++)
-            sliderTotals[control.getDrive(d).getSliderIndex()] += appearanceData.resolvePush(
+        for (int d = 0; d < appearanceShapeStruct.getDriveCount(); d++)
+            sliderTotals[appearanceShapeStruct.getDrive(d).getSliderIndex()] += appearanceData.resolvePush(
                     controlIndex, d, shapeValues[controlIndex], curveScratch);
     }
 }

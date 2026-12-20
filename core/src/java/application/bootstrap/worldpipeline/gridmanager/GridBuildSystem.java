@@ -14,6 +14,7 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.precipitationmanager.PrecipitationManager;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
@@ -104,9 +105,9 @@ class GridBuildSystem extends SystemPackage {
         this.moonLightBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.MOON_LIGHT_UBO);
         this.skyColorBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.SKY_COLOR_UBO);
         this.celestialBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.CELESTIAL_DATA_UBO);
-        this.weatherMapBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.WEATHER_MAP_UBO);
-        this.windBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.WIND_DATA_UBO);
-        this.precipitationBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.PRECIPITATION_DATA_UBO);
+        this.weatherMapBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.WEATHER_MAP_UBO);
+        this.windBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.WIND_DATA_UBO);
+        this.precipitationBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.PRECIPITATION_DATA_UBO);
         this.oceanBaseUBOHandle = uboManager.getUBOHandleFromUBOName(OceanSetting.OCEAN_DATA_UBO);
         this.settingsBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SETTINGS_UBO);
     }
@@ -217,9 +218,9 @@ class GridBuildSystem extends SystemPackage {
 
         UBOInstance settingsUBOInstance = gridInstance.getSettingsDataUBO();
 
-        settingsUBOInstance.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE,
+        settingsUBOInstance.updateUniform(WorldSetting.UNIFORM_RENDER_DISTANCE,
                 (float) gridInstance.getRenderDistance());
-        settingsUBOInstance.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
+        settingsUBOInstance.updateUniform(WorldSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
         settingsUBOInstance.updateUniform(ShaderSetting.UNIFORM_TEXTURE_ANISOTROPY,
                 textureManager.getTextureAnisotropy());
         uboManager.push(settingsUBOInstance);
@@ -317,8 +318,8 @@ class GridBuildSystem extends SystemPackage {
             float megaDistanceFromCenter = mcx * mcx + mcy * mcy;
             float megaAngleFromCenter = (float) Math.atan2(mcy, mcx);
 
-            slotUBOInstance.updateUniform(EngineSetting.UNIFORM_GRID_POSITION, new Vector2(gridX, gridY));
-            slotUBOInstance.updateUniform(EngineSetting.UNIFORM_DISTANCE_FROM_CENTER, chunkDistanceFromCenter);
+            slotUBOInstance.updateUniform(WorldSetting.UNIFORM_GRID_POSITION, new Vector2(gridX, gridY));
+            slotUBOInstance.updateUniform(WorldSetting.UNIFORM_DISTANCE_FROM_CENTER, chunkDistanceFromCenter);
             uboManager.push(slotUBOInstance);
 
             gridSlots.putIfAbsent(

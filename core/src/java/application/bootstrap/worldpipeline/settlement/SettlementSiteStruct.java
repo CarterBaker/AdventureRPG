@@ -21,7 +21,7 @@ public class SettlementSiteStruct extends StructPackage {
     private final int cellX;
     private final int cellZ;
 
-    // Centre — wrapped world blocks
+    // Centre
     private final long centerX;
     private final long centerZ;
 

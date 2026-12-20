@@ -1,5 +1,6 @@
 package application.runtime.menueventsmanager.menus.charactercreator;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.entity.EntityData;
@@ -20,7 +21,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -73,13 +73,13 @@ public class CreatorBodyBranch extends BranchPackage {
     void populateBareBody(CreatorSessionStruct session) {
 
         if (hasRaceChoice()) {
-            characterCreatorBranch.injectSectionHeader(session, EngineSetting.APPEARANCE_CREATOR_SECTION_RACE);
+            characterCreatorBranch.injectSectionHeader(session, EntitySetting.APPEARANCE_CREATOR_SECTION_RACE);
             injectRaceRow(session);
         }
 
-        characterCreatorBranch.injectSectionHeader(session, EngineSetting.APPEARANCE_CREATOR_SECTION_GENDER);
+        characterCreatorBranch.injectSectionHeader(session, EntitySetting.APPEARANCE_CREATOR_SECTION_GENDER);
         injectGenderRow(session);
-        characterCreatorBranch.injectSectionHeader(session, EngineSetting.APPEARANCE_CREATOR_SECTION_BUILD);
+        characterCreatorBranch.injectSectionHeader(session, EntitySetting.APPEARANCE_CREATOR_SECTION_BUILD);
         injectBuild(session);
     }
 
@@ -151,7 +151,7 @@ public class CreatorBodyBranch extends BranchPackage {
                 session.getCreatorMenu(), RuntimeSetting.ENTRY_CREATOR_OPTIONS, RuntimeSetting.MENU_CREATOR_RACE_ROW,
                 row -> {
                     row.findChildById(RuntimeSetting.ELEMENT_CREATOR_ROW_LABEL)
-                            .setFontText(EngineSetting.APPEARANCE_CREATOR_SECTION_RACE);
+                            .setFontText(EntitySetting.APPEARANCE_CREATOR_SECTION_RACE);
                     row.findChildById(RuntimeSetting.ELEMENT_CREATOR_ROW_VALUE).setFontText(raceTitle);
                 });
     }
@@ -209,7 +209,7 @@ public class CreatorBodyBranch extends BranchPackage {
                 session.getCreatorMenu(), RuntimeSetting.ENTRY_CREATOR_OPTIONS, RuntimeSetting.MENU_CREATOR_GENDER_ROW,
                 row -> {
                     row.findChildById(RuntimeSetting.ELEMENT_CREATOR_ROW_LABEL)
-                            .setFontText(EngineSetting.APPEARANCE_CREATOR_SECTION_GENDER);
+                            .setFontText(EntitySetting.APPEARANCE_CREATOR_SECTION_GENDER);
                     row.findChildById(RuntimeSetting.ELEMENT_CREATOR_ROW_VALUE).setFontText(genderName);
                 });
     }

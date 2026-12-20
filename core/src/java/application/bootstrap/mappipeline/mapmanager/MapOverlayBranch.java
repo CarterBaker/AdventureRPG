@@ -7,7 +7,6 @@ import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
@@ -17,6 +16,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.memory.BufferUtility;
 
@@ -200,7 +200,7 @@ class MapOverlayBranch extends BranchPackage {
                 double visualTimeOfDay = clockManager.computeVisualTimeOfDay(
                         worldHandle,
                         Coordinate2Long.pack(resolveDaylightChunkX(column), chunkZ));
-                float night = 1f - SkyColorUtility.smoothstep(
+                float night = 1f - CurveUtility.smoothstep(
                         MapSetting.MAP_NIGHT_ELEVATION_DARK,
                         MapSetting.MAP_NIGHT_ELEVATION_LIGHT,
                         (float) CelestialUtility.resolveSolarElevation(visualTimeOfDay));

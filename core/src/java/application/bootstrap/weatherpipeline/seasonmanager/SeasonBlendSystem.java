@@ -26,19 +26,20 @@ class SeasonBlendSystem extends SystemPackage {
 
     // Calendar
     private CalendarHandle calendarHandle;
-    private SeasonKeyframeStruct keyframes;
+    private SeasonKeyframeStruct seasonKeyframeStruct;
     private SeasonHandle[] keyframeSeasons;
 
     // Blend
     private final int[] blendIndexScratch = new int[2];
-    private SeasonHandle previousSeason;
-    private SeasonHandle nextSeason;
+    private SeasonHandle previousSeasonHandle;
+    private SeasonHandle nextSeasonHandle;
     private float blendFactor;
 
     // Internal \\
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.seasonManager = get(SeasonManager.class);
     }
@@ -58,11 +59,11 @@ class SeasonBlendSystem extends SystemPackage {
     private void assignCalendar(CalendarHandle calendarHandle) {
 
         this.calendarHandle = calendarHandle;
-        this.keyframes = calendarHandle.getSeasonKeyframes();
+        this.seasonKeyframeStruct = calendarHandle.getSeasonKeyframes();
 
         ObjectArrayList<SeasonRangeStruct> seasons = calendarHandle.getSeasons();
-        int[] order = keyframes.getOrder();
-        int count = keyframes.getCount();
+        int[] order = seasonKeyframeStruct.getOrder();
+        int count = seasonKeyframeStruct.getCount();
 
         this.keyframeSeasons = new SeasonHandle[count];
 
@@ -74,27 +75,33 @@ class SeasonBlendSystem extends SystemPackage {
 
     private void resolveBlend() {
 
-        CalendarHandle activeCalendar = clockManager.getCalendarHandle();
+        CalendarHandle activeCalendarHandle = clockManager.getCalendarHandle();
 
-        if (activeCalendar != calendarHandle)
-            assignCalendar(activeCalendar);
+        if (activeCalendarHandle != calendarHandle)
+            assignCalendar(activeCalendarHandle);
 
         double yearProgress = clockManager.getClockHandle().getVisualYearProgress();
-        double eased = keyframes.resolveEasedT(yearProgress, blendIndexScratch);
+        double eased = seasonKeyframeStruct.resolveEasedT(yearProgress, blendIndexScratch);
 
-        this.previousSeason = keyframeSeasons[blendIndexScratch[0]];
-        this.nextSeason = keyframeSeasons[blendIndexScratch[1]];
+        this.previousSeasonHandle = keyframeSeasons[blendIndexScratch[0]];
+        this.nextSeasonHandle = keyframeSeasons[blendIndexScratch[1]];
         this.blendFactor = (float) eased;
+    }
+
+    // Utility \\
+
+    private float lerp(float from, float to) {
+        return from + (to - from) * blendFactor;
     }
 
     // Accessible \\
 
     SeasonHandle getPreviousSeason() {
-        return previousSeason;
+        return previousSeasonHandle;
     }
 
     SeasonHandle getNextSeason() {
-        return nextSeason;
+        return nextSeasonHandle;
     }
 
     float getBlendFactor() {
@@ -102,16 +109,10 @@ class SeasonBlendSystem extends SystemPackage {
     }
 
     float getBaseTemperature() {
-        return lerp(previousSeason.getBaseTemperature(), nextSeason.getBaseTemperature());
+        return lerp(previousSeasonHandle.getBaseTemperature(), nextSeasonHandle.getBaseTemperature());
     }
 
     float getTemperatureVariance() {
-        return lerp(previousSeason.getTemperatureVariance(), nextSeason.getTemperatureVariance());
-    }
-
-    // Utility \\
-
-    private float lerp(float from, float to) {
-        return from + (to - from) * blendFactor;
+        return lerp(previousSeasonHandle.getTemperatureVariance(), nextSeasonHandle.getTemperatureVariance());
     }
 }

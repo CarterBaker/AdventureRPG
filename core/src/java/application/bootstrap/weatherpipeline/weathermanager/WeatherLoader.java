@@ -19,16 +19,16 @@ class WeatherLoader extends LoaderPackage {
     // Internal
     private File root;
     private WeatherManager weatherManager;
-    private WeatherBuilder internalBuilder;
+    private WeatherBuilder weatherBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(WeatherBuilder.class);
+        this.weatherBuilder = create(WeatherBuilder.class);
     }
 
     @Override
@@ -46,6 +46,7 @@ class WeatherLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -56,7 +57,7 @@ class WeatherLoader extends LoaderPackage {
     @Override
     protected void load(File file) {
 
-        WeatherHandle weatherHandle = internalBuilder.build(file, root);
+        WeatherHandle weatherHandle = weatherBuilder.build(file, root);
 
         if (weatherHandle != null)
             weatherManager.addWeatherHandle(weatherHandle);

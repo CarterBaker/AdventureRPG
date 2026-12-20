@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline.util;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.NoiseUtility;
@@ -28,44 +29,44 @@ public final class WeatherNoiseUtility extends EngineUtility {
         double effectiveWavelength = Math.min(
                 wavelengthChunks,
                 Math.max(
-                        worldWidthChunks / EngineSetting.WEATHER_NOISE_MIN_CYCLES_AROUND_WORLD,
+                        worldWidthChunks / WeatherSetting.WEATHER_NOISE_MIN_CYCLES_AROUND_WORLD,
                         EngineSetting.DIVISION_EPSILON));
 
-        double angle = (noiseChunkX / worldWidthChunks) * (Math.PI * 2.0);
-        double embeddingRadius = worldWidthChunks / (Math.PI * 2.0 * effectiveWavelength);
+        double angle = (noiseChunkX / worldWidthChunks) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+        double embeddingRadius = worldWidthChunks / (EngineSetting.FULL_TURN_RADIANS_DOUBLE * effectiveWavelength);
         double ex = Math.cos(angle) * embeddingRadius;
         double ey = Math.sin(angle) * embeddingRadius;
 
-        double zWavelength = effectiveWavelength / EngineSetting.WEATHER_NOISE_CROSS_STREAM_COMPRESSION;
+        double zWavelength = effectiveWavelength / WeatherSetting.WEATHER_NOISE_CROSS_STREAM_COMPRESSION;
 
         float raw = SeamlessAxisNoiseUtility.sample(
                 noiseChunkZ, zWavelength, worldHeightChunks, EngineSetting.NOISE_SEAM_BLEND_WAVELENGTHS,
-                ez -> layeredNoise(seed, ex, ey, ez));
+                seed, ex, ey, WeatherNoiseUtility::layeredNoise);
 
-        return clamp01(raw * 0.5f + 0.5f);
+        return clamp01(raw * EngineSetting.HALF + EngineSetting.HALF);
     }
 
-    // Internal \\
+    // Utility \\
 
     private static float layeredNoise(long seed, double ex, double ey, double ez) {
 
         float macro = NoiseUtility.noise3_ImproveXY(
-                seed ^ EngineSetting.WEATHER_HASH_SALT_PRIMARY,
-                ex * EngineSetting.WEATHER_NOISE_MACRO_FREQUENCY,
-                ey * EngineSetting.WEATHER_NOISE_MACRO_FREQUENCY,
-                ez * EngineSetting.WEATHER_NOISE_MACRO_FREQUENCY);
+                seed ^ WeatherSetting.WEATHER_HASH_SALT_PRIMARY,
+                ex * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY,
+                ey * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY,
+                ez * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY);
         float base = NoiseUtility.noise3_ImproveXY(seed, ex, ey, ez);
         float detail = NoiseUtility.noise3_ImproveXY(
-                seed ^ EngineSetting.WEATHER_HASH_SALT_SECONDARY,
-                ex * EngineSetting.WEATHER_NOISE_DETAIL_FREQUENCY,
-                ey * EngineSetting.WEATHER_NOISE_DETAIL_FREQUENCY,
-                ez * EngineSetting.WEATHER_NOISE_DETAIL_FREQUENCY);
+                seed ^ WeatherSetting.WEATHER_HASH_SALT_SECONDARY,
+                ex * WeatherSetting.WEATHER_NOISE_DETAIL_FREQUENCY,
+                ey * WeatherSetting.WEATHER_NOISE_DETAIL_FREQUENCY,
+                ez * WeatherSetting.WEATHER_NOISE_DETAIL_FREQUENCY);
 
-        float combined = base + macro * EngineSetting.WEATHER_NOISE_MACRO_WEIGHT
-                + detail * EngineSetting.WEATHER_NOISE_DETAIL_WEIGHT;
+        float combined = base + macro * WeatherSetting.WEATHER_NOISE_MACRO_WEIGHT
+                + detail * WeatherSetting.WEATHER_NOISE_DETAIL_WEIGHT;
 
         return combined
-                / (1f + EngineSetting.WEATHER_NOISE_MACRO_WEIGHT + EngineSetting.WEATHER_NOISE_DETAIL_WEIGHT);
+                / (1f + WeatherSetting.WEATHER_NOISE_MACRO_WEIGHT + WeatherSetting.WEATHER_NOISE_DETAIL_WEIGHT);
     }
 
     private static float clamp01(float value) {

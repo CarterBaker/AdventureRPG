@@ -7,7 +7,7 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.DimensionValueStruct;
 import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import editor.runtime.EditorSetting;
 import editor.runtime.biomeviewer.BiomeViewerSetting;
 import engine.root.EngineSetting;

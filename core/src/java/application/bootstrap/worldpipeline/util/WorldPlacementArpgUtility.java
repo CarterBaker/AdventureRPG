@@ -30,10 +30,10 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
 
         ObjectArrayList<WorldPlacementStruct> placements = new ObjectArrayList<>();
 
-        if (!ArpgUtility.hasArray(worldArpg, "placements"))
+        if (!ArpgUtility.hasArray(worldArpg, WorldSetting.WORLD_PLACEMENT_KEY_PLACEMENTS))
             return placements;
 
-        ArpgArrayStruct placementsArpg = worldArpg.getAsArray("placements");
+        ArpgArrayStruct placementsArpg = worldArpg.getAsArray(WorldSetting.WORLD_PLACEMENT_KEY_PLACEMENTS);
 
         for (int i = 0; i < placementsArpg.size(); i++)
             placements.add(parsePlacement(placementsArpg.get(i).getAsObject(), worldName));
@@ -44,13 +44,15 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
     private static WorldPlacementStruct parsePlacement(ArpgObjectStruct placementArpg, String worldName) {
 
         WorldPlacementKind kind = ArpgUtility.toEnum(
-                ArpgUtility.validateString(placementArpg, "kind"), WorldPlacementKind.class);
-        String name = ArpgUtility.validateString(placementArpg, "name");
-        int quarterTurns = ArpgUtility.getInt(placementArpg, "rotation", 0);
-        int layout = ArpgUtility.getInt(placementArpg, "layout", WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL);
-        float height = ArpgUtility.getFloat(placementArpg, "height", 0f);
-        float yaw = ArpgUtility.getFloat(placementArpg, "yaw", 0f);
-        float pitch = ArpgUtility.getFloat(placementArpg, "pitch", 0f);
+                ArpgUtility.validateString(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_KIND),
+                WorldPlacementKind.class);
+        String name = ArpgUtility.validateString(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_NAME);
+        int quarterTurns = ArpgUtility.getInt(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_ROTATION, 0);
+        int layout = ArpgUtility.getInt(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_LAYOUT,
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL);
+        float height = ArpgUtility.getFloat(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_HEIGHT, 0f);
+        float yaw = ArpgUtility.getFloat(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_YAW, 0f);
+        float pitch = ArpgUtility.getFloat(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_PITCH, 0f);
 
         if (quarterTurns < 0 || quarterTurns >= WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has rotation " + quarterTurns
@@ -79,12 +81,13 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
         return new WorldPlacementStruct(
                 kind,
                 name,
-                ArpgUtility.getString(placementArpg, "architecture", ""),
+                ArpgUtility.getString(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_ARCHITECTURE, ""),
                 layout,
-                ArpgUtility.validateInt(placementArpg, "x"),
-                ArpgUtility.validateInt(placementArpg, "z"),
+                ArpgUtility.validateInt(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_X),
+                ArpgUtility.validateInt(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_Z),
                 quarterTurns,
-                ArpgUtility.getInt(placementArpg, "y", WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND),
+                ArpgUtility.getInt(placementArpg, WorldSetting.WORLD_PLACEMENT_KEY_Y,
+                WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND),
                 height,
                 yaw,
                 pitch);
@@ -92,7 +95,6 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
 
     // Write \\
 
-    // The world's placements replaced with these, every other field of the companion kept as it was
     public static void writePlacements(ArpgObjectStruct worldArpg, WorldPlacementStruct[] placements) {
 
         ArpgArrayStruct placementsArpg = new ArpgArrayStruct();
@@ -100,40 +102,43 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
         for (int i = 0; i < placements.length; i++)
             placementsArpg.add(toArpg(placements[i]));
 
-        worldArpg.remove("placements");
-        worldArpg.add("placements", placementsArpg);
+        worldArpg.remove(WorldSetting.WORLD_PLACEMENT_KEY_PLACEMENTS);
+        worldArpg.add(WorldSetting.WORLD_PLACEMENT_KEY_PLACEMENTS, placementsArpg);
     }
 
-    private static ArpgObjectStruct toArpg(WorldPlacementStruct placement) {
+    private static ArpgObjectStruct toArpg(WorldPlacementStruct worldPlacementStruct) {
 
         ArpgObjectStruct placementArpg = new ArpgObjectStruct();
 
-        placementArpg.addProperty("kind", ArpgUtility.toEnumName(placement.getKind()));
-        placementArpg.addProperty("name", placement.getName());
+        placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_KIND,
+                ArpgUtility.toEnumName(worldPlacementStruct.getKind()));
+        placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_NAME, worldPlacementStruct.getName());
 
-        if (placement.hasArchitecture())
-            placementArpg.addProperty("architecture", placement.getArchitectureName());
+        if (worldPlacementStruct.hasArchitecture())
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_ARCHITECTURE,
+                    worldPlacementStruct.getArchitectureName());
 
-        if (placement.hasLayout())
-            placementArpg.addProperty("layout", placement.getLayout());
+        if (worldPlacementStruct.hasLayout())
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_LAYOUT, worldPlacementStruct.getLayout());
 
-        placementArpg.addProperty("x", placement.getWorldX());
-        placementArpg.addProperty("z", placement.getWorldZ());
+        placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_X, worldPlacementStruct.getWorldX());
+        placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_Z, worldPlacementStruct.getWorldZ());
 
-        if (placement.hasAnchorY())
-            placementArpg.addProperty("y", placement.getAnchorY());
+        if (worldPlacementStruct.hasAnchorY())
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_Y, worldPlacementStruct.getAnchorY());
 
-        if (placement.getQuarterTurns() != 0)
-            placementArpg.addProperty("rotation", placement.getQuarterTurns());
+        if (worldPlacementStruct.getQuarterTurns() != 0)
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_ROTATION,
+                    worldPlacementStruct.getQuarterTurns());
 
-        if (placement.getHeight() != 0f)
-            placementArpg.addProperty("height", placement.getHeight());
+        if (worldPlacementStruct.getHeight() != 0f)
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_HEIGHT, worldPlacementStruct.getHeight());
 
-        if (placement.getYaw() != 0f)
-            placementArpg.addProperty("yaw", placement.getYaw());
+        if (worldPlacementStruct.getYaw() != 0f)
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_YAW, worldPlacementStruct.getYaw());
 
-        if (placement.getPitch() != 0f)
-            placementArpg.addProperty("pitch", placement.getPitch());
+        if (worldPlacementStruct.getPitch() != 0f)
+            placementArpg.addProperty(WorldSetting.WORLD_PLACEMENT_KEY_PITCH, worldPlacementStruct.getPitch());
 
         return placementArpg;
     }

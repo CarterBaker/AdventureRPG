@@ -1,7 +1,9 @@
 package application.bootstrap.combatpipeline.projectilemanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
@@ -69,7 +71,7 @@ public class ProjectileRenderSystem extends SystemPackage {
 
         // Material
         this.equipmentMaterialID = materialManager.getMaterialIDFromMaterialName(
-                EngineSetting.EQUIPMENT_ITEM_MATERIAL);
+                ItemSetting.EQUIPMENT_ITEM_MATERIAL);
     }
 
     // Render \\
@@ -77,8 +79,8 @@ public class ProjectileRenderSystem extends SystemPackage {
     public void pushProjectiles(
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
         if (projectileManager.isHeld())
             return;
@@ -87,46 +89,46 @@ public class ProjectileRenderSystem extends SystemPackage {
 
         for (int i = 0; i < projectiles.size(); i++) {
 
-            ProjectileInstance projectile = projectiles.get(i);
+            ProjectileInstance projectileInstance = projectiles.get(i);
 
-            if (projectile.getWorldHandle() != worldHandle)
+            if (projectileInstance.getWorldHandle() != worldHandle)
                 continue;
 
             pushItem(
-                    projectile.getItemInstance().getItemDefinitionHandle(),
+                    projectileInstance.getItemInstance().getItemDefinitionHandle(),
                     worldHandle,
                     viewerChunkCoordinate,
-                    projectile.getWorldPositionStruct().getChunkCoordinate(),
-                    projectile.getWorldPositionStruct().getPosition(),
-                    projectile.getOrientation(),
-                    targetFbo,
-                    window);
+                    projectileInstance.getWorldPositionStruct().getChunkCoordinate(),
+                    projectileInstance.getWorldPositionStruct().getPosition(),
+                    projectileInstance.getOrientation(),
+                    fboInstance,
+                    windowInstance);
         }
     }
 
-    // One item loose in the world, its shape's centre on a position in a chunk's frame and turned by an orientation
     public void pushItem(
-            ItemDefinitionHandle item,
+            ItemDefinitionHandle itemDefinitionHandle,
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
             long chunkCoordinate,
             Vector3 position,
             Quaternion orientation,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        if (!composeModelMatrix(item, worldHandle, viewerChunkCoordinate, chunkCoordinate, position, orientation))
+        if (!composeModelMatrix(itemDefinitionHandle, worldHandle, viewerChunkCoordinate, chunkCoordinate, position,
+                orientation))
             return;
 
-        ModelInstance model = itemModelManager.acquireModel(item.getMeshHandle(), equipmentMaterialID);
+        ModelInstance modelInstance = itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(),
+                equipmentMaterialID);
 
-        model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, modelScratch);
-        renderManager.pushRenderCall(model, targetFbo, EngineSetting.EQUIPMENT_RENDER_DEPTH, window);
+        modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, modelScratch);
+        renderManager.pushRenderCall(modelInstance, fboInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH, windowInstance);
     }
 
-    // T(chunk offset + position) * R(tumble) * T(-shape centre) — false beyond the viewer's neighbouring chunks
     private boolean composeModelMatrix(
-            ItemDefinitionHandle item,
+            ItemDefinitionHandle itemDefinitionHandle,
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
             long chunkCoordinate,
@@ -137,11 +139,11 @@ public class ProjectileRenderSystem extends SystemPackage {
         int deltaX = Coordinate2Long.unpackX(delta);
         int deltaZ = Coordinate2Long.unpackY(delta);
 
-        if (Math.abs(deltaX) > EngineSetting.PROJECTILE_RENDER_CHUNK_RADIUS
-                || Math.abs(deltaZ) > EngineSetting.PROJECTILE_RENDER_CHUNK_RADIUS)
+        if (Math.abs(deltaX) > CombatSetting.PROJECTILE_RENDER_CHUNK_RADIUS
+                || Math.abs(deltaZ) > CombatSetting.PROJECTILE_RENDER_CHUNK_RADIUS)
             return false;
 
-        ItemShapeStruct shape = item.getShape();
+        ItemShapeStruct itemShapeStruct = itemDefinitionHandle.getShape();
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
 
         modelScratch.set(
@@ -151,9 +153,12 @@ public class ProjectileRenderSystem extends SystemPackage {
                 0, 0, 0, 1)
                 .multiply(orientation.toMatrix(rotationScratch))
                 .multiply(
-                        1, 0, 0, -(shape.getOffsetX() + shape.getSizeX() * 0.5f) / resolution,
-                        0, 1, 0, -(shape.getOffsetY() + shape.getSizeY() * 0.5f) / resolution,
-                        0, 0, 1, -(shape.getOffsetZ() + shape.getSizeZ() * 0.5f) / resolution,
+                        1, 0, 0, -(itemShapeStruct.getOffsetX() + itemShapeStruct.getSizeX()
+                        * EngineSetting.HALF) / resolution,
+                        0, 1, 0, -(itemShapeStruct.getOffsetY() + itemShapeStruct.getSizeY()
+                        * EngineSetting.HALF) / resolution,
+                        0, 0, 1, -(itemShapeStruct.getOffsetZ() + itemShapeStruct.getSizeZ()
+                        * EngineSetting.HALF) / resolution,
                         0, 0, 0, 1);
 
         return true;

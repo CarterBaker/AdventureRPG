@@ -2,8 +2,8 @@ package application.bootstrap.entitypipeline.npc;
 
 import java.util.Arrays;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
@@ -22,7 +22,6 @@ public class NpcPlaceTableStruct extends StructPackage {
      */
 
     // Sentinel
-    public static final int NONE = -1;
 
     // Places
     private int count;
@@ -44,12 +43,13 @@ public class NpcPlaceTableStruct extends StructPackage {
 
         // Places
         this.identity2Index = new Long2IntOpenHashMap();
-        this.identity2Index.defaultReturnValue(NONE);
+        this.identity2Index.defaultReturnValue(EntitySetting.NPC_PLACE_TABLE_INDEX_NONE);
 
-        allocate(EngineSetting.NPC_TABLE_CAPACITY);
+        allocate(EntitySetting.NPC_TABLE_CAPACITY);
     }
 
     private void allocate(int capacity) {
+
         this.identities = identities == null ? new long[capacity] : Arrays.copyOf(identities, capacity);
         this.kinds = kinds == null ? new byte[capacity] : Arrays.copyOf(kinds, capacity);
         this.constructs = constructs == null
@@ -66,11 +66,10 @@ public class NpcPlaceTableStruct extends StructPackage {
 
     // Management \\
 
-    // A place taken in, returned by its index; one already known keeps its index
     public int add(
             long identity,
             NpcPlaceKind kind,
-            ConstructHandle construct,
+            ConstructHandle constructHandle,
             long x,
             int y,
             long z,
@@ -79,23 +78,23 @@ public class NpcPlaceTableStruct extends StructPackage {
 
         int known = identity2Index.get(identity);
 
-        if (known != NONE)
+        if (known != EntitySetting.NPC_PLACE_TABLE_INDEX_NONE)
             return known;
 
         if (count == identities.length)
-            allocate(identities.length * 2);
+            allocate(identities.length * EntitySetting.NPC_TABLE_GROWTH_FACTOR);
 
         int index = count++;
 
         identities[index] = identity;
         kinds[index] = (byte) kind.ordinal();
-        constructs[index] = construct;
+        constructs[index] = constructHandle;
         anchorX[index] = x;
         anchorY[index] = y;
         anchorZ[index] = z;
         turns[index] = quarterTurns;
-        npcIDs[index] = construct.getHouseholdNpcID();
-        rooms[index] = construct.getLodgingRooms();
+        npcIDs[index] = constructHandle.getHouseholdNpcID();
+        rooms[index] = constructHandle.getLodgingRooms();
         planned[index] = isPlanned;
         identity2Index.put(identity, index);
 
@@ -104,6 +103,7 @@ public class NpcPlaceTableStruct extends StructPackage {
 
     // Every place let go
     public void clear() {
+
         Arrays.fill(constructs, 0, count, null);
         identity2Index.clear();
         this.count = 0;
@@ -115,7 +115,6 @@ public class NpcPlaceTableStruct extends StructPackage {
         return count;
     }
 
-    // The index of the place of an identity, NONE when it is not known
     public int find(long identity) {
         return identity2Index.get(identity);
     }

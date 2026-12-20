@@ -2,12 +2,13 @@ package application.bootstrap.entitypipeline.playermanager;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.player.MenuViewStruct;
+import application.bootstrap.entitypipeline.player.MenuViewInstance;
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.assets.camera.CameraInstance;
 import engine.root.BranchPackage;
@@ -32,14 +33,14 @@ class MenuViewBranch extends BranchPackage {
     private WorldManager worldManager;
 
     // Pin
-    private WorldPlacementStruct pinnedCamera;
+    private WorldPlacementStruct pinnedCameraWorldPlacementStruct;
 
     // Scratch
     private ObjectArrayList<WorldPlacementStruct> cameras;
     private Vector3 viewPosition;
     private Vector3 viewDirection;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -57,10 +58,9 @@ class MenuViewBranch extends BranchPackage {
 
     // Choose \\
 
-    // One of the player's world's cameras at random, or the default view over the column the player stands on
-    WorldPlacementStruct chooseCamera(EntityInstance player) {
+    WorldPlacementStruct chooseCamera(EntityInstance entityInstance) {
 
-        WorldPlacementStruct[] placements = worldManager.getPlacements(player.getWorldHandle());
+        WorldPlacementStruct[] placements = worldManager.getPlacements(entityInstance.getWorldHandle());
 
         cameras.clear();
 
@@ -71,7 +71,7 @@ class MenuViewBranch extends BranchPackage {
         if (!cameras.isEmpty())
             return cameras.get(ThreadLocalRandom.current().nextInt(cameras.size()));
 
-        WorldPositionStruct worldPositionStruct = player.getWorldPositionStruct();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
         long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
         Vector3 position = worldPositionStruct.getPosition();
 
@@ -85,39 +85,37 @@ class MenuViewBranch extends BranchPackage {
                 (long) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE
                         + (long) Math.floor(position.z),
                 0,
-                WorldSetting.MENU_CAMERA_DEFAULT_HEIGHT,
-                WorldSetting.MENU_CAMERA_DEFAULT_YAW,
-                WorldSetting.MENU_CAMERA_DEFAULT_PITCH);
+                EntitySetting.MENU_CAMERA_DEFAULT_HEIGHT,
+                EntitySetting.MENU_CAMERA_DEFAULT_YAW,
+                EntitySetting.MENU_CAMERA_DEFAULT_PITCH);
     }
 
     // Pin \\
 
-    // Every menu view shows this camera instead of its own, until it is let go with null
-    void pin(WorldPlacementStruct camera) {
-        this.pinnedCamera = camera;
+    void pin(WorldPlacementStruct worldPlacementStruct) {
+        this.pinnedCameraWorldPlacementStruct = worldPlacementStruct;
     }
 
-    // The camera a menu view shows: the pinned one over the one chosen for it
-    WorldPlacementStruct resolveCamera(MenuViewStruct menuView) {
-        return pinnedCamera != null ? pinnedCamera : menuView.getCamera();
+    WorldPlacementStruct resolveCamera(MenuViewInstance menuViewInstance) {
+        return pinnedCameraWorldPlacementStruct != null ? pinnedCameraWorldPlacementStruct : menuViewInstance.getCamera();
     }
 
     // Seat \\
 
-    // The camera raised its height above the player's feet, looking along its yaw and pitch
-    void seat(EntityInstance player, CameraInstance camera, WorldPlacementStruct shown) {
+    void seat(EntityInstance entityInstance, CameraInstance cameraInstance, WorldPlacementStruct worldPlacementStruct) {
 
-        double yaw = Math.toRadians(shown.getYaw());
-        double pitch = Math.toRadians(shown.getPitch());
+        double yaw = Math.toRadians(worldPlacementStruct.getYaw());
+        double pitch = Math.toRadians(worldPlacementStruct.getPitch());
         float level = (float) Math.cos(pitch);
 
-        viewPosition.set(player.getWorldPositionStruct().getPosition()).add(0f, shown.getHeight(), 0f);
+        viewPosition.set(entityInstance.getWorldPositionStruct().getPosition()).add(0f,
+                worldPlacementStruct.getHeight(), 0f);
         viewDirection.set(
                 (float) Math.sin(yaw) * level,
                 (float) Math.sin(pitch),
                 (float) Math.cos(yaw) * level);
 
-        camera.setPosition(viewPosition);
-        camera.setDirection(viewDirection);
+        cameraInstance.setPosition(viewPosition);
+        cameraInstance.setDirection(viewDirection);
     }
 }

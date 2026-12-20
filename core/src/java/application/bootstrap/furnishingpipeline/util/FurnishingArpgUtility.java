@@ -1,7 +1,9 @@
 package application.bootstrap.furnishingpipeline.util;
 
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
@@ -53,22 +55,23 @@ public final class FurnishingArpgUtility extends EngineUtility {
             FurnishingManager furnishingManager,
             LootTableManager lootTableManager) {
 
-        ArpgArrayStruct cornerArpg = ArpgUtility.validateArray(slotArpg, "corner", EngineSetting.AXIS_COUNT);
+        ArpgArrayStruct cornerArpg = ArpgUtility.validateArray(slotArpg, FurnishingSetting.FURNISHING_KEY_CORNER,
+                EngineSetting.AXIS_COUNT);
 
         return createSlot(
                 ownerName,
-                ArpgUtility.validateString(slotArpg, "furnishing"),
+                ArpgUtility.validateString(slotArpg, FurnishingSetting.FURNISHING_KEY_FURNISHING),
                 cornerArpg.get(0).getAsInt(),
                 cornerArpg.get(1).getAsInt(),
-                cornerArpg.get(2).getAsInt(),
-                ArpgUtility.getInt(slotArpg, "spin", 0),
-                ArpgUtility.getFloat(slotArpg, "chance", 1f),
-                ArpgUtility.getString(slotArpg, "loot", EngineSetting.LOOT_TABLE_NAME_NONE),
+                cornerArpg.get(EngineSetting.AXIS_Z).getAsInt(),
+                ArpgUtility.getInt(slotArpg, FurnishingSetting.FURNISHING_KEY_SPIN, 0),
+                ArpgUtility.getFloat(slotArpg, FurnishingSetting.FURNISHING_KEY_CHANCE, 1f),
+                ArpgUtility.getString(slotArpg, FurnishingSetting.FURNISHING_KEY_LOOT,
+                LootSetting.LOOT_TABLE_NAME_NONE),
                 furnishingManager,
                 lootTableManager);
     }
 
-    // The one way a furnished place is made, read from a file or drawn at the drafting table
     public static FurnishingSlotStruct createSlot(
             String ownerName,
             String furnishingName,
@@ -99,7 +102,7 @@ public final class FurnishingArpgUtility extends EngineUtility {
                 chance,
                 lootTableName,
                 lootTableName.isEmpty()
-                        ? EngineSetting.LOOT_TABLE_NONE
+                        ? LootSetting.LOOT_TABLE_NONE
                         : lootTableManager.getLootTableIDFromLootTableName(lootTableName));
     }
 }

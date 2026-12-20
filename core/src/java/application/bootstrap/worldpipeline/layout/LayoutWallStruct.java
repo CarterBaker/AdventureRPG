@@ -14,24 +14,24 @@ public class LayoutWallStruct extends StructPackage {
      */
 
     // Wall
-    private final RoadPathStruct centerline;
-    private final ArchitectureWallStruct wall;
+    private final RoadPathStruct centerlineRoadPathStruct;
+    private final ArchitectureWallStruct architectureWallStruct;
 
-    // Gates — distance along the centreline, starts and ends paired
+    // Gates
     private final float[] gateStarts;
     private final float[] gateEnds;
 
     // Constructor \\
 
     public LayoutWallStruct(
-            RoadPathStruct centerline,
-            ArchitectureWallStruct wall,
+            RoadPathStruct centerlineRoadPathStruct,
+            ArchitectureWallStruct architectureWallStruct,
             float[] gateStarts,
             float[] gateEnds) {
 
         // Wall
-        this.centerline = centerline;
-        this.wall = wall;
+        this.centerlineRoadPathStruct = centerlineRoadPathStruct;
+        this.architectureWallStruct = architectureWallStruct;
 
         // Gates
         this.gateStarts = gateStarts;
@@ -41,14 +41,13 @@ public class LayoutWallStruct extends StructPackage {
     // Accessible \\
 
     public RoadPathStruct getCenterline() {
-        return centerline;
+        return centerlineRoadPathStruct;
     }
 
     public ArchitectureWallStruct getWall() {
-        return wall;
+        return architectureWallStruct;
     }
 
-    // True when a distance along the centreline falls in a gate
     public boolean isGate(float along) {
 
         for (int i = 0; i < gateStarts.length; i++)

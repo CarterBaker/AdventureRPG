@@ -1,5 +1,6 @@
 package application.bootstrap.contentpipeline.contentmanager;
 
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
@@ -36,17 +37,17 @@ class ContentBufferSystem extends SystemPackage {
     private Vector4[] contentReveal;
     private Vector4Int[] contentRevealShares;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Table
-        this.contentTiles = new Vector4[EngineSetting.CONTENT_ID_COUNT];
-        this.contentReveal = new Vector4[EngineSetting.CONTENT_ID_COUNT];
-        this.contentRevealShares = new Vector4Int[EngineSetting.CONTENT_ID_COUNT];
+        this.contentTiles = new Vector4[ContentSetting.CONTENT_ID_COUNT];
+        this.contentReveal = new Vector4[ContentSetting.CONTENT_ID_COUNT];
+        this.contentRevealShares = new Vector4Int[ContentSetting.CONTENT_ID_COUNT];
 
-        for (int i = 0; i < EngineSetting.CONTENT_ID_COUNT; i++) {
+        for (int i = 0; i < ContentSetting.CONTENT_ID_COUNT; i++) {
             contentTiles[i] = new Vector4();
             contentReveal[i] = new Vector4();
             contentRevealShares[i] = new Vector4Int();
@@ -55,6 +56,7 @@ class ContentBufferSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.textureManager = get(TextureManager.class);
     }
@@ -71,23 +73,23 @@ class ContentBufferSystem extends SystemPackage {
                 writeContent(contentID, contentHandle);
         }
 
-        UBOHandle ubo = uboManager.getUBOHandleFromUBOName(EngineSetting.CONTENT_DATA_UBO);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(ContentSetting.CONTENT_DATA_UBO);
 
-        ubo.updateUniform(EngineSetting.UNIFORM_CONTENT_TILES, contentTiles);
-        ubo.updateUniform(EngineSetting.UNIFORM_CONTENT_REVEAL, contentReveal);
-        ubo.updateUniform(EngineSetting.UNIFORM_CONTENT_REVEAL_SHARES, contentRevealShares);
-        uboManager.push(ubo);
+        uboHandle.updateUniform(ContentSetting.UNIFORM_CONTENT_TILES, contentTiles);
+        uboHandle.updateUniform(ContentSetting.UNIFORM_CONTENT_REVEAL, contentReveal);
+        uboHandle.updateUniform(ContentSetting.UNIFORM_CONTENT_REVEAL_SHARES, contentRevealShares);
+        uboManager.push(uboHandle);
     }
 
     private void writeContent(int contentID, ContentHandle contentHandle) {
 
-        TextureHandle texture = textureManager.getTextureHandleFromTileID(contentHandle.getTileID());
+        TextureHandle textureHandle = textureManager.getTextureHandleFromTileID(contentHandle.getTileID());
         Vector4 tiles = contentTiles[contentID];
         Vector4 reveal = contentReveal[contentID];
-        TextureRevealStruct revealStruct = contentHandle.getReveal();
-        int revealColor = revealStruct.getRevealColor();
+        TextureRevealStruct textureRevealStruct = contentHandle.getReveal();
+        int revealColor = textureRevealStruct.getRevealColor();
 
-        tiles.x = texture.getTileID();
+        tiles.x = textureHandle.getTileID();
         tiles.y = contentHandle.getMaxAmount();
 
         reveal.x = PackedColorUtility.red(revealColor) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
@@ -95,9 +97,9 @@ class ContentBufferSystem extends SystemPackage {
         reveal.z = PackedColorUtility.blue(revealColor) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
 
         contentRevealShares[contentID].set(
-                CoverageUtility.packRevealShares(revealStruct, 0),
-                CoverageUtility.packRevealShares(revealStruct, 1),
-                CoverageUtility.packRevealShares(revealStruct, 2),
-                CoverageUtility.packRevealShares(revealStruct, 3));
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_X),
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_Y),
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_Z),
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_W));
     }
 }

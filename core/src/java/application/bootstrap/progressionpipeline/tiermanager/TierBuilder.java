@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.tiermanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.tier.TierData;
 import application.bootstrap.progressionpipeline.tier.TierHandle;
 import engine.graphics.color.Color;
@@ -26,7 +27,7 @@ class TierBuilder extends BuilderPackage {
     // Internal
     private TierManager tierManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -38,7 +39,7 @@ class TierBuilder extends BuilderPackage {
     ObjectArrayList<TierHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct tierArray = ArpgUtility.validateArray(rootArpg, "tiers");
+        ArpgArrayStruct tierArray = ArpgUtility.validateArray(rootArpg, ProgressionSetting.TIER_KEY_TIERS);
         ObjectArrayList<TierHandle> tiers = new ObjectArrayList<>();
 
         for (int i = 0; i < tierArray.size(); i++)
@@ -51,14 +52,17 @@ class TierBuilder extends BuilderPackage {
 
     private TierHandle parseTier(ArpgObjectStruct tierArpg, File arpgFile) {
 
-        String tierName = ArpgUtility.validateString(tierArpg, "name");
+        String tierName = ArpgUtility.validateString(tierArpg, ProgressionSetting.TIER_KEY_NAME);
         String owner = "Tier '" + tierName + "' in " + arpgFile.getPath();
         short tierID = tierManager.registerTierName(tierName);
-        float multiplier = ArpgUtility.getFloat(tierArpg, "multiplier", EngineSetting.TIER_DEFAULT_MULTIPLIER);
-        int bonusCount = ArpgUtility.getInt(tierArpg, "bonuses", EngineSetting.TIER_DEFAULT_BONUS_COUNT);
-        float weight = ArpgUtility.getFloat(tierArpg, "weight", EngineSetting.TIER_DEFAULT_WEIGHT);
-        ArpgObjectStruct frameArpg = ArpgUtility.hasObject(tierArpg, "frame")
-                ? tierArpg.getAsObject("frame")
+        float multiplier = ArpgUtility.getFloat(tierArpg, ProgressionSetting.TIER_KEY_MULTIPLIER,
+                ProgressionSetting.TIER_DEFAULT_MULTIPLIER);
+        int bonusCount = ArpgUtility.getInt(tierArpg, ProgressionSetting.TIER_KEY_BONUSES,
+                ProgressionSetting.TIER_DEFAULT_BONUS_COUNT);
+        float weight = ArpgUtility.getFloat(tierArpg, ProgressionSetting.TIER_KEY_WEIGHT,
+                ProgressionSetting.TIER_DEFAULT_WEIGHT);
+        ArpgObjectStruct frameArpg = ArpgUtility.hasObject(tierArpg, ProgressionSetting.TIER_KEY_FRAME)
+                ? tierArpg.getAsObject(ProgressionSetting.TIER_KEY_FRAME)
                 : new ArpgObjectStruct();
 
         if (multiplier <= 0f || bonusCount < 0 || weight < 0f)
@@ -69,18 +73,19 @@ class TierBuilder extends BuilderPackage {
                 tierName,
                 tierID,
                 tierID - 1,
-                ArpgUtility.getString(tierArpg, "display_name", tierName),
+                ArpgUtility.getString(tierArpg, ProgressionSetting.TIER_KEY_DISPLAY_NAME, tierName),
                 parseColor(tierArpg, owner),
                 multiplier,
                 bonusCount,
                 weight,
-                parseFrame(frameArpg, "glow"),
-                parseFrame(frameArpg, "pulse"),
-                parseFrame(frameArpg, "sweep"),
-                parseFrame(frameArpg, "motes"),
-                parseFrame(frameArpg, "sheen"));
+                parseFrame(frameArpg, ProgressionSetting.TIER_KEY_GLOW),
+                parseFrame(frameArpg, ProgressionSetting.TIER_KEY_PULSE),
+                parseFrame(frameArpg, ProgressionSetting.TIER_KEY_SWEEP),
+                parseFrame(frameArpg, ProgressionSetting.TIER_KEY_MOTES),
+                parseFrame(frameArpg, ProgressionSetting.TIER_KEY_SHEEN));
 
         TierHandle tierHandle = create(TierHandle.class);
+
         tierHandle.constructor(tierData);
 
         return tierHandle;
@@ -88,16 +93,16 @@ class TierBuilder extends BuilderPackage {
 
     private Color parseColor(ArpgObjectStruct tierArpg, String owner) {
 
-        if (!ArpgUtility.hasArray(tierArpg, "color"))
+        if (!ArpgUtility.hasArray(tierArpg, ProgressionSetting.TIER_KEY_COLOR))
             throwException(owner + " needs a \"color\" of red, green and blue.");
 
         ArpgArrayStruct colorArpg = ArpgUtility.validateArray(
-                tierArpg, "color", EngineSetting.TIER_COLOR_CHANNEL_COUNT);
+                tierArpg, ProgressionSetting.TIER_KEY_COLOR, ProgressionSetting.TIER_COLOR_CHANNEL_COUNT);
 
         return new Color(
-                colorArpg.get(0).getAsFloat(),
-                colorArpg.get(1).getAsFloat(),
-                colorArpg.get(2).getAsFloat());
+                colorArpg.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
+                colorArpg.get(EngineSetting.RGBA_GREEN_OFFSET).getAsFloat(),
+                colorArpg.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat());
     }
 
     private float parseFrame(ArpgObjectStruct frameArpg, String key) {

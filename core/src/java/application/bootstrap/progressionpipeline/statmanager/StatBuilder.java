@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.statmanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.attributemanager.AttributeManager;
 import application.bootstrap.progressionpipeline.stat.StatData;
 import application.bootstrap.progressionpipeline.stat.StatFormat;
@@ -9,7 +10,6 @@ import application.bootstrap.progressionpipeline.stat.StatHandle;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -32,10 +32,11 @@ class StatBuilder extends BuilderPackage {
     private StatManager statManager;
     private AttributeManager attributeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.statManager = get(StatManager.class);
         this.attributeManager = get(AttributeManager.class);
     }
@@ -45,7 +46,7 @@ class StatBuilder extends BuilderPackage {
     ObjectArrayList<StatHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct statArray = ArpgUtility.validateArray(rootArpg, "stats");
+        ArpgArrayStruct statArray = ArpgUtility.validateArray(rootArpg, ProgressionSetting.STAT_KEY_STATS);
         ObjectArrayList<StatHandle> stats = new ObjectArrayList<>();
 
         for (int i = 0; i < statArray.size(); i++)
@@ -58,36 +59,43 @@ class StatBuilder extends BuilderPackage {
 
     private StatHandle parseStat(ArpgObjectStruct statArpg, File arpgFile) {
 
-        String statName = ArpgUtility.validateString(statArpg, "name");
+        String statName = ArpgUtility.validateString(statArpg, ProgressionSetting.STAT_KEY_NAME);
         String owner = "Stat '" + statName + "' in " + arpgFile.getPath();
         short statID = statManager.registerStatName(statName);
-        float min = ArpgUtility.getFloat(statArpg, "min", EngineSetting.STAT_DEFAULT_MIN);
-        float max = ArpgUtility.getFloat(statArpg, "max", EngineSetting.STAT_DEFAULT_MAX);
-        float bonusWeight = ArpgUtility.getFloat(statArpg, "bonus_weight", EngineSetting.STAT_DEFAULT_BONUS_WEIGHT);
+        float min = ArpgUtility.getFloat(statArpg, ProgressionSetting.STAT_KEY_MIN,
+                ProgressionSetting.STAT_DEFAULT_MIN);
+        float max = ArpgUtility.getFloat(statArpg, ProgressionSetting.STAT_KEY_MAX,
+                ProgressionSetting.STAT_DEFAULT_MAX);
+        float bonusWeight = ArpgUtility.getFloat(statArpg, ProgressionSetting.STAT_KEY_BONUS_WEIGHT,
+                ProgressionSetting.STAT_DEFAULT_BONUS_WEIGHT);
 
         if (min > max || bonusWeight < 0f)
             throwException(owner + " needs a \"min\" no greater than its \"max\" and a \"bonus_weight\" "
                     + "of at least 0.");
 
-        ValueMapStruct attributeFeeds = ProgressionArpgUtility.parseValueMap(
-                statArpg, "attributes", attributeManager::getAttributeIDFromAttributeName, owner);
+        ValueMapStruct valueMapStruct = ProgressionArpgUtility.parseValueMap(
+                statArpg, ProgressionSetting.STAT_KEY_ATTRIBUTES, attributeManager::getAttributeIDFromAttributeName,
+                owner);
 
         StatData statData = new StatData(
                 statName,
                 statID,
-                ArpgUtility.getString(statArpg, "display_name", statName),
-                ArpgUtility.getString(statArpg, "description", EngineSetting.PROGRESSION_TEXT_NONE),
-                ArpgUtility.getEnum(statArpg, "format", StatFormat.class, StatFormat.WHOLE),
-                ArpgUtility.getBoolean(statArpg, "shown", true),
-                ArpgUtility.getBoolean(statArpg, "scaled", false),
-                ArpgUtility.getFloat(statArpg, "base", EngineSetting.STAT_DEFAULT_BASE),
+                ArpgUtility.getString(statArpg, ProgressionSetting.STAT_KEY_DISPLAY_NAME, statName),
+                ArpgUtility.getString(statArpg, ProgressionSetting.STAT_KEY_DESCRIPTION,
+                ProgressionSetting.PROGRESSION_TEXT_NONE),
+                ArpgUtility.getEnum(statArpg, ProgressionSetting.STAT_KEY_FORMAT, StatFormat.class, StatFormat.WHOLE),
+                ArpgUtility.getBoolean(statArpg, ProgressionSetting.STAT_KEY_SHOWN, true),
+                ArpgUtility.getBoolean(statArpg, ProgressionSetting.STAT_KEY_SCALED, false),
+                ArpgUtility.getFloat(statArpg, ProgressionSetting.STAT_KEY_BASE, ProgressionSetting.STAT_DEFAULT_BASE),
                 min,
                 max,
-                attributeFeeds,
+                valueMapStruct,
                 bonusWeight,
-                ArpgUtility.getFloat(statArpg, "bonus_value", EngineSetting.STAT_DEFAULT_BONUS_VALUE));
+                ArpgUtility.getFloat(statArpg, ProgressionSetting.STAT_KEY_BONUS_VALUE,
+                ProgressionSetting.STAT_DEFAULT_BONUS_VALUE));
 
         StatHandle statHandle = create(StatHandle.class);
+
         statHandle.constructor(statData);
 
         return statHandle;

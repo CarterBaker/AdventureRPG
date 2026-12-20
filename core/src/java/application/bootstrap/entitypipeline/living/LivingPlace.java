@@ -30,18 +30,17 @@ public enum LivingPlace {
     // Constructor \\
 
     LivingPlace(NpcHouseholdRole role, NpcPlaceKind kind) {
+
         this.role = role;
         this.kind = kind;
     }
 
     // Accessible \\
 
-    // The place held where it lives, none on the road
     public NpcHouseholdRole getRole() {
         return role;
     }
 
-    // The kind of place it takes a being to, none on the road
     public NpcPlaceKind getKind() {
         return kind;
     }

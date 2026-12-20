@@ -20,12 +20,12 @@ public class AppearanceGenderStruct extends StructPackage {
     // Body
     private final int bodyIndex;
 
-    // Shapes — indexed like the race's shape sliders
+    // Shapes
     private final float[] shapeValues;
     private final float[] shapeMins;
     private final float[] shapeMaxes;
 
-    // Features — indexed by FeatureSlot ordinal
+    // Features
     private final FeatureHandle[] features;
     private final boolean[] namedFeatures;
     private final int[] featureVariants;
@@ -65,12 +65,10 @@ public class AppearanceGenderStruct extends StructPackage {
         return shapeValues[shapeIndex];
     }
 
-    // The low end of the gender's own range for a slider, NaN where it keeps the slider's
     public float getShapeMin(int shapeIndex) {
         return shapeMins[shapeIndex];
     }
 
-    // The high end of the gender's own range for a slider, NaN where it keeps the slider's
     public float getShapeMax(int shapeIndex) {
         return shapeMaxes[shapeIndex];
     }
@@ -79,12 +77,10 @@ public class AppearanceGenderStruct extends StructPackage {
         return features[slotIndex];
     }
 
-    // Whether the gender names its own feature for a slot, none included, rather than keeping the race's
     public boolean namesFeature(int slotIndex) {
         return namedFeatures[slotIndex];
     }
 
-    // The variant the gender starts its feature in a slot in, INDEX_NOT_FOUND for the feature's own default
     public int getFeatureVariant(int slotIndex) {
         return featureVariants[slotIndex];
     }

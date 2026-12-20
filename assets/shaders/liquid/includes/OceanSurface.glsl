@@ -1,16 +1,19 @@
 /*
- * The GPU side of WaveManager, kept formula for formula with OceanWaveUtility so a tessellated vertex and a
- * gameplay query at the same position agree on where the sea stands. Sea state is weather turbulence plus a calm
- * floor, scaled by a drifting periodic noise (how much wave this patch of sea is raising right now) and by the
- * exposure of the water (a pond is never more than glassy). It splits into short chop and long swell, and every
- * wave is a crest-sharpened sine with a zero mean, so peaks are pointed and troughs are broad. Ripples, foam
- * breakup and caustics are visual layers that ride the same world-anchored lattice as the sea noise, an exact
- * multiple of it, so they stay put while the grid's reference chunk moves and close up seamlessly across the
+ * The GPU side of WaveManager, kept formula for formula with OceanWaveUtility so a tessellated vertex and a gameplay
+ * query at the same position agree on where the sea stands. Sea state is weather turbulence plus a calm floor, scaled
+ * by a drifting periodic noise (how much wave this patch of sea is raising right now) and by the exposure of the water
+ * (a pond is never more than glassy). That noise is read, not computed: WaveManager bakes it once into a tiling map,
+ * and its four nearest texels are fetched and blended exactly as OceanWaveUtility does. It splits into short chop and
+ * long swell, and every wave is a crest-sharpened sine with a zero mean, so peaks are pointed and troughs are broad.
+ * Ripples, foam breakup and caustics are visual layers that ride the same world-anchored lattice as the sea noise, an
+ * exact multiple of it, so they stay put while the grid's reference chunk moves and close up seamlessly across the
  * world's wrap.
  */
 
 #include "includes/OceanData.glsl"
 #include "includes/NoiseUtility.glsl"
+
+uniform sampler2D u_oceanSeaNoise;
 
 struct OceanState {
     float seaState;
@@ -75,17 +78,23 @@ vec2 resolveOceanLattice(vec2 pos) {
     return pos * u_oceanNoise.zw + u_oceanNoise.xy;
 }
 
+float readOceanSeaNoise(int x, int z) {
+    return texelFetch(u_oceanSeaNoise, ivec2(x, z), 0).r;
+}
+
 float sampleOceanSeaNoise(vec2 pos) {
     vec2  lattice = resolveOceanLattice(pos);
-    float coarse  = periodicGradientNoise2D(lattice, u_oceanNoisePeriod, uint(ENGINE_OCEAN_SEA_NOISE_SEED));
-    float detail  = periodicGradientNoise2D(
-        lattice * 2.0, u_oceanNoisePeriod * 2.0,
-        uint(ENGINE_OCEAN_SEA_NOISE_SEED) + uint(ENGINE_OCEAN_NOISE_OCTAVE_SEED_STEP));
+    vec2  texel   = mod(lattice, float(ENGINE_OCEAN_SEA_NOISE_TILE_CELLS))
+        * float(ENGINE_OCEAN_SEA_NOISE_TEXELS_PER_CELL);
+    ivec2 cell    = ivec2(texel);
+    vec2  t       = texel - vec2(cell);
+    ivec2 cell0   = cell % ENGINE_OCEAN_SEA_NOISE_MAP_SIZE;
+    ivec2 cell1   = (cell0 + 1) % ENGINE_OCEAN_SEA_NOISE_MAP_SIZE;
 
-    float noise   = (coarse + detail * u_oceanNoiseShape.w) / (1.0 + u_oceanNoiseShape.w);
-    float noise01 = clamp(noise * u_oceanNoiseShape.z + 0.5, 0.0, 1.0);
+    float top     = mix(readOceanSeaNoise(cell0.x, cell0.y), readOceanSeaNoise(cell1.x, cell0.y), t.x);
+    float bottom  = mix(readOceanSeaNoise(cell0.x, cell1.y), readOceanSeaNoise(cell1.x, cell1.y), t.x);
 
-    return mix(u_oceanNoiseShape.x, u_oceanNoiseShape.y, noise01);
+    return mix(u_oceanNoiseRange.x, u_oceanNoiseRange.y, mix(top, bottom, t.y));
 }
 
 OceanState resolveOceanState(vec2 pos) {
@@ -142,7 +151,9 @@ float resolveOceanWhitecap(OceanState state, float displacement) {
 }
 
 float readOceanHullHalfBeam(int base, int station) {
-    return u_oceanHulls[base + ENGINE_OCEAN_HULL_HEADER_VECTORS + station / ENGINE_VECTOR4_COMPONENT_COUNT][station % ENGINE_VECTOR4_COMPONENT_COUNT];
+    int vector = base + ENGINE_OCEAN_HULL_HEADER_VECTORS + station / ENGINE_VECTOR4_COMPONENT_COUNT;
+
+    return u_oceanHulls[vector][station % ENGINE_VECTOR4_COMPONENT_COUNT];
 }
 
 bool isInsideOceanHull(vec3 pos) {

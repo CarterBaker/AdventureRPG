@@ -5,6 +5,7 @@ import application.bootstrap.worldpipeline.biome.ProbableBiomeStruct;
 import application.bootstrap.worldpipeline.biome.ProbableEdgeStruct;
 import application.bootstrap.worldpipeline.biome.ProbablePatchStruct;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
+import application.bootstrap.worldpipeline.world.ScatterLatticeStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.curves.CurveUtility;

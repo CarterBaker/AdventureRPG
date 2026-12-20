@@ -15,7 +15,8 @@ public class MaterialData extends DataPackage {
      * Full material definition. On a MaterialHandle this is the original parsed
      * definition — authoritative and never mutated by external systems. On a
      * MaterialInstance this is a deep-copied clone — safe to mutate and discard.
-     * uniformKeys mirrors the uniforms map for zero-allocation clone iteration.
+     * uniformKeys mirrors the uniforms map for zero-allocation clone iteration. The UBO revision counts every
+     * change of an attached instance UBO, so a retained draw knows when its snapshot of them is stale.
      */
 
     // Identity
@@ -31,6 +32,7 @@ public class MaterialData extends DataPackage {
     private final Object2ObjectOpenHashMap<String, UniformStruct<?>> uniforms;
     private final ObjectArrayList<String> uniformKeys;
     private final Int2ObjectOpenHashMap<UBOInstance> instanceUBOs;
+    private int uboRevision;
 
     // Constructor — original \\
 
@@ -77,7 +79,8 @@ public class MaterialData extends DataPackage {
     // Utility \\
 
     public void setUBO(UBOInstance uboInstance) {
-        instanceUBOs.put(uboInstance.getBindingPoint(), uboInstance);
+        if (instanceUBOs.put(uboInstance.getBindingPoint(), uboInstance) != uboInstance)
+            uboRevision++;
     }
 
     @SuppressWarnings("unchecked")
@@ -119,6 +122,10 @@ public class MaterialData extends DataPackage {
 
     public UBOInstance getInstanceUBO(int bindingPoint) {
         return instanceUBOs.get(bindingPoint);
+    }
+
+    public int getUBORevision() {
+        return uboRevision;
     }
 
     public Object2ObjectOpenHashMap<String, UniformStruct<?>> getUniforms() {

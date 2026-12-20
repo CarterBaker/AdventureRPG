@@ -49,7 +49,6 @@ public class RequirementStruct extends StructPackage {
         return targetID;
     }
 
-    // The discovery path a DISCOVERED requirement counts under, null for every other kind
     public String getTargetName() {
         return targetName;
     }

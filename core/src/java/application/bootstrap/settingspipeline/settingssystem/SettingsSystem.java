@@ -79,8 +79,8 @@ public class SettingsSystem extends SystemPackage {
 
     private void pushRenderSettings() {
 
-        renderSettingsUBOHandle.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE, (float) settings.maxRenderDistance);
-        renderSettingsUBOHandle.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
+        renderSettingsUBOHandle.updateUniform(WorldSetting.UNIFORM_RENDER_DISTANCE, (float) settings.maxRenderDistance);
+        renderSettingsUBOHandle.updateUniform(WorldSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
         renderSettingsUBOHandle.updateUniform(
                 EngineSetting.UNIFORM_CHARACTER_DETAIL,
                 (float) settings.characterDetailDistance);

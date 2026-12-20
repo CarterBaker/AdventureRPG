@@ -39,51 +39,49 @@ class GuardBranch extends BranchPackage {
 
     // Guard \\
 
-    void raise(EntityInstance entity, CombatDirection direction) {
+    void raise(EntityInstance entityInstance, CombatDirection direction) {
 
-        short weaponID = combatManager.resolveWeapon(entity);
+        short weaponID = combatManager.resolveWeapon(entityInstance);
         WeaponHandle weaponHandle = weaponManager.getWeaponHandleFromWeaponID(weaponID);
         CombatDirection side = weaponHandle.resolveGuardSide(direction);
 
-        entity.getEntityActionHandle().holdMove(
+        entityInstance.getEntityActionHandle().holdMove(
                 EntityAction.BLOCK,
                 side,
                 weaponID,
-                weaponHandle.getGuardClip(entity.getRaceData().getRigHandle(), side),
+                weaponHandle.getGuardClip(entityInstance.getRaceData().getRigHandle(), side),
                 weaponHandle.getGuardRaise());
     }
 
-    void control(EntityInstance entity, EntityInputHandle input) {
+    void control(EntityInstance entityInstance, EntityInputHandle entityInputHandle) {
 
-        EntityActionHandle actionHandle = entity.getEntityActionHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        if (!input.isBlockAction()) {
-            actionHandle.release();
+        if (!entityInputHandle.isBlockAction()) {
+            entityActionHandle.release();
             return;
         }
 
-        WeaponHandle weaponHandle = weaponManager.getWeaponHandleFromWeaponID(actionHandle.getWeaponID());
-        CombatDirection side = weaponHandle.resolveGuardSide(input.getGuardDirection());
+        WeaponHandle weaponHandle = weaponManager.getWeaponHandleFromWeaponID(entityActionHandle.getWeaponID());
+        CombatDirection side = weaponHandle.resolveGuardSide(entityInputHandle.getGuardDirection());
 
-        if (side == actionHandle.getDirection())
+        if (side == entityActionHandle.getDirection())
             return;
 
-        actionHandle.shift(
+        entityActionHandle.shift(
                 side,
-                weaponHandle.getGuardClip(entity.getRaceData().getRigHandle(), side),
+                weaponHandle.getGuardClip(entityInstance.getRaceData().getRigHandle(), side),
                 weaponHandle.getGuardShift());
     }
 
     // Catch \\
 
-    // A guard meets a blow from the attacker's side when it is held toward that side's mirror
-    boolean catches(EntityInstance target, CombatDirection side) {
-        return target.getEntityActionHandle().getDirection() == side.mirror();
+    boolean catches(EntityInstance entityInstance, CombatDirection side) {
+        return entityInstance.getEntityActionHandle().getDirection() == side.mirror();
     }
 
-    // The share of a blow the raised guard's weapon catches on its own
-    float resolveCatch(EntityInstance target) {
-        return weaponManager.getWeaponHandleFromWeaponID(target.getEntityActionHandle().getWeaponID())
+    float resolveCatch(EntityInstance entityInstance) {
+        return weaponManager.getWeaponHandleFromWeaponID(entityInstance.getEntityActionHandle().getWeaponID())
                 .getGuardCatch();
     }
 }

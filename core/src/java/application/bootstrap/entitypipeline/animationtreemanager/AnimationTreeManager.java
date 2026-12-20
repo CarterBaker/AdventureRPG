@@ -21,7 +21,7 @@ public class AnimationTreeManager extends ManagerPackage {
     // Palette
     private Object2ObjectOpenHashMap<String, AnimationTreeHandle> treeName2AnimationTreeHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -39,9 +39,14 @@ public class AnimationTreeManager extends ManagerPackage {
 
     // On-Demand \\
 
-    // A animation tree file written while the game runs, loaded by name when first asked for
     public void addAnimationTreeFile(String name, File file) {
         ((AnimationTreeLoader) internalLoader).registerFile(name, file);
+    }
+
+    // Preview \\
+
+    public AnimationTreeHandle buildPreviewTree(String treeName, ArpgObjectStruct treeArpg) {
+        return ((AnimationTreeLoader) internalLoader).buildPreview(treeName, treeArpg);
     }
 
     // Accessible \\
@@ -52,23 +57,16 @@ public class AnimationTreeManager extends ManagerPackage {
 
     public AnimationTreeHandle getAnimationTreeHandleFromTreeName(String treeName) {
 
-        AnimationTreeHandle handle = treeName2AnimationTreeHandle.get(treeName);
+        AnimationTreeHandle animationTreeHandle = treeName2AnimationTreeHandle.get(treeName);
 
-        if (handle == null) {
+        if (animationTreeHandle == null) {
             ((AnimationTreeLoader) internalLoader).request(treeName);
-            handle = treeName2AnimationTreeHandle.get(treeName);
+            animationTreeHandle = treeName2AnimationTreeHandle.get(treeName);
         }
 
-        if (handle == null)
+        if (animationTreeHandle == null)
             throwException("Animation tree could not be loaded: \"" + treeName + "\"");
 
-        return handle;
-    }
-
-    // Preview \\
-
-    // Builds a tree from an ARPG tree without registering it, so an editor can play an edit before it is saved
-    public AnimationTreeHandle buildPreviewTree(String treeName, ArpgObjectStruct treeArpg) {
-        return ((AnimationTreeLoader) internalLoader).buildPreview(treeName, treeArpg);
+        return animationTreeHandle;
     }
 }

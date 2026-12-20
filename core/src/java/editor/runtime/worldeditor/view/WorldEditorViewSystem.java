@@ -1,11 +1,11 @@
 package editor.runtime.worldeditor.view;
 
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
-import application.bootstrap.worldpipeline.util.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
+import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.viewcamera.ViewCameraStateStruct;

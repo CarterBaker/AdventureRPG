@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline.precipitation;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector4;
@@ -31,9 +32,9 @@ public class PrecipitationInstance extends InstancePackage {
 
     public void constructor() {
 
-        int mapSize = EngineSetting.PRECIPITATION_MAP_SIZE;
+        int mapSize = WeatherSetting.PRECIPITATION_MAP_SIZE;
         int columnCount = mapSize * mapSize;
-        int vectorCount = EngineSetting.PRECIPITATION_COLUMN_VECTORS;
+        int vectorCount = WeatherSetting.PRECIPITATION_COLUMN_VECTORS;
 
         // Map
         this.columnKeyX = new int[columnCount];
@@ -65,19 +66,20 @@ public class PrecipitationInstance extends InstancePackage {
 
         columnKeyX[slot] = columnX;
         columnKeyZ[slot] = columnZ;
-        writeHeight(slot, Math.min(columnTop, EngineSetting.PRECIPITATION_UNKNOWN_HEIGHT));
+        writeHeight(slot, Math.min(columnTop, WeatherSetting.PRECIPITATION_UNKNOWN_HEIGHT));
     }
 
     public void clearColumn(int slot) {
 
-        columnKeyX[slot] = EngineSetting.PRECIPITATION_UNASSIGNED_COLUMN;
-        columnKeyZ[slot] = EngineSetting.PRECIPITATION_UNASSIGNED_COLUMN;
-        writeHeight(slot, EngineSetting.PRECIPITATION_UNKNOWN_HEIGHT);
+        columnKeyX[slot] = WeatherSetting.PRECIPITATION_UNASSIGNED_COLUMN;
+        columnKeyZ[slot] = WeatherSetting.PRECIPITATION_UNASSIGNED_COLUMN;
+        writeHeight(slot, WeatherSetting.PRECIPITATION_UNKNOWN_HEIGHT);
     }
 
     public int advanceRefreshCursor() {
 
         int slot = refreshCursor;
+
         refreshCursor = (refreshCursor + 1) % columnKeyX.length;
 
         return slot;
@@ -87,32 +89,33 @@ public class PrecipitationInstance extends InstancePackage {
 
     private void writeHeight(int slot, int height) {
 
-        int intIndex = slot / EngineSetting.PRECIPITATION_HEIGHTS_PER_INT;
-        int shift = (slot % EngineSetting.PRECIPITATION_HEIGHTS_PER_INT) * EngineSetting.PRECIPITATION_HEIGHT_BITS;
-        Vector4Int vector = packedColumns[intIndex / EngineSetting.PRECIPITATION_INTS_PER_VECTOR];
-        int component = intIndex % EngineSetting.PRECIPITATION_INTS_PER_VECTOR;
+        int intIndex = slot / WeatherSetting.PRECIPITATION_HEIGHTS_PER_INT;
+        int shift = (slot % WeatherSetting.PRECIPITATION_HEIGHTS_PER_INT) * WeatherSetting.PRECIPITATION_HEIGHT_BITS;
+        Vector4Int vector = packedColumns[intIndex / WeatherSetting.PRECIPITATION_INTS_PER_VECTOR];
+        int component = intIndex % WeatherSetting.PRECIPITATION_INTS_PER_VECTOR;
 
         int packed = readComponent(vector, component);
-        packed &= ~(EngineSetting.PRECIPITATION_HEIGHT_MASK << shift);
-        packed |= (height & EngineSetting.PRECIPITATION_HEIGHT_MASK) << shift;
+
+        packed &= ~(WeatherSetting.PRECIPITATION_HEIGHT_MASK << shift);
+        packed |= (height & WeatherSetting.PRECIPITATION_HEIGHT_MASK) << shift;
 
         writeComponent(vector, component, packed);
     }
 
     private int readComponent(Vector4Int vector, int component) {
         return switch (component) {
-            case 0 -> vector.x;
-            case 1 -> vector.y;
-            case 2 -> vector.z;
+            case EngineSetting.AXIS_X -> vector.x;
+            case EngineSetting.AXIS_Y -> vector.y;
+            case EngineSetting.AXIS_Z -> vector.z;
             default -> vector.w;
         };
     }
 
     private void writeComponent(Vector4Int vector, int component, int value) {
         switch (component) {
-            case 0 -> vector.x = value;
-            case 1 -> vector.y = value;
-            case 2 -> vector.z = value;
+            case EngineSetting.AXIS_X -> vector.x = value;
+            case EngineSetting.AXIS_Y -> vector.y = value;
+            case EngineSetting.AXIS_Z -> vector.z = value;
             default -> vector.w = value;
         }
     }

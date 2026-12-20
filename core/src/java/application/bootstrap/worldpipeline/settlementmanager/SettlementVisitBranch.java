@@ -4,10 +4,10 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -32,17 +32,17 @@ class SettlementVisitBranch extends BranchPackage {
     private SettlementCollectBranch settlementCollectBranch;
 
     // Scratch
-    private GlobeFrameStruct frame;
-    private SurfacePointStruct home;
+    private GlobeFrameStruct globeFrameStruct;
+    private SurfacePointStruct surfacePointStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.frame = new GlobeFrameStruct();
-        this.home = new SurfacePointStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
+        this.surfacePointStruct = new SurfacePointStruct();
     }
 
     @Override
@@ -56,33 +56,34 @@ class SettlementVisitBranch extends BranchPackage {
 
     // Visit \\
 
-    void findVisit(EntityInstance entity, LayoutVisitStruct out) {
+    void findVisit(EntityInstance entityInstance, LayoutVisitStruct layoutVisitStruct) {
 
-        out.clear();
+        layoutVisitStruct.clear();
 
-        GridInstance grid = worldStreamManager.getGridForFocal(entity);
+        GridInstance gridInstance = worldStreamManager.getGridForFocal(entityInstance);
 
-        if (grid == null)
+        if (gridInstance == null)
             return;
 
-        WorldHandle worldHandle = entity.getWorldHandle();
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        long chunkCoordinate = worldPosition.getChunkCoordinate();
-        Vector3 position = worldPosition.getPosition();
+        WorldHandle worldHandle = entityInstance.getWorldHandle();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
+        Vector3 position = worldPositionStruct.getPosition();
 
-        grid.resolveFrame(chunkCoordinate, frame);
-        home.setHome(worldHandle, chunkCoordinate, frame.getCanonicalCoordinate(), frame.getTurns());
-        home.resolve(
+        gridInstance.resolveFrame(chunkCoordinate, globeFrameStruct);
+        surfacePointStruct.setHome(worldHandle, chunkCoordinate, globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns());
+        surfacePointStruct.resolve(
                 (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + position.x,
                 (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + position.z);
 
-        double worldX = home.getCanonicalX();
-        double worldZ = home.getCanonicalZ();
+        double worldX = surfacePointStruct.getCanonicalX();
+        double worldZ = surfacePointStruct.getCanonicalZ();
 
         layoutManager.findVisit(
                 worldHandle,
                 settlementCollectBranch.collectAround(worldHandle, worldX, worldZ, 0.0),
                 worldX, position.y, worldZ,
-                out);
+                layoutVisitStruct);
     }
 }

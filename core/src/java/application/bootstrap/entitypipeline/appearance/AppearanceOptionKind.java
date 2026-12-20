@@ -1,10 +1,10 @@
 package application.bootstrap.entitypipeline.appearance;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
-import engine.root.EngineSetting;
 
 public enum AppearanceOptionKind {
 
@@ -25,13 +25,13 @@ public enum AppearanceOptionKind {
     GENDER(null, null, null),
     BUILD(null, null, null),
     HEAD(null, null, null),
-    COLOR(SkinnedColor.VALUES, EngineSetting.APPEARANCE_PLAYER_COLORS, EngineSetting.APPEARANCE_CREATOR_SECTION_COLORS),
-    DETAIL(SkinnedDetail.VALUES, EngineSetting.APPEARANCE_PLAYER_DETAILS,
-            EngineSetting.APPEARANCE_CREATOR_SECTION_DETAILS),
-    OVERLAY(SkinnedOverlay.VALUES, EngineSetting.APPEARANCE_PLAYER_OVERLAYS,
-            EngineSetting.APPEARANCE_CREATOR_SECTION_OVERLAYS),
-    FEATURE(FeatureSlot.VALUES, EngineSetting.APPEARANCE_PLAYER_FEATURES,
-            EngineSetting.APPEARANCE_CREATOR_SECTION_FEATURES),
+    COLOR(SkinnedColor.VALUES, EntitySetting.APPEARANCE_PLAYER_COLORS, EntitySetting.APPEARANCE_CREATOR_SECTION_COLORS),
+    DETAIL(SkinnedDetail.VALUES, EntitySetting.APPEARANCE_PLAYER_DETAILS,
+            EntitySetting.APPEARANCE_CREATOR_SECTION_DETAILS),
+    OVERLAY(SkinnedOverlay.VALUES, EntitySetting.APPEARANCE_PLAYER_OVERLAYS,
+            EntitySetting.APPEARANCE_CREATOR_SECTION_OVERLAYS),
+    FEATURE(FeatureSlot.VALUES, EntitySetting.APPEARANCE_PLAYER_FEATURES,
+            EntitySetting.APPEARANCE_CREATOR_SECTION_FEATURES),
     SLIDERS(null, null, null);
 
     // Values
@@ -45,6 +45,7 @@ public enum AppearanceOptionKind {
     // Constructor \\
 
     AppearanceOptionKind(Enum<?>[] members, String flagBlock, String leftoverSection) {
+
         this.members = members;
         this.flagBlock = flagBlock;
         this.leftoverSection = leftoverSection;
@@ -52,7 +53,6 @@ public enum AppearanceOptionKind {
 
     // Accessible \\
 
-    // Whether the kind names one member of a set, flagged in the race's "player" block
     public boolean isFlagged() {
         return members != null;
     }

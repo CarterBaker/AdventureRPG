@@ -3,9 +3,11 @@ package editor.runtime.dev.recorder;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileRenderSystem;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -31,10 +33,10 @@ import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRenderSystem;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.runtime.postprocessing.PostEffectsSystem;
 import application.runtime.world.WorldSystem;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
@@ -51,8 +53,8 @@ import editor.bootstrap.recorderpipeline.recording.RecordingVehicleTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingWeatherTrackStruct;
 import editor.bootstrap.recorderpipeline.util.RecordingCurveUtility;
 import editor.bootstrap.recorderpipeline.util.RecordingSampleUtility;
-import editor.runtime.dev.DevContext;
 import editor.runtime.EditorSetting;
+import editor.runtime.dev.DevContext;
 import engine.assets.camera.CameraInstance;
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
@@ -1046,7 +1048,7 @@ public class DevRecorderSystem extends SystemPackage {
             EntityInstance entity = residents.getEntityInstance(resident);
 
             if (!isNear(entity.getWorldHandle(), entity.getWorldPositionStruct().getChunkCoordinate(), viewer,
-                    EngineSetting.NPC_RENDER_CHUNK_RADIUS))
+                    EntitySetting.NPC_RENDER_CHUNK_RADIUS))
                 continue;
 
             RecordingBodyTrackStruct track = resident2Track.get(entity);
@@ -1080,7 +1082,7 @@ public class DevRecorderSystem extends SystemPackage {
             WorldPositionStruct place = projectile.getWorldPositionStruct();
 
             if (!isNear(projectile.getWorldHandle(), place.getChunkCoordinate(), viewer,
-                    EngineSetting.PROJECTILE_RENDER_CHUNK_RADIUS))
+                    CombatSetting.PROJECTILE_RENDER_CHUNK_RADIUS))
                 continue;
 
             RecordingProjectileTrackStruct track = projectile2Track.get(projectile);

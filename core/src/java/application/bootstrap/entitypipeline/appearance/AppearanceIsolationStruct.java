@@ -18,12 +18,12 @@ public class AppearanceIsolationStruct extends StructPackage {
     // Body
     private boolean bodyShown;
 
-    // Features — indexed by FeatureSlot ordinal
+    // Features
     private final boolean[] featureShown;
     private final boolean[] featureMasked;
 
     // Mask
-    private final SkinnedBoneMaskStruct boneMask;
+    private final SkinnedBoneMaskStruct skinnedBoneMaskStruct;
 
     // Constructor \\
 
@@ -34,7 +34,7 @@ public class AppearanceIsolationStruct extends StructPackage {
         this.featureMasked = new boolean[FeatureSlot.VALUES.length];
 
         // Mask
-        this.boneMask = new SkinnedBoneMaskStruct();
+        this.skinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
 
         clear();
     }
@@ -50,7 +50,7 @@ public class AppearanceIsolationStruct extends StructPackage {
             featureMasked[i] = false;
         }
 
-        boneMask.clear();
+        skinnedBoneMaskStruct.clear();
     }
 
     public void setBodyShown(boolean bodyShown) {
@@ -58,6 +58,7 @@ public class AppearanceIsolationStruct extends StructPackage {
     }
 
     public void setFeature(FeatureSlot featureSlot, boolean shown, boolean masked) {
+
         featureShown[featureSlot.ordinal()] = shown;
         featureMasked[featureSlot.ordinal()] = masked;
     }
@@ -77,6 +78,6 @@ public class AppearanceIsolationStruct extends StructPackage {
     }
 
     public SkinnedBoneMaskStruct getBoneMask() {
-        return boneMask;
+        return skinnedBoneMaskStruct;
     }
 }

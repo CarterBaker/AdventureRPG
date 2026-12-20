@@ -94,7 +94,8 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Worlds, blocks, coverings, liquids, grids, chunk streaming, ticks, world rendering, terrain generation, biomes, caves, rivers, trees | `docs/WorldPipeline.md` |
 | The world map: tiles, views, overlays, markers | `docs/MapPipeline.md` |
 | Tides, turbulence, exposure, waves | `docs/OceanPipeline.md` |
-| Weathering, away lives, constructs, layouts, the drafting table and builder's bench | `docs/World.md` |
+| Weathering, away lives, constructs, layouts, the drafting table and builder's bench | `docs/World.md` (design), `docs/WorldPipeline.md` (code) |
+| Entities, races, appearance, animation playback, the player, placement, pathfinding, NPC code | `docs/EntityPipeline.md` |
 | NPCs: where they are, who they are, what they do (owner's settled design) | `docs/Population.md` |
 | Root classes, `engine/` utilities, kernel pipelines, settings, launcher | `docs/EngineCore.md` |
 | C kernels under `core/src/c/` | `docs/KernelPipeline.md`, `docs/Kernel.md` |
@@ -107,8 +108,17 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Image Editor, Palette maps, layered images | `docs/ImageEditorPipeline.md` |
 | Character tool tabs, UV and Animation Editors, races, appearance | `docs/CharacterEditorPipeline.md` |
 | Levels, stats, gear, skills, professions, morality, health | `docs/ProgressionPipeline.md`, `docs/Progression.md` |
+| Movement, collision, swimming, ledges, hazards, raycasts | `docs/PhysicsPipeline.md` |
+| Weapons, attacks, guards, damage, projectiles | `docs/CombatPipeline.md` |
+| Item definitions, tool types, items, containers, worn models, item rotation | `docs/ItemPipeline.md` |
+| Block contents (ores, rocks, roots) | `docs/ContentPipeline.md` |
+| Brush tips and thumbnails | `docs/BrushPipeline.md` |
+| Calendars, the clock, sun and moon positions | `docs/CalendarPipeline.md` |
+| Clouds, weather, seasons, wind, temperature, precipitation, sky colour | `docs/WeatherPipeline.md` |
 | Vehicles, ships, Shipwright, riders | `docs/VehiclePipeline.md`, `docs/Vehicle.md` |
-| Recipes, crafting, station locks | `docs/Crafting.md` |
+| Recipes, crafting, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
+| Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |
+| Loot tables and draws | `docs/LootPipeline.md` |
 | Sounds | `docs/Sound.md` |
 | Instruments, songs, MIDI, the sampler | `docs/MusicPipeline.md`, `docs/Music.md` |
 | Talk with NPCs, dialogue models, NPC lives and households | `docs/DialoguePipeline.md`, `docs/Dialogue.md` |

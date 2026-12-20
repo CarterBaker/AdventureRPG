@@ -24,7 +24,7 @@ public class WeaponManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> weaponName2WeaponID;
     private ObjectArrayList<WeaponHandle> weaponID2WeaponHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,8 +43,8 @@ public class WeaponManager extends ManagerPackage {
                 EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
-    void addWeapon(WeaponHandle handle) {
-        weaponID2WeaponHandle.set(handle.getWeaponID(), handle);
+    void addWeapon(WeaponHandle weaponHandle) {
+        weaponID2WeaponHandle.set(weaponHandle.getWeaponID(), weaponHandle);
     }
 
     // Accessible \\
@@ -66,12 +66,12 @@ public class WeaponManager extends ManagerPackage {
 
     public WeaponHandle getWeaponHandleFromWeaponID(short weaponID) {
 
-        WeaponHandle handle = RegistryUtility.getHandle(weaponID2WeaponHandle, weaponID);
+        WeaponHandle weaponHandle = RegistryUtility.getHandle(weaponID2WeaponHandle, weaponID);
 
-        if (handle == null)
+        if (weaponHandle == null)
             throwException("Weapon ID not found: " + weaponID);
 
-        return handle;
+        return weaponHandle;
     }
 
     public WeaponHandle getWeaponHandleFromWeaponName(String weaponName) {

@@ -21,7 +21,7 @@ says where things live, which method owns each operation, and the traps. `.claud
   - `DeedManager`: `kill`, `trade_practice`, `trade_advance`, `skill_advance`;
   - `DamageTypeManager`: `blunt`, `fall`, `drowning`, `asphyxiation`.
 
-  The names live in `EngineSetting` (`STAT_*`, `DEED_*`, `DAMAGE_TYPE_*`). Use the cached getter, never a
+  The names live in `ProgressionSetting` (`STAT_*`, `DEED_*`, `DAMAGE_TYPE_*`). Use the cached getter, never a
   per-call name lookup.
 - **`util/`** holds the shared pieces:
   - `ValueMapStruct` (an ID→float map parsed from an ARPG object of names);
@@ -114,7 +114,7 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
 - **No IDs in saves or seeds.**
   - Handles keep names or IDs that resolve back to names.
   - Identities come from `IdentityUtility`, never a registry ID.
-  - Loot and gear seeds are salted with `EngineSetting` salts and name seeds.
+  - Loot and gear seeds are salted with `ProgressionSetting` salts and name seeds.
 - **Gear identity.** Two gear stacks merge only when `ItemInstance.isSameGear` holds. Anything that splits or copies
   a stack calls `copyGear`.
 - **Health is a share** from 0 to 1, not points. Max health can change without moving it.
@@ -130,10 +130,10 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
 ## Recipes
 
 - **New stat.** Add an entry to `Stats.arpg`. If the engine reads it, also:
-  1. add a `STAT_<NAME>` name to `EngineSetting`;
+  1. add a `STAT_<NAME>` name to `ProgressionSetting`;
   2. cache its ID in `StatManager`;
   3. read it through `entity.getStat(statManager.get<Name>StatID())` at the one place it applies.
-- **New deed fired by code.** Add the entry to `Deeds.arpg`, a `DEED_<NAME>` to `EngineSetting` and a cached ID in
+- **New deed fired by code.** Add the entry to `Deeds.arpg`, a `DEED_<NAME>` to `ProgressionSetting` and a cached ID in
   `DeedManager`. Then call `progressionManager.performDeed` from the single method that owns the act.
 - **New requirement kind.** Do all four:
   1. add it to `RequirementKind`;
@@ -157,3 +157,38 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   `share × health` as the amount with no source, so the share lands unchanged.
 - **New per-being state.** Add it to the matching handle in `entitypipeline/progression/`, give the handle a name
   based accessor for saving, and reset it in that handle's `reset`.
+
+---
+
+## Settings
+
+`ProgressionSetting` beside `ProgressionPipeline` (in `ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`). The loader and
+builder keys come first, one label per class in the order the registries are created (`<Class> Loader`, then
+`<Class> Builder`, keys named `<CLASS>_KEY_<NAME>`), then `Progression Arpg Utility`, then the tuning labels:
+
+- **Stats.** The stats the engine reads by name, and the defaults of every optional stat field.
+- **Levels & Experience.** An even-level kill is worth experience per level it was made at, a level takes one more such
+  kill than the level before, and the window above a level widens with it.
+- **Attributes.** Every attribute starts here, creation gives a pool capped per attribute, and each level one more.
+- **Power.** The growth every level is worth (with its log10 and natural log worked out once), the widest level gap it
+  is raised over, and how absolute values read.
+- **Proficiency.** The range and rates trades and skills default to, how learning slows and relearning speeds
+  (`PROFICIENCY_EFFORT_SQUARE_DIVISOR` is the halving in the effort integral `m + m² / 2s`), and how neglect wears
+  them down over game days.
+- **Skills.** The skill bare hands train, the share of fed trades a skill carries, and the practice each use gives.
+- **Conduct.** Morality and affinity ranges, how a kill weighs the victim's morality, how a wound sours regard, the
+  deeds the engine performs by name, and the salts identities are hashed apart by.
+- **Gear Tiers.** Tiers multiply nothing until gear is forged, and luck tilts every draw toward the rarer ranks.
+- **Gear.** Condition from new to old, the share of its stats old gear keeps, how far each use wears it, and how rolled
+  bonuses are drawn.
+- **Vitality.** Health is a share from none to full; a wound holds regeneration off and freshens bleeding, which fades
+  with time and with health regained.
+
+The requirement wording (`REQUIREMENT_*`) and discovery paths are `CraftingSetting`'s; `CareerBranch` names them there.
+
+## Structs kept
+
+`ValueMapStruct`, `RequirementStruct` and `RequirementGroupStruct` are immutable parse records owned by the Data that
+holds them; `ProficiencyStruct` is a packed per-being record inside `ProficiencyHandle`'s arrays. None is handed out
+as a thing of its own, so none moves into the Data, Handle, Instance chain. `RequirementKind` and `StatFormat` are
+code paths (what a requirement reads, how a stat prints), not kinds of content, so they stay enums.

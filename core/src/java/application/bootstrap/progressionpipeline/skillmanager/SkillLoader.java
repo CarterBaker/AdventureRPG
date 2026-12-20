@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.skillmanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.skill.SkillHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,12 +24,12 @@ class SkillLoader extends LoaderPackage {
     // Internal
     private File root;
     private SkillManager skillManager;
-    private SkillBuilder internalBuilder;
+    private SkillBuilder skillBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> skillName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +47,7 @@ class SkillLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(SkillBuilder.class);
+        this.skillBuilder = create(SkillBuilder.class);
     }
 
     @Override
@@ -54,24 +55,12 @@ class SkillLoader extends LoaderPackage {
         this.skillManager = get(SkillManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct skillArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "skills");
-
-        for (int i = 0; i < skillArray.size(); i++) {
-            ArpgObjectStruct skillArpg = skillArray.get(i).getAsObject();
-            skillName2File.put(ArpgUtility.validateString(skillArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<SkillHandle> skills = internalBuilder.build(file);
+        ObjectArrayList<SkillHandle> skills = skillBuilder.build(file);
 
         for (int i = 0; i < skills.size(); i++)
             skillManager.addSkillHandle(skills.get(i));
@@ -87,5 +76,19 @@ class SkillLoader extends LoaderPackage {
             throwException("On-demand skill load failed — no file found for: \"" + skillName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct skillArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.SKILL_LOADER_KEY_SKILLS);
+
+        for (int i = 0; i < skillArray.size(); i++) {
+            ArpgObjectStruct skillArpg = skillArray.get(i).getAsObject();
+
+            skillName2File.put(ArpgUtility.validateString(skillArpg, ProgressionSetting.SKILL_LOADER_KEY_NAME), file);
+        }
     }
 }

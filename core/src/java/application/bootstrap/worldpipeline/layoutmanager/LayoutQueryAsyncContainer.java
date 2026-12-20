@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.layoutmanager;
 
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import engine.root.AsyncContainerPackage;
 
 public class LayoutQueryAsyncContainer extends AsyncContainerPackage {
@@ -12,12 +12,13 @@ public class LayoutQueryAsyncContainer extends AsyncContainerPackage {
      */
 
     // Query
-    RoadQueryStruct query;
-    FrameTransformStruct transform;
+    RoadQueryStruct roadQueryStruct;
+    FrameTransformStruct frameTransformStruct;
 
     @Override
     protected void create() {
-        this.query = new RoadQueryStruct();
-        this.transform = new FrameTransformStruct();
+
+        this.roadQueryStruct = new RoadQueryStruct();
+        this.frameTransformStruct = new FrameTransformStruct();
     }
 }

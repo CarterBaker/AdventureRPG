@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.util.LatticePointStruct;
+import application.bootstrap.worldpipeline.world.LatticePointStruct;
 import engine.root.StructPackage;
 
 class CaveFrameStruct extends StructPackage {

@@ -2,6 +2,7 @@ package editor.runtime.treeviewer.render;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
@@ -132,7 +133,7 @@ public class TreeViewerRenderSystem extends SystemPackage {
 
             ModelInstance model = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
 
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, layerMatrix);
+            model.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, layerMatrix);
             renderManager.pushRenderCall(model, sceneFbo, TreeViewerSetting.DEPTH_TREE, window);
         }
     }

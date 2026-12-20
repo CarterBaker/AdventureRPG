@@ -28,7 +28,7 @@ public class PossessionManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> tagName2TagID;
     private ObjectArrayList<String> tagID2TagName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -68,7 +68,6 @@ public class PossessionManager extends ManagerPackage {
         possessionID2PossessionHandle.set(possessionID, possessionHandle);
     }
 
-    // A tag a possession carries or an activity asks for, returned by its ID
     public short registerTagName(String tagName) {
         return (short) RegistryUtility.registerHandle(
                 tagName2TagID, tagID2TagName, tagName, tagName,
@@ -88,8 +87,6 @@ public class PossessionManager extends ManagerPackage {
                 possessionName2PossessionID, possessionID2PossessionHandle, possessionName) != null;
     }
 
-    // True when any of the possessions is drawn from a furnishing table, so a home whose household keeps them
-    // leaves the table to the household — read off the main thread once every possession is resolved
     public boolean isKept(short[] possessionIDs, short furnishingID) {
 
         for (int i = 0; i < possessionIDs.length; i++)
@@ -99,32 +96,30 @@ public class PossessionManager extends ManagerPackage {
         return false;
     }
 
-    // The name of a tag, null for the reserved slot
     public String getTagName(short tagID) {
         return tagID2TagName.get(tagID);
     }
 
-    // The possession of an ID, null for the reserved slot
     public PossessionHandle getPossessionHandleFromPossessionID(short possessionID) {
         return possessionID2PossessionHandle.get(possessionID);
     }
 
     public PossessionHandle getPossessionHandleFromPossessionName(String possessionName) {
 
-        PossessionHandle handle = RegistryUtility.getHandle(
+        PossessionHandle possessionHandle = RegistryUtility.getHandle(
                 possessionName2PossessionID, possessionID2PossessionHandle, possessionName);
 
-        if (handle == null) {
+        if (possessionHandle == null) {
             request(possessionName);
-            handle = RegistryUtility.getHandle(
+            possessionHandle = RegistryUtility.getHandle(
                     possessionName2PossessionID, possessionID2PossessionHandle, possessionName);
         }
 
-        if (handle == null)
+        if (possessionHandle == null)
             throwException("Possession \"" + possessionName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the possession directory.");
 
-        return handle;
+        return possessionHandle;
     }
 
     public short getPossessionIDFromPossessionName(String possessionName) {

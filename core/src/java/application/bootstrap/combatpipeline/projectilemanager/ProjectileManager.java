@@ -42,7 +42,7 @@ public class ProjectileManager extends ManagerPackage {
     // Settings
     private float timeStep;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -64,6 +64,49 @@ public class ProjectileManager extends ManagerPackage {
         this.clockManager = get(ClockManager.class);
     }
 
+    // Management \\
+
+    public ProjectileInstance launch(
+            EntityInstance entityInstance,
+            ItemInstance itemInstance,
+            long chunkCoordinate,
+            Vector3 position,
+            Vector3 velocity,
+            Vector3 spinAxis,
+            float spinRate,
+            Quaternion orientation) {
+
+        ProjectileInstance projectileInstance = create(ProjectileInstance.class);
+
+        projectileInstance.constructor(
+                entityInstance,
+                itemInstance,
+                entityInstance.getWorldHandle(),
+                chunkCoordinate,
+                position,
+                velocity,
+                spinAxis,
+                spinRate,
+                orientation);
+
+        projectiles.add(projectileInstance);
+
+        return projectileInstance;
+    }
+
+    public void drop(
+            EntityInstance entityInstance,
+            ItemInstance itemInstance,
+            long chunkCoordinate,
+            Vector3 position,
+            Vector3 velocity,
+            Vector3 spinAxis,
+            float spinRate,
+            Quaternion orientation) {
+        launch(entityInstance, itemInstance, chunkCoordinate, position, velocity, spinAxis, spinRate, orientation)
+                .markLoose();
+    }
+
     // Update \\
 
     @Override
@@ -74,60 +117,14 @@ public class ProjectileManager extends ManagerPackage {
 
         for (int i = projectiles.size() - 1; i >= 0; i--) {
 
-            ProjectileInstance projectile = projectiles.get(i);
+            ProjectileInstance projectileInstance = projectiles.get(i);
 
-            if (!projectile.isResting())
-                projectileFlightBranch.step(projectile, timeStep);
+            if (!projectileInstance.isResting())
+                projectileFlightBranch.step(projectileInstance, timeStep);
 
-            if (projectile.isResting() && projectileLandingBranch.settle(projectile))
+            if (projectileInstance.isResting() && projectileLandingBranch.settle(projectileInstance))
                 projectiles.remove(i);
         }
-    }
-
-    // Management \\
-
-    // An item set flying from a position in a chunk's frame — the thrower is never struck by it
-    public ProjectileInstance launch(
-            EntityInstance thrower,
-            ItemInstance itemInstance,
-            long chunkCoordinate,
-            Vector3 position,
-            Vector3 velocity,
-            Vector3 spinAxis,
-            float spinRate,
-            Quaternion orientation) {
-
-        ProjectileInstance projectile = create(ProjectileInstance.class);
-        projectile.constructor(
-                thrower,
-                itemInstance,
-                thrower.getWorldHandle(),
-                chunkCoordinate,
-                position,
-                velocity,
-                spinAxis,
-                spinRate,
-                orientation);
-
-        projectiles.add(projectile);
-
-        return projectile;
-    }
-
-    // An item let fall loose from a position in a chunk's frame, as something scatters what it carried — it lands
-    // like any thrown item but never lands a blow
-    public void drop(
-            EntityInstance source,
-            ItemInstance itemInstance,
-            long chunkCoordinate,
-            Vector3 position,
-            Vector3 velocity,
-            Vector3 spinAxis,
-            float spinRate,
-            Quaternion orientation) {
-
-        launch(source, itemInstance, chunkCoordinate, position, velocity, spinAxis, spinRate, orientation)
-                .markLoose();
     }
 
     // Hold \\

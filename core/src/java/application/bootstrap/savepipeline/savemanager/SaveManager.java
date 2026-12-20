@@ -9,12 +9,13 @@ import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
 import application.bootstrap.savepipeline.worldmemory.WorldMemoryStruct;
-import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.awaylifemanager.AwayLifeManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
@@ -96,8 +97,8 @@ public class SaveManager extends ManagerPackage {
 
     // Active
     private String activeCharacterName;
-    private AwayLifeRecordStruct activeAwayLife;
-    private AwayLifeRecordStruct restoredAwayLife;
+    private AwayLifeRecordInstance activeAwayLifeRecordInstance;
+    private AwayLifeRecordInstance restoredAwayLifeRecordInstance;
 
     // Players — the identity of every character of the world, the only beings a being's regard is kept for
     private LongOpenHashSet playerIdentities;
@@ -126,8 +127,10 @@ public class SaveManager extends ManagerPackage {
                 EngineSetting.SAVE_DIRECTORY + "/" + EngineSetting.WORLD_SAVE_DIRECTORY);
 
         // Active
-        this.activeAwayLife = new AwayLifeRecordStruct();
-        this.restoredAwayLife = new AwayLifeRecordStruct();
+        this.activeAwayLifeRecordInstance = create(AwayLifeRecordInstance.class);
+        this.activeAwayLifeRecordInstance.constructor();
+        this.restoredAwayLifeRecordInstance = create(AwayLifeRecordInstance.class);
+        this.restoredAwayLifeRecordInstance.constructor();
 
         // Players
         this.playerIdentities = new LongOpenHashSet();
@@ -170,7 +173,7 @@ public class SaveManager extends ManagerPackage {
             return;
 
         this.activeCharacterName = null;
-        activeAwayLife.reset();
+        activeAwayLifeRecordInstance.reset();
     }
 
     public boolean createCharacter(WindowInstance window, String characterName) {
@@ -207,7 +210,7 @@ public class SaveManager extends ManagerPackage {
             return false;
 
         if (isSaveWindow(window)) {
-            activeAwayLife.copyFrom(restoredAwayLife);
+            activeAwayLifeRecordInstance.copyFrom(restoredAwayLifeRecordInstance);
             activateCharacter(window, characterName);
         }
 
@@ -226,11 +229,11 @@ public class SaveManager extends ManagerPackage {
         if (activeCharacterName == null)
             return;
 
-        activeAwayLife.see(clockManager.getCalendarDay());
+        activeAwayLifeRecordInstance.see(clockManager.getCalendarDay());
         playerSaveBranch.save(
                 getCharacterFile(activeCharacterName),
                 playerManager.getPlayerForWindow(window.getWindowID()),
-                activeAwayLife);
+                activeAwayLifeRecordInstance);
     }
 
     private void activateCharacter(WindowInstance window, String characterName) {
@@ -255,9 +258,9 @@ public class SaveManager extends ManagerPackage {
         progressionManager.resetBeing(player, IdentityUtility.fromName(FileUtility.getFileName(characterFile)));
         dialogueManager.nameBeing(player, FileUtility.getFileName(characterFile));
 
-        if (characterArpg != null && playerRestoreBranch.restore(characterArpg, player, restoredAwayLife)) {
+        if (characterArpg != null && playerRestoreBranch.restore(characterArpg, player, restoredAwayLifeRecordInstance)) {
 
-            if (isSaveWindow(window) && !awayLifeManager.resume(player, restoredAwayLife))
+            if (isSaveWindow(window) && !awayLifeManager.resume(player, restoredAwayLifeRecordInstance))
                 player.getStatisticsHandle().setDefeated(true);
 
             playerManager.verifyPlayerPositionForWindow(windowID);
@@ -403,8 +406,8 @@ public class SaveManager extends ManagerPackage {
     // Memory \\
 
     // The life the character being played made while away, as its save keeps it
-    public AwayLifeRecordStruct getActiveAwayLife() {
-        return activeAwayLife;
+    public AwayLifeRecordInstance getActiveAwayLife() {
+        return activeAwayLifeRecordInstance;
     }
 
     // The moment of real time a world's clock counts from, WORLD_EPOCH_NONE when its saves keep none
@@ -469,7 +472,7 @@ public class SaveManager extends ManagerPackage {
 
         double years = Math.max(0.0, (day - being.getKeptDay()) / clockManager.getDaysPerYear());
         double halfLife = EngineSetting.WORLD_MEMORY_REGARD_HALF_LIFE_YEARS
-                * (1.0 + Math.abs(kept) / EngineSetting.AFFINITY_MAX * EngineSetting.WORLD_MEMORY_REGARD_KNOWN_SCALE);
+                * (1.0 + Math.abs(kept) / ProgressionSetting.AFFINITY_MAX * EngineSetting.WORLD_MEMORY_REGARD_KNOWN_SCALE);
         float remembered = (float) (kept * Math.pow(0.5, years / halfLife));
 
         return Math.abs(remembered) < EngineSetting.WORLD_MEMORY_REGARD_FORGOTTEN ? 0f : remembered;

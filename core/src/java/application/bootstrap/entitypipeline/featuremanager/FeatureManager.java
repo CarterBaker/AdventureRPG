@@ -25,7 +25,7 @@ public class FeatureManager extends ManagerPackage {
     private ObjectArrayList<FeatureHandle> featureID2FeatureHandle;
     private Object2ObjectOpenHashMap<FeatureSlot, ObjectArrayList<FeatureHandle>> featureSlot2FeatureHandles;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -48,10 +48,10 @@ public class FeatureManager extends ManagerPackage {
                 featureName2FeatureID, featureID2FeatureHandle, featureName, EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
-    void addFeature(FeatureHandle handle) {
+    void addFeature(FeatureHandle featureHandle) {
 
-        featureID2FeatureHandle.set(handle.getFeatureID(), handle);
-        featureSlot2FeatureHandles.get(handle.getFeatureSlot()).add(handle);
+        featureID2FeatureHandle.set(featureHandle.getFeatureID(), featureHandle);
+        featureSlot2FeatureHandles.get(featureHandle.getFeatureSlot()).add(featureHandle);
     }
 
     // Accessible \\
@@ -71,17 +71,18 @@ public class FeatureManager extends ManagerPackage {
 
     public FeatureHandle getFeatureHandleFromFeatureName(String featureName) {
 
-        FeatureHandle handle = RegistryUtility.getHandle(featureName2FeatureID, featureID2FeatureHandle, featureName);
+        FeatureHandle featureHandle = RegistryUtility.getHandle(featureName2FeatureID, featureID2FeatureHandle,
+                featureName);
 
-        if (handle == null) {
+        if (featureHandle == null) {
             ((FeatureLoader) internalLoader).request(featureName);
-            handle = RegistryUtility.getHandle(featureName2FeatureID, featureID2FeatureHandle, featureName);
+            featureHandle = RegistryUtility.getHandle(featureName2FeatureID, featureID2FeatureHandle, featureName);
         }
 
-        if (handle == null)
+        if (featureHandle == null)
             throwException("Feature could not be loaded: \"" + featureName + "\"");
 
-        return handle;
+        return featureHandle;
     }
 
     public ObjectArrayList<FeatureHandle> getFeatureHandlesForSlot(FeatureSlot featureSlot) {

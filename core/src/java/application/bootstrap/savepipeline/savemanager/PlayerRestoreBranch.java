@@ -18,7 +18,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
-import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -72,7 +72,7 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Management \\
 
-    boolean restore(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordStruct awayLife) {
+    boolean restore(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
 
         if (!isPlayerValid(playerArpg, player))
             return false;
@@ -81,7 +81,7 @@ class PlayerRestoreBranch extends BranchPackage {
         restoreCharacter(ArpgUtility.validateObject(playerArpg, "character"), player);
         restoreInventory(playerArpg, player.getInventoryHandle());
         restoreDiscoveries(playerArpg, player);
-        restoreAwayLife(playerArpg, player, awayLife);
+        restoreAwayLife(playerArpg, player, awayLifeRecordInstance);
 
         return true;
     }
@@ -130,9 +130,9 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Away Life \\
 
-    private void restoreAwayLife(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordStruct awayLife) {
+    private void restoreAwayLife(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
 
-        awayLife.reset();
+        awayLifeRecordInstance.reset();
 
         if (!ArpgUtility.hasObject(playerArpg, "away"))
             return;
@@ -142,7 +142,7 @@ class PlayerRestoreBranch extends BranchPackage {
         if (!ArpgUtility.hasNumber(awayArpg, "seen_day"))
             return;
 
-        awayLife.restore(
+        awayLifeRecordInstance.restore(
                 awayArpg.get("seen_day").getAsDouble(),
                 ArpgUtility.hasNumber(awayArpg, "began_day") ? awayArpg.get("began_day").getAsDouble() : Double.NaN,
                 ArpgUtility.hasNumber(awayArpg, "days_lived") ? awayArpg.get("days_lived").getAsDouble() : 0.0,
@@ -152,14 +152,14 @@ class PlayerRestoreBranch extends BranchPackage {
                 awayArpg, player.getWorldHandle().getWorldName());
 
         for (int i = 0; i < structures.size(); i++)
-            awayLife.addStructure(structures.get(i));
+            awayLifeRecordInstance.addStructure(structures.get(i));
 
         if (ArpgUtility.hasObject(awayArpg, "set_down"))
-            restoreSetDown(awayArpg.getAsObject("set_down"), player, awayLife);
+            restoreSetDown(awayArpg.getAsObject("set_down"), player, awayLifeRecordInstance);
     }
 
     // The things set down while away that did not stand yet, at the structure they stand at; none when it is unread
-    private void restoreSetDown(ArpgObjectStruct setDownArpg, EntityInstance player, AwayLifeRecordStruct awayLife) {
+    private void restoreSetDown(ArpgObjectStruct setDownArpg, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ObjectArrayList<WorldPlacementStruct> at = WorldPlacementArpgUtility.parsePlacements(
                 setDownArpg, player.getWorldHandle().getWorldName());
@@ -176,7 +176,7 @@ class PlayerRestoreBranch extends BranchPackage {
                     : null;
 
             if (itemInstance != null)
-                awayLife.setDown(at.get(0), itemInstance);
+                awayLifeRecordInstance.setDown(at.get(0), itemInstance);
         }
     }
 

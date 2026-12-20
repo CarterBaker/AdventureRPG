@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.npc;
 
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -40,7 +41,7 @@ public class NpcLineageStruct extends StructPackage {
     private double leaveDay;
     private NpcHouseholdRole role;
 
-    // Origin — the NPC it is made as, and for one from elsewhere the home it was born in, none until it is read
+    // Origin
     private short npcID;
     private boolean fromElsewhere;
     private boolean backstoryRead;
@@ -56,8 +57,8 @@ public class NpcLineageStruct extends StructPackage {
     private final short[] traitIDs;
     private int traitCount;
 
-    // Stay — the last one worked out, for one that left home
-    private final NpcStayStruct stay;
+    // Stay
+    private final NpcStayStruct npcStayStruct;
 
     // Constructor \\
 
@@ -71,8 +72,8 @@ public class NpcLineageStruct extends StructPackage {
         this.traitIDs = new short[EngineSetting.DIALOGUE_TRAIT_MAX];
 
         // Stay
-        this.stay = new NpcStayStruct();
-        this.stay.clear();
+        this.npcStayStruct = new NpcStayStruct();
+        this.npcStayStruct.clear();
     }
 
     // Management \\
@@ -87,8 +88,8 @@ public class NpcLineageStruct extends StructPackage {
         this.parentIdentity = parentIdentity;
 
         // Family
-        this.otherParentIdentity = EngineSetting.IDENTITY_NONE;
-        this.mateIdentity = EngineSetting.IDENTITY_NONE;
+        this.otherParentIdentity = ProgressionSetting.IDENTITY_NONE;
+        this.mateIdentity = ProgressionSetting.IDENTITY_NONE;
         this.arriveDay = Double.NEGATIVE_INFINITY;
         this.leaveDay = Double.POSITIVE_INFINITY;
         this.role = NpcHouseholdRole.HOLDER;
@@ -96,14 +97,14 @@ public class NpcLineageStruct extends StructPackage {
         // Origin
         this.fromElsewhere = false;
         this.backstoryRead = false;
-        this.originIdentity = EngineSetting.IDENTITY_NONE;
+        this.originIdentity = ProgressionSetting.IDENTITY_NONE;
 
         // Stay
-        stay.clear();
+        npcStayStruct.clear();
     }
 
-    // The other parent it was born to and the mate it has taken, none for either it lacks
     public void relate(long otherParentIdentity, long mateIdentity) {
+
         this.otherParentIdentity = otherParentIdentity;
         this.mateIdentity = mateIdentity;
     }
@@ -116,22 +117,22 @@ public class NpcLineageStruct extends StructPackage {
         this.npcID = npcID;
     }
 
-    // Come from elsewhere, its backstory still to be read
     public void comeFromElsewhere() {
+
         this.fromElsewhere = true;
         this.backstoryRead = false;
     }
 
-    // Its backstory read: the home it was born in and the two who bore it there, none for each it never had
     public void readBackstory(long originIdentity, long parentIdentity, long otherParentIdentity) {
+
         this.originIdentity = originIdentity;
         this.parentIdentity = parentIdentity;
         this.otherParentIdentity = otherParentIdentity;
         this.backstoryRead = true;
     }
 
-    // The days it comes to live in its home and leaves it alive, the latter never for one who dies there
     public void dwell(double arriveDay, double leaveDay) {
+
         this.arriveDay = arriveDay;
         this.leaveDay = leaveDay;
     }
@@ -140,26 +141,25 @@ public class NpcLineageStruct extends StructPackage {
         this.role = role;
     }
 
-    // Every field of another lineage taken over, so one worked out may be kept while others are
-    public void copyFrom(NpcLineageStruct other) {
+    public void copyFrom(NpcLineageStruct npcLineageStruct) {
 
-        live(other.identity, other.generation, other.birthDay, other.deathDay, other.parentIdentity);
-        relate(other.otherParentIdentity, other.mateIdentity);
-        dwell(other.arriveDay, other.leaveDay);
-        this.role = other.role;
-        this.npcID = other.npcID;
-        this.fromElsewhere = other.fromElsewhere;
-        this.backstoryRead = other.backstoryRead;
-        this.originIdentity = other.originIdentity;
-        this.genderIndex = other.genderIndex;
-        System.arraycopy(other.colorIndices, 0, colorIndices, 0, colorIndices.length);
-        prepareShapes(other.shapeCount);
-        System.arraycopy(other.shapeOffsets, 0, shapeOffsets, 0, other.shapeCount);
-        System.arraycopy(other.traitIDs, 0, traitIDs, 0, other.traitCount);
-        this.traitCount = other.traitCount;
+        live(npcLineageStruct.identity, npcLineageStruct.generation, npcLineageStruct.birthDay,
+                npcLineageStruct.deathDay, npcLineageStruct.parentIdentity);
+        relate(npcLineageStruct.otherParentIdentity, npcLineageStruct.mateIdentity);
+        dwell(npcLineageStruct.arriveDay, npcLineageStruct.leaveDay);
+        this.role = npcLineageStruct.role;
+        this.npcID = npcLineageStruct.npcID;
+        this.fromElsewhere = npcLineageStruct.fromElsewhere;
+        this.backstoryRead = npcLineageStruct.backstoryRead;
+        this.originIdentity = npcLineageStruct.originIdentity;
+        this.genderIndex = npcLineageStruct.genderIndex;
+        System.arraycopy(npcLineageStruct.colorIndices, 0, colorIndices, 0, colorIndices.length);
+        prepareShapes(npcLineageStruct.shapeCount);
+        System.arraycopy(npcLineageStruct.shapeOffsets, 0, shapeOffsets, 0, npcLineageStruct.shapeCount);
+        System.arraycopy(npcLineageStruct.traitIDs, 0, traitIDs, 0, npcLineageStruct.traitCount);
+        this.traitCount = npcLineageStruct.traitCount;
     }
 
-    // Room for every shape of the race walked, grown only the first time a race holds more than any before it
     public void prepareShapes(int shapeCount) {
 
         if (shapeOffsets.length < shapeCount)
@@ -207,7 +207,7 @@ public class NpcLineageStruct extends StructPackage {
     }
 
     public boolean isBornToSpot() {
-        return parentIdentity != EngineSetting.IDENTITY_NONE;
+        return parentIdentity != ProgressionSetting.IDENTITY_NONE;
     }
 
     public long getOtherParentIdentity() {
@@ -218,16 +218,14 @@ public class NpcLineageStruct extends StructPackage {
         return mateIdentity;
     }
 
-    // True when the other is its mother or father
     public boolean isChildOf(long identity) {
-        return identity != EngineSetting.IDENTITY_NONE
+        return identity != ProgressionSetting.IDENTITY_NONE
                 && (parentIdentity == identity || otherParentIdentity == identity);
     }
 
-    // True when the two share a parent
-    public boolean isSiblingOf(NpcLineageStruct other) {
-        return parentIdentity != EngineSetting.IDENTITY_NONE && identity != other.identity
-                && (other.isChildOf(parentIdentity) || other.isChildOf(otherParentIdentity));
+    public boolean isSiblingOf(NpcLineageStruct npcLineageStruct) {
+        return parentIdentity != ProgressionSetting.IDENTITY_NONE && identity != npcLineageStruct.identity
+                && (npcLineageStruct.isChildOf(parentIdentity) || npcLineageStruct.isChildOf(otherParentIdentity));
     }
 
     public double getArriveDay() {
@@ -238,7 +236,6 @@ public class NpcLineageStruct extends StructPackage {
         return leaveDay;
     }
 
-    // True while it lives in its home on a calendar day: come, not yet gone, and alive
     public boolean isHomeOn(double day) {
         return arriveDay <= day && day < leaveDay && day < deathDay;
     }
@@ -255,7 +252,6 @@ public class NpcLineageStruct extends StructPackage {
         return fromElsewhere;
     }
 
-    // True once it is known where one from elsewhere was born, and always for one born to its home
     public boolean isBackstoryRead() {
         return !fromElsewhere || backstoryRead;
     }
@@ -288,8 +284,7 @@ public class NpcLineageStruct extends StructPackage {
         return traitCount;
     }
 
-    // The last stay worked out for it, to be refilled once a day past it is asked about
     public NpcStayStruct getStay() {
-        return stay;
+        return npcStayStruct;
     }
 }

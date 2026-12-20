@@ -1,5 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceDriveStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceShapeStruct;
@@ -47,7 +48,7 @@ class CharacterSliderBranch extends BranchPackage {
 
     @Override
     protected void create() {
-        this.curveScratch = new float[EngineSetting.BONE_CONTROL_CURVE_SCRATCH_FLOATS];
+        this.curveScratch = new float[EntitySetting.BONE_CONTROL_CURVE_SCRATCH_FLOATS];
     }
 
     @Override
@@ -203,13 +204,13 @@ class CharacterSliderBranch extends BranchPackage {
     private String toLabel(AppearanceShapeStruct shape) {
 
         String name = shape.getShapeName();
-        int separator = name.lastIndexOf(EngineSetting.BONE_SLIDER_NAME_SEPARATOR);
+        int separator = name.lastIndexOf(EntitySetting.BONE_SLIDER_NAME_SEPARATOR);
 
         if (separator == EngineSetting.INDEX_NOT_FOUND)
             return LabelUtility.toWords(name);
 
         return LabelUtility.toWords(name.substring(0, separator)) + EditorSetting.CHARACTER_EDITOR_LABEL_SLIDER_JOIN
-                + LabelUtility.toWords(name.substring(separator + EngineSetting.BONE_SLIDER_NAME_SEPARATOR.length()));
+                + LabelUtility.toWords(name.substring(separator + EntitySetting.BONE_SLIDER_NAME_SEPARATOR.length()));
     }
 
     private String toSwitchText(boolean on) {
@@ -372,7 +373,7 @@ class CharacterSliderBranch extends BranchPackage {
             return;
 
         if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.CHARACTER_EDITOR_KEY_CONTROL_ADD))
-            characterControlBranch.addControl(EngineSetting.APPEARANCE_SHAPE_GROUP_DEFAULT);
+            characterControlBranch.addControl(EntitySetting.APPEARANCE_SHAPE_GROUP_DEFAULT);
         else if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.CHARACTER_EDITOR_KEY_CONTROL_REMOVE))
             characterControlBranch.removeControl(
                     appearanceData.getShape(CharacterViewUtility.getKeyIndex(key)).getShapeName());

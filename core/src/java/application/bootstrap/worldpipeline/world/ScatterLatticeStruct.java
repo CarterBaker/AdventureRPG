@@ -1,5 +1,6 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.worldpipeline.world;
 
+import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -66,7 +67,7 @@ public class ScatterLatticeStruct extends StructPackage {
 
     // Lattice \\
 
-    void configure(double cellSizeBlocks) {
+    public void configure(double cellSizeBlocks) {
 
         if (globe) {
             this.cellCountX = Math.max(1, (int) (faceBlocks / cellSizeBlocks));
@@ -82,7 +83,7 @@ public class ScatterLatticeStruct extends StructPackage {
         this.cellHeightBlocks = worldHeightBlocks / cellCountZ;
     }
 
-    void resolveCell(int cellX, int cellZ) {
+    public void resolveCell(int cellX, int cellZ) {
 
         this.cellX = cellX;
         this.cellZ = cellZ;
@@ -117,7 +118,7 @@ public class ScatterLatticeStruct extends StructPackage {
 
     // Cell \\
 
-    double toQueryX(double fractionX, double fractionZ) {
+    public double toQueryX(double fractionX, double fractionZ) {
 
         if (!globe)
             return (cellX + fractionX) * cellWidthBlocks;
@@ -127,7 +128,7 @@ public class ScatterLatticeStruct extends StructPackage {
                 * cellHeightBlocks, -cellTurns);
     }
 
-    double toQueryZ(double fractionX, double fractionZ) {
+    public double toQueryZ(double fractionX, double fractionZ) {
 
         if (!globe)
             return (cellZ + fractionZ) * cellHeightBlocks;
@@ -137,7 +138,7 @@ public class ScatterLatticeStruct extends StructPackage {
                 * cellHeightBlocks, -cellTurns);
     }
 
-    double toCanonicalX(double fractionX, double fractionZ) {
+    public double toCanonicalX(double fractionX, double fractionZ) {
 
         if (!globe)
             return toQueryX(fractionX, fractionZ);
@@ -147,25 +148,25 @@ public class ScatterLatticeStruct extends StructPackage {
         return GlobeUtility.faceOriginX(cellFace, faceBlocks) + (keyU + fractionX) * cellWidthBlocks;
     }
 
-    double toCanonicalZ(double fractionX, double fractionZ) {
+    public double toCanonicalZ(double fractionX, double fractionZ) {
         return globe ? (cellKeyZ + fractionZ) * cellHeightBlocks : toQueryZ(fractionX, fractionZ);
     }
 
-    double toCellX(double offsetX, double offsetZ) {
+    public double toCellX(double offsetX, double offsetZ) {
         return GlobeUtility.turnX(offsetX, offsetZ, cellTurns);
     }
 
-    double toCellZ(double offsetX, double offsetZ) {
+    public double toCellZ(double offsetX, double offsetZ) {
         return GlobeUtility.turnZ(offsetX, offsetZ, cellTurns);
     }
 
     // Accessible \\
 
-    double getQueryX() {
+    public double getQueryX() {
         return queryX;
     }
 
-    double getQueryZ() {
+    public double getQueryZ() {
         return queryZ;
     }
 
@@ -177,19 +178,19 @@ public class ScatterLatticeStruct extends StructPackage {
         return cellCountZ;
     }
 
-    double getCellWidthBlocks() {
+    public double getCellWidthBlocks() {
         return cellWidthBlocks;
     }
 
-    double getCellHeightBlocks() {
+    public double getCellHeightBlocks() {
         return cellHeightBlocks;
     }
 
-    long getCellKeyX() {
+    public long getCellKeyX() {
         return cellKeyX;
     }
 
-    int getCellKeyZ() {
+    public int getCellKeyZ() {
         return cellKeyZ;
     }
 }

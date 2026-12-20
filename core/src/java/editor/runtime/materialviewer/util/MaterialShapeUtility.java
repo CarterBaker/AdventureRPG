@@ -1,7 +1,7 @@
 package editor.runtime.materialviewer.util;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import editor.runtime.materialviewer.MaterialViewerSetting;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
@@ -242,6 +242,6 @@ public class MaterialShapeUtility extends EngineUtility {
     }
 
     private static int toVertexCount(FloatArrayList vertices) {
-        return vertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE;
+        return vertices.size() / ItemSetting.PAINTED_ITEM_VERTEX_STRIDE;
     }
 }

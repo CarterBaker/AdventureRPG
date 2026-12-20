@@ -2,6 +2,7 @@ package application.runtime.menueventsmanager.menus.charactercreator;
 
 import java.util.Arrays;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
@@ -23,7 +24,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -81,7 +81,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
     String getLookTabTitle(EntityInstance player, int index) {
         return creatorBodyBranch.toTitle(player.hasAppearance()
                 ? player.getRaceData().getAppearanceData().getCreatorTab(index).getTabName()
-                : EngineSetting.APPEARANCE_CREATOR_TAB_BODY);
+                : EntitySetting.APPEARANCE_CREATOR_TAB_BODY);
     }
 
     // Populate \\

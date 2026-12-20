@@ -33,16 +33,16 @@ public class RaceData extends DataPackage {
     private final RigHandle rigHandle;
     private final float modelHeight;
 
-    // Genders — in the order the race lists them, the default first
+    // Genders
     private final RaceGenderStruct[] genders;
 
-    // Appearance — optional
+    // Appearance
     private final AppearanceData appearanceData;
 
     // Equipment
     private final ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors;
 
-    // Life — in calendar years
+    // Life
     private final float lifespanYears;
     private final float lifespanSpreadYears;
     private final float adultYears;
@@ -107,11 +107,11 @@ public class RaceData extends DataPackage {
         return findGender(genderID) != null;
     }
 
-    // The model a gender requires, the default gender's for one the race does not allow
     public RaceGenderStruct getGender(short genderID) {
 
-        RaceGenderStruct gender = findGender(genderID);
-        return gender != null ? gender : genders[0];
+        RaceGenderStruct raceGenderStruct = findGender(genderID);
+
+        return raceGenderStruct != null ? raceGenderStruct : genders[0];
     }
 
     public RaceGenderStruct getGenderAt(int index) {
@@ -173,7 +173,6 @@ public class RaceData extends DataPackage {
         return childScale;
     }
 
-    // The slider a child's youth is weighed on, INDEX_NOT_FOUND when the race names none
     public int getAgeShapeIndex() {
         return ageShapeIndex;
     }

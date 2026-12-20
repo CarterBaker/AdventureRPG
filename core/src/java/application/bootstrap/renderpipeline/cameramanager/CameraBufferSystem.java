@@ -6,7 +6,6 @@ import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.assets.camera.CameraInstance;
 import engine.assets.camera.OrthographicCameraInstance;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 class CameraBufferSystem extends SystemPackage {
@@ -53,18 +52,18 @@ class CameraBufferSystem extends SystemPackage {
 
         CameraInstance cameraInstance = windowInstance.getActiveCamera();
 
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_PROJECTION, cameraInstance.getProjection());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_VIEW, cameraInstance.getView());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_PROJECTION, cameraInstance.getProjection());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_VIEW, cameraInstance.getView());
         cameraDataUBOHandle.updateUniform(
-                EngineSetting.UNIFORM_CAM_INVERSE_PROJECTION, cameraInstance.getInverseProjection());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_INVERSE_VIEW, cameraInstance.getInverseView());
+                RenderSetting.UNIFORM_CAM_INVERSE_PROJECTION, cameraInstance.getInverseProjection());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_INVERSE_VIEW, cameraInstance.getInverseView());
         cameraDataUBOHandle.updateUniform(
-                EngineSetting.UNIFORM_CAM_VIEW_PROJECTION, cameraInstance.getViewProjection());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_POSITION, cameraInstance.getPosition());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_FOV, cameraInstance.getFOV());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_VIEWPORT, cameraInstance.getViewport());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_NEAR_PLANE, cameraInstance.getNearPlane());
-        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_FAR_PLANE, cameraInstance.getFarPlane());
+                RenderSetting.UNIFORM_CAM_VIEW_PROJECTION, cameraInstance.getViewProjection());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_POSITION, cameraInstance.getPosition());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_FOV, cameraInstance.getFOV());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_VIEWPORT, cameraInstance.getViewport());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_NEAR_PLANE, cameraInstance.getNearPlane());
+        cameraDataUBOHandle.updateUniform(RenderSetting.UNIFORM_CAM_FAR_PLANE, cameraInstance.getFarPlane());
 
         uboManager.push(cameraDataUBOHandle);
     }
@@ -79,9 +78,9 @@ class CameraBufferSystem extends SystemPackage {
             return;
 
         orthoDataUBOHandle.updateUniform(
-                EngineSetting.UNIFORM_ORTHO_PROJECTION, orthographicCameraInstance.getProjection());
+                RenderSetting.UNIFORM_ORTHO_PROJECTION, orthographicCameraInstance.getProjection());
         orthoDataUBOHandle.updateUniform(
-                EngineSetting.UNIFORM_ORTHO_SCREEN_SIZE, orthographicCameraInstance.getScreenSize());
+                RenderSetting.UNIFORM_ORTHO_SCREEN_SIZE, orthographicCameraInstance.getScreenSize());
 
         uboManager.push(orthoDataUBOHandle);
     }

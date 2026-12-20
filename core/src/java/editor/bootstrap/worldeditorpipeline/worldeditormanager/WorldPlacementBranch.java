@@ -1,11 +1,11 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
+import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
-import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
-import application.bootstrap.worldpipeline.util.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;

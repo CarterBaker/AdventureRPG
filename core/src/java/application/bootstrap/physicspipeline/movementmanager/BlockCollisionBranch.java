@@ -3,6 +3,7 @@ package application.bootstrap.physicspipeline.movementmanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.physicsnoisemanager.PhysicsNoiseManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -49,22 +50,22 @@ public class BlockCollisionBranch extends BranchPackage {
     private int axisY;
     private int axisZ;
 
-    // Box — min and max corner, indexed by axis
+    // Box
     private float[] boxMin;
     private float[] boxMax;
 
-    // Scratch — sub-block coordinate, indexed by axis
+    // Scratch
     private int[] subScratch;
 
-    // Layer — whether the solid layer last found is natural, and the edge warp sampled on its face
+    // Layer
     private boolean layerNatural;
     private Vector3 detailScratch;
     private Vector3 warpScratch;
 
-    // Ledge — the reach a ledge probe gathers item boxes across
+    // Ledge
     private Vector3 ledgeReach;
 
-    // Item Boxes — min and max corner of each solid item box and tree wood box near the move, six floats each
+    // Item Boxes
     private FloatArrayList itemBoxes;
     private int boxStride;
 
@@ -74,8 +75,8 @@ public class BlockCollisionBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.skin = EngineSetting.COLLISION_SKIN_BLOCKS;
-        this.stepHeight = EngineSetting.STEP_UP_HEIGHT_BLOCKS;
+        this.skin = PhysicsSetting.COLLISION_SKIN_BLOCKS;
+        this.stepHeight = PhysicsSetting.STEP_UP_HEIGHT_BLOCKS;
         this.subBlockSize = GeometrySetting.SUB_BLOCK_SIZE;
         this.axisX = EngineSetting.AXIS_X;
         this.axisY = EngineSetting.AXIS_Y;
@@ -97,7 +98,7 @@ public class BlockCollisionBranch extends BranchPackage {
 
         // Item Boxes
         this.itemBoxes = new FloatArrayList();
-        this.boxStride = EngineSetting.AXIS_COUNT * 2;
+        this.boxStride = EngineSetting.AXIS_COUNT * EngineSetting.RANGE_ENDS;
     }
 
     @Override
@@ -113,27 +114,30 @@ public class BlockCollisionBranch extends BranchPackage {
 
     // Collision \\
 
-    void calculate(Vector3 position, Vector3 movement, EntityInstance entity) {
+    void calculate(Vector3 position, Vector3 movement, EntityInstance entityInstance) {
 
-        long chunkCoordinate = entity.getWorldPositionStruct().getChunkCoordinate();
-        Vector3 size = entity.getSize();
+        long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
+        Vector3 size = entityInstance.getSize();
 
         setBox(position, size);
-        gatherItemBoxes(entity, chunkCoordinate, movement);
+        gatherItemBoxes(entityInstance, chunkCoordinate, movement);
 
         float moveY = sweep(chunkCoordinate, axisY, movement.y);
+
         translate(axisY, moveY);
 
         float moveX = sweep(chunkCoordinate, axisX, movement.x);
+
         translate(axisX, moveX);
 
         float moveZ = sweep(chunkCoordinate, axisZ, movement.z);
+
         translate(axisZ, moveZ);
 
         boolean horizontallyBlocked = moveX != movement.x || moveZ != movement.z;
 
-        if (horizontallyBlocked && entity.getEntityStateHandle().isGrounded()) {
-            stepUp(chunkCoordinate, movement, moveX, moveY, moveZ, entity);
+        if (horizontallyBlocked && entityInstance.getEntityStateHandle().isGrounded()) {
+            stepUp(chunkCoordinate, movement, moveX, moveY, moveZ, entityInstance);
             return;
         }
 
@@ -146,7 +150,7 @@ public class BlockCollisionBranch extends BranchPackage {
             long chunkCoordinate,
             Vector3 movement,
             float moveX, float moveY, float moveZ,
-            EntityInstance entity) {
+            EntityInstance entityInstance) {
 
         float intendedX = movement.x;
         float intendedZ = movement.z;
@@ -155,12 +159,15 @@ public class BlockCollisionBranch extends BranchPackage {
         translate(axisZ, -moveZ);
 
         float rise = sweep(chunkCoordinate, axisY, stepHeight);
+
         translate(axisY, rise);
 
         float stepX = sweep(chunkCoordinate, axisX, intendedX);
+
         translate(axisX, stepX);
 
         float stepZ = sweep(chunkCoordinate, axisZ, intendedZ);
+
         translate(axisZ, stepZ);
 
         float settle = sweep(chunkCoordinate, axisY, -rise);
@@ -176,32 +183,34 @@ public class BlockCollisionBranch extends BranchPackage {
 
         movement.set(stepX, moveY + lift, stepZ);
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        state.setGroundOffset(state.getGroundOffset() - lift);
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+
+        entityStateHandle.setGroundOffset(entityStateHandle.getGroundOffset() - lift);
     }
 
     // Ledge \\
 
-    // How far a box standing at the position climbs to stand on a ledge a forward step away, rising no more than the
-    // most it may and stepping the whole way onto it — zero where no ledge stands within reach
     float resolveLedge(
             Vector3 position,
-            EntityInstance entity,
+            EntityInstance entityInstance,
             float forwardX, float forwardZ,
             float maxRise) {
 
-        long chunkCoordinate = entity.getWorldPositionStruct().getChunkCoordinate();
+        long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
 
-        setBox(position, entity.getSize());
-        gatherItemBoxes(entity, chunkCoordinate, ledgeReach.set(forwardX, maxRise, forwardZ));
+        setBox(position, entityInstance.getSize());
+        gatherItemBoxes(entityInstance, chunkCoordinate, ledgeReach.set(forwardX, maxRise, forwardZ));
 
         float rise = sweep(chunkCoordinate, axisY, maxRise);
+
         translate(axisY, rise);
 
         float stepX = sweep(chunkCoordinate, axisX, forwardX);
+
         translate(axisX, stepX);
 
         float stepZ = sweep(chunkCoordinate, axisZ, forwardZ);
+
         translate(axisZ, stepZ);
 
         if (horizontalDistance(stepX, stepZ) < horizontalDistance(forwardX, forwardZ) - skin)
@@ -216,8 +225,7 @@ public class BlockCollisionBranch extends BranchPackage {
 
     // Item Boxes \\
 
-    // Every solid item box and tree wood box the move or a stair step could reach, gathered once for all its sweeps
-    private void gatherItemBoxes(EntityInstance entity, long chunkCoordinate, Vector3 movement) {
+    private void gatherItemBoxes(EntityInstance entityInstance, long chunkCoordinate, Vector3 movement) {
 
         float minX = boxMin[axisX] + Math.min(movement.x, 0f) - skin;
         float minY = boxMin[axisY] + Math.min(movement.y, 0f) - skin;
@@ -227,19 +235,18 @@ public class BlockCollisionBranch extends BranchPackage {
         float maxZ = boxMax[axisZ] + Math.max(movement.z, 0f) + skin;
 
         worldItemSpaceSystem.collectSolidBoxes(
-                entity.getWorldHandle(), chunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, itemBoxes);
+                entityInstance.getWorldHandle(), chunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, itemBoxes);
         treeManager.collectWoodBoxes(
-                entity.getWorldHandle(), chunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, itemBoxes);
+                entityInstance.getWorldHandle(), chunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, itemBoxes);
     }
 
-    // The distance left once the first item box ahead along the axis stops it
     private float sweepItems(int axis, float distance) {
 
         if (distance == 0f || itemBoxes.isEmpty())
             return distance;
 
-        int tangentA = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int tangentB = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int tangentA = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int tangentB = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
         float[] boxes = itemBoxes.elements();
 
         for (int box = 0; box < itemBoxes.size(); box += boxStride) {
@@ -285,8 +292,8 @@ public class BlockCollisionBranch extends BranchPackage {
         if (distance == 0f)
             return 0f;
 
-        int tangentA = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int tangentB = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int tangentA = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int tangentB = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
 
         int firstA = SubBlockSampleUtility.toSub(boxMin[tangentA] + skin);
         int lastA = SubBlockSampleUtility.toSub(boxMax[tangentA] - skin);
@@ -361,27 +368,25 @@ public class BlockCollisionBranch extends BranchPackage {
 
     private boolean isNatural(long chunkCoordinate) {
 
-        BlockHandle block = SubBlockSampleUtility.getSubBlockAt(
+        BlockHandle blockHandle = SubBlockSampleUtility.getSubBlockAt(
                 worldStreamManager,
                 blockManager,
                 chunkCoordinate,
                 subScratch[axisX], subScratch[axisY], subScratch[axisZ]);
 
-        return block != null && block.isNatural();
+        return blockHandle != null && blockHandle.isNatural();
     }
 
     // Edge Warp \\
 
-    // How far the edge warp moves the natural wall face just found along the sweep axis, sampled where the box
-    // meets it; walls only, since the ground under an entity reaches it through the ground offset instead
     private float resolveFaceWarp(long chunkCoordinate, int axis, float face) {
 
         if (axis == axisY || !layerNatural)
             return 0f;
 
-        float contactX = axis == axisX ? face : (boxMin[axisX] + boxMax[axisX]) * 0.5f;
-        float contactZ = axis == axisZ ? face : (boxMin[axisZ] + boxMax[axisZ]) * 0.5f;
-        float contactY = (boxMin[axisY] + boxMax[axisY]) * 0.5f;
+        float contactX = axis == axisX ? face : (boxMin[axisX] + boxMax[axisX]) * EngineSetting.HALF;
+        float contactZ = axis == axisZ ? face : (boxMin[axisZ] + boxMax[axisZ]) * EngineSetting.HALF;
+        float contactY = (boxMin[axisY] + boxMax[axisY]) * EngineSetting.HALF;
 
         physicsNoiseManager.sampleFields(chunkCoordinate, contactX, contactY, contactZ, detailScratch, warpScratch);
 
@@ -402,6 +407,7 @@ public class BlockCollisionBranch extends BranchPackage {
     }
 
     private void translate(int axis, float distance) {
+
         boxMin[axis] += distance;
         boxMax[axis] += distance;
     }

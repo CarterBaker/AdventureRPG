@@ -70,6 +70,10 @@ public class MaterialInstance extends InstancePackage {
         return materialData.getInstanceUBO(bindingPoint);
     }
 
+    public int getUBORevision() {
+        return materialData.getUBORevision();
+    }
+
     public Object2ObjectOpenHashMap<String, UniformStruct<?>> getUniforms() {
         return materialData.getUniforms();
     }

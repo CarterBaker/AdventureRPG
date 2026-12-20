@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 
 class SolarTrackerBranch extends BranchPackage {
 
@@ -18,8 +19,6 @@ class SolarTrackerBranch extends BranchPackage {
      * declination: high in summer, low in winter, on the equator at either
      * equinox. Every grid's sun, its day length and its stars read it.
      */
-
-    private static final double TWO_PI = Math.PI * 2.0;
 
     // Internal
     private CalendarHandle calendarHandle;
@@ -42,10 +41,12 @@ class SolarTrackerBranch extends BranchPackage {
 
         double eccentricity = calendarHandle.getStarEccentricity();
         double perihelion = calendarHandle.getStarPerihelion();
-        double meanAnomaly = CelestialUtility.wrapFraction(clockHandle.getVisualYearProgress() - perihelion) * TWO_PI;
+        double meanAnomaly = CelestialUtility.wrapFraction(clockHandle.getVisualYearProgress() - perihelion)
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double eccentricAnomaly = CelestialUtility.resolveEccentricAnomaly(meanAnomaly, eccentricity);
         double longitude = CelestialUtility.resolveTrueAnomaly(eccentricAnomaly, eccentricity)
-                + CelestialUtility.wrapFraction(perihelion - calendarHandle.getStarEquinox()) * TWO_PI;
+                + CelestialUtility.wrapFraction(perihelion - calendarHandle.getStarEquinox())
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
         clockHandle.setSolarLongitude(longitude);
         clockHandle.setSolarDistance(CelestialUtility.resolveOrbitDistance(eccentricAnomaly, eccentricity));

@@ -17,11 +17,11 @@ public class WeaponRigStruct extends StructPackage {
     // Rig
     private final RigHandle rigHandle;
 
-    // Attacks — indexed by CombatDirection ordinal
+    // Attacks
     private final AnimationClipHandle[] attackClips;
     private final float[] attackStrikes;
 
-    // Guard — indexed by CombatDirection ordinal
+    // Guard
     private final AnimationClipHandle[] guardClips;
 
     // Constructor \\

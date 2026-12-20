@@ -1,6 +1,6 @@
 package application.bootstrap.entitypipeline.npc;
 
-import engine.root.EngineSetting;
+import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.StructPackage;
 
 public class NpcHouseholdStruct extends StructPackage {
@@ -23,7 +23,7 @@ public class NpcHouseholdStruct extends StructPackage {
     public NpcHouseholdStruct() {
 
         // Members
-        this.members = new NpcLineageStruct[EngineSetting.NPC_HOUSEHOLD_MAX];
+        this.members = new NpcLineageStruct[EntitySetting.NPC_HOUSEHOLD_MAX];
 
         for (int i = 0; i < members.length; i++)
             members[i] = new NpcLineageStruct();
@@ -35,13 +35,12 @@ public class NpcHouseholdStruct extends StructPackage {
         this.count = 0;
     }
 
-    // A member taken in as a lineage stands, in a role; none past the most a home holds
-    public void add(NpcLineageStruct lineage, NpcHouseholdRole role) {
+    public void add(NpcLineageStruct npcLineageStruct, NpcHouseholdRole role) {
 
         if (count == members.length)
             return;
 
-        members[count].copyFrom(lineage);
+        members[count].copyFrom(npcLineageStruct);
         members[count].setRole(role);
         count++;
     }
@@ -56,7 +55,6 @@ public class NpcHouseholdStruct extends StructPackage {
         return members[index];
     }
 
-    // The member of an identity, none when no member has it
     public NpcLineageStruct find(long identity) {
 
         for (int i = 0; i < count; i++)

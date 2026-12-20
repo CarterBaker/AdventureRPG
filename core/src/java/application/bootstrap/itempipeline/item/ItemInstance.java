@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
-import engine.root.EngineSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.InstancePackage;
 
 public class ItemInstance extends InstancePackage {
@@ -30,7 +30,7 @@ public class ItemInstance extends InstancePackage {
     // Stack
     private int stackCount;
 
-    // Storage — created only for container items
+    // Storage
     private ContainerInstance containerInstance;
 
     // Gear
@@ -51,11 +51,11 @@ public class ItemInstance extends InstancePackage {
         this.stackCount = 1;
 
         // Gear
-        this.level = EngineSetting.LEVEL_START;
-        this.tierID = EngineSetting.TIER_NONE;
-        this.condition = EngineSetting.CONDITION_NEW;
-        this.bonusStatIDs = EngineSetting.GEAR_BONUS_IDS_NONE;
-        this.bonusValues = EngineSetting.GEAR_BONUS_VALUES_NONE;
+        this.level = ProgressionSetting.LEVEL_START;
+        this.tierID = ProgressionSetting.TIER_NONE;
+        this.condition = ProgressionSetting.CONDITION_NEW;
+        this.bonusStatIDs = ProgressionSetting.GEAR_BONUS_IDS_NONE;
+        this.bonusValues = ProgressionSetting.GEAR_BONUS_VALUES_NONE;
 
         // Storage
         if (!itemDefinitionHandle.isContainer())
@@ -74,7 +74,6 @@ public class ItemInstance extends InstancePackage {
                 && isSameGear(itemInstance);
     }
 
-    // Moves as much of another stack of the same item into this one as fits, returning how many moved
     public int absorb(ItemInstance itemInstance) {
 
         if (!stacksWith(itemInstance))
@@ -112,8 +111,8 @@ public class ItemInstance extends InstancePackage {
 
     // Gear \\
 
-    // Gives this item another's level, tier, condition and bonuses, as a stack split off it carries them
     public void copyGear(ItemInstance itemInstance) {
+
         forge(itemInstance.level, itemInstance.tierID, itemInstance.bonusStatIDs, itemInstance.bonusValues);
         this.condition = itemInstance.condition;
     }
@@ -127,6 +126,7 @@ public class ItemInstance extends InstancePackage {
     }
 
     public void forge(int level, short tierID, short[] bonusStatIDs, float[] bonusValues) {
+
         this.level = level;
         this.tierID = tierID;
         this.bonusStatIDs = bonusStatIDs;
@@ -146,7 +146,8 @@ public class ItemInstance extends InstancePackage {
     }
 
     public void setCondition(float condition) {
-        this.condition = Math.max(EngineSetting.CONDITION_WORN_OUT, Math.min(EngineSetting.CONDITION_NEW, condition));
+        this.condition = Math.max(ProgressionSetting.CONDITION_WORN_OUT,
+                Math.min(ProgressionSetting.CONDITION_NEW, condition));
     }
 
     public int getBonusCount() {

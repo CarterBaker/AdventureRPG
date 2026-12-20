@@ -23,12 +23,12 @@ public class RecipeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> recipeName2RecipeID;
     private ObjectArrayList<RecipeHandle> recipeID2RecipeHandle;
 
-    // Index — recipe IDs by the station they belong to and by every option they unlock
+    // Index
     private Object2ObjectOpenHashMap<String, IntArrayList> stationName2RecipeIDs;
     private Object2ObjectOpenHashMap<String, IntArrayList> unlockName2RecipeIDs;
     private IntArrayList noRecipes;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -47,6 +47,7 @@ public class RecipeManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         internalLoader.requestAll();
         indexRecipes();
     }
@@ -69,9 +70,7 @@ public class RecipeManager extends ManagerPackage {
         recipeID2RecipeHandle.set(recipeID, recipeHandle);
     }
 
-    // Every recipe filed under its station and under every option it unlocks, in registration order
     private void indexRecipes() {
-
         for (int recipeID = EngineSetting.REGISTRY_RESERVED_ID + 1; recipeID < recipeID2RecipeHandle.size();
                 recipeID++) {
 
@@ -96,12 +95,10 @@ public class RecipeManager extends ManagerPackage {
         return RegistryUtility.getHandle(recipeName2RecipeID, recipeID2RecipeHandle, recipeName);
     }
 
-    // The IDs of every recipe of a station, in registration order, none for a station with none
     public IntArrayList getStationRecipeIDs(String stationName) {
         return stationName2RecipeIDs.getOrDefault(stationName, noRecipes);
     }
 
-    // The IDs of every recipe that unlocks a station option, none for an option nothing locks
     public IntArrayList getUnlockRecipeIDs(String unlockName) {
         return unlockName2RecipeIDs.getOrDefault(unlockName, noRecipes);
     }

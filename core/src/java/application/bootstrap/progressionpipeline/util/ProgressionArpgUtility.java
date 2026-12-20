@@ -2,6 +2,8 @@ package application.bootstrap.progressionpipeline.util;
 
 import java.util.function.ToIntFunction;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementKind;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
@@ -83,15 +85,16 @@ public class ProgressionArpgUtility extends EngineUtility {
             ToIntFunction<String> deedResolver,
             ToIntFunction<String> professionResolver) {
 
-        if (!ArpgUtility.hasArray(ownerArpg, "requirements"))
+        if (!ArpgUtility.hasArray(ownerArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_REQUIREMENTS))
             return new RequirementGroupStruct[0];
 
-        ArpgArrayStruct groupArray = ownerArpg.getAsArray("requirements");
+        ArpgArrayStruct groupArray = ownerArpg.getAsArray(ProgressionSetting.PROGRESSION_ARPG_KEY_REQUIREMENTS);
         RequirementGroupStruct[] groups = new RequirementGroupStruct[groupArray.size()];
 
         for (int i = 0; i < groups.length; i++) {
 
-            ArpgArrayStruct requirementArray = ArpgUtility.validateArray(groupArray.get(i).getAsObject(), "all");
+            ArpgArrayStruct requirementArray = ArpgUtility.validateArray(groupArray.get(i).getAsObject(),
+                    ProgressionSetting.PROGRESSION_ARPG_KEY_ALL);
             RequirementStruct[] requirements = new RequirementStruct[requirementArray.size()];
 
             if (requirements.length == 0)
@@ -116,9 +119,12 @@ public class ProgressionArpgUtility extends EngineUtility {
             ToIntFunction<String> professionResolver) {
 
         RequirementKind kind = ArpgUtility.toEnum(
-                ArpgUtility.validateString(requirementArpg, "kind"), RequirementKind.class);
-        float min = ArpgUtility.getFloat(requirementArpg, "min", EngineSetting.STAT_DEFAULT_MIN);
-        float max = ArpgUtility.getFloat(requirementArpg, "max", EngineSetting.STAT_DEFAULT_MAX);
+                ArpgUtility.validateString(requirementArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_KIND),
+                RequirementKind.class);
+        float min = ArpgUtility.getFloat(requirementArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_MIN,
+                ProgressionSetting.STAT_DEFAULT_MIN);
+        float max = ArpgUtility.getFloat(requirementArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_MAX,
+                ProgressionSetting.STAT_DEFAULT_MAX);
 
         short targetID = switch (kind) {
             case TRADE -> (short) tradeResolver.applyAsInt(validateTarget(requirementArpg, owner));
@@ -131,10 +137,12 @@ public class ProgressionArpgUtility extends EngineUtility {
         String targetName = kind == RequirementKind.DISCOVERED ? validateTarget(requirementArpg, owner) : null;
 
         if (kind == RequirementKind.DEED)
-            min = ArpgUtility.getInt(requirementArpg, "count", EngineSetting.PROFESSION_DEFAULT_DEED_COUNT);
+            min = ArpgUtility.getInt(requirementArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_COUNT,
+                    ProgressionSetting.PROFESSION_DEFAULT_DEED_COUNT);
 
         if (kind == RequirementKind.DISCOVERED)
-            min = ArpgUtility.getInt(requirementArpg, "count", EngineSetting.DISCOVERY_DEFAULT_COUNT);
+            min = ArpgUtility.getInt(requirementArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_COUNT,
+                    CraftingSetting.DISCOVERY_DEFAULT_COUNT);
 
         if (min > max)
             throwException(owner + " has a " + ArpgUtility.toEnumName(kind)
@@ -145,9 +153,9 @@ public class ProgressionArpgUtility extends EngineUtility {
 
     private static String validateTarget(ArpgObjectStruct requirementArpg, String owner) {
 
-        if (!ArpgUtility.hasString(requirementArpg, "name"))
+        if (!ArpgUtility.hasString(requirementArpg, ProgressionSetting.PROGRESSION_ARPG_KEY_NAME))
             throwException(owner + " has a requirement that needs the \"name\" of what it reads.");
 
-        return requirementArpg.get("name").getAsString();
+        return requirementArpg.get(ProgressionSetting.PROGRESSION_ARPG_KEY_NAME).getAsString();
     }
 }

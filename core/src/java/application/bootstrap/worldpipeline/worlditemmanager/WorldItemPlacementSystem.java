@@ -5,8 +5,10 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -57,7 +59,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     private SaveManager saveManager;
 
     // Scratch
-    private WorldItemPlacementStruct placementScratch;
+    private WorldItemPlacementStruct scratchWorldItemPlacementStruct;
 
     // Internal \\
 
@@ -65,11 +67,12 @@ public class WorldItemPlacementSystem extends SystemPackage {
     protected void create() {
 
         // Scratch
-        this.placementScratch = new WorldItemPlacementStruct();
+        this.scratchWorldItemPlacementStruct = new WorldItemPlacementStruct();
     }
 
     @Override
     protected void get() {
+
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemManager = get(ItemManager.class);
         this.lootTableManager = get(LootTableManager.class);
@@ -82,29 +85,39 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
     // Chunk Load Flow \\
 
-    // Streaming thread, under the chunk's lock — the build is staged, never read until it is committed
-    public void buildChunkInstances(ChunkInstance chunk, long chunkCoordinate) {
-        WorldItemInstancePaletteHandle palette = chunk.getWorldItemInstancePaletteHandle();
-        palette.beginStage();
-        SubChunkInstance[] subChunks = chunk.getSubChunks();
+    public void buildChunkInstances(ChunkInstance chunkInstance, long chunkCoordinate) {
+
+        WorldItemInstancePaletteHandle worldItemInstancePaletteHandle =
+                chunkInstance.getWorldItemInstancePaletteHandle();
+
+        worldItemInstancePaletteHandle.beginStage();
+
+        SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
+
         for (int i = 0; i < EngineSetting.WORLD_HEIGHT; i++) {
-            WorldItemPaletteHandle structPalette = subChunks[i].getWorldItemPaletteHandle();
-            if (structPalette.isEmpty())
+            WorldItemPaletteHandle worldItemPaletteHandle = subChunks[i].getWorldItemPaletteHandle();
+
+            if (worldItemPaletteHandle.isEmpty())
                 continue;
-            ObjectArrayList<WorldItemStruct> structs = structPalette.getItems();
+
+            ObjectArrayList<WorldItemStruct> structs = worldItemPaletteHandle.getItems();
+
             for (int j = 0; j < structs.size(); j++) {
-                WorldItemInstance instance = buildInstance(structs.get(j), chunkCoordinate);
-                if (instance != null)
-                    palette.stageItem(instance);
+                WorldItemInstance worldItemInstance = buildInstance(structs.get(j), chunkCoordinate);
+
+                if (worldItemInstance != null)
+                    worldItemInstancePaletteHandle.stageItem(worldItemInstance);
             }
         }
     }
 
-    // Main thread, under the chunk's lock — a staged build goes live as it reaches the renderer
-    public void pushChunkToRenderer(ChunkInstance chunk, long chunkCoordinate) {
-        WorldItemInstancePaletteHandle palette = chunk.getWorldItemInstancePaletteHandle();
-        palette.commitStage();
-        worldItemRenderSystem.push(chunkCoordinate, palette.getItems());
+    public void pushChunkToRenderer(ChunkInstance chunkInstance, long chunkCoordinate) {
+
+        WorldItemInstancePaletteHandle worldItemInstancePaletteHandle =
+                chunkInstance.getWorldItemInstancePaletteHandle();
+
+        worldItemInstancePaletteHandle.commitStage();
+        worldItemRenderSystem.push(chunkCoordinate, worldItemInstancePaletteHandle.getItems());
     }
 
     public void pullChunkFromRenderer(long chunkCoordinate) {
@@ -113,154 +126,144 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
     // Runtime Placement \\
 
-    // Stands the item on a spot WorldItemSpaceSystem resolved for its definition — the one way a real item enters the
-    // world
-    public WorldItemInstance placeItem(WorldItemPlacementStruct placementStruct, ItemInstance itemInstance) {
+    public WorldItemInstance placeItem(WorldItemPlacementStruct worldItemPlacementStruct, ItemInstance itemInstance) {
 
-        ItemDefinitionHandle def = itemInstance.getItemDefinitionHandle();
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
 
-        return stand(placementStruct, def, new WorldItemStruct(
-                placementStruct.getPackedPosition(),
-                def.getItemID(),
-                EngineSetting.LOOT_TABLE_NONE,
+        return stand(worldItemPlacementStruct, itemDefinitionHandle, new WorldItemStruct(
+                worldItemPlacementStruct.getPackedPosition(),
+                itemDefinitionHandle.getItemID(),
+                LootSetting.LOOT_TABLE_NONE,
                 WorldItemOrigin.PLACED,
                 null,
                 itemInstance));
     }
 
-    // Stands a piece of furniture a household keeps where it stands, on a spot WorldItemSpaceSystem resolved — its
-    // real item made the first time it is needed, as a player last left it, else a container filled from its loot
-    // table then
     public WorldItemInstance placeFurniture(
-            WorldItemPlacementStruct placementStruct,
-            ItemDefinitionHandle def,
+            WorldItemPlacementStruct worldItemPlacementStruct,
+            ItemDefinitionHandle itemDefinitionHandle,
             short lootTableID) {
 
-        WorldItemStruct struct = new WorldItemStruct(
-                placementStruct.getPackedPosition(),
-                def.getItemID(),
+        WorldItemStruct worldItemStruct = new WorldItemStruct(
+                worldItemPlacementStruct.getPackedPosition(),
+                itemDefinitionHandle.getItemID(),
                 lootTableID,
                 WorldItemOrigin.DERIVED,
                 null,
                 null);
 
         saveManager.applyDerivedItem(
-                worldStreamManager.getChunkInstance(placementStruct.getChunkCoordinate()), struct);
+                worldStreamManager.getChunkInstance(worldItemPlacementStruct.getChunkCoordinate()), worldItemStruct);
 
-        return stand(placementStruct, def, struct);
+        return stand(worldItemPlacementStruct, itemDefinitionHandle, worldItemStruct);
     }
 
     private WorldItemInstance stand(
-            WorldItemPlacementStruct placementStruct,
-            ItemDefinitionHandle def,
-            WorldItemStruct struct) {
+            WorldItemPlacementStruct worldItemPlacementStruct,
+            ItemDefinitionHandle itemDefinitionHandle,
+            WorldItemStruct worldItemStruct) {
 
-        long chunkCoordinate = placementStruct.getChunkCoordinate();
-        long packedPosition = placementStruct.getPackedPosition();
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
+        long chunkCoordinate = worldItemPlacementStruct.getChunkCoordinate();
+        long packedPosition = worldItemPlacementStruct.getPackedPosition();
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(chunkCoordinate);
         int subChunkCoordinate = (Coordinate4Long.unpackY(packedPosition) / EngineSetting.SUB_VOXEL_RESOLUTION)
                 / EngineSetting.CHUNK_SIZE;
 
-        // 1. SubChunk
-        SubChunkInstance subChunk = chunk.getSubChunk(subChunkCoordinate);
-        subChunk.getWorldItemPaletteHandle().addItem(struct);
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkCoordinate);
 
-        // 2. Chunk
-        WorldItemInstance instance = buildInstance(struct, chunkCoordinate, def);
-        chunk.getWorldItemInstancePaletteHandle().addItem(instance);
+        subChunkInstance.getWorldItemPaletteHandle().addItem(worldItemStruct);
 
-        // 3. Renderer
-        worldItemRenderSystem.addItem(instance, chunkCoordinate);
+        WorldItemInstance worldItemInstance = buildInstance(worldItemStruct, chunkCoordinate, itemDefinitionHandle);
 
-        return instance;
+        chunkInstance.getWorldItemInstancePaletteHandle().addItem(worldItemInstance);
+
+        worldItemRenderSystem.addItem(worldItemInstance, chunkCoordinate);
+
+        return worldItemInstance;
     }
 
     // Runtime Removal \\
 
-    public void removeItem(ChunkInstance chunk, WorldItemInstance instance) {
+    public void removeItem(ChunkInstance chunkInstance, WorldItemInstance worldItemInstance) {
 
-        // 1. Renderer
-        worldItemRenderSystem.removeItem(instance);
+        worldItemRenderSystem.removeItem(worldItemInstance);
 
-        // 2. Chunk
-        chunk.getWorldItemInstancePaletteHandle().removeItem(instance);
+        chunkInstance.getWorldItemInstancePaletteHandle().removeItem(worldItemInstance);
 
-        // 3. SubChunk
-        int subY = Coordinate4Long.unpackY(instance.getPackedPosition());
+        int subY = Coordinate4Long.unpackY(worldItemInstance.getPackedPosition());
         int subChunkCoordinate = (subY / EngineSetting.SUB_VOXEL_RESOLUTION) / EngineSetting.CHUNK_SIZE;
-        SubChunkInstance subChunk = chunk.getSubChunk(subChunkCoordinate);
-        removeMatchingStruct(subChunk, instance.getPackedPosition(), instance.getPackedItem());
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkCoordinate);
+
+        removeMatchingStruct(subChunkInstance, worldItemInstance.getPackedPosition(),
+                worldItemInstance.getPackedItem());
     }
 
     // Runtime Replacement \\
 
-    // The item turned into another where it stands, once the other's shape fits there — the real item it was is gone
-    public WorldItemInstance replaceItem(WorldItemInstance instance, ItemDefinitionHandle replacement) {
+    public WorldItemInstance replaceItem(
+            WorldItemInstance worldItemInstance,
+            ItemDefinitionHandle itemDefinitionHandle) {
 
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(instance.getChunkCoordinate());
-        long packedPosition = instance.getPackedPosition();
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate());
+        long packedPosition = worldItemInstance.getPackedPosition();
 
-        if (chunk == null || !worldItemSpaceSystem.fits(
-                chunk.getWorldHandle(),
-                instance.getChunkCoordinate(),
-                replacement,
+        if (chunkInstance == null || !worldItemSpaceSystem.fits(
+                chunkInstance.getWorldHandle(),
+                worldItemInstance.getChunkCoordinate(),
+                itemDefinitionHandle,
                 Coordinate4Long.unpackW(packedPosition),
                 Coordinate4Long.unpackX(packedPosition),
                 Coordinate4Long.unpackY(packedPosition),
                 Coordinate4Long.unpackZ(packedPosition),
-                instance))
+                worldItemInstance))
             return null;
 
-        removeItem(chunk, instance);
-        placementScratch.set(instance.getChunkCoordinate(), packedPosition);
+        removeItem(chunkInstance, worldItemInstance);
+        scratchWorldItemPlacementStruct.set(worldItemInstance.getChunkCoordinate(), packedPosition);
 
-        return placeItem(placementScratch, itemManager.createItem(replacement));
+        return placeItem(scratchWorldItemPlacementStruct, itemManager.createItem(itemDefinitionHandle));
     }
 
     // State \\
 
-    // True while the item still stands in its chunk's live palette — a rebuilt palette holds new instances
-    public boolean isPlaced(WorldItemInstance instance) {
+    public boolean isPlaced(WorldItemInstance worldItemInstance) {
 
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(instance.getChunkCoordinate());
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate());
 
-        return chunk != null && chunk.getWorldItemInstancePaletteHandle().contains(instance);
+        return chunkInstance != null && chunkInstance.getWorldItemInstancePaletteHandle().contains(worldItemInstance);
     }
 
     // Open \\
 
-    // True when the item is a container whose lid's clearance stands empty
-    public boolean canOpen(WorldItemInstance instance) {
-        return instance.getItemDefinitionHandle().isContainer() && worldItemSpaceSystem.isLidClear(instance);
+    public boolean canOpen(WorldItemInstance worldItemInstance) {
+        return worldItemInstance.getItemDefinitionHandle().isContainer()
+                && worldItemSpaceSystem.isLidClear(worldItemInstance);
     }
 
-    // True when activating the item opens something in the runtime — a container that can open, or a station
-    public boolean opensInRuntime(WorldItemInstance instance) {
-        return canOpen(instance) || instance.getItemDefinitionHandle().isStation();
+    public boolean opensInRuntime(WorldItemInstance worldItemInstance) {
+        return canOpen(worldItemInstance) || worldItemInstance.getItemDefinitionHandle().isStation();
     }
 
-    // An open container claims its lid's clearance and is drawn open by whoever opened it
-    public void setItemOpen(WorldItemInstance instance, boolean open) {
+    public void setItemOpen(WorldItemInstance worldItemInstance, boolean open) {
 
-        worldItemSpaceSystem.setOpen(instance, open);
+        worldItemSpaceSystem.setOpen(worldItemInstance, open);
 
         if (open)
-            worldItemRenderSystem.hideItem(instance);
+            worldItemRenderSystem.hideItem(worldItemInstance);
         else
-            worldItemRenderSystem.showItem(instance);
+            worldItemRenderSystem.showItem(worldItemInstance);
     }
 
     // Transform \\
 
-    // T(chunk offset + position) * T(centre) * R(orientation) * T(-centre) — false unless the chunk borders this one
     public boolean composeTransform(
-            WorldItemInstance instance,
+            WorldItemInstance worldItemInstance,
             WorldHandle worldHandle,
             long chunkCoordinate,
             Matrix4 out) {
 
         float svr = EngineSetting.SUB_VOXEL_RESOLUTION;
-        long packed = instance.getPackedPosition();
+        long packed = worldItemInstance.getPackedPosition();
 
         for (int offsetZ = -1; offsetZ <= 1; offsetZ++)
             for (int offsetX = -1; offsetX <= 1; offsetX++) {
@@ -268,7 +271,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
                 long neighbourCoordinate = WorldWrapUtility.wrapAroundWorld(
                         worldHandle, Coordinate2Long.add(chunkCoordinate, offsetX, offsetZ));
 
-                if (neighbourCoordinate != instance.getChunkCoordinate())
+                if (neighbourCoordinate != worldItemInstance.getChunkCoordinate())
                     continue;
 
                 itemRotationBufferSystem.composeTransform(
@@ -277,7 +280,6 @@ public class WorldItemPlacementSystem extends SystemPackage {
                         offsetZ * EngineSetting.CHUNK_SIZE + Coordinate4Long.unpackZ(packed) / svr,
                         Coordinate4Long.unpackW(packed),
                         out);
-
                 return true;
             }
 
@@ -286,83 +288,94 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
     // Contents \\
 
-    // The real item standing here, made the first time it is needed — a container found furnished with loot is
-    // filled from its table then
-    public ItemInstance resolveItemInstance(WorldItemInstance instance) {
+    public ItemInstance resolveItemInstance(WorldItemInstance worldItemInstance) {
 
-        if (instance.hasItemInstance())
-            return instance.getItemInstance();
+        if (worldItemInstance.hasItemInstance())
+            return worldItemInstance.getItemInstance();
 
-        ItemInstance itemInstance = instance.getKept() != null ? saveManager.restoreItem(instance.getKept()) : null;
+        ItemInstance itemInstance = worldItemInstance.getKept() != null
+                ? saveManager.restoreItem(worldItemInstance.getKept()) : null;
 
         if (itemInstance == null) {
 
-            itemInstance = itemManager.createItem(instance.getItemDefinitionHandle());
+            itemInstance = itemManager.createItem(worldItemInstance.getItemDefinitionHandle());
 
-            if (instance.getLootTableID() != EngineSetting.LOOT_TABLE_NONE)
-                lootTableManager.fillContainer(itemInstance, instance.getLootTableID(), resolveLootSeed(instance));
+            if (worldItemInstance.getLootTableID() != LootSetting.LOOT_TABLE_NONE)
+                lootTableManager.fillContainer(itemInstance, worldItemInstance.getLootTableID(),
+                        resolveLootSeed(worldItemInstance));
         }
 
-        instance.setItemInstance(itemInstance);
-        saveManager.recordItemOpened(instance);
+        worldItemInstance.setItemInstance(itemInstance);
+        saveManager.recordItemOpened(worldItemInstance);
 
         return itemInstance;
     }
 
-    // Salted by the world, the chunk and the spot the item stands at, so a container is found holding the same
-    // loot every session
-    private long resolveLootSeed(WorldItemInstance instance) {
+    private long resolveLootSeed(WorldItemInstance worldItemInstance) {
 
-        long chunkCoordinate = instance.getChunkCoordinate();
-        long packedPosition = instance.getPackedPosition();
+        long chunkCoordinate = worldItemInstance.getChunkCoordinate();
+        long packedPosition = worldItemInstance.getPackedPosition();
         long chunkSeed = BiomeFieldUtility.hashCell(
-                worldStreamManager.getActiveWorldHandle().getSeed() ^ EngineSetting.LOOT_CONTAINER_SALT,
+                worldStreamManager.getActiveWorldHandle().getSeed() ^ LootSetting.LOOT_CONTAINER_SALT,
                 Coordinate2Long.unpackX(chunkCoordinate),
                 Coordinate2Long.unpackY(chunkCoordinate));
 
-        return BiomeFieldUtility.hashCell(chunkSeed, (int) packedPosition, (int) (packedPosition >>> 32));
+        return BiomeFieldUtility.hashCell(chunkSeed, (int) packedPosition,
+                (int) (packedPosition >>> WorldSetting.WORLD_ITEM_POSITION_HIGH_SHIFT));
     }
 
-    // Build \\
+    // Instances \\
 
-    private WorldItemInstance buildInstance(WorldItemStruct struct, long chunkCoordinate) {
-        int itemID = struct.packedItem & 0xFFFF0000;
+    private WorldItemInstance buildInstance(WorldItemStruct worldItemStruct, long chunkCoordinate) {
+
+        int itemID = worldItemStruct.packedItem & EngineSetting.REGISTRY_ITEM_ID_MASK;
+
         if (itemID == EngineSetting.REGISTRY_RESERVED_ID)
             return null;
-        ItemDefinitionHandle def = itemDefinitionManager.getItemHandleFromItemID(itemID);
-        if (def == null)
+
+        ItemDefinitionHandle itemDefinitionHandle = itemDefinitionManager.getItemHandleFromItemID(itemID);
+
+        if (itemDefinitionHandle == null)
             return null;
-        return buildInstance(struct, chunkCoordinate, def);
+
+        return buildInstance(worldItemStruct, chunkCoordinate, itemDefinitionHandle);
     }
 
     private WorldItemInstance buildInstance(
-            WorldItemStruct struct,
+            WorldItemStruct worldItemStruct,
             long chunkCoordinate,
-            ItemDefinitionHandle def) {
+            ItemDefinitionHandle itemDefinitionHandle) {
+
         int SVR = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int subX = Coordinate4Long.unpackX(struct.packedPosition);
-        int subY = Coordinate4Long.unpackY(struct.packedPosition);
-        int subZ = Coordinate4Long.unpackZ(struct.packedPosition);
+
+        int subX = Coordinate4Long.unpackX(worldItemStruct.packedPosition);
+        int subY = Coordinate4Long.unpackY(worldItemStruct.packedPosition);
+        int subZ = Coordinate4Long.unpackZ(worldItemStruct.packedPosition);
         int packedBlockCoordinate = Coordinate3Int.pack(subX / SVR, subY / SVR, subZ / SVR);
-        WorldItemInstance instance = create(WorldItemInstance.class);
-        instance.constructor(struct, def, chunkCoordinate, packedBlockCoordinate,
-                struct.packedPosition, struct.packedItem);
-        worldItemSpaceSystem.resolveBounds(instance);
-        return instance;
+        WorldItemInstance worldItemInstance = create(WorldItemInstance.class);
+
+        worldItemInstance.constructor(worldItemStruct, itemDefinitionHandle, chunkCoordinate, packedBlockCoordinate,
+                worldItemStruct.packedPosition, worldItemStruct.packedItem);
+        worldItemSpaceSystem.resolveBounds(worldItemInstance);
+
+        return worldItemInstance;
     }
 
-    // Helpers \\
+    // Utility \\
 
     private void removeMatchingStruct(
-            SubChunkInstance subChunk,
+            SubChunkInstance subChunkInstance,
             long packedPosition,
             int packedItem) {
-        WorldItemPaletteHandle palette = subChunk.getWorldItemPaletteHandle();
-        ObjectArrayList<WorldItemStruct> structs = palette.getItems();
+
+        WorldItemPaletteHandle worldItemPaletteHandle = subChunkInstance.getWorldItemPaletteHandle();
+        ObjectArrayList<WorldItemStruct> structs = worldItemPaletteHandle.getItems();
+
         for (int i = 0; i < structs.size(); i++) {
-            WorldItemStruct s = structs.get(i);
-            if (s.packedPosition == packedPosition && s.packedItem == packedItem) {
-                palette.removeItem(s);
+            WorldItemStruct worldItemStruct = structs.get(i);
+
+            if (worldItemStruct.packedPosition == packedPosition && worldItemStruct.packedItem == packedItem) {
+                worldItemPaletteHandle.removeItem(worldItemStruct);
                 return;
             }
         }

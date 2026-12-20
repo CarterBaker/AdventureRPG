@@ -20,7 +20,9 @@ public class RenderQueueHandle extends HandlePackage {
      * after the window draws. Rewinding returns every batch, map and list to
      * the queue's pools instead of dropping them, so each frame rebuilds the
      * same structure without allocating; render and composite batches are
-     * pooled per material so their cached source UBOs stay valid.
+     * pooled per material so their cached source UBOs stay valid. Retained draws keep one RetainedTargetStruct per
+     * target FBO for the queue's lifetime; the batches a frame pushed into and the targets it queued are listed so
+     * the rewind empties and unmarks exactly those.
      */
 
     private RenderCallStruct[] renderCallBuffer;
@@ -42,6 +44,12 @@ public class RenderQueueHandle extends HandlePackage {
     public Int2ObjectOpenHashMap<CompositeBatchStruct> screenCompositeMaterialBatches;
     public ObjectArrayList<CompositeBatchStruct> screenCompositeBatchList;
     public Object2ObjectOpenHashMap<FBOInstance, ObjectArrayList<SkinnedBatchStruct>> fbo2SkinnedBatchList;
+
+    // Retained
+    private Object2ObjectOpenHashMap<FBOInstance, RetainedTargetStruct> fbo2RetainedTarget;
+    private ObjectArrayList<RenderBatchStruct> pushedRetainedBatches;
+    private ObjectArrayList<RetainedTargetStruct> queuedRetainedTargets;
+    private int retainedCallCount;
 
     // Pools
     private Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> materialID2RenderBatchPool;
@@ -80,6 +88,11 @@ public class RenderQueueHandle extends HandlePackage {
         this.screenCompositeBatchList = new ObjectArrayList<>();
         this.fbo2SkinnedBatchList = new Object2ObjectOpenHashMap<>();
 
+        // Retained
+        this.fbo2RetainedTarget = new Object2ObjectOpenHashMap<>();
+        this.pushedRetainedBatches = new ObjectArrayList<>();
+        this.queuedRetainedTargets = new ObjectArrayList<>();
+
         // Pools
         this.materialID2RenderBatchPool = new Int2ObjectOpenHashMap<>();
         this.materialID2CompositeBatchPool = new Int2ObjectOpenHashMap<>();
@@ -116,6 +129,7 @@ public class RenderQueueHandle extends HandlePackage {
             recycleDepth(screenOrder2MaterialBatches, screenOrder2BatchList, screenDepthOrder.getInt(i));
 
         recycleCompositeBatches(screenCompositeBatchList);
+        rewindRetained();
 
         queuedFbos.clear();
         fbo2Depth2MaterialBatches.clear();
@@ -131,6 +145,64 @@ public class RenderQueueHandle extends HandlePackage {
         screenCompositeMaterialBatches.clear();
         screenCompositeBatchList.clear();
         fbo2SkinnedBatchList.clear();
+    }
+
+    private void rewindRetained() {
+
+        for (int i = 0; i < pushedRetainedBatches.size(); i++)
+            pushedRetainedBatches.get(i).clear();
+
+        for (int i = 0; i < queuedRetainedTargets.size(); i++)
+            queuedRetainedTargets.get(i).setQueued(false);
+
+        pushedRetainedBatches.clear();
+        queuedRetainedTargets.clear();
+        retainedCallCount = 0;
+    }
+
+    // Retained \\
+
+    public RetainedTargetStruct acquireRetainedTarget(FBOInstance fboInstance) {
+
+        RetainedTargetStruct retainedTargetStruct = fbo2RetainedTarget.get(fboInstance);
+
+        if (retainedTargetStruct == null) {
+            retainedTargetStruct = new RetainedTargetStruct();
+            fbo2RetainedTarget.put(fboInstance, retainedTargetStruct);
+        }
+
+        retainedTargetStruct.addBoundCall();
+
+        return retainedTargetStruct;
+    }
+
+    void releaseRetainedTarget(FBOInstance fboInstance, RetainedTargetStruct retainedTargetStruct) {
+        if (retainedTargetStruct.removeBoundCall())
+            fbo2RetainedTarget.remove(fboInstance);
+    }
+
+    public RetainedTargetStruct getRetainedTarget(FBOInstance fboInstance) {
+        return fbo2RetainedTarget.get(fboInstance);
+    }
+
+    public boolean claimRetainedCall() {
+
+        if (retainedCallCount >= RenderSetting.MAX_RETAINED_CALLS_PER_FRAME)
+            return false;
+
+        retainedCallCount++;
+
+        return true;
+    }
+
+    public void markRetainedBatchPushed(RenderBatchStruct renderBatchStruct) {
+        pushedRetainedBatches.add(renderBatchStruct);
+    }
+
+    public void markRetainedTargetQueued(RetainedTargetStruct retainedTargetStruct) {
+
+        retainedTargetStruct.setQueued(true);
+        queuedRetainedTargets.add(retainedTargetStruct);
     }
 
     // Acquire \\

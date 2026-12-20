@@ -2,7 +2,7 @@ package application.bootstrap.brushpipeline.brushmanager;
 
 import java.io.File;
 
-import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.brushpipeline.BrushSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -22,14 +22,14 @@ class BrushLoader extends LoaderPackage {
     // Internal
     private File root;
     private BrushManager brushManager;
-    private BrushBuilder internalBuilder;
+    private BrushBuilder brushBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(ImageSetting.BRUSH_PATH);
+        this.root = new File(BrushSetting.BRUSH_PATH);
 
         FileUtility.verifyDirectory(root, "Brush directory not found: " + root.getAbsolutePath());
 
@@ -41,7 +41,7 @@ class BrushLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(BrushBuilder.class);
+        this.brushBuilder = create(BrushBuilder.class);
     }
 
     @Override
@@ -57,6 +57,6 @@ class BrushLoader extends LoaderPackage {
     }
 
     void build(String brushName, ArpgObjectStruct brushArpg) {
-        brushManager.addBrushData(internalBuilder.build(brushName, brushArpg));
+        brushManager.addBrushData(brushBuilder.build(brushName, brushArpg));
     }
 }

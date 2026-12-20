@@ -1,7 +1,9 @@
 package application.bootstrap.brushpipeline.util;
 
 import application.bootstrap.brushpipeline.brush.BrushHandle;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 
 public class BrushUtility extends EngineUtility {
 
@@ -19,22 +21,21 @@ public class BrushUtility extends EngineUtility {
 
     // Shape \\
 
-    public static float measure(BrushHandle brush, float dx, float dy) {
+    public static float measure(BrushHandle brushHandle, float dx, float dy) {
 
-        float cos = brush.getAngleCos();
-        float sin = brush.getAngleSin();
+        float cos = brushHandle.getAngleCos();
+        float sin = brushHandle.getAngleSin();
 
-        return brush.getShape().measure(
+        return brushHandle.getShape().measure(
                 dx * cos + dy * sin,
-                (dy * cos - dx * sin) * brush.getInverseRatio());
+                (dy * cos - dx * sin) * brushHandle.getInverseRatio());
     }
 
     // Coverage \\
 
-    // Zero outside the tip; a radius of zero covers only the centre
-    public static float resolveCoverage(BrushHandle brush, float dx, float dy, float radius) {
+    public static float resolveCoverage(BrushHandle brushHandle, float dx, float dy, float radius) {
 
-        float distance = measure(brush, dx, dy);
+        float distance = measure(brushHandle, dx, dy);
 
         if (radius <= 0f)
             return distance <= 0f ? 1f : 0f;
@@ -44,20 +45,20 @@ public class BrushUtility extends EngineUtility {
         if (reach > 1f)
             return 0f;
 
-        float hardness = brush.getValue(BrushField.HARDNESS);
+        float hardness = brushHandle.getValue(BrushField.HARDNESS);
 
         if (reach <= hardness)
             return 1f;
 
         float t = (1f - reach) / (1f - hardness);
 
-        return t * t * (3f - 2f * t);
+        return CurveUtility.smoothstep(t);
     }
 
     // Spacing \\
 
-    // How far a stroke travels between stamps, never less than one unit
-    public static float resolveSpacing(BrushHandle brush, float radius) {
-        return Math.max(1f, brush.getValue(BrushField.SPACING) * (radius * 2f + 1f));
+    public static float resolveSpacing(BrushHandle brushHandle, float radius) {
+        return Math.max(1f, brushHandle.getValue(BrushField.SPACING)
+                * (radius * EngineSetting.HALVES_PER_WHOLE_FLOAT + 1f));
     }
 }

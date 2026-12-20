@@ -1,5 +1,7 @@
 package application.bootstrap.itempipeline.util;
 
+import application.bootstrap.contentpipeline.ContentSetting;
+import application.bootstrap.itempipeline.ItemSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
@@ -18,7 +20,7 @@ public class ItemRegistryUtility extends EngineUtility {
     // Naming \\
 
     public static String toItemName(String definitionName, String localName) {
-        return definitionName + "/" + localName;
+        return definitionName + ItemSetting.ITEM_REGISTRY_PATH_SEPARATOR + localName;
     }
 
     public static String toDefinitionName(String itemName) {
@@ -26,27 +28,27 @@ public class ItemRegistryUtility extends EngineUtility {
     }
 
     public static String toBlockPieceName(String blockName) {
-        return EngineSetting.BLOCK_PIECE_NAME_PREFIX + blockName;
+        return ItemSetting.BLOCK_PIECE_NAME_PREFIX + blockName;
     }
 
     public static boolean isBlockPieceName(String itemName) {
-        return itemName.startsWith(EngineSetting.BLOCK_PIECE_NAME_PREFIX);
+        return itemName.startsWith(ItemSetting.BLOCK_PIECE_NAME_PREFIX);
     }
 
     public static String toBlockName(String blockPieceName) {
-        return blockPieceName.substring(EngineSetting.BLOCK_PIECE_NAME_PREFIX.length());
+        return blockPieceName.substring(ItemSetting.BLOCK_PIECE_NAME_PREFIX.length());
     }
 
     public static String toContentPieceName(String contentName) {
-        return EngineSetting.CONTENT_PIECE_NAME_PREFIX + contentName;
+        return ContentSetting.CONTENT_PIECE_NAME_PREFIX + contentName;
     }
 
     public static boolean isContentPieceName(String itemName) {
-        return itemName.startsWith(EngineSetting.CONTENT_PIECE_NAME_PREFIX);
+        return itemName.startsWith(ContentSetting.CONTENT_PIECE_NAME_PREFIX);
     }
 
     public static String toContentName(String contentPieceName) {
-        return contentPieceName.substring(EngineSetting.CONTENT_PIECE_NAME_PREFIX.length());
+        return contentPieceName.substring(ContentSetting.CONTENT_PIECE_NAME_PREFIX.length());
     }
 
     // IDs \\

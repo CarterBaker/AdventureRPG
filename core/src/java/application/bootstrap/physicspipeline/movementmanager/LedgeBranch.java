@@ -3,8 +3,9 @@ package application.bootstrap.physicspipeline.movementmanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector3;
 
 public class LedgeBranch extends BranchPackage {
@@ -50,13 +51,13 @@ public class LedgeBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.stepHeight = EngineSetting.STEP_UP_HEIGHT_BLOCKS;
-        this.clamberHeight = EngineSetting.LEDGE_CLAMBER_HEIGHT_BLOCKS;
-        this.armReach = EngineSetting.LEDGE_ARM_REACH_BLOCKS;
-        this.forwardBlocks = EngineSetting.LEDGE_FORWARD_BLOCKS;
-        this.blockedShare = EngineSetting.LEDGE_BLOCKED_SHARE;
-        this.stallShare = EngineSetting.LEDGE_STALL_SHARE;
-        this.clearance = EngineSetting.LEDGE_CLEARANCE_BLOCKS;
+        this.stepHeight = PhysicsSetting.STEP_UP_HEIGHT_BLOCKS;
+        this.clamberHeight = PhysicsSetting.LEDGE_CLAMBER_HEIGHT_BLOCKS;
+        this.armReach = PhysicsSetting.LEDGE_ARM_REACH_BLOCKS;
+        this.forwardBlocks = PhysicsSetting.LEDGE_FORWARD_BLOCKS;
+        this.blockedShare = PhysicsSetting.LEDGE_BLOCKED_SHARE;
+        this.stallShare = PhysicsSetting.LEDGE_STALL_SHARE;
+        this.clearance = PhysicsSetting.LEDGE_CLEARANCE_BLOCKS;
 
         // Scratch
         this.probePosition = new Vector3();
@@ -69,12 +70,11 @@ public class LedgeBranch extends BranchPackage {
 
     // Start \\
 
-    // A climb begins when a wall held the entity's stride back and a ledge stands within its reach, true once begun
-    boolean tryStart(Vector3 position, Vector3 intended, Vector3 moved, EntityInstance entity) {
+    boolean tryStart(Vector3 position, Vector3 intended, Vector3 moved, EntityInstance entityInstance) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
 
-        if (!entity.getEntityInputHandle().hasHorizontalInput())
+        if (!entityInstance.getEntityInputHandle().hasHorizontalInput())
             return false;
 
         float intendedDistance = horizontalDistance(intended.x, intended.z);
@@ -83,89 +83,83 @@ public class LedgeBranch extends BranchPackage {
                 || horizontalDistance(moved.x, moved.z) > intendedDistance * blockedShare)
             return false;
 
-        boolean grounded = state.isGrounded();
-        float maxRise = grounded ? clamberHeight : entity.getSize().y + armReach;
+        boolean grounded = entityStateHandle.isGrounded();
+        float maxRise = grounded ? clamberHeight : entityInstance.getSize().y + armReach;
         float forwardX = intended.x / intendedDistance * forwardBlocks;
         float forwardZ = intended.z / intendedDistance * forwardBlocks;
 
         probePosition.set(position).add(moved);
 
-        float rise = blockCollisionBranch.resolveLedge(probePosition, entity, forwardX, forwardZ, maxRise);
+        float rise = blockCollisionBranch.resolveLedge(probePosition, entityInstance, forwardX, forwardZ, maxRise);
 
         if (rise <= stepHeight)
             return false;
 
         EntityState ledgeState = rise <= clamberHeight ? EntityState.CLAMBERING : EntityState.MANTLING;
 
-        state.startLedge(ledgeState, rise + clearance, forwardX, forwardZ);
-        state.getGravityVelocity().set(0f, 0f, 0f);
-        state.getHorizontalVelocity().set(0f, 0f);
-        state.setHeard(false, 0f, state.isHeardInLiquid());
+        entityStateHandle.startLedge(ledgeState, rise + clearance, forwardX, forwardZ);
+        entityStateHandle.getGravityVelocity().set(0f, 0f, 0f);
+        entityStateHandle.getHorizontalVelocity().set(0f, 0f);
+        entityStateHandle.setHeard(false, 0f, entityStateHandle.isHeardInLiquid());
 
         return true;
     }
 
     // Climb \\
 
-    // The climb's movement this frame — what is left of the rise and the step onto the ledge their spans have reached
-    void advance(Vector3 movement, EntityInstance entity) {
+    void advance(Vector3 movement, EntityInstance entityInstance) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        boolean mantling = state.getMovementState() == EntityState.MANTLING;
-        float time = state.getLedgeTime() + internal.getDeltaTime();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        boolean mantling = entityStateHandle.getMovementState() == EntityState.MANTLING;
+        float time = entityStateHandle.getLedgeTime() + internal.getDeltaTime();
         float share = Math.min(time / resolveDuration(mantling), 1f);
 
-        state.setLedgeTime(time);
+        entityStateHandle.setLedgeTime(time);
 
         float rise = mantling
-                ? ease(share, EngineSetting.LEDGE_MANTLE_RISE_START, EngineSetting.LEDGE_MANTLE_RISE_END)
-                : ease(share, EngineSetting.LEDGE_CLAMBER_RISE_START, EngineSetting.LEDGE_CLAMBER_RISE_END);
+                ? ease(share, PhysicsSetting.LEDGE_MANTLE_RISE_START, PhysicsSetting.LEDGE_MANTLE_RISE_END)
+                : ease(share, PhysicsSetting.LEDGE_CLAMBER_RISE_START, PhysicsSetting.LEDGE_CLAMBER_RISE_END);
         float forward = mantling
-                ? ease(share, EngineSetting.LEDGE_MANTLE_FORWARD_START, EngineSetting.LEDGE_MANTLE_FORWARD_END)
-                : ease(share, EngineSetting.LEDGE_CLAMBER_FORWARD_START, EngineSetting.LEDGE_CLAMBER_FORWARD_END);
-        float stepShare = forward - state.getLedgeAdvanced();
+                ? ease(share, PhysicsSetting.LEDGE_MANTLE_FORWARD_START, PhysicsSetting.LEDGE_MANTLE_FORWARD_END)
+                : ease(share, PhysicsSetting.LEDGE_CLAMBER_FORWARD_START, PhysicsSetting.LEDGE_CLAMBER_FORWARD_END);
+        float stepShare = forward - entityStateHandle.getLedgeAdvanced();
 
         movement.set(
-                state.getLedgeForwardX() * stepShare,
-                state.getLedgeRise() * (rise - state.getLedgeRisen()),
-                state.getLedgeForwardZ() * stepShare);
+                entityStateHandle.getLedgeForwardX() * stepShare,
+                entityStateHandle.getLedgeRise() * (rise - entityStateHandle.getLedgeRisen()),
+                entityStateHandle.getLedgeForwardZ() * stepShare);
     }
 
-    // What the collision let through recorded, a stalled rise dropped into a fall, a finished climb stood on its ledge
-    void settle(Vector3 intended, Vector3 moved, EntityInstance entity) {
+    void settle(Vector3 intended, Vector3 moved, EntityInstance entityInstance) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        float rise = state.getLedgeRise();
-        float forward = horizontalDistance(state.getLedgeForwardX(), state.getLedgeForwardZ());
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        float rise = entityStateHandle.getLedgeRise();
+        float forward = horizontalDistance(entityStateHandle.getLedgeForwardX(), entityStateHandle.getLedgeForwardZ());
 
         if (intended.y > 0f && moved.y < intended.y * stallShare) {
-            state.setMovementState(EntityState.FALLING);
+            entityStateHandle.setMovementState(EntityState.FALLING);
             return;
         }
 
-        float risen = state.getLedgeRisen() + moved.y / rise;
-        float advanced = state.getLedgeAdvanced() + horizontalDistance(moved.x, moved.z) / forward;
+        float risen = entityStateHandle.getLedgeRisen() + moved.y / rise;
+        float advanced = entityStateHandle.getLedgeAdvanced() + horizontalDistance(moved.x, moved.z) / forward;
 
-        state.setLedgeProgress(risen, advanced);
+        entityStateHandle.setLedgeProgress(risen, advanced);
 
-        boolean mantling = state.getMovementState() == EntityState.MANTLING;
+        boolean mantling = entityStateHandle.getMovementState() == EntityState.MANTLING;
 
-        if (state.getLedgeTime() >= resolveDuration(mantling))
-            state.setMovementState(EntityState.IDLE);
+        if (entityStateHandle.getLedgeTime() >= resolveDuration(mantling))
+            entityStateHandle.setMovementState(EntityState.IDLE);
     }
 
     // Utility \\
 
     private float resolveDuration(boolean mantling) {
-        return mantling ? EngineSetting.LEDGE_MANTLE_DURATION : EngineSetting.LEDGE_CLAMBER_DURATION;
+        return mantling ? PhysicsSetting.LEDGE_MANTLE_DURATION : PhysicsSetting.LEDGE_CLAMBER_DURATION;
     }
 
-    // The share of a span the climb has made, eased in and out across it
     private float ease(float share, float start, float end) {
-
-        float t = Math.min(Math.max((share - start) / (end - start), 0f), 1f);
-
-        return t * t * (3f - 2f * t);
+        return CurveUtility.smoothstepClamped((share - start) / (end - start));
     }
 
     private float horizontalDistance(float x, float z) {

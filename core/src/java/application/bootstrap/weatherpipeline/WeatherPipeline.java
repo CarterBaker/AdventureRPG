@@ -19,6 +19,7 @@ public class WeatherPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(CloudManager.class);
         create(WeatherManager.class);
         create(SeasonManager.class);

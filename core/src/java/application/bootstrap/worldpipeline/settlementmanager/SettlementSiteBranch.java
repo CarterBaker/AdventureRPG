@@ -15,6 +15,7 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -43,7 +44,7 @@ class SettlementSiteBranch extends BranchPackage {
     private SettlementManager settlementManager;
     private SettlementSiteAsyncContainer siteContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,6 +53,7 @@ class SettlementSiteBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.architectureManager = get(ArchitectureManager.class);
@@ -61,13 +63,12 @@ class SettlementSiteBranch extends BranchPackage {
 
     // Site \\
 
-    // The settlement standing in a cell, null when none does
     SettlementSiteStruct resolveSite(WorldHandle worldHandle, int cellX, int cellZ) {
 
-        WorldPlacementStruct placement = findPlacedSettlement(worldHandle, cellX, cellZ);
+        WorldPlacementStruct worldPlacementStruct = findPlacedSettlement(worldHandle, cellX, cellZ);
 
-        if (placement != null)
-            return resolvePlacedSite(worldHandle, placement, cellX, cellZ);
+        if (worldPlacementStruct != null)
+            return resolvePlacedSite(worldHandle, worldPlacementStruct, cellX, cellZ);
 
         if (!worldHandle.hasNaturalSettlements())
             return null;
@@ -75,15 +76,13 @@ class SettlementSiteBranch extends BranchPackage {
         return resolveNaturalSite(worldHandle, cellX, cellZ);
     }
 
-    // The settlement a hand placement stands up, settled in whichever cell its column falls in
-    SettlementSiteStruct resolvePlacementSite(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    SettlementSiteStruct resolvePlacementSite(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
         return resolvePlacedSite(
-                worldHandle, placement,
-                resolveCell(WorldWrapUtility.wrapBlockX(worldHandle, placement.getWorldX())),
-                resolveCell(WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ())));
+                worldHandle, worldPlacementStruct,
+                resolveCell(WorldWrapUtility.wrapBlockX(worldHandle, worldPlacementStruct.getWorldX())),
+                resolveCell(WorldWrapUtility.wrapBlockZ(worldHandle, worldPlacementStruct.getWorldZ())));
     }
 
-    // The first settlement placed by hand in a cell, null when none is
     WorldPlacementStruct findPlacedSettlement(WorldHandle worldHandle, int cellX, int cellZ) {
 
         WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
@@ -96,12 +95,11 @@ class SettlementSiteBranch extends BranchPackage {
         return null;
     }
 
-    private boolean isInCell(WorldHandle worldHandle, WorldPlacementStruct placement, int cellX, int cellZ) {
-        return resolveCell(WorldWrapUtility.wrapBlockX(worldHandle, placement.getWorldX())) == cellX
-                && resolveCell(WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ())) == cellZ;
+    private boolean isInCell(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct, int cellX, int cellZ) {
+        return resolveCell(WorldWrapUtility.wrapBlockX(worldHandle, worldPlacementStruct.getWorldX())) == cellX
+                && resolveCell(WorldWrapUtility.wrapBlockZ(worldHandle, worldPlacementStruct.getWorldZ())) == cellZ;
     }
 
-    // The settlement cell a wrapped block column falls in, along either axis
     int resolveCell(long wrappedBlock) {
         return (int) (wrappedBlock / WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS);
     }
@@ -110,31 +108,30 @@ class SettlementSiteBranch extends BranchPackage {
 
     private SettlementSiteStruct resolvePlacedSite(
             WorldHandle worldHandle,
-            WorldPlacementStruct placement,
+            WorldPlacementStruct worldPlacementStruct,
             int cellX,
             int cellZ) {
 
-        if (!layoutManager.hasLayout(placement.getName()))
-            throwException("World \"" + worldHandle.getWorldName() + "\" places settlement \"" + placement.getName()
-                    + "\", which no layout file defines.");
+        if (!layoutManager.hasLayout(worldPlacementStruct.getName()))
+            throwException("World \"" + worldHandle.getWorldName() + "\" places settlement \""
+                    + worldPlacementStruct.getName() + "\", which no layout file defines.");
 
-        LayoutHandle layoutHandle = layoutManager.getLayoutHandleFromLayoutName(placement.getName());
-        long centerX = WorldWrapUtility.wrapBlockX(worldHandle, placement.getWorldX());
-        long centerZ = WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ());
+        LayoutHandle layoutHandle = layoutManager.getLayoutHandleFromLayoutName(worldPlacementStruct.getName());
+        long centerX = WorldWrapUtility.wrapBlockX(worldHandle, worldPlacementStruct.getWorldX());
+        long centerZ = WorldWrapUtility.wrapBlockZ(worldHandle, worldPlacementStruct.getWorldZ());
 
-        ArchitectureHandle architectureHandle = placement.hasArchitecture()
-                ? resolveArchitecture(placement.getArchitectureName(), worldHandle.getWorldName())
+        ArchitectureHandle architectureHandle = worldPlacementStruct.hasArchitecture()
+                ? resolveArchitecture(worldPlacementStruct.getArchitectureName(), worldHandle.getWorldName())
                 : resolvePlacedArchitecture(worldHandle, layoutHandle, centerX, centerZ);
 
-        long seed = placement.hasLayout()
-                ? resolveLayoutSeed(placement.getLayout())
+        long seed = worldPlacementStruct.hasLayout()
+                ? resolveLayoutSeed(worldPlacementStruct.getLayout())
                 : resolveSeed(worldHandle, cellX, cellZ);
 
         return new SettlementSiteStruct(
                 layoutHandle, architectureHandle, cellX, cellZ, centerX, centerZ, seed, true);
     }
 
-    // The first architecture the biome allows that builds the layout, else the first of all that does
     private ArchitectureHandle resolvePlacedArchitecture(
             WorldHandle worldHandle,
             LayoutHandle layoutHandle,
@@ -145,10 +142,10 @@ class SettlementSiteBranch extends BranchPackage {
 
         for (int i = 0; i < allowed.size(); i++) {
 
-            ArchitectureHandle candidate = resolveArchitecture(allowed.get(i), worldHandle.getWorldName());
+            ArchitectureHandle architectureHandle = resolveArchitecture(allowed.get(i), worldHandle.getWorldName());
 
-            if (candidate.buildsLayout(layoutHandle.getLayoutID()))
-                return candidate;
+            if (architectureHandle.buildsLayout(layoutHandle.getLayoutID()))
+                return architectureHandle;
         }
 
         ObjectArrayList<ArchitectureHandle> architectures = architectureManager.getArchitectureHandles();
@@ -172,7 +169,7 @@ class SettlementSiteBranch extends BranchPackage {
 
         int cellSize = WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
         int margin = WorldSetting.SETTLEMENT_CELL_MARGIN_BLOCKS;
-        int usable = cellSize - 2 * margin;
+        int usable = cellSize - EngineSetting.RADIUS_SIDES * margin;
         long centerX = (long) cellX * cellSize + margin + Math.min(usable - 1,
                 (int) (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_OFFSET_X_SALT) * usable));
         long centerZ = (long) cellZ * cellSize + margin + Math.min(usable - 1,
@@ -197,7 +194,6 @@ class SettlementSiteBranch extends BranchPackage {
                 resolveSeed(worldHandle, cellX, cellZ), false);
     }
 
-    // True when the centre is dry within the layout's heights and the ground across its radius level enough
     private boolean standsOnGround(
             WorldHandle worldHandle,
             LayoutHandle layoutHandle,
@@ -217,7 +213,7 @@ class SettlementSiteBranch extends BranchPackage {
 
         for (int i = 0; i < WorldSetting.SETTLEMENT_SLOPE_PROBES; i++) {
 
-            double angle = Math.PI * 2.0 * i / WorldSetting.SETTLEMENT_SLOPE_PROBES;
+            double angle = EngineSetting.FULL_TURN_RADIANS_DOUBLE * i / WorldSetting.SETTLEMENT_SLOPE_PROBES;
             int ground = layoutManager.probeGround(
                     worldHandle, centerX + Math.cos(angle) * reach, centerZ + Math.sin(angle) * reach);
 
@@ -233,7 +229,6 @@ class SettlementSiteBranch extends BranchPackage {
 
     // Utility \\
 
-    // An architecture a biome or placement names, refused clearly when no architecture file defines it
     private ArchitectureHandle resolveArchitecture(String architectureName, String worldName) {
 
         if (!architectureManager.hasArchitecture(architectureName))
@@ -243,25 +238,23 @@ class SettlementSiteBranch extends BranchPackage {
         return architectureManager.getArchitectureHandleFromArchitectureName(architectureName);
     }
 
-    // The architectures the biome dominating a column allows
     private ObjectList<String> sampleArchitectureNames(WorldHandle worldHandle, long worldX, long worldZ) {
 
         SettlementSiteAsyncContainer scratch = siteContainer.getInstance();
 
-        biomeManager.sampleBiomeField(worldHandle, worldX, worldZ, scratch.blend);
+        biomeManager.sampleBiomeField(worldHandle, worldX, worldZ, scratch.biomeBlendStruct);
 
-        BiomeHandle biome = scratch.blend.getDominantBiome();
+        BiomeHandle biomeHandle = scratch.biomeBlendStruct.getDominantBiome();
 
         scratch.reset();
 
-        return biome != null ? biome.getArchitectureNames() : ObjectLists.emptyList();
+        return biomeHandle != null ? biomeHandle.getArchitectureNames() : ObjectLists.emptyList();
     }
 
     private long resolveSeed(WorldHandle worldHandle, int cellX, int cellZ) {
         return BiomeFieldUtility.hashCell(worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_PLAN_SALT, cellX, cellZ);
     }
 
-    // A numbered layout plans the same settlement in any world and any cell
     private long resolveLayoutSeed(int layout) {
         return BiomeFieldUtility.hashCell(WorldSetting.SETTLEMENT_LAYOUT_SALT, layout, 0);
     }

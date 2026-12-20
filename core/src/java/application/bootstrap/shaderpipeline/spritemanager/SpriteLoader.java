@@ -102,7 +102,7 @@ class SpriteLoader extends LoaderPackage {
 
             MaterialInstance materialInstance = materialManager.cloneMaterial(defaultMaterialID);
 
-            materialInstance.setUniform(EngineSetting.UNIFORM_SPRITE, gpuHandle);
+            materialInstance.setUniform(ShaderSetting.UNIFORM_SPRITE, gpuHandle);
 
             ModelInstance modelInstance = modelManager.createModel(defaultMeshHandle, materialInstance);
 

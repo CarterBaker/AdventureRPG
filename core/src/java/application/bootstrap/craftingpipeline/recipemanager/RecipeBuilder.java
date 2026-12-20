@@ -2,6 +2,7 @@ package application.bootstrap.craftingpipeline.recipemanager;
 
 import java.io.File;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.recipe.RecipeData;
 import application.bootstrap.craftingpipeline.recipe.RecipeHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -11,7 +12,6 @@ import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
 import application.bootstrap.progressionpipeline.trademanager.TradeManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -36,10 +36,11 @@ class RecipeBuilder extends BuilderPackage {
     private DeedManager deedManager;
     private ProfessionManager professionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.recipeManager = get(RecipeManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.tradeManager = get(TradeManager.class);
@@ -54,8 +55,8 @@ class RecipeBuilder extends BuilderPackage {
 
         short recipeID = recipeManager.registerRecipeName(recipeName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String owner = "Recipe '" + recipeName + "'";
-        String stationName = ArpgUtility.validateString(arpg, "station");
+        String owner = "Recipe '" + recipeName + "' file";
+        String stationName = ArpgUtility.validateString(arpg, CraftingSetting.RECIPE_KEY_STATION);
 
         if (!itemDefinitionManager.getItemHandleFromItemName(stationName).isStation())
             throwException(owner + " belongs to \"" + stationName + "\", which is no station.");
@@ -63,9 +64,9 @@ class RecipeBuilder extends BuilderPackage {
         RecipeData recipeData = new RecipeData(
                 recipeName,
                 recipeID,
-                ArpgUtility.getString(arpg, "display_name", recipeName),
+                ArpgUtility.getString(arpg, CraftingSetting.RECIPE_KEY_DISPLAY_NAME, recipeName),
                 stationName,
-                ArpgUtility.getString(arpg, "section", EngineSetting.RECIPE_SECTION_NONE),
+                ArpgUtility.getString(arpg, CraftingSetting.RECIPE_KEY_SECTION, CraftingSetting.RECIPE_SECTION_NONE),
                 parseUnlocks(arpg),
                 ProgressionArpgUtility.parseRequirementGroups(
                         arpg,
@@ -76,6 +77,7 @@ class RecipeBuilder extends BuilderPackage {
                         professionManager::getProfessionIDFromProfessionName));
 
         RecipeHandle recipeHandle = create(RecipeHandle.class);
+
         recipeHandle.constructor(recipeData);
 
         return recipeHandle;
@@ -83,10 +85,10 @@ class RecipeBuilder extends BuilderPackage {
 
     private static String[] parseUnlocks(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, "unlocks"))
+        if (!ArpgUtility.hasArray(arpg, CraftingSetting.RECIPE_KEY_UNLOCKS))
             return new String[0];
 
-        ArpgArrayStruct unlocksArpg = arpg.getAsArray("unlocks");
+        ArpgArrayStruct unlocksArpg = arpg.getAsArray(CraftingSetting.RECIPE_KEY_UNLOCKS);
         String[] unlocks = new String[unlocksArpg.size()];
 
         for (int i = 0; i < unlocks.length; i++)

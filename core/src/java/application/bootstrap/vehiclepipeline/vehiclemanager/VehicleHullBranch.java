@@ -2,6 +2,7 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleColumnStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
@@ -143,7 +144,7 @@ class VehicleHullBranch extends BranchPackage {
         ObjectArrayList<VehicleLumpStruct> lumps = hull.getLumps();
         float[] surfaces = vehicle.getColumnSurfaces();
         float[] m = vehicle.getRotation().val;
-        float gravity = EngineSetting.GRAVITY_FORCE * vehicle.getWorldHandle().getGravityMultiplier();
+        float gravity = PhysicsSetting.GRAVITY_FORCE * vehicle.getWorldHandle().getGravityMultiplier();
         float positionY = vehicle.getWorldPositionStruct().getPosition().y;
         float reach = hull.getColumnSize() * 0.5f * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9]));
 

@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.trademanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.trade.TradeHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,12 +24,12 @@ class TradeLoader extends LoaderPackage {
     // Internal
     private File root;
     private TradeManager tradeManager;
-    private TradeBuilder internalBuilder;
+    private TradeBuilder tradeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> tradeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +47,7 @@ class TradeLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(TradeBuilder.class);
+        this.tradeBuilder = create(TradeBuilder.class);
     }
 
     @Override
@@ -54,24 +55,12 @@ class TradeLoader extends LoaderPackage {
         this.tradeManager = get(TradeManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct tradeArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "trades");
-
-        for (int i = 0; i < tradeArray.size(); i++) {
-            ArpgObjectStruct tradeArpg = tradeArray.get(i).getAsObject();
-            tradeName2File.put(ArpgUtility.validateString(tradeArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<TradeHandle> trades = internalBuilder.build(file);
+        ObjectArrayList<TradeHandle> trades = tradeBuilder.build(file);
 
         for (int i = 0; i < trades.size(); i++)
             tradeManager.addTradeHandle(trades.get(i));
@@ -87,5 +76,19 @@ class TradeLoader extends LoaderPackage {
             throwException("On-demand trade load failed — no file found for: \"" + tradeName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct tradeArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.TRADE_LOADER_KEY_TRADES);
+
+        for (int i = 0; i < tradeArray.size(); i++) {
+            ArpgObjectStruct tradeArpg = tradeArray.get(i).getAsObject();
+
+            tradeName2File.put(ArpgUtility.validateString(tradeArpg, ProgressionSetting.TRADE_LOADER_KEY_NAME), file);
+        }
     }
 }

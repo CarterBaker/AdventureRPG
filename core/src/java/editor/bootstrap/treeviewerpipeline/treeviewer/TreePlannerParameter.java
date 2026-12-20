@@ -1,5 +1,6 @@
 package editor.bootstrap.treeviewerpipeline.treeviewer;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeForm;
 import editor.bootstrap.propertiespipeline.util.PlannerParameter;
@@ -86,7 +87,7 @@ public enum TreePlannerParameter implements PlannerParameter {
     BARK_DEPTH(TreePlannerNode.WOOD, "wood", "bark_sub_voxels", EngineSetting.INDEX_NOT_FOUND, "Bark depth",
             1f, 1f, EngineSetting.SUB_VOXEL_RESOLUTION, true, WorldSetting.TREE_DEFAULT_BARK_SUB_VOXELS, null),
     TOOL_TIER(TreePlannerNode.WOOD, "wood", "tool_tier", EngineSetting.INDEX_NOT_FOUND, "Tool tier",
-            1f, 0f, 10f, true, EngineSetting.DEFAULT_TOOL_TIER, null),
+            1f, 0f, 10f, true, ItemSetting.DEFAULT_TOOL_TIER, null),
 
     DAYS(TreePlannerNode.GROWTH, "growth", "days", EngineSetting.INDEX_NOT_FOUND, "Days to grow",
             1f, 1f, 365f, false, WorldSetting.TREE_DEFAULT_GROWTH_DAYS, null),

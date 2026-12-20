@@ -1,11 +1,11 @@
 package application.bootstrap.entitypipeline.playermanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.player.PlayerPhotoStruct;
+import application.bootstrap.entitypipeline.player.PlayerPhotoInstance;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
 import engine.assets.camera.CameraInstance;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
 
 class PhotoCameraBranch extends BranchPackage {
@@ -41,12 +41,15 @@ class PhotoCameraBranch extends BranchPackage {
 
     // Camera \\
 
-    // The camera carried by the player's flight input, then held within reach of their eyes
-    void fly(EntityInstance player, PlayerPhotoStruct photo, Vector3 eyePosition, CameraInstance camera) {
+    void fly(
+            EntityInstance entityInstance,
+            PlayerPhotoInstance playerPhotoInstance,
+            Vector3 eyePosition,
+            CameraInstance cameraInstance) {
 
-        Vector3 position = photo.getCameraPosition();
+        Vector3 position = playerPhotoInstance.getCameraPosition();
 
-        movementManager.resolveFlight(player, flight);
+        movementManager.resolveFlight(entityInstance, flight);
         position.add(flight);
 
         float offsetX = position.x - eyePosition.x;
@@ -54,15 +57,16 @@ class PhotoCameraBranch extends BranchPackage {
         float offsetZ = position.z - eyePosition.z;
         float distance = (float) Math.sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
 
-        if (distance > EngineSetting.PHOTO_CAMERA_REACH_BLOCKS) {
-            float scale = EngineSetting.PHOTO_CAMERA_REACH_BLOCKS / distance;
+        if (distance > EntitySetting.PHOTO_CAMERA_REACH_BLOCKS) {
+            float scale = EntitySetting.PHOTO_CAMERA_REACH_BLOCKS / distance;
+
             position.set(
                     eyePosition.x + offsetX * scale,
                     eyePosition.y + offsetY * scale,
                     eyePosition.z + offsetZ * scale);
         }
 
-        camera.setPosition(position);
-        player.getEntityInputHandle().clear();
+        cameraInstance.setPosition(position);
+        entityInstance.getEntityInputHandle().clear();
     }
 }

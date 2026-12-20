@@ -2,6 +2,7 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleVerletUtility;
@@ -13,7 +14,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -161,7 +162,7 @@ class VehicleMooringBranch extends BranchPackage {
         float reach = vehicleHandle.getHandling().getAnchorReach();
         float ran = 0f;
 
-        VehicleSpaceUtility.toModelDirection(vehicle, 0f, -EngineSetting.GRAVITY_FORCE * timeStep * timeStep, 0f,
+        VehicleSpaceUtility.toModelDirection(vehicle, 0f, -PhysicsSetting.GRAVITY_FORCE * timeStep * timeStep, 0f,
                 gravityScratch);
 
         for (int anchorIndex = 0; anchorIndex < vehicleHandle.getAnchorCount(); anchorIndex++) {

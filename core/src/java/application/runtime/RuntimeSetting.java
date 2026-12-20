@@ -2,6 +2,7 @@ package application.runtime;
 
 import application.runtime.menueventsmanager.menus.charactercreator.CreatorSlider;
 import engine.graphics.color.Color;
+import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector4;
 
 public class RuntimeSetting {

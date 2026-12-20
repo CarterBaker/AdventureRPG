@@ -7,13 +7,13 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.pass.PassInstance;
 import application.bootstrap.shaderpipeline.passmanager.PassManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.runtime.RuntimeSetting;
 import application.runtime.postprocessing.PostEffectsSystem;
 import application.runtime.water.WaterSystem;
 import application.runtime.world.WorldSystem;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 public class PrecipitationSystem extends SystemPackage {
@@ -79,7 +79,7 @@ public class PrecipitationSystem extends SystemPackage {
         mat.setUniform(
                 RuntimeSetting.UNIFORM_CLOUD_DISTANCE,
                 weatherSystem.getWeatherFbo().getColorTexture(RuntimeSetting.ATTACHMENT_DISTANCE));
-        mat.setUniform(EngineSetting.UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
+        mat.setUniform(WeatherSetting.UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
         mat.setUniform(
                 RuntimeSetting.UNIFORM_SNOWFLAKE_TEXTURE,
                 resolvePicture(RuntimeSetting.SPRITE_WEATHER_SNOWFLAKE));

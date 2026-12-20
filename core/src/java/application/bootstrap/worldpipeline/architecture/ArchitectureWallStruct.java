@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.architecture;
 
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class ArchitectureWallStruct extends StructPackage {
@@ -65,7 +66,7 @@ public class ArchitectureWallStruct extends StructPackage {
     }
 
     public float getHalfThicknessBlocks() {
-        return thicknessBlocks * 0.5f;
+        return thicknessBlocks * EngineSetting.HALF;
     }
 
     public int getTopColor() {

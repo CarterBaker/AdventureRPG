@@ -4,6 +4,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeTreeStruct;
 import application.bootstrap.worldpipeline.tree.TreeDistribution;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.NoiseUtility;

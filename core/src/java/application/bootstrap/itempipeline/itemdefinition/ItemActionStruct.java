@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -20,12 +21,12 @@ public class ItemActionStruct extends StructPackage {
     private final ItemActionTrigger trigger;
     private final String heldItemName;
     private final boolean consumesHeld;
-    private final ItemShapeStruct partShape;
+    private final ItemShapeStruct partItemShapeStruct;
 
     // Result
     private final String becomesItemName;
 
-    // Sound — the cue played as it is done, INDEX_NOT_FOUND for none
+    // Sound
     private final int cueID;
 
     // Fire
@@ -40,7 +41,7 @@ public class ItemActionStruct extends StructPackage {
             ItemActionTrigger trigger,
             String heldItemName,
             boolean consumesHeld,
-            ItemShapeStruct partShape,
+            ItemShapeStruct partItemShapeStruct,
             String becomesItemName,
             int cueID,
             String fireItemName,
@@ -52,7 +53,7 @@ public class ItemActionStruct extends StructPackage {
         this.trigger = trigger;
         this.heldItemName = heldItemName;
         this.consumesHeld = consumesHeld;
-        this.partShape = partShape;
+        this.partItemShapeStruct = partItemShapeStruct;
 
         // Result
         this.becomesItemName = becomesItemName;
@@ -69,11 +70,10 @@ public class ItemActionStruct extends StructPackage {
 
     // Match \\
 
-    // Whether the action answers this trigger with this item held, struck on this cell of the item's model grid
     public boolean matches(ItemActionTrigger trigger, String heldName, int gridX, int gridY, int gridZ) {
         return this.trigger == trigger
-                && (heldItemName.equals(EngineSetting.ITEM_ACTION_HELD_ANY) || heldItemName.equals(heldName))
-                && (partShape == null || partShape.claimsGridCell(gridX, gridY, gridZ));
+                && (heldItemName.equals(ItemSetting.ITEM_ACTION_HELD_ANY) || heldItemName.equals(heldName))
+                && (partItemShapeStruct == null || partItemShapeStruct.claimsGridCell(gridX, gridY, gridZ));
     }
 
     // Accessible \\
@@ -103,7 +103,7 @@ public class ItemActionStruct extends StructPackage {
     }
 
     public boolean fires() {
-        return !fireItemName.equals(EngineSetting.ITEM_ACTION_FIRE_NONE);
+        return !fireItemName.equals(ItemSetting.ITEM_ACTION_FIRE_NONE);
     }
 
     public String getFireItemName() {

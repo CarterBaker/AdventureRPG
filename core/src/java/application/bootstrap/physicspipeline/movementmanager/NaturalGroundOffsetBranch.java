@@ -8,6 +8,7 @@ import application.bootstrap.physicspipeline.physicsnoisemanager.PhysicsNoiseMan
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -56,35 +57,35 @@ public class NaturalGroundOffsetBranch extends BranchPackage {
 
     // Update \\
 
-    void update(EntityInstance entity) {
+    void update(EntityInstance entityInstance) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        float target = state.isGrounded() ? resolveTargetOffset(entity) : 0f;
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        float target = entityStateHandle.isGrounded() ? resolveTargetOffset(entityInstance) : 0f;
 
-        float current = state.getGroundOffset();
+        float current = entityStateHandle.getGroundOffset();
         float smoothing = Math.min(1f, internal.getDeltaTime() * EngineSetting.NATURAL_GROUND_OFFSET_SMOOTHING);
 
-        state.setGroundOffset(current + (target - current) * smoothing);
+        entityStateHandle.setGroundOffset(current + (target - current) * smoothing);
     }
 
-    private float resolveTargetOffset(EntityInstance entity) {
+    private float resolveTargetOffset(EntityInstance entityInstance) {
 
-        Vector3 position = entity.getWorldPositionStruct().getPosition();
-        long chunkCoordinate = entity.getWorldPositionStruct().getChunkCoordinate();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
 
-        Vector3 size = entity.getSize();
-        float centerX = position.x + size.x * 0.5f;
-        float centerZ = position.z + size.z * 0.5f;
+        Vector3 size = entityInstance.getSize();
+        float centerX = position.x + size.x * EngineSetting.HALF;
+        float centerZ = position.z + size.z * EngineSetting.HALF;
 
-        BlockHandle below = SubBlockSampleUtility.getSubBlockAt(
+        BlockHandle blockHandle = SubBlockSampleUtility.getSubBlockAt(
                 worldStreamManager,
                 blockManager,
                 chunkCoordinate,
                 SubBlockSampleUtility.toSub(centerX),
-                SubBlockSampleUtility.toSub(position.y - GeometrySetting.SUB_BLOCK_SIZE * 0.5f),
+                SubBlockSampleUtility.toSub(position.y - GeometrySetting.SUB_BLOCK_SIZE * EngineSetting.HALF),
                 SubBlockSampleUtility.toSub(centerZ));
 
-        if (below == null || !below.isNatural() || below.getGeometry() != DynamicGeometryType.FULL)
+        if (blockHandle == null || !blockHandle.isNatural() || blockHandle.getGeometry() != DynamicGeometryType.FULL)
             return 0f;
 
         physicsNoiseManager.sampleFields(chunkCoordinate, centerX, position.y, centerZ, detailScratch, warpScratch);

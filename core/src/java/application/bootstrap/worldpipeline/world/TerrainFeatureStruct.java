@@ -1,6 +1,7 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.worldpipeline.world;
 
 import application.bootstrap.worldpipeline.WorldSetting;
+import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
 import engine.root.StructPackage;
 
 public class TerrainFeatureStruct extends StructPackage {
@@ -21,39 +22,39 @@ public class TerrainFeatureStruct extends StructPackage {
      */
 
     // Coast
-    float coastalWeight;
-    float oceanWeight;
-    float coastCliffHeightBlocks;
-    float coastOverhangBlocks;
-    float seaCaves;
+    public float coastalWeight;
+    public float oceanWeight;
+    public float coastCliffHeightBlocks;
+    public float coastOverhangBlocks;
+    public float seaCaves;
 
     // Detail Layers
-    final float[] detailWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    final float[] detailAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    int detailLayerCount;
+    public final float[] detailWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public final float[] detailAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public int detailLayerCount;
 
     // Ridge Layers
-    final float[] ridgeWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    final float[] ridgeAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    int ridgeLayerCount;
+    public final float[] ridgeWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public final float[] ridgeAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public int ridgeLayerCount;
 
     // Cliff Layers
-    final float[] cliffStepBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    final float[] cliffStrength = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    int cliffLayerCount;
+    public final float[] cliffStepBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public final float[] cliffStrength = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public int cliffLayerCount;
 
     // Caves
-    float caveTunnels;
-    float caveCaverns;
-    float caveNoodles;
-    float caveLakes;
-    float caveMinHeightBlocks;
-    float caveMaxDepthBlocks;
-    float caveEntrances;
+    public float caveTunnels;
+    public float caveCaverns;
+    public float caveNoodles;
+    public float caveLakes;
+    public float caveMinHeightBlocks;
+    public float caveMaxDepthBlocks;
+    public float caveEntrances;
 
     // Still Water
-    int lakeLevelBlocks;
-    float lakeWeight;
+    public int lakeLevelBlocks;
+    public float lakeWeight;
 
     // Blend \\
 
@@ -156,24 +157,24 @@ public class TerrainFeatureStruct extends StructPackage {
 
     // Layers \\
 
-    void clearLayers() {
+    public void clearLayers() {
 
         detailLayerCount = 0;
         ridgeLayerCount = 0;
         cliffLayerCount = 0;
     }
 
-    void addDetailLayer(float wavelengthBlocks, float amplitudeBlocks) {
+    public void addDetailLayer(float wavelengthBlocks, float amplitudeBlocks) {
         detailLayerCount = mergeLayer(
                 detailWavelengthBlocks, detailAmplitudeBlocks, detailLayerCount, wavelengthBlocks, amplitudeBlocks);
     }
 
-    void addRidgeLayer(float wavelengthBlocks, float amplitudeBlocks) {
+    public void addRidgeLayer(float wavelengthBlocks, float amplitudeBlocks) {
         ridgeLayerCount = mergeLayer(
                 ridgeWavelengthBlocks, ridgeAmplitudeBlocks, ridgeLayerCount, wavelengthBlocks, amplitudeBlocks);
     }
 
-    void addCliffLayer(float stepBlocks, float strength) {
+    public void addCliffLayer(float stepBlocks, float strength) {
         cliffLayerCount = mergeLayer(cliffStepBlocks, cliffStrength, cliffLayerCount, stepBlocks, strength);
     }
 

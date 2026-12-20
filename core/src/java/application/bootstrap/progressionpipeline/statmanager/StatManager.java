@@ -1,5 +1,6 @@
 package application.bootstrap.progressionpipeline.statmanager;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.stat.StatHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -23,7 +24,7 @@ public class StatManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> statName2StatID;
     private ObjectArrayList<StatHandle> statID2StatHandle;
 
-    // Engine Stats — the stats the engine itself reads, resolved once by name
+    // Engine Stats
     private short healthStatID;
     private short damageStatID;
     private short armorStatID;
@@ -40,7 +41,7 @@ public class StatManager extends ManagerPackage {
     private short throwPowerStatID;
     private short workPowerStatID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -57,21 +58,21 @@ public class StatManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Engine Stats
-        this.healthStatID = getStatIDFromStatName(EngineSetting.STAT_HEALTH);
-        this.damageStatID = getStatIDFromStatName(EngineSetting.STAT_DAMAGE);
-        this.armorStatID = getStatIDFromStatName(EngineSetting.STAT_ARMOR);
-        this.healthRegenStatID = getStatIDFromStatName(EngineSetting.STAT_HEALTH_REGEN);
-        this.attackSpeedStatID = getStatIDFromStatName(EngineSetting.STAT_ATTACK_SPEED);
-        this.moveSpeedStatID = getStatIDFromStatName(EngineSetting.STAT_MOVE_SPEED);
-        this.carryCapacityStatID = getStatIDFromStatName(EngineSetting.STAT_CARRY_CAPACITY);
-        this.critChanceStatID = getStatIDFromStatName(EngineSetting.STAT_CRIT_CHANCE);
-        this.luckStatID = getStatIDFromStatName(EngineSetting.STAT_LUCK);
-        this.learningStatID = getStatIDFromStatName(EngineSetting.STAT_LEARNING);
-        this.retentionStatID = getStatIDFromStatName(EngineSetting.STAT_RETENTION);
-        this.poiseStatID = getStatIDFromStatName(EngineSetting.STAT_POISE);
-        this.persuasionStatID = getStatIDFromStatName(EngineSetting.STAT_PERSUASION);
-        this.throwPowerStatID = getStatIDFromStatName(EngineSetting.STAT_THROW_POWER);
-        this.workPowerStatID = getStatIDFromStatName(EngineSetting.STAT_WORK_POWER);
+        this.healthStatID = getStatIDFromStatName(ProgressionSetting.STAT_HEALTH);
+        this.damageStatID = getStatIDFromStatName(ProgressionSetting.STAT_DAMAGE);
+        this.armorStatID = getStatIDFromStatName(ProgressionSetting.STAT_ARMOR);
+        this.healthRegenStatID = getStatIDFromStatName(ProgressionSetting.STAT_HEALTH_REGEN);
+        this.attackSpeedStatID = getStatIDFromStatName(ProgressionSetting.STAT_ATTACK_SPEED);
+        this.moveSpeedStatID = getStatIDFromStatName(ProgressionSetting.STAT_MOVE_SPEED);
+        this.carryCapacityStatID = getStatIDFromStatName(ProgressionSetting.STAT_CARRY_CAPACITY);
+        this.critChanceStatID = getStatIDFromStatName(ProgressionSetting.STAT_CRIT_CHANCE);
+        this.luckStatID = getStatIDFromStatName(ProgressionSetting.STAT_LUCK);
+        this.learningStatID = getStatIDFromStatName(ProgressionSetting.STAT_LEARNING);
+        this.retentionStatID = getStatIDFromStatName(ProgressionSetting.STAT_RETENTION);
+        this.poiseStatID = getStatIDFromStatName(ProgressionSetting.STAT_POISE);
+        this.persuasionStatID = getStatIDFromStatName(ProgressionSetting.STAT_PERSUASION);
+        this.throwPowerStatID = getStatIDFromStatName(ProgressionSetting.STAT_THROW_POWER);
+        this.workPowerStatID = getStatIDFromStatName(ProgressionSetting.STAT_WORK_POWER);
     }
 
     // Management \\
@@ -91,42 +92,6 @@ public class StatManager extends ManagerPackage {
                     + "' is declared more than once — every stat name must be unique");
 
         statID2StatHandle.set(statID, statHandle);
-    }
-
-    // Accessible \\
-
-    public boolean hasStat(String statName) {
-        return RegistryUtility.getHandle(statName2StatID, statID2StatHandle, statName) != null;
-    }
-
-    public short getStatIDFromStatName(String statName) {
-
-        if (!hasStat(statName) && internalLoader != null)
-            ((StatLoader) internalLoader).request(statName);
-
-        if (!hasStat(statName))
-            throwException("Stat not found after load: \"" + statName + "\"");
-
-        return (short) statName2StatID.getInt(statName);
-    }
-
-    public StatHandle getStatHandleFromStatID(short statID) {
-
-        StatHandle handle = RegistryUtility.getHandle(statID2StatHandle, statID);
-
-        if (handle == null)
-            throwException("Stat ID not found: " + statID);
-
-        return handle;
-    }
-
-    public StatHandle getStatHandleFromStatName(String statName) {
-        return getStatHandleFromStatID(getStatIDFromStatName(statName));
-    }
-
-    // Every stat ID lies below this — the length of an array indexed by stat ID
-    public int getStatIDCount() {
-        return statID2StatHandle.size();
     }
 
     // Engine Stats \\
@@ -189,5 +154,40 @@ public class StatManager extends ManagerPackage {
 
     public short getWorkPowerStatID() {
         return workPowerStatID;
+    }
+
+    // Accessible \\
+
+    public boolean hasStat(String statName) {
+        return RegistryUtility.getHandle(statName2StatID, statID2StatHandle, statName) != null;
+    }
+
+    public short getStatIDFromStatName(String statName) {
+
+        if (!hasStat(statName) && internalLoader != null)
+            ((StatLoader) internalLoader).request(statName);
+
+        if (!hasStat(statName))
+            throwException("Stat not found after load: \"" + statName + "\"");
+
+        return (short) statName2StatID.getInt(statName);
+    }
+
+    public StatHandle getStatHandleFromStatID(short statID) {
+
+        StatHandle statHandle = RegistryUtility.getHandle(statID2StatHandle, statID);
+
+        if (statHandle == null)
+            throwException("Stat ID not found: " + statID);
+
+        return statHandle;
+    }
+
+    public StatHandle getStatHandleFromStatName(String statName) {
+        return getStatHandleFromStatID(getStatIDFromStatName(statName));
+    }
+
+    public int getStatIDCount() {
+        return statID2StatHandle.size();
     }
 }

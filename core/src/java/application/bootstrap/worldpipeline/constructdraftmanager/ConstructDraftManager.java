@@ -50,7 +50,7 @@ public class ConstructDraftManager extends ManagerPackage {
     // Furniture
     private ObjectArrayList<String> furnishingNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,6 +67,7 @@ public class ConstructDraftManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.furnishingManager = get(FurnishingManager.class);
         this.constructManager = get(ConstructManager.class);
     }
@@ -83,7 +84,6 @@ public class ConstructDraftManager extends ManagerPackage {
             registerSaved(savedNames.get(i));
     }
 
-    // A structure the player keeps made a construct under the saved folder, or passed over with the reason
     private void registerSaved(String constructName) {
 
         ArpgObjectStruct constructArpg = constructDraftLibraryBranch.read(DraftStorage.SAVES, constructName);
@@ -100,110 +100,110 @@ public class ConstructDraftManager extends ManagerPackage {
 
     // Session \\
 
-    // A drafting table writing to a storage, a new structure on its sheet
     public ConstructDraftSessionInstance openSession(DraftStorage storage) {
 
-        ConstructDraftSessionInstance session = create(ConstructDraftSessionInstance.class);
+        ConstructDraftSessionInstance constructDraftSessionInstance = create(ConstructDraftSessionInstance.class);
 
-        session.constructor(storage, new ConstructBlueprintStruct());
-        constructDraftSheetBranch.refresh(session);
+        constructDraftSessionInstance.constructor(storage, new ConstructBlueprintStruct());
+        constructDraftSheetBranch.refresh(constructDraftSessionInstance);
 
-        return session;
+        return constructDraftSessionInstance;
     }
 
-    // What the tool in hand would meet under the cursor, worked out again after the cursor or the hand changed
-    public void inspect(ConstructDraftSessionInstance session) {
-        session.setPlacementProblem(constructDraftEditBranch.findProblem(session,
-                ConstructDraftStoreyStruct.packCell(session.getCursorU(), session.getCursorV())));
+    public void inspect(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftSessionInstance.setPlacementProblem(constructDraftEditBranch.findProblem(
+                constructDraftSessionInstance,
+                ConstructDraftStoreyStruct.packCell(constructDraftSessionInstance.getCursorU(),
+                constructDraftSessionInstance.getCursorV())));
     }
 
-    public void drawSheet(ConstructDraftSessionInstance session) {
-        constructDraftSheetBranch.draw(session);
+    public void drawSheet(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftSheetBranch.draw(constructDraftSessionInstance);
     }
 
     // File \\
 
-    public void newStructure(ConstructDraftSessionInstance session) {
-        session.load(new ConstructBlueprintStruct(), EngineSetting.DRAFTING_NAME_NONE);
-        constructDraftSheetBranch.refresh(session);
-        session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NEW);
+    public void newStructure(ConstructDraftSessionInstance constructDraftSessionInstance) {
+
+        constructDraftSessionInstance.load(new ConstructBlueprintStruct(), EngineSetting.DRAFTING_NAME_NONE);
+        constructDraftSheetBranch.refresh(constructDraftSessionInstance);
+        constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NEW);
     }
 
-    // Every structure kept in the session's storage, by resource name, sorted
-    public ObjectArrayList<String> listStructures(ConstructDraftSessionInstance session) {
-        return constructDraftLibraryBranch.listStructures(session.getStorage());
+    public ObjectArrayList<String> listStructures(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        return constructDraftLibraryBranch.listStructures(constructDraftSessionInstance.getStorage());
     }
 
-    // A structure kept in the session's storage put on the sheet by its resource name
-    public void openStructure(ConstructDraftSessionInstance session, String constructName) {
+    public void openStructure(ConstructDraftSessionInstance constructDraftSessionInstance, String constructName) {
 
-        ConstructBlueprintStruct blueprint = constructDraftLibraryBranch.hasStructure(
-                session.getStorage(), constructName)
-                ? constructDraftLibraryBranch.load(session.getStorage(), constructName)
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftLibraryBranch.hasStructure(
+                constructDraftSessionInstance.getStorage(), constructName)
+                ? constructDraftLibraryBranch.load(constructDraftSessionInstance.getStorage(), constructName)
                 : null;
 
-        if (blueprint == null) {
-            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_UNREADABLE + constructName);
+        if (constructBlueprintStruct == null) {
+            constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_UNREADABLE + constructName);
             return;
         }
 
-        session.load(blueprint, constructName);
-        constructDraftSheetBranch.refresh(session);
-        session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_OPENED + blueprint.getDisplayName());
+        constructDraftSessionInstance.load(constructBlueprintStruct, constructName);
+        constructDraftSheetBranch.refresh(constructDraftSessionInstance);
+        constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_OPENED
+                + constructBlueprintStruct.getDisplayName());
     }
 
-    // Writes the structure on the sheet to its storage, true once it is; otherwise the status says why it was not
-    public boolean saveStructure(ConstructDraftSessionInstance session) {
+    public boolean saveStructure(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        ConstructBlueprintStruct blueprint = session.getBlueprint();
-        String constructName = DraftNameUtility.toResourceName(blueprint.getDisplayName());
-        String refusal = resolveSaveRefusal(session, constructName);
+        ConstructBlueprintStruct constructBlueprintStruct = constructDraftSessionInstance.getBlueprint();
+        String constructName = DraftNameUtility.toResourceName(constructBlueprintStruct.getDisplayName());
+        String refusal = resolveSaveRefusal(constructDraftSessionInstance, constructName);
 
         if (!refusal.isEmpty()) {
-            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + refusal);
+            constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + refusal);
             return false;
         }
 
-        blueprint.setConstructName(constructName);
+        constructBlueprintStruct.setConstructName(constructName);
 
-        String writeRefusal = constructDraftLibraryBranch.save(session.getStorage(), blueprint);
+        String writeRefusal = constructDraftLibraryBranch.save(constructDraftSessionInstance.getStorage(),
+                constructBlueprintStruct);
 
         if (!writeRefusal.isEmpty()) {
-            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + writeRefusal);
+            constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + writeRefusal);
             return false;
         }
 
-        session.markSaved(constructName);
+        constructDraftSessionInstance.markSaved(constructName);
 
-        if (session.getStorage() == DraftStorage.SAVES)
+        if (constructDraftSessionInstance.getStorage() == DraftStorage.SAVES)
             registerSaved(constructName);
-        session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_SAVED
-                + constructDraftLibraryBranch.describeFile(session.getStorage(), constructName));
+
+        constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_SAVED
+                + constructDraftLibraryBranch.describeFile(constructDraftSessionInstance.getStorage(), constructName));
 
         return true;
     }
 
-    // Sets what writes the game's constructs in place of the table writing them itself, the editor's table's
     public void setAssetWriter(DraftAssetWriter assetWriter) {
         constructDraftLibraryBranch.setAssetWriter(assetWriter);
     }
 
-    // The writer given stops being used, unless another has been set since
     public void clearAssetWriter(DraftAssetWriter assetWriter) {
         constructDraftLibraryBranch.clearAssetWriter(assetWriter);
     }
 
-    // A structure needs only a name no other structure kept there holds, and something drawn to build
-    private String resolveSaveRefusal(ConstructDraftSessionInstance session, String constructName) {
+    private String resolveSaveRefusal(
+            ConstructDraftSessionInstance constructDraftSessionInstance,
+            String constructName) {
 
         if (constructName.isEmpty())
             return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_NAME;
 
-        if (!constructName.equals(session.getSavedName())
-                && constructDraftLibraryBranch.hasStructure(session.getStorage(), constructName))
+        if (!constructName.equals(constructDraftSessionInstance.getSavedName())
+                && constructDraftLibraryBranch.hasStructure(constructDraftSessionInstance.getStorage(), constructName))
             return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_NAME_TAKEN;
 
-        if (session.getBlueprint().isEmpty())
+        if (constructDraftSessionInstance.getBlueprint().isEmpty())
             return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EMPTY;
 
         return EngineSetting.DRAFTING_STATUS_NONE;
@@ -211,85 +211,84 @@ public class ConstructDraftManager extends ManagerPackage {
 
     // Edit \\
 
-    public void beginStroke(ConstructDraftSessionInstance session, boolean erasing) {
-        constructDraftEditBranch.beginStroke(session, erasing);
+    public void beginStroke(ConstructDraftSessionInstance constructDraftSessionInstance, boolean erasing) {
+        constructDraftEditBranch.beginStroke(constructDraftSessionInstance, erasing);
     }
 
-    public void strokeAt(ConstructDraftSessionInstance session, int u, int v) {
-        constructDraftEditBranch.strokeAt(session, u, v);
+    public void strokeAt(ConstructDraftSessionInstance constructDraftSessionInstance, int u, int v) {
+        constructDraftEditBranch.strokeAt(constructDraftSessionInstance, u, v);
     }
 
-    public void endStroke(ConstructDraftSessionInstance session) {
-        constructDraftEditBranch.endStroke(session);
+    public void endStroke(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftEditBranch.endStroke(constructDraftSessionInstance);
     }
 
-    public void moveCursor(ConstructDraftSessionInstance session, int u, int v) {
-        constructDraftSheetBranch.moveCursor(session, u, v);
+    public void moveCursor(ConstructDraftSessionInstance constructDraftSessionInstance, int u, int v) {
+        constructDraftSheetBranch.moveCursor(constructDraftSessionInstance, u, v);
     }
 
-    // Zooms in toward the cursor, down to a single room, or back out toward the whole sheet
-    public void zoom(ConstructDraftSessionInstance session, int step) {
-        constructDraftSheetBranch.zoom(session, step);
+    public void zoom(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftSheetBranch.zoom(constructDraftSessionInstance, step);
     }
 
-    public void selectTool(ConstructDraftSessionInstance session, ConstructDraftTool tool) {
-        constructDraftEditBranch.selectTool(session, tool);
+    public void selectTool(ConstructDraftSessionInstance constructDraftSessionInstance, ConstructDraftTool tool) {
+        constructDraftEditBranch.selectTool(constructDraftSessionInstance, tool);
     }
 
-    public void stepTool(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepTool(session, step);
+    public void stepTool(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepTool(constructDraftSessionInstance, step);
     }
 
-    public boolean isToolOffered(ConstructDraftSessionInstance session, ConstructDraftTool tool) {
-        return constructDraftEditBranch.isToolOffered(session, tool);
+    public boolean isToolOffered(ConstructDraftSessionInstance constructDraftSessionInstance, ConstructDraftTool tool) {
+        return constructDraftEditBranch.isToolOffered(constructDraftSessionInstance, tool);
     }
 
-    public void stepStorey(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepStorey(session, step);
+    public void stepStorey(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepStorey(constructDraftSessionInstance, step);
     }
 
-    public void addStorey(ConstructDraftSessionInstance session) {
-        constructDraftEditBranch.addStorey(session);
+    public void addStorey(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftEditBranch.addStorey(constructDraftSessionInstance);
     }
 
-    public void removeStorey(ConstructDraftSessionInstance session) {
-        constructDraftEditBranch.removeStorey(session);
+    public void removeStorey(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftEditBranch.removeStorey(constructDraftSessionInstance);
     }
 
-    public void turn(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.turn(session, step);
+    public void turn(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.turn(constructDraftSessionInstance, step);
     }
 
-    public void stepOption(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepOption(session, step);
+    public void stepOption(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepOption(constructDraftSessionInstance, step);
     }
 
-    public void stepRoofKind(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepRoofKind(session, step);
+    public void stepRoofKind(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepRoofKind(constructDraftSessionInstance, step);
     }
 
-    public void stepRoofPitch(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepRoofPitch(session, step);
+    public void stepRoofPitch(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepRoofPitch(constructDraftSessionInstance, step);
     }
 
-    public void stepWear(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepWear(session, step);
+    public void stepWear(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepWear(constructDraftSessionInstance, step);
     }
 
-    public void stepFurniture(ConstructDraftSessionInstance session, int step) {
-        constructDraftEditBranch.stepFurniture(session, step);
+    public void stepFurniture(ConstructDraftSessionInstance constructDraftSessionInstance, int step) {
+        constructDraftEditBranch.stepFurniture(constructDraftSessionInstance, step);
     }
 
-    public void confirmName(ConstructDraftSessionInstance session, String displayName) {
-        constructDraftEditBranch.confirmName(session, displayName);
+    public void confirmName(ConstructDraftSessionInstance constructDraftSessionInstance, String displayName) {
+        constructDraftEditBranch.confirmName(constructDraftSessionInstance, displayName);
     }
 
-    public void undo(ConstructDraftSessionInstance session) {
-        constructDraftEditBranch.undo(session);
+    public void undo(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftEditBranch.undo(constructDraftSessionInstance);
     }
 
-    public void redo(ConstructDraftSessionInstance session) {
-        constructDraftEditBranch.redo(session);
+    public void redo(ConstructDraftSessionInstance constructDraftSessionInstance) {
+        constructDraftEditBranch.redo(constructDraftSessionInstance);
     }
 
     // Site \\
@@ -298,57 +297,50 @@ public class ConstructDraftManager extends ManagerPackage {
         return create(ConstructSiteInstance.class);
     }
 
-    // The builder's bench opened about a being, false while its last survey still runs or it stands nowhere streamed
-    public boolean openSite(ConstructSiteInstance site, EntityInstance entity) {
-        return constructSiteBranch.open(site, entity);
+    public boolean openSite(ConstructSiteInstance constructSiteInstance, EntityInstance entityInstance) {
+        return constructSiteBranch.open(constructSiteInstance, entityInstance);
     }
 
-    public void updateSite(ConstructSiteInstance site) {
-        constructSiteBranch.update(site);
+    public void updateSite(ConstructSiteInstance constructSiteInstance) {
+        constructSiteBranch.update(constructSiteInstance);
     }
 
-    public void stepSite(ConstructSiteInstance site, int step) {
-        constructSiteBranch.step(site, step);
+    public void stepSite(ConstructSiteInstance constructSiteInstance, int step) {
+        constructSiteBranch.step(constructSiteInstance, step);
     }
 
-    public void chooseSite(ConstructSiteInstance site, String constructName) {
-        constructSiteBranch.choose(site, constructName);
+    public void chooseSite(ConstructSiteInstance constructSiteInstance, String constructName) {
+        constructSiteBranch.choose(constructSiteInstance, constructName);
     }
 
-    public void turnSite(ConstructSiteInstance site, int step) {
-        constructSiteBranch.turn(site, step);
+    public void turnSite(ConstructSiteInstance constructSiteInstance, int step) {
+        constructSiteBranch.turn(constructSiteInstance, step);
     }
 
-    // The storey of one of the player's structures the one chosen is set on, up or down
-    public void stepSiteLevel(ConstructSiteInstance site, int step) {
-        constructSiteBranch.stepLevel(site, step);
+    public void stepSiteLevel(ConstructSiteInstance constructSiteInstance, int step) {
+        constructSiteBranch.stepLevel(constructSiteInstance, step);
     }
 
-    public void placeSite(ConstructSiteInstance site) {
-        constructSiteBranch.place(site);
+    public void placeSite(ConstructSiteInstance constructSiteInstance) {
+        constructSiteBranch.place(constructSiteInstance);
     }
 
-    // A structure's name as the builder's bench lists it
     public String toSiteLabel(String constructName) {
         return ConstructSiteBranch.toLabel(constructName);
     }
 
-    // The player's structure under the cursor taken down and chosen to be placed again
-    public void pickUpSite(ConstructSiteInstance site) {
-        constructSiteBranch.pickUp(site);
+    public void pickUpSite(ConstructSiteInstance constructSiteInstance) {
+        constructSiteBranch.pickUp(constructSiteInstance);
     }
 
-    // The player's structure under the cursor taken down
-    public void removeSite(ConstructSiteInstance site) {
-        constructSiteBranch.remove(site);
+    public void removeSite(ConstructSiteInstance constructSiteInstance) {
+        constructSiteBranch.remove(constructSiteInstance);
     }
 
-    // The map and the world streamed again as far as a structure stood or taken down reaches
-    public void restreamPlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
-        constructSiteBranch.restream(worldHandle, placement);
+    public void restreamPlacement(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
+        constructSiteBranch.restream(worldHandle, worldPlacementStruct);
     }
 
-    // Main thread — the world and its map about a world column built again, out to a reach in blocks
     public void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
         constructSiteBranch.restreamAround(worldHandle, worldX, worldZ, reachBlocks);
     }

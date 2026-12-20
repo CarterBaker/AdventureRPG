@@ -265,9 +265,9 @@ class RiggedMeshArpgUtility extends EngineUtility {
                 weightSum += weight;
             }
 
-            if (Math.abs(weightSum - 1f) > EngineSetting.BONE_WEIGHT_SUM_EPSILON)
-                throwException("Rigged mesh bone weights must sum to 1.0, got " + weightSum
-                        + " on vertex " + v + " in file: " + sourceName);
+            if (Math.abs(weightSum - 1f) > GeometrySetting.BONE_WEIGHT_SUM_EPSILON)
+                throwException("Rigged mesh bone weights must sum to 1.0, got " + weightSum + " on vertex " + v
+                        + " in file: " + sourceName);
         }
     }
 
@@ -300,7 +300,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
             for (int i = 0; i < vertices.size(); i++)
                 riggedMeshStruct.setMask(validateVertex(riggedMeshStruct, vertices.getInt(i), sourceName), channel,
-                values.getFloat(i));
+                        values.getFloat(i));
         }
     }
 
@@ -577,7 +577,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
         if (triangles)
             geometryArpg.add(GeometrySetting.MESH_KEY_FACE_CORNERS,
-            ArpgUtility.toBuffer(ArpgBufferType.UINT8, faceCorners, faceCount));
+                    ArpgUtility.toBuffer(ArpgBufferType.UINT8, faceCorners, faceCount));
 
         geometryArpg.add(GeometrySetting.MESH_KEY_TEXTURES, texturesArpg);
         geometryArpg.add(GeometrySetting.MESH_KEY_QUAD_TEXTURES, ArpgUtility.toIndexBuffer(quadTextures, faceCount));

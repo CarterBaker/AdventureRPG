@@ -13,10 +13,11 @@ public class WorldItemManager extends ManagerPackage {
      * forwards every change to the render system.
      */
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
         create(WorldItemRenderSystem.class);
         create(WorldItemSpaceSystem.class);
         create(WorldItemPlacementSystem.class);

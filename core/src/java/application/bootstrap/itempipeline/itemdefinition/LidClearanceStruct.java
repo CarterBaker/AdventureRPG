@@ -12,12 +12,12 @@ public class LidClearanceStruct extends StructPackage {
      * answers in one read whether a cell belongs to the clearance.
      */
 
-    // Cells — model-grid coordinates of every clearance cell
+    // Cells
     private final int[] cellX;
     private final int[] cellY;
     private final int[] cellZ;
 
-    // Bounds — inclusive, model-grid coordinates
+    // Bounds
     private final int minX;
     private final int minY;
     private final int minZ;
@@ -25,7 +25,7 @@ public class LidClearanceStruct extends StructPackage {
     private final int maxY;
     private final int maxZ;
 
-    // Mask — one bit per cell of the bounds, set where the clearance holds it
+    // Mask
     private final long[] mask;
 
     // Constructor \\
@@ -62,6 +62,7 @@ public class LidClearanceStruct extends StructPackage {
 
         for (int i = 0; i < cellX.length; i++) {
             int index = toMaskIndex(cellX[i], cellY[i], cellZ[i]);
+
             mask[index / Long.SIZE] |= 1L << (index % Long.SIZE);
         }
     }

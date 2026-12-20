@@ -17,7 +17,7 @@ public class AnimationTreeData extends DataPackage {
     private final String treeName;
     private final RigHandle rigHandle;
 
-    // Layers — evaluated in order, base first
+    // Layers
     private final AnimationLayerStruct[] layers;
 
     // Constructor \\

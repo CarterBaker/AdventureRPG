@@ -6,7 +6,7 @@ import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
-import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeStageStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
@@ -62,7 +62,7 @@ class AwayLifeStayBranch extends BranchPackage {
     // Scratch
     private Vector3 positionScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -73,6 +73,7 @@ class AwayLifeStayBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
@@ -85,58 +86,59 @@ class AwayLifeStayBranch extends BranchPackage {
 
     // Stay \\
 
-    // The time since the character was last seen lived out: false when it did not live through it
-    boolean resume(EntityInstance player, AwayLifeRecordStruct record) {
+    boolean resume(EntityInstance entityInstance, AwayLifeRecordInstance awayLifeRecordInstance) {
 
         double today = clockManager.getCalendarDay();
 
-        if (!record.isSeen()) {
-            record.see(today);
+        if (!awayLifeRecordInstance.isSeen()) {
+            awayLifeRecordInstance.see(today);
             return true;
         }
 
-        double lastSeen = record.getSeenDay();
+        double lastSeen = awayLifeRecordInstance.getSeenDay();
         double daysAway = today - lastSeen;
 
-        record.see(today);
+        awayLifeRecordInstance.see(today);
 
         if (daysAway < WorldSetting.AWAY_LIFE_MIN_DAYS)
             return true;
 
-        WorldHandle worldHandle = player.getWorldHandle();
-        long chunkCoordinate = player.getWorldPositionStruct().getChunkCoordinate();
-        Vector3 local = player.getWorldPositionStruct().getPosition();
+        WorldHandle worldHandle = entityInstance.getWorldHandle();
+        long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
+        Vector3 local = entityInstance.getWorldPositionStruct().getPosition();
         double worldX = (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + local.x;
         double worldZ = (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + local.z;
-        AwayLifeHandle awayLife = awayLifeManager.getAwayLifeAt(worldHandle, worldX, worldZ);
-        long identity = player.getConductHandle().getIdentity();
+        AwayLifeHandle awayLifeHandle = awayLifeManager.getAwayLifeAt(worldHandle, worldX, worldZ);
+        long identity = entityInstance.getConductHandle().getIdentity();
 
-        if (perishes(awayLife, identity, lastSeen, daysAway))
+        if (perishes(awayLifeHandle, identity, lastSeen, daysAway))
             return false;
 
-        WorldPlacementStruct home = findHome(worldHandle, record, worldX, worldZ);
+        WorldPlacementStruct homeWorldPlacementStruct = findHome(worldHandle, awayLifeRecordInstance, worldX, worldZ);
 
-        if (home != null) {
-            arrive(player, home);
-            setDown(player, awayLife, record, home, daysAway);
+        if (homeWorldPlacementStruct != null) {
+            arrive(entityInstance, homeWorldPlacementStruct);
+            setDown(entityInstance, awayLifeHandle, awayLifeRecordInstance, homeWorldPlacementStruct, daysAway);
             return true;
         }
 
-        WorldPlacementStruct first = record.getFirstStructure();
+        WorldPlacementStruct firstWorldPlacementStruct = awayLifeRecordInstance.getFirstStructure();
 
-        if (!record.hasLife() || first == null || awayLifeSiteBranch.distance(
-                worldHandle, worldX, worldZ, first.getWorldX(), first.getWorldZ())
+        if (!awayLifeRecordInstance.hasLife() || firstWorldPlacementStruct == null || awayLifeSiteBranch.distance(
+                worldHandle, worldX, worldZ, firstWorldPlacementStruct.getWorldX(),
+                firstWorldPlacementStruct.getWorldZ())
                 > WorldSetting.AWAY_LIFE_HOME_REACH_BLOCKS)
-            record.beginLife(lastSeen);
+            awayLifeRecordInstance.beginLife(lastSeen);
 
-        record.live(daysAway);
-        build(worldHandle, awayLife.getStages(player.getRaceData().getRaceName()), record, identity, worldX, worldZ);
+        awayLifeRecordInstance.live(daysAway);
+        build(worldHandle, awayLifeHandle.getStages(entityInstance.getRaceData().getRaceName()), awayLifeRecordInstance,
+                identity, worldX, worldZ);
 
-        WorldPlacementStruct last = record.getLastStructure();
+        WorldPlacementStruct lastWorldPlacementStruct = awayLifeRecordInstance.getLastStructure();
 
-        if (last != null) {
-            arrive(player, last);
-            setDown(player, awayLife, record, last, daysAway);
+        if (lastWorldPlacementStruct != null) {
+            arrive(entityInstance, lastWorldPlacementStruct);
+            setDown(entityInstance, awayLifeHandle, awayLifeRecordInstance, lastWorldPlacementStruct, daysAway);
         }
 
         return true;
@@ -144,43 +146,44 @@ class AwayLifeStayBranch extends BranchPackage {
 
     // Home \\
 
-    // The nearest structure of the player's own that is a home to live in — one with a floor, not one its away life
-    // stood — within AWAY_LIFE_OWNED_HOME_REACH_BLOCKS of where it stood, none when there is none
     private WorldPlacementStruct findHome(
             WorldHandle worldHandle,
-            AwayLifeRecordStruct record,
+            AwayLifeRecordInstance awayLifeRecordInstance,
             double worldX,
             double worldZ) {
 
         WorldPlacementStruct[] placements = worldManager.getStructurePlacements(worldHandle);
-        WorldPlacementStruct home = null;
+        WorldPlacementStruct homeWorldPlacementStruct = null;
         double nearest = WorldSetting.AWAY_LIFE_OWNED_HOME_REACH_BLOCKS;
 
         for (int i = 0; i < placements.length; i++) {
 
-            WorldPlacementStruct placement = placements[i];
+            WorldPlacementStruct worldPlacementStruct = placements[i];
 
-            if (isAwayStructure(record, placement) || constructManager.getConstructHandleFromConstructName(
-                    placement.getName()).getFloorCellCount() == 0)
+            if (isAwayStructure(awayLifeRecordInstance, worldPlacementStruct)
+                    || constructManager.getConstructHandleFromConstructName(
+                    worldPlacementStruct.getName()).getFloorCellCount() == 0)
                 continue;
 
             double distance = awayLifeSiteBranch.distance(
-                    worldHandle, worldX, worldZ, placement.getWorldX(), placement.getWorldZ());
+                    worldHandle, worldX, worldZ, worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ());
 
             if (distance > nearest)
                 continue;
 
-            home = placement;
+            homeWorldPlacementStruct = worldPlacementStruct;
             nearest = distance;
         }
 
-        return home;
+        return homeWorldPlacementStruct;
     }
 
-    private static boolean isAwayStructure(AwayLifeRecordStruct record, WorldPlacementStruct placement) {
+    private static boolean isAwayStructure(
+            AwayLifeRecordInstance awayLifeRecordInstance,
+            WorldPlacementStruct worldPlacementStruct) {
 
-        for (int i = 0; i < record.getStructureCount(); i++)
-            if (AwayLifeRecordStruct.isSamePlacement(record.getStructure(i), placement))
+        for (int i = 0; i < awayLifeRecordInstance.getStructureCount(); i++)
+            if (AwayLifeRecordInstance.isSamePlacement(awayLifeRecordInstance.getStructure(i), worldPlacementStruct))
                 return true;
 
         return false;
@@ -188,109 +191,105 @@ class AwayLifeStayBranch extends BranchPackage {
 
     // Set Down \\
 
-    // What the character carries in the away life's set-down slots set down at the structure it is found at, once it
-    // has been away long enough, to stand there as the structure comes into the world
     private void setDown(
-            EntityInstance player,
-            AwayLifeHandle awayLife,
-            AwayLifeRecordStruct record,
-            WorldPlacementStruct at,
+            EntityInstance entityInstance,
+            AwayLifeHandle awayLifeHandle,
+            AwayLifeRecordInstance awayLifeRecordInstance,
+            WorldPlacementStruct worldPlacementStruct,
             double daysAway) {
 
-        if (daysAway < awayLife.getSetDownDays())
+        if (daysAway < awayLifeHandle.getSetDownDays())
             return;
 
-        InventoryHandle inventory = player.getInventoryHandle();
-        EquipmentSlot[] slots = awayLife.getSetDownSlots();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        EquipmentSlot[] slots = awayLifeHandle.getSetDownSlots();
 
         for (int i = 0; i < slots.length; i++)
-            if (inventory.hasItem(slots[i]))
-                record.setDown(at, inventory.unequip(slots[i]));
+            if (inventoryHandle.hasItem(slots[i]))
+                awayLifeRecordInstance.setDown(worldPlacementStruct, inventoryHandle.unequip(slots[i]));
     }
 
-    // True when the stay's single draw falls past the chance of living through every day of it
-    private static boolean perishes(AwayLifeHandle awayLife, long identity, double lastSeen, double daysAway) {
+    private static boolean perishes(AwayLifeHandle awayLifeHandle, long identity, double lastSeen, double daysAway) {
 
-        if (!awayLife.isPerilous())
+        if (!awayLifeHandle.isPerilous())
             return false;
 
-        double survival = Math.pow(1.0 - awayLife.getPerilPerDay(), daysAway);
+        double survival = Math.pow(1.0 - awayLifeHandle.getPerilPerDay(), daysAway);
         float roll = BiomeFieldUtility.hash01(
                 identity ^ WorldSetting.AWAY_LIFE_PERIL_SALT ^ Double.doubleToLongBits(lastSeen));
 
         return roll >= survival;
     }
 
-    // Build \\
+    // Stages \\
 
-    // Every stage the days lived reach, not yet reached, stood in turn
     private void build(
             WorldHandle worldHandle,
             AwayLifeStageStruct[] stages,
-            AwayLifeRecordStruct record,
+            AwayLifeRecordInstance awayLifeRecordInstance,
             long identity,
             double worldX,
             double worldZ) {
-
-        for (int stage = record.getNextStage();
-                stage < stages.length && stages[stage].getDays() <= record.getDaysLived();
+        for (int stage = awayLifeRecordInstance.getNextStage();
+                stage < stages.length && stages[stage].getDays() <= awayLifeRecordInstance.getDaysLived();
                 stage++) {
 
             long seed = identity ^ WorldSetting.AWAY_LIFE_BUILD_SALT
-                    ^ Double.doubleToLongBits(record.getBeganDay())
+                    ^ Double.doubleToLongBits(awayLifeRecordInstance.getBeganDay())
                     ^ ((stage + 1) * WorldSetting.AWAY_LIFE_STAGE_SALT);
-            AwayLifeStageStruct stageStruct = stages[stage];
+            AwayLifeStageStruct awayLifeStageStruct = stages[stage];
             ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(
-                    stageStruct.getConstructNames()[WeightedTableUtility.pick(
-                            stageStruct.getCumulativeWeights(), BiomeFieldUtility.hash01(seed))]);
+                    awayLifeStageStruct.getConstructNames()[WeightedTableUtility.pick(
+                            awayLifeStageStruct.getCumulativeWeights(), BiomeFieldUtility.hash01(seed))]);
 
-            stand(worldHandle, stageStruct, constructHandle, record, seed, worldX, worldZ);
-            record.reachStage();
+            stand(worldHandle, awayLifeStageStruct, constructHandle, awayLifeRecordInstance, seed, worldX, worldZ);
+            awayLifeRecordInstance.reachStage();
         }
     }
 
-    // A stage's construct stood in the place of the last structure when it replaces it, beside the first otherwise,
-    // or where the character stood when nothing stands yet; a replaced structure that leaves no room stays
     private void stand(
             WorldHandle worldHandle,
-            AwayLifeStageStruct stage,
+            AwayLifeStageStruct awayLifeStageStruct,
             ConstructHandle constructHandle,
-            AwayLifeRecordStruct record,
+            AwayLifeRecordInstance awayLifeRecordInstance,
             long seed,
             double worldX,
             double worldZ) {
 
-        WorldPlacementStruct replaced = stage.isReplacing() ? takeDown(worldHandle, record) : null;
-        WorldPlacementStruct about = replaced != null ? replaced : record.getFirstStructure();
-        double centerX = about != null ? about.getWorldX() + WorldSetting.BLOCK_CENTER_OFFSET : worldX;
-        double centerZ = about != null ? about.getWorldZ() + WorldSetting.BLOCK_CENTER_OFFSET : worldZ;
-        WorldPlacementStruct placement = awayLifeSiteBranch.find(
+        WorldPlacementStruct replacedWorldPlacementStruct = awayLifeStageStruct.isReplacing()
+                ? takeDown(worldHandle, awayLifeRecordInstance) : null;
+        WorldPlacementStruct aboutWorldPlacementStruct = replacedWorldPlacementStruct != null
+                ? replacedWorldPlacementStruct : awayLifeRecordInstance.getFirstStructure();
+        double centerX = aboutWorldPlacementStruct != null ? aboutWorldPlacementStruct.getWorldX()
+                + WorldSetting.BLOCK_CENTER_OFFSET : worldX;
+        double centerZ = aboutWorldPlacementStruct != null ? aboutWorldPlacementStruct.getWorldZ()
+                + WorldSetting.BLOCK_CENTER_OFFSET : worldZ;
+        WorldPlacementStruct worldPlacementStruct = awayLifeSiteBranch.find(
                 worldHandle, centerX, centerZ, constructHandle, seed);
 
-        if (placement == null)
-            placement = replaced;
+        if (worldPlacementStruct == null)
+            worldPlacementStruct = replacedWorldPlacementStruct;
 
-        if (placement == null)
+        if (worldPlacementStruct == null)
             return;
 
-        worldManager.addStructurePlacement(worldHandle, placement);
-        constructDraftManager.restreamPlacement(worldHandle, placement);
-        record.addStructure(placement);
+        worldManager.addStructurePlacement(worldHandle, worldPlacementStruct);
+        constructDraftManager.restreamPlacement(worldHandle, worldPlacementStruct);
+        awayLifeRecordInstance.addStructure(worldPlacementStruct);
     }
 
-    // The structure stood last taken out of the world and off the record, none when nothing stands
-    private WorldPlacementStruct takeDown(WorldHandle worldHandle, AwayLifeRecordStruct record) {
+    private WorldPlacementStruct takeDown(WorldHandle worldHandle, AwayLifeRecordInstance awayLifeRecordInstance) {
 
-        WorldPlacementStruct last = record.takeLastStructure();
+        WorldPlacementStruct worldPlacementStruct = awayLifeRecordInstance.takeLastStructure();
 
-        if (last == null)
+        if (worldPlacementStruct == null)
             return null;
 
         WorldPlacementStruct[] placements = worldManager.getStructurePlacements(worldHandle);
 
         for (int i = 0; i < placements.length; i++) {
 
-            if (!AwayLifeRecordStruct.isSamePlacement(placements[i], last))
+            if (!AwayLifeRecordInstance.isSamePlacement(placements[i], worldPlacementStruct))
                 continue;
 
             worldManager.removeStructurePlacement(worldHandle, placements[i]);
@@ -298,17 +297,17 @@ class AwayLifeStayBranch extends BranchPackage {
             break;
         }
 
-        return last;
+        return worldPlacementStruct;
     }
 
     // Arrive \\
 
-    // The character found at a structure: on its first floor cell when it has a floor, else just past its footprint
-    private void arrive(EntityInstance player, WorldPlacementStruct placement) {
+    private void arrive(EntityInstance entityInstance, WorldPlacementStruct worldPlacementStruct) {
 
-        WorldHandle worldHandle = player.getWorldHandle();
-        ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
-        int quarterTurns = placement.getQuarterTurns();
+        WorldHandle worldHandle = entityInstance.getWorldHandle();
+        ConstructHandle constructHandle =
+                constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName());
+        int quarterTurns = worldPlacementStruct.getQuarterTurns();
         long blockX;
         long blockZ;
         int blockY;
@@ -318,14 +317,14 @@ class AwayLifeStayBranch extends BranchPackage {
             int cellX = constructHandle.getFloorCellX(0);
             int cellZ = constructHandle.getFloorCellZ(0);
 
-            blockX = placement.getWorldX() + ConstructPlacementUtility.rotateX(cellX, cellZ, quarterTurns);
-            blockZ = placement.getWorldZ() + ConstructPlacementUtility.rotateZ(cellX, cellZ, quarterTurns);
-            blockY = placement.getAnchorY() + constructHandle.getFloorCellY(0);
+            blockX = worldPlacementStruct.getWorldX() + ConstructPlacementUtility.rotateX(cellX, cellZ, quarterTurns);
+            blockZ = worldPlacementStruct.getWorldZ() + ConstructPlacementUtility.rotateZ(cellX, cellZ, quarterTurns);
+            blockY = worldPlacementStruct.getAnchorY() + constructHandle.getFloorCellY(0);
         } else {
 
-            blockX = placement.getWorldX()
+            blockX = worldPlacementStruct.getWorldX()
                     + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns) - 1;
-            blockZ = placement.getWorldZ();
+            blockZ = worldPlacementStruct.getWorldZ();
             blockY = worldGenerationManager.probeGroundHeight(worldHandle, blockX, blockZ) + 1;
         }
 
@@ -336,9 +335,9 @@ class AwayLifeStayBranch extends BranchPackage {
                 (float) (blockX - chunkX * EngineSetting.CHUNK_SIZE + WorldSetting.BLOCK_CENTER_OFFSET),
                 blockY,
                 (float) (blockZ - chunkZ * EngineSetting.CHUNK_SIZE + WorldSetting.BLOCK_CENTER_OFFSET));
-        player.setLocation(
+        entityInstance.setLocation(
                 positionScratch,
                 WorldWrapUtility.wrapAroundWorld(worldHandle, Coordinate2Long.pack((int) chunkX, (int) chunkZ)));
-        worldStreamManager.restartChartFor(player);
+        worldStreamManager.restartChartFor(entityInstance);
     }
 }

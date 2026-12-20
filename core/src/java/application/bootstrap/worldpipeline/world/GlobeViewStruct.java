@@ -1,4 +1,4 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.worldpipeline.world;
 
 import engine.assets.camera.CameraInstance;
 import engine.root.EngineSetting;

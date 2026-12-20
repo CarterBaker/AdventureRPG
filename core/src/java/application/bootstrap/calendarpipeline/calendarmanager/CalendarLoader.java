@@ -19,12 +19,12 @@ class CalendarLoader extends LoaderPackage {
     // Internal
     private File root;
     private CalendarManager calendarManager;
-    private CalendarBuilder internalBuilder;
+    private CalendarBuilder calendarBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> calendarName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -36,6 +36,7 @@ class CalendarLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String calendarName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             calendarName2File.put(calendarName, file);
             queueFile(file);
         }
@@ -43,7 +44,7 @@ class CalendarLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(CalendarBuilder.class);
+        this.calendarBuilder = create(CalendarBuilder.class);
     }
 
     @Override
@@ -57,7 +58,7 @@ class CalendarLoader extends LoaderPackage {
     protected void load(File file) {
 
         String calendarName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        CalendarHandle calendarHandle = internalBuilder.build(file, calendarName);
+        CalendarHandle calendarHandle = calendarBuilder.build(file, calendarName);
 
         if (calendarHandle == null)
             throwException("Failed to build calendar from: " + file.getAbsolutePath());

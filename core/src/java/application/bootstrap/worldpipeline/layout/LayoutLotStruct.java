@@ -19,12 +19,12 @@ public class LayoutLotStruct extends StructPackage {
     private final ConstructHandle constructHandle;
     private final int quarterTurns;
 
-    // Anchor — wrapped world blocks
+    // Anchor
     private final long anchorX;
     private final long anchorZ;
     private final int anchorY;
 
-    // Plan — the layout's unwrapped blocks
+    // Plan
     private final long planX;
     private final long planZ;
     private final double minX;
@@ -122,12 +122,10 @@ public class LayoutLotStruct extends StructPackage {
         return buried;
     }
 
-    // True when a point of the layout lies within a margin of the lot's box
     public boolean covers(double x, double z, double margin) {
         return x >= minX - margin && x < maxX + margin && z >= minZ - margin && z < maxZ + margin;
     }
 
-    // True when a point of the layout's blocks, at a world height, stands within the construct's box
     public boolean holds(double x, double y, double z) {
         return covers(x, z, 0.0)
                 && y >= anchorY + constructHandle.getMinOffsetY()

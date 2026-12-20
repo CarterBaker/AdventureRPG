@@ -17,11 +17,11 @@ public class WorldItemInstancePaletteHandle extends HandlePackage {
      * reach it. Index lists are pooled, so streaming allocates nothing new.
      */
 
-    // Staged — built on the streaming thread under the chunk's lock
+    // Staged
     private ObjectArrayList<WorldItemInstance> stagedItems;
     private boolean staged;
 
-    // Live — main thread only
+    // Live
     private ObjectArrayList<WorldItemInstance> items;
     private Int2ObjectOpenHashMap<ObjectArrayList<WorldItemInstance>> blockCoord2Items;
     private Int2ObjectOpenHashMap<ObjectArrayList<WorldItemInstance>> columnCoord2Items;
@@ -48,18 +48,51 @@ public class WorldItemInstancePaletteHandle extends HandlePackage {
         this.itemListPool = new ObjectArrayList<>();
     }
 
+    // Management \\
+
+    public void addItem(WorldItemInstance worldItemInstance) {
+
+        items.add(worldItemInstance);
+        addToIndex(blockCoord2Items, worldItemInstance.getPackedBlockCoordinate(), worldItemInstance);
+        addToIndex(columnCoord2Items, toColumnCoordinate(worldItemInstance.getPackedBlockCoordinate()),
+                worldItemInstance);
+    }
+
+    public void removeItem(WorldItemInstance worldItemInstance) {
+
+        items.remove(worldItemInstance);
+        removeFromIndex(blockCoord2Items, worldItemInstance.getPackedBlockCoordinate(), worldItemInstance);
+        removeFromIndex(columnCoord2Items, toColumnCoordinate(worldItemInstance.getPackedBlockCoordinate()),
+                worldItemInstance);
+    }
+
+    public void clear() {
+
+        clearLive();
+        stagedItems.clear();
+        staged = false;
+        committed = false;
+    }
+
+    private void clearLive() {
+
+        items.clear();
+        releaseIndex(blockCoord2Items);
+        releaseIndex(columnCoord2Items);
+    }
+
     // Stage \\
 
     public void beginStage() {
+
         stagedItems.clear();
         staged = true;
     }
 
-    public void stageItem(WorldItemInstance item) {
-        stagedItems.add(item);
+    public void stageItem(WorldItemInstance worldItemInstance) {
+        stagedItems.add(worldItemInstance);
     }
 
-    // Replaces the live palette with the staged build — main thread, under the chunk's lock
     public void commitStage() {
 
         if (!staged)
@@ -75,39 +108,12 @@ public class WorldItemInstancePaletteHandle extends HandlePackage {
         committed = true;
     }
 
-    // Management \\
-
-    public void addItem(WorldItemInstance item) {
-        items.add(item);
-        addToIndex(blockCoord2Items, item.getPackedBlockCoordinate(), item);
-        addToIndex(columnCoord2Items, toColumnCoordinate(item.getPackedBlockCoordinate()), item);
-    }
-
-    public void removeItem(WorldItemInstance item) {
-        items.remove(item);
-        removeFromIndex(blockCoord2Items, item.getPackedBlockCoordinate(), item);
-        removeFromIndex(columnCoord2Items, toColumnCoordinate(item.getPackedBlockCoordinate()), item);
-    }
-
-    public void clear() {
-        clearLive();
-        stagedItems.clear();
-        staged = false;
-        committed = false;
-    }
-
-    private void clearLive() {
-        items.clear();
-        releaseIndex(blockCoord2Items);
-        releaseIndex(columnCoord2Items);
-    }
-
     // Index \\
 
     private void addToIndex(
             Int2ObjectOpenHashMap<ObjectArrayList<WorldItemInstance>> index,
             int key,
-            WorldItemInstance item) {
+            WorldItemInstance worldItemInstance) {
 
         ObjectArrayList<WorldItemInstance> list = index.get(key);
 
@@ -116,20 +122,20 @@ public class WorldItemInstancePaletteHandle extends HandlePackage {
             index.put(key, list);
         }
 
-        list.add(item);
+        list.add(worldItemInstance);
     }
 
     private void removeFromIndex(
             Int2ObjectOpenHashMap<ObjectArrayList<WorldItemInstance>> index,
             int key,
-            WorldItemInstance item) {
+            WorldItemInstance worldItemInstance) {
 
         ObjectArrayList<WorldItemInstance> list = index.get(key);
 
         if (list == null)
             return;
 
-        list.remove(item);
+        list.remove(worldItemInstance);
 
         if (!list.isEmpty())
             return;
@@ -148,7 +154,6 @@ public class WorldItemInstancePaletteHandle extends HandlePackage {
         index.clear();
     }
 
-    // The block column of a packed corner block, keyed with the same packing at the column's base
     private static int toColumnCoordinate(int packedBlockCoordinate) {
         return Coordinate3Int.pack(
                 Coordinate3Int.unpackX(packedBlockCoordinate),
@@ -162,16 +167,14 @@ public class WorldItemInstancePaletteHandle extends HandlePackage {
         return items;
     }
 
-    public boolean contains(WorldItemInstance item) {
-        return items.contains(item);
+    public boolean contains(WorldItemInstance worldItemInstance) {
+        return items.contains(worldItemInstance);
     }
 
-    // Items whose model grid's corner lies in this chunk-local block, null when none
     public ObjectArrayList<WorldItemInstance> getItemsAtBlock(int blockX, int blockY, int blockZ) {
         return blockCoord2Items.get(Coordinate3Int.pack(blockX, blockY, blockZ));
     }
 
-    // Items whose model grid's corner lies in this chunk-local block column, null when none
     public ObjectArrayList<WorldItemInstance> getItemsAtColumn(int blockX, int blockZ) {
         return columnCoord2Items.get(Coordinate3Int.pack(blockX, 0, blockZ));
     }

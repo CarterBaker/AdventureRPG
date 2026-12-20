@@ -73,8 +73,7 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
                     for (int slice = 0; slice < EngineSetting.SUB_VOXEL_RESOLUTION; slice++)
                         meshPlane(subVoxelGridStruct, scratch.layer2Blocks.get(layer), face, axis, layer, slice,
-                        partOpaque,
-                                byPlanes, scratch, subVoxelQuadListStruct);
+                                partOpaque, byPlanes, scratch, subVoxelQuadListStruct);
                 }
             }
 
@@ -592,7 +591,7 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
             if (isInRegion(scratch.blockScratch, scratch))
                 gatherWall(subVoxelGridStruct, SubVoxelGridStruct.unpackWallAxis(wall),
-                entry.getByteValue() & EngineSetting.UNSIGNED_BYTE_MASK, scratch);
+                        entry.getByteValue() & EngineSetting.UNSIGNED_BYTE_MASK, scratch);
         }
 
         scratch.wallPlaneOrder.sort(null);

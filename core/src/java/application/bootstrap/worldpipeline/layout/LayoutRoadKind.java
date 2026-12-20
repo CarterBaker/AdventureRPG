@@ -29,7 +29,6 @@ public enum LayoutRoadKind {
         return tag;
     }
 
-    // The kind laid where no road construct carries this one's tag, null past the street
     public LayoutRoadKind getFallback() {
         return ordinal() > 0 ? VALUES[ordinal() - 1] : null;
     }

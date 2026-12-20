@@ -96,6 +96,14 @@ has all of them.
     world coordinate into one period first, so worlds of any size keep full precision.
   - `CurveStruct` and `CurveUtility`: keyed curves with auto, aligned and free handles (`CurveKeyMode`); auto handles
     never overshoot their neighbours, and a handle never reaches past the next key.
+    `CurveUtility.hermite` is the one cubic Hermite segment (two values, their tangents and the span), `smoothstep`
+    the one smoothstep (with a two-edge form, and `smoothstepClamped` in float and double), `smootherstep` the one
+    quintic fade.
+  - `SeamlessAxisNoiseUtility`: wraps a noise field along one axis by blending toward the one-period-back sample near
+    the seam. `sample` hands its `AxisSampler` the seed and the two fixed coordinates, so a static method reference
+    serves it without allocating; `sample3D` inlines the blend for terrain.
+  - `TransformUtility`: bone transforms, and `transformPoint`, `transformDirection` and `getTranslation`, the one way a
+    point or direction is carried through a `Matrix4` without reading its `val` slots by number.
 - **Colour** (`Color`, `PackedColorUtility`): float RGBA, packed ABGR floats for vertex colours (`rgba8888`,
   `toPackedFloat`), ARGB ints from images, and HSB.
 

@@ -19,7 +19,7 @@ public class CalendarManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> calendarName2CalendarID;
     private ObjectArrayList<CalendarHandle> calendarID2CalendarHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {

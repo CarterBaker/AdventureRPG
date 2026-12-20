@@ -2,6 +2,7 @@ package application.bootstrap.weatherpipeline.weathermanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.util.WeatherNoiseUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -27,15 +28,16 @@ class RegionSampleSystem extends SystemPackage {
     private WorldManager worldManager;
 
     // Distribution
-    private WorldHandle distributionWorld;
+    private WorldHandle distributionWorldHandle;
     private float[] noiseDistribution;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        int sampleCount = EngineSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_X
-                * EngineSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_Z;
+
+        int sampleCount = WeatherSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_X
+                * WeatherSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_Z;
 
         this.noiseDistribution = new float[sampleCount];
     }
@@ -49,40 +51,41 @@ class RegionSampleSystem extends SystemPackage {
 
     float samplePercentile(double noiseChunkX, double noiseChunkZ) {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle worldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld != distributionWorld)
-            buildDistribution(activeWorld);
+        if (worldHandle != distributionWorldHandle)
+            buildDistribution(worldHandle);
 
-        return resolvePercentile(sampleNoise(activeWorld, noiseChunkX, noiseChunkZ));
+        return resolvePercentile(sampleNoise(worldHandle, noiseChunkX, noiseChunkZ));
     }
 
-    private float sampleNoise(WorldHandle activeWorld, double noiseChunkX, double noiseChunkZ) {
+    private float sampleNoise(WorldHandle worldHandle, double noiseChunkX, double noiseChunkZ) {
         return WeatherNoiseUtility.sample(
-                EngineSetting.WEATHER_NOISE_SEED,
+                WeatherSetting.WEATHER_NOISE_SEED,
                 noiseChunkX,
                 noiseChunkZ,
-                activeWorld.getWorldScale().x / (double) EngineSetting.CHUNK_SIZE,
-                activeWorld.getWorldScale().y / (double) EngineSetting.CHUNK_SIZE,
-                EngineSetting.WEATHER_NOISE_CELL_SIZE);
+                worldHandle.getWorldScale().x / (double) EngineSetting.CHUNK_SIZE,
+                worldHandle.getWorldScale().y / (double) EngineSetting.CHUNK_SIZE,
+                WeatherSetting.WEATHER_NOISE_CELL_SIZE);
     }
 
     // Distribution \\
 
-    private void buildDistribution(WorldHandle activeWorld) {
+    private void buildDistribution(WorldHandle worldHandle) {
 
-        int samplesX = EngineSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_X;
-        int samplesZ = EngineSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_Z;
-        double stepX = activeWorld.getWorldScale().x / (double) EngineSetting.CHUNK_SIZE / samplesX;
-        double stepZ = activeWorld.getWorldScale().y / (double) EngineSetting.CHUNK_SIZE / samplesZ;
+        int samplesX = WeatherSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_X;
+        int samplesZ = WeatherSetting.WEATHER_NOISE_DISTRIBUTION_SAMPLES_Z;
+        double stepX = worldHandle.getWorldScale().x / (double) EngineSetting.CHUNK_SIZE / samplesX;
+        double stepZ = worldHandle.getWorldScale().y / (double) EngineSetting.CHUNK_SIZE / samplesZ;
 
         for (int z = 0; z < samplesZ; z++)
             for (int x = 0; x < samplesX; x++)
                 noiseDistribution[z * samplesX + x] = sampleNoise(
-                        activeWorld, (x + 0.5) * stepX, (z + 0.5) * stepZ);
+                        worldHandle, (x + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * stepX,
+                        (z + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * stepZ);
 
         Arrays.sort(noiseDistribution);
-        this.distributionWorld = activeWorld;
+        this.distributionWorldHandle = worldHandle;
     }
 
     private float resolvePercentile(float noise) {

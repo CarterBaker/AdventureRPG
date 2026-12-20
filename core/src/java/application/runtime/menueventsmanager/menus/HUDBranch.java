@@ -1,6 +1,6 @@
 package application.runtime.menueventsmanager.menus;
 
-import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -52,7 +52,7 @@ public class HUDBranch extends BranchPackage {
         WindowInstance window = context.getWindow();
         boolean playing = playerManager.isPlayingForWindow(window.getWindowID());
         boolean activatable = playing && (inventoryBranch.findOpenableContainer(window)
-                || dialogueBranch.findPartner(window) != NpcTableStruct.NONE
+                || dialogueBranch.findPartner(window) != EntitySetting.NPC_TABLE_SLOT_NONE
                 || playerManager.isFacingVehicleControlForWindow(window.getWindowID()));
 
         this.crosshairMenu = showMenu(crosshairMenu, RuntimeSetting.MENU_HUD_CROSSHAIR, playing, window);

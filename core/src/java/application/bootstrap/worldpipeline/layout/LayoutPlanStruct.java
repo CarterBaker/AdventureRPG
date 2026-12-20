@@ -18,7 +18,7 @@ public class LayoutPlanStruct extends StructPackage {
      * distance from the reference. The bounds take in everything it lays.
      */
 
-    // Reference — wrapped world blocks
+    // Reference
     private final double referenceX;
     private final double referenceZ;
 
@@ -31,7 +31,7 @@ public class LayoutPlanStruct extends StructPackage {
     private final LayoutWallStruct[] walls;
     private final LayoutLotStruct[] lots;
 
-    // Bounds — the layout's unwrapped blocks
+    // Bounds
     private final double minX;
     private final double maxX;
     private final double minZ;
@@ -82,12 +82,10 @@ public class LayoutPlanStruct extends StructPackage {
         return referenceZ;
     }
 
-    // The layout it follows, null for the roads between settlements
     public LayoutHandle getLayoutHandle() {
         return layoutHandle;
     }
 
-    // The architecture its constructs are built in, null to build each as authored
     public ArchitectureHandle getArchitectureHandle() {
         return architectureHandle;
     }
@@ -120,7 +118,6 @@ public class LayoutPlanStruct extends StructPackage {
         return maxZ;
     }
 
-    // True when a rectangle of the layout's blocks overlaps its bounds
     public boolean overlaps(double rectMinX, double rectMinZ, double rectMaxX, double rectMaxZ) {
         return rectMaxX >= minX && rectMinX <= maxX && rectMaxZ >= minZ && rectMinZ <= maxZ;
     }

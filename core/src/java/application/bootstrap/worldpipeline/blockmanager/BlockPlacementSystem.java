@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.blockmanager;
 
-import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -486,7 +486,7 @@ public class BlockPlacementSystem extends SystemPackage {
         ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(blockCastStruct.getChunkCoordinate());
 
         if (chunkInstance == null)
-            return ContentUtility.NONE;
+            return ContentSetting.CONTENT_NONE;
 
         return chunkInstance.getSubChunk(blockCastStruct.getSubChunkY()).getContent(toHitXYZ(blockCastStruct));
     }

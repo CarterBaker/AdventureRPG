@@ -23,7 +23,7 @@ public class AppearanceShapeStruct extends StructPackage {
     private final String groupName;
     private final String morphName;
 
-    // Targets — the bones a bone slider moves per unit, and the bone sliders a control drives
+    // Targets
     private final AppearanceBoneTargetStruct[] boneTargets;
     private final AppearanceDriveStruct[] drives;
 
@@ -82,7 +82,6 @@ public class AppearanceShapeStruct extends StructPackage {
         return groupName;
     }
 
-    // Null for a slider that weighs no morph
     public String getMorphName() {
         return morphName;
     }
@@ -115,7 +114,6 @@ public class AppearanceShapeStruct extends StructPackage {
         return drives.length > 0;
     }
 
-    // Whether moving it re-poses the bones, as a bone slider and a control do
     public boolean shapesBones() {
         return hasBoneTargets() || isControl();
     }
@@ -132,7 +130,6 @@ public class AppearanceShapeStruct extends StructPackage {
         return defaultValue;
     }
 
-    // Whether the player's creator and NPC variation offer it
     public boolean isShownToPlayer() {
         return shownToPlayer;
     }

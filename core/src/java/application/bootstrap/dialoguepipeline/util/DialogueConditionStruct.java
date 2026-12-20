@@ -1,6 +1,6 @@
 package application.bootstrap.dialoguepipeline.util;
 
-import engine.root.EngineSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.StructPackage;
 
 public class DialogueConditionStruct extends StructPackage {
@@ -20,7 +20,7 @@ public class DialogueConditionStruct extends StructPackage {
     // Values
     public static final DialogueConditionStruct ALWAYS = new DialogueConditionStruct(
             new short[0], new short[0], new short[0], new short[0], new short[0],
-            -EngineSetting.AFFINITY_MAX, EngineSetting.AFFINITY_MAX, DialogueTopicState.ANY, false);
+            -ProgressionSetting.AFFINITY_MAX, ProgressionSetting.AFFINITY_MAX, DialogueTopicState.ANY, false);
 
     // Traits
     private final short[] traitIDs;

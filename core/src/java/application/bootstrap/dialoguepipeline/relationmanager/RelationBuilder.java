@@ -5,6 +5,7 @@ import java.io.File;
 import application.bootstrap.dialoguepipeline.relation.RelationData;
 import application.bootstrap.dialoguepipeline.relation.RelationHandle;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -60,9 +61,9 @@ class RelationBuilder extends BuilderPackage {
             throwException(owner + " takes the reserved name \"" + EngineSetting.DIALOGUE_RELATION_STRANGER
                     + "\", what beings that are nothing to each other are.");
 
-        if (Math.abs(bond) > EngineSetting.AFFINITY_MAX)
-            throwException(owner + " has a \"bond\" of " + bond + " — regard runs from -" + EngineSetting.AFFINITY_MAX
-                    + " to " + EngineSetting.AFFINITY_MAX + ".");
+        if (Math.abs(bond) > ProgressionSetting.AFFINITY_MAX)
+            throwException(owner + " has a \"bond\" of " + bond + " — regard runs from -" + ProgressionSetting.AFFINITY_MAX
+                    + " to " + ProgressionSetting.AFFINITY_MAX + ".");
 
         RelationData relationData = new RelationData(
                 relationName,

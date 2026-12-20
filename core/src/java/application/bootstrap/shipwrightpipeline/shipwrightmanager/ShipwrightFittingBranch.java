@@ -11,6 +11,7 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
@@ -1765,7 +1766,7 @@ class ShipwrightFittingBranch extends BranchPackage {
                 resolveCorner(shape, orientation, EngineSetting.AXIS_Z, minZ, maxZ),
                 itemSpin,
                 1f,
-                EngineSetting.LOOT_TABLE_NAME_NONE,
+                LootSetting.LOOT_TABLE_NAME_NONE,
                 furnishingManager,
                 lootTableManager);
 

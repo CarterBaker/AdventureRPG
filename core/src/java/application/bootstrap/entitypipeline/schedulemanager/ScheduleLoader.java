@@ -20,16 +20,16 @@ class ScheduleLoader extends LoaderPackage {
     // Internal
     private File root;
     private ScheduleManager scheduleManager;
-    private ScheduleBuilder internalBuilder;
+    private ScheduleBuilder scheduleBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> scheduleName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ScheduleBuilder.class);
+        this.scheduleBuilder = create(ScheduleBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class ScheduleLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String scheduleName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             scheduleName2File.put(scheduleName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class ScheduleLoader extends LoaderPackage {
     protected void load(File file) {
 
         String scheduleName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ScheduleHandle scheduleHandle = internalBuilder.build(file, scheduleName);
+        ScheduleHandle scheduleHandle = scheduleBuilder.build(file, scheduleName);
 
         scheduleManager.addScheduleHandle(scheduleHandle);
     }

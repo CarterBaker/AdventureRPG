@@ -320,8 +320,14 @@ public class TextureManager extends ManagerPackage {
         return textureNames;
     }
 
-    public int createFloatTexture2D(float[] pixels, int width, int height, int wrapMode, int filterMode) {
-        return TextureGLSLUtility.createFloatTexture2D(pixels, width, height, wrapMode, filterMode);
+    public int createFloatTexture2D(
+            float[] pixels,
+            int width,
+            int height,
+            int channelCount,
+            int wrapMode,
+            int filterMode) {
+        return TextureGLSLUtility.createFloatTexture2D(pixels, width, height, channelCount, wrapMode, filterMode);
     }
 
     public int createTexture2D(int width, int height, int wrapMode, int filterMode) {

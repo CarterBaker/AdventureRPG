@@ -1,5 +1,6 @@
 package application.bootstrap.progressionpipeline.deedmanager;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deed.DeedHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -28,7 +29,7 @@ public class DeedManager extends ManagerPackage {
     private short tradeAdvanceDeedID;
     private short skillAdvanceDeedID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,10 +46,10 @@ public class DeedManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Engine Deeds
-        this.killDeedID = getDeedIDFromDeedName(EngineSetting.DEED_KILL);
-        this.tradePracticeDeedID = getDeedIDFromDeedName(EngineSetting.DEED_TRADE_PRACTICE);
-        this.tradeAdvanceDeedID = getDeedIDFromDeedName(EngineSetting.DEED_TRADE_ADVANCE);
-        this.skillAdvanceDeedID = getDeedIDFromDeedName(EngineSetting.DEED_SKILL_ADVANCE);
+        this.killDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_KILL);
+        this.tradePracticeDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_TRADE_PRACTICE);
+        this.tradeAdvanceDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_TRADE_ADVANCE);
+        this.skillAdvanceDeedID = getDeedIDFromDeedName(ProgressionSetting.DEED_SKILL_ADVANCE);
     }
 
     // Management \\
@@ -70,6 +71,24 @@ public class DeedManager extends ManagerPackage {
         deedID2DeedHandle.set(deedID, deedHandle);
     }
 
+    // Engine Deeds \\
+
+    public short getKillDeedID() {
+        return killDeedID;
+    }
+
+    public short getTradePracticeDeedID() {
+        return tradePracticeDeedID;
+    }
+
+    public short getTradeAdvanceDeedID() {
+        return tradeAdvanceDeedID;
+    }
+
+    public short getSkillAdvanceDeedID() {
+        return skillAdvanceDeedID;
+    }
+
     // Accessible \\
 
     public boolean hasDeed(String deedName) {
@@ -89,38 +108,19 @@ public class DeedManager extends ManagerPackage {
 
     public DeedHandle getDeedHandleFromDeedID(short deedID) {
 
-        DeedHandle handle = RegistryUtility.getHandle(deedID2DeedHandle, deedID);
+        DeedHandle deedHandle = RegistryUtility.getHandle(deedID2DeedHandle, deedID);
 
-        if (handle == null)
+        if (deedHandle == null)
             throwException("Deed ID not found: " + deedID);
 
-        return handle;
+        return deedHandle;
     }
 
     public DeedHandle getDeedHandleFromDeedName(String deedName) {
         return getDeedHandleFromDeedID(getDeedIDFromDeedName(deedName));
     }
 
-    // Every deed ID lies below this — the length of an array indexed by deed ID
     public int getDeedIDCount() {
         return deedID2DeedHandle.size();
-    }
-
-    // Engine Deeds \\
-
-    public short getKillDeedID() {
-        return killDeedID;
-    }
-
-    public short getTradePracticeDeedID() {
-        return tradePracticeDeedID;
-    }
-
-    public short getTradeAdvanceDeedID() {
-        return tradeAdvanceDeedID;
-    }
-
-    public short getSkillAdvanceDeedID() {
-        return skillAdvanceDeedID;
     }
 }

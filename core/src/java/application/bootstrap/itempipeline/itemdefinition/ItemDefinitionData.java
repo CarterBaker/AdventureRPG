@@ -1,8 +1,11 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
@@ -56,11 +59,11 @@ public class ItemDefinitionData extends DataPackage {
     // Equipment
     private final EquipmentType equipmentType;
     private final ObjectArrayList<ItemWornModelStruct> wornModels;
-    private final ValueMapStruct stats;
+    private final ValueMapStruct statsValueMapStruct;
 
     // Storage
-    private final ItemShapeStruct shape;
-    private final ContainerSpaceStruct containerSpace;
+    private final ItemShapeStruct itemShapeStruct;
+    private final ContainerSpaceStruct containerSpaceStruct;
 
     // Render
     private final MeshHandle meshHandle;
@@ -72,19 +75,19 @@ public class ItemDefinitionData extends DataPackage {
     private final short toolTypeID;
     private final int toolTier;
 
-    // Combat — the weapon the item is wielded with, WEAPON_NONE when it names none
+    // Combat
     private final short weaponID;
 
-    // Music — the instrument the item is played as, INSTRUMENT_NONE when it names none
+    // Music
     private final short instrumentID;
 
-    // Skill — the skill using the item trains, SKILL_NONE for none
+    // Skill
     private final short skillID;
 
     // Stacking
     private final int stackSize;
 
-    // Block — the block a block piece builds, BLOCK_PIECE_NONE for every other item
+    // Block
     private final short blockID;
 
     // Actions
@@ -92,11 +95,11 @@ public class ItemDefinitionData extends DataPackage {
     private final String pickUpAsName;
     private final String plantsTreeName;
 
-    // Coverage — the covering a sower lays, ITEM_SOWS_NONE for none, and the levels it adds where it is used
+    // Coverage
     private final String sowsCoveringName;
     private final int nurtureLevels;
 
-    // Station — the work the item opens where it stands, NONE for none
+    // Station
     private final ItemStation station;
 
     // Constructor \\
@@ -113,9 +116,9 @@ public class ItemDefinitionData extends DataPackage {
             boolean solid,
             EquipmentType equipmentType,
             ObjectArrayList<ItemWornModelStruct> wornModels,
-            ValueMapStruct stats,
-            ItemShapeStruct shape,
-            ContainerSpaceStruct containerSpace,
+            ValueMapStruct statsValueMapStruct,
+            ItemShapeStruct itemShapeStruct,
+            ContainerSpaceStruct containerSpaceStruct,
             MeshHandle meshHandle,
             MeshData openMeshData,
             MeshData pocketMeshData,
@@ -152,11 +155,11 @@ public class ItemDefinitionData extends DataPackage {
         // Equipment
         this.equipmentType = equipmentType;
         this.wornModels = wornModels;
-        this.stats = stats;
+        this.statsValueMapStruct = statsValueMapStruct;
 
         // Storage
-        this.shape = shape;
-        this.containerSpace = containerSpace;
+        this.itemShapeStruct = itemShapeStruct;
+        this.containerSpaceStruct = containerSpaceStruct;
 
         // Render
         this.meshHandle = meshHandle;
@@ -238,61 +241,57 @@ public class ItemDefinitionData extends DataPackage {
         return equipmentType;
     }
 
-    // The model the item is worn as on a body of the rig and gender given, on the side given: of those on the rig
-    // fitted to that gender or every gender and to that side or either, the one fitted most closely, a gender of its
-    // own outweighing a side of its own; null when none is, and the item is worn as its own model on an anchor
     public ItemWornModelStruct getWornModel(RigHandle rigHandle, short genderID, EquipmentSide equipmentSide) {
 
-        ItemWornModelStruct match = null;
+        ItemWornModelStruct matchItemWornModelStruct = null;
         int matchFit = EngineSetting.INDEX_NOT_FOUND;
 
         for (int i = 0; i < wornModels.size(); i++) {
 
-            ItemWornModelStruct wornModel = wornModels.get(i);
+            ItemWornModelStruct itemWornModelStruct = wornModels.get(i);
 
-            if (!wornModel.fits(rigHandle) || !wornModel.suits(equipmentSide)
-                    || !wornModel.isFittedTo(genderID) && !wornModel.isFittedToAny())
+            if (!itemWornModelStruct.fits(rigHandle) || !itemWornModelStruct.suits(equipmentSide)
+                    || !itemWornModelStruct.isFittedTo(genderID) && !itemWornModelStruct.isFittedToAny())
                 continue;
 
-            int fit = (wornModel.isFittedTo(genderID) ? EngineSetting.ITEM_WORN_GENDER_FIT : 0)
-                    + (wornModel.isOnSide(equipmentSide) ? EngineSetting.ITEM_WORN_SIDE_FIT : 0);
+            int fit = (itemWornModelStruct.isFittedTo(genderID) ? ItemSetting.ITEM_WORN_GENDER_FIT : 0)
+                    + (itemWornModelStruct.isOnSide(equipmentSide) ? ItemSetting.ITEM_WORN_SIDE_FIT : 0);
 
             if (fit > matchFit) {
-                match = wornModel;
+                matchItemWornModelStruct = itemWornModelStruct;
                 matchFit = fit;
             }
         }
 
-        return match;
+        return matchItemWornModelStruct;
     }
 
     public float getStat(short statID) {
-        return stats.find(statID, 0f);
+        return statsValueMapStruct.find(statID, 0f);
     }
 
     public ValueMapStruct getStats() {
-        return stats;
+        return statsValueMapStruct;
     }
 
-    // True for anything with a level of its own — whatever grants stats, is worn, is a tool, is wielded or is played
     public boolean isGear() {
-        return !stats.isEmpty()
+        return !statsValueMapStruct.isEmpty()
                 || equipmentType != EquipmentType.NONE
-                || toolTypeID != EngineSetting.TOOL_NONE
-                || weaponID != EngineSetting.WEAPON_NONE
+                || toolTypeID != ItemSetting.TOOL_NONE
+                || weaponID != CombatSetting.WEAPON_NONE
                 || instrumentID != EngineSetting.INSTRUMENT_NONE;
     }
 
     public ItemShapeStruct getShape() {
-        return shape;
+        return itemShapeStruct;
     }
 
     public boolean isContainer() {
-        return containerSpace != null;
+        return containerSpaceStruct != null;
     }
 
     public ContainerSpaceStruct getContainerSpace() {
-        return containerSpace;
+        return containerSpaceStruct;
     }
 
     public MeshHandle getMeshHandle() {
@@ -320,7 +319,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean isTool() {
-        return toolTypeID != EngineSetting.TOOL_NONE;
+        return toolTypeID != ItemSetting.TOOL_NONE;
     }
 
     public int getToolTier() {
@@ -336,11 +335,11 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean hasSkill() {
-        return skillID != EngineSetting.SKILL_NONE;
+        return skillID != ProgressionSetting.SKILL_NONE;
     }
 
     public boolean hasWeapon() {
-        return weaponID != EngineSetting.WEAPON_NONE;
+        return weaponID != CombatSetting.WEAPON_NONE;
     }
 
     public short getInstrumentID() {
@@ -364,7 +363,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean isBlockPiece() {
-        return blockID != EngineSetting.BLOCK_PIECE_NONE;
+        return blockID != ItemSetting.BLOCK_PIECE_NONE;
     }
 
     public ObjectArrayList<ItemActionStruct> getActions() {
@@ -372,7 +371,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean isPickedUpAsOther() {
-        return !pickUpAsName.equals(EngineSetting.ITEM_PICK_UP_AS_SELF);
+        return !pickUpAsName.equals(ItemSetting.ITEM_PICK_UP_AS_SELF);
     }
 
     public String getPickUpAsName() {
@@ -380,7 +379,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean isSeed() {
-        return !plantsTreeName.equals(EngineSetting.ITEM_PLANTS_NONE);
+        return !plantsTreeName.equals(ItemSetting.ITEM_PLANTS_NONE);
     }
 
     public String getPlantsTreeName() {
@@ -388,7 +387,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean isSower() {
-        return !sowsCoveringName.equals(EngineSetting.ITEM_SOWS_NONE);
+        return !sowsCoveringName.equals(ItemSetting.ITEM_SOWS_NONE);
     }
 
     public String getSowsCoveringName() {
@@ -396,7 +395,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean isNurturer() {
-        return nurtureLevels != EngineSetting.ITEM_NURTURES_NONE;
+        return nurtureLevels != ItemSetting.ITEM_NURTURES_NONE;
     }
 
     public int getNurtureLevels() {

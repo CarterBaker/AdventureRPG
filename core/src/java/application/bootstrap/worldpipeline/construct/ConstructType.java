@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.construct;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -20,8 +21,7 @@ public enum ConstructType {
 
     // Utility \\
 
-    // The type a construct's ARPG names, the one read the builder and every editor share
     public static ConstructType read(ArpgObjectStruct constructArpg) {
-        return ArpgUtility.getEnum(constructArpg, "type", ConstructType.class, SIMPLE);
+        return ArpgUtility.getEnum(constructArpg, WorldSetting.CONSTRUCT_KEY_TYPE, ConstructType.class, SIMPLE);
     }
 }

@@ -14,6 +14,7 @@ public class CalendarPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(CalendarManager.class);
         create(ClockManager.class);
     }

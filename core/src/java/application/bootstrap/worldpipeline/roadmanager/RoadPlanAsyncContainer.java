@@ -16,7 +16,7 @@ public class RoadPlanAsyncContainer extends AsyncContainerPackage {
      */
 
     // Surface
-    TerrainSurfaceSampleStruct sample;
+    TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
 
     // Points
     FloatArrayList ground;
@@ -26,7 +26,8 @@ public class RoadPlanAsyncContainer extends AsyncContainerPackage {
 
     @Override
     protected void create() {
-        this.sample = new TerrainSurfaceSampleStruct();
+
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.ground = new FloatArrayList();
         this.wet = new BooleanArrayList();
         this.target = new FloatArrayList();
@@ -35,7 +36,8 @@ public class RoadPlanAsyncContainer extends AsyncContainerPackage {
 
     @Override
     public void reset() {
-        sample.getBlend().reset();
+
+        terrainSurfaceSampleStruct.getBlend().reset();
         ground.clear();
         wet.clear();
         target.clear();

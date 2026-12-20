@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
@@ -7,7 +8,6 @@ import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
 
@@ -26,10 +26,11 @@ public class NpcRenderSystem extends SystemPackage {
     private NpcManager npcManager;
     private EntityRenderSystem entityRenderSystem;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.npcManager = get(NpcManager.class);
         this.entityRenderSystem = get(EntityRenderSystem.class);
     }
@@ -39,33 +40,33 @@ public class NpcRenderSystem extends SystemPackage {
     public void pushResidents(
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
         if (npcManager.isHeld())
             return;
 
-        NpcTableStruct residents = npcManager.getResidents();
+        NpcTableStruct npcTableStruct = npcManager.getResidents();
 
-        for (int i = 0; i < residents.getCount(); i++) {
+        for (int i = 0; i < npcTableStruct.getCount(); i++) {
 
-            EntityInstance entity = residents.getEntityInstance(residents.get(i));
+            EntityInstance entityInstance = npcTableStruct.getEntityInstance(npcTableStruct.get(i));
 
-            if (entity.getWorldHandle() != worldHandle || !isWithinReach(entity, viewerChunkCoordinate))
+            if (entityInstance.getWorldHandle() != worldHandle || !isWithinReach(entityInstance, viewerChunkCoordinate))
                 continue;
 
-            entityRenderSystem.pushCharacter(entity, false, viewerChunkCoordinate, targetFbo, window);
+            entityRenderSystem.pushCharacter(entityInstance, false, viewerChunkCoordinate, fboInstance, windowInstance);
         }
     }
 
-    private boolean isWithinReach(EntityInstance entity, long viewerChunkCoordinate) {
+    private boolean isWithinReach(EntityInstance entityInstance, long viewerChunkCoordinate) {
 
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                entity.getWorldHandle(),
+                entityInstance.getWorldHandle(),
                 viewerChunkCoordinate,
-                entity.getWorldPositionStruct().getChunkCoordinate());
+                entityInstance.getWorldPositionStruct().getChunkCoordinate());
 
-        return Math.abs(Coordinate2Long.unpackX(delta)) <= EngineSetting.NPC_RENDER_CHUNK_RADIUS
-                && Math.abs(Coordinate2Long.unpackY(delta)) <= EngineSetting.NPC_RENDER_CHUNK_RADIUS;
+        return Math.abs(Coordinate2Long.unpackX(delta)) <= EntitySetting.NPC_RENDER_CHUNK_RADIUS
+                && Math.abs(Coordinate2Long.unpackY(delta)) <= EntitySetting.NPC_RENDER_CHUNK_RADIUS;
     }
 }

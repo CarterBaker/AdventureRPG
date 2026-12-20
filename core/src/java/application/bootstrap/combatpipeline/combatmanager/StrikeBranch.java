@@ -1,5 +1,6 @@
 package application.bootstrap.combatpipeline.combatmanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.weapon.AttackStruct;
@@ -8,6 +9,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
@@ -43,14 +45,14 @@ class StrikeBranch extends BranchPackage {
     private StatManager statManager;
 
     // Scratch
-    private BlowStruct blow;
+    private BlowStruct blowStruct;
     private Vector3 eyeScratch;
     private Vector3 direction;
     private Vector3 velocity;
     private Vector3 sweepAxis;
     private Vector3 sweepDirection;
-    private TreeCastStruct treeCast;
-    private BlockCastStruct blockCast;
+    private TreeCastStruct treeCastStruct;
+    private BlockCastStruct blockCastStruct;
 
     // Sweep
     private float sweepDistance;
@@ -61,14 +63,14 @@ class StrikeBranch extends BranchPackage {
     protected void create() {
 
         // Scratch
-        this.blow = new BlowStruct();
+        this.blowStruct = new BlowStruct();
         this.eyeScratch = new Vector3();
         this.direction = new Vector3();
         this.velocity = new Vector3();
         this.sweepAxis = new Vector3();
         this.sweepDirection = new Vector3();
-        this.treeCast = new TreeCastStruct();
-        this.blockCast = new BlockCastStruct();
+        this.treeCastStruct = new TreeCastStruct();
+        this.blockCastStruct = new BlockCastStruct();
     }
 
     @Override
@@ -84,66 +86,65 @@ class StrikeBranch extends BranchPackage {
 
     // Strike \\
 
-    // An attack from a side, landing on the entity in its arc or the tree or block straight ahead, whichever is nearest
-    void strike(EntityInstance entity, AttackStruct attack, CombatDirection side) {
+    void strike(EntityInstance entityInstance, AttackStruct attackStruct, CombatDirection side) {
 
-        Vector3 eye = entity.getEyePosition(eyeScratch);
-        long chunkCoordinate = entity.getWorldPositionStruct().getChunkCoordinate();
-        float reach = combatManager.resolvePlainReach(entity) * attack.getReach();
+        Vector3 eye = entityInstance.getEyePosition(eyeScratch);
+        long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
+        float reach = combatManager.resolvePlainReach(entityInstance) * attackStruct.getReach();
 
-        direction.set(entity.getEntityInputHandle().getFacingDirection()).normalize();
-        fill(entity, attack, side);
+        direction.set(entityInstance.getEntityInputHandle().getFacingDirection()).normalize();
+        fill(entityInstance, attackStruct, side);
 
-        EntityInstance target = sweep(entity, chunkCoordinate, eye, reach, attack.getArc(), side);
-        float blockDistance = placementManager.castBlock(entity, eye, direction, blockCast)
-                ? blockCast.getDistance()
+        EntityInstance targetEntityInstance = sweep(entityInstance, chunkCoordinate, eye, reach, attackStruct.getArc(),
+                side);
+        float blockDistance = placementManager.castBlock(entityInstance, eye, direction, blockCastStruct)
+                ? blockCastStruct.getDistance()
                 : Float.MAX_VALUE;
 
-        treeManager.castTree(entity.getWorldHandle(), chunkCoordinate, eye, direction, reach, treeCast);
+        treeManager.castTree(entityInstance.getWorldHandle(), chunkCoordinate, eye, direction, reach, treeCastStruct);
 
-        float treeDistance = treeCast.isHit() ? treeCast.getDistance() : Float.MAX_VALUE;
+        float treeDistance = treeCastStruct.isHit() ? treeCastStruct.getDistance() : Float.MAX_VALUE;
 
-        if (target != null && sweepDistance < Math.min(blockDistance, treeDistance)) {
-            combatManager.land(blow, target);
-            practice(entity, EngineSetting.SKILL_PRACTICE_PER_STRIKE, EngineSetting.WEAPON_WEAR_PER_STRIKE);
+        if (targetEntityInstance != null && sweepDistance < Math.min(blockDistance, treeDistance)) {
+            combatManager.land(blowStruct, targetEntityInstance);
+            practice(entityInstance, ProgressionSetting.SKILL_PRACTICE_PER_STRIKE,
+                    ProgressionSetting.WEAPON_WEAR_PER_STRIKE);
             return;
         }
 
         BlowOutcome outcome = treeDistance < blockDistance
-                ? combatManager.land(blow, treeCast)
-                : combatManager.land(blow, blockCast);
+                ? combatManager.land(blowStruct, treeCastStruct)
+                : combatManager.land(blowStruct, blockCastStruct);
 
         if (outcome != BlowOutcome.TURNED)
-            practice(entity, EngineSetting.SKILL_PRACTICE_PER_WORK, EngineSetting.TOOL_WEAR_PER_WORK);
+            practice(entityInstance, ProgressionSetting.SKILL_PRACTICE_PER_WORK, ProgressionSetting.TOOL_WEAR_PER_WORK);
     }
 
-    // The blow the entity drives along its facing — what it wields swung as hard as its work power swings that mass
-    private void fill(EntityInstance entity, AttackStruct attack, CombatDirection side) {
+    private void fill(EntityInstance entityInstance, AttackStruct attackStruct, CombatDirection side) {
 
-        float mass = combatManager.resolveBlowMass(entity);
+        float mass = combatManager.resolveBlowMass(entityInstance);
         float speed = combatManager.resolveDriveSpeed(
                 mass,
-                EngineSetting.SWING_IMPULSE,
-                entity.getStat(statManager.getWorkPowerStatID()));
+                CombatSetting.SWING_IMPULSE,
+                entityInstance.getStat(statManager.getWorkPowerStatID()));
 
         velocity.set(direction).multiply(speed);
-        blow.set(
-                entity,
-                combatManager.resolveWielded(entity),
+        blowStruct.set(
+                entityInstance,
+                combatManager.resolveWielded(entityInstance),
                 null,
                 mass,
                 velocity,
-                entity.getStat(statManager.getDamageStatID()),
-                attack.getDamage(),
-                attack.getDamageTypeID(),
+                entityInstance.getStat(statManager.getDamageStatID()),
+                attackStruct.getDamage(),
+                attackStruct.getDamageTypeID(),
                 side);
     }
 
     // Sweep \\
 
-    // The nearest entity any ray across the arc meets, leaving how far it met it in sweepDistance
     private EntityInstance sweep(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             long chunkCoordinate,
             Vector3 eye,
             float reach,
@@ -153,39 +154,41 @@ class StrikeBranch extends BranchPackage {
         sweepDistance = reach;
 
         if (arc <= 0f)
-            return sweepRay(entity, chunkCoordinate, eye, direction, null);
+            return sweepRay(entityInstance, chunkCoordinate, eye, direction, null);
 
         resolveSweepAxis(side);
 
-        EntityInstance nearest = null;
-        float step = (float) Math.toRadians(arc) / (EngineSetting.ATTACK_ARC_RAYS - 1);
-        float start = -(float) Math.toRadians(arc) * 0.5f;
+        EntityInstance nearestEntityInstance = null;
+        float step = (float) Math.toRadians(arc) / (CombatSetting.ATTACK_ARC_RAYS - 1);
+        float start = -(float) Math.toRadians(arc) * EngineSetting.HALF;
 
-        for (int i = 0; i < EngineSetting.ATTACK_ARC_RAYS; i++) {
+        for (int i = 0; i < CombatSetting.ATTACK_ARC_RAYS; i++) {
             rotateAboutSweepAxis(start + step * i);
-            nearest = sweepRay(entity, chunkCoordinate, eye, sweepDirection, nearest);
+            nearestEntityInstance = sweepRay(entityInstance, chunkCoordinate, eye, sweepDirection,
+                    nearestEntityInstance);
         }
 
-        return nearest;
+        return nearestEntityInstance;
     }
 
     private EntityInstance sweepRay(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             long chunkCoordinate,
             Vector3 eye,
             Vector3 rayDirection,
-            EntityInstance nearest) {
+            EntityInstance nearestEntityInstance) {
 
-        EntityInstance target = combatManager.findTarget(entity, chunkCoordinate, eye, rayDirection, sweepDistance);
+        EntityInstance targetEntityInstance = combatManager.findTarget(entityInstance, chunkCoordinate, eye,
+                rayDirection, sweepDistance);
 
-        if (target == null)
-            return nearest;
+        if (targetEntityInstance == null)
+            return nearestEntityInstance;
 
         sweepDistance = combatManager.getTargetDistance();
-        return target;
+
+        return targetEntityInstance;
     }
 
-    // A blow from above or below sweeps about the facing's sideways axis, any other about the vertical
     private void resolveSweepAxis(CombatDirection side) {
 
         if (side != CombatDirection.UP && side != CombatDirection.DOWN) {
@@ -203,7 +206,6 @@ class StrikeBranch extends BranchPackage {
         sweepAxis.set(direction.z / length, 0f, -direction.x / length);
     }
 
-    // The facing turned by an angle about the unit sweep axis, by Rodrigues' rotation
     private void rotateAboutSweepAxis(float radians) {
 
         float cos = (float) Math.cos(radians);
@@ -222,14 +224,13 @@ class StrikeBranch extends BranchPackage {
 
     // Practice \\
 
-    // A blow that told trains whatever was swung and wears what was wielded
-    private void practice(EntityInstance entity, float practice, float wear) {
+    private void practice(EntityInstance entityInstance, float practice, float wear) {
 
-        ItemInstance wielded = blow.getItem();
+        ItemInstance itemInstance = blowStruct.getItem();
 
-        progressionManager.practiceHeldSkill(entity, practice);
+        progressionManager.practiceHeldSkill(entityInstance, practice);
 
-        if (wielded != null)
-            progressionManager.wearGear(entity, wielded, wear);
+        if (itemInstance != null)
+            progressionManager.wearGear(entityInstance, itemInstance, wear);
     }
 }

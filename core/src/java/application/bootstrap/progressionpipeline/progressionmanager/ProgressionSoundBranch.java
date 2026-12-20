@@ -27,6 +27,7 @@ class ProgressionSoundBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.playerManager = get(PlayerManager.class);
         this.soundCueManager = get(SoundCueManager.class);
     }
@@ -42,20 +43,20 @@ class ProgressionSoundBranch extends BranchPackage {
 
     // Moments \\
 
-    void levelUp(EntityInstance entity) {
-        playFor(entity, levelUpCueID);
+    void levelUp(EntityInstance entityInstance) {
+        playFor(entityInstance, levelUpCueID);
     }
 
-    void skill(EntityInstance entity) {
-        playFor(entity, skillCueID);
+    void skill(EntityInstance entityInstance) {
+        playFor(entityInstance, skillCueID);
     }
 
-    void profession(EntityInstance entity) {
-        playFor(entity, professionCueID);
+    void profession(EntityInstance entityInstance) {
+        playFor(entityInstance, professionCueID);
     }
 
-    private void playFor(EntityInstance entity, int cueID) {
-        if (playerManager.isPlayer(entity))
-            soundCueManager.playCueAt(cueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+    private void playFor(EntityInstance entityInstance, int cueID) {
+        if (playerManager.isPlayer(entityInstance))
+            soundCueManager.playCueAt(cueID, entityInstance.getWorldHandle(), entityInstance.getWorldPositionStruct());
     }
 }

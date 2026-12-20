@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.entitymanager;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationFollowerStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.appearance.AppearanceIsolationStruct;
@@ -15,12 +16,12 @@ import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
@@ -31,12 +32,13 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -77,25 +79,25 @@ public class EntityRenderSystem extends SystemPackage {
     private int equipmentMaterialID;
     private Vector3 unitScale;
 
-    // Scratch — reused every pushCharacter() call, never reallocated
+    // Scratch
     private Vector3 positionScratch;
     private Vector3 rotationScratch;
     private Vector3 scaleScratch;
     private Matrix4 modelMatrixScratch;
     private Matrix4 matrixScratchA;
     private Matrix4 matrixScratchB;
-    private SkinnedAppearanceStruct appearanceScratch;
-    private SkinnedBoneMaskStruct noMask;
-    private AppearanceIsolationStruct wholeIsolation;
-    private AppearanceIsolationStruct headlessIsolation;
-    private SkinnedBoneMaskStruct bodyMaskScratch;
-    private SkinnedBoneMaskStruct followerMaskScratch;
+    private SkinnedAppearanceStruct skinnedAppearanceStruct;
+    private SkinnedBoneMaskStruct noSkinnedBoneMaskStruct;
+    private AppearanceIsolationStruct wholeAppearanceIsolationStruct;
+    private AppearanceIsolationStruct headlessAppearanceIsolationStruct;
+    private SkinnedBoneMaskStruct bodyScratchSkinnedBoneMaskStruct;
+    private SkinnedBoneMaskStruct followerScratchSkinnedBoneMaskStruct;
     private Matrix4 anchorScratch;
     private Matrix4 equipmentScratch;
 
-    // Texture — the tiles a character draws gathered each push, and the screen user every editor preview shares
-    private TextureTileSetStruct tileScratch;
-    private TextureTileSetStruct previewTiles;
+    // Texture
+    private TextureTileSetStruct scratchTextureTileSetStruct;
+    private TextureTileSetStruct previewTilesTextureTileSetStruct;
     private int previewUser;
     private int frame;
     private int previewFrame;
@@ -112,21 +114,22 @@ public class EntityRenderSystem extends SystemPackage {
         this.modelMatrixScratch = new Matrix4();
         this.matrixScratchA = new Matrix4();
         this.matrixScratchB = new Matrix4();
-        this.appearanceScratch = new SkinnedAppearanceStruct();
-        this.noMask = new SkinnedBoneMaskStruct();
-        this.wholeIsolation = new AppearanceIsolationStruct();
-        this.headlessIsolation = new AppearanceIsolationStruct();
-        this.bodyMaskScratch = new SkinnedBoneMaskStruct();
-        this.followerMaskScratch = new SkinnedBoneMaskStruct();
+        this.skinnedAppearanceStruct = new SkinnedAppearanceStruct();
+        this.noSkinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
+        this.wholeAppearanceIsolationStruct = new AppearanceIsolationStruct();
+        this.headlessAppearanceIsolationStruct = new AppearanceIsolationStruct();
+        this.bodyScratchSkinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
+        this.followerScratchSkinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES)
-            headlessIsolation.setFeature(featureSlot, true, true);
+            headlessAppearanceIsolationStruct.setFeature(featureSlot, true, true);
+
         this.anchorScratch = new Matrix4();
         this.equipmentScratch = new Matrix4();
 
         // Texture
-        this.tileScratch = new TextureTileSetStruct();
-        this.previewTiles = new TextureTileSetStruct();
+        this.scratchTextureTileSetStruct = new TextureTileSetStruct();
+        this.previewTilesTextureTileSetStruct = new TextureTileSetStruct();
         this.previewUser = EngineSetting.INDEX_NOT_FOUND;
 
         // Equipment
@@ -135,6 +138,7 @@ public class EntityRenderSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.renderManager = get(RenderManager.class);
         this.materialManager = get(MaterialManager.class);
         this.itemModelManager = get(ItemModelManager.class);
@@ -144,7 +148,7 @@ public class EntityRenderSystem extends SystemPackage {
     @Override
     protected void awake() {
         this.equipmentMaterialID = materialManager.getMaterialIDFromMaterialName(
-                EngineSetting.EQUIPMENT_ITEM_MATERIAL);
+                ItemSetting.EQUIPMENT_ITEM_MATERIAL);
     }
 
     @Override
@@ -162,305 +166,301 @@ public class EntityRenderSystem extends SystemPackage {
     // Character Push \\
 
     public void pushCharacter(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             boolean hideHead,
             long viewerChunkCoordinate,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        RaceData raceData = entity.getRaceData();
-        RaceGenderStruct raceGender = entity.getRaceGender();
-        AppearanceHandle appearance = entity.getAppearanceHandle();
-        Matrix4[] skinningMatrices = entity.getAnimationStateHandle().getSkinningMatrices();
+        RaceData raceData = entityInstance.getRaceData();
+        RaceGenderStruct raceGenderStruct = entityInstance.getRaceGender();
+        AppearanceHandle appearanceHandle = entityInstance.getAppearanceHandle();
+        Matrix4[] skinningMatrices = entityInstance.getAnimationStateHandle().getSkinningMatrices();
 
-        boolean headless = hideHead && entity.hasAppearance();
-        SkinnedBoneMaskStruct boneMask = headless ? raceData.getAppearanceData().getHeadMask() : noMask;
+        boolean headless = hideHead && entityInstance.hasAppearance();
+        SkinnedBoneMaskStruct skinnedBoneMaskStruct = headless ? raceData.getAppearanceData().getHeadMask()
+                : noSkinnedBoneMaskStruct;
 
-        composeModelMatrix(entity, viewerChunkCoordinate);
-        refreshTextureUser(entity);
-        resolveAppearance(raceGender, appearance);
+        composeModelMatrix(entityInstance, viewerChunkCoordinate);
+        refreshTextureUser(entityInstance);
+        resolveAppearance(raceGenderStruct, appearanceHandle);
         pushBody(
-                raceGender,
-                appearance,
-                raceGender.getMaterial(),
-                resolveBodyMask(boneMask, appearance),
-                boneMask,
-                headless ? headlessIsolation : wholeIsolation,
+                raceGenderStruct,
+                appearanceHandle,
+                raceGenderStruct.getMaterial(),
+                resolveBodyMask(skinnedBoneMaskStruct, appearanceHandle),
+                skinnedBoneMaskStruct,
+                headless ? headlessAppearanceIsolationStruct : wholeAppearanceIsolationStruct,
                 null,
                 skinningMatrices,
-                targetFbo,
-                window);
+                fboInstance,
+                windowInstance);
         pushWorn(
-                raceGender,
-                appearance,
-                raceGender.getMaterial(),
-                boneMask,
-                headless ? headlessIsolation : wholeIsolation,
+                raceGenderStruct,
+                appearanceHandle,
+                raceGenderStruct.getMaterial(),
+                skinnedBoneMaskStruct,
+                headless ? headlessAppearanceIsolationStruct : wholeAppearanceIsolationStruct,
                 null,
                 skinningMatrices,
-                targetFbo,
-                window);
-        pushEquipment(entity, hideHead, skinningMatrices, targetFbo, window);
+                fboInstance,
+                windowInstance);
+        pushEquipment(entityInstance, hideHead, skinningMatrices, fboInstance, windowInstance);
     }
 
-    // A posed character outside any world — an editor's preview — at its own model matrix, wearing the model of the
-    // gender given and the gear its appearance is given to wear as worn models, none on anchors, drawn with its own
-    // material so it never batches with the characters of a game view, the body, features and gear the editor
-    // isolates drawn through its mask, and each feature or worn model that names its own material drawn with the
-    // viewport's copy of it, made on first use
     public void pushPreview(
-            RaceGenderStruct raceGender,
-            AppearanceHandle appearance,
+            RaceGenderStruct raceGenderStruct,
+            AppearanceHandle appearanceHandle,
             Matrix4[] skinningMatrices,
             Matrix4 modelMatrix,
-            MaterialInstance material,
-            AppearanceIsolationStruct isolation,
+            MaterialInstance materialInstance,
+            AppearanceIsolationStruct appearanceIsolationStruct,
             Object2ObjectOpenHashMap<MaterialInstance, MaterialInstance> featureMaterial2ViewMaterial,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
         modelMatrixScratch.set(modelMatrix);
-        refreshPreviewTiles(raceGender, appearance);
-        resolveAppearance(raceGender, appearance);
+        refreshPreviewTiles(raceGenderStruct, appearanceHandle);
+        resolveAppearance(raceGenderStruct, appearanceHandle);
         pushBody(
-                raceGender,
-                appearance,
-                material,
-                resolveBodyMask(isolation.getBoneMask(), appearance),
-                isolation.getBoneMask(),
-                isolation,
+                raceGenderStruct,
+                appearanceHandle,
+                materialInstance,
+                resolveBodyMask(appearanceIsolationStruct.getBoneMask(), appearanceHandle),
+                appearanceIsolationStruct.getBoneMask(),
+                appearanceIsolationStruct,
                 featureMaterial2ViewMaterial,
                 skinningMatrices,
-                targetFbo,
-                window);
+                fboInstance,
+                windowInstance);
         pushWorn(
-                raceGender,
-                appearance,
-                material,
-                isolation.getBoneMask(),
-                isolation,
+                raceGenderStruct,
+                appearanceHandle,
+                materialInstance,
+                appearanceIsolationStruct.getBoneMask(),
+                appearanceIsolationStruct,
                 featureMaterial2ViewMaterial,
                 skinningMatrices,
-                targetFbo,
-                window);
+                fboInstance,
+                windowInstance);
     }
 
-    // The body the gender wears through its own mask, then every feature its appearance wears that the isolation
-    // shows, through the mask where it masks that feature, each with its own material when it names one (a
-    // viewport's copy of it in a preview) and in the variant the appearance picks
     private void pushBody(
-            RaceGenderStruct raceGender,
-            AppearanceHandle appearance,
-            MaterialInstance material,
-            SkinnedBoneMaskStruct bodyMask,
-            SkinnedBoneMaskStruct boneMask,
-            AppearanceIsolationStruct isolation,
+            RaceGenderStruct raceGenderStruct,
+            AppearanceHandle appearanceHandle,
+            MaterialInstance materialInstance,
+            SkinnedBoneMaskStruct bodySkinnedBoneMaskStruct,
+            SkinnedBoneMaskStruct skinnedBoneMaskStruct,
+            AppearanceIsolationStruct appearanceIsolationStruct,
             Object2ObjectOpenHashMap<MaterialInstance, MaterialInstance> featureMaterial2ViewMaterial,
             Matrix4[] skinningMatrices,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        appearanceScratch.setBoneMask(bodyMask);
-        appearanceScratch.setVariant(null, EngineSetting.INDEX_NOT_FOUND);
+        skinnedAppearanceStruct.setBoneMask(bodySkinnedBoneMaskStruct);
+        skinnedAppearanceStruct.setVariant(null, EngineSetting.INDEX_NOT_FOUND);
 
-        if (isolation.isBodyShown())
-            pushCharacterPart(raceGender.getMeshHandle(), material, skinningMatrices, targetFbo, window);
+        if (appearanceIsolationStruct.isBodyShown())
+            pushCharacterPart(raceGenderStruct.getMeshHandle(), materialInstance, skinningMatrices, fboInstance,
+                    windowInstance);
 
-        if (appearance == null)
+        if (appearanceHandle == null)
             return;
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
-            if (!appearance.hasFeature(featureSlot) || appearance.isFeatureCovered(featureSlot)
-                    || !isolation.isFeatureShown(featureSlot))
+            if (!appearanceHandle.hasFeature(featureSlot) || appearanceHandle.isFeatureCovered(featureSlot)
+                    || !appearanceIsolationStruct.isFeatureShown(featureSlot))
                 continue;
 
-            FeatureHandle feature = appearance.getFeature(featureSlot);
+            FeatureHandle featureHandle = appearanceHandle.getFeature(featureSlot);
 
-            appearanceScratch.setVariant(feature.getVariants(), appearance.getFeatureVariant(featureSlot));
+            skinnedAppearanceStruct.setVariant(featureHandle.getVariants(),
+                    appearanceHandle.getFeatureVariant(featureSlot));
             pushWornPart(
-                    feature.getMeshHandle(),
-                    feature.hasMaterial()
-                            ? resolveFeatureMaterial(feature.getMaterial(), featureMaterial2ViewMaterial)
-                            : material,
-                    isolation.isFeatureMasked(featureSlot) ? boneMask : noMask,
-                    appearance.getFeatureFollower(featureSlot),
-                    raceGender.getRigHandle(),
+                    featureHandle.getMeshHandle(),
+                    featureHandle.hasMaterial()
+                            ? resolveFeatureMaterial(featureHandle.getMaterial(), featureMaterial2ViewMaterial)
+                            : materialInstance,
+                    appearanceIsolationStruct.isFeatureMasked(featureSlot) ? skinnedBoneMaskStruct
+                    : noSkinnedBoneMaskStruct,
+                    appearanceHandle.getFeatureFollower(featureSlot),
+                    raceGenderStruct.getRigHandle(),
                     skinningMatrices,
-                    targetFbo,
-                    window);
+                    fboInstance,
+                    windowInstance);
         }
     }
 
-    // The mask the body is drawn through: the one given, with every bone the worn models cover hidden as well; a mask
-    // that shows a part alone is kept as it is
-    private SkinnedBoneMaskStruct resolveBodyMask(SkinnedBoneMaskStruct boneMask, AppearanceHandle appearance) {
+    private SkinnedBoneMaskStruct resolveBodyMask(
+            SkinnedBoneMaskStruct skinnedBoneMaskStruct,
+            AppearanceHandle appearanceHandle) {
 
-        if (appearance == null || !appearance.isBodyCovered() || boneMask.getMode() == SkinnedMaskMode.SHOW)
-            return boneMask;
+        if (appearanceHandle == null || !appearanceHandle.isBodyCovered()
+                || skinnedBoneMaskStruct.getMode() == SkinnedMaskMode.SHOW)
+            return skinnedBoneMaskStruct;
 
-        bodyMaskScratch.set(boneMask);
-        bodyMaskScratch.setMode(SkinnedMaskMode.HIDE);
-        bodyMaskScratch.addBones(appearance.getCoveredBones());
+        bodyScratchSkinnedBoneMaskStruct.set(skinnedBoneMaskStruct);
+        bodyScratchSkinnedBoneMaskStruct.setMode(SkinnedMaskMode.HIDE);
+        bodyScratchSkinnedBoneMaskStruct.addBones(appearanceHandle.getCoveredBones());
 
-        return bodyMaskScratch;
+        return bodyScratchSkinnedBoneMaskStruct;
     }
 
-    // Every model the appearance wears its gear as while the isolation shows the body, skinned by the body's own bones
-    // through the mask, each of its morphs playing the body's morph of the same name, drawn with its own material (a
-    // viewport's copy of it in a preview) or the body's
     private void pushWorn(
-            RaceGenderStruct raceGender,
-            AppearanceHandle appearance,
-            MaterialInstance material,
-            SkinnedBoneMaskStruct boneMask,
-            AppearanceIsolationStruct isolation,
+            RaceGenderStruct raceGenderStruct,
+            AppearanceHandle appearanceHandle,
+            MaterialInstance materialInstance,
+            SkinnedBoneMaskStruct skinnedBoneMaskStruct,
+            AppearanceIsolationStruct appearanceIsolationStruct,
             Object2ObjectOpenHashMap<MaterialInstance, MaterialInstance> featureMaterial2ViewMaterial,
             Matrix4[] skinningMatrices,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        if (appearance == null || !isolation.isBodyShown())
+        if (appearanceHandle == null || !appearanceIsolationStruct.isBodyShown())
             return;
 
-        appearanceScratch.setVariant(null, EngineSetting.INDEX_NOT_FOUND);
+        skinnedAppearanceStruct.setVariant(null, EngineSetting.INDEX_NOT_FOUND);
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 
-            ItemWornModelStruct wornModel = appearance.getWornModel(equipmentSlot);
+            ItemWornModelStruct itemWornModelStruct = appearanceHandle.getWornModel(equipmentSlot);
 
-            if (wornModel == null)
+            if (itemWornModelStruct == null)
                 continue;
 
-            appearanceScratch.setMorphSources(
-                    wornModel.getMeshHandle(),
-                    wornModel.getMorphSources(raceGender.getMeshHandle()));
+            skinnedAppearanceStruct.setMorphSources(
+                    itemWornModelStruct.getMeshHandle(),
+                    itemWornModelStruct.getMorphSources(raceGenderStruct.getMeshHandle()));
             pushWornPart(
-                    wornModel.getMeshHandle(),
-                    wornModel.hasMaterial()
-                            ? resolveFeatureMaterial(wornModel.getMaterial(), featureMaterial2ViewMaterial)
-                            : material,
-                    boneMask,
-                    appearance.getWornFollower(equipmentSlot),
-                    raceGender.getRigHandle(),
+                    itemWornModelStruct.getMeshHandle(),
+                    itemWornModelStruct.hasMaterial()
+                            ? resolveFeatureMaterial(itemWornModelStruct.getMaterial(), featureMaterial2ViewMaterial)
+                            : materialInstance,
+                    skinnedBoneMaskStruct,
+                    appearanceHandle.getWornFollower(equipmentSlot),
+                    raceGenderStruct.getRigHandle(),
                     skinningMatrices,
-                    targetFbo,
-                    window);
+                    fboInstance,
+                    windowInstance);
         }
     }
 
-    // A feature or worn model through the mask: skinned by the body's own bones, or on a rig of its own by its
-    // follower's pose, the mask and the bones the springs carry laid onto that rig and the body's put back after
     private void pushWornPart(
             MeshHandle meshHandle,
-            MaterialInstance material,
-            SkinnedBoneMaskStruct boneMask,
-            AnimationFollowerStruct follower,
-            RigHandle bodyRig,
+            MaterialInstance materialInstance,
+            SkinnedBoneMaskStruct skinnedBoneMaskStruct,
+            AnimationFollowerStruct animationFollowerStruct,
+            RigHandle rigHandle,
             Matrix4[] skinningMatrices,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        if (follower == null) {
-            appearanceScratch.setBoneMask(boneMask);
-            pushCharacterPart(meshHandle, material, skinningMatrices, targetFbo, window);
+        if (animationFollowerStruct == null) {
+            skinnedAppearanceStruct.setBoneMask(skinnedBoneMaskStruct);
+            pushCharacterPart(meshHandle, materialInstance, skinningMatrices, fboInstance, windowInstance);
             return;
         }
 
-        followerMaskScratch.follow(boneMask, follower.getRigHandle());
-        appearanceScratch.setBoneMask(followerMaskScratch);
-        appearanceScratch.setSpringBones(follower.getRigHandle().getSpringBoneMask());
-        pushCharacterPart(meshHandle, material, follower.getSkinningMatrices(), targetFbo, window);
-        appearanceScratch.setSpringBones(bodyRig.getSpringBoneMask());
+        followerScratchSkinnedBoneMaskStruct.follow(skinnedBoneMaskStruct, animationFollowerStruct.getRigHandle());
+        skinnedAppearanceStruct.setBoneMask(followerScratchSkinnedBoneMaskStruct);
+        skinnedAppearanceStruct.setSpringBones(animationFollowerStruct.getRigHandle().getSpringBoneMask());
+        pushCharacterPart(meshHandle, materialInstance, animationFollowerStruct.getSkinningMatrices(), fboInstance,
+                windowInstance);
+        skinnedAppearanceStruct.setSpringBones(rigHandle.getSpringBoneMask());
     }
 
-    // A feature's or worn model's own material in the world, or the viewport's copy of it in a preview
     private MaterialInstance resolveFeatureMaterial(
-            MaterialInstance featureMaterial,
+            MaterialInstance featureMaterialInstance,
             Object2ObjectOpenHashMap<MaterialInstance, MaterialInstance> featureMaterial2ViewMaterial) {
 
         if (featureMaterial2ViewMaterial == null)
-            return featureMaterial;
+            return featureMaterialInstance;
 
-        MaterialInstance viewMaterial = featureMaterial2ViewMaterial.get(featureMaterial);
+        MaterialInstance viewMaterialInstance = featureMaterial2ViewMaterial.get(featureMaterialInstance);
 
-        if (viewMaterial == null) {
-            viewMaterial = materialManager.cloneMaterial(featureMaterial.getMaterialID());
-            featureMaterial2ViewMaterial.put(featureMaterial, viewMaterial);
+        if (viewMaterialInstance == null) {
+            viewMaterialInstance = materialManager.cloneMaterial(featureMaterialInstance.getMaterialID());
+            featureMaterial2ViewMaterial.put(featureMaterialInstance, viewMaterialInstance);
         }
 
-        return viewMaterial;
+        return viewMaterialInstance;
     }
 
     private void pushCharacterPart(
             MeshHandle meshHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             Matrix4[] skinningMatrices,
-            FBOInstance targetFbo,
-            WindowInstance window) {
-
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
         renderManager.pushSkinnedCall(
                 meshHandle,
-                material,
+                materialInstance,
                 modelMatrixScratch,
-                appearanceScratch,
+                skinnedAppearanceStruct,
                 skinningMatrices,
-                targetFbo,
-                window);
+                fboInstance,
+                windowInstance);
     }
 
     // Equipment \\
 
     private void pushEquipment(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             boolean hideHead,
             Matrix4[] skinningMatrices,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        ObjectArrayList<EquipmentAnchorStruct> anchors = entity.getRaceData().getEquipmentAnchors();
-        InventoryHandle inventory = entity.getInventoryHandle();
-        int hiddenBone = hideHead && entity.hasAppearance()
-                ? entity.getRaceData().getAppearanceData().getHeadBoneIndex()
+        ObjectArrayList<EquipmentAnchorStruct> anchors = entityInstance.getRaceData().getEquipmentAnchors();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        int hiddenBone = hideHead && entityInstance.hasAppearance()
+                ? entityInstance.getRaceData().getAppearanceData().getHeadBoneIndex()
                 : EngineSetting.INDEX_NOT_FOUND;
 
         for (int i = 0; i < anchors.size(); i++) {
 
-            EquipmentAnchorStruct anchor = anchors.get(i);
+            EquipmentAnchorStruct equipmentAnchorStruct = anchors.get(i);
 
-            if (!isAnchored(entity, anchor.getEquipmentSlot()) || anchor.getBoneIndex() == hiddenBone)
+            if (!isAnchored(entityInstance, equipmentAnchorStruct.getEquipmentSlot())
+                    || equipmentAnchorStruct.getBoneIndex() == hiddenBone)
                 continue;
 
-            ItemDefinitionHandle item = inventory.getItem(anchor.getEquipmentSlot()).getItemDefinitionHandle();
-            ModelInstance model = itemModelManager.acquireModel(item.getMeshHandle(), equipmentMaterialID);
+            ItemDefinitionHandle itemDefinitionHandle =
+                    inventoryHandle.getItem(equipmentAnchorStruct.getEquipmentSlot()).getItemDefinitionHandle();
+            ModelInstance modelInstance = itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(),
+                    equipmentMaterialID);
 
-            composeAnchorMatrix(anchor, item.getShape(), skinningMatrices[anchor.getBoneIndex()]);
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, equipmentScratch);
+            composeAnchorMatrix(equipmentAnchorStruct, itemDefinitionHandle.getShape(),
+                    skinningMatrices[equipmentAnchorStruct.getBoneIndex()]);
+            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, equipmentScratch);
 
-            renderManager.pushRenderCall(model, targetFbo, EngineSetting.EQUIPMENT_RENDER_DEPTH, window);
+            renderManager.pushRenderCall(modelInstance, fboInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
+                    windowInstance);
         }
     }
 
-    // Whether a slot's item rides its anchors: shown, and not worn as a model on the character's rig
-    private boolean isAnchored(EntityInstance entity, EquipmentSlot equipmentSlot) {
-        return entity.getInventoryHandle().isShown(equipmentSlot)
-                && (!entity.hasAppearance() || entity.getAppearanceHandle().getWornModel(equipmentSlot) == null);
+    private boolean isAnchored(EntityInstance entityInstance, EquipmentSlot equipmentSlot) {
+        return entityInstance.getInventoryHandle().isShown(equipmentSlot)
+                && (!entityInstance.hasAppearance()
+                || entityInstance.getAppearanceHandle().getWornModel(equipmentSlot) == null);
     }
 
-    // model * skinning * T(anchor) * R(anchor) * S(anchor) * shape placement
     private void composeAnchorMatrix(
-            EquipmentAnchorStruct anchor,
-            ItemShapeStruct shape,
+            EquipmentAnchorStruct equipmentAnchorStruct,
+            ItemShapeStruct itemShapeStruct,
             Matrix4 skinningMatrix) {
 
         TransformUtility.composeLocal(
-                anchor.getPosition(), anchor.getRotation(), anchor.isHeld() ? unitScale : anchor.getSize(),
+                equipmentAnchorStruct.getPosition(), equipmentAnchorStruct.getRotation(), equipmentAnchorStruct.isHeld()
+                ? unitScale : equipmentAnchorStruct.getSize(),
                 anchorScratch, matrixScratchA, matrixScratchB);
 
-        if (anchor.isHeld())
-            multiplyGripPlacement(anchorScratch, shape);
+        if (equipmentAnchorStruct.isHeld())
+            multiplyGripPlacement(anchorScratch, itemShapeStruct);
         else
-            multiplyFitPlacement(anchorScratch, shape);
+            multiplyFitPlacement(anchorScratch, itemShapeStruct);
 
         equipmentScratch
                 .set(modelMatrixScratch)
@@ -468,57 +468,60 @@ public class EntityRenderSystem extends SystemPackage {
                 .multiply(anchorScratch);
     }
 
-    // Moves the grip — the shape's near end, centred across it — onto the anchor, at natural size up to one block,
-    // so a shape larger than a block is carried shrunk evenly to fit one
-    private void multiplyGripPlacement(Matrix4 out, ItemShapeStruct shape) {
+    private void multiplyGripPlacement(Matrix4 out, ItemShapeStruct itemShapeStruct) {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        float largest = Math.max(shape.getSizeX(), Math.max(shape.getSizeY(), shape.getSizeZ()));
+        float largest = Math.max(itemShapeStruct.getSizeX(),
+                Math.max(itemShapeStruct.getSizeY(), itemShapeStruct.getSizeZ()));
         float scale = Math.min(1f, resolution / largest) / resolution;
 
         out.multiply(
-                scale * resolution, 0, 0, -(shape.getOffsetX() + shape.getSizeX() * 0.5f) * scale,
-                0, scale * resolution, 0, -(shape.getOffsetY() + shape.getSizeY() * 0.5f) * scale,
-                0, 0, scale * resolution, -shape.getOffsetZ() * scale,
+                scale * resolution, 0, 0,
+                -(itemShapeStruct.getOffsetX() + itemShapeStruct.getSizeX() * EngineSetting.HALF) * scale,
+                0, scale * resolution, 0,
+                -(itemShapeStruct.getOffsetY() + itemShapeStruct.getSizeY() * EngineSetting.HALF) * scale,
+                0, 0, scale * resolution, -itemShapeStruct.getOffsetZ() * scale,
                 0, 0, 0, 1);
     }
 
-    // Maps the shape's bounds onto the unit cube centred on the anchor
-    private void multiplyFitPlacement(Matrix4 out, ItemShapeStruct shape) {
+    private void multiplyFitPlacement(Matrix4 out, ItemShapeStruct itemShapeStruct) {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        float scaleX = resolution / shape.getSizeX();
-        float scaleY = resolution / shape.getSizeY();
-        float scaleZ = resolution / shape.getSizeZ();
+        float scaleX = resolution / itemShapeStruct.getSizeX();
+        float scaleY = resolution / itemShapeStruct.getSizeY();
+        float scaleZ = resolution / itemShapeStruct.getSizeZ();
 
         out.multiply(
-                scaleX, 0, 0, -(shape.getOffsetX() + shape.getSizeX() * 0.5f) / shape.getSizeX(),
-                0, scaleY, 0, -(shape.getOffsetY() + shape.getSizeY() * 0.5f) / shape.getSizeY(),
-                0, 0, scaleZ, -(shape.getOffsetZ() + shape.getSizeZ() * 0.5f) / shape.getSizeZ(),
+                scaleX, 0, 0,
+                -(itemShapeStruct.getOffsetX() + itemShapeStruct.getSizeX()
+                * EngineSetting.HALF) / itemShapeStruct.getSizeX(),
+                0, scaleY, 0,
+                -(itemShapeStruct.getOffsetY() + itemShapeStruct.getSizeY()
+                * EngineSetting.HALF) / itemShapeStruct.getSizeY(),
+                0, 0, scaleZ,
+                -(itemShapeStruct.getOffsetZ() + itemShapeStruct.getSizeZ()
+                * EngineSetting.HALF) / itemShapeStruct.getSizeZ(),
                 0, 0, 0, 1);
     }
 
     // Model Matrix \\
 
-    private void composeModelMatrix(EntityInstance entity, long viewerChunkCoordinate) {
+    private void composeModelMatrix(EntityInstance entityInstance, long viewerChunkCoordinate) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        Vector3 position = entity.getWorldPositionStruct().getPosition();
-        Vector3 size = entity.getSize();
-        float scale = size.y / entity.getRaceData().getModelHeight();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
+        float scale = size.y / entityInstance.getRaceData().getModelHeight();
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                entity.getWorldHandle(),
+                entityInstance.getWorldHandle(),
                 viewerChunkCoordinate,
-                entity.getWorldPositionStruct().getChunkCoordinate());
+                entityInstance.getWorldPositionStruct().getChunkCoordinate());
 
-        // Center the footprint on the entity's own bounding box, exactly like
-        // PlayerManager centers its eye position — position is the box's
-        // min corner, not its center.
         positionScratch.set(
-                Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + position.x + size.x * 0.5f,
-                position.y + state.getGroundOffset(),
-                Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + position.z + size.z * 0.5f);
-        rotationScratch.set(0f, state.getBodyYaw(), 0f);
+                Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + position.x + size.x * EngineSetting.HALF,
+                position.y + entityStateHandle.getGroundOffset(),
+                Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + position.z + size.z * EngineSetting.HALF);
+        rotationScratch.set(0f, entityStateHandle.getBodyYaw(), 0f);
         scaleScratch.set(scale, scale, scale);
 
         TransformUtility.composeLocal(
@@ -528,129 +531,127 @@ public class EntityRenderSystem extends SystemPackage {
 
     // Texture \\
 
-    // The entity's texture user given the tiles it draws now and where it stands, its tiles sent only when they change
-    private void refreshTextureUser(EntityInstance entity) {
+    private void refreshTextureUser(EntityInstance entityInstance) {
 
-        int user = entity.getTextureUser();
+        int user = entityInstance.getTextureUser();
 
         if (user == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        tileScratch.clear();
-        collectCharacterTiles(entity.getRaceGender(), entity.getAppearanceHandle(), tileScratch);
-        collectEquipmentTiles(entity, tileScratch);
+        scratchTextureTileSetStruct.clear();
+        collectCharacterTiles(entityInstance.getRaceGender(), entityInstance.getAppearanceHandle(),
+                scratchTextureTileSetStruct);
+        collectEquipmentTiles(entityInstance, scratchTextureTileSetStruct);
 
-        TextureTileSetStruct tiles = entity.getTextureTiles();
+        TextureTileSetStruct textureTileSetStruct = entityInstance.getTextureTiles();
 
-        if (!tileScratch.getTileIDs().equals(tiles.getTileIDs())) {
-            tiles.clear();
-            tiles.addAll(tileScratch);
-            textureManager.setTextureUserTiles(user, tiles.getTileIDs());
+        if (!scratchTextureTileSetStruct.getTileIDs().equals(textureTileSetStruct.getTileIDs())) {
+            textureTileSetStruct.clear();
+            textureTileSetStruct.addAll(scratchTextureTileSetStruct);
+            textureManager.setTextureUserTiles(user, textureTileSetStruct.getTileIDs());
         }
 
-        WorldPositionStruct position = entity.getWorldPositionStruct();
-        float reach = EngineSetting.TEXTURE_ENTITY_REACH_BLOCKS;
-        float x = Coordinate2Long.unpackX(position.getChunkCoordinate()) * (float) EngineSetting.CHUNK_SIZE
-                + position.getPosition().x;
-        float z = Coordinate2Long.unpackY(position.getChunkCoordinate()) * (float) EngineSetting.CHUNK_SIZE
-                + position.getPosition().z;
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        float reach = EntitySetting.TEXTURE_ENTITY_REACH_BLOCKS;
+        float x = Coordinate2Long.unpackX(worldPositionStruct.getChunkCoordinate()) * (float) EngineSetting.CHUNK_SIZE
+                + worldPositionStruct.getPosition().x;
+        float z = Coordinate2Long.unpackY(worldPositionStruct.getChunkCoordinate()) * (float) EngineSetting.CHUNK_SIZE
+                + worldPositionStruct.getPosition().z;
 
         textureManager.setTextureUserBounds(user, x - reach, z - reach, x + reach, z + reach);
     }
 
-    // Every character an editor previews this frame, held as one screen user and let go the frame after none is
-    private void refreshPreviewTiles(RaceGenderStruct raceGender, AppearanceHandle appearance) {
+    private void refreshPreviewTiles(RaceGenderStruct raceGenderStruct, AppearanceHandle appearanceHandle) {
 
         if (previewFrame != frame)
-            previewTiles.clear();
+            previewTilesTextureTileSetStruct.clear();
 
         this.previewFrame = frame;
-        tileScratch.clear();
-        tileScratch.addAll(previewTiles);
-        collectCharacterTiles(raceGender, appearance, tileScratch);
+        scratchTextureTileSetStruct.clear();
+        scratchTextureTileSetStruct.addAll(previewTilesTextureTileSetStruct);
+        collectCharacterTiles(raceGenderStruct, appearanceHandle, scratchTextureTileSetStruct);
 
         if (previewUser == EngineSetting.INDEX_NOT_FOUND) {
-            previewTiles.addAll(tileScratch);
-            this.previewUser = textureManager.registerScreenTextureUser(previewTiles.getTileIDs());
+            previewTilesTextureTileSetStruct.addAll(scratchTextureTileSetStruct);
+            this.previewUser = textureManager.registerScreenTextureUser(previewTilesTextureTileSetStruct.getTileIDs());
             return;
         }
 
-        if (tileScratch.getTileIDs().equals(previewTiles.getTileIDs()))
+        if (scratchTextureTileSetStruct.getTileIDs().equals(previewTilesTextureTileSetStruct.getTileIDs()))
             return;
 
-        previewTiles.clear();
-        previewTiles.addAll(tileScratch);
-        textureManager.setTextureUserTiles(previewUser, previewTiles.getTileIDs());
+        previewTilesTextureTileSetStruct.clear();
+        previewTilesTextureTileSetStruct.addAll(scratchTextureTileSetStruct);
+        textureManager.setTextureUserTiles(previewUser, previewTilesTextureTileSetStruct.getTileIDs());
     }
 
-    // The body's tiles, and those of every feature worn, its variant, every overlay in the style worn and every model
-    // gear is worn as
     private void collectCharacterTiles(
-            RaceGenderStruct raceGender,
-            AppearanceHandle appearance,
-            TextureTileSetStruct tiles) {
+            RaceGenderStruct raceGenderStruct,
+            AppearanceHandle appearanceHandle,
+            TextureTileSetStruct textureTileSetStruct) {
 
-        tiles.addAll(raceGender.getMeshHandle().getTiles());
+        textureTileSetStruct.addAll(raceGenderStruct.getMeshHandle().getTiles());
 
         for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
 
-            SkinnedOverlayStruct overlay = raceGender.getOverlay(skinnedOverlay);
+            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(skinnedOverlay);
 
-            if (overlay != null)
-                tiles.add(overlay.getTile(appearance != null
-                        ? appearance.getOverlayStyle(skinnedOverlay)
+            if (skinnedOverlayStruct != null)
+                textureTileSetStruct.add(skinnedOverlayStruct.getTile(appearanceHandle != null
+                        ? appearanceHandle.getOverlayStyle(skinnedOverlay)
                         : EngineSetting.INDEX_NOT_FOUND));
         }
 
-        if (appearance == null)
+        if (appearanceHandle == null)
             return;
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
-            if (!appearance.hasFeature(featureSlot) || appearance.isFeatureCovered(featureSlot))
+            if (!appearanceHandle.hasFeature(featureSlot) || appearanceHandle.isFeatureCovered(featureSlot))
                 continue;
 
-            FeatureHandle feature = appearance.getFeature(featureSlot);
-            tiles.addAll(feature.getMeshHandle().getTiles());
+            FeatureHandle featureHandle = appearanceHandle.getFeature(featureSlot);
 
-            if (feature.getVariants() != null)
-                tiles.add(feature.getVariants().getTile(appearance.getFeatureVariant(featureSlot)));
+            textureTileSetStruct.addAll(featureHandle.getMeshHandle().getTiles());
+
+            if (featureHandle.getVariants() != null)
+                textureTileSetStruct.add(
+                        featureHandle.getVariants().getTile(appearanceHandle.getFeatureVariant(featureSlot)));
         }
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (appearance.getWornModel(equipmentSlot) != null)
-                tiles.addAll(appearance.getWornModel(equipmentSlot).getMeshHandle().getTiles());
+            if (appearanceHandle.getWornModel(equipmentSlot) != null)
+                textureTileSetStruct.addAll(appearanceHandle.getWornModel(equipmentSlot).getMeshHandle().getTiles());
     }
 
-    private void collectEquipmentTiles(EntityInstance entity, TextureTileSetStruct tiles) {
+    private void collectEquipmentTiles(EntityInstance entityInstance, TextureTileSetStruct textureTileSetStruct) {
 
-        ObjectArrayList<EquipmentAnchorStruct> anchors = entity.getRaceData().getEquipmentAnchors();
-        InventoryHandle inventory = entity.getInventoryHandle();
+        ObjectArrayList<EquipmentAnchorStruct> anchors = entityInstance.getRaceData().getEquipmentAnchors();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
         for (int i = 0; i < anchors.size(); i++)
-            if (isAnchored(entity, anchors.get(i).getEquipmentSlot()))
-                tiles.addAll(inventory.getItem(anchors.get(i).getEquipmentSlot()).getItemDefinitionHandle()
-                        .getMeshHandle().getTiles());
+            if (isAnchored(entityInstance, anchors.get(i).getEquipmentSlot()))
+                textureTileSetStruct.addAll(inventoryHandle.getItem(anchors.get(i).getEquipmentSlot())
+                        .getItemDefinitionHandle().getMeshHandle().getTiles());
     }
 
     // Appearance \\
 
-    // The appearance worn, the bones the rig's springs simulate and every overlay the gender's model places in the
-    // style worn, the mask left to each draw
-    private void resolveAppearance(RaceGenderStruct raceGender, AppearanceHandle appearance) {
+    private void resolveAppearance(RaceGenderStruct raceGenderStruct, AppearanceHandle appearanceHandle) {
 
-        appearanceScratch.reset();
-        appearanceScratch.setSpringBones(raceGender.getRigHandle().getSpringBoneMask());
+        skinnedAppearanceStruct.reset();
+        skinnedAppearanceStruct.setSpringBones(raceGenderStruct.getRigHandle().getSpringBoneMask());
 
         for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES)
-            appearanceScratch.setOverlay(
+            skinnedAppearanceStruct.setOverlay(
                     skinnedOverlay,
-                    raceGender.getOverlay(skinnedOverlay),
-                    appearance != null ? appearance.getOverlayStyle(skinnedOverlay) : EngineSetting.INDEX_NOT_FOUND);
+                    raceGenderStruct.getOverlay(skinnedOverlay),
+                    appearanceHandle != null ? appearanceHandle.getOverlayStyle(skinnedOverlay)
+                    : EngineSetting.INDEX_NOT_FOUND);
 
-        if (appearance == null)
+        if (appearanceHandle == null)
             return;
 
-        appearance.writeAppearance(appearanceScratch);
+        appearanceHandle.writeAppearance(skinnedAppearanceStruct);
     }
 }

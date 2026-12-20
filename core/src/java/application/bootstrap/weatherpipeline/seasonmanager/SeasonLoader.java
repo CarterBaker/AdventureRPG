@@ -20,16 +20,16 @@ class SeasonLoader extends LoaderPackage {
     // Internal
     private File root;
     private SeasonManager seasonManager;
-    private SeasonBuilder internalBuilder;
+    private SeasonBuilder seasonBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> seasonName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(SeasonBuilder.class);
+        this.seasonBuilder = create(SeasonBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class SeasonLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String seasonName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             seasonName2File.put(seasonName, file);
             queueFile(file);
         }
@@ -57,7 +58,7 @@ class SeasonLoader extends LoaderPackage {
     @Override
     protected void load(File file) {
 
-        SeasonHandle seasonHandle = internalBuilder.build(file, root);
+        SeasonHandle seasonHandle = seasonBuilder.build(file, root);
 
         if (seasonHandle != null)
             seasonManager.addSeason(seasonHandle);

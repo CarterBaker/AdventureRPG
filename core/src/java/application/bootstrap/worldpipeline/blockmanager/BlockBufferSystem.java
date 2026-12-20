@@ -3,7 +3,6 @@ package application.bootstrap.worldpipeline.blockmanager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.worldpipeline.WorldSetting;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.mathematics.vectors.Vector2;
@@ -36,7 +35,7 @@ public class BlockBufferSystem extends SystemPackage {
 
     private void pushBlockOrientationMap() {
 
-        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.BLOCK_ORIENTATION_MAP_DATA_UBO);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.BLOCK_ORIENTATION_MAP_DATA_UBO);
 
         Vector2[] faceOrientations = new Vector2[WorldSetting.ENCODED_ORIENTATION_COUNT];
 
@@ -58,7 +57,7 @@ public class BlockBufferSystem extends SystemPackage {
             }
         }
 
-        uboHandle.updateUniform(EngineSetting.UNIFORM_FACE_ORIENTATIONS, faceOrientations);
+        uboHandle.updateUniform(WorldSetting.UNIFORM_FACE_ORIENTATIONS, faceOrientations);
         uboManager.push(uboHandle);
     }
 }

@@ -28,7 +28,6 @@ public class SubBlockSampleUtility extends EngineUtility {
      */
 
     // Settings
-    private static final int CHUNK_SIZE = EngineSetting.CHUNK_SIZE;
     private static final int WORLD_TOP_CELL = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE;
 
     // Lookup \\
@@ -39,9 +38,9 @@ public class SubBlockSampleUtility extends EngineUtility {
             long chunkCoordinate,
             int subX, int subY, int subZ) {
 
-        SubChunkInstance subChunk = resolveSubChunk(worldStreamManager, chunkCoordinate, subX, subY, subZ);
+        SubChunkInstance subChunkInstance = resolveSubChunk(worldStreamManager, chunkCoordinate, subX, subY, subZ);
 
-        if (subChunk == null)
+        if (subChunkInstance == null)
             return null;
 
         int cellXYZ = resolveCell(subX, subY, subZ);
@@ -51,26 +50,25 @@ public class SubBlockSampleUtility extends EngineUtility {
                 Math.floorMod(subY, EngineSetting.SUB_BLOCK_DIVISIONS),
                 Math.floorMod(subZ, EngineSetting.SUB_BLOCK_DIVISIONS));
 
-        if (!SubBlockUtility.hasOctant(subChunk.getSubBlockMask(cellXYZ), octant))
+        if (!SubBlockUtility.hasOctant(subChunkInstance.getSubBlockMask(cellXYZ), octant))
             return null;
 
-        BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(subChunk.getBlock(cellXYZ));
+        BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(subChunkInstance.getBlock(cellXYZ));
 
         return blockHandle.getGeometry() == DynamicGeometryType.NONE ? null : blockHandle;
     }
 
-    // The packed coverage laid over the block holding the sub-cell, bare when its chunk is not loaded
     public static short getCoverageAt(
             WorldStreamManager worldStreamManager,
             long chunkCoordinate,
             int subX, int subY, int subZ) {
 
-        SubChunkInstance subChunk = resolveSubChunk(worldStreamManager, chunkCoordinate, subX, subY, subZ);
+        SubChunkInstance subChunkInstance = resolveSubChunk(worldStreamManager, chunkCoordinate, subX, subY, subZ);
 
-        return subChunk != null ? subChunk.getCoverage(resolveCell(subX, subY, subZ)) : WorldSetting.COVERAGE_NONE;
+        return subChunkInstance != null ? subChunkInstance.getCoverage(resolveCell(subX, subY, subZ))
+                : WorldSetting.COVERAGE_NONE;
     }
 
-    // The subchunk holding the sub-cell, across into a neighboring chunk; null above or below the world or unloaded
     private static SubChunkInstance resolveSubChunk(
             WorldStreamManager worldStreamManager,
             long chunkCoordinate,
@@ -83,23 +81,22 @@ public class SubBlockSampleUtility extends EngineUtility {
         if (cellY < 0 || cellY >= WORLD_TOP_CELL)
             return null;
 
-        int chunkOffsetX = Math.floorDiv(cellX, CHUNK_SIZE);
-        int chunkOffsetZ = Math.floorDiv(cellZ, CHUNK_SIZE);
+        int chunkOffsetX = Math.floorDiv(cellX, EngineSetting.CHUNK_SIZE);
+        int chunkOffsetZ = Math.floorDiv(cellZ, EngineSetting.CHUNK_SIZE);
 
         if (chunkOffsetX != 0 || chunkOffsetZ != 0)
             chunkCoordinate = Coordinate2Long.add(chunkCoordinate, chunkOffsetX, chunkOffsetZ);
 
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(chunkCoordinate);
 
-        return chunk != null ? chunk.getSubChunk(cellY / CHUNK_SIZE) : null;
+        return chunkInstance != null ? chunkInstance.getSubChunk(cellY / EngineSetting.CHUNK_SIZE) : null;
     }
 
-    // The sub-cell's block, packed within its subchunk
     private static int resolveCell(int subX, int subY, int subZ) {
         return Coordinate3Int.pack(
-                Math.floorMod(Math.floorDiv(subX, EngineSetting.SUB_BLOCK_DIVISIONS), CHUNK_SIZE),
-                Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS) % CHUNK_SIZE,
-                Math.floorMod(Math.floorDiv(subZ, EngineSetting.SUB_BLOCK_DIVISIONS), CHUNK_SIZE));
+                Math.floorMod(Math.floorDiv(subX, EngineSetting.SUB_BLOCK_DIVISIONS), EngineSetting.CHUNK_SIZE),
+                Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS) % EngineSetting.CHUNK_SIZE,
+                Math.floorMod(Math.floorDiv(subZ, EngineSetting.SUB_BLOCK_DIVISIONS), EngineSetting.CHUNK_SIZE));
     }
 
     public static boolean isSolid(
@@ -118,7 +115,6 @@ public class SubBlockSampleUtility extends EngineUtility {
 
     // Conversion \\
 
-    // The sub-cell index holding a coordinate given in blocks
     public static int toSub(float blocks) {
         return (int) Math.floor(blocks / GeometrySetting.SUB_BLOCK_SIZE);
     }

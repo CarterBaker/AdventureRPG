@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.constructmanager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
@@ -46,14 +47,14 @@ class ConstructDrawingBranch extends BranchPackage {
     private FurnishingManager furnishingManager;
     private LootTableManager lootTableManager;
 
-    // Octants — every block's eight octants as role codes, four bits to an octant
+    // Octants
     private Long2IntOpenHashMap block2Octants;
     private int topOctantY;
 
-    // Roof — the cells of the roof being raised
+    // Roof
     private IntOpenHashSet roofCells;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -75,10 +76,10 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Lay \\
 
-    // Every octant a drawing builds, by role, keyed by its block in drawing blocks; read before the next drawing
     Long2IntOpenHashMap lay(ArpgObjectStruct drawingArpg, String constructName, long nameSeed) {
 
-        ArpgArrayStruct storeysArpg = ArpgUtility.validateArray(drawingArpg, "storeys");
+        ArpgArrayStruct storeysArpg = ArpgUtility.validateArray(drawingArpg,
+                WorldSetting.CONSTRUCT_DRAWING_KEY_STOREYS);
         int storeyCount = storeysArpg.size();
 
         block2Octants.clear();
@@ -108,18 +109,23 @@ class ConstructDrawingBranch extends BranchPackage {
 
         int storeyTop = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS - 1;
 
-        layColumns(storeyArpg, "floors", baseY, 0, 0, ConstructDrawingRole.FLOOR.getCode());
-        layColumns(storeyArpg, "walls", baseY, 1, storeyTop, ConstructDrawingRole.WALL.getCode());
-        layColumns(storeyArpg, "half_walls", baseY, 1, WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS,
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FLOORS, baseY, 0, 0,
+                ConstructDrawingRole.FLOOR.getCode());
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WALLS, baseY, 1, storeyTop,
                 ConstructDrawingRole.WALL.getCode());
-        layColumns(storeyArpg, "railings", baseY, 1, WorldSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS,
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_HALF_WALLS, baseY, 1,
+                WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS,
+                ConstructDrawingRole.WALL.getCode());
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_RAILINGS, baseY, 1,
+                WorldSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS,
                 ConstructDrawingRole.BEAM.getCode());
-        layColumns(storeyArpg, "windows", baseY, WorldSetting.CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT,
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WINDOWS, baseY,
+                WorldSetting.CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT,
                 WorldSetting.CONSTRUCT_DRAWING_WINDOW_TOP_OCTANT, ConstructDrawingRole.WINDOW.getCode());
-        layColumns(storeyArpg, "doorways", baseY, 1, WorldSetting.CONSTRUCT_DRAWING_DOORWAY_OCTANTS, 0);
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_DOORWAYS, baseY, 1,
+                WorldSetting.CONSTRUCT_DRAWING_DOORWAY_OCTANTS, 0);
     }
 
-    // Lays a role, or none, into every listed cell from one height above the storey's floor to another, both included
     private void layColumns(
             ArpgObjectStruct storeyArpg,
             String key,
@@ -144,11 +150,9 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Stairs \\
 
-    // Each stair climbs one storey from its foot the way it turns, two octants wide, the floor above opened over its
-    // run and its headroom behind
     private void layStairs(ArpgObjectStruct storeyArpg, int baseY, String constructName) {
 
-        ArpgBufferStruct stairs = findCells(storeyArpg, "stairs");
+        ArpgBufferStruct stairs = findCells(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_STAIRS);
 
         if (stairs == null)
             return;
@@ -180,21 +184,23 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Roofs \\
 
-    // Raises every roof drawn over a storey from the storey's top: each cell lifted by its pitch for every cell it lies
-    // from the nearest edge it slopes to, the step between cells filled, and every raised edge walled down as a gable
     private void layRoofs(ArpgObjectStruct storeyArpg, int baseY, String constructName) {
 
-        if (!ArpgUtility.hasArray(storeyArpg, "roofs"))
+        if (!ArpgUtility.hasArray(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_ROOFS))
             return;
 
-        for (ArpgElementStruct element : storeyArpg.getAsArray("roofs")) {
+        for (ArpgElementStruct element : storeyArpg.getAsArray(WorldSetting.CONSTRUCT_DRAWING_KEY_ROOFS)) {
 
             ArpgObjectStruct roofArpg = element.getAsObject();
-            ConstructRoofKind kind = ArpgUtility.getEnum(roofArpg, "kind", ConstructRoofKind.class,
+            ConstructRoofKind kind = ArpgUtility.getEnum(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_KIND,
+                    ConstructRoofKind.class,
                     ConstructRoofKind.GABLE);
-            float pitch = ArpgUtility.getFloat(roofArpg, "pitch", WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH);
-            int turn = validateTurn(ArpgUtility.getInt(roofArpg, "turn", 0), constructName);
-            ArpgBufferStruct cells = ArpgUtility.validateBuffer(roofArpg, "cells", ArpgBufferType.INT32);
+            float pitch = ArpgUtility.getFloat(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_PITCH,
+                    WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH);
+            int turn = validateTurn(ArpgUtility.getInt(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_TURN, 0),
+                    constructName);
+            ArpgBufferStruct cells = ArpgUtility.validateBuffer(roofArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CELLS,
+                    ArpgBufferType.INT32);
 
             if (pitch < WorldSetting.CONSTRUCT_DRAWING_MIN_PITCH || pitch > WorldSetting.CONSTRUCT_DRAWING_MAX_PITCH)
                 throwException("Construct \"" + constructName + "\" draws a roof of pitch " + pitch + " — a roof "
@@ -235,7 +241,6 @@ class ConstructDrawingBranch extends BranchPackage {
             setOctant(u, y, v, wallCode);
     }
 
-    // Cells from a roof cell to the nearest edge it slopes down to, none for a roof that never slopes
     private int resolveRoofDistance(int u, int v, ConstructRoofKind kind, int turn) {
 
         int distance = kind.getSlopeCount() == 0 ? 0 : Integer.MAX_VALUE;
@@ -269,11 +274,9 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Wear \\
 
-    // Crumbles every worn cell of a storey, from its floor to the next storey's, or to the top on the last storey:
-    // each octant taken by the cell's wear, least at the floor and most at the top
     private void wear(ArpgObjectStruct storeyArpg, int baseY, boolean last, long seed) {
 
-        ArpgBufferStruct worn = findCells(storeyArpg, "wear");
+        ArpgBufferStruct worn = findCells(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WEAR);
 
         if (worn == null)
             return;
@@ -303,40 +306,40 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Furniture \\
 
-    // Every piece of furniture drawn, standing on its storey's floor, its corner in the construct's sub-voxels about
-    // the origin
     void collectFurniture(
             ArpgObjectStruct drawingArpg,
             String constructName,
             int[] origin,
             ObjectArrayList<FurnishingSlotStruct> out) {
 
-        ArpgArrayStruct storeysArpg = ArpgUtility.validateArray(drawingArpg, "storeys");
+        ArpgArrayStruct storeysArpg = ArpgUtility.validateArray(drawingArpg,
+                WorldSetting.CONSTRUCT_DRAWING_KEY_STOREYS);
         int octantSubVoxels = EngineSetting.SUB_VOXEL_RESOLUTION / EngineSetting.SUB_BLOCK_DIVISIONS;
 
         for (int storey = 0; storey < storeysArpg.size(); storey++) {
 
             ArpgObjectStruct storeyArpg = storeysArpg.get(storey).getAsObject();
 
-            if (!ArpgUtility.hasArray(storeyArpg, "furniture"))
+            if (!ArpgUtility.hasArray(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE))
                 continue;
 
             int floorY = toBaseY(storey) + 1;
 
-            for (ArpgElementStruct element : storeyArpg.getAsArray("furniture")) {
+            for (ArpgElementStruct element : storeyArpg.getAsArray(WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE)) {
 
                 ArpgObjectStruct pieceArpg = element.getAsObject();
-                int cell = ArpgUtility.validateInt(pieceArpg, "cell");
+                int cell = ArpgUtility.validateInt(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CELL);
 
                 out.add(FurnishingArpgUtility.createSlot(
                         constructName,
-                        ArpgUtility.validateString(pieceArpg, "furnishing"),
-                        toU(cell) * octantSubVoxels - origin[0] * EngineSetting.SUB_VOXEL_RESOLUTION,
-                        floorY * octantSubVoxels - origin[1] * EngineSetting.SUB_VOXEL_RESOLUTION,
-                        toV(cell) * octantSubVoxels - origin[2] * EngineSetting.SUB_VOXEL_RESOLUTION,
-                        ArpgUtility.getInt(pieceArpg, "spin", 0),
-                        ArpgUtility.getFloat(pieceArpg, "chance", 1f),
-                        ArpgUtility.getString(pieceArpg, "loot", EngineSetting.LOOT_TABLE_NAME_NONE),
+                        ArpgUtility.validateString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FURNISHING),
+                        toU(cell) * octantSubVoxels - origin[EngineSetting.AXIS_X] * EngineSetting.SUB_VOXEL_RESOLUTION,
+                        floorY * octantSubVoxels - origin[EngineSetting.AXIS_Y] * EngineSetting.SUB_VOXEL_RESOLUTION,
+                        toV(cell) * octantSubVoxels - origin[EngineSetting.AXIS_Z] * EngineSetting.SUB_VOXEL_RESOLUTION,
+                        ArpgUtility.getInt(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_SPIN, 0),
+                        ArpgUtility.getFloat(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_CHANCE, 1f),
+                        ArpgUtility.getString(pieceArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_LOOT,
+                        LootSetting.LOOT_TABLE_NAME_NONE),
                         furnishingManager,
                         lootTableManager));
             }
@@ -390,7 +393,6 @@ class ConstructDrawingBranch extends BranchPackage {
         return (cell >>> WorldSetting.CONSTRUCT_DRAWING_DATA_SHIFT) & WorldSetting.CONSTRUCT_DRAWING_DATA_MASK;
     }
 
-    // A cell off the drawing's edge packs to none the drawing holds
     private int toCell(int u, int v) {
 
         int cellMask = WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;

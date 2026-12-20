@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.constructmanager;
 import java.util.Arrays;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
@@ -12,6 +13,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
+import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -82,7 +84,7 @@ class ConstructStampBranch extends BranchPackage {
     private int chunkSubVoxels;
     private int worldHeightSubVoxels;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -100,6 +102,7 @@ class ConstructStampBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.blockManager = get(BlockManager.class);
         this.furnishingManager = get(FurnishingManager.class);
@@ -159,8 +162,6 @@ class ConstructStampBranch extends BranchPackage {
 
     // Terrain \\
 
-    // The ground standing inside the footprint, carved from the construct's lowest block up to the ground's top, or
-    // underground up to the construct's highest block
     private void clearFootprint(
             long chunkCoordinate,
             SubChunkInstance[] subChunks,
@@ -251,6 +252,7 @@ class ConstructStampBranch extends BranchPackage {
 
             if (foundation && geometry != DynamicGeometryType.NONE && geometry != DynamicGeometryType.LIQUID) {
                 int columnIndex = (int) localZ * chunkSize + (int) localX;
+
                 scratch.columnFloorY[columnIndex] = Math.min(scratch.columnFloorY[columnIndex], worldY);
             }
         }
@@ -267,7 +269,6 @@ class ConstructStampBranch extends BranchPackage {
             SubChunkInstance[] subChunks,
             short foundationBlockID,
             boolean underground) {
-
         for (int localZ = 0; localZ < chunkSize; localZ++) {
             for (int localX = 0; localX < chunkSize; localX++) {
 
@@ -286,18 +287,17 @@ class ConstructStampBranch extends BranchPackage {
         }
     }
 
-    // The first whole solid block below a height, no further down than a cave foundation reaches
     private int findSolidBelow(SubChunkInstance[] subChunks, int localX, int fromY, int localZ) {
 
         int lowestY = Math.max(fromY - WorldSetting.CONSTRUCT_CAVE_FOUNDATION_MAX_BLOCKS, 0);
 
         for (int worldY = fromY - 1; worldY > lowestY; worldY--) {
 
-            SubChunkInstance subChunk = subChunks[worldY / chunkSize];
+            SubChunkInstance subChunkInstance = subChunks[worldY / chunkSize];
             int packedXYZ = Coordinate3Int.pack(localX, worldY % chunkSize, localZ);
 
-            if (blockManager.getGeometryFromBlockID(subChunk.getBlock(packedXYZ)) == DynamicGeometryType.FULL
-                    && subChunk.getSubBlockMask(packedXYZ) == GeometrySetting.SUB_BLOCK_MASK_FULL)
+            if (blockManager.getGeometryFromBlockID(subChunkInstance.getBlock(packedXYZ)) == DynamicGeometryType.FULL
+                    && subChunkInstance.getSubBlockMask(packedXYZ) == GeometrySetting.SUB_BLOCK_MASK_FULL)
                 return worldY;
         }
 
@@ -310,8 +310,6 @@ class ConstructStampBranch extends BranchPackage {
 
     // Weather \\
 
-    // Every block of a settlement's lot open to the sky that the weather has down today taken out, its rubble lying
-    // at its foot where its block breaks into a piece
     private void weather(
             WorldHandle worldHandle,
             SubChunkInstance[] subChunks,
@@ -356,7 +354,6 @@ class ConstructStampBranch extends BranchPackage {
         }
     }
 
-    // A broken block's piece lying on the first solid block under where it stood
     private void layRubble(SubChunkInstance[] subChunks, short blockID, int localX, int worldY, int localZ) {
 
         if (!blockManager.getBlockHandleFromBlockID(blockID).hasPiece())
@@ -374,7 +371,7 @@ class ConstructStampBranch extends BranchPackage {
                         localX * subVoxelResolution, restY * subVoxelResolution, localZ * subVoxelResolution,
                         WorldSetting.DEFAULT_BLOCK_ORIENTATION),
                 itemDefinitionManager.getBlockPieceHandle(blockID).getItemID(),
-                EngineSetting.LOOT_TABLE_NONE,
+                LootSetting.LOOT_TABLE_NONE,
                 null));
     }
 
@@ -384,8 +381,6 @@ class ConstructStampBranch extends BranchPackage {
 
     // Furnishing \\
 
-    // Every place furnished by its chance draws one item, stood as a world item where its turned corner falls — save
-    // the places a home leaves to its household, whose possessions stand there as the household comes by them
     private void furnish(
             SubChunkInstance[] subChunks,
             ConstructHandle constructHandle,
@@ -399,48 +394,55 @@ class ConstructStampBranch extends BranchPackage {
         ObjectArrayList<FurnishingSlotStruct> slots = constructHandle.getFurnishings();
         short[] keptIDs = constructHandle.hasHousehold()
                 ? npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getPossessionIDs()
-                : EngineSetting.NPC_POSSESSIONS_NONE;
+                : EntitySetting.NPC_POSSESSIONS_NONE;
 
         for (int i = 0; i < slots.size(); i++) {
 
-            FurnishingSlotStruct slot = slots.get(i);
+            FurnishingSlotStruct furnishingSlotStruct = slots.get(i);
 
-            if (possessionManager.isKept(keptIDs, slot.getFurnishingID()))
+            if (possessionManager.isKept(keptIDs, furnishingSlotStruct.getFurnishingID()))
                 continue;
 
             long subX = relativeX * subVoxelResolution
-                    + ConstructPlacementUtility.rotateX(slot.getCornerX(), slot.getCornerZ(), quarterTurns);
+                    + ConstructPlacementUtility.rotateX(furnishingSlotStruct.getCornerX(),
+                    furnishingSlotStruct.getCornerZ(), quarterTurns);
             long subZ = relativeZ * subVoxelResolution
-                    + ConstructPlacementUtility.rotateZ(slot.getCornerX(), slot.getCornerZ(), quarterTurns);
-            int subY = anchorY * subVoxelResolution + slot.getCornerY();
+                    + ConstructPlacementUtility.rotateZ(furnishingSlotStruct.getCornerX(),
+                    furnishingSlotStruct.getCornerZ(), quarterTurns);
+            int subY = anchorY * subVoxelResolution + furnishingSlotStruct.getCornerY();
 
             if (subX < 0 || subX >= chunkSubVoxels || subZ < 0 || subZ >= chunkSubVoxels
                     || subY < 0 || subY >= worldHeightSubVoxels)
                 continue;
 
-            long slotSeed = BiomeFieldUtility.hashCell(placementSeed, i, slot.getFurnishingID());
+            long slotSeed = BiomeFieldUtility.hashCell(placementSeed, i, furnishingSlotStruct.getFurnishingID());
 
-            if (BiomeFieldUtility.hash01(slotSeed) >= slot.getChance())
+            if (BiomeFieldUtility.hash01(slotSeed) >= furnishingSlotStruct.getChance())
                 continue;
 
-            ItemDefinitionHandle item = drawFurniture(architectureHandle, slot.getFurnishingID(), slotSeed);
-            int orientation = itemRotationBufferSystem.turnOrientation(slot.getOrientation(), quarterTurns);
+            ItemDefinitionHandle itemDefinitionHandle = drawFurniture(architectureHandle,
+                    furnishingSlotStruct.getFurnishingID(), slotSeed);
+            int orientation = itemRotationBufferSystem.turnOrientation(furnishingSlotStruct.getOrientation(),
+                    quarterTurns);
 
             subChunks[subY / subVoxelResolution / chunkSize].getWorldItemPaletteHandle().addItem(new WorldItemStruct(
                     Coordinate4Long.pack((int) subX, subY, (int) subZ, orientation),
-                    item.getItemID(),
-                    slot.getLootTableID(),
+                    itemDefinitionHandle.getItemID(),
+                    furnishingSlotStruct.getLootTableID(),
                     null));
         }
     }
 
-    // The architecture's own piece where it fills the table, else one drawn from the table by the place's roll
-    private ItemDefinitionHandle drawFurniture(ArchitectureHandle architectureHandle, short furnishingID, long slotSeed) {
+    private ItemDefinitionHandle drawFurniture(
+            ArchitectureHandle architectureHandle,
+            short furnishingID,
+            long slotSeed) {
 
-        ItemDefinitionHandle item = architectureHandle != null ? architectureHandle.getFurnitureItem(furnishingID) : null;
+        ItemDefinitionHandle itemDefinitionHandle = architectureHandle != null
+                ? architectureHandle.getFurnitureItem(furnishingID) : null;
 
-        return item != null
-                ? item
+        return itemDefinitionHandle != null
+                ? itemDefinitionHandle
                 : furnishingManager.drawItem(
                         furnishingID,
                         BiomeFieldUtility.hash01(slotSeed ^ WorldSetting.CONSTRUCT_FURNISHING_ITEM_SALT));
@@ -448,7 +450,6 @@ class ConstructStampBranch extends BranchPackage {
 
     // Residents \\
 
-    // Every spot lived in by its chance records its NPC as a world spawn where its turned block falls
     private void populate(
             SubChunkInstance[] subChunks,
             ConstructHandle constructHandle,
@@ -463,32 +464,31 @@ class ConstructStampBranch extends BranchPackage {
 
         for (int i = 0; i < spawns.size(); i++) {
 
-            ConstructSpawnStruct spawn = spawns.get(i);
+            ConstructSpawnStruct constructSpawnStruct = spawns.get(i);
 
             long localX = relativeX
-                    + ConstructPlacementUtility.rotateX(spawn.getOffsetX(), spawn.getOffsetZ(), quarterTurns);
+                    + ConstructPlacementUtility.rotateX(constructSpawnStruct.getOffsetX(),
+                    constructSpawnStruct.getOffsetZ(), quarterTurns);
             long localZ = relativeZ
-                    + ConstructPlacementUtility.rotateZ(spawn.getOffsetX(), spawn.getOffsetZ(), quarterTurns);
-            int worldY = anchorY + spawn.getOffsetY();
+                    + ConstructPlacementUtility.rotateZ(constructSpawnStruct.getOffsetX(),
+                    constructSpawnStruct.getOffsetZ(), quarterTurns);
+            int worldY = anchorY + constructSpawnStruct.getOffsetY();
 
             if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize
                     || worldY < 0 || worldY >= worldHeightBlocks)
                 continue;
 
             long spawnSeed = BiomeFieldUtility.hashCell(
-                    placementSeed ^ WorldSetting.CONSTRUCT_SPAWN_SALT, i, spawn.getNameSeed());
+                    placementSeed ^ WorldSetting.CONSTRUCT_SPAWN_SALT, i, constructSpawnStruct.getNameSeed());
 
-            if (BiomeFieldUtility.hash01(spawnSeed) >= spawn.getChance())
+            if (BiomeFieldUtility.hash01(spawnSeed) >= constructSpawnStruct.getChance())
                 continue;
 
             subChunks[worldY / chunkSize].addWorldSpawn(
-                    new WorldSpawnStruct((int) localX, worldY, (int) localZ, spawn.getNpcID()));
+                    new WorldSpawnStruct((int) localX, worldY, (int) localZ, constructSpawnStruct.getNpcID()));
         }
     }
 
-    // A construct anyone lives at — a home, an inn, a commons — records one world spawn where its first floor cell
-    // falls, or its anchor when it has none, knowing the construct, its turns and its anchor both in the chunk's
-    // blocks and as a wrapped world block
     private void house(
             SubChunkInstance[] subChunks,
             ConstructHandle constructHandle,

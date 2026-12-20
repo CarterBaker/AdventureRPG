@@ -2,7 +2,7 @@ package application.bootstrap.brushpipeline.brushmanager;
 
 import application.bootstrap.brushpipeline.brush.BrushData;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
-import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.brushpipeline.BrushSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -36,12 +36,12 @@ public class BrushManager extends ManagerPackage {
     private ObjectArrayList<BrushHandle> brushes;
 
     // Active
-    private BrushHandle activeBrush;
+    private BrushHandle activeBrushHandle;
 
     // Status
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -56,8 +56,9 @@ public class BrushManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         internalLoader.requestAll();
-        this.activeBrush = getBrushHandleFromBrushName(ImageSetting.BRUSH_DEFAULT);
+        this.activeBrushHandle = getBrushHandleFromBrushName(BrushSetting.BRUSH_DEFAULT);
     }
 
     // Management \\
@@ -67,7 +68,6 @@ public class BrushManager extends ManagerPackage {
                 brushName2BrushID, brushID2BrushHandle, brushName, EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    // A brush built for the first time is listed; one built again takes its new data in place
     void addBrushData(BrushData brushData) {
 
         BrushHandle brushHandle = RegistryUtility.getHandle(brushID2BrushHandle, brushData.getBrushID());
@@ -89,13 +89,11 @@ public class BrushManager extends ManagerPackage {
 
     // Live Edit \\
 
-    // A brush built again from its content as it was saved; a brush the content cannot build throws a catchable
     // InternalException naming why
     public void rebuildBrush(String brushName, ArpgObjectStruct brushArpg) {
         ((BrushLoader) internalLoader).build(brushName, brushArpg);
     }
 
-    // A deleted brush leaves the list; whoever strokes with it moves to the default
     public void retireBrush(String brushName) {
 
         BrushHandle brushHandle = RegistryUtility.getHandle(brushName2BrushID, brushID2BrushHandle, brushName);
@@ -105,8 +103,8 @@ public class BrushManager extends ManagerPackage {
 
         brushThumbnailBranch.release(brushHandle.getBrushID());
 
-        if (brushHandle == activeBrush)
-            this.activeBrush = getBrushHandleFromBrushName(ImageSetting.BRUSH_DEFAULT);
+        if (brushHandle == activeBrushHandle)
+            this.activeBrushHandle = getBrushHandleFromBrushName(BrushSetting.BRUSH_DEFAULT);
 
         notifyChanged();
     }
@@ -120,16 +118,16 @@ public class BrushManager extends ManagerPackage {
 
         BrushHandle brushHandle = getBrushHandleFromBrushName(brushName);
 
-        if (brushHandle == activeBrush)
+        if (brushHandle == activeBrushHandle)
             return;
 
-        this.activeBrush = brushHandle;
+        this.activeBrushHandle = brushHandle;
         notifyChanged();
     }
 
     public void cycleBrush(int step) {
 
-        int index = brushes.indexOf(activeBrush);
+        int index = brushes.indexOf(activeBrushHandle);
 
         if (!brushes.isEmpty())
             selectBrush(brushes.get(Math.floorMod(index + step, brushes.size())).getBrushName());
@@ -153,7 +151,6 @@ public class BrushManager extends ManagerPackage {
         return brushHandle;
     }
 
-    // True for a brush listed under a name, false for none or one deleted
     public boolean hasBrush(String brushName) {
 
         BrushHandle brushHandle = RegistryUtility.getHandle(brushName2BrushID, brushID2BrushHandle, brushName);
@@ -161,7 +158,6 @@ public class BrushManager extends ManagerPackage {
         return brushHandle != null && brushes.contains(brushHandle);
     }
 
-    // Main thread — the brush's thumbnail texture, drawn first when it is missing or the brush was rebuilt
     public int getThumbnail(BrushHandle brushHandle) {
         return brushThumbnailBranch.getThumbnail(brushHandle);
     }
@@ -171,7 +167,7 @@ public class BrushManager extends ManagerPackage {
     }
 
     public BrushHandle getActiveBrush() {
-        return activeBrush;
+        return activeBrushHandle;
     }
 
     public int getRevision() {

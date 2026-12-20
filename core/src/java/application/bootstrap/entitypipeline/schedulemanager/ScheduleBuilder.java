@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.schedulemanager;
 
 import java.io.File;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.schedule.ScheduleBlockStruct;
@@ -34,10 +35,11 @@ class ScheduleBuilder extends BuilderPackage {
     private ScheduleManager scheduleManager;
     private ActivityManager activityManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.scheduleManager = get(ScheduleManager.class);
         this.activityManager = get(ActivityManager.class);
     }
@@ -48,27 +50,31 @@ class ScheduleBuilder extends BuilderPackage {
 
         short scheduleID = scheduleManager.registerScheduleName(scheduleName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        ArpgArrayStruct blocksArpg = ArpgUtility.validateArray(arpg, "blocks");
+        ArpgArrayStruct blocksArpg = ArpgUtility.validateArray(arpg, EntitySetting.SCHEDULE_KEY_BLOCKS);
         ScheduleBlockStruct[] blocks = new ScheduleBlockStruct[blocksArpg.size()];
 
         for (int i = 0; i < blocks.length; i++)
             blocks[i] = parseBlock(blocksArpg.get(i).getAsObject(), scheduleName + " block " + i);
 
-        ArpgObjectStruct deathbedArpg = arpg.getAsObject("deathbed");
-        ArpgObjectStruct fearArpg = arpg.getAsObject("night_fear");
+        ArpgObjectStruct deathbedArpg = arpg.getAsObject(EntitySetting.SCHEDULE_KEY_DEATHBED);
+        ArpgObjectStruct fearArpg = arpg.getAsObject(EntitySetting.SCHEDULE_KEY_NIGHT_FEAR);
 
         ScheduleData scheduleData = new ScheduleData(
                 scheduleName,
                 scheduleID,
                 blocks,
-                deathbedArpg != null ? resolveActivity(deathbedArpg, "activity") : EngineSetting.REGISTRY_RESERVED_ID,
-                deathbedArpg != null ? ArpgUtility.getFloat(deathbedArpg, "days", 0f) : 0f,
-                fearArpg != null ? resolveActivity(fearArpg, "activity") : EngineSetting.REGISTRY_RESERVED_ID,
-                fearArpg != null ? resolveActivity(fearArpg, "replaces") : EngineSetting.REGISTRY_RESERVED_ID,
-                fearArpg != null ? ArpgUtility.getFloat(fearArpg, "age_max", 0f) : 0f,
-                fearArpg != null ? ArpgUtility.getFloat(fearArpg, "chance", 0f) : 0f);
+                deathbedArpg != null ? resolveActivity(deathbedArpg, EntitySetting.SCHEDULE_KEY_ACTIVITY)
+                : EngineSetting.REGISTRY_RESERVED_ID,
+                deathbedArpg != null ? ArpgUtility.getFloat(deathbedArpg, EntitySetting.SCHEDULE_KEY_DAYS, 0f) : 0f,
+                fearArpg != null ? resolveActivity(fearArpg, EntitySetting.SCHEDULE_KEY_ACTIVITY)
+                : EngineSetting.REGISTRY_RESERVED_ID,
+                fearArpg != null ? resolveActivity(fearArpg, EntitySetting.SCHEDULE_KEY_REPLACES)
+                : EngineSetting.REGISTRY_RESERVED_ID,
+                fearArpg != null ? ArpgUtility.getFloat(fearArpg, EntitySetting.SCHEDULE_KEY_AGE_MAX, 0f) : 0f,
+                fearArpg != null ? ArpgUtility.getFloat(fearArpg, EntitySetting.SCHEDULE_KEY_CHANCE, 0f) : 0f);
 
         ScheduleHandle scheduleHandle = create(ScheduleHandle.class);
+
         scheduleHandle.constructor(scheduleData);
 
         return scheduleHandle;
@@ -76,11 +82,11 @@ class ScheduleBuilder extends BuilderPackage {
 
     private ScheduleBlockStruct parseBlock(ArpgObjectStruct blockArpg, String ownerName) {
 
-        float fromHour = ArpgUtility.validateFloat(blockArpg, "from");
-        float toHour = ArpgUtility.validateFloat(blockArpg, "to");
-        float ageMinYears = ArpgUtility.getFloat(blockArpg, "age_min", 0f);
-        float ageMaxYears = ArpgUtility.getFloat(blockArpg, "age_max", Float.MAX_VALUE);
-        ArpgArrayStruct activitiesArpg = ArpgUtility.validateArray(blockArpg, "activities");
+        float fromHour = ArpgUtility.validateFloat(blockArpg, EntitySetting.SCHEDULE_KEY_FROM);
+        float toHour = ArpgUtility.validateFloat(blockArpg, EntitySetting.SCHEDULE_KEY_TO);
+        float ageMinYears = ArpgUtility.getFloat(blockArpg, EntitySetting.SCHEDULE_KEY_AGE_MIN, 0f);
+        float ageMaxYears = ArpgUtility.getFloat(blockArpg, EntitySetting.SCHEDULE_KEY_AGE_MAX, Float.MAX_VALUE);
+        ArpgArrayStruct activitiesArpg = ArpgUtility.validateArray(blockArpg, EntitySetting.SCHEDULE_KEY_ACTIVITIES);
         short[] activityIDs = new short[activitiesArpg.size()];
         FloatArrayList weights = new FloatArrayList(activityIDs.length);
         int roleMask = 0;
@@ -89,17 +95,18 @@ class ScheduleBuilder extends BuilderPackage {
             throwException("Schedule \"" + ownerName + "\" runs from hour " + fromHour + " to " + toHour
                     + " — hours must be 0 or more and the two must differ.");
 
-        if (ArpgUtility.hasArray(blockArpg, "roles"))
-            for (int i = 0; i < blockArpg.getAsArray("roles").size(); i++)
+        if (ArpgUtility.hasArray(blockArpg, EntitySetting.SCHEDULE_KEY_ROLES))
+            for (int i = 0; i < blockArpg.getAsArray(EntitySetting.SCHEDULE_KEY_ROLES).size(); i++)
                 roleMask |= 1 << ArpgUtility.toEnum(
-                        blockArpg.getAsArray("roles").get(i).getAsString(), NpcHouseholdRole.class).ordinal();
+                        blockArpg.getAsArray(EntitySetting.SCHEDULE_KEY_ROLES).get(i).getAsString(),
+                        NpcHouseholdRole.class).ordinal();
 
         for (int i = 0; i < activityIDs.length; i++) {
 
             ArpgObjectStruct entryArpg = activitiesArpg.get(i).getAsObject();
 
-            activityIDs[i] = resolveActivity(entryArpg, "activity");
-            weights.add(ArpgUtility.getFloat(entryArpg, "weight", 1f));
+            activityIDs[i] = resolveActivity(entryArpg, EntitySetting.SCHEDULE_KEY_ACTIVITY);
+            weights.add(ArpgUtility.getFloat(entryArpg, EntitySetting.SCHEDULE_KEY_WEIGHT, 1f));
         }
 
         return new ScheduleBlockStruct(

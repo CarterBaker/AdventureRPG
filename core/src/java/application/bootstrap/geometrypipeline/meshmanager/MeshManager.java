@@ -419,8 +419,7 @@ public class MeshManager extends ManagerPackage {
 
             if (textureHandle.getTileID() >= GeometrySetting.RIGGED_MESH_TILE_LIMIT)
                 throwException("Texture \"" + riggedMeshStruct.getTextureName(t) + "\" has tile "
-                + textureHandle.getTileID()
-                        + " — a rigged vertex names its tile in an unsigned short.");
+                        + textureHandle.getTileID() + " — a rigged vertex names its tile in an unsigned short.");
 
             tiles[base] = textureHandle.getTileID();
             tiles[base + 1] = textureHandle.getTileWidth();

@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.placementmanager;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
@@ -12,6 +13,7 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -129,78 +131,79 @@ class BlockBranch extends BranchPackage {
 
     // Break \\
 
-    // The blow's work against the block a cast met, counted across strokes — turned unless struck with the right tool
-    BlowOutcome tryBreak(BlowStruct blow, BlockCastStruct castStruct) {
+    BlowOutcome tryBreak(BlowStruct blowStruct, BlockCastStruct blockCastStruct) {
 
-        BlockHandle block = castStruct.getBlock();
-        short contained = blockPlacementSystem.getContent(castStruct);
-        ContentHandle content = contentManager.getContentHandleFromContent(contained);
+        BlockHandle blockHandle = blockCastStruct.getBlock();
+        short contained = blockPlacementSystem.getContent(blockCastStruct);
+        ContentHandle contentHandle = contentManager.getContentHandleFromContent(contained);
 
-        if (block == null)
+        if (blockHandle == null)
             return BlowOutcome.TURNED;
 
-        WorldHandle worldHandle = blow.getSource().getWorldHandle();
+        WorldHandle worldHandle = blowStruct.getSource().getWorldHandle();
 
-        if (!canBreak(blow.getItem(), block, content)) {
-            playAt(turnedCueID, worldHandle, castStruct);
+        if (!canBreak(blowStruct.getItem(), blockHandle, contentHandle)) {
+            playAt(turnedCueID, worldHandle, blockCastStruct);
             return BlowOutcome.TURNED;
         }
 
-        boolean subdivided = SubBlockUtility.isSubdivided(blockPlacementSystem.getSubBlockMask(castStruct));
+        boolean subdivided = SubBlockUtility.isSubdivided(blockPlacementSystem.getSubBlockMask(blockCastStruct));
 
-        float durability = resolveDurability(block, content);
-        float work = blow.getWork();
-        float prior = resolvePriorWork(castStruct, subdivided);
+        float durability = resolveDurability(blockHandle, contentHandle);
+        float work = blowStruct.getWork();
+        float prior = resolvePriorWork(blockCastStruct, subdivided);
 
         if (prior + work < durability) {
             currentHits = prior + work;
-            playSurfaceAt(block.getSoundSurface(), false, worldHandle, castStruct);
+            playSurfaceAt(blockHandle.getSoundSurface(), false, worldHandle, blockCastStruct);
             return BlowOutcome.WORKED;
         }
 
         String coveringDrop = subdivided
                 ? WorldSetting.COVERING_DROP_NONE
-                : coverageBranch.resolveDrop(castStruct);
+                : coverageBranch.resolveDrop(blockCastStruct);
 
         boolean broken = subdivided
-                ? blockPlacementSystem.removeSubBlock(castStruct)
-                : blockPlacementSystem.replaceBlock(castStruct, airBlockID);
+                ? blockPlacementSystem.removeSubBlock(blockCastStruct)
+                : blockPlacementSystem.replaceBlock(blockCastStruct, airBlockID);
 
         if (!broken)
             return BlowOutcome.WORKED;
 
-        blow.spend(durability - prior);
-        playSurfaceAt(block.getSoundSurface(), true, worldHandle, castStruct);
-        yieldContentPieces(blow, castStruct, content, ContentUtility.getAmount(contained));
-        yieldPieces(blow, castStruct, block, subdivided);
+        blowStruct.spend(durability - prior);
+        playSurfaceAt(blockHandle.getSoundSurface(), true, worldHandle, blockCastStruct);
+        yieldContentPieces(blowStruct, blockCastStruct, contentHandle, ContentUtility.getAmount(contained));
+        yieldPieces(blowStruct, blockCastStruct, blockHandle, subdivided);
 
         if (!coveringDrop.equals(WorldSetting.COVERING_DROP_NONE))
-            yieldItem(blow, itemManager.createItem(coveringDrop), castStruct, 0.5f, 0.5f, 0.5f);
+            yieldItem(blowStruct, itemManager.createItem(coveringDrop), blockCastStruct,
+                EngineSetting.CELL_CENTER_OFFSET,
+                EngineSetting.CELL_CENTER_OFFSET,
+                EngineSetting.CELL_CENTER_OFFSET);
 
         resetBreakTarget();
 
         return BlowOutcome.BROKEN;
     }
 
-    // The work already counted against the block a cast met, nothing when it is not the one last struck
-    private float resolvePriorWork(BlockCastStruct castStruct, boolean subdivided) {
+    private float resolvePriorWork(BlockCastStruct blockCastStruct, boolean subdivided) {
 
         int packedTarget = Coordinate3Int.pack(
-                castStruct.getBlockX(),
-                castStruct.getBlockY(),
-                castStruct.getBlockZ());
-        int octantTarget = subdivided ? castStruct.getHitOctant() : EngineSetting.INDEX_NOT_FOUND;
+                blockCastStruct.getBlockX(),
+                blockCastStruct.getBlockY(),
+                blockCastStruct.getBlockZ());
+        int octantTarget = subdivided ? blockCastStruct.getHitOctant() : EngineSetting.INDEX_NOT_FOUND;
 
-        boolean sameTarget = castStruct.getChunkCoordinate() == targetChunkCoord
+        boolean sameTarget = blockCastStruct.getChunkCoordinate() == targetChunkCoord
                 && packedTarget == targetPackedBlock
-                && castStruct.getSubChunkY() == targetSubChunkY
+                && blockCastStruct.getSubChunkY() == targetSubChunkY
                 && octantTarget == targetOctant;
 
         if (!sameTarget) {
             currentHits = 0f;
-            targetChunkCoord = castStruct.getChunkCoordinate();
+            targetChunkCoord = blockCastStruct.getChunkCoordinate();
             targetPackedBlock = packedTarget;
-            targetSubChunkY = castStruct.getSubChunkY();
+            targetSubChunkY = blockCastStruct.getSubChunkY();
             targetOctant = octantTarget;
         }
 
@@ -209,65 +212,72 @@ class BlockBranch extends BranchPackage {
 
     // Pieces \\
 
-    // One piece of the content for each the block held, from its middle, when it breaks into any
-    private void yieldContentPieces(BlowStruct blow, BlockCastStruct castStruct, ContentHandle content, int amount) {
+    private void yieldContentPieces(
+            BlowStruct blowStruct,
+            BlockCastStruct blockCastStruct,
+            ContentHandle contentHandle,
+            int amount) {
 
-        if (content == null || !content.hasPiece())
+        if (contentHandle == null || !contentHandle.hasPiece())
             return;
 
-        ItemDefinitionHandle contentPiece = itemDefinitionManager.getContentPieceHandle(content.getContentID());
+        ItemDefinitionHandle itemDefinitionHandle =
+                itemDefinitionManager.getContentPieceHandle(contentHandle.getContentID());
 
         for (int i = 0; i < amount; i++)
-            yieldItem(blow, itemManager.createItem(contentPiece), castStruct, 0.5f, 0.5f, 0.5f);
+            yieldItem(blowStruct, itemManager.createItem(itemDefinitionHandle), blockCastStruct,
+                EngineSetting.CELL_CENTER_OFFSET,
+                EngineSetting.CELL_CENTER_OFFSET,
+                EngineSetting.CELL_CENTER_OFFSET);
     }
 
-    // The one sub-block struck, or every sub-block of a whole block, each from its own middle
     private void yieldPieces(
-            BlowStruct blow,
-            BlockCastStruct castStruct,
-            BlockHandle block,
+            BlowStruct blowStruct,
+            BlockCastStruct blockCastStruct,
+            BlockHandle blockHandle,
             boolean subdivided) {
 
-        if (!block.hasPiece())
+        if (!blockHandle.hasPiece())
             return;
 
-        ItemDefinitionHandle piece = itemDefinitionManager.getBlockPieceHandle(block.getBlockID());
-        int first = subdivided ? castStruct.getHitOctant() : 0;
+        ItemDefinitionHandle itemDefinitionHandle = itemDefinitionManager.getBlockPieceHandle(blockHandle.getBlockID());
+        int first = subdivided ? blockCastStruct.getHitOctant() : 0;
         int last = subdivided ? first + 1 : GeometrySetting.SUB_BLOCK_OCTANT_COUNT;
 
         for (int octant = first; octant < last; octant++)
             yieldItem(
-                    blow,
-                    itemManager.createItem(piece),
-                    castStruct,
-                    (SubBlockUtility.getOctantX(octant) + 0.5f) * GeometrySetting.SUB_BLOCK_SIZE,
-                    (SubBlockUtility.getOctantY(octant) + 0.5f) * GeometrySetting.SUB_BLOCK_SIZE,
-                    (SubBlockUtility.getOctantZ(octant) + 0.5f) * GeometrySetting.SUB_BLOCK_SIZE);
+                    blowStruct,
+                    itemManager.createItem(itemDefinitionHandle),
+                    blockCastStruct,
+                    (SubBlockUtility.getOctantX(octant) + EngineSetting.CELL_CENTER_OFFSET)
+                    * GeometrySetting.SUB_BLOCK_SIZE,
+                    (SubBlockUtility.getOctantY(octant) + EngineSetting.CELL_CENTER_OFFSET)
+                    * GeometrySetting.SUB_BLOCK_SIZE,
+                    (SubBlockUtility.getOctantZ(octant) + EngineSetting.CELL_CENTER_OFFSET)
+                    * GeometrySetting.SUB_BLOCK_SIZE);
     }
 
-    // One thing the break yields: into the striker's hands when struck by hand and it fits, else let fall from a
-    // point within the block struck, with a share of the blow's speed and a scatter and tumble of its own
     private void yieldItem(
-            BlowStruct blow,
+            BlowStruct blowStruct,
             ItemInstance itemInstance,
-            BlockCastStruct castStruct,
+            BlockCastStruct blockCastStruct,
             float offsetX,
             float offsetY,
             float offsetZ) {
 
-        EntityInstance source = blow.getSource();
+        EntityInstance entityInstance = blowStruct.getSource();
 
-        if (!blow.isThrown() && source.getInventoryHandle().give(itemInstance))
+        if (!blowStruct.isThrown() && entityInstance.getInventoryHandle().give(itemInstance))
             return;
 
-        Vector3 velocity = blow.getVelocity();
-        float share = EngineSetting.PROJECTILE_DEBRIS_SPEED_SHARE;
-        float scatter = EngineSetting.PROJECTILE_DEBRIS_SCATTER;
+        Vector3 velocity = blowStruct.getVelocity();
+        float share = CombatSetting.PROJECTILE_DEBRIS_SPEED_SHARE;
+        float scatter = CombatSetting.PROJECTILE_DEBRIS_SCATTER;
 
         pieceScratch.set(
-                castStruct.getBlockX() + offsetX,
-                castStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + castStruct.getBlockY() + offsetY,
-                castStruct.getBlockZ() + offsetZ);
+                blockCastStruct.getBlockX() + offsetX,
+                blockCastStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + blockCastStruct.getBlockY() + offsetY,
+                blockCastStruct.getBlockZ() + offsetZ);
         velocityScratch.set(
                 velocity.x * share + resolveScatter(scatter),
                 velocity.y * share + Math.abs(resolveScatter(scatter)),
@@ -281,107 +291,113 @@ class BlockBranch extends BranchPackage {
         orientationScratch.set(1f, 0f, 0f, 0f);
 
         projectileManager.drop(
-                source,
+                entityInstance,
                 itemInstance,
-                castStruct.getChunkCoordinate(),
+                blockCastStruct.getChunkCoordinate(),
                 pieceScratch,
                 velocityScratch,
                 spinAxisScratch,
-                EngineSetting.PROJECTILE_DEBRIS_SPIN_RATE,
+                CombatSetting.PROJECTILE_DEBRIS_SPIN_RATE,
                 orientationScratch);
     }
 
     private float resolveScatter(float scatter) {
-        return (float) (Math.random() * 2.0 - 1.0) * scatter;
+        return (float) (Math.random() * EngineSetting.SIGNED_UNIT_SPAN_DOUBLE - 1.0) * scatter;
     }
 
     // Preview \\
 
-    // The block a cast met framed as a blow of the held item would meet it: black where the blow breaks it, red
-    // where it is turned, the octant struck alone where the cell is subdivided, as a blow breaks it
-    void previewBreak(ItemInstance itemInstance, BlockCastStruct castStruct, PlacementPreviewStruct out) {
+    void previewBreak(
+            ItemInstance itemInstance,
+            BlockCastStruct blockCastStruct,
+            PlacementPreviewStruct placementPreviewStruct) {
 
-        BlockHandle block = castStruct.getBlock();
+        BlockHandle blockHandle = blockCastStruct.getBlock();
 
-        if (block == null) {
-            out.clear();
+        if (blockHandle == null) {
+            placementPreviewStruct.clear();
             return;
         }
 
-        ContentHandle content = contentManager.getContentHandleFromContent(blockPlacementSystem.getContent(castStruct));
-        boolean subdivided = SubBlockUtility.isSubdivided(blockPlacementSystem.getSubBlockMask(castStruct));
+        ContentHandle contentHandle =
+                contentManager.getContentHandleFromContent(blockPlacementSystem.getContent(blockCastStruct));
+        boolean subdivided = SubBlockUtility.isSubdivided(blockPlacementSystem.getSubBlockMask(blockCastStruct));
 
-        out.setCell(
+        placementPreviewStruct.setCell(
                 PlacementPreviewKind.BREAK,
-                canBreak(itemInstance, block, content),
-                castStruct.getChunkCoordinate(),
-                castStruct.getBlockX(),
-                castStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + castStruct.getBlockY(),
-                castStruct.getBlockZ(),
-                subdivided ? castStruct.getHitOctant() : EngineSetting.INDEX_NOT_FOUND);
+                canBreak(itemInstance, blockHandle, contentHandle),
+                blockCastStruct.getChunkCoordinate(),
+                blockCastStruct.getBlockX(),
+                blockCastStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + blockCastStruct.getBlockY(),
+                blockCastStruct.getBlockZ(),
+                subdivided ? blockCastStruct.getHitOctant() : EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // The cell the held block piece would be built into against the face a cast met, by the rule building follows
-    void previewPiece(ItemDefinitionHandle piece, BlockCastStruct castStruct, PlacementPreviewStruct out) {
-        blockPlacementSystem.previewAgainstFace(castStruct, piece.getBlockID(), true, out);
+    void previewPiece(
+            ItemDefinitionHandle itemDefinitionHandle,
+            BlockCastStruct blockCastStruct,
+            PlacementPreviewStruct placementPreviewStruct) {
+        blockPlacementSystem.previewAgainstFace(blockCastStruct, itemDefinitionHandle.getBlockID(), true,
+                placementPreviewStruct);
     }
 
     // Place \\
 
-    boolean tryPlace(BlockCastStruct castStruct, short blockID) {
-        return blockPlacementSystem.placeBlockAgainstFace(castStruct, blockID);
+    boolean tryPlace(BlockCastStruct blockCastStruct, short blockID) {
+        return blockPlacementSystem.placeBlockAgainstFace(blockCastStruct, blockID);
     }
 
-    boolean tryPlaceSubBlock(BlockCastStruct castStruct, short blockID) {
-        return blockPlacementSystem.placeSubBlockAgainstFace(castStruct, blockID);
+    boolean tryPlaceSubBlock(BlockCastStruct blockCastStruct, short blockID) {
+        return blockPlacementSystem.placeSubBlockAgainstFace(blockCastStruct, blockID);
     }
 
-    // The block piece in the main hand, built back into the world as one sub-block on the face that was hit
-    boolean tryPlacePiece(EntityInstance entity, BlockCastStruct castStruct) {
+    boolean tryPlacePiece(EntityInstance entityInstance, BlockCastStruct blockCastStruct) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
-        ItemDefinitionHandle piece = inventoryHandle.getMainHand().getItemDefinitionHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        ItemDefinitionHandle itemDefinitionHandle = inventoryHandle.getMainHand().getItemDefinitionHandle();
 
-        if (!blockPlacementSystem.placeSubBlockAgainstFace(castStruct, piece.getBlockID()))
+        if (!blockPlacementSystem.placeSubBlockAgainstFace(blockCastStruct, itemDefinitionHandle.getBlockID()))
             return false;
 
         inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
 
-        SoundSurfaceStruct surface = blockManager.getBlockHandleFromBlockID(piece.getBlockID()).getSoundSurface();
+        SoundSurfaceStruct soundSurfaceStruct =
+                blockManager.getBlockHandleFromBlockID(itemDefinitionHandle.getBlockID()).getSoundSurface();
 
-        if (surface != null)
-            playAt(surface.getPlaceCueID(), entity.getWorldHandle(), castStruct);
+        if (soundSurfaceStruct != null)
+            playAt(soundSurfaceStruct.getPlaceCueID(), entityInstance.getWorldHandle(), blockCastStruct);
 
         return true;
     }
 
     // Sound \\
 
-    // The block's surface struck while it is worked, or as it breaks
     private void playSurfaceAt(
-            SoundSurfaceStruct surface,
+            SoundSurfaceStruct soundSurfaceStruct,
             boolean broken,
             WorldHandle worldHandle,
-            BlockCastStruct castStruct) {
-        if (surface != null)
-            playAt(broken ? surface.getBreakCueID() : surface.getDigCueID(), worldHandle, castStruct);
+            BlockCastStruct blockCastStruct) {
+        if (soundSurfaceStruct != null)
+            playAt(broken ? soundSurfaceStruct.getBreakCueID() : soundSurfaceStruct.getDigCueID(), worldHandle,
+                    blockCastStruct);
     }
 
-    // At the middle of the block cast at
-    private void playAt(int cueID, WorldHandle worldHandle, BlockCastStruct castStruct) {
+    private void playAt(int cueID, WorldHandle worldHandle, BlockCastStruct blockCastStruct) {
         soundCueManager.playCueAt(
                 cueID,
                 1f,
                 worldHandle,
-                castStruct.getChunkCoordinate(),
-                castStruct.getBlockX() + 0.5f,
-                castStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + castStruct.getBlockY() + 0.5f,
-                castStruct.getBlockZ() + 0.5f);
+                blockCastStruct.getChunkCoordinate(),
+                blockCastStruct.getBlockX() + EngineSetting.CELL_CENTER_OFFSET,
+                blockCastStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + blockCastStruct.getBlockY()
+                + EngineSetting.CELL_CENTER_OFFSET,
+                blockCastStruct.getBlockZ() + EngineSetting.CELL_CENTER_OFFSET);
     }
 
     // Break Target \\
 
     void resetBreakTarget() {
+
         currentHits = 0f;
         targetChunkCoord = Long.MIN_VALUE;
         targetPackedBlock = Integer.MIN_VALUE;
@@ -391,33 +407,29 @@ class BlockBranch extends BranchPackage {
 
     // Tool Helpers \\
 
-    // Work a block takes, more for the content it holds
-    private float resolveDurability(BlockHandle block, ContentHandle content) {
-        return block.getDurability() + (content != null ? content.getDurability() : 0);
+    private float resolveDurability(BlockHandle blockHandle, ContentHandle contentHandle) {
+        return blockHandle.getDurability() + (contentHandle != null ? contentHandle.getDurability() : 0);
     }
 
-    // True when a blow struck with an item breaks the block in time: never an unbreakable one, otherwise as it works
-    private boolean canBreak(ItemInstance itemInstance, BlockHandle block, ContentHandle content) {
-        return !block.isUnbreakable() && canWork(itemInstance, block, content);
+    private boolean canBreak(ItemInstance itemInstance, BlockHandle blockHandle, ContentHandle contentHandle) {
+        return !blockHandle.isUnbreakable() && canWork(itemInstance, blockHandle, contentHandle);
     }
 
-    // True when a blow struck with an item works the block at all — any blow on a block that names no tool, otherwise
-    // only that tool at the tier of the block and its content
-    private boolean canWork(ItemInstance itemInstance, BlockHandle block, ContentHandle content) {
+    private boolean canWork(ItemInstance itemInstance, BlockHandle blockHandle, ContentHandle contentHandle) {
 
-        if (block.getRequiredToolTypeID() == EngineSetting.TOOL_NONE)
+        if (blockHandle.getRequiredToolTypeID() == ItemSetting.TOOL_NONE)
             return true;
 
         if (itemInstance == null)
             return false;
 
-        ItemDefinitionHandle tool = itemInstance.getItemDefinitionHandle();
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
 
-        int breakTier = content != null
-                ? Math.max(block.getBreakTier(), content.getBreakTier())
-                : block.getBreakTier();
+        int breakTier = contentHandle != null
+                ? Math.max(blockHandle.getBreakTier(), contentHandle.getBreakTier())
+                : blockHandle.getBreakTier();
 
-        return tool.getToolTypeID() == block.getRequiredToolTypeID()
-                && tool.getToolTier() >= breakTier;
+        return itemDefinitionHandle.getToolTypeID() == blockHandle.getRequiredToolTypeID()
+                && itemDefinitionHandle.getToolTier() >= breakTier;
     }
 }

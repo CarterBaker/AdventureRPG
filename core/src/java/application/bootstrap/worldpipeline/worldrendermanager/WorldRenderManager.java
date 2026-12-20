@@ -13,13 +13,16 @@ import application.bootstrap.geometrypipeline.quadbuffermanager.QuadBufferManage
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
+import application.bootstrap.renderpipeline.render.RetainedCallInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -70,9 +73,12 @@ public class WorldRenderManager extends ManagerPackage {
      * refracts and reflects bound on each push. Every other material whose
      * shader reads the cloud noise, for the clouds' shadows, has it bound on
      * each push with the grid's sunlight and weather map, since the shared
-     * buffers behind those blocks are never written. pushSurfaceModel() and
-     * pushWaterModel() are the single call sites for both, shared by chunks,
-     * megas and macros. Trees are entries of their own beside the terrain —
+     * buffers behind those blocks are never written. pushSurfaceCall() and
+     * pushWaterCall() are the single call sites for both, shared by chunks,
+     * megas and macros, and every draw they submit is a retained call made once
+     * with its model, so a frame only appends what it shows to batches already
+     * sorted. prepareMaterial() gives a cloned material the textures that never
+     * change once, the cloud noise and the sea noise map. Trees are entries of their own beside the terrain —
      * a chunk's full trees, a mega's stand-ins — drawn whenever the terrain
      * they belong to is, so a tree that changes reuploads only itself. Until
      * a mega's stand-ins land, the trees its chunks still hold stand in for
@@ -95,6 +101,7 @@ public class WorldRenderManager extends ManagerPackage {
     private WorldStreamManager worldStreamManager;
     private CloudManager cloudManager;
     private TextureManager textureManager;
+    private WaveManager waveManager;
     private FrustumCullingSystem frustumCullingSystem;
     private MacroRenderSystem macroRenderSystem;
     private MacroWaterRenderSystem macroWaterRenderSystem;
@@ -218,6 +225,7 @@ public class WorldRenderManager extends ManagerPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.cloudManager = get(CloudManager.class);
         this.textureManager = get(TextureManager.class);
+        this.waveManager = get(WaveManager.class);
     }
 
     @Override
@@ -495,35 +503,43 @@ public class WorldRenderManager extends ManagerPackage {
 
             for (int i = 0; i < bucketList.size(); i++) {
 
-                RenderEntry entry = bucketList.get(i);
+                RenderEntry renderEntry = bucketList.get(i);
 
-                entry.modelInstance.getMaterial().setUBO(slotUBOInstance);
+                renderEntry.modelInstance.getMaterial().setUBO(slotUBOInstance);
 
-                if (entry.usesOceanData)
-                    pushWaterModel(entry.modelInstance, gridInstance, windowInstance);
+                if (renderEntry.usesOceanData)
+                    pushWaterCall(renderEntry.retainedCallInstance, gridInstance, windowInstance);
                 else
-                    pushSurfaceModel(entry.modelInstance, gridInstance, worldFBOInstance, windowInstance);
+                    pushSurfaceCall(renderEntry.retainedCallInstance, gridInstance, worldFBOInstance, windowInstance);
             }
         }
     }
 
     // Surface \\
 
-    void pushSurfaceModel(
-            ModelInstance modelInstance,
+    void prepareMaterial(MaterialInstance materialInstance) {
+
+        if (materialInstance.getUniform(WeatherSetting.UNIFORM_CLOUD_NOISE) != null)
+            materialInstance.setUniform(WeatherSetting.UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
+
+        if (materialInstance.getUniform(OceanSetting.UNIFORM_OCEAN_SEA_NOISE) != null)
+            materialInstance.setUniform(OceanSetting.UNIFORM_OCEAN_SEA_NOISE, waveManager.getSeaNoiseTexture());
+    }
+
+    void pushSurfaceCall(
+            RetainedCallInstance retainedCallInstance,
             GridInstance gridInstance,
             FBOInstance worldFBOInstance,
             WindowInstance windowInstance) {
 
-        MaterialInstance materialInstance = modelInstance.getMaterial();
+        MaterialInstance materialInstance = retainedCallInstance.getModelInstance().getMaterial();
 
-        if (materialInstance.getUniform(EngineSetting.UNIFORM_CLOUD_NOISE) != null) {
-            materialInstance.setUniform(EngineSetting.UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
+        if (materialInstance.getUniform(WeatherSetting.UNIFORM_CLOUD_NOISE) != null) {
             materialInstance.setUBO(gridInstance.getSunLightUBO());
             materialInstance.setUBO(gridInstance.getWeatherMapUBO());
         }
 
-        renderManager.pushRenderCall(modelInstance, worldFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
+        renderManager.pushRetainedCall(retainedCallInstance, worldFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
                 windowInstance);
     }
 
@@ -546,12 +562,15 @@ public class WorldRenderManager extends ManagerPackage {
         waterCloudDistanceTexture = waterTargetStruct.getCloudDistanceTexture();
     }
 
-    void pushWaterModel(ModelInstance modelInstance, GridInstance gridInstance, WindowInstance windowInstance) {
+    void pushWaterCall(
+            RetainedCallInstance retainedCallInstance,
+            GridInstance gridInstance,
+            WindowInstance windowInstance) {
 
         if (waterFBOInstance == null)
             return;
 
-        MaterialInstance materialInstance = modelInstance.getMaterial();
+        MaterialInstance materialInstance = retainedCallInstance.getModelInstance().getMaterial();
 
         materialInstance.setUBO(gridInstance.getOceanDataUBO());
         materialInstance.setUBO(gridInstance.getSunLightUBO());
@@ -564,7 +583,7 @@ public class WorldRenderManager extends ManagerPackage {
         materialInstance.setUniform(OceanSetting.UNIFORM_WATER_CLOUD_COLOR, waterCloudColorTexture);
         materialInstance.setUniform(OceanSetting.UNIFORM_WATER_CLOUD_DISTANCE, waterCloudDistanceTexture);
 
-        renderManager.pushRenderCall(modelInstance, waterFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
+        renderManager.pushRetainedCall(retainedCallInstance, waterFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
                 windowInstance);
     }
 
@@ -1146,23 +1165,27 @@ public class WorldRenderManager extends ManagerPackage {
 
         while (pool != null && !pool.isEmpty()) {
 
-            RenderEntry pooled = pool.pop();
+            RenderEntry pooledRenderEntry = pool.pop();
 
-            if (pooled.vaoHandle == bucketDynamicModelHandle.getVAOHandle()) {
-                uploadEntry(pooled, bucketDynamicModelHandle);
-                return pooled;
+            if (pooledRenderEntry.vaoHandle == bucketDynamicModelHandle.getVAOHandle()) {
+                uploadEntry(pooledRenderEntry, bucketDynamicModelHandle);
+                return pooledRenderEntry;
             }
 
-            disposeEntry(pooled);
+            disposeEntry(pooledRenderEntry);
         }
 
         MeshInstance meshInstance = meshManager.createMesh(
                 bucketDynamicModelHandle.getVAOHandle(), bucketDynamicModelHandle.getVertices(),
                 bucketDynamicModelHandle.getIndices());
-        MaterialInstance clonedMaterialInstance = materialManager.cloneMaterial(materialID);
-        ModelInstance modelInstance = modelManager.createModel(meshInstance, clonedMaterialInstance);
+        ModelInstance modelInstance = modelManager.createModel(meshInstance, cloneMaterial(materialID));
 
-        return new RenderEntry(bucketDynamicModelHandle.getVAOHandle(), meshInstance, null, modelInstance);
+        return new RenderEntry(
+                bucketDynamicModelHandle.getVAOHandle(),
+                meshInstance,
+                null,
+                modelInstance,
+                renderManager.createRetainedCall(modelInstance));
     }
 
     private RenderEntry acquireQuadEntry(int materialID, IntArrayList records, int stride) {
@@ -1171,30 +1194,43 @@ public class WorldRenderManager extends ManagerPackage {
 
         while (pool != null && !pool.isEmpty()) {
 
-            RenderEntry pooled = pool.pop();
+            RenderEntry pooledRenderEntry = pool.pop();
 
-            if (pooled.quadBufferInstance != null) {
-                uploadQuadEntry(pooled, records, stride);
-                return pooled;
+            if (pooledRenderEntry.quadBufferInstance != null) {
+                uploadQuadEntry(pooledRenderEntry, records, stride);
+                return pooledRenderEntry;
             }
 
-            disposeEntry(pooled);
+            disposeEntry(pooledRenderEntry);
         }
 
         QuadBufferInstance quadBufferInstance = quadBufferManager.createQuadBuffer(records, stride);
-        MaterialInstance clonedMaterialInstance = materialManager.cloneMaterial(materialID);
+        MaterialInstance materialInstance = cloneMaterial(materialID);
 
-        clonedMaterialInstance.setUniform(GeometrySetting.UNIFORM_QUAD_BUFFER, quadBufferInstance.getTextureHandle());
+        materialInstance.setUniform(GeometrySetting.UNIFORM_QUAD_BUFFER, quadBufferInstance.getTextureHandle());
 
-        ModelInstance modelInstance =
-                modelManager.createModel(quadBufferInstance.getMeshData(), clonedMaterialInstance);
+        ModelInstance modelInstance = modelManager.createModel(quadBufferInstance.getMeshData(), materialInstance);
 
-        return new RenderEntry(null, null, quadBufferInstance, modelInstance);
+        return new RenderEntry(
+                null,
+                null,
+                quadBufferInstance,
+                modelInstance,
+                renderManager.createRetainedCall(modelInstance));
     }
 
-    private void releaseEntry(RenderEntry entry) {
+    private MaterialInstance cloneMaterial(int materialID) {
 
-        int materialID = entry.modelInstance.getMaterial().getMaterialID();
+        MaterialInstance materialInstance = materialManager.cloneMaterial(materialID);
+
+        prepareMaterial(materialInstance);
+
+        return materialInstance;
+    }
+
+    private void releaseEntry(RenderEntry renderEntry) {
+
+        int materialID = renderEntry.modelInstance.getMaterial().getMaterialID();
         ObjectArrayList<RenderEntry> pool = materialID2RenderEntryPool.get(materialID);
 
         if (pool == null) {
@@ -1203,37 +1239,39 @@ public class WorldRenderManager extends ManagerPackage {
         }
 
         if (pool.size() >= renderEntryPoolMax) {
-            disposeEntry(entry);
+            disposeEntry(renderEntry);
             return;
         }
 
-        if (entry.quadBufferInstance != null)
-            quadBufferManager.empty(entry.quadBufferInstance);
+        if (renderEntry.quadBufferInstance != null)
+            quadBufferManager.empty(renderEntry.quadBufferInstance);
         else {
-            meshManager.updateMesh(entry.meshInstance, emptyVertices, emptyIndices);
-            entry.modelInstance.updateMeshData(entry.meshInstance.getMeshData());
+            meshManager.updateMesh(renderEntry.meshInstance, emptyVertices, emptyIndices);
+            renderEntry.modelInstance.updateMeshData(renderEntry.meshInstance.getMeshData());
         }
 
-        pool.push(entry);
+        pool.push(renderEntry);
     }
 
-    private void uploadEntry(RenderEntry entry, DynamicModelHandle bucketDynamicModelHandle) {
-        meshManager.updateMesh(entry.meshInstance, bucketDynamicModelHandle.getVertices(),
+    private void uploadEntry(RenderEntry renderEntry, DynamicModelHandle bucketDynamicModelHandle) {
+        meshManager.updateMesh(renderEntry.meshInstance, bucketDynamicModelHandle.getVertices(),
                 bucketDynamicModelHandle.getIndices());
-        entry.modelInstance.updateMeshData(entry.meshInstance.getMeshData());
+        renderEntry.modelInstance.updateMeshData(renderEntry.meshInstance.getMeshData());
     }
 
-    private void uploadQuadEntry(RenderEntry entry, IntArrayList records, int stride) {
-        quadBufferManager.upload(entry.quadBufferInstance, records, stride);
-        entry.modelInstance.updateMeshData(entry.quadBufferInstance.getMeshData());
+    private void uploadQuadEntry(RenderEntry renderEntry, IntArrayList records, int stride) {
+        quadBufferManager.upload(renderEntry.quadBufferInstance, records, stride);
+        renderEntry.modelInstance.updateMeshData(renderEntry.quadBufferInstance.getMeshData());
     }
 
-    private void disposeEntry(RenderEntry entry) {
+    private void disposeEntry(RenderEntry renderEntry) {
 
-        if (entry.quadBufferInstance != null)
-            quadBufferManager.removeQuadBuffer(entry.quadBufferInstance);
+        renderManager.removeRetainedCall(renderEntry.retainedCallInstance);
+
+        if (renderEntry.quadBufferInstance != null)
+            quadBufferManager.removeQuadBuffer(renderEntry.quadBufferInstance);
         else
-            modelManager.removeMesh(entry.modelInstance);
+            modelManager.removeMesh(renderEntry.modelInstance);
     }
 
     // Tree Entries \\
@@ -1261,18 +1299,21 @@ public class WorldRenderManager extends ManagerPackage {
         final MeshInstance meshInstance;
         final QuadBufferInstance quadBufferInstance;
         final ModelInstance modelInstance;
+        final RetainedCallInstance retainedCallInstance;
         final boolean usesOceanData;
 
         RenderEntry(
                 VAOHandle vaoHandle,
                 MeshInstance meshInstance,
                 QuadBufferInstance quadBufferInstance,
-                ModelInstance modelInstance) {
+                ModelInstance modelInstance,
+                RetainedCallInstance retainedCallInstance) {
 
             this.vaoHandle = vaoHandle;
             this.meshInstance = meshInstance;
             this.quadBufferInstance = quadBufferInstance;
             this.modelInstance = modelInstance;
+            this.retainedCallInstance = retainedCallInstance;
             this.usesOceanData = modelInstance.getMaterial().getShaderHandle()
                     .getCompiledUBOBlockNames().contains(OceanSetting.OCEAN_DATA_UBO);
         }

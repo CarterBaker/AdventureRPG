@@ -24,6 +24,7 @@ import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class SettlementPlanBranch extends BranchPackage {
@@ -53,7 +54,7 @@ class SettlementPlanBranch extends BranchPackage {
     private SettlementDungeonBranch settlementDungeonBranch;
     private SettlementPlanAsyncContainer planContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -62,6 +63,7 @@ class SettlementPlanBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.roadManager = get(RoadManager.class);
         this.constructManager = get(ConstructManager.class);
         this.layoutManager = get(LayoutManager.class);
@@ -71,43 +73,44 @@ class SettlementPlanBranch extends BranchPackage {
 
     // Plan \\
 
-    // The plan of the formula the site's layout names
-    SettlementPlanStruct plan(WorldHandle worldHandle, SettlementSiteStruct site) {
-        return site.getLayoutHandle().getKind() == LayoutKind.DUNGEON
-                ? settlementDungeonBranch.plan(worldHandle, site)
-                : planVillage(worldHandle, site);
+    SettlementPlanStruct plan(WorldHandle worldHandle, SettlementSiteStruct settlementSiteStruct) {
+        return settlementSiteStruct.getLayoutHandle().getKind() == LayoutKind.DUNGEON
+                ? settlementDungeonBranch.plan(worldHandle, settlementSiteStruct)
+                : planVillage(worldHandle, settlementSiteStruct);
     }
 
-    private SettlementPlanStruct planVillage(WorldHandle worldHandle, SettlementSiteStruct site) {
+    private SettlementPlanStruct planVillage(WorldHandle worldHandle, SettlementSiteStruct settlementSiteStruct) {
 
         SettlementPlanAsyncContainer scratch = planContainer.getInstance();
 
         try {
 
-            ArchitectureHandle architectureHandle = site.getArchitectureHandle();
-            LayoutRandomStruct random = new LayoutRandomStruct(site.getSeed());
-            double centerX = site.getCenterX() + WorldSetting.BLOCK_CENTER_OFFSET;
-            double centerZ = site.getCenterZ() + WorldSetting.BLOCK_CENTER_OFFSET;
-            LayoutDraftStruct draft = new LayoutDraftStruct(
-                    worldHandle, centerX, centerZ, site.getLayoutHandle(), architectureHandle);
+            ArchitectureHandle architectureHandle = settlementSiteStruct.getArchitectureHandle();
+            LayoutRandomStruct layoutRandomStruct = new LayoutRandomStruct(settlementSiteStruct.getSeed());
+            double centerX = settlementSiteStruct.getCenterX() + WorldSetting.BLOCK_CENTER_OFFSET;
+            double centerZ = settlementSiteStruct.getCenterZ() + WorldSetting.BLOCK_CENTER_OFFSET;
+            LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(
+                    worldHandle, centerX, centerZ, settlementSiteStruct.getLayoutHandle(), architectureHandle);
             float centerY = resolveCenterY(worldHandle, centerX, centerZ);
 
-            double ringRadius = placeCenter(draft, site, random, centerX, centerZ, centerY);
-            RoadPathStruct ring = layRing(draft, scratch, architectureHandle, random, centerX, centerZ, ringRadius,
+            double ringRadius = placeCenter(layoutDraftStruct, settlementSiteStruct, layoutRandomStruct, centerX,
+                    centerZ, centerY);
+            RoadPathStruct roadPathStruct = layRing(layoutDraftStruct, scratch, architectureHandle, layoutRandomStruct,
+                    centerX, centerZ, ringRadius,
                     centerY);
 
-            laySpokes(draft, scratch, site, random, ring, centerX, centerZ);
+            laySpokes(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, roadPathStruct, centerX,
+                    centerZ);
 
-            if (site.getLayoutHandle().hasWall() && architectureHandle.hasWall())
-                raiseWall(draft, scratch, site, random, centerX, centerZ);
+            if (settlementSiteStruct.getLayoutHandle().hasWall() && architectureHandle.hasWall())
+                raiseWall(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, centerX, centerZ);
 
-            placeOverpasses(draft, scratch, site, random);
-            fillLots(draft, scratch, site, random, centerX, centerZ);
-            layTrails(draft, scratch, site, random);
-
+            placeOverpasses(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct);
+            fillLots(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, centerX, centerZ);
+            layTrails(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct);
             return new SettlementPlanStruct(
-                    site,
-                    layoutManager.seal(draft),
+                    settlementSiteStruct,
+                    layoutManager.seal(layoutDraftStruct),
                     scratch.exitX.toDoubleArray(),
                     scratch.exitZ.toDoubleArray(),
                     scratch.exitY.toFloatArray(),
@@ -118,7 +121,6 @@ class SettlementPlanBranch extends BranchPackage {
         }
     }
 
-    // The ground at the centre, or the sea's level where a hand placed one over water
     private float resolveCenterY(WorldHandle worldHandle, double centerX, double centerZ) {
 
         int ground = layoutManager.probeGround(worldHandle, centerX, centerZ);
@@ -128,129 +130,143 @@ class SettlementPlanBranch extends BranchPackage {
 
     // Centre \\
 
-    // The centre role stood in the middle, returning the radius its ring street runs at just clear of it
     private double placeCenter(
-            LayoutDraftStruct draft,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
+            LayoutDraftStruct layoutDraftStruct,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
             double centerX,
             double centerZ,
             float centerY) {
 
-        ArchitectureHandle architectureHandle = site.getArchitectureHandle();
-        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
-        ConstructHandle center = settlementTrailBranch.drawRole(site.getLayoutHandle().getCenterRole(), random);
+        ArchitectureHandle architectureHandle = settlementSiteStruct.getArchitectureHandle();
+        ConstructHandle streetConstructHandle = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
+        ConstructHandle centerConstructHandle =
+                settlementTrailBranch.drawRole(settlementSiteStruct.getLayoutHandle().getCenterRole(),
+                layoutRandomStruct);
         double radius = WorldSetting.SETTLEMENT_RING_MIN_RADIUS_BLOCKS;
 
-        if (center == null)
+        if (centerConstructHandle == null)
             return radius;
 
-        LayoutLotStruct lot = layoutManager.placeLotAt(
-                draft, center, random.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
+        LayoutLotStruct layoutLotStruct = layoutManager.placeLotAt(
+                layoutDraftStruct, centerConstructHandle,
+                layoutRandomStruct.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
                 (long) Math.floor(centerX), (long) Math.floor(centerZ), centerY);
 
-        if (lot == null)
+        if (layoutLotStruct == null)
             return radius;
 
-        double reachX = Math.max(Math.abs(lot.getMinX() - centerX), Math.abs(lot.getMaxX() - centerX));
-        double reachZ = Math.max(Math.abs(lot.getMinZ() - centerZ), Math.abs(lot.getMaxZ() - centerZ));
-        double clear = Math.sqrt(reachX * reachX + reachZ * reachZ) + settlementTrailBranch.resolveClearance(street);
+        double reachX = Math.max(Math.abs(layoutLotStruct.getMinX() - centerX),
+                Math.abs(layoutLotStruct.getMaxX() - centerX));
+        double reachZ = Math.max(Math.abs(layoutLotStruct.getMinZ() - centerZ),
+                Math.abs(layoutLotStruct.getMaxZ() - centerZ));
+        double clear = Math.sqrt(reachX * reachX + reachZ * reachZ)
+                + settlementTrailBranch.resolveClearance(streetConstructHandle);
 
         return Math.min(WorldSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS, Math.max(radius, clear));
     }
 
     private RoadPathStruct layRing(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
             ArchitectureHandle architectureHandle,
-            LayoutRandomStruct random,
+            LayoutRandomStruct layoutRandomStruct,
             double centerX,
             double centerZ,
             double ringRadius,
             float centerY) {
 
         RoadPathUtility.buildRing(
-                centerX, centerZ, ringRadius, WorldSetting.SETTLEMENT_RING_WOBBLE, random.nextSeed(),
+                centerX, centerZ, ringRadius, WorldSetting.SETTLEMENT_RING_WOBBLE, layoutRandomStruct.nextSeed(),
                 scratch.pointX, scratch.pointZ);
 
-        RoadPathStruct ring = roadManager.planPath(
-                draft.getWorldHandle(), constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
+        RoadPathStruct roadPathStruct = roadManager.planPath(
+                layoutDraftStruct.getWorldHandle(),
+                constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
                 architectureHandle, scratch.pointX, scratch.pointZ, centerY, centerY);
 
-        settlementTrailBranch.addRoad(draft, ring);
-        scratch.streets.add(ring);
+        settlementTrailBranch.addRoad(layoutDraftStruct, roadPathStruct);
+        scratch.streets.add(roadPathStruct);
 
-        return ring;
+        return roadPathStruct;
     }
 
     // Streets \\
 
     private void laySpokes(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
-            RoadPathStruct ring,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
+            RoadPathStruct roadPathStruct,
             double centerX,
             double centerZ) {
 
-        LayoutHandle layoutHandle = site.getLayoutHandle();
-        int count = random.nextInt(layoutHandle.getSpokes().getMin(), layoutHandle.getSpokes().getMax());
-        double baseAngle = random.next() * Math.PI * 2.0;
+        LayoutHandle layoutHandle = settlementSiteStruct.getLayoutHandle();
+        int count = layoutRandomStruct.nextInt(layoutHandle.getSpokes().getMin(), layoutHandle.getSpokes().getMax());
+        double baseAngle = layoutRandomStruct.next() * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
         for (int spoke = 0; spoke < count; spoke++) {
 
-            double angle = baseAngle + Math.PI * 2.0 * spoke / count
-                    + random.nextSigned() * WorldSetting.SETTLEMENT_SPOKE_JITTER * Math.PI / count;
+            double angle = baseAngle + EngineSetting.FULL_TURN_RADIANS_DOUBLE * spoke / count
+                    + layoutRandomStruct.nextSigned() * WorldSetting.SETTLEMENT_SPOKE_JITTER * Math.PI / count;
 
-            laySpoke(draft, scratch, site, random, ring, centerX, centerZ, Math.cos(angle), Math.sin(angle));
+            laySpoke(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, roadPathStruct, centerX,
+                    centerZ, Math.cos(angle), Math.sin(angle));
         }
     }
 
     private void laySpoke(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
-            RoadPathStruct ring,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
+            RoadPathStruct ringRoadPathStruct,
             double centerX,
             double centerZ,
             double headingX,
             double headingZ) {
 
-        LayoutHandle layoutHandle = site.getLayoutHandle();
-        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, site.getArchitectureHandle());
-        int start = findRingPoint(ring, centerX, centerZ, headingX, headingZ);
-        double startX = ring.getPointX(start);
-        double startZ = ring.getPointZ(start);
-        int length = random.nextInt(
+        LayoutHandle layoutHandle = settlementSiteStruct.getLayoutHandle();
+        ConstructHandle constructHandle = constructManager.resolveRoad(LayoutRoadKind.STREET,
+                settlementSiteStruct.getArchitectureHandle());
+        int start = findRingPoint(ringRoadPathStruct, centerX, centerZ, headingX, headingZ);
+        double startX = ringRoadPathStruct.getPointX(start);
+        double startZ = ringRoadPathStruct.getPointZ(start);
+        int length = layoutRandomStruct.nextInt(
                 layoutHandle.getSpokeLengthBlocks().getMin(), layoutHandle.getSpokeLengthBlocks().getMax());
 
         RoadPathUtility.buildCurve(
                 startX, startZ, startX + headingX * length, startZ + headingZ * length,
-                layoutHandle.getBend(), random.nextSeed(), scratch.pointX, scratch.pointZ);
+                layoutHandle.getBend(), layoutRandomStruct.nextSeed(), scratch.pointX, scratch.pointZ);
 
-        RoadPathStruct spoke = roadManager.planPath(
-                draft.getWorldHandle(), street, draft.getArchitectureHandle(), scratch.pointX, scratch.pointZ,
-                ring.getPointY(start), WorldSetting.ROAD_HEIGHT_FREE);
+        RoadPathStruct spokeRoadPathStruct = roadManager.planPath(
+                layoutDraftStruct.getWorldHandle(), constructHandle, layoutDraftStruct.getArchitectureHandle(),
+                scratch.pointX, scratch.pointZ,
+                ringRoadPathStruct.getPointY(start), WorldSetting.ROAD_HEIGHT_FREE);
 
-        settlementTrailBranch.addRoad(draft, spoke);
-        scratch.streets.add(spoke);
-        scratch.spokes.add(spoke);
+        settlementTrailBranch.addRoad(layoutDraftStruct, spokeRoadPathStruct);
+        scratch.streets.add(spokeRoadPathStruct);
+        scratch.spokes.add(spokeRoadPathStruct);
 
-        addExit(scratch, spoke);
-        layBranches(draft, scratch, site, random, spoke);
+        addExit(scratch, spokeRoadPathStruct);
+        layBranches(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, spokeRoadPathStruct);
     }
 
-    // The ring point lying furthest along a heading from the centre
-    private int findRingPoint(RoadPathStruct ring, double centerX, double centerZ, double headingX, double headingZ) {
+    private int findRingPoint(
+            RoadPathStruct roadPathStruct,
+            double centerX,
+            double centerZ,
+            double headingX,
+            double headingZ) {
 
         int best = 0;
         double bestAlignment = -Double.MAX_VALUE;
 
-        for (int i = 0; i < ring.getPointCount(); i++) {
+        for (int i = 0; i < roadPathStruct.getPointCount(); i++) {
 
-            double alignment = (ring.getPointX(i) - centerX) * headingX + (ring.getPointZ(i) - centerZ) * headingZ;
+            double alignment = (roadPathStruct.getPointX(i) - centerX) * headingX
+                    + (roadPathStruct.getPointZ(i) - centerZ) * headingZ;
 
             if (alignment <= bestAlignment)
                 continue;
@@ -262,151 +278,168 @@ class SettlementPlanBranch extends BranchPackage {
         return best;
     }
 
-    // The far end of a street, with the heading it leaves along, where roads and trails set out from
-    private void addExit(SettlementPlanAsyncContainer scratch, RoadPathStruct spoke) {
+    private void addExit(SettlementPlanAsyncContainer scratch, RoadPathStruct roadPathStruct) {
 
-        RoadQueryStruct query = scratch.query;
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
-        RoadPathUtility.sampleAlong(spoke, spoke.getLength(), query);
+        RoadPathUtility.sampleAlong(roadPathStruct, roadPathStruct.getLength(), roadQueryStruct);
 
-        scratch.exitX.add(query.getCenterX());
-        scratch.exitZ.add(query.getCenterZ());
-        scratch.exitY.add(query.getSurfaceY());
-        scratch.exitHeadingX.add(query.getHeadingX());
-        scratch.exitHeadingZ.add(query.getHeadingZ());
+        scratch.exitX.add(roadQueryStruct.getCenterX());
+        scratch.exitZ.add(roadQueryStruct.getCenterZ());
+        scratch.exitY.add(roadQueryStruct.getSurfaceY());
+        scratch.exitHeadingX.add(roadQueryStruct.getHeadingX());
+        scratch.exitHeadingZ.add(roadQueryStruct.getHeadingZ());
     }
 
-    // Lanes leaving a street to either side, tilted a little from square
     private void layBranches(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
-            RoadPathStruct spoke) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
+            RoadPathStruct spokeRoadPathStruct) {
 
-        LayoutHandle layoutHandle = site.getLayoutHandle();
-        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, site.getArchitectureHandle());
-        RoadQueryStruct query = scratch.query;
-        int count = random.nextInt(layoutHandle.getBranches().getMin(), layoutHandle.getBranches().getMax());
+        LayoutHandle layoutHandle = settlementSiteStruct.getLayoutHandle();
+        ConstructHandle constructHandle = constructManager.resolveRoad(LayoutRoadKind.STREET,
+                settlementSiteStruct.getArchitectureHandle());
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
+        int count = layoutRandomStruct.nextInt(layoutHandle.getBranches().getMin(),
+                layoutHandle.getBranches().getMax());
 
         for (int branch = 0; branch < count; branch++) {
 
-            RoadPathUtility.sampleAlong(spoke, spoke.getLength() * random.nextRange(
+            RoadPathUtility.sampleAlong(spokeRoadPathStruct, spokeRoadPathStruct.getLength()
+                    * layoutRandomStruct.nextRange(
                     WorldSetting.SETTLEMENT_BRANCH_START_FRACTION, WorldSetting.SETTLEMENT_BRANCH_END_FRACTION),
-                    query);
+                    roadQueryStruct);
 
-            int side = random.next() < 0.5f ? -1 : 1;
-            double tilt = random.nextSigned() * WorldSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
-            double headingX = RoadPathUtility.turnHeadingX(-query.getHeadingZ() * side, query.getHeadingX() * side,
+            int side = layoutRandomStruct.next() < EngineSetting.HALF ? -1 : 1;
+            double tilt = layoutRandomStruct.nextSigned() * WorldSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
+            double headingX = RoadPathUtility.turnHeadingX(-roadQueryStruct.getHeadingZ() * side,
+                    roadQueryStruct.getHeadingX() * side,
                     tilt);
-            double headingZ = RoadPathUtility.turnHeadingZ(-query.getHeadingZ() * side, query.getHeadingX() * side,
+            double headingZ = RoadPathUtility.turnHeadingZ(-roadQueryStruct.getHeadingZ() * side,
+                    roadQueryStruct.getHeadingX() * side,
                     tilt);
-            int length = random.nextInt(
+            int length = layoutRandomStruct.nextInt(
                     layoutHandle.getBranchLengthBlocks().getMin(),
                     layoutHandle.getBranchLengthBlocks().getMax());
-            double startX = query.getCenterX();
-            double startZ = query.getCenterZ();
-            float startY = query.getSurfaceY();
+            double startX = roadQueryStruct.getCenterX();
+            double startZ = roadQueryStruct.getCenterZ();
+            float startY = roadQueryStruct.getSurfaceY();
 
             if (length <= 0)
                 continue;
 
             RoadPathUtility.buildCurve(
                     startX, startZ, startX + headingX * length, startZ + headingZ * length,
-                    layoutHandle.getBend(), random.nextSeed(), scratch.pointX, scratch.pointZ);
+                    layoutHandle.getBend(), layoutRandomStruct.nextSeed(), scratch.pointX, scratch.pointZ);
 
-            RoadPathStruct lane = roadManager.planPath(
-                    draft.getWorldHandle(), street, draft.getArchitectureHandle(), scratch.pointX, scratch.pointZ,
+            RoadPathStruct laneRoadPathStruct = roadManager.planPath(
+                    layoutDraftStruct.getWorldHandle(), constructHandle, layoutDraftStruct.getArchitectureHandle(),
+                    scratch.pointX, scratch.pointZ,
                     startY, WorldSetting.ROAD_HEIGHT_FREE);
 
-            settlementTrailBranch.addRoad(draft, lane);
-            scratch.streets.add(lane);
+            settlementTrailBranch.addRoad(layoutDraftStruct, laneRoadPathStruct);
+            scratch.streets.add(laneRoadPathStruct);
         }
     }
 
     // Wall \\
 
     private void raiseWall(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
             double centerX,
             double centerZ) {
 
-        ArchitectureHandle architectureHandle = site.getArchitectureHandle();
-        ArchitectureWallStruct wall = architectureHandle.getWall();
+        ArchitectureHandle architectureHandle = settlementSiteStruct.getArchitectureHandle();
+        ArchitectureWallStruct architectureWallStruct = architectureHandle.getWall();
 
         RoadPathUtility.buildRing(
-                centerX, centerZ, site.getLayoutHandle().getWallRadiusBlocks(),
-                WorldSetting.SETTLEMENT_WALL_WOBBLE, random.nextSeed(), scratch.pointX, scratch.pointZ);
+                centerX, centerZ, settlementSiteStruct.getLayoutHandle().getWallRadiusBlocks(),
+                WorldSetting.SETTLEMENT_WALL_WOBBLE, layoutRandomStruct.nextSeed(), scratch.pointX, scratch.pointZ);
 
-        RoadPathStruct centerline = roadManager.planPath(
-                draft.getWorldHandle(), constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
+        RoadPathStruct roadPathStruct = roadManager.planPath(
+                layoutDraftStruct.getWorldHandle(),
+                constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
                 architectureHandle, scratch.pointX, scratch.pointZ,
                 WorldSetting.ROAD_HEIGHT_FREE, WorldSetting.ROAD_HEIGHT_FREE);
 
-        cutGates(draft, scratch, site, random, centerline, wall);
-        raiseTowers(draft, scratch, site, random, centerline, centerX, centerZ);
+        cutGates(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, roadPathStruct,
+                architectureWallStruct);
+        raiseTowers(layoutDraftStruct, scratch, settlementSiteStruct, layoutRandomStruct, roadPathStruct, centerX,
+                centerZ);
 
-        draft.addWall(new LayoutWallStruct(
-                centerline, wall, scratch.gateStarts.toFloatArray(), scratch.gateEnds.toFloatArray()));
-        draft.addObstacle(centerline, wall.getHalfThicknessBlocks() + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS);
+        layoutDraftStruct.addWall(new LayoutWallStruct(
+                roadPathStruct, architectureWallStruct, scratch.gateStarts.toFloatArray(),
+                scratch.gateEnds.toFloatArray()));
+        layoutDraftStruct.addObstacle(roadPathStruct, architectureWallStruct.getHalfThicknessBlocks()
+                + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS);
     }
 
-    // A gate wherever a street passes the wall, and a gatehouse over each main street there
     private void cutGates(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
-            RoadPathStruct centerline,
-            ArchitectureWallStruct wall) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
+            RoadPathStruct centerlineRoadPathStruct,
+            ArchitectureWallStruct architectureWallStruct) {
 
-        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, site.getArchitectureHandle());
-        RoadQueryStruct query = scratch.query;
-        double crossing = street.getRoad().getHalfWidthBlocks() + wall.getHalfThicknessBlocks();
-        float gateHalf = (float) settlementTrailBranch.resolveClearance(street)
+        ConstructHandle streetConstructHandle = constructManager.resolveRoad(LayoutRoadKind.STREET,
+                settlementSiteStruct.getArchitectureHandle());
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
+        double crossing = streetConstructHandle.getRoad().getHalfWidthBlocks()
+                + architectureWallStruct.getHalfThicknessBlocks();
+        float gateHalf = (float) settlementTrailBranch.resolveClearance(streetConstructHandle)
                 + WorldSetting.SETTLEMENT_GATE_MARGIN_BLOCKS;
-        float length = centerline.getLength();
+        float length = centerlineRoadPathStruct.getLength();
 
         for (int s = 1; s < scratch.streets.size(); s++) {
 
-            RoadPathStruct candidate = scratch.streets.get(s);
-            int nearest = findNearestPoint(candidate, centerline, query);
+            RoadPathStruct candidateRoadPathStruct = scratch.streets.get(s);
+            int nearest = findNearestPoint(candidateRoadPathStruct, centerlineRoadPathStruct, roadQueryStruct);
 
-            if (RoadPathUtility.locate(centerline, candidate.getPointX(nearest), candidate.getPointZ(nearest), query)
+            if (RoadPathUtility.locate(centerlineRoadPathStruct, candidateRoadPathStruct.getPointX(nearest),
+                    candidateRoadPathStruct.getPointZ(nearest), roadQueryStruct)
                     > crossing)
                 continue;
 
-            float along = query.getAlong();
+            float along = roadQueryStruct.getAlong();
 
             addGate(scratch, along - gateHalf, along + gateHalf, length);
 
-            if (!scratch.spokes.contains(candidate))
+            if (!scratch.spokes.contains(candidateRoadPathStruct))
                 continue;
 
-            ConstructHandle gatehouse = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_GATEHOUSE, random);
+            ConstructHandle gatehouseConstructHandle =
+                    settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_GATEHOUSE, layoutRandomStruct);
 
-            if (gatehouse == null)
+            if (gatehouseConstructHandle == null)
                 continue;
 
-            RoadPathUtility.locate(candidate, candidate.getPointX(nearest), candidate.getPointZ(nearest), query);
+            RoadPathUtility.locate(candidateRoadPathStruct, candidateRoadPathStruct.getPointX(nearest),
+                    candidateRoadPathStruct.getPointZ(nearest), roadQueryStruct);
             layoutManager.placeLotSpanning(
-                    draft, gatehouse, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
-                    query.getHeadingX(), query.getHeadingZ());
+                    layoutDraftStruct, gatehouseConstructHandle, roadQueryStruct.getCenterX(),
+                    roadQueryStruct.getCenterZ(), roadQueryStruct.getSurfaceY(),
+                    roadQueryStruct.getHeadingX(), roadQueryStruct.getHeadingZ());
         }
     }
 
-    // The street point standing nearest the wall's centreline
-    private int findNearestPoint(RoadPathStruct street, RoadPathStruct centerline, RoadQueryStruct query) {
+    private int findNearestPoint(
+            RoadPathStruct streetRoadPathStruct,
+            RoadPathStruct centerlineRoadPathStruct,
+            RoadQueryStruct roadQueryStruct) {
 
         int nearest = 0;
         double nearestDistance = Double.MAX_VALUE;
 
-        for (int i = 0; i < street.getPointCount(); i++) {
+        for (int i = 0; i < streetRoadPathStruct.getPointCount(); i++) {
 
-            double distance = RoadPathUtility.locate(centerline, street.getPointX(i), street.getPointZ(i), query);
+            double distance = RoadPathUtility.locate(centerlineRoadPathStruct, streetRoadPathStruct.getPointX(i),
+                    streetRoadPathStruct.getPointZ(i), roadQueryStruct);
 
             if (distance >= nearestDistance)
                 continue;
@@ -418,7 +451,6 @@ class SettlementPlanBranch extends BranchPackage {
         return nearest;
     }
 
-    // A stretch of the closed wall left open, carried over its seam where it runs past either end
     private void addGate(SettlementPlanAsyncContainer scratch, float start, float end, float length) {
 
         scratch.gateStarts.add(start);
@@ -445,119 +477,125 @@ class SettlementPlanBranch extends BranchPackage {
         return false;
     }
 
-    // Towers stood along the wall, facing out, every so many blocks clear of its gates
     private void raiseTowers(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
-            RoadPathStruct centerline,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
+            RoadPathStruct roadPathStruct,
             double centerX,
             double centerZ) {
 
-        int spacing = site.getLayoutHandle().getTowerSpacingBlocks();
-        RoadQueryStruct query = scratch.query;
+        int spacing = settlementSiteStruct.getLayoutHandle().getTowerSpacingBlocks();
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
-        for (float along = spacing * 0.5f; along < centerline.getLength(); along += spacing) {
+        for (float along = spacing * EngineSetting.HALF; along < roadPathStruct.getLength(); along += spacing) {
 
             if (nearGate(scratch, along, WorldSetting.SETTLEMENT_TOWER_GATE_CLEARANCE_BLOCKS))
                 continue;
 
-            ConstructHandle tower = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_WALL_TOWER, random);
+            ConstructHandle constructHandle = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_WALL_TOWER,
+                    layoutRandomStruct);
 
-            if (tower == null)
+            if (constructHandle == null)
                 return;
 
-            RoadPathUtility.sampleAlong(centerline, along, query);
+            RoadPathUtility.sampleAlong(roadPathStruct, along, roadQueryStruct);
 
             layoutManager.placeLotAt(
-                    draft, tower,
+                    layoutDraftStruct, constructHandle,
                     ConstructPlacementUtility.resolveQuarterTurns(
-                            tower.getFront(), query.getCenterX() - centerX, query.getCenterZ() - centerZ),
-                    Math.round(query.getCenterX()), Math.round(query.getCenterZ()), query.getSurfaceY());
+                            constructHandle.getFront(), roadQueryStruct.getCenterX() - centerX,
+                            roadQueryStruct.getCenterZ() - centerZ),
+                    Math.round(roadQueryStruct.getCenterX()), Math.round(roadQueryStruct.getCenterZ()),
+                    roadQueryStruct.getSurfaceY());
         }
     }
 
     // Overpasses \\
 
-    // Buildings bridged over the main streets, a little way out from the ring
     private void placeOverpasses(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
-        LayoutHandle layoutHandle = site.getLayoutHandle();
-        RoadQueryStruct query = scratch.query;
-        int count = random.nextInt(
+        LayoutHandle layoutHandle = settlementSiteStruct.getLayoutHandle();
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
+        int count = layoutRandomStruct.nextInt(
                 layoutHandle.getOverpasses().getMin(), layoutHandle.getOverpasses().getMax());
 
         for (int i = 0; i < count && !scratch.spokes.isEmpty(); i++) {
 
-            RoadPathStruct spoke = scratch.spokes.get(random.nextInt(0, scratch.spokes.size() - 1));
-            ConstructHandle overpass = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_OVERPASS, random);
+            RoadPathStruct roadPathStruct = scratch.spokes.get(layoutRandomStruct.nextInt(0, scratch.spokes.size()
+                    - 1));
+            ConstructHandle constructHandle = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_OVERPASS,
+                    layoutRandomStruct);
 
-            RoadPathUtility.sampleAlong(spoke, spoke.getLength() * random.nextRange(
+            RoadPathUtility.sampleAlong(roadPathStruct, roadPathStruct.getLength() * layoutRandomStruct.nextRange(
                     WorldSetting.SETTLEMENT_OVERPASS_START_FRACTION, WorldSetting.SETTLEMENT_OVERPASS_END_FRACTION),
-                    query);
+                    roadQueryStruct);
 
-            if (overpass == null || query.getSpan() != RoadSpanType.GROUND)
+            if (constructHandle == null || roadQueryStruct.getSpan() != RoadSpanType.GROUND)
                 continue;
 
             layoutManager.placeLotSpanning(
-                    draft, overpass, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
-                    query.getHeadingX(), query.getHeadingZ());
+                    layoutDraftStruct, constructHandle, roadQueryStruct.getCenterX(), roadQueryStruct.getCenterZ(),
+                    roadQueryStruct.getSurfaceY(),
+                    roadQueryStruct.getHeadingX(), roadQueryStruct.getHeadingZ());
         }
     }
 
     // Lots \\
 
-    // Every street lined with lots in turn, its leading roles first and its fill role after
     private void fillLots(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct,
             double centerX,
             double centerZ) {
 
-        LayoutHandle layoutHandle = site.getLayoutHandle();
-        ArchitectureHandle architectureHandle = site.getArchitectureHandle();
-        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
-        double frontDistance = settlementTrailBranch.resolveClearance(street) + layoutHandle.getSetbackBlocks();
+        LayoutHandle layoutHandle = settlementSiteStruct.getLayoutHandle();
+        ArchitectureHandle architectureHandle = settlementSiteStruct.getArchitectureHandle();
+        ConstructHandle streetConstructHandle = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
+        double frontDistance = settlementTrailBranch.resolveClearance(streetConstructHandle)
+                + layoutHandle.getSetbackBlocks();
         double radiusSq = (double) layoutHandle.getRadiusBlocks() * layoutHandle.getRadiusBlocks();
-        RoadQueryStruct query = scratch.query;
+        RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
-        queueRoles(scratch, layoutHandle, random);
+        queueRoles(scratch, layoutHandle, layoutRandomStruct);
 
         int queued = 0;
         int attempts = 0;
 
         for (int s = 0; s < scratch.streets.size() && queued < scratch.roleQueue.size(); s++) {
 
-            RoadPathStruct path = scratch.streets.get(s);
-            float end = path.getLength() - WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS;
+            RoadPathStruct roadPathStruct = scratch.streets.get(s);
+            float end = roadPathStruct.getLength() - WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS;
 
             for (float along = WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS; along < end
                     && queued < scratch.roleQueue.size(); along += WorldSetting.SETTLEMENT_LOT_STEP_BLOCKS) {
 
-                RoadPathUtility.sampleAlong(path, along, query);
+                RoadPathUtility.sampleAlong(roadPathStruct, along, roadQueryStruct);
 
-                double deltaX = query.getCenterX() - centerX;
-                double deltaZ = query.getCenterZ() - centerZ;
+                double deltaX = roadQueryStruct.getCenterX() - centerX;
+                double deltaZ = roadQueryStruct.getCenterZ() - centerZ;
 
-                if (query.getSpan() != RoadSpanType.GROUND || deltaX * deltaX + deltaZ * deltaZ > radiusSq)
+                if (roadQueryStruct.getSpan() != RoadSpanType.GROUND || deltaX * deltaX + deltaZ * deltaZ > radiusSq)
                     continue;
 
-                for (int side = -1; side <= 1 && queued < scratch.roleQueue.size(); side += 2) {
+                for (int side = -1; side <= 1 && queued < scratch.roleQueue.size(); side += EngineSetting.SIGN_STEP) {
 
-                    ConstructHandle construct = settlementTrailBranch.drawRole(scratch.roleQueue.get(queued), random);
+                    ConstructHandle constructHandle = settlementTrailBranch.drawRole(scratch.roleQueue.get(queued),
+                            layoutRandomStruct);
 
-                    boolean placed = construct != null && layoutManager.placeLotFacing(
-                            draft, construct, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
-                            query.getHeadingX(), query.getHeadingZ(), side, frontDistance) != null;
+                    boolean placed = constructHandle != null && layoutManager.placeLotFacing(
+                            layoutDraftStruct, constructHandle, roadQueryStruct.getCenterX(),
+                            roadQueryStruct.getCenterZ(), roadQueryStruct.getSurfaceY(),
+                            roadQueryStruct.getHeadingX(), roadQueryStruct.getHeadingZ(), side, frontDistance) != null;
 
-                    if (placed || construct == null || ++attempts >= WorldSetting.SETTLEMENT_ROLE_ATTEMPTS) {
+                    if (placed || constructHandle == null || ++attempts >= WorldSetting.SETTLEMENT_ROLE_ATTEMPTS) {
                         queued++;
                         attempts = 0;
                     }
@@ -566,21 +604,21 @@ class SettlementPlanBranch extends BranchPackage {
         }
     }
 
-    // The leading roles each as many times as drawn, then the fill role up to the lot limit
     private void queueRoles(
             SettlementPlanAsyncContainer scratch,
             LayoutHandle layoutHandle,
-            LayoutRandomStruct random) {
+            LayoutRandomStruct layoutRandomStruct) {
 
         ObjectArrayList<LayoutRoleStruct> roles = layoutHandle.getRoles();
 
         for (int i = 0; i < roles.size(); i++) {
 
-            LayoutRoleStruct role = roles.get(i);
-            int count = random.nextInt(role.getCount().getMin(), role.getCount().getMax());
+            LayoutRoleStruct layoutRoleStruct = roles.get(i);
+            int count = layoutRandomStruct.nextInt(layoutRoleStruct.getCount().getMin(),
+                    layoutRoleStruct.getCount().getMax());
 
             for (int j = 0; j < count; j++)
-                scratch.roleQueue.add(role.getRole());
+                scratch.roleQueue.add(layoutRoleStruct.getRole());
         }
 
         while (scratch.roleQueue.size() < layoutHandle.getMaxLots())
@@ -589,29 +627,29 @@ class SettlementPlanBranch extends BranchPackage {
 
     // Trails \\
 
-    // Trails wandering out from the far ends of streets, turned a little from them
     private void layTrails(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementPlanAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutRandomStruct random) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
-        LayoutHandle layoutHandle = site.getLayoutHandle();
-        int count = random.nextInt(layoutHandle.getOutposts().getMin(), layoutHandle.getOutposts().getMax());
+        LayoutHandle layoutHandle = settlementSiteStruct.getLayoutHandle();
+        int count = layoutRandomStruct.nextInt(layoutHandle.getOutposts().getMin(),
+                layoutHandle.getOutposts().getMax());
 
         for (int i = 0; i < count && !scratch.exitX.isEmpty(); i++) {
 
-            int exit = random.nextInt(0, scratch.exitX.size() - 1);
-            double turn = random.nextSigned() * WorldSetting.SETTLEMENT_TRAIL_MAX_TURN_RADIANS;
+            int exit = layoutRandomStruct.nextInt(0, scratch.exitX.size() - 1);
+            double turn = layoutRandomStruct.nextSigned() * WorldSetting.SETTLEMENT_TRAIL_MAX_TURN_RADIANS;
             double headingX = scratch.exitHeadingX.getDouble(exit);
             double headingZ = scratch.exitHeadingZ.getDouble(exit);
 
             settlementTrailBranch.layTrail(
-                    draft, scratch, site.getArchitectureHandle(), random,
+                    layoutDraftStruct, scratch, settlementSiteStruct.getArchitectureHandle(), layoutRandomStruct,
                     scratch.exitX.getDouble(exit), scratch.exitZ.getDouble(exit), scratch.exitY.getFloat(exit),
                     RoadPathUtility.turnHeadingX(headingX, headingZ, turn),
                     RoadPathUtility.turnHeadingZ(headingX, headingZ, turn),
-                    random.nextInt(layoutHandle.getTrailLengthBlocks().getMin(),
+                    layoutRandomStruct.nextInt(layoutHandle.getTrailLengthBlocks().getMin(),
                             layoutHandle.getTrailLengthBlocks().getMax()),
                     layoutHandle.getOutpostChance());
         }

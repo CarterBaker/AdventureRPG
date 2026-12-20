@@ -23,8 +23,8 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     // Storage
     private DraftStorage storage;
 
-    // Crafter — the being working the table, null at the editor's table
-    private EntityInstance crafter;
+    // Crafter
+    private EntityInstance crafterEntityInstance;
 
     // Blueprint
     private B blueprint;
@@ -36,7 +36,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     private ObjectArrayList<B> undoStack;
     private ObjectArrayList<B> redoStack;
 
-    // Stroke — the blueprint as it stood before the stroke under way began, and the cell it last worked
+    // Stroke
     private B strokeSnapshot;
     private boolean strokeErasing;
     private boolean strokeChanged;
@@ -45,11 +45,11 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     private int strokeSteps;
     private boolean strokeBuildProblem;
 
-    // Cursor — the cell of the sheet the cursor stands on
+    // Cursor
     private int cursorU;
     private int cursorV;
 
-    // Inspect — why the thing in hand could not be set down under the cursor
+    // Inspect
     private String placementProblem;
 
     // Status
@@ -57,9 +57,9 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
 
     // Naming
     private boolean naming;
-    private StringBuilder nameBuffer;
+    private StringBuilder stringBuilder;
 
-    // Sheet — RGBA texels, rows from the bottom up
+    // Sheet
     private byte[] sheetPixels;
     private int sheetWidth;
     private int sheetHeight;
@@ -80,22 +80,19 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         this.status = EngineSetting.DRAFTING_STATUS_NONE;
 
         // Naming
-        this.nameBuffer = new StringBuilder();
+        this.stringBuilder = new StringBuilder();
     }
 
-    // Gives the sheet room for the most texels it is ever drawn at
     protected void createSheet(int texelsX, int texelsY) {
         this.sheetPixels = new byte[texelsX * texelsY * EngineSetting.COLOR_CHANNEL_COUNT];
     }
 
-    // Storage, set once as the session opens
     protected void setStorage(DraftStorage storage) {
         this.storage = storage;
     }
 
     // Blueprint \\
 
-    // Puts a blueprint on the sheet, forgetting the one before and all its history
     public void load(B blueprint, String savedName) {
 
         this.blueprint = blueprint;
@@ -109,6 +106,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     }
 
     public void markSaved(String savedName) {
+
         this.savedName = savedName;
         this.dirty = false;
     }
@@ -118,6 +116,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     }
 
     public void markDirty() {
+
         this.dirty = true;
         markChanged();
     }
@@ -133,7 +132,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
             undoStack.remove(0);
     }
 
-    // The blueprint as it stood before the last change, the present kept to redo — false when there is none
     public boolean undo() {
         return restore(undoStack, redoStack);
     }
@@ -154,7 +152,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         return true;
     }
 
-    // Takes back the last change without keeping it to redo, as when it would not build
     public void discardLast() {
 
         if (undoStack.isEmpty())
@@ -166,7 +163,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
 
     // Stroke \\
 
-    // A stroke begun, the blueprint kept as it stood and whether what was built had a problem before it
     public void beginStroke(boolean erasing, boolean buildProblem) {
 
         this.strokeSnapshot = blueprint.copy();
@@ -178,7 +174,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         this.strokeSteps = 0;
     }
 
-    // Moves the stroke onto a cell, false when it already lies there
     public boolean moveStroke(int u, int v) {
 
         if (u == strokeU && v == strokeV)
@@ -191,12 +186,12 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         return true;
     }
 
-    // True while the stroke works the cell it began on
     public boolean isStrokeStart() {
         return strokeSteps == 1;
     }
 
     public void markStrokeChanged() {
+
         this.strokeChanged = true;
         markChanged();
     }
@@ -209,7 +204,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         return strokeSnapshot != null;
     }
 
-    // True when what was built had a problem before the stroke under way began
     public boolean hadStrokeBuildProblem() {
         return strokeBuildProblem;
     }
@@ -218,10 +212,10 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         return strokeErasing;
     }
 
-    // The blueprint as it stood when the stroke began, the stroke left finished
     public B endStroke() {
 
         B snapshot = strokeSnapshot;
+
         this.strokeSnapshot = null;
 
         return snapshot;
@@ -229,7 +223,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
 
     // Cursor \\
 
-    // Moves the cursor onto a cell of the sheet, true when it moved
     public boolean moveCursor(int u, int v) {
 
         if (u == cursorU && v == cursorV)
@@ -244,7 +237,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
 
     // Inspect \\
 
-    // Why the thing in hand could not be set down under the cursor, DRAFTING_PROBLEM_NONE when it could
     public void setPlacementProblem(String placementProblem) {
         this.placementProblem = placementProblem;
     }
@@ -252,6 +244,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     // Status \\
 
     public void setStatus(String status) {
+
         this.status = status;
         markChanged();
     }
@@ -261,12 +254,13 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     public void beginNaming() {
 
         this.naming = true;
-        nameBuffer.setLength(0);
-        nameBuffer.append(blueprint.getDisplayName());
+        stringBuilder.setLength(0);
+        stringBuilder.append(blueprint.getDisplayName());
         markChanged();
     }
 
     public void endNaming() {
+
         this.naming = false;
         markChanged();
     }
@@ -274,6 +268,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     // Draw \\
 
     public void setSheetSize(int sheetWidth, int sheetHeight) {
+
         this.sheetWidth = sheetWidth;
         this.sheetHeight = sheetHeight;
     }
@@ -284,13 +279,12 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         return storage;
     }
 
-    // The being working the table, null when nothing is locked to it, as at the editor's table
     public EntityInstance getCrafter() {
-        return crafter;
+        return crafterEntityInstance;
     }
 
-    public void setCrafter(EntityInstance crafter) {
-        this.crafter = crafter;
+    public void setCrafter(EntityInstance crafterEntityInstance) {
+        this.crafterEntityInstance = crafterEntityInstance;
     }
 
     public B getBlueprint() {
@@ -342,7 +336,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
     }
 
     public StringBuilder getNameBuffer() {
-        return nameBuffer;
+        return stringBuilder;
     }
 
     public byte[] getSheetPixels() {

@@ -21,7 +21,7 @@ public class SkillManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> skillName2SkillID;
     private ObjectArrayList<SkillHandle> skillID2SkillHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -75,19 +75,18 @@ public class SkillManager extends ManagerPackage {
 
     public SkillHandle getSkillHandleFromSkillID(short skillID) {
 
-        SkillHandle handle = RegistryUtility.getHandle(skillID2SkillHandle, skillID);
+        SkillHandle skillHandle = RegistryUtility.getHandle(skillID2SkillHandle, skillID);
 
-        if (handle == null)
+        if (skillHandle == null)
             throwException("Skill ID not found: " + skillID);
 
-        return handle;
+        return skillHandle;
     }
 
     public SkillHandle getSkillHandleFromSkillName(String skillName) {
         return getSkillHandleFromSkillID(getSkillIDFromSkillName(skillName));
     }
 
-    // Every skill ID lies below this — the length of an array indexed by skill ID
     public int getSkillIDCount() {
         return skillID2SkillHandle.size();
     }

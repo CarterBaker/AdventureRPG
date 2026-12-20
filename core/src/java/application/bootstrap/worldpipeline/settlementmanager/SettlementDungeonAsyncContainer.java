@@ -26,21 +26,23 @@ public class SettlementDungeonAsyncContainer extends AsyncContainerPackage {
     IntArrayList closedDepths;
 
     // Join
-    ConstructJoinStruct join;
+    ConstructJoinStruct constructJoinStruct;
 
     @Override
     protected void create() {
+
         this.openLots = new ObjectArrayList<>();
         this.openConnectors = new IntArrayList();
         this.openDepths = new IntArrayList();
         this.closedLots = new ObjectArrayList<>();
         this.closedConnectors = new IntArrayList();
         this.closedDepths = new IntArrayList();
-        this.join = new ConstructJoinStruct();
+        this.constructJoinStruct = new ConstructJoinStruct();
     }
 
     @Override
     public void reset() {
+
         openLots.clear();
         openConnectors.clear();
         openDepths.clear();

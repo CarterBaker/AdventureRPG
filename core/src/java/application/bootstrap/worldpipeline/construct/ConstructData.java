@@ -46,7 +46,7 @@ public class ConstructData extends DataPackage {
     private final ConstructType type;
     private final String[] tags;
     private final float weight;
-    private final ConstructRoadStruct road;
+    private final ConstructRoadStruct constructRoadStruct;
 
     // Blocks
     private final int[] blockOffsetX;
@@ -69,7 +69,7 @@ public class ConstructData extends DataPackage {
     private final int maxOffsetZ;
     private final int horizontalReachBlocks;
 
-    // Footprint — one entry per column of the horizontal bounds, x innermost
+    // Footprint
     private final boolean[] footprint;
     private final int[] footprintTopOffsetY;
     private final int[] footprintTopColors;
@@ -90,25 +90,25 @@ public class ConstructData extends DataPackage {
     // Residents
     private final ObjectArrayList<ConstructSpawnStruct> spawns;
 
-    // Household — the NPC whose family lives in it, the reserved ID for none
+    // Household
     private final String householdNpcName;
     private final short householdNpcID;
 
-    // Lodging — the rooms it lets, none for a construct that lets none, and whether those without a roof gather there
+    // Lodging
     private final int lodgingRooms;
     private final boolean commons;
 
-    // Floor — the cells to stand in under its roof, from its origin
+    // Floor
     private final int[] floorCellX;
     private final int[] floorCellY;
     private final int[] floorCellZ;
 
-    // Connectors — the doorways a partial construct is joined to other pieces through
+    // Connectors
     private final ConstructConnectorStruct[] connectors;
 
     // Placement
-    private final ConstructRulesStruct rules;
-    private final ConstructFrequencyStruct frequency;
+    private final ConstructRulesStruct constructRulesStruct;
+    private final ConstructFrequencyStruct constructFrequencyStruct;
     private final ObjectArrayList<ConstructFixedPlacementStruct> fixedPlacements;
 
     // Constructor \\
@@ -120,7 +120,7 @@ public class ConstructData extends DataPackage {
             ConstructType type,
             String[] tags,
             float weight,
-            ConstructRoadStruct road,
+            ConstructRoadStruct constructRoadStruct,
             int[] blockOffsetX,
             int[] blockOffsetY,
             int[] blockOffsetZ,
@@ -157,8 +157,8 @@ public class ConstructData extends DataPackage {
             int[] floorCellY,
             int[] floorCellZ,
             ConstructConnectorStruct[] connectors,
-            ConstructRulesStruct rules,
-            ConstructFrequencyStruct frequency,
+            ConstructRulesStruct constructRulesStruct,
+            ConstructFrequencyStruct constructFrequencyStruct,
             ObjectArrayList<ConstructFixedPlacementStruct> fixedPlacements) {
 
         // Identity
@@ -170,7 +170,7 @@ public class ConstructData extends DataPackage {
         this.type = type;
         this.tags = tags;
         this.weight = weight;
-        this.road = road;
+        this.constructRoadStruct = constructRoadStruct;
 
         // Blocks
         this.blockOffsetX = blockOffsetX;
@@ -231,8 +231,8 @@ public class ConstructData extends DataPackage {
         this.connectors = connectors;
 
         // Placement
-        this.rules = rules;
-        this.frequency = frequency;
+        this.constructRulesStruct = constructRulesStruct;
+        this.constructFrequencyStruct = constructFrequencyStruct;
         this.fixedPlacements = fixedPlacements;
     }
 
@@ -262,9 +262,8 @@ public class ConstructData extends DataPackage {
         return weight;
     }
 
-    // The road a road construct lays, null for every other type
     public ConstructRoadStruct getRoad() {
-        return road;
+        return constructRoadStruct;
     }
 
     public int getBlockCount() {
@@ -307,7 +306,6 @@ public class ConstructData extends DataPackage {
         return blockGeometry;
     }
 
-    // The block slot each block is laid in, RESERVED for a block laid as authored whatever builds it
     public short[] getBlockSlotIDs() {
         return blockSlotIDs;
     }
@@ -404,7 +402,6 @@ public class ConstructData extends DataPackage {
         return commons;
     }
 
-    // True when anyone lives at it: a household, guests of its rooms or those without a roof
     public boolean isLivedIn() {
         return hasHousehold() || lodgingRooms > 0 || commons;
     }
@@ -430,15 +427,15 @@ public class ConstructData extends DataPackage {
     }
 
     public ConstructRulesStruct getRules() {
-        return rules;
+        return constructRulesStruct;
     }
 
     public ConstructFrequencyStruct getFrequency() {
-        return frequency;
+        return constructFrequencyStruct;
     }
 
     public boolean hasFrequency() {
-        return frequency != null;
+        return constructFrequencyStruct != null;
     }
 
     public ObjectArrayList<ConstructFixedPlacementStruct> getFixedPlacements() {

@@ -19,13 +19,13 @@ class RecipeLoader extends LoaderPackage {
     // Internal
     private File root;
     private RecipeManager recipeManager;
-    private RecipeBuilder internalBuilder;
+    private RecipeBuilder recipeBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(RecipeBuilder.class);
+        this.recipeBuilder = create(RecipeBuilder.class);
     }
 
     @Override
@@ -52,6 +52,6 @@ class RecipeLoader extends LoaderPackage {
 
         String recipeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
 
-        recipeManager.addRecipeHandle(internalBuilder.build(file, recipeName));
+        recipeManager.addRecipeHandle(recipeBuilder.build(file, recipeName));
     }
 }

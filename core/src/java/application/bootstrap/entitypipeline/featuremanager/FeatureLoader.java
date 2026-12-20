@@ -20,12 +20,12 @@ class FeatureLoader extends LoaderPackage {
     // Internal
     private File root;
     private FeatureManager featureManager;
-    private FeatureBuilder internalBuilder;
+    private FeatureBuilder featureBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> featureName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -37,6 +37,7 @@ class FeatureLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String featureName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             featureName2File.put(featureName, file);
             queueFile(file);
         }
@@ -44,7 +45,7 @@ class FeatureLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(FeatureBuilder.class);
+        this.featureBuilder = create(FeatureBuilder.class);
     }
 
     @Override
@@ -58,12 +59,12 @@ class FeatureLoader extends LoaderPackage {
     protected void load(File file) {
 
         String featureName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        FeatureHandle handle = internalBuilder.build(file, featureName);
+        FeatureHandle featureHandle = featureBuilder.build(file, featureName);
 
-        if (handle == null)
+        if (featureHandle == null)
             throwException("Failed to build feature from: " + file.getAbsolutePath());
 
-        featureManager.addFeature(handle);
+        featureManager.addFeature(featureHandle);
     }
 
     // On-Demand \\

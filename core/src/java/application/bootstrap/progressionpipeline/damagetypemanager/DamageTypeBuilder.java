@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.damagetypemanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.damagetype.DamageTypeData;
 import application.bootstrap.progressionpipeline.damagetype.DamageTypeHandle;
 import engine.root.BuilderPackage;
@@ -22,7 +23,7 @@ class DamageTypeBuilder extends BuilderPackage {
     // Internal
     private DamageTypeManager damageTypeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -34,7 +35,8 @@ class DamageTypeBuilder extends BuilderPackage {
     ObjectArrayList<DamageTypeHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct damageTypeArray = ArpgUtility.validateArray(rootArpg, "damage_types");
+        ArpgArrayStruct damageTypeArray = ArpgUtility.validateArray(rootArpg,
+                ProgressionSetting.DAMAGE_TYPE_KEY_DAMAGE_TYPES);
         ObjectArrayList<DamageTypeHandle> damageTypes = new ObjectArrayList<>();
 
         for (int i = 0; i < damageTypeArray.size(); i++)
@@ -47,18 +49,19 @@ class DamageTypeBuilder extends BuilderPackage {
 
     private DamageTypeHandle parseDamageType(ArpgObjectStruct damageTypeArpg) {
 
-        String damageTypeName = ArpgUtility.validateString(damageTypeArpg, "name");
+        String damageTypeName = ArpgUtility.validateString(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_NAME);
         short damageTypeID = damageTypeManager.registerDamageTypeName(damageTypeName);
 
         DamageTypeData damageTypeData = new DamageTypeData(
                 damageTypeName,
                 damageTypeID,
-                ArpgUtility.getString(damageTypeArpg, "display_name", damageTypeName),
-                ArpgUtility.getBoolean(damageTypeArpg, "armor", true),
-                ArpgUtility.getBoolean(damageTypeArpg, "guard", true),
-                ArpgUtility.getBoolean(damageTypeArpg, "bleeds", false));
+                ArpgUtility.getString(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_DISPLAY_NAME, damageTypeName),
+                ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_ARMOR, true),
+                ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_GUARD, true),
+                ArpgUtility.getBoolean(damageTypeArpg, ProgressionSetting.DAMAGE_TYPE_KEY_BLEEDS, false));
 
         DamageTypeHandle damageTypeHandle = create(DamageTypeHandle.class);
+
         damageTypeHandle.constructor(damageTypeData);
 
         return damageTypeHandle;

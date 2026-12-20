@@ -22,7 +22,7 @@ public class ActivityManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> activityName2ActivityID;
     private ObjectArrayList<ActivityHandle> activityID2ActivityHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -70,31 +70,30 @@ public class ActivityManager extends ManagerPackage {
         return RegistryUtility.getHandle(activityName2ActivityID, activityID2ActivityHandle, activityName) != null;
     }
 
-    // How many activities there are, counting the reserved slot, so every ID is below it
     public int getActivityIDCount() {
         return activityID2ActivityHandle.size();
     }
 
-    // The activity of an ID, null for the reserved slot
     public ActivityHandle getActivityHandleFromActivityID(short activityID) {
         return activityID2ActivityHandle.get(activityID);
     }
 
     public ActivityHandle getActivityHandleFromActivityName(String activityName) {
 
-        ActivityHandle handle = RegistryUtility.getHandle(
+        ActivityHandle activityHandle = RegistryUtility.getHandle(
                 activityName2ActivityID, activityID2ActivityHandle, activityName);
 
-        if (handle == null) {
+        if (activityHandle == null) {
             request(activityName);
-            handle = RegistryUtility.getHandle(activityName2ActivityID, activityID2ActivityHandle, activityName);
+            activityHandle = RegistryUtility.getHandle(activityName2ActivityID, activityID2ActivityHandle,
+                    activityName);
         }
 
-        if (handle == null)
+        if (activityHandle == null)
             throwException("Activity \"" + activityName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the activity directory.");
 
-        return handle;
+        return activityHandle;
     }
 
     public short getActivityIDFromActivityName(String activityName) {

@@ -18,7 +18,7 @@ public class ConstructDraftStoreyStruct extends StructPackage {
      * furniture set down on its floor. A cell is packed and read only here.
      */
 
-    // Layers — packed cell to its byte, by ConstructDraftLayer
+    // Layers
     private final Int2IntOpenHashMap[] layers;
 
     // Roofs and Furniture
@@ -42,36 +42,21 @@ public class ConstructDraftStoreyStruct extends StructPackage {
 
     public ConstructDraftStoreyStruct copy() {
 
-        ConstructDraftStoreyStruct copy = new ConstructDraftStoreyStruct();
+        ConstructDraftStoreyStruct constructDraftStoreyStruct = new ConstructDraftStoreyStruct();
 
         for (int i = 0; i < layers.length; i++)
-            copy.layers[i].putAll(layers[i]);
+            constructDraftStoreyStruct.layers[i].putAll(layers[i]);
 
         for (int i = 0; i < roofs.size(); i++)
-            copy.roofs.add(roofs.get(i).copy());
+            constructDraftStoreyStruct.roofs.add(roofs.get(i).copy());
 
-        copy.furniture.addAll(furniture);
+        constructDraftStoreyStruct.furniture.addAll(furniture);
 
-        return copy;
-    }
-
-    // Cells \\
-
-    public static int packCell(int u, int v) {
-        return u | v << WorldSetting.CONSTRUCT_DRAWING_CELL_BITS;
-    }
-
-    public static int toU(int cell) {
-        return cell & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
-    }
-
-    public static int toV(int cell) {
-        return cell >>> WorldSetting.CONSTRUCT_DRAWING_CELL_BITS & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
+        return constructDraftStoreyStruct;
     }
 
     // Management \\
 
-    // Moves everything on the storey by whole cells, as the sheet's border is kept clear
     public void shift(int stepU, int stepV) {
 
         for (int i = 0; i < layers.length; i++) {
@@ -98,11 +83,12 @@ public class ConstructDraftStoreyStruct extends StructPackage {
 
         for (int i = 0; i < furniture.size(); i++) {
 
-            ConstructDraftFurnitureStruct piece = furniture.get(i);
+            ConstructDraftFurnitureStruct constructDraftFurnitureStruct = furniture.get(i);
 
-            furniture.set(i, new ConstructDraftFurnitureStruct(piece.getFurnishingName(),
-                    shiftCell(piece.getCell(), stepU, stepV), piece.getSpin(), piece.getChance(),
-                    piece.getLootName()));
+            furniture.set(i, new ConstructDraftFurnitureStruct(constructDraftFurnitureStruct.getFurnishingName(),
+                    shiftCell(constructDraftFurnitureStruct.getCell(), stepU, stepV),
+                    constructDraftFurnitureStruct.getSpin(), constructDraftFurnitureStruct.getChance(),
+                    constructDraftFurnitureStruct.getLootName()));
         }
     }
 
@@ -110,17 +96,18 @@ public class ConstructDraftStoreyStruct extends StructPackage {
         return packCell(toU(cell) + stepU, toV(cell) + stepV);
     }
 
-    // Widens the bounds given (min u, min v, max u, max v) to every cell the storey holds
     public void includeBounds(int[] bounds) {
 
         for (int i = 0; i < layers.length; i++) {
             IntIterator cells = layers[i].keySet().iterator();
+
             while (cells.hasNext())
                 include(bounds, cells.nextInt());
         }
 
         for (int i = 0; i < roofs.size(); i++) {
             IntIterator cells = roofs.get(i).getCells().iterator();
+
             while (cells.hasNext())
                 include(bounds, cells.nextInt());
         }
@@ -134,13 +121,12 @@ public class ConstructDraftStoreyStruct extends StructPackage {
         int u = toU(cell);
         int v = toV(cell);
 
-        bounds[0] = Math.min(bounds[0], u);
-        bounds[1] = Math.min(bounds[1], v);
-        bounds[2] = Math.max(bounds[2], u);
-        bounds[3] = Math.max(bounds[3], v);
+        bounds[WorldSetting.DRAFT_BOUND_MIN_U] = Math.min(bounds[WorldSetting.DRAFT_BOUND_MIN_U], u);
+        bounds[WorldSetting.DRAFT_BOUND_MIN_V] = Math.min(bounds[WorldSetting.DRAFT_BOUND_MIN_V], v);
+        bounds[WorldSetting.DRAFT_BOUND_MAX_U] = Math.max(bounds[WorldSetting.DRAFT_BOUND_MAX_U], u);
+        bounds[WorldSetting.DRAFT_BOUND_MAX_V] = Math.max(bounds[WorldSetting.DRAFT_BOUND_MAX_V], v);
     }
 
-    // The index of the furniture standing on a cell, INDEX_NOT_FOUND for none
     public int findFurniture(int cell) {
 
         for (int i = 0; i < furniture.size(); i++)
@@ -150,7 +136,6 @@ public class ConstructDraftStoreyStruct extends StructPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Takes a cell out of every roof, dropping a roof left with none, true when any held it
     public boolean removeRoofCell(int cell) {
 
         boolean removed = false;
@@ -167,6 +152,20 @@ public class ConstructDraftStoreyStruct extends StructPackage {
         }
 
         return removed;
+    }
+
+    // Cells \\
+
+    public static int packCell(int u, int v) {
+        return u | v << WorldSetting.CONSTRUCT_DRAWING_CELL_BITS;
+    }
+
+    public static int toU(int cell) {
+        return cell & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
+    }
+
+    public static int toV(int cell) {
+        return cell >>> WorldSetting.CONSTRUCT_DRAWING_CELL_BITS & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
     }
 
     // Accessible \\

@@ -13,23 +13,24 @@ public class WorldItemCompositeInstance extends InstancePackage {
      * not worlditem.
      */
 
-    private MaterialInstance material;
-    private CompositeBufferInstance compositeBuffer;
+    private MaterialInstance materialInstance;
+    private CompositeBufferInstance compositeBufferInstance;
 
     // Constructor \\
 
-    public void constructor(MaterialInstance material, CompositeBufferInstance compositeBuffer) {
-        this.material = material;
-        this.compositeBuffer = compositeBuffer;
+    public void constructor(MaterialInstance materialInstance, CompositeBufferInstance compositeBufferInstance) {
+
+        this.materialInstance = materialInstance;
+        this.compositeBufferInstance = compositeBufferInstance;
     }
 
     // Accessible \\
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public CompositeBufferInstance getCompositeBuffer() {
-        return compositeBuffer;
+        return compositeBufferInstance;
     }
 }

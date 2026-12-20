@@ -26,7 +26,7 @@ public class PrecipitationManager extends ManagerPackage {
     private PrecipitationOcclusionBranch precipitationOcclusionBranch;
     private PrecipitationBufferSystem precipitationBufferSystem;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -54,25 +54,26 @@ public class PrecipitationManager extends ManagerPackage {
             updateGrid((GridInstance) elements[i]);
     }
 
-    private void updateGrid(GridInstance grid) {
+    private void updateGrid(GridInstance gridInstance) {
 
-        PrecipitationInstance precipitation = grid.getPrecipitationInstance();
+        PrecipitationInstance precipitationInstance = gridInstance.getPrecipitationInstance();
 
-        precipitationBufferSystem.resolveState(grid);
+        precipitationBufferSystem.resolveState(gridInstance);
 
-        if (precipitation.isFalling())
-            precipitationOcclusionBranch.updateOcclusion(grid, precipitation);
+        if (precipitationInstance.isFalling())
+            precipitationOcclusionBranch.updateOcclusion(gridInstance, precipitationInstance);
 
-        precipitationBufferSystem.pushData(grid);
+        precipitationBufferSystem.pushData(gridInstance);
     }
 
     // Grid Factory \\
 
     public PrecipitationInstance createPrecipitationInstance() {
 
-        PrecipitationInstance instance = create(PrecipitationInstance.class);
-        instance.constructor();
+        PrecipitationInstance precipitationInstance = create(PrecipitationInstance.class);
 
-        return instance;
+        precipitationInstance.constructor();
+
+        return precipitationInstance;
     }
 }

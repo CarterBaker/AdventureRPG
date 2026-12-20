@@ -1,8 +1,8 @@
 package editor.runtime.dev.dialoguetrainer;
 
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -11,7 +11,6 @@ import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DialogueT
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.runtime.EditorSetting;
 import editor.runtime.dev.DevContext;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 public class DevDialogueTrainerSystem extends SystemPackage {
@@ -91,7 +90,7 @@ public class DevDialogueTrainerSystem extends SystemPackage {
 
         int resident = npcManager.findNearestResident(player);
 
-        if (resident == NpcTableStruct.NONE) {
+        if (resident == EntitySetting.NPC_TABLE_SLOT_NONE) {
             dialogueTrainerManager.refusePlay(EditorSetting.DIALOGUE_TRAINER_STATUS_NO_ONE);
             return;
         }

@@ -33,7 +33,7 @@ public class TradeData extends DataPackage {
     private final boolean decaying;
 
     // Effects
-    private final ValueMapStruct statBonuses;
+    private final ValueMapStruct statBonusesValueMapStruct;
 
     // Constructor \\
 
@@ -47,7 +47,7 @@ public class TradeData extends DataPackage {
             float max,
             float learnRate,
             boolean decaying,
-            ValueMapStruct statBonuses) {
+            ValueMapStruct statBonusesValueMapStruct) {
 
         // Identity
         this.tradeName = tradeName;
@@ -67,7 +67,7 @@ public class TradeData extends DataPackage {
         this.decaying = decaying;
 
         // Effects
-        this.statBonuses = statBonuses;
+        this.statBonusesValueMapStruct = statBonusesValueMapStruct;
     }
 
     // Accessible \\
@@ -109,6 +109,6 @@ public class TradeData extends DataPackage {
     }
 
     public ValueMapStruct getStatBonuses() {
-        return statBonuses;
+        return statBonusesValueMapStruct;
     }
 }

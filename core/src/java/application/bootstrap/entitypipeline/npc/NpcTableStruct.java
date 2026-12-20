@@ -3,8 +3,10 @@ package application.bootstrap.entitypipeline.npc;
 import java.util.Arrays;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import engine.root.EngineSetting;
@@ -31,11 +33,9 @@ public class NpcTableStruct extends StructPackage {
      * by the last, and freed slots are taken again before the arrays grow,
      * each slot's path and fight reused by whoever takes it next. Outside the
      * pipeline a resident is known by its body, found again through find().
-     * NONE marks no resident.
      */
 
     // Sentinel
-    public static final int NONE = -1;
 
     // Slots
     private int capacity;
@@ -63,28 +63,26 @@ public class NpcTableStruct extends StructPackage {
     private byte[] roles;
     private boolean[] young;
 
-    // Roam — the living roamed, the reserved ID for none, its stream, the point of the spread it starts from and the
-    // day its span there ends
+    // Roam
     private short[] roamLivingIDs;
     private byte[] roamStreams;
     private double[] roamPointX;
     private double[] roamPointZ;
     private double[] roamEnds;
 
-    // Family — the two who bore it and its mate, by identity, none for each it lacks, wherever each lives
+    // Family
     private long[] parentIdentities;
     private long[] otherParentIdentities;
     private long[] mateIdentities;
 
-    // Wander — the point walked to, whether still walking there, how long, and the window of time it was drawn in
+    // Wander
     private float[] targetX;
     private float[] targetZ;
     private boolean[] walking;
     private float[] walkSeconds;
     private long[] wanderWindows;
 
-    // Day — the activity kept now, the reserved ID for none, the clip its stance is held with, none while not, and
-    // the entry of its household's ledger it holds in its hand, NONE for none
+    // Day
     private short[] activityIDs;
     private AnimationClipHandle[] heldClips;
     private int[] heldEntries;
@@ -105,7 +103,7 @@ public class NpcTableStruct extends StructPackage {
     private float[] barkSeconds;
     private float[] crySeconds;
 
-    // Repair — the cell it mends, packed through ChunkEditCellUtility in its chunk's axes, and the time worked
+    // Repair
     private long[] repairChunkCoordinates;
     private int[] repairCells;
     private float[] repairSeconds;
@@ -125,12 +123,11 @@ public class NpcTableStruct extends StructPackage {
 
         // Slots
         this.entity2Slot = new Reference2IntOpenHashMap<>();
-        this.entity2Slot.defaultReturnValue(NONE);
+        this.entity2Slot.defaultReturnValue(EntitySetting.NPC_TABLE_SLOT_NONE);
 
-        allocate(EngineSetting.NPC_TABLE_CAPACITY);
+        allocate(EntitySetting.NPC_TABLE_CAPACITY);
     }
 
-    // Every array made at a capacity, keeping what the slots below the old one held
     private void allocate(int newCapacity) {
 
         int oldCapacity = capacity;
@@ -258,41 +255,40 @@ public class NpcTableStruct extends StructPackage {
 
     // Slots \\
 
-    // A resident taken into a free slot, at home where it stands, calm and idle, returned by its slot
     public int add(
             NpcHandle npcHandle,
-            EntityInstance entity,
+            EntityInstance entityInstance,
             long homeChunkCoordinate,
-            WorldSpawnPaletteHandle spawnPalette,
-            WorldSpawnStruct spawn,
+            WorldSpawnPaletteHandle worldSpawnPaletteHandle,
+            WorldSpawnStruct worldSpawnStruct,
             float x,
             float y,
             float z) {
 
         if (freeCount == 0)
-            allocate(capacity * 2);
+            allocate(capacity * EntitySetting.NPC_TABLE_GROWTH_FACTOR);
 
         int slot = free[--freeCount];
 
         live[liveCount] = slot;
         liveIndices[slot] = liveCount;
         liveCount++;
-        entity2Slot.put(entity, slot);
+        entity2Slot.put(entityInstance, slot);
 
         // Internal
         npcHandles[slot] = npcHandle;
-        entities[slot] = entity;
+        entities[slot] = entityInstance;
 
         // Home
         homeChunkCoordinates[slot] = homeChunkCoordinate;
-        spawnPalettes[slot] = spawnPalette;
-        spawns[slot] = spawn;
+        spawnPalettes[slot] = worldSpawnPaletteHandle;
+        spawns[slot] = worldSpawnStruct;
         homeX[slot] = x;
         homeY[slot] = y;
         homeZ[slot] = z;
 
         // Household
-        homeIdentities[slot] = EngineSetting.IDENTITY_NONE;
+        homeIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
         roles[slot] = (byte) NpcHouseholdRole.HOLDER.ordinal();
         young[slot] = false;
 
@@ -300,9 +296,9 @@ public class NpcTableStruct extends StructPackage {
         roamLivingIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
 
         // Family
-        parentIdentities[slot] = EngineSetting.IDENTITY_NONE;
-        otherParentIdentities[slot] = EngineSetting.IDENTITY_NONE;
-        mateIdentities[slot] = EngineSetting.IDENTITY_NONE;
+        parentIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
+        otherParentIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
+        mateIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
 
         // Wander
         targetX[slot] = x;
@@ -314,7 +310,7 @@ public class NpcTableStruct extends StructPackage {
         // Day
         activityIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
         heldClips[slot] = null;
-        heldEntries[slot] = NpcLedgerStruct.NONE;
+        heldEntries[slot] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
 
         // Mind
         minds[slot] = (byte) NpcMind.CALM.ordinal();
@@ -349,8 +345,6 @@ public class NpcTableStruct extends StructPackage {
         return slot;
     }
 
-    // A resident gone from the world: its slot freed, the last live slot moved into its place, and every being it
-    // held let go
     public void remove(int slot) {
 
         int index = liveIndices[slot];
@@ -373,33 +367,30 @@ public class NpcTableStruct extends StructPackage {
         heldClips[slot] = null;
     }
 
-    // How many residents live in the world
     public int getCount() {
         return liveCount;
     }
 
-    // The slot of the resident at a place among the living, 0 up to the count
     public int get(int index) {
         return live[index];
     }
 
-    // The slot of the resident an entity is, NONE when it is no resident
-    public int find(EntityInstance entity) {
-        return entity2Slot.getInt(entity);
+    public int find(EntityInstance entityInstance) {
+        return entity2Slot.getInt(entityInstance);
     }
 
     // Household \\
 
     public void join(int slot, long homeIdentity, NpcHouseholdRole role, boolean isYoung) {
+
         homeIdentities[slot] = homeIdentity;
         roles[slot] = (byte) role.ordinal();
         young[slot] = isYoung;
     }
 
-    // One who roams: the living roamed, its stream, the point of the spread it starts from and the day its span there
-    // ends
     public void roam(int slot, short livingID, int stream, double pointX, double pointZ, double end) {
-        homeIdentities[slot] = EngineSetting.IDENTITY_NONE;
+
+        homeIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
         roles[slot] = (byte) NpcHouseholdRole.ROAMER.ordinal();
         young[slot] = false;
         roamLivingIDs[slot] = livingID;
@@ -409,8 +400,8 @@ public class NpcTableStruct extends StructPackage {
         roamEnds[slot] = end;
     }
 
-    // Home taken up afresh where one who roams stands, the point it keeps to in that chunk's frame, its walk ended
     public void rehome(int slot, long chunkCoordinate, float x, float y, float z) {
+
         homeChunkCoordinates[slot] = chunkCoordinate;
         homeX[slot] = x;
         homeY[slot] = y;
@@ -428,8 +419,8 @@ public class NpcTableStruct extends StructPackage {
 
     // Family \\
 
-    // The two who bore it and its mate, as its line gives them
     public void relate(int slot, long parentIdentity, long otherParentIdentity, long mateIdentity) {
+
         parentIdentities[slot] = parentIdentity;
         otherParentIdentities[slot] = otherParentIdentity;
         mateIdentities[slot] = mateIdentity;
@@ -443,21 +434,19 @@ public class NpcTableStruct extends StructPackage {
         return parentIdentities[slot];
     }
 
-    // True when the being of an identity bore it
     public boolean isChildOf(int slot, long identity) {
-        return identity != EngineSetting.IDENTITY_NONE
+        return identity != ProgressionSetting.IDENTITY_NONE
                 && (parentIdentities[slot] == identity || otherParentIdentities[slot] == identity);
     }
 
-    // True when two residents share a parent
     public boolean isSiblingOf(int slot, int other) {
         return isChildOf(other, parentIdentities[slot]) || isChildOf(other, otherParentIdentities[slot]);
     }
 
     // Wander \\
 
-    // A walk toward a target, its clock started afresh and the way to it still to be found
     public void beginWalk(int slot, float x, float z) {
+
         targetX[slot] = x;
         targetZ[slot] = z;
         walking[slot] = true;
@@ -465,7 +454,6 @@ public class NpcTableStruct extends StructPackage {
         paths[slot].clear();
     }
 
-    // A walk ended, the being standing where it is
     public void endWalk(int slot) {
         walking[slot] = false;
     }
@@ -492,16 +480,14 @@ public class NpcTableStruct extends StructPackage {
         return activityIDs[slot];
     }
 
-    // The clip the activity's stance is held with, none while it holds none
-    public void setHeldClip(int slot, AnimationClipHandle clip) {
-        heldClips[slot] = clip;
+    public void setHeldClip(int slot, AnimationClipHandle animationClipHandle) {
+        heldClips[slot] = animationClipHandle;
     }
 
     public AnimationClipHandle getHeldClip(int slot) {
         return heldClips[slot];
     }
 
-    // The entry of its household's ledger it holds in its hand, NONE for none
     public void setHeldEntry(int slot, int entry) {
         heldEntries[slot] = entry;
     }
@@ -512,8 +498,8 @@ public class NpcTableStruct extends StructPackage {
 
     // Repair \\
 
-    // A cell to mend, walked to afresh and not yet worked at — set once the mind is REPAIR, which starts the walk
     public void beginRepair(int slot, long chunkCoordinate, int cell) {
+
         repairChunkCoordinates[slot] = chunkCoordinate;
         repairCells[slot] = cell;
         repairSeconds[slot] = 0f;
@@ -533,7 +519,6 @@ public class NpcTableStruct extends StructPackage {
 
     // Mind \\
 
-    // A change of mind ends any walk, its clock started afresh, and forgets the way and the fight it was in
     public void setMind(int slot, NpcMind mind) {
 
         if (minds[slot] == mind.ordinal())
@@ -546,25 +531,25 @@ public class NpcTableStruct extends StructPackage {
         combats[slot].reset();
     }
 
-    // A new foe, or none, forgets the way it was walking, the fight it was in and any fright of the last
-    public void setFoe(int slot, EntityInstance foe) {
+    public void setFoe(int slot, EntityInstance entityInstance) {
 
-        if (foes[slot] == foe)
+        if (foes[slot] == entityInstance)
             return;
 
-        foes[slot] = foe;
+        foes[slot] = entityInstance;
         frightened[slot] = false;
         paths[slot].clear();
         combats[slot].reset();
     }
 
-    // Cause to fight a being, lasting some seconds
-    public void provoke(int slot, EntityInstance provoker, float seconds) {
-        provokers[slot] = provoker;
+    public void provoke(int slot, EntityInstance entityInstance, float seconds) {
+
+        provokers[slot] = entityInstance;
         provokedSeconds[slot] = seconds;
     }
 
     public void forgetProvocation(int slot) {
+
         provokers[slot] = null;
         provokedSeconds[slot] = 0f;
     }
@@ -589,6 +574,7 @@ public class NpcTableStruct extends StructPackage {
     // Speech \\
 
     public void advanceSpeech(int slot, float deltaTime) {
+
         barkSeconds[slot] -= deltaTime;
         crySeconds[slot] -= deltaTime;
     }
@@ -627,7 +613,6 @@ public class NpcTableStruct extends StructPackage {
         return homeZ[slot];
     }
 
-    // True for one who roams the world, keeping to no place
     public boolean isRoaming(int slot) {
         return roles[slot] == (byte) NpcHouseholdRole.ROAMER.ordinal();
     }
@@ -692,9 +677,8 @@ public class NpcTableStruct extends StructPackage {
         return foes[slot] != null;
     }
 
-    // True while the being given still gives it cause to fight
-    public boolean isProvokedBy(int slot, EntityInstance entity) {
-        return provokers[slot] != null && provokers[slot] == entity;
+    public boolean isProvokedBy(int slot, EntityInstance entityInstance) {
+        return provokers[slot] != null && provokers[slot] == entityInstance;
     }
 
     public boolean isPerceptionDue(int slot) {
@@ -713,8 +697,8 @@ public class NpcTableStruct extends StructPackage {
         return talkers[slot];
     }
 
-    public void setTalker(int slot, EntityInstance talker) {
-        talkers[slot] = talker;
+    public void setTalker(int slot, EntityInstance entityInstance) {
+        talkers[slot] = entityInstance;
     }
 
     public boolean isTalking(int slot) {
@@ -725,8 +709,8 @@ public class NpcTableStruct extends StructPackage {
         return chats[slot];
     }
 
-    public void setChat(int slot, NpcChatStruct chat) {
-        chats[slot] = chat;
+    public void setChat(int slot, NpcChatStruct npcChatStruct) {
+        chats[slot] = npcChatStruct;
     }
 
     public boolean isBarkDue(int slot) {
@@ -781,7 +765,7 @@ public class NpcTableStruct extends StructPackage {
         return killers[slot];
     }
 
-    public void setKiller(int slot, EntityInstance killer) {
-        killers[slot] = killer;
+    public void setKiller(int slot, EntityInstance entityInstance) {
+        killers[slot] = entityInstance;
     }
 }

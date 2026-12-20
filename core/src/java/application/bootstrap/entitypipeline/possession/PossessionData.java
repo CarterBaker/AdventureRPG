@@ -99,7 +99,6 @@ public class PossessionData extends DataPackage {
         return possessionID;
     }
 
-    // The 32-bit hash of its name, which its units are known by
     public int getNameSeed() {
         return nameSeed;
     }
@@ -116,22 +115,18 @@ public class PossessionData extends DataPackage {
         return tagIDs;
     }
 
-    // How high above its base a being rests on it, in blocks, below zero for its top
     public float getRestBlocks() {
         return restBlocks;
     }
 
-    // The household roles it serves, one bit to each by its ordinal
     public int getRoleMask() {
         return roleMask;
     }
 
-    // The traits a member it serves holds one of, any member when none
     public short[] getTraitIDs() {
         return traitIDs;
     }
 
-    // The traits a member it serves holds none of
     public short[] getNotTraitIDs() {
         return notTraitIDs;
     }
@@ -160,7 +155,6 @@ public class PossessionData extends DataPackage {
         return delayMaxDays;
     }
 
-    // How many years one lasts, none for good
     public float getLastsYears() {
         return lastsYears;
     }

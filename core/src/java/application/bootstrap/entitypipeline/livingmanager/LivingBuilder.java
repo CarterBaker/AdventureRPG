@@ -3,11 +3,11 @@ package application.bootstrap.entitypipeline.livingmanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.living.LivingData;
 import application.bootstrap.entitypipeline.living.LivingHandle;
 import application.bootstrap.entitypipeline.living.LivingPlace;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -30,10 +30,11 @@ class LivingBuilder extends BuilderPackage {
     private LivingManager livingManager;
     private TraitManager traitManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.livingManager = get(LivingManager.class);
         this.traitManager = get(TraitManager.class);
     }
@@ -44,10 +45,11 @@ class LivingBuilder extends BuilderPackage {
 
         short livingID = livingManager.registerLivingName(livingName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        LivingPlace place = ArpgUtility.toEnum(ArpgUtility.validateString(arpg, "place"), LivingPlace.class);
-        float weight = ArpgUtility.getFloat(arpg, "weight", 1f);
-        float ageMinYears = ArpgUtility.getFloat(arpg, "age_min", 0f);
-        float ageMaxYears = ArpgUtility.getFloat(arpg, "age_max", Float.MAX_VALUE);
+        LivingPlace place = ArpgUtility.toEnum(ArpgUtility.validateString(arpg, EntitySetting.LIVING_KEY_PLACE),
+                LivingPlace.class);
+        float weight = ArpgUtility.getFloat(arpg, EntitySetting.LIVING_KEY_WEIGHT, 1f);
+        float ageMinYears = ArpgUtility.getFloat(arpg, EntitySetting.LIVING_KEY_AGE_MIN, 0f);
+        float ageMaxYears = ArpgUtility.getFloat(arpg, EntitySetting.LIVING_KEY_AGE_MAX, Float.MAX_VALUE);
 
         if (weight <= 0f)
             throwException("Living \"" + livingName + "\" has weight " + weight + " — it must be above 0.");
@@ -56,22 +58,27 @@ class LivingBuilder extends BuilderPackage {
             throwException("Living \"" + livingName + "\" is open from age " + ageMinYears + " to " + ageMaxYears
                     + " — age_max must be at least age_min.");
 
-        ArpgObjectStruct roamArpg = ArpgUtility.hasObject(arpg, "roam") ? arpg.getAsObject("roam") : null;
+        ArpgObjectStruct roamArpg = ArpgUtility.hasObject(arpg, EntitySetting.LIVING_KEY_ROAM)
+                ? arpg.getAsObject(EntitySetting.LIVING_KEY_ROAM) : null;
         String roamNpcName = roamArpg != null
-                ? ArpgUtility.validateString(roamArpg, "npc")
-                : EngineSetting.LIVING_ROAM_NONE;
+                ? ArpgUtility.validateString(roamArpg, EntitySetting.LIVING_KEY_NPC)
+                : EntitySetting.LIVING_ROAM_NONE;
         float roamSpacingBlocks = roamArpg != null
-                ? ArpgUtility.getFloat(roamArpg, "spacing_blocks", EngineSetting.DEFAULT_ROAM_SPACING_BLOCKS)
-                : EngineSetting.DEFAULT_ROAM_SPACING_BLOCKS;
+                ? ArpgUtility.getFloat(roamArpg, EntitySetting.LIVING_KEY_SPACING_BLOCKS,
+                EntitySetting.DEFAULT_ROAM_SPACING_BLOCKS)
+                : EntitySetting.DEFAULT_ROAM_SPACING_BLOCKS;
         float roamDriftBlocks = roamArpg != null
-                ? ArpgUtility.getFloat(roamArpg, "drift_blocks", EngineSetting.DEFAULT_ROAM_DRIFT_BLOCKS)
-                : EngineSetting.DEFAULT_ROAM_DRIFT_BLOCKS;
+                ? ArpgUtility.getFloat(roamArpg, EntitySetting.LIVING_KEY_DRIFT_BLOCKS,
+                EntitySetting.DEFAULT_ROAM_DRIFT_BLOCKS)
+                : EntitySetting.DEFAULT_ROAM_DRIFT_BLOCKS;
         float roamSwayBlocks = roamArpg != null
-                ? ArpgUtility.getFloat(roamArpg, "sway_blocks", EngineSetting.DEFAULT_ROAM_SWAY_BLOCKS)
-                : EngineSetting.DEFAULT_ROAM_SWAY_BLOCKS;
+                ? ArpgUtility.getFloat(roamArpg, EntitySetting.LIVING_KEY_SWAY_BLOCKS,
+                EntitySetting.DEFAULT_ROAM_SWAY_BLOCKS)
+                : EntitySetting.DEFAULT_ROAM_SWAY_BLOCKS;
         float roamSwayDays = roamArpg != null
-                ? ArpgUtility.getFloat(roamArpg, "sway_days", EngineSetting.DEFAULT_ROAM_SWAY_DAYS)
-                : EngineSetting.DEFAULT_ROAM_SWAY_DAYS;
+                ? ArpgUtility.getFloat(roamArpg, EntitySetting.LIVING_KEY_SWAY_DAYS,
+                EntitySetting.DEFAULT_ROAM_SWAY_DAYS)
+                : EntitySetting.DEFAULT_ROAM_SWAY_DAYS;
 
         if (roamSpacingBlocks <= 0f || roamDriftBlocks < 0f || roamSwayBlocks <= 0f || roamSwayDays <= 0f)
             throwException("Living \"" + livingName + "\" roams with spacing " + roamSpacingBlocks + ", drift "
@@ -83,8 +90,8 @@ class LivingBuilder extends BuilderPackage {
                 livingID,
                 place,
                 weight,
-                parseTraits(arpg, "traits"),
-                parseTraits(arpg, "not_traits"),
+                parseTraits(arpg, EntitySetting.LIVING_KEY_TRAITS),
+                parseTraits(arpg, EntitySetting.LIVING_KEY_NOT_TRAITS),
                 ageMinYears,
                 ageMaxYears,
                 roamNpcName,
@@ -94,12 +101,12 @@ class LivingBuilder extends BuilderPackage {
                 roamSwayDays);
 
         LivingHandle livingHandle = create(LivingHandle.class);
+
         livingHandle.constructor(livingData);
 
         return livingHandle;
     }
 
-    // Every trait a list names, resolved, none when the list is absent
     private short[] parseTraits(ArpgObjectStruct arpg, String key) {
 
         if (!ArpgUtility.hasArray(arpg, key))

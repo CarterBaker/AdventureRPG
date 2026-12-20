@@ -2,8 +2,8 @@ package application.bootstrap.physicspipeline.movementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
 
 public class FlightBranch extends BranchPackage {
@@ -29,8 +29,8 @@ public class FlightBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.flightSpeed = EngineSetting.FREE_CAMERA_FLIGHT_SPEED;
-        this.flightSprintMultiplier = EngineSetting.FREE_CAMERA_SPRINT_MULTIPLIER;
+        this.flightSpeed = PhysicsSetting.FREE_CAMERA_FLIGHT_SPEED;
+        this.flightSprintMultiplier = PhysicsSetting.FREE_CAMERA_SPRINT_MULTIPLIER;
 
         // Cached Vectors
         this.right = new Vector3();
@@ -38,20 +38,19 @@ public class FlightBranch extends BranchPackage {
 
     // Movement \\
 
-    void calculate(Vector3 movement, EntityInstance entity) {
+    void calculate(Vector3 movement, EntityInstance entityInstance) {
 
-        EntityInputHandle input = entity.getEntityInputHandle();
-        Vector3 facing = input.getFacingDirection();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        Vector3 facing = entityInputHandle.getFacingDirection();
 
-        // Right — perpendicular to facing, kept level
         right.x = -facing.z;
         right.y = 0f;
         right.z = facing.x;
         right.normalize();
 
-        int inputX = input.getHorizontalX();
-        int inputZ = input.getHorizontalZ();
-        int inputY = (input.isJump() ? 1 : 0) - (input.isWalk() ? 1 : 0);
+        int inputX = entityInputHandle.getHorizontalX();
+        int inputZ = entityInputHandle.getHorizontalZ();
+        int inputY = (entityInputHandle.isJump() ? 1 : 0) - (entityInputHandle.isWalk() ? 1 : 0);
 
         movement.x = facing.x * inputZ + right.x * inputX;
         movement.y = facing.y * inputZ + inputY;
@@ -60,7 +59,7 @@ public class FlightBranch extends BranchPackage {
         if (!movement.hasValues())
             return;
 
-        float speed = input.isSprint() ? flightSpeed * flightSprintMultiplier : flightSpeed;
+        float speed = entityInputHandle.isSprint() ? flightSpeed * flightSprintMultiplier : flightSpeed;
 
         movement.normalize();
         movement.multiply(speed * internal.getDeltaTime());

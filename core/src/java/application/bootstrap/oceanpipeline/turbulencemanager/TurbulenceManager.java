@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.oceanpipeline.turbulence.TurbulenceInstance;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherWindowStruct;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
@@ -50,7 +51,7 @@ public class TurbulenceManager extends ManagerPackage {
         this.elapsedSeconds = 0.0;
 
         // Scratch
-        int mapCellCount = EngineSetting.WEATHER_MAP_RESOLUTION * EngineSetting.WEATHER_MAP_RESOLUTION;
+        int mapCellCount = WeatherSetting.WEATHER_MAP_RESOLUTION * WeatherSetting.WEATHER_MAP_RESOLUTION;
 
         this.sortScratch = new long[mapCellCount];
         this.cellStrengthScratch = new float[mapCellCount];
@@ -112,7 +113,7 @@ public class TurbulenceManager extends ManagerPackage {
         WeatherInstance localWeatherInstance = gridInstance.getWeatherInstance();
 
         float ambientStrength = localWeatherInstance.isConfigured()
-                ? computeStrength(localWeatherInstance, EngineSetting.WEATHER_LOCAL_KEY_SEED)
+                ? computeStrength(localWeatherInstance, WeatherSetting.WEATHER_LOCAL_KEY_SEED)
                 : 0f;
         float ambientWeatherStrength = localWeatherInstance.isConfigured()
                 ? computeWeatherStrength(localWeatherInstance)

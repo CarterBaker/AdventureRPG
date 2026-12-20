@@ -18,14 +18,14 @@ public class ContainerSpaceStruct extends StructPackage {
     // Size
     private final Vector3Int size;
 
-    // Placement — the space's first cell inside the item's model grid, null for a pocket
+    // Placement
     private final Vector3Int offset;
 
     // Pocket
     private final String pocketTextureName;
 
     // Lid
-    private final LidClearanceStruct lidClearance;
+    private final LidClearanceStruct lidClearanceStruct;
 
     // Constructor \\
 
@@ -33,7 +33,7 @@ public class ContainerSpaceStruct extends StructPackage {
             Vector3Int size,
             Vector3Int offset,
             String pocketTextureName,
-            LidClearanceStruct lidClearance) {
+            LidClearanceStruct lidClearanceStruct) {
 
         // Size
         this.size = size;
@@ -45,7 +45,7 @@ public class ContainerSpaceStruct extends StructPackage {
         this.pocketTextureName = pocketTextureName;
 
         // Lid
-        this.lidClearance = lidClearance;
+        this.lidClearanceStruct = lidClearanceStruct;
     }
 
     // Accessible \\
@@ -67,6 +67,6 @@ public class ContainerSpaceStruct extends StructPackage {
     }
 
     public LidClearanceStruct getLidClearance() {
-        return lidClearance;
+        return lidClearanceStruct;
     }
 }

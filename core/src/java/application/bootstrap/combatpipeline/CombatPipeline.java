@@ -20,6 +20,7 @@ public class CombatPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(WeaponManager.class);
         create(CombatManager.class);
         create(ProjectileManager.class);

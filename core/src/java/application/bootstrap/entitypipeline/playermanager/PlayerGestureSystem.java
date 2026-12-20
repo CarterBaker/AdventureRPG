@@ -24,17 +24,18 @@ class PlayerGestureSystem extends SystemPackage {
 
     // Read \\
 
-    void read(RawInputHandle raw, EntityInputHandle input) {
+    void read(RawInputHandle rawInputHandle, EntityInputHandle entityInputHandle) {
 
-        CombatDirection step = CombatDirectionUtility.resolveStep(input.getHorizontalX(), input.getHorizontalZ());
-        boolean attacking = raw.isBindingClicked(KeyBindings.PRIMARY);
+        CombatDirection step = CombatDirectionUtility.resolveStep(entityInputHandle.getHorizontalX(),
+                entityInputHandle.getHorizontalZ());
+        boolean attacking = rawInputHandle.isBindingClicked(KeyBindings.PRIMARY);
 
-        input.setAttackAction(attacking);
+        entityInputHandle.setAttackAction(attacking);
 
         if (attacking)
-            input.setAttackDirection(step);
+            entityInputHandle.setAttackDirection(step);
 
-        if (raw.isBindingHeld(KeyBindings.SECONDARY))
-            input.setGuardDirection(step.opposite());
+        if (rawInputHandle.isBindingHeld(KeyBindings.SECONDARY))
+            entityInputHandle.setGuardDirection(step.opposite());
     }
 }

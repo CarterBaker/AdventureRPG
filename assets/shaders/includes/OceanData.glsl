@@ -15,7 +15,7 @@ layout(std140) uniform OceanData {
     vec4  u_oceanSeaState;
     vec4  u_oceanWhitecap;
     vec4  u_oceanNoise;
-    vec4  u_oceanNoiseShape;
+    vec2  u_oceanNoiseRange;
     vec4  u_oceanExposureGrid;
     vec4  u_oceanCamera;
     vec4  u_oceanTessellation;

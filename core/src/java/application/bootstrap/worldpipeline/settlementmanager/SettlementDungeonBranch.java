@@ -43,7 +43,7 @@ class SettlementDungeonBranch extends BranchPackage {
     private LayoutManager layoutManager;
     private SettlementDungeonAsyncContainer dungeonContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,34 +52,35 @@ class SettlementDungeonBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.constructManager = get(ConstructManager.class);
         this.layoutManager = get(LayoutManager.class);
     }
 
     // Plan \\
 
-    SettlementPlanStruct plan(WorldHandle worldHandle, SettlementSiteStruct site) {
+    SettlementPlanStruct plan(WorldHandle worldHandle, SettlementSiteStruct settlementSiteStruct) {
 
         SettlementDungeonAsyncContainer scratch = dungeonContainer.getInstance();
 
         try {
 
-            LayoutDungeonStruct dungeon = site.getLayoutHandle().getDungeon();
-            LayoutRandomStruct random = new LayoutRandomStruct(site.getSeed());
-            LayoutDraftStruct draft = new LayoutDraftStruct(
+            LayoutDungeonStruct layoutDungeonStruct = settlementSiteStruct.getLayoutHandle().getDungeon();
+            LayoutRandomStruct layoutRandomStruct = new LayoutRandomStruct(settlementSiteStruct.getSeed());
+            LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(
                     worldHandle,
-                    site.getCenterX() + WorldSetting.BLOCK_CENTER_OFFSET,
-                    site.getCenterZ() + WorldSetting.BLOCK_CENTER_OFFSET,
-                    site.getLayoutHandle(),
-                    site.getArchitectureHandle());
+                    settlementSiteStruct.getCenterX() + WorldSetting.BLOCK_CENTER_OFFSET,
+                    settlementSiteStruct.getCenterZ() + WorldSetting.BLOCK_CENTER_OFFSET,
+                    settlementSiteStruct.getLayoutHandle(),
+                    settlementSiteStruct.getArchitectureHandle());
 
-            if (placeStart(draft, scratch, site, dungeon, random)) {
-                grow(draft, scratch, site, dungeon, random);
-                close(draft, scratch, site, dungeon, random);
+            if (placeStart(layoutDraftStruct, scratch, settlementSiteStruct, layoutDungeonStruct, layoutRandomStruct)) {
+                grow(layoutDraftStruct, scratch, settlementSiteStruct, layoutDungeonStruct, layoutRandomStruct);
+                close(layoutDraftStruct, scratch, settlementSiteStruct, layoutDungeonStruct, layoutRandomStruct);
             }
 
             return new SettlementPlanStruct(
-                    site, layoutManager.seal(draft),
+                    settlementSiteStruct, layoutManager.seal(layoutDraftStruct),
                     new double[0], new double[0], new float[0], new double[0], new double[0]);
         } finally {
             scratch.reset();
@@ -88,63 +89,65 @@ class SettlementDungeonBranch extends BranchPackage {
 
     // Start \\
 
-    // The start piece stood on the ground at the centre, its exits opened; false when it cannot stand
     private boolean placeStart(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementDungeonAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutDungeonStruct dungeon,
-            LayoutRandomStruct random) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutDungeonStruct layoutDungeonStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
-        ConstructHandle start = constructManager.drawConstruct(
-                ConstructType.PARTIAL, dungeon.getStartRole(), random.next());
+        ConstructHandle constructHandle = constructManager.drawConstruct(
+                ConstructType.PARTIAL, layoutDungeonStruct.getStartRole(), layoutRandomStruct.next());
 
-        if (start == null)
+        if (constructHandle == null)
             return false;
 
-        int ground = layoutManager.probeGround(draft.getWorldHandle(), draft.getReferenceX(), draft.getReferenceZ());
-        LayoutLotStruct lot = layoutManager.placeLotAt(
-                draft, start, random.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
-                site.getCenterX(), site.getCenterZ(),
+        int ground = layoutManager.probeGround(layoutDraftStruct.getWorldHandle(), layoutDraftStruct.getReferenceX(),
+                layoutDraftStruct.getReferenceZ());
+        LayoutLotStruct layoutLotStruct = layoutManager.placeLotAt(
+                layoutDraftStruct, constructHandle,
+                layoutRandomStruct.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
+                settlementSiteStruct.getCenterX(), settlementSiteStruct.getCenterZ(),
                 ground == WorldSetting.LAYOUT_GROUND_FLOODED ? WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground);
 
-        if (lot == null)
+        if (layoutLotStruct == null)
             return false;
 
-        openExits(scratch, lot, 0, dungeon, random);
+        openExits(scratch, layoutLotStruct, 0, layoutDungeonStruct, layoutRandomStruct);
 
         return true;
     }
 
     // Growth \\
 
-    // Pieces joined onto open exits picked at random until the dungeon holds its count or none is open
     private void grow(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementDungeonAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutDungeonStruct dungeon,
-            LayoutRandomStruct random) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutDungeonStruct layoutDungeonStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
-        int target = random.nextInt(dungeon.getPieces().getMin(), dungeon.getPieces().getMax());
+        int target = layoutRandomStruct.nextInt(layoutDungeonStruct.getPieces().getMin(),
+                layoutDungeonStruct.getPieces().getMax());
 
         for (int placed = 0; placed < target && !scratch.openLots.isEmpty(); ) {
 
-            int index = random.nextInt(0, scratch.openLots.size() - 1);
-            LayoutLotStruct lot = scratch.openLots.get(index);
+            int index = layoutRandomStruct.nextInt(0, scratch.openLots.size() - 1);
+            LayoutLotStruct layoutLotStruct = scratch.openLots.get(index);
             int connector = scratch.openConnectors.getInt(index);
             int depth = scratch.openDepths.getInt(index);
 
             removeOpen(scratch, index);
 
-            LayoutLotStruct joined = join(draft, scratch, site, lot, connector, dungeon.getPieceRole(), random);
+            LayoutLotStruct joinedLayoutLotStruct = join(layoutDraftStruct, scratch, settlementSiteStruct,
+                    layoutLotStruct, connector, layoutDungeonStruct.getPieceRole(), layoutRandomStruct);
 
-            if (joined == null) {
-                addClosed(scratch, lot, connector, depth);
+            if (joinedLayoutLotStruct == null) {
+                addClosed(scratch, layoutLotStruct, connector, depth);
                 continue;
             }
 
-            openExits(scratch, joined, depth + 1, dungeon, random);
+            openExits(scratch, joinedLayoutLotStruct, depth + 1, layoutDungeonStruct, layoutRandomStruct);
             placed++;
         }
 
@@ -156,15 +159,14 @@ class SettlementDungeonBranch extends BranchPackage {
         scratch.openDepths.clear();
     }
 
-    // A piece's exits, its first followed and each further one at the branch chance, the rest closed
     private void openExits(
             SettlementDungeonAsyncContainer scratch,
-            LayoutLotStruct lot,
+            LayoutLotStruct layoutLotStruct,
             int depth,
-            LayoutDungeonStruct dungeon,
-            LayoutRandomStruct random) {
+            LayoutDungeonStruct layoutDungeonStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
-        ConstructConnectorStruct[] connectors = lot.getConstructHandle().getConnectors();
+        ConstructConnectorStruct[] connectors = layoutLotStruct.getConstructHandle().getConnectors();
         boolean first = true;
 
         for (int i = 0; i < connectors.length; i++) {
@@ -172,12 +174,12 @@ class SettlementDungeonBranch extends BranchPackage {
             if (connectors[i].getRole() != ConstructConnectorRole.EXIT)
                 continue;
 
-            if (first || random.next() < dungeon.getBranchChance()) {
-                scratch.openLots.add(lot);
+            if (first || layoutRandomStruct.next() < layoutDungeonStruct.getBranchChance()) {
+                scratch.openLots.add(layoutLotStruct);
                 scratch.openConnectors.add(i);
                 scratch.openDepths.add(depth);
             } else
-                addClosed(scratch, lot, i, depth);
+                addClosed(scratch, layoutLotStruct, i, depth);
 
             first = false;
         }
@@ -185,32 +187,30 @@ class SettlementDungeonBranch extends BranchPackage {
 
     // Closing \\
 
-    // The end piece at the deepest closed exit that takes one, then the cap piece at every other
     private void close(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementDungeonAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutDungeonStruct dungeon,
-            LayoutRandomStruct random) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutDungeonStruct layoutDungeonStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
-        if (dungeon.hasEnd())
-            placeEnd(draft, scratch, site, dungeon, random);
+        if (layoutDungeonStruct.hasEnd())
+            placeEnd(layoutDraftStruct, scratch, settlementSiteStruct, layoutDungeonStruct, layoutRandomStruct);
 
-        if (!dungeon.hasCap())
+        if (!layoutDungeonStruct.hasCap())
             return;
 
         for (int i = 0; i < scratch.closedLots.size(); i++)
-            join(draft, scratch, site, scratch.closedLots.get(i), scratch.closedConnectors.getInt(i),
-                    dungeon.getCapRole(), random);
+            join(layoutDraftStruct, scratch, settlementSiteStruct, scratch.closedLots.get(i),
+                    scratch.closedConnectors.getInt(i), layoutDungeonStruct.getCapRole(), layoutRandomStruct);
     }
 
-    // The end piece joined at the deepest closed exit that takes it, that exit then left uncapped
     private void placeEnd(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementDungeonAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutDungeonStruct dungeon,
-            LayoutRandomStruct random) {
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutDungeonStruct layoutDungeonStruct,
+            LayoutRandomStruct layoutRandomStruct) {
 
         int deepest = 0;
 
@@ -221,8 +221,9 @@ class SettlementDungeonBranch extends BranchPackage {
             for (int i = 0; i < scratch.closedLots.size(); i++) {
 
                 if (scratch.closedDepths.getInt(i) != depth
-                        || join(draft, scratch, site, scratch.closedLots.get(i), scratch.closedConnectors.getInt(i),
-                                dungeon.getEndRole(), random) == null)
+                        || join(layoutDraftStruct, scratch, settlementSiteStruct, scratch.closedLots.get(i),
+                        scratch.closedConnectors.getInt(i),
+                                layoutDungeonStruct.getEndRole(), layoutRandomStruct) == null)
                     continue;
 
                 scratch.closedLots.remove(i);
@@ -234,69 +235,81 @@ class SettlementDungeonBranch extends BranchPackage {
 
     // Joining \\
 
-    // A piece drawn for a role joined onto an exit through an entrance cut for its socket, drawn again a few times
-    // while it would leave the radius or meet another piece; null when none joins
     private LayoutLotStruct join(
-            LayoutDraftStruct draft,
+            LayoutDraftStruct layoutDraftStruct,
             SettlementDungeonAsyncContainer scratch,
-            SettlementSiteStruct site,
-            LayoutLotStruct lot,
+            SettlementSiteStruct settlementSiteStruct,
+            LayoutLotStruct layoutLotStruct,
             int connector,
             String role,
-            LayoutRandomStruct random) {
+            LayoutRandomStruct layoutRandomStruct) {
 
-        ConstructConnectorStruct exit = lot.getConstructHandle().getConnectors()[connector];
-        ConstructJoinStruct join = scratch.join;
+        ConstructConnectorStruct exitConstructConnectorStruct =
+                layoutLotStruct.getConstructHandle().getConnectors()[connector];
+        ConstructJoinStruct constructJoinStruct = scratch.constructJoinStruct;
 
         for (int attempt = 0; attempt < WorldSetting.DUNGEON_PIECE_ATTEMPTS; attempt++) {
 
-            ConstructHandle piece = constructManager.drawConstruct(ConstructType.PARTIAL, role, random.next());
+            ConstructHandle constructHandle = constructManager.drawConstruct(ConstructType.PARTIAL, role,
+                    layoutRandomStruct.next());
 
-            if (piece == null)
+            if (constructHandle == null)
                 return null;
 
-            ConstructConnectorStruct[] connectors = piece.getConnectors();
+            ConstructConnectorStruct[] connectors = constructHandle.getConnectors();
 
             if (connectors.length == 0)
                 continue;
 
-            int first = random.nextInt(0, connectors.length - 1);
+            int first = layoutRandomStruct.nextInt(0, connectors.length - 1);
 
             for (int k = 0; k < connectors.length; k++) {
 
-                ConstructConnectorStruct entrance = connectors[(first + k) % connectors.length];
+                ConstructConnectorStruct entranceConstructConnectorStruct = connectors[(first + k) % connectors.length];
 
-                if (!exit.joins(entrance))
+                if (!exitConstructConnectorStruct.joins(entranceConstructConnectorStruct))
                     continue;
 
                 ConstructPlacementUtility.resolveJoin(
-                        lot.getPlanX(), lot.getAnchorY(), lot.getPlanZ(), lot.getQuarterTurns(),
-                        exit, entrance, join);
+                        layoutLotStruct.getPlanX(), layoutLotStruct.getAnchorY(), layoutLotStruct.getPlanZ(),
+                        layoutLotStruct.getQuarterTurns(),
+                        exitConstructConnectorStruct, entranceConstructConnectorStruct, constructJoinStruct);
 
-                if (!withinRadius(site, piece, join))
+                if (!withinRadius(settlementSiteStruct, constructHandle, constructJoinStruct))
                     continue;
 
-                LayoutLotStruct joined = layoutManager.placeLotJoined(
-                        draft, piece, join.getQuarterTurns(), join.getX(), join.getY(), join.getZ());
+                LayoutLotStruct joinedLayoutLotStruct = layoutManager.placeLotJoined(
+                        layoutDraftStruct, constructHandle, constructJoinStruct.getQuarterTurns(),
+                        constructJoinStruct.getX(), constructJoinStruct.getY(), constructJoinStruct.getZ());
 
-                if (joined != null)
-                    return joined;
+                if (joinedLayoutLotStruct != null)
+                    return joinedLayoutLotStruct;
             }
         }
 
         return null;
     }
 
-    // True when a joined piece's turned footprint stays inside the square the layout's radius spans about its centre
-    private boolean withinRadius(SettlementSiteStruct site, ConstructHandle piece, ConstructJoinStruct join) {
+    private boolean withinRadius(
+            SettlementSiteStruct settlementSiteStruct,
+            ConstructHandle constructHandle,
+            ConstructJoinStruct constructJoinStruct) {
 
-        int radius = site.getLayoutHandle().getRadiusBlocks();
-        int turns = join.getQuarterTurns();
+        int radius = settlementSiteStruct.getLayoutHandle().getRadiusBlocks();
+        int turns = constructJoinStruct.getQuarterTurns();
 
-        return join.getX() + ConstructPlacementUtility.resolveTurnedMinX(piece, turns) >= site.getCenterX() - radius
-                && join.getX() + ConstructPlacementUtility.resolveTurnedMaxX(piece, turns) < site.getCenterX() + radius
-                && join.getZ() + ConstructPlacementUtility.resolveTurnedMinZ(piece, turns) >= site.getCenterZ() - radius
-                && join.getZ() + ConstructPlacementUtility.resolveTurnedMaxZ(piece, turns) < site.getCenterZ() + radius;
+        return constructJoinStruct.getX()
+                + ConstructPlacementUtility.resolveTurnedMinX(constructHandle,
+                turns) >= settlementSiteStruct.getCenterX() - radius
+                && constructJoinStruct.getX()
+                + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle,
+                turns) < settlementSiteStruct.getCenterX() + radius
+                && constructJoinStruct.getZ()
+                + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle,
+                turns) >= settlementSiteStruct.getCenterZ() - radius
+                && constructJoinStruct.getZ()
+                + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle,
+                turns) < settlementSiteStruct.getCenterZ() + radius;
     }
 
     // Exits \\
@@ -313,8 +326,13 @@ class SettlementDungeonBranch extends BranchPackage {
         scratch.openDepths.removeInt(last);
     }
 
-    private void addClosed(SettlementDungeonAsyncContainer scratch, LayoutLotStruct lot, int connector, int depth) {
-        scratch.closedLots.add(lot);
+    private void addClosed(
+            SettlementDungeonAsyncContainer scratch,
+            LayoutLotStruct layoutLotStruct,
+            int connector,
+            int depth) {
+
+        scratch.closedLots.add(layoutLotStruct);
         scratch.closedConnectors.add(connector);
         scratch.closedDepths.add(depth);
     }

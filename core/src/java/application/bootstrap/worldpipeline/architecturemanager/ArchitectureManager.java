@@ -30,7 +30,7 @@ public class ArchitectureManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> blockSlotName2BlockSlotID;
     private ObjectArrayList<String> blockSlotID2BlockSlotName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -72,7 +72,6 @@ public class ArchitectureManager extends ManagerPackage {
         architectureHandles.add(architectureHandle);
     }
 
-    // A block slot's ID, registered on first use; a slot is named as its group and its place, "group/place"
     public short registerBlockSlotName(String blockSlotName, String ownerName) {
 
         int separator = blockSlotName.indexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR);
@@ -102,20 +101,20 @@ public class ArchitectureManager extends ManagerPackage {
 
     public ArchitectureHandle getArchitectureHandleFromArchitectureName(String architectureName) {
 
-        ArchitectureHandle handle = RegistryUtility.getHandle(
+        ArchitectureHandle architectureHandle = RegistryUtility.getHandle(
                 architectureName2ArchitectureID, architectureID2ArchitectureHandle, architectureName);
 
-        if (handle == null) {
+        if (architectureHandle == null) {
             request(architectureName);
-            handle = RegistryUtility.getHandle(
+            architectureHandle = RegistryUtility.getHandle(
                     architectureName2ArchitectureID, architectureID2ArchitectureHandle, architectureName);
         }
 
-        if (handle == null)
+        if (architectureHandle == null)
             throwException("Architecture \"" + architectureName + "\" was not registered after its on-demand "
                     + "load completed — check for a resource-name/path mismatch in the architecture directory.");
 
-        return handle;
+        return architectureHandle;
     }
 
     public short getArchitectureIDFromArchitectureName(String architectureName) {
@@ -124,19 +123,19 @@ public class ArchitectureManager extends ManagerPackage {
 
     public ArchitectureHandle getArchitectureHandleFromArchitectureID(short architectureID) {
 
-        ArchitectureHandle handle = RegistryUtility.getHandle(architectureID2ArchitectureHandle, architectureID);
+        ArchitectureHandle architectureHandle = RegistryUtility.getHandle(architectureID2ArchitectureHandle,
+                architectureID);
 
-        if (handle == null)
+        if (architectureHandle == null)
             throwException("No handle registered for architecture ID: " + architectureID);
 
-        return handle;
+        return architectureHandle;
     }
 
     public ObjectArrayList<ArchitectureHandle> getArchitectureHandles() {
         return architectureHandles;
     }
 
-    // Every block slot any construct or architecture names by ID, the reserved slot 0 null
     public ObjectArrayList<String> getBlockSlotNames() {
         return blockSlotID2BlockSlotName;
     }

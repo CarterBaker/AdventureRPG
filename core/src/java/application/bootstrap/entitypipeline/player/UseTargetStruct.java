@@ -17,55 +17,57 @@ public class UseTargetStruct extends StructPackage {
      */
 
     // Target
-    private WorldItemInstance worldItem;
-    private VehicleCargoInstance cargo;
-    private VehicleInstance vehicle;
+    private WorldItemInstance worldItemInstance;
+    private VehicleCargoInstance vehicleCargoInstance;
+    private VehicleInstance vehicleInstance;
 
     // Management \\
 
     public void clear() {
-        this.worldItem = null;
-        this.cargo = null;
-        this.vehicle = null;
+
+        this.worldItemInstance = null;
+        this.vehicleCargoInstance = null;
+        this.vehicleInstance = null;
     }
 
-    public void setWorldItem(WorldItemInstance worldItem) {
+    public void setWorldItem(WorldItemInstance worldItemInstance) {
+
         clear();
-        this.worldItem = worldItem;
+        this.worldItemInstance = worldItemInstance;
     }
 
-    public void setCargo(VehicleInstance vehicle, VehicleCargoInstance cargo) {
+    public void setCargo(VehicleInstance vehicleInstance, VehicleCargoInstance vehicleCargoInstance) {
+
         clear();
-        this.vehicle = vehicle;
-        this.cargo = cargo;
+        this.vehicleInstance = vehicleInstance;
+        this.vehicleCargoInstance = vehicleCargoInstance;
     }
 
     // Accessible \\
 
     public boolean hasTarget() {
-        return worldItem != null || cargo != null;
+        return worldItemInstance != null || vehicleCargoInstance != null;
     }
 
     public boolean isAboard() {
-        return cargo != null;
+        return vehicleCargoInstance != null;
     }
 
-    // The definition of the item targeted; there must be one
     public ItemDefinitionHandle getItemDefinitionHandle() {
         return isAboard()
-                ? cargo.getItemInstance().getItemDefinitionHandle()
-                : worldItem.getItemDefinitionHandle();
+                ? vehicleCargoInstance.getItemInstance().getItemDefinitionHandle()
+                : worldItemInstance.getItemDefinitionHandle();
     }
 
     public WorldItemInstance getWorldItem() {
-        return worldItem;
+        return worldItemInstance;
     }
 
     public VehicleCargoInstance getCargo() {
-        return cargo;
+        return vehicleCargoInstance;
     }
 
     public VehicleInstance getVehicle() {
-        return vehicle;
+        return vehicleInstance;
     }
 }

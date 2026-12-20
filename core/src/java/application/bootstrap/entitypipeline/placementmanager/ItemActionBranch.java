@@ -4,6 +4,7 @@ import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
@@ -23,6 +24,7 @@ import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate4Long;
 import engine.util.mathematics.extras.Direction3Vector;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
@@ -86,83 +88,86 @@ class ItemActionBranch extends BranchPackage {
 
     // World \\
 
-    // The action the world item answers where the cast struck it, worked — true when one was
     boolean actOnItem(
-            EntityInstance entity,
+            EntityInstance entityInstance,
             ItemActionTrigger trigger,
-            WorldItemInstance target,
-            WorldItemCastStruct itemCastStruct) {
+            WorldItemInstance targetWorldItemInstance,
+            WorldItemCastStruct worldItemCastStruct) {
 
-        Direction3Vector face = itemCastStruct.getHitFace();
-        long packed = target.getPackedPosition();
+        Direction3Vector face = worldItemCastStruct.getHitFace();
+        long packed = targetWorldItemInstance.getPackedPosition();
         int orientation = Coordinate4Long.unpackW(packed);
-        int x = itemCastStruct.getAnchorX() - face.x - Coordinate4Long.unpackX(packed);
-        int y = itemCastStruct.getAnchorY() - face.y - Coordinate4Long.unpackY(packed);
-        int z = itemCastStruct.getAnchorZ() - face.z - Coordinate4Long.unpackZ(packed);
+        int x = worldItemCastStruct.getAnchorX() - face.x - Coordinate4Long.unpackX(packed);
+        int y = worldItemCastStruct.getAnchorY() - face.y - Coordinate4Long.unpackY(packed);
+        int z = worldItemCastStruct.getAnchorZ() - face.z - Coordinate4Long.unpackZ(packed);
 
-        ItemActionStruct action = findAction(
-                entity,
-                target.getItemDefinitionHandle(),
+        ItemActionStruct itemActionStruct = findAction(
+                entityInstance,
+                targetWorldItemInstance.getItemDefinitionHandle(),
                 trigger,
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_X, x, y, z),
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_Y, x, y, z),
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_Z, x, y, z));
 
-        if (action == null)
+        if (itemActionStruct == null)
             return false;
 
-        WorldItemInstance replaced = worldItemPlacementSystem.replaceItem(
-                target, itemDefinitionManager.getItemHandleFromItemName(action.getBecomesItemName()));
+        WorldItemInstance replacedWorldItemInstance = worldItemPlacementSystem.replaceItem(
+                targetWorldItemInstance,
+                itemDefinitionManager.getItemHandleFromItemName(itemActionStruct.getBecomesItemName()));
 
-        if (replaced == null)
+        if (replacedWorldItemInstance == null)
             return false;
 
-        saveManager.recordItemTaken(target);
-        saveManager.recordItemPlaced(replaced);
-        consumeHeld(entity, action);
-        playCue(entity, action);
+        saveManager.recordItemTaken(targetWorldItemInstance);
+        saveManager.recordItemPlaced(replacedWorldItemInstance);
+        consumeHeld(entityInstance, itemActionStruct);
+        playCue(entityInstance, itemActionStruct);
 
-        if (action.fires() && worldItemPlacementSystem.composeTransform(
-                replaced, entity.getWorldHandle(), replaced.getChunkCoordinate(), transformScratch))
-            fire(entity, action, replaced.getChunkCoordinate(), null);
+        if (itemActionStruct.fires() && worldItemPlacementSystem.composeTransform(
+                replacedWorldItemInstance, entityInstance.getWorldHandle(),
+                replacedWorldItemInstance.getChunkCoordinate(), transformScratch))
+            fire(entityInstance, itemActionStruct, replacedWorldItemInstance.getChunkCoordinate(), null);
 
         return true;
     }
 
     // Cargo \\
 
-    // The action the cargo VehicleCargoSystem last cast at answers where it was struck, worked — true when one was
-    boolean actOnCargo(EntityInstance entity, ItemActionTrigger trigger) {
+    boolean actOnCargo(EntityInstance entityInstance, ItemActionTrigger trigger) {
 
         if (!vehicleCargoSystem.isCargoHit())
             return false;
 
-        VehicleInstance vehicle = vehicleCargoSystem.getCastVehicle();
-        VehicleCargoInstance target = vehicleCargoSystem.getCastCargo();
-        ItemActionStruct action = findAction(
-                entity,
-                target.getItemInstance().getItemDefinitionHandle(),
+        VehicleInstance vehicleInstance = vehicleCargoSystem.getCastVehicle();
+        VehicleCargoInstance targetVehicleCargoInstance = vehicleCargoSystem.getCastCargo();
+        ItemActionStruct itemActionStruct = findAction(
+                entityInstance,
+                targetVehicleCargoInstance.getItemInstance().getItemDefinitionHandle(),
                 trigger,
                 vehicleCargoSystem.getCastGridCell(EngineSetting.AXIS_X),
                 vehicleCargoSystem.getCastGridCell(EngineSetting.AXIS_Y),
                 vehicleCargoSystem.getCastGridCell(EngineSetting.AXIS_Z));
 
-        if (action == null)
+        if (itemActionStruct == null)
             return false;
 
-        VehicleCargoInstance replaced = vehicleCargoSystem.replaceCargo(
-                vehicle, target, itemDefinitionManager.getItemHandleFromItemName(action.getBecomesItemName()));
+        VehicleCargoInstance replacedVehicleCargoInstance = vehicleCargoSystem.replaceCargo(
+                vehicleInstance, targetVehicleCargoInstance,
+                itemDefinitionManager.getItemHandleFromItemName(itemActionStruct.getBecomesItemName()));
 
-        if (replaced == null)
+        if (replacedVehicleCargoInstance == null)
             return false;
 
-        consumeHeld(entity, action);
-        playCue(entity, action);
+        consumeHeld(entityInstance, itemActionStruct);
+        playCue(entityInstance, itemActionStruct);
 
-        long frameChunk = entity.getWorldPositionStruct().getChunkCoordinate();
+        long frameChunk = entityInstance.getWorldPositionStruct().getChunkCoordinate();
 
-        if (action.fires() && vehicleCargoSystem.composeTransform(vehicle, replaced, frameChunk, transformScratch))
-            fire(entity, action, frameChunk, vehicle.getVelocity());
+        if (itemActionStruct.fires()
+                && vehicleCargoSystem.composeTransform(vehicleInstance, replacedVehicleCargoInstance, frameChunk,
+                transformScratch))
+            fire(entityInstance, itemActionStruct, frameChunk, vehicleInstance.getVelocity());
 
         return true;
     }
@@ -170,68 +175,63 @@ class ItemActionBranch extends BranchPackage {
     // Action \\
 
     private ItemActionStruct findAction(
-            EntityInstance entity,
-            ItemDefinitionHandle target,
+            EntityInstance entityInstance,
+            ItemDefinitionHandle itemDefinitionHandle,
             ItemActionTrigger trigger,
             int gridX,
             int gridY,
             int gridZ) {
 
-        if (!target.hasActions())
+        if (!itemDefinitionHandle.hasActions())
             return null;
 
-        ItemInstance held = entity.getInventoryHandle().getMainHand();
-        String heldName = held != null
-                ? held.getItemDefinitionHandle().getItemName()
-                : EngineSetting.ITEM_ACTION_HELD_ANY;
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
+        String heldName = itemInstance != null
+                ? itemInstance.getItemDefinitionHandle().getItemName()
+                : ItemSetting.ITEM_ACTION_HELD_ANY;
 
-        return target.findAction(trigger, heldName, gridX, gridY, gridZ);
+        return itemDefinitionHandle.findAction(trigger, heldName, gridX, gridY, gridZ);
     }
 
-    private void consumeHeld(EntityInstance entity, ItemActionStruct action) {
+    private void consumeHeld(EntityInstance entityInstance, ItemActionStruct itemActionStruct) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
-        if (action.isConsumingHeld())
+        if (itemActionStruct.isConsumingHeld())
             inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
     }
 
-    // Heard where its doer stands, within reach of what it was done to
-    private void playCue(EntityInstance entity, ItemActionStruct action) {
-        if (action.hasCue())
-            soundCueManager.playCueAt(action.getCueID(), entity.getWorldHandle(), entity.getWorldPositionStruct());
+    private void playCue(EntityInstance entityInstance, ItemActionStruct itemActionStruct) {
+        if (itemActionStruct.hasCue())
+            soundCueManager.playCueAt(itemActionStruct.getCueID(), entityInstance.getWorldHandle(),
+                    entityInstance.getWorldPositionStruct());
     }
 
     // Fire \\
 
-    // The action's item launched from its muzzle along its aim, both carried through the transform last composed into
-    // the frame chunk's blocks, with the speed of whatever carries it added
-    private void fire(EntityInstance entity, ItemActionStruct action, long frameChunk, Vector3 carrierVelocity) {
+    private void fire(
+            EntityInstance entityInstance,
+            ItemActionStruct itemActionStruct,
+            long frameChunk,
+            Vector3 carrierVelocity) {
 
-        float[] m = transformScratch.val;
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        Vector3 muzzle = action.getMuzzle();
-        Vector3 aim = action.getAim();
+        Vector3 muzzle = itemActionStruct.getMuzzle();
+        Vector3 aim = itemActionStruct.getAim();
         float x = muzzle.x / resolution;
         float y = muzzle.y / resolution;
         float z = muzzle.z / resolution;
-        float speed = action.getFireSpeed();
+        float speed = itemActionStruct.getFireSpeed();
 
-        muzzleScratch.set(
-                m[0] * x + m[4] * y + m[8] * z + m[12],
-                m[1] * x + m[5] * y + m[9] * z + m[13],
-                m[2] * x + m[6] * y + m[10] * z + m[14]);
-        velocityScratch.set(
-                (m[0] * aim.x + m[4] * aim.y + m[8] * aim.z) * speed,
-                (m[1] * aim.x + m[5] * aim.y + m[9] * aim.z) * speed,
-                (m[2] * aim.x + m[6] * aim.y + m[10] * aim.z) * speed);
+        TransformUtility.transformPoint(transformScratch, x, y, z, muzzleScratch);
+        TransformUtility.transformDirection(transformScratch, aim.x, aim.y, aim.z, velocityScratch).multiply(speed);
 
         if (carrierVelocity != null)
             velocityScratch.add(carrierVelocity.x, carrierVelocity.y, carrierVelocity.z);
 
         projectileManager.launch(
-                entity,
-                itemManager.createItem(action.getFireItemName()),
+                entityInstance,
+                itemManager.createItem(itemActionStruct.getFireItemName()),
                 frameChunk,
                 muzzleScratch,
                 velocityScratch,

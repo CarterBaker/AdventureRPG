@@ -1,12 +1,14 @@
 package application.bootstrap.worldpipeline.worlditemmanager;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -81,21 +83,21 @@ public class WorldItemSpaceSystem extends SystemPackage {
     private IntArrayList openOffsetX;
     private IntArrayList openOffsetZ;
 
-    // Scratch — sub-voxel bounds, minimum inclusive and maximum exclusive, indexed by axis
+    // Scratch
     private int[] boundsMin;
     private int[] boundsMax;
 
-    // Scratch — placement, indexed by axis
+    // Scratch
     private int[] cornerScratch;
     private int[] anchorScratch;
     private int[] faceScratch;
 
-    // Scratch — solid sub-blocks under a shape's bounds
+    // Scratch
     private boolean[] solidScratch;
     private int[] solidOrigin;
     private int[] solidSpan;
 
-    // Scratch — cast, indexed by axis
+    // Scratch
     private float[] rayOrigin;
     private float[] rayDirection;
     private int[] cellScratch;
@@ -103,7 +105,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
     private float[] tMaxScratch;
     private float[] tDeltaScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -115,8 +117,8 @@ public class WorldItemSpaceSystem extends SystemPackage {
         this.subVoxelsPerSubBlock = resolution / EngineSetting.SUB_BLOCK_DIVISIONS;
         this.worldTopBlock = EngineSetting.WORLD_HEIGHT * chunkSize;
         this.worldTop = worldTopBlock * resolution;
-        this.placementPushLimit = EngineSetting.ITEM_PLACEMENT_PUSH_LIMIT;
-        this.rayEpsilon = EngineSetting.ITEM_RAY_EPSILON;
+        this.placementPushLimit = ItemSetting.ITEM_PLACEMENT_PUSH_LIMIT;
+        this.rayEpsilon = ItemSetting.ITEM_RAY_EPSILON;
         this.axisX = EngineSetting.AXIS_X;
         this.axisY = EngineSetting.AXIS_Y;
         this.axisZ = EngineSetting.AXIS_Z;
@@ -158,60 +160,58 @@ public class WorldItemSpaceSystem extends SystemPackage {
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
     }
 
-    // The sub-blocks the largest shape can span on an axis, turned any way and wherever its corner falls
     private int countSolidCells() {
 
         int modelSize = GeometrySetting.SUB_VOXEL_MAX_MODEL_BLOCKS * resolution;
-        int span = (2 * modelSize - resolution) / subVoxelsPerSubBlock + 1;
+        int span = (WorldSetting.WORLD_ITEM_SHAPE_REACH_MODELS * modelSize - resolution) / subVoxelsPerSubBlock + 1;
 
         return span * span * span;
     }
 
     // Bounds \\
 
-    // The item's rough box — safe on the streaming thread, as it touches no shared scratch
-    public void resolveBounds(WorldItemInstance instance) {
+    public void resolveBounds(WorldItemInstance worldItemInstance) {
 
-        ItemShapeStruct shape = instance.getItemDefinitionHandle().getShape();
-        long packed = instance.getPackedPosition();
+        ItemShapeStruct itemShapeStruct = worldItemInstance.getItemDefinitionHandle().getShape();
+        long packed = worldItemInstance.getPackedPosition();
         int orientation = Coordinate4Long.unpackW(packed);
         int cornerX = Coordinate4Long.unpackX(packed);
         int cornerY = Coordinate4Long.unpackY(packed);
         int cornerZ = Coordinate4Long.unpackZ(packed);
 
-        instance.setBounds(
-                cornerX + rotateShapeMin(shape, orientation, axisX),
-                cornerY + rotateShapeMin(shape, orientation, axisY),
-                cornerZ + rotateShapeMin(shape, orientation, axisZ),
-                cornerX + rotateShapeMax(shape, orientation, axisX) + 1,
-                cornerY + rotateShapeMax(shape, orientation, axisY) + 1,
-                cornerZ + rotateShapeMax(shape, orientation, axisZ) + 1);
+        worldItemInstance.setBounds(
+                cornerX + rotateShapeMin(itemShapeStruct, orientation, axisX),
+                cornerY + rotateShapeMin(itemShapeStruct, orientation, axisY),
+                cornerZ + rotateShapeMin(itemShapeStruct, orientation, axisZ),
+                cornerX + rotateShapeMax(itemShapeStruct, orientation, axisX) + 1,
+                cornerY + rotateShapeMax(itemShapeStruct, orientation, axisY) + 1,
+                cornerZ + rotateShapeMax(itemShapeStruct, orientation, axisZ) + 1);
     }
 
-    private void resolveShapeBounds(ItemShapeStruct shape, int orientation, int[] corner) {
-
+    private void resolveShapeBounds(ItemShapeStruct itemShapeStruct, int orientation, int[] corner) {
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
-            boundsMin[axis] = corner[axis] + rotateShapeMin(shape, orientation, axis);
-            boundsMax[axis] = corner[axis] + rotateShapeMax(shape, orientation, axis) + 1;
+            boundsMin[axis] = corner[axis] + rotateShapeMin(itemShapeStruct, orientation, axis);
+            boundsMax[axis] = corner[axis] + rotateShapeMax(itemShapeStruct, orientation, axis) + 1;
         }
     }
 
-    private int rotateShapeMin(ItemShapeStruct shape, int orientation, int axis) {
-        return itemRotationBufferSystem.getShapeMin(shape, orientation, axis);
+    private int rotateShapeMin(ItemShapeStruct itemShapeStruct, int orientation, int axis) {
+        return itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, axis);
     }
 
-    private int rotateShapeMax(ItemShapeStruct shape, int orientation, int axis) {
-        return itemRotationBufferSystem.getShapeMax(shape, orientation, axis);
+    private int rotateShapeMax(ItemShapeStruct itemShapeStruct, int orientation, int axis) {
+        return itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, axis);
     }
 
-    private void resolveClearanceBounds(LidClearanceStruct clearance, int orientation, int[] corner) {
-
+    private void resolveClearanceBounds(LidClearanceStruct lidClearanceStruct, int orientation, int[] corner) {
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
             int first = itemRotationBufferSystem.rotateCell(
-                    orientation, axis, clearance.getMinX(), clearance.getMinY(), clearance.getMinZ());
+                    orientation, axis, lidClearanceStruct.getMinX(), lidClearanceStruct.getMinY(),
+                    lidClearanceStruct.getMinZ());
             int last = itemRotationBufferSystem.rotateCell(
-                    orientation, axis, clearance.getMaxX(), clearance.getMaxY(), clearance.getMaxZ());
+                    orientation, axis, lidClearanceStruct.getMaxX(), lidClearanceStruct.getMaxY(),
+                    lidClearanceStruct.getMaxZ());
 
             boundsMin[axis] = corner[axis] + Math.min(first, last);
             boundsMax[axis] = corner[axis] + Math.max(first, last) + 1;
@@ -220,74 +220,68 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Fit \\
 
-    // True when the turned shape cornered here, in the frame chunk's sub-voxels, claims nothing already taken but by
-    // the item it would replace, which may be null
     public boolean fits(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             ItemDefinitionHandle itemDefinitionHandle,
             int orientation,
             int cornerX,
             int cornerY,
             int cornerZ,
-            WorldItemInstance replaced) {
+            WorldItemInstance worldItemInstance) {
 
-        ItemShapeStruct shape = itemDefinitionHandle.getShape();
+        ItemShapeStruct itemShapeStruct = itemDefinitionHandle.getShape();
 
         cornerScratch[axisX] = cornerX;
         cornerScratch[axisY] = cornerY;
         cornerScratch[axisZ] = cornerZ;
-        resolveShapeBounds(shape, orientation, cornerScratch);
+        resolveShapeBounds(itemShapeStruct, orientation, cornerScratch);
 
         if (boundsMin[axisY] < 0 || boundsMax[axisY] > worldTop)
             return false;
 
-        if (!gatherBounds(world, frameChunk))
+        if (!gatherBounds(worldHandle, frameChunk))
             return false;
 
         sampleSolidSubBlocks(frameChunk);
 
-        for (int i = 0; i < shape.getCellCount(); i++) {
+        for (int i = 0; i < itemShapeStruct.getCellCount(); i++) {
 
-            int gridX = shape.getOffsetX() + shape.getCellX(i);
-            int gridY = shape.getOffsetY() + shape.getCellY(i);
-            int gridZ = shape.getOffsetZ() + shape.getCellZ(i);
+            int gridX = itemShapeStruct.getOffsetX() + itemShapeStruct.getCellX(i);
+            int gridY = itemShapeStruct.getOffsetY() + itemShapeStruct.getCellY(i);
+            int gridZ = itemShapeStruct.getOffsetZ() + itemShapeStruct.getCellZ(i);
 
             int x = cornerX + itemRotationBufferSystem.rotateCell(orientation, axisX, gridX, gridY, gridZ);
             int y = cornerY + itemRotationBufferSystem.rotateCell(orientation, axisY, gridX, gridY, gridZ);
             int z = cornerZ + itemRotationBufferSystem.rotateCell(orientation, axisZ, gridX, gridY, gridZ);
 
-            if (isSampledSolid(x, y, z) || isCellTaken(x, y, z, replaced))
+            if (isSampledSolid(x, y, z) || isCellTaken(x, y, z, worldItemInstance))
                 return false;
         }
 
         return true;
     }
 
-    // True, the spot written to out, when the turned shape cornered here, in the frame chunk's sub-voxels, claims
-    // nothing already taken
     public boolean fitsAt(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             ItemDefinitionHandle itemDefinitionHandle,
             int orientation,
             int cornerX,
             int cornerY,
             int cornerZ,
-            WorldItemPlacementStruct out) {
+            WorldItemPlacementStruct worldItemPlacementStruct) {
 
-        if (!fits(world, frameChunk, itemDefinitionHandle, orientation, cornerX, cornerY, cornerZ, null))
+        if (!fits(worldHandle, frameChunk, itemDefinitionHandle, orientation, cornerX, cornerY, cornerZ, null))
             return false;
 
-        writeCorner(world, frameChunk, orientation, cornerX, cornerY, cornerZ, out);
+        writeCorner(worldHandle, frameChunk, orientation, cornerX, cornerY, cornerZ, worldItemPlacementStruct);
 
         return true;
     }
 
-    // True when every chunk whose items could reach a region of blocks, in the frame chunk's blocks, has its items in
-    // the world, so whether a shape fits there is known
     public boolean isRegionLoaded(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             int minX,
             int minY,
@@ -303,14 +297,13 @@ public class WorldItemSpaceSystem extends SystemPackage {
         boundsMax[axisY] = Math.min(maxY, worldTopBlock) * resolution;
         boundsMax[axisZ] = maxZ * resolution;
 
-        return gatherBounds(world, frameChunk);
+        return gatherBounds(worldHandle, frameChunk);
     }
 
     // Placement \\
 
-    // The shape flush on the face, centred on the anchor cell outside it, pushed out along the face until it fits
     public boolean resolvePlacement(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             ItemDefinitionHandle itemDefinitionHandle,
             int orientation,
@@ -318,9 +311,9 @@ public class WorldItemSpaceSystem extends SystemPackage {
             int anchorY,
             int anchorZ,
             Direction3Vector face,
-            WorldItemPlacementStruct out) {
+            WorldItemPlacementStruct worldItemPlacementStruct) {
 
-        ItemShapeStruct shape = itemDefinitionHandle.getShape();
+        ItemShapeStruct itemShapeStruct = itemDefinitionHandle.getShape();
 
         anchorScratch[axisX] = anchorX;
         anchorScratch[axisY] = anchorY;
@@ -331,10 +324,10 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
             cornerScratch[axis] = itemRotationBufferSystem.resolveFlushCorner(
-                    shape, orientation, axis, anchorScratch[axis], faceScratch[axis]);
+                    itemShapeStruct, orientation, axis, anchorScratch[axis], faceScratch[axis]);
 
         return resolveCornerPlacement(
-                world,
+                worldHandle,
                 frameChunk,
                 itemDefinitionHandle,
                 orientation,
@@ -342,13 +335,11 @@ public class WorldItemSpaceSystem extends SystemPackage {
                 cornerScratch[axisY],
                 cornerScratch[axisZ],
                 face,
-                out);
+                worldItemPlacementStruct);
     }
 
-    // The model grid cornered here, pushed out along a direction until the shape fits — where it never does, the
-    // corner it was given is written instead, so a preview still has a place to show the refusal
     public boolean resolveCornerPlacement(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             ItemDefinitionHandle itemDefinitionHandle,
             int orientation,
@@ -356,7 +347,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
             int baseY,
             int baseZ,
             Direction3Vector push,
-            WorldItemPlacementStruct out) {
+            WorldItemPlacementStruct worldItemPlacementStruct) {
 
         for (int step = 0; step <= placementPushLimit; step++) {
 
@@ -364,32 +355,33 @@ public class WorldItemSpaceSystem extends SystemPackage {
             int cornerY = baseY + push.y * step;
             int cornerZ = baseZ + push.z * step;
 
-            if (!fits(world, frameChunk, itemDefinitionHandle, orientation, cornerX, cornerY, cornerZ, null))
+            if (!fits(worldHandle, frameChunk, itemDefinitionHandle, orientation, cornerX, cornerY, cornerZ, null))
                 continue;
 
-            writeCorner(world, frameChunk, orientation, cornerX, cornerY, cornerZ, out);
+            writeCorner(worldHandle, frameChunk, orientation, cornerX, cornerY, cornerZ, worldItemPlacementStruct);
             return true;
         }
 
-        writeCorner(world, frameChunk, orientation, baseX, baseY, baseZ, out);
+        writeCorner(worldHandle, frameChunk, orientation, baseX, baseY, baseZ, worldItemPlacementStruct);
+
         return false;
     }
 
-    // A corner counted from a frame chunk written as the chunk it lies in and its packed place there
     private void writeCorner(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             int orientation,
             int cornerX,
             int cornerY,
             int cornerZ,
-            WorldItemPlacementStruct out) {
+            WorldItemPlacementStruct worldItemPlacementStruct) {
 
         int chunkOffsetX = Math.floorDiv(cornerX, chunkSpan);
         int chunkOffsetZ = Math.floorDiv(cornerZ, chunkSpan);
 
-        out.set(
-                WorldWrapUtility.wrapAroundWorld(world, Coordinate2Long.add(frameChunk, chunkOffsetX, chunkOffsetZ)),
+        worldItemPlacementStruct.set(
+                WorldWrapUtility.wrapAroundWorld(worldHandle,
+                Coordinate2Long.add(frameChunk, chunkOffsetX, chunkOffsetZ)),
                 Coordinate4Long.pack(
                         Math.floorMod(cornerX, chunkSpan),
                         cornerY,
@@ -399,9 +391,8 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Blocks \\
 
-    // True when any item cell lies in the region, or the region reaches items not yet loaded
     public boolean isRegionClaimed(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             int minX,
             int minY,
@@ -417,7 +408,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
         boundsMax[axisY] = maxY;
         boundsMax[axisZ] = maxZ;
 
-        if (!gatherBounds(world, frameChunk))
+        if (!gatherBounds(worldHandle, frameChunk))
             return true;
 
         if (candidates.isEmpty() && openContainers.isEmpty())
@@ -434,21 +425,21 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Lid \\
 
-    // True when nothing but air or liquid fills the container's lid clearance
-    public boolean isLidClear(WorldItemInstance container) {
+    public boolean isLidClear(WorldItemInstance worldItemInstance) {
 
-        LidClearanceStruct clearance = container.getItemDefinitionHandle().getContainerSpace().getLidClearance();
+        LidClearanceStruct lidClearanceStruct =
+                worldItemInstance.getItemDefinitionHandle().getContainerSpace().getLidClearance();
 
-        if (clearance.isEmpty())
+        if (lidClearanceStruct.isEmpty())
             return true;
 
-        long frameChunk = container.getChunkCoordinate();
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(frameChunk);
+        long frameChunk = worldItemInstance.getChunkCoordinate();
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(frameChunk);
 
-        if (chunk == null)
+        if (chunkInstance == null)
             return false;
 
-        long packed = container.getPackedPosition();
+        long packed = worldItemInstance.getPackedPosition();
         int orientation = Coordinate4Long.unpackW(packed);
         int cornerX = Coordinate4Long.unpackX(packed);
         int cornerY = Coordinate4Long.unpackY(packed);
@@ -457,45 +448,43 @@ public class WorldItemSpaceSystem extends SystemPackage {
         cornerScratch[axisX] = cornerX;
         cornerScratch[axisY] = cornerY;
         cornerScratch[axisZ] = cornerZ;
-        resolveClearanceBounds(clearance, orientation, cornerScratch);
+        resolveClearanceBounds(lidClearanceStruct, orientation, cornerScratch);
 
-        if (!gatherBounds(chunk.getWorldHandle(), frameChunk))
+        if (!gatherBounds(chunkInstance.getWorldHandle(), frameChunk))
             return false;
 
-        for (int i = 0; i < clearance.getCellCount(); i++) {
+        for (int i = 0; i < lidClearanceStruct.getCellCount(); i++) {
 
-            int gridX = clearance.getCellX(i);
-            int gridY = clearance.getCellY(i);
-            int gridZ = clearance.getCellZ(i);
+            int gridX = lidClearanceStruct.getCellX(i);
+            int gridY = lidClearanceStruct.getCellY(i);
+            int gridZ = lidClearanceStruct.getCellZ(i);
 
             int x = cornerX + itemRotationBufferSystem.rotateCell(orientation, axisX, gridX, gridY, gridZ);
             int y = cornerY + itemRotationBufferSystem.rotateCell(orientation, axisY, gridX, gridY, gridZ);
             int z = cornerZ + itemRotationBufferSystem.rotateCell(orientation, axisZ, gridX, gridY, gridZ);
 
-            if (isSolid(frameChunk, x, y, z) || isCellTaken(x, y, z, container))
+            if (isSolid(frameChunk, x, y, z) || isCellTaken(x, y, z, worldItemInstance))
                 return false;
         }
 
         return true;
     }
 
-    // An open container claims its clearance until it closes, so nothing is set where its lid comes down
-    public void setOpen(WorldItemInstance container, boolean open) {
+    public void setOpen(WorldItemInstance worldItemInstance, boolean open) {
 
         if (!open) {
-            openContainers.remove(container);
+            openContainers.remove(worldItemInstance);
             return;
         }
 
-        if (!openContainers.contains(container))
-            openContainers.add(container);
+        if (!openContainers.contains(worldItemInstance))
+            openContainers.add(worldItemInstance);
     }
 
     // Collision \\
 
-    // The rough boxes of solid items near a region given in the frame chunk's blocks, six floats each
     public void collectSolidBoxes(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             float minX,
             float minY,
@@ -506,9 +495,9 @@ public class WorldItemSpaceSystem extends SystemPackage {
             FloatArrayList out) {
 
         out.clear();
-        beginQuery(world, frameChunk);
+        beginQuery(worldHandle, frameChunk);
         collect(
-                world,
+                worldHandle,
                 frameChunk,
                 (int) Math.floor(minX),
                 (int) Math.floor(minY),
@@ -519,17 +508,17 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
         for (int i = 0; i < candidates.size(); i++) {
 
-            WorldItemInstance item = candidates.get(i);
+            WorldItemInstance worldItemInstance = candidates.get(i);
 
-            if (!item.getItemDefinitionHandle().isSolid())
+            if (!worldItemInstance.getItemDefinitionHandle().isSolid())
                 continue;
 
-            float boxMinX = (item.getMinX() + candidateOffsetX.getInt(i)) / (float) resolution;
-            float boxMinY = item.getMinY() / (float) resolution;
-            float boxMinZ = (item.getMinZ() + candidateOffsetZ.getInt(i)) / (float) resolution;
-            float boxMaxX = (item.getMaxX() + candidateOffsetX.getInt(i)) / (float) resolution;
-            float boxMaxY = item.getMaxY() / (float) resolution;
-            float boxMaxZ = (item.getMaxZ() + candidateOffsetZ.getInt(i)) / (float) resolution;
+            float boxMinX = (worldItemInstance.getMinX() + candidateOffsetX.getInt(i)) / (float) resolution;
+            float boxMinY = worldItemInstance.getMinY() / (float) resolution;
+            float boxMinZ = (worldItemInstance.getMinZ() + candidateOffsetZ.getInt(i)) / (float) resolution;
+            float boxMaxX = (worldItemInstance.getMaxX() + candidateOffsetX.getInt(i)) / (float) resolution;
+            float boxMaxY = worldItemInstance.getMaxY() / (float) resolution;
+            float boxMaxZ = (worldItemInstance.getMaxZ() + candidateOffsetZ.getInt(i)) / (float) resolution;
 
             if (boxMaxX <= minX || boxMinX >= maxX
                     || boxMaxY <= minY || boxMinY >= maxY
@@ -547,17 +536,16 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Cast \\
 
-    // Walks the blocks along the ray and tests each item that can reach them, stopping past the nearest hit
     public void cast(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            WorldItemCastStruct out) {
+            WorldItemCastStruct worldItemCastStruct) {
 
-        out.setHit(false);
-        beginQuery(world, frameChunk);
+        worldItemCastStruct.setHit(false);
+        beginQuery(worldHandle, frameChunk);
 
         int blockX = (int) Math.floor(origin.x);
         int blockY = (int) Math.floor(origin.y);
@@ -581,10 +569,10 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
         while (t < reach) {
 
-            collect(world, frameChunk, blockX, blockY, blockZ, blockX, blockY, blockZ);
+            collect(worldHandle, frameChunk, blockX, blockY, blockZ, blockX, blockY, blockZ);
 
             for (; tested < candidates.size(); tested++)
-                reach = castCandidate(tested, origin, direction, reach, out);
+                reach = castCandidate(tested, origin, direction, reach, worldItemCastStruct);
 
             if (tMaxX < tMaxY && tMaxX < tMaxZ) {
                 t = tMaxX;
@@ -613,10 +601,14 @@ public class WorldItemSpaceSystem extends SystemPackage {
         return Float.MAX_VALUE;
     }
 
-    // The new reach — the distance to this item's first claimed cell when it is nearer than the old one
-    private float castCandidate(int index, Vector3 origin, Vector3 direction, float reach, WorldItemCastStruct out) {
+    private float castCandidate(
+            int index,
+            Vector3 origin,
+            Vector3 direction,
+            float reach,
+            WorldItemCastStruct worldItemCastStruct) {
 
-        WorldItemInstance item = candidates.get(index);
+        WorldItemInstance worldItemInstance = candidates.get(index);
 
         rayOrigin[axisX] = origin.x * resolution - candidateOffsetX.getInt(index);
         rayOrigin[axisY] = origin.y * resolution;
@@ -625,12 +617,12 @@ public class WorldItemSpaceSystem extends SystemPackage {
         rayDirection[axisY] = direction.y * resolution;
         rayDirection[axisZ] = direction.z * resolution;
 
-        boundsMin[axisX] = item.getMinX();
-        boundsMin[axisY] = item.getMinY();
-        boundsMin[axisZ] = item.getMinZ();
-        boundsMax[axisX] = item.getMaxX();
-        boundsMax[axisY] = item.getMaxY();
-        boundsMax[axisZ] = item.getMaxZ();
+        boundsMin[axisX] = worldItemInstance.getMinX();
+        boundsMin[axisY] = worldItemInstance.getMinY();
+        boundsMin[axisZ] = worldItemInstance.getMinZ();
+        boundsMax[axisX] = worldItemInstance.getMaxX();
+        boundsMax[axisY] = worldItemInstance.getMaxY();
+        boundsMax[axisZ] = worldItemInstance.getMaxZ();
 
         float near = 0f;
         float far = reach;
@@ -681,10 +673,9 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
         while (true) {
 
-            // The cell the ray starts in is never a hit, exactly as a block cast never hits its own cell
             if (faceAxis != EngineSetting.INDEX_NOT_FOUND
-                    && claimsCell(item, cellScratch[axisX], cellScratch[axisY], cellScratch[axisZ])) {
-                writeHit(item, t, faceAxis, out);
+                    && claimsCell(worldItemInstance, cellScratch[axisX], cellScratch[axisY], cellScratch[axisZ])) {
+                writeHit(worldItemInstance, t, faceAxis, worldItemCastStruct);
                 return t;
             }
 
@@ -706,7 +697,11 @@ public class WorldItemSpaceSystem extends SystemPackage {
         }
     }
 
-    private void writeHit(WorldItemInstance item, float distance, int faceAxis, WorldItemCastStruct out) {
+    private void writeHit(
+            WorldItemInstance worldItemInstance,
+            float distance,
+            int faceAxis,
+            WorldItemCastStruct worldItemCastStruct) {
 
         int normal = rayDirection[faceAxis] > 0 ? -1 : 1;
         Direction3Vector face = faceAxis == axisX
@@ -715,12 +710,12 @@ public class WorldItemSpaceSystem extends SystemPackage {
                         ? Direction3Vector.getDirectionY(normal)
                         : Direction3Vector.getDirectionZ(normal);
 
-        out.setHit(true);
-        out.setDistance(distance);
-        out.setWorldItemInstance(item);
-        out.setHitFace(face);
-        out.setChunkCoordinate(item.getChunkCoordinate());
-        out.setAnchor(
+        worldItemCastStruct.setHit(true);
+        worldItemCastStruct.setDistance(distance);
+        worldItemCastStruct.setWorldItemInstance(worldItemInstance);
+        worldItemCastStruct.setHitFace(face);
+        worldItemCastStruct.setChunkCoordinate(worldItemInstance.getChunkCoordinate());
+        worldItemCastStruct.setAnchor(
                 cellScratch[axisX] + face.x,
                 cellScratch[axisY] + face.y,
                 cellScratch[axisZ] + face.z);
@@ -728,8 +723,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Precipitation \\
 
-    // The sub-voxel Y just above the highest item box over a block column of the chunk, 0 when there is none
-    public int findColumnTop(WorldHandle world, long chunkCoordinate, int blockX, int blockZ) {
+    public int findColumnTop(WorldHandle worldHandle, long chunkCoordinate, int blockX, int blockZ) {
 
         int top = 0;
         int columnMinX = blockX * resolution;
@@ -742,13 +736,13 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
                 int chunkOffsetX = Math.floorDiv(cornerX, chunkSize);
                 int chunkOffsetZ = Math.floorDiv(cornerZ, chunkSize);
-                WorldItemInstancePaletteHandle palette = findCommittedPalette(
-                        world, chunkCoordinate, chunkOffsetX, chunkOffsetZ);
+                WorldItemInstancePaletteHandle worldItemInstancePaletteHandle = findCommittedPalette(
+                        worldHandle, chunkCoordinate, chunkOffsetX, chunkOffsetZ);
 
-                if (palette == null)
+                if (worldItemInstancePaletteHandle == null)
                     continue;
 
-                ObjectArrayList<WorldItemInstance> items = palette.getItemsAtColumn(
+                ObjectArrayList<WorldItemInstance> items = worldItemInstancePaletteHandle.getItemsAtColumn(
                         Math.floorMod(cornerX, chunkSize), Math.floorMod(cornerZ, chunkSize));
 
                 if (items == null)
@@ -759,15 +753,15 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
                 for (int i = 0; i < items.size(); i++) {
 
-                    WorldItemInstance item = items.get(i);
+                    WorldItemInstance worldItemInstance = items.get(i);
 
-                    if (item.getMinX() + offsetX >= columnMinX + resolution
-                            || item.getMaxX() + offsetX <= columnMinX
-                            || item.getMinZ() + offsetZ >= columnMinZ + resolution
-                            || item.getMaxZ() + offsetZ <= columnMinZ)
+                    if (worldItemInstance.getMinX() + offsetX >= columnMinX + resolution
+                            || worldItemInstance.getMaxX() + offsetX <= columnMinX
+                            || worldItemInstance.getMinZ() + offsetZ >= columnMinZ + resolution
+                            || worldItemInstance.getMaxZ() + offsetZ <= columnMinZ)
                         continue;
 
-                    top = Math.max(top, item.getMaxY());
+                    top = Math.max(top, worldItemInstance.getMaxY());
                 }
             }
 
@@ -776,7 +770,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Query \\
 
-    private void beginQuery(WorldHandle world, long frameChunk) {
+    private void beginQuery(WorldHandle worldHandle, long frameChunk) {
 
         queryStamp++;
         queryComplete = true;
@@ -791,17 +785,17 @@ public class WorldItemSpaceSystem extends SystemPackage {
             long chunkCoordinate = openContainers.get(i).getChunkCoordinate();
 
             openOffsetX.add(chunkSpan * (int) WorldWrapUtility.wrappedDeltaX(
-                    world, Coordinate2Long.unpackX(chunkCoordinate), Coordinate2Long.unpackX(frameChunk)));
+                    worldHandle, Coordinate2Long.unpackX(chunkCoordinate), Coordinate2Long.unpackX(frameChunk)));
             openOffsetZ.add(chunkSpan * (int) WorldWrapUtility.wrappedDeltaZ(
-                    world, Coordinate2Long.unpackY(chunkCoordinate), Coordinate2Long.unpackY(frameChunk)));
+                    worldHandle, Coordinate2Long.unpackY(chunkCoordinate), Coordinate2Long.unpackY(frameChunk)));
         }
     }
 
-    private boolean gatherBounds(WorldHandle world, long frameChunk) {
+    private boolean gatherBounds(WorldHandle worldHandle, long frameChunk) {
 
-        beginQuery(world, frameChunk);
+        beginQuery(worldHandle, frameChunk);
         collect(
-                world,
+                worldHandle,
                 frameChunk,
                 Math.floorDiv(boundsMin[axisX], resolution),
                 Math.floorDiv(boundsMin[axisY], resolution),
@@ -813,9 +807,8 @@ public class WorldItemSpaceSystem extends SystemPackage {
         return queryComplete;
     }
 
-    // Every item able to reach a block in the range — its corner lies within the farthest reach of it on each axis
     private void collect(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             int minBlockX,
             int minBlockY,
@@ -843,15 +836,15 @@ public class WorldItemSpaceSystem extends SystemPackage {
                     chunkOffsetX <= Math.floorDiv(lastX, chunkSize);
                     chunkOffsetX++) {
 
-                WorldItemInstancePaletteHandle palette = findCommittedPalette(
-                        world, frameChunk, chunkOffsetX, chunkOffsetZ);
+                WorldItemInstancePaletteHandle worldItemInstancePaletteHandle = findCommittedPalette(
+                        worldHandle, frameChunk, chunkOffsetX, chunkOffsetZ);
 
-                if (palette == null) {
+                if (worldItemInstancePaletteHandle == null) {
                     queryComplete = false;
                     continue;
                 }
 
-                if (palette.isEmpty())
+                if (worldItemInstancePaletteHandle.isEmpty())
                     continue;
 
                 int baseX = chunkOffsetX * chunkSize;
@@ -865,7 +858,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
                     for (int blockX = fromX; blockX <= toX; blockX++)
                         for (int blockY = firstY; blockY <= lastY; blockY++)
                             addCandidates(
-                                    palette.getItemsAtBlock(blockX, blockY, blockZ),
+                                    worldItemInstancePaletteHandle.getItemsAtBlock(blockX, blockY, blockZ),
                                     chunkOffsetX * chunkSpan,
                                     chunkOffsetZ * chunkSpan);
             }
@@ -878,88 +871,87 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
         for (int i = 0; i < items.size(); i++) {
 
-            WorldItemInstance item = items.get(i);
+            WorldItemInstance worldItemInstance = items.get(i);
 
-            if (!item.visit(queryStamp))
+            if (!worldItemInstance.visit(queryStamp))
                 continue;
 
-            candidates.add(item);
+            candidates.add(worldItemInstance);
             candidateOffsetX.add(offsetX);
             candidateOffsetZ.add(offsetZ);
         }
     }
 
-    // The live palette of the chunk at this offset from the frame, null until it is loaded and committed
     private WorldItemInstancePaletteHandle findCommittedPalette(
-            WorldHandle world,
+            WorldHandle worldHandle,
             long frameChunk,
             int chunkOffsetX,
             int chunkOffsetZ) {
 
         long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(
-                world, Coordinate2Long.add(frameChunk, chunkOffsetX, chunkOffsetZ));
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
+                worldHandle, Coordinate2Long.add(frameChunk, chunkOffsetX, chunkOffsetZ));
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(chunkCoordinate);
 
-        if (chunk == null || !chunk.getWorldItemInstancePaletteHandle().isCommitted())
+        if (chunkInstance == null || !chunkInstance.getWorldItemInstancePaletteHandle().isCommitted())
             return null;
 
-        return chunk.getWorldItemInstancePaletteHandle();
+        return chunkInstance.getWorldItemInstancePaletteHandle();
     }
 
     // Cells \\
 
-    // True when a gathered item or an open container claims this cell of the frame chunk
-    private boolean isCellTaken(int x, int y, int z, WorldItemInstance ignored) {
+    private boolean isCellTaken(int x, int y, int z, WorldItemInstance ignoredWorldItemInstance) {
 
         for (int i = 0; i < candidates.size(); i++) {
 
-            WorldItemInstance item = candidates.get(i);
+            WorldItemInstance worldItemInstance = candidates.get(i);
 
-            if (item != ignored && claimsCell(item, x - candidateOffsetX.getInt(i), y, z - candidateOffsetZ.getInt(i)))
+            if (worldItemInstance != ignoredWorldItemInstance
+                    && claimsCell(worldItemInstance, x - candidateOffsetX.getInt(i), y, z - candidateOffsetZ.getInt(i)))
                 return true;
         }
 
         for (int i = 0; i < openContainers.size(); i++) {
 
-            WorldItemInstance container = openContainers.get(i);
+            WorldItemInstance containerWorldItemInstance = openContainers.get(i);
 
-            if (container != ignored
-                    && holdsClearanceCell(container, x - openOffsetX.getInt(i), y, z - openOffsetZ.getInt(i)))
+            if (containerWorldItemInstance != ignoredWorldItemInstance
+                    && holdsClearanceCell(containerWorldItemInstance, x - openOffsetX.getInt(i), y, z
+                    - openOffsetZ.getInt(i)))
                 return true;
         }
 
         return false;
     }
 
-    // True when the item's turned shape claims this cell of its own chunk
-    private boolean claimsCell(WorldItemInstance item, int x, int y, int z) {
+    private boolean claimsCell(WorldItemInstance worldItemInstance, int x, int y, int z) {
 
-        if (x < item.getMinX() || y < item.getMinY() || z < item.getMinZ()
-                || x >= item.getMaxX() || y >= item.getMaxY() || z >= item.getMaxZ())
+        if (x < worldItemInstance.getMinX() || y < worldItemInstance.getMinY() || z < worldItemInstance.getMinZ()
+                || x >= worldItemInstance.getMaxX() || y >= worldItemInstance.getMaxY()
+                || z >= worldItemInstance.getMaxZ())
             return false;
 
-        long packed = item.getPackedPosition();
+        long packed = worldItemInstance.getPackedPosition();
         int orientation = Coordinate4Long.unpackW(packed);
         int gridX = x - Coordinate4Long.unpackX(packed);
         int gridY = y - Coordinate4Long.unpackY(packed);
         int gridZ = z - Coordinate4Long.unpackZ(packed);
 
-        return item.getItemDefinitionHandle().getShape().claimsGridCell(
+        return worldItemInstance.getItemDefinitionHandle().getShape().claimsGridCell(
                 itemRotationBufferSystem.unrotateCell(orientation, axisX, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, axisY, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, axisZ, gridX, gridY, gridZ));
     }
 
-    // True when the open container's turned lid clearance holds this cell of its own chunk
-    private boolean holdsClearanceCell(WorldItemInstance container, int x, int y, int z) {
+    private boolean holdsClearanceCell(WorldItemInstance worldItemInstance, int x, int y, int z) {
 
-        long packed = container.getPackedPosition();
+        long packed = worldItemInstance.getPackedPosition();
         int orientation = Coordinate4Long.unpackW(packed);
         int gridX = x - Coordinate4Long.unpackX(packed);
         int gridY = y - Coordinate4Long.unpackY(packed);
         int gridZ = z - Coordinate4Long.unpackZ(packed);
 
-        return container.getItemDefinitionHandle().getContainerSpace().getLidClearance().holdsCell(
+        return worldItemInstance.getItemDefinitionHandle().getContainerSpace().getLidClearance().holdsCell(
                 itemRotationBufferSystem.unrotateCell(orientation, axisX, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, axisY, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, axisZ, gridX, gridY, gridZ));
@@ -967,7 +959,6 @@ public class WorldItemSpaceSystem extends SystemPackage {
 
     // Solid \\
 
-    // Reads once every sub-block the current bounds touch, so each shape cell checks a flag
     private void sampleSolidSubBlocks(long frameChunk) {
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {

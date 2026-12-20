@@ -2,12 +2,10 @@ package application.bootstrap.worldpipeline.worldgenerationmanager;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
-import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
-import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
-import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
+import application.bootstrap.worldpipeline.world.PlacementLatticeStruct;
+import application.bootstrap.worldpipeline.world.TerrainFeatureStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 public class CaveProbeAsyncContainer extends AsyncContainerPackage {

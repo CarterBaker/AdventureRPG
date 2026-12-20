@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
+import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import engine.root.AsyncContainerPackage;
 import it.unimi.dsi.fastutil.longs.Long2ObjectAVLTreeMap;
@@ -25,15 +25,16 @@ public class SettlementCollectAsyncContainer extends AsyncContainerPackage {
     ObjectArrayList<LayoutPlanStruct> layouts;
 
     // Globe
-    GlobeFrameStruct fold;
-    FrameTransformStruct transform;
+    GlobeFrameStruct globeFrameStruct;
+    FrameTransformStruct frameTransformStruct;
 
     @Override
     protected void create() {
+
         this.order2Layout = new Long2ObjectAVLTreeMap<>();
         this.layouts = new ObjectArrayList<>();
-        this.fold = new GlobeFrameStruct();
-        this.transform = new FrameTransformStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
+        this.frameTransformStruct = new FrameTransformStruct();
     }
 
     @Override

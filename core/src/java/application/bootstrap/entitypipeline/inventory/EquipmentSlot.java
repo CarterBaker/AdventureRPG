@@ -58,6 +58,7 @@ public enum EquipmentSlot {
     // Constructor \\
 
     EquipmentSlot(EquipmentType equipmentType, boolean hand, boolean hideable, EquipmentSide equipmentSide) {
+
         this.equipmentType = equipmentType;
         this.hand = hand;
         this.hideable = hideable;

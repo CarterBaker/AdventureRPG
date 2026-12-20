@@ -32,10 +32,10 @@ public class ProfessionData extends DataPackage {
     private final RequirementGroupStruct[] requirementGroups;
 
     // Effects
-    private final ValueMapStruct statBonuses;
-    private final ValueMapStruct tradeLearning;
-    private final ValueMapStruct startingTrades;
-    private final ValueMapStruct attributeWeights;
+    private final ValueMapStruct statBonusesValueMapStruct;
+    private final ValueMapStruct tradeLearningValueMapStruct;
+    private final ValueMapStruct startingTradesValueMapStruct;
+    private final ValueMapStruct attributeWeightsValueMapStruct;
 
     // Constructor \\
 
@@ -48,10 +48,10 @@ public class ProfessionData extends DataPackage {
             String[] titles,
             boolean starting,
             RequirementGroupStruct[] requirementGroups,
-            ValueMapStruct statBonuses,
-            ValueMapStruct tradeLearning,
-            ValueMapStruct startingTrades,
-            ValueMapStruct attributeWeights) {
+            ValueMapStruct statBonusesValueMapStruct,
+            ValueMapStruct tradeLearningValueMapStruct,
+            ValueMapStruct startingTradesValueMapStruct,
+            ValueMapStruct attributeWeightsValueMapStruct) {
 
         // Identity
         this.professionName = professionName;
@@ -68,10 +68,10 @@ public class ProfessionData extends DataPackage {
         this.requirementGroups = requirementGroups;
 
         // Effects
-        this.statBonuses = statBonuses;
-        this.tradeLearning = tradeLearning;
-        this.startingTrades = startingTrades;
-        this.attributeWeights = attributeWeights;
+        this.statBonusesValueMapStruct = statBonusesValueMapStruct;
+        this.tradeLearningValueMapStruct = tradeLearningValueMapStruct;
+        this.startingTradesValueMapStruct = startingTradesValueMapStruct;
+        this.attributeWeightsValueMapStruct = attributeWeightsValueMapStruct;
     }
 
     // Accessible \\
@@ -92,7 +92,6 @@ public class ProfessionData extends DataPackage {
         return description;
     }
 
-    // The title a being of a gender holds this profession by, the display name when it names none for it
     public String getTitle(short genderID) {
 
         for (int i = 0; i < titleGenderIDs.length; i++)
@@ -115,18 +114,18 @@ public class ProfessionData extends DataPackage {
     }
 
     public ValueMapStruct getStatBonuses() {
-        return statBonuses;
+        return statBonusesValueMapStruct;
     }
 
     public ValueMapStruct getTradeLearning() {
-        return tradeLearning;
+        return tradeLearningValueMapStruct;
     }
 
     public ValueMapStruct getStartingTrades() {
-        return startingTrades;
+        return startingTradesValueMapStruct;
     }
 
     public ValueMapStruct getAttributeWeights() {
-        return attributeWeights;
+        return attributeWeightsValueMapStruct;
     }
 }

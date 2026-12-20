@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -35,11 +36,11 @@ public class ItemModelManager extends ManagerPackage {
     private Int2ObjectOpenHashMap<ObjectArrayList<ModelInstance>> materialID2Models;
     private Int2IntOpenHashMap materialID2Cursor;
 
-    // Twins — each item material's twin for painted meshes, the engine's paired once on first use
+    // Twins
     private Int2IntOpenHashMap materialID2PaintedMaterialID;
     private boolean twinsResolved;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -55,6 +56,7 @@ public class ItemModelManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.modelManager = get(ModelManager.class);
         this.materialManager = get(MaterialManager.class);
     }
@@ -85,19 +87,19 @@ public class ItemModelManager extends ManagerPackage {
         if (cursor == models.size())
             models.add(modelManager.createModel(meshData, drawnID));
 
-        ModelInstance model = models.get(cursor);
-        model.updateMeshData(meshData);
+        ModelInstance modelInstance = models.get(cursor);
+
+        modelInstance.updateMeshData(meshData);
         materialID2Cursor.put(drawnID, cursor + 1);
 
-        return model;
+        return modelInstance;
     }
 
     // Twins \\
 
-    // The material a mesh draws with: the one asked for, or its painted twin for a painted mesh
     public int resolveMaterial(int materialID, MeshData meshData) {
 
-        if (meshData.getVertStride() != EngineSetting.PAINTED_ITEM_VERTEX_STRIDE)
+        if (meshData.getVertStride() != ItemSetting.PAINTED_ITEM_VERTEX_STRIDE)
             return materialID;
 
         resolveTwins();
@@ -110,7 +112,6 @@ public class ItemModelManager extends ManagerPackage {
         return paintedID;
     }
 
-    // A material of a viewer's own given the twin its painted items draw with
     public void registerPaintedTwin(int materialID, int paintedMaterialID) {
         materialID2PaintedMaterialID.put(materialID, paintedMaterialID);
     }
@@ -120,7 +121,7 @@ public class ItemModelManager extends ManagerPackage {
         if (twinsResolved)
             return;
 
-        String[][] twins = EngineSetting.ITEM_PAINTED_MATERIAL_TWINS;
+        String[][] twins = ItemSetting.ITEM_PAINTED_MATERIAL_TWINS;
 
         for (int i = 0; i < twins.length; i++)
             registerPaintedTwin(

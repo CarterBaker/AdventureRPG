@@ -7,13 +7,15 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
     /*
      * Wraps a 3D noise field seamlessly along one linear axis by blending
      * toward the one-period-back sample only within a thin margin of the seam,
-     * so everywhere else costs a single sample. sample3D() inlines the blend
-     * for the terrain hot path.
+     * so everywhere else costs a single sample. The sampler is handed the seed
+     * and the two fixed coordinates, so a static method reference serves it
+     * without allocating. sample3D() inlines the blend for the terrain hot
+     * path.
      */
 
     @FunctionalInterface
     public interface AxisSampler {
-        float sample(double axisNoiseSpaceValue);
+        float sample(long seed, double ex, double ey, double axisNoiseSpaceValue);
     }
 
     public static float sample(
@@ -21,20 +23,23 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
             double axisWavelength,
             double wrapPeriod,
             double marginWavelengths,
-            AxisSampler sampler) {
+            long seed,
+            double ex,
+            double ey,
+            AxisSampler axisSampler) {
 
         if (wrapPeriod <= 0.0)
-            return sampler.sample(rawAxis / axisWavelength);
+            return axisSampler.sample(seed, ex, ey, rawAxis / axisWavelength);
 
         double axis = wrapIntoRange(rawAxis, wrapPeriod);
         double margin = Math.min(axisWavelength * marginWavelengths, wrapPeriod * 0.5);
         double distanceFromSeam = wrapPeriod - axis;
 
         if (margin <= 0.0 || distanceFromSeam >= margin)
-            return sampler.sample(axis / axisWavelength);
+            return axisSampler.sample(seed, ex, ey, axis / axisWavelength);
 
-        float direct = sampler.sample(axis / axisWavelength);
-        float wrapped = sampler.sample((axis - wrapPeriod) / axisWavelength);
+        float direct = axisSampler.sample(seed, ex, ey, axis / axisWavelength);
+        float wrapped = axisSampler.sample(seed, ex, ey, (axis - wrapPeriod) / axisWavelength);
 
         float t = (float) (1.0 - distanceFromSeam / margin);
         float eased = t * t * (3f - 2f * t);

@@ -1,12 +1,13 @@
 package application.bootstrap.weatherpipeline.season;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.StructPackage;
 
 public class SkyPaletteStruct extends StructPackage {
 
     /*
      * One season's sky palette: a SkyPhaseStruct per phase of the day,
-     * ordered night to day to match EngineSetting.SKY_PHASE_NAMES and the
+     * ordered night to day to match WeatherSetting.SKY_PHASE_NAMES and the
      * solar elevations in SKY_PHASE_ELEVATIONS, plus how strongly this
      * season paints its sun-side glow and its anti-solar twilight belt, and
      * its variety — how far each day's seeded sky may wander from this

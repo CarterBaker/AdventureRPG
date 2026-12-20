@@ -8,7 +8,7 @@ import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -41,28 +41,29 @@ class AwayLifeSiteBranch extends BranchPackage {
     private ConstructManager constructManager;
     private WorldManager worldManager;
 
-    // Scratch — main thread
-    private SurfacePointStruct home;
-    private TerrainSurfaceSampleStruct sample;
+    // Scratch
+    private SurfacePointStruct surfacePointStruct;
+    private TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
     private ObjectArrayList<LayoutPlanStruct> layouts;
     private int[] footprint;
     private int[] taken;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.home = new SurfacePointStruct();
-        this.sample = new TerrainSurfaceSampleStruct();
+        this.surfacePointStruct = new SurfacePointStruct();
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.layouts = new ObjectArrayList<>();
-        this.footprint = new int[4];
-        this.taken = new int[4];
+        this.footprint = new int[WorldSetting.FOOTPRINT_BOUNDS];
+        this.taken = new int[WorldSetting.FOOTPRINT_BOUNDS];
     }
 
     @Override
     protected void get() {
+
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.layoutManager = get(LayoutManager.class);
@@ -72,8 +73,6 @@ class AwayLifeSiteBranch extends BranchPackage {
 
     // Find \\
 
-    // A construct stood as a player's structure at the first anchor about a world block where it fits, the search
-    // and its turn drawn by a seed; null when nowhere within reach takes it
     WorldPlacementStruct find(
             WorldHandle worldHandle,
             double centerX,
@@ -87,12 +86,13 @@ class AwayLifeSiteBranch extends BranchPackage {
                 WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1,
                 (int) (BiomeFieldUtility.hash01(seed ^ WorldSetting.AWAY_LIFE_TURN_SALT)
                         * WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
-        double start = BiomeFieldUtility.hash01(seed ^ WorldSetting.AWAY_LIFE_SITE_SALT) * Math.PI * 2.0;
+        double start = BiomeFieldUtility.hash01(seed ^ WorldSetting.AWAY_LIFE_SITE_SALT)
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
-        home.setCanonicalHome(worldHandle, centerX, centerZ);
+        surfacePointStruct.setCanonicalHome(worldHandle, centerX, centerZ);
 
-        long chartX = home.toChartBlockX((long) Math.floor(centerX), (long) Math.floor(centerZ));
-        long chartZ = home.toChartBlockZ((long) Math.floor(centerX), (long) Math.floor(centerZ));
+        long chartX = surfacePointStruct.toChartBlockX((long) Math.floor(centerX), (long) Math.floor(centerZ));
+        long chartZ = surfacePointStruct.toChartBlockZ((long) Math.floor(centerX), (long) Math.floor(centerZ));
         double margin = reach + constructHandle.getHorizontalReachBlocks()
                 + WorldSetting.AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS;
 
@@ -102,11 +102,13 @@ class AwayLifeSiteBranch extends BranchPackage {
 
         for (int radius = 0; radius <= reach; radius += step) {
 
-            int count = radius == 0 ? 1 : Math.max(8, (int) Math.ceil(Math.PI * 2.0 * radius / step));
+            int count = radius == 0 ? 1
+                    : Math.max(WorldSetting.AWAY_LIFE_SITE_MIN_RING_SAMPLES,
+                    (int) Math.ceil(EngineSetting.FULL_TURN_RADIANS_DOUBLE * radius / step));
 
             for (int k = 0; k < count; k++) {
 
-                double angle = start + k * Math.PI * 2.0 / count;
+                double angle = start + k * EngineSetting.FULL_TURN_RADIANS_DOUBLE / count;
                 long anchorX = chartX + Math.round(Math.cos(angle) * radius);
                 long anchorZ = chartZ + Math.round(Math.sin(angle) * radius);
 
@@ -118,14 +120,12 @@ class AwayLifeSiteBranch extends BranchPackage {
         return null;
     }
 
-    // True when the footprint about an anchor of the chart stands wholly on dry ground claimed by nothing, clear of
-    // every construct stood, within the climb the construct allows
     private boolean fits(WorldHandle worldHandle, ConstructHandle constructHandle, long anchorX, long anchorZ) {
 
-        long minX = anchorX + footprint[0];
-        long maxX = anchorX + footprint[1];
-        long minZ = anchorZ + footprint[2];
-        long maxZ = anchorZ + footprint[3];
+        long minX = anchorX + footprint[WorldSetting.FOOTPRINT_MIN_U];
+        long maxX = anchorX + footprint[WorldSetting.FOOTPRINT_MAX_U];
+        long minZ = anchorZ + footprint[WorldSetting.FOOTPRINT_MIN_V];
+        long maxZ = anchorZ + footprint[WorldSetting.FOOTPRINT_MAX_V];
 
         if (overlapsPlacements(worldManager.getPlacements(worldHandle), minX, maxX, minZ, maxZ)
                 || overlapsPlacements(worldManager.getStructurePlacements(worldHandle), minX, maxX, minZ, maxZ))
@@ -138,22 +138,22 @@ class AwayLifeSiteBranch extends BranchPackage {
         for (long z = minZ; z <= maxZ; z = nextSample(z, maxZ, sampleStep)) {
             for (long x = minX; x <= maxX; x = nextSample(x, maxX, sampleStep)) {
 
-                home.resolveBlock(x, z);
+                surfacePointStruct.resolveBlock(x, z);
 
-                double worldX = home.getCanonicalX();
-                double worldZ = home.getCanonicalZ();
+                double worldX = surfacePointStruct.getCanonicalX();
+                double worldZ = surfacePointStruct.getCanonicalZ();
 
-                worldGenerationManager.sampleSurface(worldHandle, worldX, worldZ, 1.0, sample);
+                worldGenerationManager.sampleSurface(worldHandle, worldX, worldZ, 1.0, terrainSurfaceSampleStruct);
 
-                if (sample.isOpenWater() || sample.isLakeWater())
+                if (terrainSurfaceSampleStruct.isOpenWater() || terrainSurfaceSampleStruct.isLakeWater())
                     return false;
 
                 if (!layouts.isEmpty() && layoutManager.isClaimed(
                         worldHandle, layouts, worldX, worldZ, WorldSetting.AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS))
                     return false;
 
-                low = Math.min(low, sample.getGroundHeightBlocks());
-                high = Math.max(high, sample.getGroundHeightBlocks());
+                low = Math.min(low, terrainSurfaceSampleStruct.getGroundHeightBlocks());
+                high = Math.max(high, terrainSurfaceSampleStruct.getGroundHeightBlocks());
             }
         }
 
@@ -164,42 +164,44 @@ class AwayLifeSiteBranch extends BranchPackage {
         return (int) Math.floor(high) - (int) Math.floor(low) <= maxSlope;
     }
 
-    // The next column sampled across a span, its far edge always among them
     private static long nextSample(long at, long last, int step) {
         return at == last ? last + 1 : Math.min(last, at + step);
     }
 
-    // True when any construct stood reaches the rectangle of the chart, kept a gap from it
     private boolean overlapsPlacements(WorldPlacementStruct[] placements, long minX, long maxX, long minZ, long maxZ) {
 
         int gap = WorldSetting.AWAY_LIFE_BESIDE_GAP_BLOCKS;
 
         for (int i = 0; i < placements.length; i++) {
 
-            WorldPlacementStruct placement = placements[i];
+            WorldPlacementStruct worldPlacementStruct = placements[i];
 
-            if (placement.getKind() != WorldPlacementKind.CONSTRUCT
-                    || !constructManager.hasConstruct(placement.getName()))
+            if (worldPlacementStruct.getKind() != WorldPlacementKind.CONSTRUCT
+                    || !constructManager.hasConstruct(worldPlacementStruct.getName()))
                 continue;
 
-            long anchorX = home.toChartBlockX(placement.getWorldX(), placement.getWorldZ());
-            long anchorZ = home.toChartBlockZ(placement.getWorldX(), placement.getWorldZ());
+            long anchorX = surfacePointStruct.toChartBlockX(worldPlacementStruct.getWorldX(),
+                    worldPlacementStruct.getWorldZ());
+            long anchorZ = surfacePointStruct.toChartBlockZ(worldPlacementStruct.getWorldX(),
+                    worldPlacementStruct.getWorldZ());
             int quarterTurns = Math.floorMod(
-                    placement.getQuarterTurns() + home.resolveBlock(anchorX, anchorZ).getTurns(),
+                    worldPlacementStruct.getQuarterTurns()
+                    + surfacePointStruct.resolveBlock(anchorX, anchorZ).getTurns(),
                     WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT);
 
-            resolveFootprint(constructManager.getConstructHandleFromConstructName(placement.getName()),
+            resolveFootprint(constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName()),
                     quarterTurns, taken);
 
-            if (anchorX + taken[1] + gap >= minX && anchorX + taken[0] - gap <= maxX
-                    && anchorZ + taken[3] + gap >= minZ && anchorZ + taken[2] - gap <= maxZ)
+            if (anchorX + taken[WorldSetting.FOOTPRINT_MAX_U] + gap >= minX && anchorX
+                    + taken[WorldSetting.FOOTPRINT_MIN_U] - gap <= maxX
+                    && anchorZ + taken[WorldSetting.FOOTPRINT_MAX_V] + gap >= minZ && anchorZ
+                    + taken[WorldSetting.FOOTPRINT_MIN_V] - gap <= maxZ)
                 return true;
         }
 
         return false;
     }
 
-    // The construct stood at an anchor of the chart, on its ground, turned from the chart's axes into the world's
     private WorldPlacementStruct stand(
             WorldHandle worldHandle,
             ConstructHandle constructHandle,
@@ -207,10 +209,10 @@ class AwayLifeSiteBranch extends BranchPackage {
             long anchorZ,
             int quarterTurns) {
 
-        home.resolveBlock(anchorX, anchorZ);
+        surfacePointStruct.resolveBlock(anchorX, anchorZ);
 
-        long worldX = home.getCanonicalBlockX();
-        long worldZ = home.getCanonicalBlockZ();
+        long worldX = surfacePointStruct.getCanonicalBlockX();
+        long worldZ = surfacePointStruct.getCanonicalBlockZ();
         int anchorY = constructHandle.getYOffsetBlocks()
                 + worldGenerationManager.probeGroundHeight(worldHandle, worldX, worldZ) + 1;
 
@@ -221,32 +223,33 @@ class AwayLifeSiteBranch extends BranchPackage {
                 WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 worldX,
                 worldZ,
-                Math.floorMod(quarterTurns - home.getTurns(), WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
+                Math.floorMod(quarterTurns - surfacePointStruct.getTurns(), WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
                 anchorY,
                 0f,
                 0f,
                 0f);
     }
 
-    // A construct's footprint about its anchor turned by quarter turns, as min and max across, then along
     private static void resolveFootprint(ConstructHandle constructHandle, int quarterTurns, int[] out) {
-        out[0] = ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
-        out[1] = ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns);
-        out[2] = ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
-        out[3] = ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns);
+
+        out[WorldSetting.FOOTPRINT_MIN_U] = ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
+        out[WorldSetting.FOOTPRINT_MAX_U] = ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns);
+        out[WorldSetting.FOOTPRINT_MIN_V] = ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
+        out[WorldSetting.FOOTPRINT_MAX_V] = ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns);
     }
 
     // Distance \\
 
-    // How far apart two world blocks stand, measured in the chart about the first
     double distance(WorldHandle worldHandle, double fromX, double fromZ, long toX, long toZ) {
 
-        home.setCanonicalHome(worldHandle, fromX, fromZ);
+        surfacePointStruct.setCanonicalHome(worldHandle, fromX, fromZ);
 
         long fromBlockX = (long) Math.floor(fromX);
         long fromBlockZ = (long) Math.floor(fromZ);
-        double deltaX = home.toChartBlockX(toX, toZ) - home.toChartBlockX(fromBlockX, fromBlockZ);
-        double deltaZ = home.toChartBlockZ(toX, toZ) - home.toChartBlockZ(fromBlockX, fromBlockZ);
+        double deltaX = surfacePointStruct.toChartBlockX(toX, toZ)
+                - surfacePointStruct.toChartBlockX(fromBlockX, fromBlockZ);
+        double deltaZ = surfacePointStruct.toChartBlockZ(toX, toZ)
+                - surfacePointStruct.toChartBlockZ(fromBlockX, fromBlockZ);
 
         return Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
     }

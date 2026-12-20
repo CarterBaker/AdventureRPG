@@ -1,5 +1,6 @@
 package application.bootstrap.progressionpipeline.professionmanager;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -22,7 +23,7 @@ public class ProfessionManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> professionName2ProfessionID;
     private ObjectArrayList<ProfessionHandle> professionID2ProfessionHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -38,28 +39,6 @@ public class ProfessionManager extends ManagerPackage {
 
         internalLoader.requestAll();
         validateRequiredProfessions();
-    }
-
-    // Internal \\
-
-    // A profession another requires is given its ID when first named — every one of them must have been defined
-    private void validateRequiredProfessions() {
-
-        for (int professionID = EngineSetting.REGISTRY_RESERVED_ID + 1;
-                professionID < professionID2ProfessionHandle.size();
-                professionID++)
-            if (professionID2ProfessionHandle.get(professionID) == null)
-                throwException("A profession is required by name but never defined: \""
-                        + findProfessionName((short) professionID) + "\"");
-    }
-
-    private String findProfessionName(short professionID) {
-
-        for (String professionName : professionName2ProfessionID.keySet())
-            if (professionName2ProfessionID.getInt(professionName) == professionID)
-                return professionName;
-
-        return EngineSetting.PROGRESSION_TEXT_NONE;
     }
 
     // Management \\
@@ -79,6 +58,26 @@ public class ProfessionManager extends ManagerPackage {
                     + "' is declared more than once — every profession name must be unique");
 
         professionID2ProfessionHandle.set(professionID, professionHandle);
+    }
+
+    // Validation \\
+
+    private void validateRequiredProfessions() {
+        for (int professionID = EngineSetting.REGISTRY_RESERVED_ID + 1;
+                professionID < professionID2ProfessionHandle.size();
+                professionID++)
+            if (professionID2ProfessionHandle.get(professionID) == null)
+                throwException("A profession is required by name but never defined: \""
+                        + findProfessionName((short) professionID) + "\"");
+    }
+
+    private String findProfessionName(short professionID) {
+
+        for (String professionName : professionName2ProfessionID.keySet())
+            if (professionName2ProfessionID.getInt(professionName) == professionID)
+                return professionName;
+
+        return ProgressionSetting.PROGRESSION_TEXT_NONE;
     }
 
     // Accessible \\
@@ -101,19 +100,18 @@ public class ProfessionManager extends ManagerPackage {
 
     public ProfessionHandle getProfessionHandleFromProfessionID(short professionID) {
 
-        ProfessionHandle handle = RegistryUtility.getHandle(professionID2ProfessionHandle, professionID);
+        ProfessionHandle professionHandle = RegistryUtility.getHandle(professionID2ProfessionHandle, professionID);
 
-        if (handle == null)
+        if (professionHandle == null)
             throwException("Profession ID not found: " + professionID);
 
-        return handle;
+        return professionHandle;
     }
 
     public ProfessionHandle getProfessionHandleFromProfessionName(String professionName) {
         return getProfessionHandleFromProfessionID(getProfessionIDFromProfessionName(professionName));
     }
 
-    // Every profession ID lies below this — the length of an array indexed by profession ID
     public int getProfessionIDCount() {
         return professionID2ProfessionHandle.size();
     }

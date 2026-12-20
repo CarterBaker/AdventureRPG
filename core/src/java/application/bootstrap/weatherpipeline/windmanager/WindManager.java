@@ -3,12 +3,12 @@ package application.bootstrap.weatherpipeline.windmanager;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.wind.WindData;
 import application.bootstrap.weatherpipeline.wind.WindHandle;
 import application.bootstrap.weatherpipeline.wind.WindInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -47,6 +47,7 @@ public class WindManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.clockManager = get(ClockManager.class);
@@ -54,6 +55,7 @@ public class WindManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         globalWindBranch.assignData(windHandle);
         localWindBranch.assignGlobalWind(windHandle);
     }
@@ -62,6 +64,7 @@ public class WindManager extends ManagerPackage {
     protected void update() {
 
         float deltaTime = gustHeld || clockManager.isPaused() ? 0f : internal.getDeltaTime();
+
         localWindBranch.advanceTime(deltaTime);
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
@@ -70,30 +73,33 @@ public class WindManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
-            WindInstance windInstance = grid.getWindInstance();
+            GridInstance gridInstance = (GridInstance) elements[i];
+            WindInstance windInstance = gridInstance.getWindInstance();
 
-            localWindBranch.updateLocalWind(windInstance, grid.getWeatherInstance(), grid.getClockInstance());
-            pushWindData(grid, windInstance);
+            localWindBranch.updateLocalWind(windInstance, gridInstance.getWeatherInstance(),
+                    gridInstance.getClockInstance());
+            pushWindData(gridInstance, windInstance);
         }
     }
 
     // GPU Push \\
 
-    private void pushWindData(GridInstance grid, WindInstance windInstance) {
+    private void pushWindData(GridInstance gridInstance, WindInstance windInstance) {
 
-        UBOInstance windData = grid.getWindDataUBO();
+        UBOInstance uboInstance = gridInstance.getWindDataUBO();
 
-        windData.updateUniform(EngineSetting.UNIFORM_WIND_DIRECTION, windInstance.getLocalWindDirection());
-        windData.updateUniform(EngineSetting.UNIFORM_WIND_SPEED, windInstance.getLocalWindSpeed());
-        windData.updateUniform(EngineSetting.UNIFORM_TEMPERATURE, grid.getTemperatureInstance().getTemperature());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WIND_DIRECTION, windInstance.getLocalWindDirection());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_WIND_SPEED, windInstance.getLocalWindSpeed());
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_TEMPERATURE,
+                gridInstance.getTemperatureInstance().getTemperature());
 
-        uboManager.push(windData);
+        uboManager.push(uboInstance);
     }
 
     // Hold \\
 
     public void holdGustTime(float gustTime) {
+
         this.gustHeld = true;
         localWindBranch.setElapsedTime(gustTime);
     }
@@ -109,9 +115,12 @@ public class WindManager extends ManagerPackage {
     // Grid Factory \\
 
     public WindInstance createWindInstance() {
-        WindInstance instance = create(WindInstance.class);
-        instance.constructor();
-        return instance;
+
+        WindInstance windInstance = create(WindInstance.class);
+
+        windInstance.constructor();
+
+        return windInstance;
     }
 
     // Accessible \\

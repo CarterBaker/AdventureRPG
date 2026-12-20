@@ -5,8 +5,8 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRiderSystem;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -77,171 +77,154 @@ public class MovementManager extends ManagerPackage {
 
     // Movement State \\
 
-    // On the ground, the input decides the gait — a walk while asked or held back, a run while asked and not
-    // attacking, else a stride, and standing when nothing moves it
-    public void writeMovementState(EntityInstance entity, boolean slowed, boolean attacking) {
+    public void writeMovementState(EntityInstance entityInstance, boolean slowed, boolean attacking) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        EntityInputHandle input = entity.getEntityInputHandle();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
 
-        if (!state.isGrounded())
+        if (!entityStateHandle.isGrounded())
             return;
 
-        if (!input.hasHorizontalInput()) {
-            state.setMovementState(EntityState.IDLE);
+        if (!entityInputHandle.hasHorizontalInput()) {
+            entityStateHandle.setMovementState(EntityState.IDLE);
             return;
         }
 
-        if (input.isWalk() || slowed)
-            state.setMovementState(EntityState.WALKING);
-        else if (input.isSprint() && !attacking)
-            state.setMovementState(EntityState.RUNNING);
+        if (entityInputHandle.isWalk() || slowed)
+            entityStateHandle.setMovementState(EntityState.WALKING);
+        else if (entityInputHandle.isSprint() && !attacking)
+            entityStateHandle.setMovementState(EntityState.RUNNING);
         else
-            state.setMovementState(EntityState.MOVING);
+            entityStateHandle.setMovementState(EntityState.MOVING);
     }
 
     // Movement \\
 
-    public void move(EntityInstance entity) {
+    public void move(EntityInstance entityInstance) {
 
-        Vector3 position = entity.getWorldPositionStruct().getPosition();
-        EntityStateHandle state = entity.getEntityStateHandle();
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
 
         movement.set(0, 0, 0);
 
-        if (state.isLedging()) {
-            climbLedge(position, entity);
+        if (entityStateHandle.isLedging()) {
+            climbLedge(position, entityInstance);
             return;
         }
 
-        // 1. Liquid contact and ladders — a ladder held in the water lifts its climber out of it
-        boolean touchingLiquid = swimBranch.refresh(entity);
-        float jumpHeight = swimBranch.resolveJumpHeight(entity);
-        boolean climbing = vehicleRiderSystem.refreshClimb(entity, touchingLiquid);
+        boolean touchingLiquid = swimBranch.refresh(entityInstance);
+        float jumpHeight = swimBranch.resolveJumpHeight(entityInstance);
+        boolean climbing = vehicleRiderSystem.refreshClimb(entityInstance, touchingLiquid);
         boolean inWater = touchingLiquid && !climbing;
 
-        // 2. Water leaps — running entry, or jumping out from the surface
-        if (inWater && swimBranch.isEntryLeap(entity))
-            gravityBranch.jump(entity, swimBranch.getEntryLeapHeight(entity), EntityState.WATER_LEAPING);
-        else if (inWater && swimBranch.isSurfaceLeap(entity))
-            gravityBranch.jump(entity, jumpHeight, EntityState.WATER_JUMPING);
+        if (inWater && swimBranch.isEntryLeap(entityInstance))
+            gravityBranch.jump(entityInstance, swimBranch.getEntryLeapHeight(entityInstance),
+                    EntityState.WATER_LEAPING);
+        else if (inWater && swimBranch.isSurfaceLeap(entityInstance))
+            gravityBranch.jump(entityInstance, jumpHeight, EntityState.WATER_JUMPING);
 
-        boolean swimming = inWater && swimBranch.isSwimming() && !state.isJumping();
-        float dragMultiplier = inWater ? swimBranch.getSpeedMultiplier(entity, swimming) : 1f;
+        boolean swimming = inWater && swimBranch.isSwimming() && !entityStateHandle.isJumping();
+        float dragMultiplier = inWater ? swimBranch.getSpeedMultiplier(entityInstance, swimming) : 1f;
 
-        // 3. Horizontal — the entity's own stroke, then the water carrying it
-        movementBranch.calculate(movement, entity, dragMultiplier, swimming);
+        movementBranch.calculate(movement, entityInstance, dragMultiplier, swimming);
 
         if (inWater)
-            swimBranch.carry(movement, entity, swimming);
+            swimBranch.carry(movement, entityInstance, swimming);
 
-        // 4. Vertical
         if (swimming)
-            swimBranch.calculate(movement, entity);
+            swimBranch.calculate(movement, entityInstance);
         else if (climbing)
-            vehicleRiderSystem.climb(movement, entity);
+            vehicleRiderSystem.climb(movement, entityInstance);
         else
-            gravityBranch.calculate(movement, entity, jumpHeight);
+            gravityBranch.calculate(movement, entityInstance, jumpHeight);
 
-        // 5. Snapshot before collision
         preCollisionSnapshot.set(movement.x, movement.y, movement.z);
 
-        // 6. Collision — vehicle decks in their own frames, then the block grid, the only authority on solid/air
-        boolean onDeck = vehicleRiderSystem.collide(movement, entity);
-        blockCollisionBranch.calculate(position, movement, entity);
+        boolean onDeck = vehicleRiderSystem.collide(movement, entityInstance);
 
-        // 7. Post-collision
-        boolean climbedOut = inWater && swimBranch.attemptClimbOut(preCollisionSnapshot, movement, entity, swimming);
+        blockCollisionBranch.calculate(position, movement, entityInstance);
+
+        boolean climbedOut = inWater
+                && swimBranch.attemptClimbOut(preCollisionSnapshot, movement, entityInstance, swimming);
 
         if (!climbedOut && !swimming && onDeck)
-            gravityBranch.land(entity);
+            gravityBranch.land(entityInstance);
         else if (!climbedOut && !swimming && !climbing)
-            gravityBranch.postCollision(preCollisionSnapshot, movement, entity);
+            gravityBranch.postCollision(preCollisionSnapshot, movement, entityInstance);
         else if (!climbedOut && swimming)
-            swimBranch.postCollision(preCollisionSnapshot, movement, entity);
+            swimBranch.postCollision(preCollisionSnapshot, movement, entityInstance);
 
-        // 7b. Ledges — a wall that held the stride back on land or in the air may be climbed
         if (!inWater && !swimming && !climbing && !onDeck)
-            ledgeBranch.tryStart(position, preCollisionSnapshot, movement, entity);
+            ledgeBranch.tryStart(position, preCollisionSnapshot, movement, entityInstance);
 
-        // 8. Water movement state — wading, treading, and water jump variants
         if (inWater && !climbedOut)
-            swimBranch.resolveMovementState(entity, swimming);
+            swimBranch.resolveMovementState(entityInstance, swimming);
 
-        // 9. Apply, chunk update, and world wrap
-        applyMovement(entity);
+        applyMovement(entityInstance);
 
-        // 10. Boarding — whoever stands on a deck or holds its ladder rides that vehicle
-        vehicleRiderSystem.record(entity, swimming);
+        vehicleRiderSystem.record(entityInstance, swimming);
 
-        // 11. Cosmetic ground offset — reads the now-final flat position only
-        naturalGroundOffsetBranch.update(entity);
+        naturalGroundOffsetBranch.update(entityInstance);
 
-        // 12. Facing — turns the body toward the heading just travelled
-        facingBranch.update(entity);
+        facingBranch.update(entityInstance);
 
-        // 13. Hazards — a hard landing and a held breath, read before the sound settles what was heard
-        hazardBranch.update(entity, inWater, swimming, climbing, touchingLiquid && swimBranch.isEyeSubmerged(entity));
+        hazardBranch.update(entityInstance, inWater, swimming, climbing, touchingLiquid
+                && swimBranch.isEyeSubmerged(entityInstance));
 
-        // 14. Sound — steps, strokes, jumps, landings and splashes from what it just did
-        movementSoundBranch.update(entity, inWater, swimming, climbing, onDeck);
+        movementSoundBranch.update(entityInstance, inWater, swimming, climbing, onDeck);
     }
 
-    // A ledge climb under way — its own path through the block grid, then everything that follows a move
-    private void climbLedge(Vector3 position, EntityInstance entity) {
+    private void climbLedge(Vector3 position, EntityInstance entityInstance) {
 
-        ledgeBranch.advance(movement, entity);
+        ledgeBranch.advance(movement, entityInstance);
         preCollisionSnapshot.set(movement.x, movement.y, movement.z);
 
-        blockCollisionBranch.calculate(position, movement, entity);
-        ledgeBranch.settle(preCollisionSnapshot, movement, entity);
+        blockCollisionBranch.calculate(position, movement, entityInstance);
+        ledgeBranch.settle(preCollisionSnapshot, movement, entityInstance);
 
-        applyMovement(entity);
-        naturalGroundOffsetBranch.update(entity);
-        facingBranch.update(entity);
-        hazardBranch.update(entity, false, false, true, false);
-        movementSoundBranch.update(entity, false, false, true, false);
+        applyMovement(entityInstance);
+        naturalGroundOffsetBranch.update(entityInstance);
+        facingBranch.update(entityInstance);
+        hazardBranch.update(entityInstance, false, false, true, false);
+        movementSoundBranch.update(entityInstance, false, false, true, false);
     }
 
-    public void fly(EntityInstance entity) {
+    public void fly(EntityInstance entityInstance) {
 
         movement.set(0, 0, 0);
 
-        // 1. Free flight — no liquid, gravity, or collision
-        flightBranch.calculate(movement, entity);
+        flightBranch.calculate(movement, entityInstance);
 
-        // 2. Apply, chunk update, and world wrap
-        applyMovement(entity);
+        applyMovement(entityInstance);
     }
 
-    public void face(EntityInstance entity) {
-        facingBranch.update(entity);
+    public void face(EntityInstance entityInstance) {
+        facingBranch.update(entityInstance);
     }
 
-    // The free flight an entity's input asks for this frame, written out rather than applied, for a camera that
-    // flies on someone else's keys
-    public void resolveFlight(EntityInstance entity, Vector3 out) {
+    public void resolveFlight(EntityInstance entityInstance, Vector3 out) {
+
         out.set(0f, 0f, 0f);
-        flightBranch.calculate(out, entity);
+        flightBranch.calculate(out, entityInstance);
     }
 
     // Apply \\
 
-    private void applyMovement(EntityInstance entity) {
+    private void applyMovement(EntityInstance entityInstance) {
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
 
         // Speed
-        recordSpeed(entity);
+        recordSpeed(entityInstance);
 
         // Apply
-        worldPosition.getPosition().add(movement);
+        worldPositionStruct.getPosition().add(movement);
 
         // Chunk update and world wrap
-        WorldPositionUtility.settleChunk(entity.getWorldHandle(), worldPosition);
+        WorldPositionUtility.settleChunk(entityInstance.getWorldHandle(), worldPositionStruct);
     }
 
-    private void recordSpeed(EntityInstance entity) {
+    private void recordSpeed(EntityInstance entityInstance) {
 
         float delta = internal.getDeltaTime();
 
@@ -250,6 +233,6 @@ public class MovementManager extends ManagerPackage {
 
         float horizontal = (float) Math.sqrt(movement.x * movement.x + movement.z * movement.z);
 
-        entity.getEntityStateHandle().setSpeed(horizontal / delta, movement.y / delta);
+        entityInstance.getEntityStateHandle().setSpeed(horizontal / delta, movement.y / delta);
     }
 }

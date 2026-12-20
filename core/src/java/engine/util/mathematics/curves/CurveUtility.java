@@ -11,10 +11,15 @@ public class CurveUtility extends EngineUtility {
      * a moment by binary search, a cubic Bezier segment and its slope, the
      * share of the way along a segment at which its time reaches a moment,
      * and the slope through a key that keeps the curve from overshooting
-     * either neighbour, the smoothstep and smootherstep easings of a share,
-     * and the four weights of a uniform cubic B-spline. None of it
-     * allocates.
+     * either neighbour, a cubic Hermite segment between two values and their
+     * tangents, the smoothstep and smootherstep easings of a share, and the
+     * four weights of a uniform cubic B-spline. None of it allocates.
      */
+
+    // Hermite
+    private static final float HERMITE_CUBIC = 2f;
+    private static final float HERMITE_SQUARE = 3f;
+    private static final float HERMITE_TANGENT_SQUARE = 2f;
 
     // Easing
     private static final float SMOOTHSTEP_CUBIC = 3f;
@@ -117,6 +122,19 @@ public class CurveUtility extends EngineUtility {
         return (weightBefore + weightAfter) / (weightBefore / before + weightAfter / after);
     }
 
+    // Hermite \\
+
+    public static float hermite(float start, float startTangent, float end, float endTangent, float span, float share) {
+
+        float square = share * share;
+        float cube = square * share;
+
+        return (HERMITE_CUBIC * cube - HERMITE_SQUARE * square + 1f) * start
+                + (cube - HERMITE_TANGENT_SQUARE * square + share) * span * startTangent
+                + (HERMITE_SQUARE * square - HERMITE_CUBIC * cube) * end
+                + (cube - square) * span * endTangent;
+    }
+
     // Easing \\
 
     public static float smoothstep(float share) {
@@ -125,6 +143,13 @@ public class CurveUtility extends EngineUtility {
 
     public static float smoothstepClamped(float share) {
         return smoothstep(Math.clamp(share, 0f, 1f));
+    }
+
+    public static double smoothstepClamped(double share) {
+
+        double clamped = Math.clamp(share, 0.0, 1.0);
+
+        return clamped * clamped * (SMOOTHSTEP_CUBIC - SMOOTHSTEP_SLOPE * clamped);
     }
 
     public static float smoothstep(float edge0, float edge1, float value) {

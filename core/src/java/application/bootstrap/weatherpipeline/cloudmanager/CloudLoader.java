@@ -19,16 +19,16 @@ class CloudLoader extends LoaderPackage {
     // Internal
     private File root;
     private CloudManager cloudManager;
-    private CloudBuilder internalBuilder;
+    private CloudBuilder cloudBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(CloudBuilder.class);
+        this.cloudBuilder = create(CloudBuilder.class);
     }
 
     @Override
@@ -46,6 +46,7 @@ class CloudLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -56,7 +57,7 @@ class CloudLoader extends LoaderPackage {
     @Override
     protected void load(File file) {
 
-        CloudHandle cloudHandle = internalBuilder.build(file, root);
+        CloudHandle cloudHandle = cloudBuilder.build(file, root);
 
         if (cloudHandle != null)
             cloudManager.addCloud(cloudHandle);

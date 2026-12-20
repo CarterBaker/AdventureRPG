@@ -2,11 +2,13 @@ package application.bootstrap.combatpipeline.combatmanager;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.damagetype.DamageTypeHandle;
 import application.bootstrap.progressionpipeline.damagetypemanager.DamageTypeManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -88,137 +90,133 @@ class DamageBranch extends BranchPackage {
 
     // Damage \\
 
-    // A hit from a side of its source, or from no side in particular when that is null — a raised guard facing it
-    // catches it only when held toward the side's mirror, and a guard that catches one from a side throws its
-    // attacker into recoil
     void apply(
-            EntityInstance source,
-            EntityInstance target,
+            EntityInstance sourceEntityInstance,
+            EntityInstance targetEntityInstance,
             float amount,
             short damageTypeID,
             Vector3 direction,
             CombatDirection side) {
 
-        DamageTypeHandle damageType = damageTypeManager.getDamageTypeHandleFromDamageTypeID(damageTypeID);
+        DamageTypeHandle damageTypeHandle = damageTypeManager.getDamageTypeHandleFromDamageTypeID(damageTypeID);
 
-        if (target.getStatisticsHandle().isDefeated())
+        if (targetEntityInstance.getStatisticsHandle().isDefeated())
             return;
 
-        boolean caught = damageType.isGuardable()
-                && isGuarding(target, direction)
-                && (side == null || guardBranch.catches(target, side));
+        boolean caught = damageTypeHandle.isGuardable()
+                && isGuarding(targetEntityInstance, direction)
+                && (side == null || guardBranch.catches(targetEntityInstance, side));
 
         if (caught && side != null)
-            attackBranch.deflect(source);
+            attackBranch.deflect(sourceEntityInstance);
 
         if (amount <= 0f)
             return;
 
-        land(source, target, amount, damageType, direction, caught ? resolveGuard(target) : 0f);
+        land(sourceEntityInstance, targetEntityInstance, amount, damageTypeHandle, direction, caught
+                ? resolveGuard(targetEntityInstance) : 0f);
     }
 
     private void land(
-            EntityInstance source,
-            EntityInstance target,
+            EntityInstance sourceEntityInstance,
+            EntityInstance targetEntityInstance,
             float amount,
-            DamageTypeHandle damageType,
+            DamageTypeHandle damageTypeHandle,
             Vector3 direction,
             float guarded) {
 
-        int sourceLevel = source != null ? source.getLevel() : target.getLevel();
+        int sourceLevel = sourceEntityInstance != null ? sourceEntityInstance.getLevel()
+                : targetEntityInstance.getLevel();
         float passed = 1f - guarded;
-        float share = amount * PowerUtility.toFactor(sourceLevel - target.getLevel())
-                / Math.max(EngineSetting.DIVISION_EPSILON, target.getStat(statManager.getHealthStatID()))
+        float share = amount * PowerUtility.toFactor(sourceLevel - targetEntityInstance.getLevel())
+                / Math.max(EngineSetting.DIVISION_EPSILON, targetEntityInstance.getStat(statManager.getHealthStatID()))
                 * passed;
 
-        if (damageType.isArmored()) {
-            share *= resolveMitigation(target, sourceLevel);
-            progressionManager.wearArmor(target, share * EngineSetting.ARMOR_WEAR_PER_WOUND);
+        if (damageTypeHandle.isArmored()) {
+            share *= resolveMitigation(targetEntityInstance, sourceLevel);
+            progressionManager.wearArmor(targetEntityInstance, share * ProgressionSetting.ARMOR_WEAR_PER_WOUND);
         }
 
-        if (source != null && isCritical(source))
-            share *= EngineSetting.CRIT_DAMAGE_MULTIPLIER;
+        if (sourceEntityInstance != null && isCritical(sourceEntityInstance))
+            share *= CombatSetting.CRIT_DAMAGE_MULTIPLIER;
 
-        knockBack(target, direction, passed);
+        knockBack(targetEntityInstance, direction, passed);
         soundCueManager.playCueAt(
                 guarded > 0f ? guardCueID : hitCueID,
                 Math.min(1f, EngineSetting.SOUND_HIT_VOLUME_MIN + share),
-                target.getWorldHandle(),
-                target.getWorldPositionStruct());
+                targetEntityInstance.getWorldHandle(),
+                targetEntityInstance.getWorldPositionStruct());
 
         if (guarded > 0f)
-            practiceGuard(target);
+            practiceGuard(targetEntityInstance);
         else
-            attackBranch.interrupt(target);
+            attackBranch.interrupt(targetEntityInstance);
 
-        if (source != null) {
-            progressionManager.shiftAffinity(target, source, -share * EngineSetting.AFFINITY_PER_WOUND);
-            npcManager.alarm(source, target, share);
+        if (sourceEntityInstance != null) {
+            progressionManager.shiftAffinity(targetEntityInstance, sourceEntityInstance, -share
+                    * ProgressionSetting.AFFINITY_PER_WOUND);
+            npcManager.alarm(sourceEntityInstance, targetEntityInstance, share);
         }
 
-        if (progressionManager.wound(target, share, damageType.isBleeding()))
-            defeat(source, target);
+        if (progressionManager.wound(targetEntityInstance, share, damageTypeHandle.isBleeding()))
+            defeat(sourceEntityInstance, targetEntityInstance);
     }
 
-    // The share of a blow that gets past the target's armor — its armor read against the source's level, each point
-    // counting for less the more there is
-    private float resolveMitigation(EntityInstance target, int sourceLevel) {
+    private float resolveMitigation(EntityInstance entityInstance, int sourceLevel) {
 
-        float armor = Math.max(0f, target.getStat(statManager.getArmorStatID()))
-                * PowerUtility.toFactor(target.getLevel() - sourceLevel);
+        float armor = Math.max(0f, entityInstance.getStat(statManager.getArmorStatID()))
+                * PowerUtility.toFactor(entityInstance.getLevel() - sourceLevel);
 
-        return EngineSetting.ARMOR_MITIGATION_SCALE / (EngineSetting.ARMOR_MITIGATION_SCALE + armor);
+        return CombatSetting.ARMOR_MITIGATION_SCALE / (CombatSetting.ARMOR_MITIGATION_SCALE + armor);
     }
 
-    private boolean isCritical(EntityInstance source) {
-        return ThreadLocalRandom.current().nextFloat() < source.getStat(statManager.getCritChanceStatID());
+    private boolean isCritical(EntityInstance entityInstance) {
+        return ThreadLocalRandom.current().nextFloat() < entityInstance.getStat(statManager.getCritChanceStatID());
     }
 
     // Block \\
 
-    // True when the target's guard is up and faces where the blow came from
-    private boolean isGuarding(EntityInstance target, Vector3 direction) {
+    private boolean isGuarding(EntityInstance entityInstance, Vector3 direction) {
 
-        if (target.getEntityActionHandle().getAction() != EntityAction.BLOCK
-                || !target.getEntityActionHandle().isRaised())
+        if (entityInstance.getEntityActionHandle().getAction() != EntityAction.BLOCK
+                || !entityInstance.getEntityActionHandle().isRaised())
             return false;
 
-        return isFacing(target, direction);
+        return isFacing(entityInstance, direction);
     }
 
-    // The share of a blow a raised guard catches — its weapon's own, plus the heft and armor it is held up with
-    private float resolveGuard(EntityInstance target) {
+    private float resolveGuard(EntityInstance entityInstance) {
 
-        ItemInstance guardItem = combatManager.resolveGuardItem(target);
-        float guard = guardBranch.resolveCatch(target);
+        ItemInstance itemInstance = combatManager.resolveGuardItem(entityInstance);
+        float guard = guardBranch.resolveCatch(entityInstance);
 
-        if (guardItem != null)
-            guard += guardItem.getTotalWeight() * EngineSetting.BLOCK_MITIGATION_PER_WEIGHT
-                    + progressionManager.getItemStat(guardItem, statManager.getArmorStatID(), target.getLevel())
-                            * EngineSetting.BLOCK_MITIGATION_PER_ARMOR;
+        if (itemInstance != null)
+            guard += itemInstance.getTotalWeight() * CombatSetting.BLOCK_MITIGATION_PER_WEIGHT
+                    + progressionManager.getItemStat(itemInstance, statManager.getArmorStatID(),
+                    entityInstance.getLevel())
+                            * CombatSetting.BLOCK_MITIGATION_PER_ARMOR;
 
-        return Math.min(EngineSetting.BLOCK_MITIGATION_MAX, guard);
+        return Math.min(CombatSetting.BLOCK_MITIGATION_MAX, guard);
     }
 
-    // A guard that caught a blow trains what it was held up with, bare hands their own skill, and wears it
-    private void practiceGuard(EntityInstance target) {
+    private void practiceGuard(EntityInstance entityInstance) {
 
-        ItemInstance guardItem = combatManager.resolveGuardItem(target);
+        ItemInstance itemInstance = combatManager.resolveGuardItem(entityInstance);
 
-        if (guardItem == null) {
-            progressionManager.practiceHeldSkill(target, EngineSetting.SKILL_PRACTICE_PER_GUARD);
+        if (itemInstance == null) {
+            progressionManager.practiceHeldSkill(entityInstance, ProgressionSetting.SKILL_PRACTICE_PER_GUARD);
             return;
         }
 
         progressionManager.practiceSkill(
-                target, guardItem.getItemDefinitionHandle().getSkillID(), EngineSetting.SKILL_PRACTICE_PER_GUARD);
-        progressionManager.wearGear(target, guardItem, EngineSetting.WEAPON_WEAR_PER_STRIKE);
+                entityInstance, itemInstance.getItemDefinitionHandle().getSkillID(),
+                ProgressionSetting.SKILL_PRACTICE_PER_GUARD);
+        progressionManager.wearGear(entityInstance, itemInstance, ProgressionSetting.WEAPON_WEAR_PER_STRIKE);
     }
 
-    // True when a blow travelling along a direction meets the target from the front
-    private boolean isFacing(EntityInstance target, Vector3 direction) {
+    private boolean isFacing(EntityInstance entityInstance, Vector3 direction) {
 
-        Vector3 facing = target.getEntityInputHandle().getFacingDirection();
+        Vector3 facing = entityInstance.getEntityInputHandle().getFacingDirection();
         float facingLength = (float) Math.sqrt(facing.x * facing.x + facing.z * facing.z);
         float blowLength = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);
 
@@ -227,21 +225,21 @@ class DamageBranch extends BranchPackage {
 
         float alignment = -(facing.x * direction.x + facing.z * direction.z) / (facingLength * blowLength);
 
-        return alignment >= EngineSetting.BLOCK_ARC_COSINE;
+        return alignment >= CombatSetting.BLOCK_ARC_COSINE;
     }
 
     // Knock Back \\
 
-    private void knockBack(EntityInstance target, Vector3 direction, float passed) {
+    private void knockBack(EntityInstance entityInstance, Vector3 direction, float passed) {
 
         float length = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);
 
         if (length <= 0f)
             return;
 
-        Vector2 velocity = target.getEntityStateHandle().getHorizontalVelocity();
-        float poise = Math.max(EngineSetting.DIVISION_EPSILON, target.getStat(statManager.getPoiseStatID()));
-        float speed = EngineSetting.KNOCKBACK_SPEED * passed / (poise * length);
+        Vector2 velocity = entityInstance.getEntityStateHandle().getHorizontalVelocity();
+        float poise = Math.max(EngineSetting.DIVISION_EPSILON, entityInstance.getStat(statManager.getPoiseStatID()));
+        float speed = CombatSetting.KNOCKBACK_SPEED * passed / (poise * length);
 
         velocity.x += direction.x * speed;
         velocity.y += direction.z * speed;
@@ -249,17 +247,18 @@ class DamageBranch extends BranchPackage {
 
     // Defeat \\
 
-    private void defeat(EntityInstance source, EntityInstance target) {
+    private void defeat(EntityInstance sourceEntityInstance, EntityInstance targetEntityInstance) {
 
-        target.getEntityActionHandle().release();
-        soundCueManager.playCueAt(defeatCueID, target.getWorldHandle(), target.getWorldPositionStruct());
+        targetEntityInstance.getEntityActionHandle().release();
+        soundCueManager.playCueAt(defeatCueID, targetEntityInstance.getWorldHandle(),
+                targetEntityInstance.getWorldPositionStruct());
 
-        if (source != null)
-            progressionManager.recordKill(source, target);
+        if (sourceEntityInstance != null)
+            progressionManager.recordKill(sourceEntityInstance, targetEntityInstance);
 
-        if (npcManager.defeat(target, source))
+        if (npcManager.defeat(targetEntityInstance, sourceEntityInstance))
             return;
 
-        target.getStatisticsHandle().setDefeated(true);
+        targetEntityInstance.getStatisticsHandle().setDefeated(true);
     }
 }

@@ -25,7 +25,7 @@ public class DeedData extends DataPackage {
     // Worth
     private final float experience;
     private final float morality;
-    private final ValueMapStruct tradeGains;
+    private final ValueMapStruct tradeGainsValueMapStruct;
 
     // Tally
     private final boolean counted;
@@ -39,7 +39,7 @@ public class DeedData extends DataPackage {
             String description,
             float experience,
             float morality,
-            ValueMapStruct tradeGains,
+            ValueMapStruct tradeGainsValueMapStruct,
             boolean counted) {
 
         // Identity
@@ -53,7 +53,7 @@ public class DeedData extends DataPackage {
         // Worth
         this.experience = experience;
         this.morality = morality;
-        this.tradeGains = tradeGains;
+        this.tradeGainsValueMapStruct = tradeGainsValueMapStruct;
 
         // Tally
         this.counted = counted;
@@ -86,7 +86,7 @@ public class DeedData extends DataPackage {
     }
 
     public ValueMapStruct getTradeGains() {
-        return tradeGains;
+        return tradeGainsValueMapStruct;
     }
 
     public boolean isCounted() {

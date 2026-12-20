@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.entitypipeline.progression.ProficiencyHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.skill.SkillHandle;
@@ -51,7 +52,7 @@ class ProficiencyBranch extends BranchPackage {
     // Skills
     private short unarmedSkillID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -72,76 +73,78 @@ class ProficiencyBranch extends BranchPackage {
     protected void awake() {
 
         // Skills
-        this.unarmedSkillID = skillManager.getSkillIDFromSkillName(EngineSetting.SKILL_UNARMED);
+        this.unarmedSkillID = skillManager.getSkillIDFromSkillName(ProgressionSetting.SKILL_UNARMED);
     }
 
     // Practice \\
 
-    void practiceSkill(EntityInstance entity, short skillID, float amount) {
+    void practiceSkill(EntityInstance entityInstance, short skillID, float amount) {
 
-        if (amount <= 0f || skillID == EngineSetting.SKILL_NONE)
+        if (amount <= 0f || skillID == ProgressionSetting.SKILL_NONE)
             return;
 
         SkillHandle skillHandle = skillManager.getSkillHandleFromSkillID(skillID);
-        ProficiencyStruct skill = entity.getProficiencyHandle().getSkill(skillID);
+        ProficiencyStruct proficiencyStruct = entityInstance.getProficiencyHandle().getSkill(skillID);
         double time = progressionManager.getTime();
 
-        settle(entity, skill, skillHandle.isDecaying(), time);
+        settle(entityInstance, proficiencyStruct, skillHandle.isDecaying(), time);
 
-        int before = ProficiencyUtility.step(skill.getValue());
+        int before = ProficiencyUtility.step(proficiencyStruct.getValue());
 
         ProficiencyUtility.learn(
-                skill,
+                proficiencyStruct,
                 amount,
-                skillHandle.getLearnRate() * entity.getStat(statManager.getLearningStatID()),
+                skillHandle.getLearnRate() * entityInstance.getStat(statManager.getLearningStatID()),
                 skillHandle.getMin(),
                 skillHandle.getMax(),
                 time);
 
-        advance(entity, ProficiencyUtility.step(skill.getValue()) - before, deedManager.getSkillAdvanceDeedID());
+        advance(entityInstance, ProficiencyUtility.step(proficiencyStruct.getValue()) - before,
+                deedManager.getSkillAdvanceDeedID());
 
-        ValueMapStruct tradeShares = skillHandle.getTradeShares();
+        ValueMapStruct valueMapStruct = skillHandle.getTradeShares();
 
-        for (int i = 0; i < tradeShares.size(); i++)
-            learnTrade(entity, tradeShares.getID(i), amount * tradeShares.getValue(i), true);
+        for (int i = 0; i < valueMapStruct.size(); i++)
+            learnTrade(entityInstance, valueMapStruct.getID(i), amount * valueMapStruct.getValue(i), true);
     }
 
-    // Grows a trade by an amount, or sets it back by a negative one — practiced when the being used the craft itself
-    void learnTrade(EntityInstance entity, short tradeID, float amount, boolean practiced) {
+    void learnTrade(EntityInstance entityInstance, short tradeID, float amount, boolean practiced) {
 
         if (amount == 0f)
             return;
 
         TradeHandle tradeHandle = tradeManager.getTradeHandleFromTradeID(tradeID);
-        ProficiencyStruct trade = entity.getProficiencyHandle().getTrade(tradeID);
+        ProficiencyStruct proficiencyStruct = entityInstance.getProficiencyHandle().getTrade(tradeID);
         double time = progressionManager.getTime();
 
-        settle(entity, trade, tradeHandle.isDecaying(), time);
+        settle(entityInstance, proficiencyStruct, tradeHandle.isDecaying(), time);
 
-        int before = ProficiencyUtility.step(trade.getValue());
+        int before = ProficiencyUtility.step(proficiencyStruct.getValue());
 
         if (amount > 0f)
             ProficiencyUtility.learn(
-                    trade,
+                    proficiencyStruct,
                     amount,
                     tradeHandle.getLearnRate()
-                            * entity.getStat(statManager.getLearningStatID())
-                            * resolveProfessionLearning(entity, tradeID),
+                            * entityInstance.getStat(statManager.getLearningStatID())
+                            * resolveProfessionLearning(entityInstance, tradeID),
                     tradeHandle.getMin(),
                     tradeHandle.getMax(),
                     time);
         else
-            ProficiencyUtility.shift(trade, amount, tradeHandle.getMin(), tradeHandle.getMax());
+            ProficiencyUtility.shift(proficiencyStruct, amount, tradeHandle.getMin(), tradeHandle.getMax());
 
         if (practiced && amount > 0f)
-            conductBranch.perform(entity, deedManager.getTradePracticeDeedID(), amount, entity.getLevel());
+            conductBranch.perform(entityInstance, deedManager.getTradePracticeDeedID(), amount,
+                    entityInstance.getLevel());
 
-        advance(entity, ProficiencyUtility.step(trade.getValue()) - before, deedManager.getTradeAdvanceDeedID());
+        advance(entityInstance, ProficiencyUtility.step(proficiencyStruct.getValue()) - before,
+                deedManager.getTradeAdvanceDeedID());
     }
 
-    private float resolveProfessionLearning(EntityInstance entity, short tradeID) {
+    private float resolveProfessionLearning(EntityInstance entityInstance, short tradeID) {
 
-        CareerHandle careerHandle = entity.getCareerHandle();
+        CareerHandle careerHandle = entityInstance.getCareerHandle();
 
         if (!careerHandle.hasActiveProfession())
             return 1f;
@@ -151,86 +154,80 @@ class ProficiencyBranch extends BranchPackage {
                 .find(tradeID, 1f);
     }
 
-    // Marks the stats and requirements a step change moves, and makes each step gained a deed of advancement
-    private void advance(EntityInstance entity, int steps, short advanceDeedID) {
+    private void advance(EntityInstance entityInstance, int steps, short advanceDeedID) {
 
         if (steps == 0)
             return;
 
-        markChanged(entity);
+        markChanged(entityInstance);
 
         if (steps <= 0)
             return;
 
-        conductBranch.perform(entity, advanceDeedID, steps, entity.getLevel());
-        progressionSoundBranch.skill(entity);
+        conductBranch.perform(entityInstance, advanceDeedID, steps, entityInstance.getLevel());
+        progressionSoundBranch.skill(entityInstance);
     }
 
-    // The skill whatever the main hand holds trains — the unarmed skill for bare hands, SKILL_NONE for an item that
-    // trains none
-    short resolveHeldSkillID(EntityInstance entity) {
+    short resolveHeldSkillID(EntityInstance entityInstance) {
 
-        ItemInstance held = entity.getInventoryHandle().getMainHand();
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
 
-        return held != null ? held.getItemDefinitionHandle().getSkillID() : unarmedSkillID;
+        return itemInstance != null ? itemInstance.getItemDefinitionHandle().getSkillID() : unarmedSkillID;
     }
 
     // Seed \\
 
-    // Starts a trade at least at a value, or at most at it when the value is below zero
-    void seedTrade(EntityInstance entity, short tradeID, float value) {
+    void seedTrade(EntityInstance entityInstance, short tradeID, float value) {
 
         TradeHandle tradeHandle = tradeManager.getTradeHandleFromTradeID(tradeID);
-        ProficiencyStruct trade = entity.getProficiencyHandle().getTrade(tradeID);
+        ProficiencyStruct proficiencyStruct = entityInstance.getProficiencyHandle().getTrade(tradeID);
         float seeded = Math.max(tradeHandle.getMin(), Math.min(tradeHandle.getMax(), value));
 
-        if (seeded >= 0f ? trade.getValue() >= seeded : trade.getValue() <= seeded)
+        if (seeded >= 0f ? proficiencyStruct.getValue() >= seeded : proficiencyStruct.getValue() <= seeded)
             return;
 
         double time = progressionManager.getTime();
 
-        trade.setValue(seeded);
-        trade.setPeak(Math.max(trade.getPeak(), seeded));
-        trade.setLastUsedTime(time);
-        trade.setSettledTime(time);
-        markChanged(entity);
+        proficiencyStruct.setValue(seeded);
+        proficiencyStruct.setPeak(Math.max(proficiencyStruct.getPeak(), seeded));
+        proficiencyStruct.setLastUsedTime(time);
+        proficiencyStruct.setSettledTime(time);
+        markChanged(entityInstance);
     }
 
     // Effective \\
 
-    // A skill's own whole steps plus its share of the steps of the trades it feeds, weighed by how much it feeds
-    // each — whole steps only, so the bonuses it lends move only when a step does
-    float resolveEffectiveSkill(EntityInstance entity, short skillID) {
+    float resolveEffectiveSkill(EntityInstance entityInstance, short skillID) {
 
         SkillHandle skillHandle = skillManager.getSkillHandleFromSkillID(skillID);
-        ProficiencyHandle proficiencyHandle = entity.getProficiencyHandle();
-        ValueMapStruct tradeShares = skillHandle.getTradeShares();
-        float totalShare = tradeShares.getTotal();
+        ProficiencyHandle proficiencyHandle = entityInstance.getProficiencyHandle();
+        ValueMapStruct valueMapStruct = skillHandle.getTradeShares();
+        float totalShare = valueMapStruct.getTotal();
         float carried = 0f;
 
         if (totalShare > 0f)
-            for (int i = 0; i < tradeShares.size(); i++)
-                carried += ProficiencyUtility.step(proficiencyHandle.getTrade(tradeShares.getID(i)).getValue())
-                        * tradeShares.getValue(i) / totalShare;
+            for (int i = 0; i < valueMapStruct.size(); i++)
+                carried += ProficiencyUtility.step(proficiencyHandle.getTrade(valueMapStruct.getID(i)).getValue())
+                        * valueMapStruct.getValue(i) / totalShare;
 
         float effective = ProficiencyUtility.step(proficiencyHandle.getSkill(skillID).getValue())
-                + carried * EngineSetting.SKILL_TRADE_CARRY;
+                + carried * ProgressionSetting.SKILL_TRADE_CARRY;
 
         return Math.max(skillHandle.getMin(), Math.min(skillHandle.getMax(), effective));
     }
 
     // Decay \\
 
-    void settle(EntityInstance entity, double time) {
+    void settle(EntityInstance entityInstance, double time) {
 
-        ProficiencyHandle proficiencyHandle = entity.getProficiencyHandle();
+        ProficiencyHandle proficiencyHandle = entityInstance.getProficiencyHandle();
         boolean stepped = false;
 
         for (short tradeID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 tradeID < proficiencyHandle.getTradeCount();
                 tradeID++)
             stepped |= settle(
-                    entity,
+                    entityInstance,
                     proficiencyHandle.getTrade(tradeID),
                     tradeManager.getTradeHandleFromTradeID(tradeID).isDecaying(),
                     time);
@@ -239,32 +236,36 @@ class ProficiencyBranch extends BranchPackage {
                 skillID < proficiencyHandle.getSkillCount();
                 skillID++)
             stepped |= settle(
-                    entity,
+                    entityInstance,
                     proficiencyHandle.getSkill(skillID),
                     skillManager.getSkillHandleFromSkillID(skillID).isDecaying(),
                     time);
 
         if (stepped)
-            markChanged(entity);
+            markChanged(entityInstance);
     }
 
-    // Settles one value up to a time — true when a whole step moved
-    private boolean settle(EntityInstance entity, ProficiencyStruct proficiency, boolean decaying, double time) {
+    private boolean settle(
+            EntityInstance entityInstance,
+            ProficiencyStruct proficiencyStruct,
+            boolean decaying,
+            double time) {
 
         if (!decaying) {
-            proficiency.setSettledTime(Math.max(proficiency.getSettledTime(), time));
+            proficiencyStruct.setSettledTime(Math.max(proficiencyStruct.getSettledTime(), time));
             return false;
         }
 
-        int before = ProficiencyUtility.step(proficiency.getValue());
+        int before = ProficiencyUtility.step(proficiencyStruct.getValue());
 
-        ProficiencyUtility.decay(proficiency, time, entity.getStat(statManager.getRetentionStatID()));
+        ProficiencyUtility.decay(proficiencyStruct, time, entityInstance.getStat(statManager.getRetentionStatID()));
 
-        return ProficiencyUtility.step(proficiency.getValue()) != before;
+        return ProficiencyUtility.step(proficiencyStruct.getValue()) != before;
     }
 
-    private void markChanged(EntityInstance entity) {
-        entity.getProficiencyHandle().markChanged();
-        careerBranch.markPending(entity);
+    private void markChanged(EntityInstance entityInstance) {
+
+        entityInstance.getProficiencyHandle().markChanged();
+        careerBranch.markPending(entityInstance);
     }
 }

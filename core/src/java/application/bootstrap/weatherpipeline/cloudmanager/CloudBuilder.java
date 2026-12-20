@@ -2,10 +2,10 @@ package application.bootstrap.weatherpipeline.cloudmanager;
 
 import java.io.File;
 
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloud.CloudData;
 import application.bootstrap.weatherpipeline.cloud.CloudHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
@@ -15,7 +15,7 @@ class CloudBuilder extends BuilderPackage {
 
     /*
      * Parses cloud ARPG into a CloudData and wraps it in a CloudHandle. Every
-     * field falls back to its EngineSetting default when omitted.
+     * field falls back to its WeatherSetting default when omitted.
      * "scaleKm" is the archetype's feature width, "verticalThicknessKm" its
      * depth, and "baseAltitudeKm" its base above sea level, all in real-world
      * kilometres so the same archetype sits correctly in a world of any
@@ -27,7 +27,7 @@ class CloudBuilder extends BuilderPackage {
     // Internal
     private CloudManager cloudManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -43,25 +43,33 @@ class CloudBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        Vector3 cloudColor = parseColor(arpg, "color");
-        float saturation = parseUnitFloat(arpg, cloudName, "saturation", EngineSetting.DEFAULT_CLOUD_SATURATION);
-        float scaleKm = parsePositiveFloat(arpg, cloudName, "scaleKm", EngineSetting.DEFAULT_CLOUD_SCALE_KM);
-        float density = parseFloat(arpg, "density", EngineSetting.DEFAULT_CLOUD_DENSITY);
+        Vector3 cloudColor = parseColor(arpg, WeatherSetting.CLOUD_KEY_COLOR);
+        float saturation = parseUnitFloat(arpg, cloudName, WeatherSetting.CLOUD_KEY_SATURATION,
+                WeatherSetting.DEFAULT_CLOUD_SATURATION);
+        float scaleKm = parsePositiveFloat(arpg, cloudName, WeatherSetting.CLOUD_KEY_SCALE_KM,
+                WeatherSetting.DEFAULT_CLOUD_SCALE_KM);
+        float density = parseFloat(arpg, WeatherSetting.CLOUD_KEY_DENSITY, WeatherSetting.DEFAULT_CLOUD_DENSITY);
         float verticalThicknessKm = parsePositiveFloat(
-                arpg, cloudName, "verticalThicknessKm", EngineSetting.DEFAULT_CLOUD_VERTICAL_THICKNESS_KM);
-        float fullness = parseUnitFloat(arpg, cloudName, "fullness", EngineSetting.DEFAULT_CLOUD_FULLNESS);
-        float elongation = parsePositiveFloat(arpg, cloudName, "elongation", EngineSetting.DEFAULT_CLOUD_ELONGATION);
+                arpg, cloudName, WeatherSetting.CLOUD_KEY_VERTICAL_THICKNESS_KM,
+                WeatherSetting.DEFAULT_CLOUD_VERTICAL_THICKNESS_KM);
+        float fullness = parseUnitFloat(arpg, cloudName, WeatherSetting.CLOUD_KEY_FULLNESS,
+                WeatherSetting.DEFAULT_CLOUD_FULLNESS);
+        float elongation = parsePositiveFloat(arpg, cloudName, WeatherSetting.CLOUD_KEY_ELONGATION,
+                WeatherSetting.DEFAULT_CLOUD_ELONGATION);
         float densityNoiseScale = parseFloat(
-                arpg, "densityNoiseScale", EngineSetting.DEFAULT_CLOUD_DENSITY_NOISE_SCALE);
+                arpg, WeatherSetting.CLOUD_KEY_DENSITY_NOISE_SCALE, WeatherSetting.DEFAULT_CLOUD_DENSITY_NOISE_SCALE);
         float noiseWarpStrength = parseFloat(
-                arpg, "noiseWarpStrength", EngineSetting.DEFAULT_CLOUD_NOISE_WARP_STRENGTH);
-        float coverageBias = parseUnitFloat(arpg, cloudName, "coverageBias", EngineSetting.DEFAULT_CLOUD_COVERAGE_BIAS);
+                arpg, WeatherSetting.CLOUD_KEY_NOISE_WARP_STRENGTH, WeatherSetting.DEFAULT_CLOUD_NOISE_WARP_STRENGTH);
+        float coverageBias = parseUnitFloat(arpg, cloudName, WeatherSetting.CLOUD_KEY_COVERAGE_BIAS,
+                WeatherSetting.DEFAULT_CLOUD_COVERAGE_BIAS);
         float silhouetteSoftness = parseFloat(
-                arpg, "silhouetteSoftness", EngineSetting.DEFAULT_CLOUD_SILHOUETTE_SOFTNESS);
-        float baseAltitudeKm = parseFloat(arpg, "baseAltitudeKm", EngineSetting.DEFAULT_CLOUD_BASE_ALTITUDE_KM);
-        float driftSpeedScale = parseFloat(arpg, "driftSpeedScale", EngineSetting.DEFAULT_CLOUD_DRIFT_SPEED_SCALE);
+                arpg, WeatherSetting.CLOUD_KEY_SILHOUETTE_SOFTNESS, WeatherSetting.DEFAULT_CLOUD_SILHOUETTE_SOFTNESS);
+        float baseAltitudeKm = parseFloat(arpg, WeatherSetting.CLOUD_KEY_BASE_ALTITUDE_KM,
+                WeatherSetting.DEFAULT_CLOUD_BASE_ALTITUDE_KM);
+        float driftSpeedScale = parseFloat(arpg, WeatherSetting.CLOUD_KEY_DRIFT_SPEED_SCALE,
+                WeatherSetting.DEFAULT_CLOUD_DRIFT_SPEED_SCALE);
         float precipitation = parseUnitFloat(
-                arpg, cloudName, "precipitation", EngineSetting.DEFAULT_CLOUD_PRECIPITATION);
+                arpg, cloudName, WeatherSetting.CLOUD_KEY_PRECIPITATION, WeatherSetting.DEFAULT_CLOUD_PRECIPITATION);
 
         CloudData cloudData = new CloudData(
                 cloudName,
@@ -82,6 +90,7 @@ class CloudBuilder extends BuilderPackage {
                 precipitation);
 
         CloudHandle cloudHandle = create(CloudHandle.class);
+
         cloudHandle.constructor(cloudData);
 
         return cloudHandle;
@@ -123,15 +132,15 @@ class CloudBuilder extends BuilderPackage {
 
         if (!arpg.has(field))
             return new Vector3(
-                    EngineSetting.DEFAULT_CLOUD_COLOR_R,
-                    EngineSetting.DEFAULT_CLOUD_COLOR_G,
-                    EngineSetting.DEFAULT_CLOUD_COLOR_B);
+                    WeatherSetting.DEFAULT_CLOUD_COLOR_R,
+                    WeatherSetting.DEFAULT_CLOUD_COLOR_G,
+                    WeatherSetting.DEFAULT_CLOUD_COLOR_B);
 
         ArpgObjectStruct colorObject = arpg.getAsObject(field);
 
-        float r = colorObject.get("r").getAsFloat();
-        float g = colorObject.get("g").getAsFloat();
-        float b = colorObject.get("b").getAsFloat();
+        float r = colorObject.get(WeatherSetting.CLOUD_KEY_R).getAsFloat();
+        float g = colorObject.get(WeatherSetting.CLOUD_KEY_G).getAsFloat();
+        float b = colorObject.get(WeatherSetting.CLOUD_KEY_B).getAsFloat();
 
         return new Vector3(r, g, b);
     }

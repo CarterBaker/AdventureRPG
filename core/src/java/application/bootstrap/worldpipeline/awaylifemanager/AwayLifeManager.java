@@ -2,13 +2,13 @@ package application.bootstrap.worldpipeline.awaylifemanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
-import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.grid.GridInstance;
-import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
@@ -48,12 +48,12 @@ public class AwayLifeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> awayLifeName2AwayLifeID;
     private ObjectArrayList<AwayLifeHandle> awayLifeID2AwayLifeHandle;
 
-    // Scratch — main thread
-    private TerrainSurfaceSampleStruct sampleScratch;
-    private GlobeFrameStruct frameScratch;
-    private WorldPositionStruct canonicalScratch;
+    // Scratch
+    private TerrainSurfaceSampleStruct scratchTerrainSurfaceSampleStruct;
+    private GlobeFrameStruct globeFrameStruct;
+    private WorldPositionStruct canonicalScratchWorldPositionStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -68,13 +68,14 @@ public class AwayLifeManager extends ManagerPackage {
         this.awayLifeSetDownBranch = create(AwayLifeSetDownBranch.class);
 
         // Scratch
-        this.sampleScratch = new TerrainSurfaceSampleStruct();
-        this.frameScratch = new GlobeFrameStruct();
-        this.canonicalScratch = new WorldPositionStruct();
+        this.scratchTerrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
+        this.canonicalScratchWorldPositionStruct = new WorldPositionStruct();
     }
 
     @Override
     protected void get() {
+
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
     }
@@ -82,13 +83,6 @@ public class AwayLifeManager extends ManagerPackage {
     @Override
     protected void awake() {
         internalLoader.requestAll();
-    }
-
-    // Update \\
-
-    @Override
-    protected void update() {
-        awayLifeSetDownBranch.stand();
     }
 
     // Management \\
@@ -116,68 +110,72 @@ public class AwayLifeManager extends ManagerPackage {
         ((AwayLifeLoader) internalLoader).request(awayLifeName);
     }
 
+    // Update \\
+
+    @Override
+    protected void update() {
+        awayLifeSetDownBranch.stand();
+    }
+
     // Stay \\
 
-    // A character coming back to the world lives out the time since it was last seen: false when it did not live
-    // through it, otherwise found where the life it made there stands
-    public boolean resume(EntityInstance player, AwayLifeRecordStruct record) {
-        return awayLifeStayBranch.resume(player, record);
+    public boolean resume(EntityInstance entityInstance, AwayLifeRecordInstance awayLifeRecordInstance) {
+        return awayLifeStayBranch.resume(entityInstance, awayLifeRecordInstance);
     }
 
     // Land \\
 
-    // The away life lived where a being stands now
-    public AwayLifeHandle getAwayLifeAt(EntityInstance entity) {
+    public AwayLifeHandle getAwayLifeAt(EntityInstance entityInstance) {
 
-        GridInstance grid = worldStreamManager.getGridForFocal(entity);
-        WorldPositionStruct position = entity.getWorldPositionStruct();
+        GridInstance gridInstance = worldStreamManager.getGridForFocal(entityInstance);
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
 
-        if (grid != null) {
-            WorldPositionUtility.toCanonical(grid, position, frameScratch, canonicalScratch);
-            position = canonicalScratch;
+        if (gridInstance != null) {
+            WorldPositionUtility.toCanonical(gridInstance, worldPositionStruct, globeFrameStruct,
+                    canonicalScratchWorldPositionStruct);
+            worldPositionStruct = canonicalScratchWorldPositionStruct;
         }
 
-        long chunkCoordinate = position.getChunkCoordinate();
-        Vector3 local = position.getPosition();
+        long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
+        Vector3 local = worldPositionStruct.getPosition();
 
         return getAwayLifeAt(
-                entity.getWorldHandle(),
+                entityInstance.getWorldHandle(),
                 (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + local.x,
                 (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + local.z);
     }
 
-    // The away life lived at a world block: the one the biome most of the ground there is names, an ocean counted
-    // only where open water stands, or its world's
     public AwayLifeHandle getAwayLifeAt(WorldHandle worldHandle, double worldX, double worldZ) {
 
-        worldGenerationManager.sampleSurface(worldHandle, worldX, worldZ, sampleScratch);
+        worldGenerationManager.sampleSurface(worldHandle, worldX, worldZ, scratchTerrainSurfaceSampleStruct);
 
-        BiomeHandle biome = resolveDominantBiome(sampleScratch, sampleScratch.isOpenWater());
-        String awayLifeName = biome != null && biome.hasAwayLife()
-                ? biome.getAwayLifeName()
+        BiomeHandle biomeHandle = resolveDominantBiome(scratchTerrainSurfaceSampleStruct,
+                scratchTerrainSurfaceSampleStruct.isOpenWater());
+        String awayLifeName = biomeHandle != null && biomeHandle.hasAwayLife()
+                ? biomeHandle.getAwayLifeName()
                 : worldHandle.getAwayLifeName();
 
         return getAwayLifeHandleFromAwayLifeName(awayLifeName);
     }
 
-    // The biome that holds the most of a sampled point, oceans passed over unless counted, none when the sample holds
-    // none
-    private static BiomeHandle resolveDominantBiome(TerrainSurfaceSampleStruct sample, boolean countOceans) {
+    private static BiomeHandle resolveDominantBiome(
+            TerrainSurfaceSampleStruct terrainSurfaceSampleStruct,
+            boolean countOceans) {
 
-        BiomeHandle dominant = null;
+        BiomeHandle biomeHandle = null;
         float weight = 0f;
 
-        for (int i = 0; i < sample.getBlend().getCount(); i++) {
+        for (int i = 0; i < terrainSurfaceSampleStruct.getBlend().getCount(); i++) {
 
-            if (sample.getBlend().getWeight(i) <= weight
-                    || !countOceans && sample.getBlend().getBiome(i).hasOceanWater())
+            if (terrainSurfaceSampleStruct.getBlend().getWeight(i) <= weight
+                    || !countOceans && terrainSurfaceSampleStruct.getBlend().getBiome(i).hasOceanWater())
                 continue;
 
-            dominant = sample.getBlend().getBiome(i);
-            weight = sample.getBlend().getWeight(i);
+            biomeHandle = terrainSurfaceSampleStruct.getBlend().getBiome(i);
+            weight = terrainSurfaceSampleStruct.getBlend().getWeight(i);
         }
 
-        return dominant;
+        return biomeHandle;
     }
 
     // Accessible \\
@@ -188,19 +186,20 @@ public class AwayLifeManager extends ManagerPackage {
 
     public AwayLifeHandle getAwayLifeHandleFromAwayLifeName(String awayLifeName) {
 
-        AwayLifeHandle handle = RegistryUtility.getHandle(
+        AwayLifeHandle awayLifeHandle = RegistryUtility.getHandle(
                 awayLifeName2AwayLifeID, awayLifeID2AwayLifeHandle, awayLifeName);
 
-        if (handle == null) {
+        if (awayLifeHandle == null) {
             request(awayLifeName);
-            handle = RegistryUtility.getHandle(awayLifeName2AwayLifeID, awayLifeID2AwayLifeHandle, awayLifeName);
+            awayLifeHandle = RegistryUtility.getHandle(awayLifeName2AwayLifeID, awayLifeID2AwayLifeHandle,
+                    awayLifeName);
         }
 
-        if (handle == null)
+        if (awayLifeHandle == null)
             throwException("Away life \"" + awayLifeName + "\" was not registered after its on-demand load "
                     + "completed — check for a resource-name/path mismatch in the away life directory.");
 
-        return handle;
+        return awayLifeHandle;
     }
 
     public short getAwayLifeIDFromAwayLifeName(String awayLifeName) {
@@ -209,11 +208,11 @@ public class AwayLifeManager extends ManagerPackage {
 
     public AwayLifeHandle getAwayLifeHandleFromAwayLifeID(short awayLifeID) {
 
-        AwayLifeHandle handle = RegistryUtility.getHandle(awayLifeID2AwayLifeHandle, awayLifeID);
+        AwayLifeHandle awayLifeHandle = RegistryUtility.getHandle(awayLifeID2AwayLifeHandle, awayLifeID);
 
-        if (handle == null)
+        if (awayLifeHandle == null)
             throwException("No handle registered for away life ID: " + awayLifeID);
 
-        return handle;
+        return awayLifeHandle;
     }
 }

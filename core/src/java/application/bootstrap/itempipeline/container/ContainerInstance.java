@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline.container;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import engine.root.EngineSetting;
@@ -27,7 +28,7 @@ public class ContainerInstance extends InstancePackage {
     private int sizeY;
     private int sizeZ;
 
-    // Cells — the slot filling each sub-voxel, null where empty
+    // Cells
     private ContainerSlotStruct[] cells;
 
     // Slots
@@ -35,6 +36,11 @@ public class ContainerInstance extends InstancePackage {
 
     // Revision
     private int revision;
+
+    // Ray Scratch
+    private int[] sizes;
+    private float[] origins;
+    private float[] directions;
 
     // Constructor \\
 
@@ -50,6 +56,11 @@ public class ContainerInstance extends InstancePackage {
 
         // Slots
         this.slots = new ObjectArrayList<>();
+
+        // Ray Scratch
+        this.sizes = new int[] { sizeX, sizeY, sizeZ };
+        this.origins = new float[EngineSetting.AXIS_COUNT];
+        this.directions = new float[EngineSetting.AXIS_COUNT];
     }
 
     // Placement \\
@@ -62,19 +73,19 @@ public class ContainerInstance extends InstancePackage {
 
     public boolean fits(ItemInstance itemInstance, int x, int y, int z, int rotation) {
 
-        ItemShapeStruct shape = itemInstance.getItemDefinitionHandle().getShape();
+        ItemShapeStruct itemShapeStruct = itemInstance.getItemDefinitionHandle().getShape();
 
         if (x < 0 || y < 0 || z < 0
-                || x + shape.getRotatedSizeX(rotation) > sizeX
-                || y + shape.getSizeY() > sizeY
-                || z + shape.getRotatedSizeZ(rotation) > sizeZ)
+                || x + itemShapeStruct.getRotatedSizeX(rotation) > sizeX
+                || y + itemShapeStruct.getSizeY() > sizeY
+                || z + itemShapeStruct.getRotatedSizeZ(rotation) > sizeZ)
             return false;
 
-        for (int i = 0; i < shape.getCellCount(); i++)
+        for (int i = 0; i < itemShapeStruct.getCellCount(); i++)
             if (cells[toCellIndex(
-                    x + shape.getRotatedCellX(i, rotation),
-                    y + shape.getCellY(i),
-                    z + shape.getRotatedCellZ(i, rotation))] != null)
+                    x + itemShapeStruct.getRotatedCellX(i, rotation),
+                    y + itemShapeStruct.getCellY(i),
+                    z + itemShapeStruct.getRotatedCellZ(i, rotation))] != null)
                 return false;
 
         return true;
@@ -89,26 +100,25 @@ public class ContainerInstance extends InstancePackage {
             throwException("Item '" + itemInstance.getItemDefinitionHandle().getItemName()
                     + "' does not fit at (" + x + ", " + y + ", " + z + ") in its container.");
 
-        ContainerSlotStruct slot = new ContainerSlotStruct(
+        ContainerSlotStruct containerSlotStruct = new ContainerSlotStruct(
                 itemInstance, x, y, z, ItemShapeStruct.normalizeRotation(rotation));
 
-        writeCells(slot, slot);
-        slots.add(slot);
+        writeCells(containerSlotStruct, containerSlotStruct);
+        slots.add(containerSlotStruct);
         revision++;
 
-        return slot;
+        return containerSlotStruct;
     }
 
-    public void remove(ContainerSlotStruct slot) {
+    public void remove(ContainerSlotStruct containerSlotStruct) {
 
-        if (!slots.remove(slot))
+        if (!slots.remove(containerSlotStruct))
             return;
 
-        writeCells(slot, null);
+        writeCells(containerSlotStruct, null);
         revision++;
     }
 
-    // The height a drop at this footprint comes to rest at, or INDEX_NOT_FOUND when it cannot enter from the top
     public int findRestingY(ItemInstance itemInstance, int x, int z, int rotation) {
 
         int y = sizeY - itemInstance.getItemDefinitionHandle().getShape().getSizeY();
@@ -122,21 +132,20 @@ public class ContainerInstance extends InstancePackage {
         return y;
     }
 
-    // Packs an item into the lowest resting place it fits, trying every rotation — null when it fits nowhere
     public ContainerSlotStruct autoPlace(ItemInstance itemInstance) {
 
         if (!accepts(itemInstance))
             return null;
 
-        ItemShapeStruct shape = itemInstance.getItemDefinitionHandle().getShape();
+        ItemShapeStruct itemShapeStruct = itemInstance.getItemDefinitionHandle().getShape();
         int bestY = EngineSetting.INDEX_NOT_FOUND;
         int bestX = 0;
         int bestZ = 0;
         int bestRotation = 0;
 
-        for (int rotation = 0; rotation < EngineSetting.ITEM_ROTATION_COUNT; rotation++)
-            for (int z = 0; z + shape.getRotatedSizeZ(rotation) <= sizeZ; z++)
-                for (int x = 0; x + shape.getRotatedSizeX(rotation) <= sizeX; x++) {
+        for (int rotation = 0; rotation < ItemSetting.ITEM_ROTATION_COUNT; rotation++)
+            for (int z = 0; z + itemShapeStruct.getRotatedSizeZ(rotation) <= sizeZ; z++)
+                for (int x = 0; x + itemShapeStruct.getRotatedSizeX(rotation) <= sizeX; x++) {
 
                     int y = findRestingY(itemInstance, x, z, rotation);
 
@@ -163,7 +172,6 @@ public class ContainerInstance extends InstancePackage {
 
     // Stacks \\
 
-    // How many more of an item the stacks already here can take
     public int getStackRoom(ItemInstance itemInstance) {
 
         int room = 0;
@@ -175,14 +183,13 @@ public class ContainerInstance extends InstancePackage {
         return room;
     }
 
-    // Moves an item's count into the stacks already here as far as they have room — true once it is spent
     public boolean mergeStack(ItemInstance itemInstance) {
 
         for (int i = 0; i < slots.size() && !itemInstance.isSpent(); i++) {
 
-            ItemInstance stack = slots.get(i).getItemInstance();
+            ItemInstance stackItemInstance = slots.get(i).getItemInstance();
 
-            if (stack.stacksWith(itemInstance) && stack.absorb(itemInstance) > 0)
+            if (stackItemInstance.stacksWith(itemInstance) && stackItemInstance.absorb(itemInstance) > 0)
                 revision++;
         }
 
@@ -191,12 +198,10 @@ public class ContainerInstance extends InstancePackage {
 
     // Raycast \\
 
-    // Walks the cells a ray crosses in container space and returns the first item it meets
     public ContainerSlotStruct raycast(Vector3 origin, Vector3 direction) {
         return traverse(origin, direction, null);
     }
 
-    // Where a ray first touches an item, just short of its surface — false when it meets none
     public boolean raycastPoint(Vector3 origin, Vector3 direction, Vector3 out) {
         return traverse(origin, direction, out) != null;
     }
@@ -208,7 +213,7 @@ public class ContainerInstance extends InstancePackage {
         if (entry == Float.MAX_VALUE)
             return null;
 
-        float start = entry + EngineSetting.CONTAINER_RAY_EPSILON;
+        float start = entry + ItemSetting.CONTAINER_RAY_EPSILON;
         int x = clampCell(origin.x + direction.x * start, sizeX);
         int y = clampCell(origin.y + direction.y * start, sizeY);
         int z = clampCell(origin.z + direction.z * start, sizeZ);
@@ -229,19 +234,20 @@ public class ContainerInstance extends InstancePackage {
 
         while (isInside(x, y, z)) {
 
-            ContainerSlotStruct slot = cells[toCellIndex(x, y, z)];
+            ContainerSlotStruct containerSlotStruct = cells[toCellIndex(x, y, z)];
 
-            if (slot != null) {
+            if (containerSlotStruct != null) {
 
                 if (hitPoint != null) {
-                    float distance = entered - EngineSetting.CONTAINER_RAY_EPSILON;
+                    float distance = entered - ItemSetting.CONTAINER_RAY_EPSILON;
+
                     hitPoint.set(
                             origin.x + direction.x * distance,
                             origin.y + direction.y * distance,
                             origin.z + direction.z * distance);
                 }
 
-                return slot;
+                return containerSlotStruct;
             }
 
             if (nextX <= nextY && nextX <= nextZ) {
@@ -262,22 +268,23 @@ public class ContainerInstance extends InstancePackage {
         return null;
     }
 
-    // True when a ray in container space passes through the container's box
     public boolean intersects(Vector3 origin, Vector3 direction) {
         return resolveEntryDistance(origin, direction) != Float.MAX_VALUE;
     }
 
-    // Distance along the ray to where it enters the box, zero from inside, Float.MAX_VALUE on a miss
     private float resolveEntryDistance(Vector3 origin, Vector3 direction) {
 
         float near = 0f;
         float far = Float.MAX_VALUE;
 
-        float[] origins = { origin.x, origin.y, origin.z };
-        float[] directions = { direction.x, direction.y, direction.z };
-        int[] sizes = { sizeX, sizeY, sizeZ };
+        origins[EngineSetting.AXIS_X] = origin.x;
+        origins[EngineSetting.AXIS_Y] = origin.y;
+        origins[EngineSetting.AXIS_Z] = origin.z;
+        directions[EngineSetting.AXIS_X] = direction.x;
+        directions[EngineSetting.AXIS_Y] = direction.y;
+        directions[EngineSetting.AXIS_Z] = direction.z;
 
-        for (int axis = 0; axis < 3; axis++) {
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
             if (directions[axis] == 0f) {
 
@@ -360,15 +367,17 @@ public class ContainerInstance extends InstancePackage {
 
     // Utility \\
 
-    private void writeCells(ContainerSlotStruct slot, ContainerSlotStruct value) {
+    private void writeCells(ContainerSlotStruct containerSlotStruct, ContainerSlotStruct valueContainerSlotStruct) {
 
-        ItemShapeStruct shape = slot.getItemInstance().getItemDefinitionHandle().getShape();
+        ItemShapeStruct itemShapeStruct = containerSlotStruct.getItemInstance().getItemDefinitionHandle().getShape();
 
-        for (int i = 0; i < shape.getCellCount(); i++)
+        for (int i = 0; i < itemShapeStruct.getCellCount(); i++)
             cells[toCellIndex(
-                    slot.getX() + shape.getRotatedCellX(i, slot.getRotation()),
-                    slot.getY() + shape.getCellY(i),
-                    slot.getZ() + shape.getRotatedCellZ(i, slot.getRotation()))] = value;
+                    containerSlotStruct.getX() + itemShapeStruct.getRotatedCellX(i, containerSlotStruct.getRotation()),
+                    containerSlotStruct.getY() + itemShapeStruct.getCellY(i),
+                    containerSlotStruct.getZ()
+                    + itemShapeStruct.getRotatedCellZ(i,
+                    containerSlotStruct.getRotation()))] = valueContainerSlotStruct;
     }
 
     private boolean isInside(int x, int y, int z) {

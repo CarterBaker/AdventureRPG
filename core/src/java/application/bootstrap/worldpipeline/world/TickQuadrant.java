@@ -1,5 +1,6 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.worldpipeline.world;
 
+import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 
 public enum TickQuadrant {

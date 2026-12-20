@@ -88,7 +88,7 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
   mends it `STORM_MEND_MIN_DAYS` to `STORM_MEND_MAX_DAYS` later. Nothing of it is saved. Once a game hour every lot near
   a player whose blocks broke or were mended is restreamed (`ConstructDraftManager.restreamAround`).
 - **Time away is lived, not skipped.** A character's save keeps the day it was last seen and the life it made away
-  (`AwayLifeRecordStruct`). Loaded in the main window, `AwayLifeManager.resume` lives out the days since. The land's
+  (`AwayLifeRecordInstance`). Loaded in the main window, `AwayLifeManager.resume` lives out the days since. The land's
   away life (`assets/awaylives/`, AwayLives schema; a biome's `away_life`, or its world's) gives a daily chance of not
   surviving (the character is defeated as it returns) and, by race, stages of days, each standing a construct drawn by
   the character's identity, in place of the last or beside the first (`AwayLifeSiteBranch` finds dry, unclaimed, gentle

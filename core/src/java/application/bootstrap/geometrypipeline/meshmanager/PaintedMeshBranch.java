@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.BranchPackage;
@@ -72,7 +73,7 @@ public class PaintedMeshBranch extends BranchPackage {
 
     public MeshHandle resolve(String meshPath, String itemName) {
 
-        String meshName = EngineSetting.ITEM_PAINTED_MESH_PREFIX + meshPath;
+        String meshName = ItemSetting.ITEM_PAINTED_MESH_PREFIX + meshPath;
 
         if (meshManager.hasMesh(meshName))
             return meshManager.getMeshHandleFromMeshName(meshName);
@@ -94,7 +95,7 @@ public class PaintedMeshBranch extends BranchPackage {
         vertices.clear();
         indices.clear();
         faceTiles.clear();
-        vertices.ensureCapacity(vertexCount * EngineSetting.PAINTED_ITEM_VERTEX_STRIDE);
+        vertices.ensureCapacity(vertexCount * ItemSetting.PAINTED_ITEM_VERTEX_STRIDE);
         indices.ensureCapacity(faceCount * RenderSetting.QUAD_INDEX_COUNT);
         faceTiles.ensureCapacity(faceCount);
 
@@ -107,7 +108,7 @@ public class PaintedMeshBranch extends BranchPackage {
             writeFace(riggedMeshStruct, face, tile);
         }
 
-        VAOHandle vaoHandle = vaoManager.getVAOHandleFromVAOName(EngineSetting.PAINTED_ITEM_VAO);
+        VAOHandle vaoHandle = vaoManager.getVAOHandleFromVAOName(ItemSetting.PAINTED_ITEM_VAO);
         MeshHandle meshHandle = meshManager.createMeshHandle(meshName, vaoHandle, vertices, indices);
 
         for (int i = 0; i < faceTiles.size(); i++)
@@ -118,7 +119,7 @@ public class PaintedMeshBranch extends BranchPackage {
 
     private void writeFace(RiggedMeshStruct riggedMeshStruct, int face, int tile) {
 
-        int base = vertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE;
+        int base = vertices.size() / ItemSetting.PAINTED_ITEM_VERTEX_STRIDE;
         int cornerCount = riggedMeshStruct.getFaceCornerCount(face);
 
         resolveFaceNormal(riggedMeshStruct, face);

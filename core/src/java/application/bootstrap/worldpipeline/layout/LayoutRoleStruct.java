@@ -11,15 +11,15 @@ public class LayoutRoleStruct extends StructPackage {
 
     // Role
     private final String role;
-    private final LayoutRangeStruct count;
+    private final LayoutRangeStruct countLayoutRangeStruct;
 
     // Constructor \\
 
-    public LayoutRoleStruct(String role, LayoutRangeStruct count) {
+    public LayoutRoleStruct(String role, LayoutRangeStruct countLayoutRangeStruct) {
 
         // Role
         this.role = role;
-        this.count = count;
+        this.countLayoutRangeStruct = countLayoutRangeStruct;
     }
 
     // Accessible \\
@@ -29,6 +29,6 @@ public class LayoutRoleStruct extends StructPackage {
     }
 
     public LayoutRangeStruct getCount() {
-        return count;
+        return countLayoutRangeStruct;
     }
 }

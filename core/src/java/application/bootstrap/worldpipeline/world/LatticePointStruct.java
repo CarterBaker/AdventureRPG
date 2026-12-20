@@ -1,5 +1,6 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.worldpipeline.world;
 
+import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import engine.root.StructPackage;
 
 public class LatticePointStruct extends StructPackage {
@@ -13,13 +14,13 @@ public class LatticePointStruct extends StructPackage {
      */
 
     // Corners
-    int base;
-    int strideX;
-    int strideY;
-    int strideZ;
+    public int base;
+    public int strideX;
+    public int strideY;
+    public int strideZ;
 
     // Weights
-    float weightX;
-    float weightY;
-    float weightZ;
+    public float weightX;
+    public float weightY;
+    public float weightZ;
 }

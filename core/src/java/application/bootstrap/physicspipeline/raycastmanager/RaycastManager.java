@@ -32,8 +32,8 @@ public class RaycastManager extends ManagerPackage {
             Vector3 rayOrigin,
             Vector3 direction,
             float maxDistance,
-            BlockCastStruct out) {
-        blockCastBranch.cast(chunkCoordinate, rayOrigin, direction, maxDistance, false, out);
+            BlockCastStruct blockCastStruct) {
+        blockCastBranch.cast(chunkCoordinate, rayOrigin, direction, maxDistance, false, blockCastStruct);
     }
 
     public void castSolidBlock(
@@ -41,7 +41,7 @@ public class RaycastManager extends ManagerPackage {
             Vector3 rayOrigin,
             Vector3 direction,
             float maxDistance,
-            BlockCastStruct out) {
-        blockCastBranch.cast(chunkCoordinate, rayOrigin, direction, maxDistance, true, out);
+            BlockCastStruct blockCastStruct) {
+        blockCastBranch.cast(chunkCoordinate, rayOrigin, direction, maxDistance, true, blockCastStruct);
     }
 }

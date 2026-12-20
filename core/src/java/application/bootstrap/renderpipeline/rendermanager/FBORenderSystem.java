@@ -391,9 +391,9 @@ public class FBORenderSystem extends SystemPackage {
 
         resolutionVector2.set(windowInstance.getWidth(), windowInstance.getHeight());
 
-        materialInstance.setUniform(EngineSetting.UNIFORM_SOURCE, fboInstance.getTextureId());
-        materialInstance.setUniform(EngineSetting.UNIFORM_DEST_RECT, destinationVector4);
-        materialInstance.setUniform(EngineSetting.UNIFORM_RESOLUTION, resolutionVector2);
+        materialInstance.setUniform(RenderSetting.UNIFORM_SOURCE, fboInstance.getTextureId());
+        materialInstance.setUniform(RenderSetting.UNIFORM_DEST_RECT, destinationVector4);
+        materialInstance.setUniform(RenderSetting.UNIFORM_RESOLUTION, resolutionVector2);
 
         return modelInstance;
     }

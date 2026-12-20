@@ -2,6 +2,7 @@ package application.bootstrap.progressionpipeline.deedmanager;
 
 import java.io.File;
 
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deed.DeedHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,12 +24,12 @@ class DeedLoader extends LoaderPackage {
     // Internal
     private File root;
     private DeedManager deedManager;
-    private DeedBuilder internalBuilder;
+    private DeedBuilder deedBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> deedName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +47,7 @@ class DeedLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(DeedBuilder.class);
+        this.deedBuilder = create(DeedBuilder.class);
     }
 
     @Override
@@ -54,24 +55,12 @@ class DeedLoader extends LoaderPackage {
         this.deedManager = get(DeedManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct deedArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "deeds");
-
-        for (int i = 0; i < deedArray.size(); i++) {
-            ArpgObjectStruct deedArpg = deedArray.get(i).getAsObject();
-            deedName2File.put(ArpgUtility.validateString(deedArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<DeedHandle> deeds = internalBuilder.build(file);
+        ObjectArrayList<DeedHandle> deeds = deedBuilder.build(file);
 
         for (int i = 0; i < deeds.size(); i++)
             deedManager.addDeedHandle(deeds.get(i));
@@ -87,5 +76,19 @@ class DeedLoader extends LoaderPackage {
             throwException("On-demand deed load failed — no file found for: \"" + deedName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct deedArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file),
+                ProgressionSetting.DEED_LOADER_KEY_DEEDS);
+
+        for (int i = 0; i < deedArray.size(); i++) {
+            ArpgObjectStruct deedArpg = deedArray.get(i).getAsObject();
+
+            deedName2File.put(ArpgUtility.validateString(deedArpg, ProgressionSetting.DEED_LOADER_KEY_NAME), file);
+        }
     }
 }

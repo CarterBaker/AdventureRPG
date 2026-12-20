@@ -17,7 +17,6 @@ import editor.bootstrap.recorderpipeline.recording.RecordingTransitionStruct;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
 import editor.runtime.EditorSetting;
 import editor.runtime.dev.DevContext;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector4;
@@ -208,8 +207,8 @@ public class DevRecorderTransitionSystem extends SystemPackage {
         material.setUniform(EditorSetting.RECORDER_TRANSITION_UNIFORM_MIX_PARAMS, mixParams);
         material.setUniform(EditorSetting.RECORDER_TRANSITION_UNIFORM_SIDE_PARAMS, sideParams);
         material.setUniform(EditorSetting.RECORDER_TRANSITION_UNIFORM_COLOR, transitionHandle.getColor());
-        material.setUniform(EngineSetting.UNIFORM_DEST_RECT, destRect);
-        material.setUniform(EngineSetting.UNIFORM_RESOLUTION, resolution);
+        material.setUniform(RenderSetting.UNIFORM_DEST_RECT, destRect);
+        material.setUniform(RenderSetting.UNIFORM_RESOLUTION, resolution);
     }
 
     private boolean isBlank(RecordingTransitionStruct transition, int side) {

@@ -20,16 +20,16 @@ class NpcLoader extends LoaderPackage {
     // Internal
     private File root;
     private NpcManager npcManager;
-    private NpcBuilder internalBuilder;
+    private NpcBuilder npcBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> npcName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(NpcBuilder.class);
+        this.npcBuilder = create(NpcBuilder.class);
     }
 
     @Override
@@ -47,6 +47,7 @@ class NpcLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String npcName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             npcName2File.put(npcName, file);
             queueFile(file);
         }
@@ -58,7 +59,7 @@ class NpcLoader extends LoaderPackage {
     protected void load(File file) {
 
         String npcName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        NpcHandle npcHandle = internalBuilder.build(file, npcName);
+        NpcHandle npcHandle = npcBuilder.build(file, npcName);
 
         npcManager.addNpcHandle(npcHandle);
     }

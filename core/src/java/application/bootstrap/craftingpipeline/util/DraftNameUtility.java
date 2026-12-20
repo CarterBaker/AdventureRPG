@@ -16,10 +16,9 @@ public class DraftNameUtility extends EngineUtility {
 
     // Names \\
 
-    // A display name's words run together into one PascalCase word, empty when it holds no letter or digit
     public static String toResourceName(String displayName) {
 
-        StringBuilder resourceName = new StringBuilder(displayName.length());
+        StringBuilder stringBuilder = new StringBuilder(displayName.length());
         boolean wordStart = true;
 
         for (int i = 0; i < displayName.length(); i++) {
@@ -32,28 +31,28 @@ public class DraftNameUtility extends EngineUtility {
                 continue;
             }
 
-            resourceName.append(wordStart ? Character.toUpperCase(character) : character);
+            stringBuilder.append(wordStart ? Character.toUpperCase(character) : character);
             wordStart = false;
         }
 
-        return resourceName.toString();
+        return stringBuilder.toString();
     }
 
-    // A resource name read as words: NordicCross reads Nordic Cross
     public static String toWords(String resourceName) {
 
-        StringBuilder words = new StringBuilder(resourceName.length() + resourceName.length() / 2);
+        StringBuilder stringBuilder = new StringBuilder(resourceName.length()
+                + resourceName.length() / EngineSetting.HALVES_PER_WHOLE);
 
         for (int i = 0; i < resourceName.length(); i++) {
 
             char character = resourceName.charAt(i);
 
             if (i > 0 && Character.isUpperCase(character) && !Character.isUpperCase(resourceName.charAt(i - 1)))
-                words.append(EngineSetting.DRAFTING_NAME_WORD_SEPARATOR);
+                stringBuilder.append(EngineSetting.DRAFTING_NAME_WORD_SEPARATOR);
 
-            words.append(character);
+            stringBuilder.append(character);
         }
 
-        return words.toString();
+        return stringBuilder.toString();
     }
 }

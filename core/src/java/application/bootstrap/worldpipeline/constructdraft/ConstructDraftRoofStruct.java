@@ -21,6 +21,7 @@ public class ConstructDraftRoofStruct extends StructPackage {
     // Constructor \\
 
     public ConstructDraftRoofStruct(ConstructRoofKind kind, float pitch, int turn) {
+
         this.kind = kind;
         this.pitch = pitch;
         this.turn = turn;
@@ -29,10 +30,11 @@ public class ConstructDraftRoofStruct extends StructPackage {
 
     public ConstructDraftRoofStruct copy() {
 
-        ConstructDraftRoofStruct copy = new ConstructDraftRoofStruct(kind, pitch, turn);
-        copy.cells.addAll(cells);
+        ConstructDraftRoofStruct constructDraftRoofStruct = new ConstructDraftRoofStruct(kind, pitch, turn);
 
-        return copy;
+        constructDraftRoofStruct.cells.addAll(cells);
+
+        return constructDraftRoofStruct;
     }
 
     // Accessible \\

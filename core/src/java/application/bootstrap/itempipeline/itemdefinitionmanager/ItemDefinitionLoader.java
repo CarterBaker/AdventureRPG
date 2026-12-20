@@ -22,12 +22,12 @@ class ItemDefinitionLoader extends LoaderPackage {
     // Internal
     private File root;
     private ItemDefinitionManager itemDefinitionManager;
-    private ItemDefinitionBuilder internalBuilder;
+    private ItemDefinitionBuilder itemDefinitionBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -39,6 +39,7 @@ class ItemDefinitionLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -46,7 +47,7 @@ class ItemDefinitionLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ItemDefinitionBuilder.class);
+        this.itemDefinitionBuilder = create(ItemDefinitionBuilder.class);
     }
 
     @Override
@@ -60,7 +61,8 @@ class ItemDefinitionLoader extends LoaderPackage {
     protected void load(File file) {
 
         resourceName2File.remove(FileUtility.getPathWithFileNameWithoutExtension(root, file));
-        ObjectArrayList<ItemDefinitionHandle> items = internalBuilder.build(file, root);
+
+        ObjectArrayList<ItemDefinitionHandle> items = itemDefinitionBuilder.build(file, root);
 
         for (int i = 0; i < items.size(); i++)
             itemDefinitionManager.addItem(items.get(i));

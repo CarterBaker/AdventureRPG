@@ -42,6 +42,7 @@ public class EntityPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(BehaviorManager.class);
         create(FeatureManager.class);
         create(AnimationTreeManager.class);

@@ -1,7 +1,9 @@
 package application.bootstrap.progressionpipeline.progressionmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
@@ -40,7 +42,7 @@ class CareerBranch extends BranchPackage {
     private DiscoveryBranch discoveryBranch;
     private ProgressionSoundBranch progressionSoundBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -57,167 +59,163 @@ class CareerBranch extends BranchPackage {
 
     // Evaluate \\
 
-    void markPending(EntityInstance entity) {
-        entity.getCareerHandle().setPending(true);
+    void markPending(EntityInstance entityInstance) {
+        entityInstance.getCareerHandle().setPending(true);
     }
 
-    void evaluate(EntityInstance entity) {
+    void evaluate(EntityInstance entityInstance) {
 
-        CareerHandle careerHandle = entity.getCareerHandle();
+        CareerHandle careerHandle = entityInstance.getCareerHandle();
 
         careerHandle.setPending(false);
 
         for (short professionID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 professionID < careerHandle.getProfessionCount();
                 professionID++)
-            if (!careerHandle.isUnlocked(professionID) && meetsAnyGroup(entity, professionID)) {
+            if (!careerHandle.isUnlocked(professionID) && meetsAnyGroup(entityInstance, professionID)) {
                 careerHandle.setUnlocked(professionID, true);
-                progressionSoundBranch.profession(entity);
+                progressionSoundBranch.profession(entityInstance);
             }
     }
 
-    private boolean meetsAnyGroup(EntityInstance entity, short professionID) {
+    private boolean meetsAnyGroup(EntityInstance entityInstance, short professionID) {
 
         ProfessionHandle professionHandle = professionManager.getProfessionHandleFromProfessionID(professionID);
 
         for (int i = 0; i < professionHandle.getRequirementGroupCount(); i++)
-            if (meetsGroup(entity, professionID, professionHandle.getRequirementGroup(i)))
+            if (meetsGroup(entityInstance, professionID, professionHandle.getRequirementGroup(i)))
                 return true;
 
         return false;
     }
 
-    // True when a being meets every requirement of any one of the groups given, or there are none; a requirement
-    // asking for a grant is never met outside a profession
-    boolean meetsAny(EntityInstance entity, RequirementGroupStruct[] groups) {
+    boolean meetsAny(EntityInstance entityInstance, RequirementGroupStruct[] groups) {
 
         if (groups.length == 0)
             return true;
 
         for (int i = 0; i < groups.length; i++)
-            if (meetsGroup(entity, EngineSetting.REGISTRY_RESERVED_ID, groups[i]))
+            if (meetsGroup(entityInstance, EngineSetting.REGISTRY_RESERVED_ID, groups[i]))
                 return true;
 
         return false;
     }
 
-    private boolean meetsGroup(EntityInstance entity, short professionID, RequirementGroupStruct group) {
+    private boolean meetsGroup(
+            EntityInstance entityInstance,
+            short professionID,
+            RequirementGroupStruct requirementGroupStruct) {
 
-        for (int i = 0; i < group.size(); i++)
-            if (!isMet(entity, professionID, group.get(i)))
+        for (int i = 0; i < requirementGroupStruct.size(); i++)
+            if (!isMet(entityInstance, professionID, requirementGroupStruct.get(i)))
                 return false;
 
         return true;
     }
 
-    boolean isMet(EntityInstance entity, short professionID, RequirementStruct requirement) {
-        return switch (requirement.getKind()) {
-            case PROFESSION -> entity.getCareerHandle().isUnlocked(requirement.getTargetID());
+    boolean isMet(EntityInstance entityInstance, short professionID, RequirementStruct requirementStruct) {
+        return switch (requirementStruct.getKind()) {
+            case PROFESSION -> entityInstance.getCareerHandle().isUnlocked(requirementStruct.getTargetID());
             case GRANTED -> professionID != EngineSetting.REGISTRY_RESERVED_ID
-                    && entity.getCareerHandle().isGranted(professionID);
-            default -> requirement.accepts(resolveRequirementValue(entity, requirement));
+                    && entityInstance.getCareerHandle().isGranted(professionID);
+            default -> requirementStruct.accepts(resolveRequirementValue(entityInstance, requirementStruct));
         };
     }
 
-    // The value a requirement compares — a level, a morality, a trade or skill, a tally, 1 for a profession held, or
-    // how many discoveries lie under a path
-    float resolveRequirementValue(EntityInstance entity, RequirementStruct requirement) {
-        return switch (requirement.getKind()) {
-            case LEVEL -> entity.getLevel();
-            case MORALITY -> entity.getConductHandle().getMorality().getValue();
-            case TRADE -> entity.getProficiencyHandle().getTrade(requirement.getTargetID()).getValue();
-            case SKILL -> entity.getProficiencyHandle().getSkill(requirement.getTargetID()).getValue();
-            case DEED -> entity.getConductHandle().getDeedCount(requirement.getTargetID());
-            case PROFESSION -> entity.getCareerHandle().isUnlocked(requirement.getTargetID()) ? 1f : 0f;
+    float resolveRequirementValue(EntityInstance entityInstance, RequirementStruct requirementStruct) {
+        return switch (requirementStruct.getKind()) {
+            case LEVEL -> entityInstance.getLevel();
+            case MORALITY -> entityInstance.getConductHandle().getMorality().getValue();
+            case TRADE -> entityInstance.getProficiencyHandle().getTrade(requirementStruct.getTargetID()).getValue();
+            case SKILL -> entityInstance.getProficiencyHandle().getSkill(requirementStruct.getTargetID()).getValue();
+            case DEED -> entityInstance.getConductHandle().getDeedCount(requirementStruct.getTargetID());
+            case PROFESSION -> entityInstance.getCareerHandle().isUnlocked(requirementStruct.getTargetID()) ? 1f : 0f;
             case GRANTED -> 0f;
-            case DISCOVERED -> discoveryBranch.countUnder(entity, requirement.getTargetName());
+            case DISCOVERED -> discoveryBranch.countUnder(entityInstance, requirementStruct.getTargetName());
         };
     }
 
     // Words \\
 
-    // What a requirement asks, in words
-    String describeRequirement(RequirementStruct requirement) {
-        return switch (requirement.getKind()) {
-            case LEVEL -> String.format(EngineSetting.REQUIREMENT_FORMAT_LEVEL, (int) requirement.getMin());
-            case MORALITY -> describeMorality(requirement);
+    String describeRequirement(RequirementStruct requirementStruct) {
+        return switch (requirementStruct.getKind()) {
+            case LEVEL -> String.format(CraftingSetting.REQUIREMENT_FORMAT_LEVEL, (int) requirementStruct.getMin());
+            case MORALITY -> describeMorality(requirementStruct);
             case TRADE -> String.format(
-                    EngineSetting.REQUIREMENT_FORMAT_PROFICIENCY,
-                    tradeManager.getTradeHandleFromTradeID(requirement.getTargetID()).getDisplayName(),
-                    (int) requirement.getMin());
+                    CraftingSetting.REQUIREMENT_FORMAT_PROFICIENCY,
+                    tradeManager.getTradeHandleFromTradeID(requirementStruct.getTargetID()).getDisplayName(),
+                    (int) requirementStruct.getMin());
             case SKILL -> String.format(
-                    EngineSetting.REQUIREMENT_FORMAT_PROFICIENCY,
-                    skillManager.getSkillHandleFromSkillID(requirement.getTargetID()).getDisplayName(),
-                    (int) requirement.getMin());
+                    CraftingSetting.REQUIREMENT_FORMAT_PROFICIENCY,
+                    skillManager.getSkillHandleFromSkillID(requirementStruct.getTargetID()).getDisplayName(),
+                    (int) requirementStruct.getMin());
             case DEED -> String.format(
-                    EngineSetting.REQUIREMENT_FORMAT_DEED,
-                    deedManager.getDeedHandleFromDeedID(requirement.getTargetID()).getDisplayName(),
-                    (int) requirement.getMin());
+                    CraftingSetting.REQUIREMENT_FORMAT_DEED,
+                    deedManager.getDeedHandleFromDeedID(requirementStruct.getTargetID()).getDisplayName(),
+                    (int) requirementStruct.getMin());
             case PROFESSION -> String.format(
-                    EngineSetting.REQUIREMENT_FORMAT_PROFESSION,
-                    professionManager.getProfessionHandleFromProfessionID(requirement.getTargetID())
+                    CraftingSetting.REQUIREMENT_FORMAT_PROFESSION,
+                    professionManager.getProfessionHandleFromProfessionID(requirementStruct.getTargetID())
                             .getDisplayName());
-            case GRANTED -> EngineSetting.REQUIREMENT_TEXT_GRANTED;
-            case DISCOVERED -> discoveryBranch.describe(requirement);
+            case GRANTED -> CraftingSetting.REQUIREMENT_TEXT_GRANTED;
+            case DISCOVERED -> discoveryBranch.describe(requirementStruct);
         };
     }
 
-    private String describeMorality(RequirementStruct requirement) {
+    private String describeMorality(RequirementStruct requirementStruct) {
 
-        boolean hasMin = requirement.getMin() > EngineSetting.STAT_DEFAULT_MIN;
-        boolean hasMax = requirement.getMax() < EngineSetting.STAT_DEFAULT_MAX;
+        boolean hasMin = requirementStruct.getMin() > ProgressionSetting.STAT_DEFAULT_MIN;
+        boolean hasMax = requirementStruct.getMax() < ProgressionSetting.STAT_DEFAULT_MAX;
 
         if (hasMin && hasMax)
             return String.format(
-                    EngineSetting.REQUIREMENT_FORMAT_MORALITY_RANGE,
-                    (int) requirement.getMin(), (int) requirement.getMax());
+                    CraftingSetting.REQUIREMENT_FORMAT_MORALITY_RANGE,
+                    (int) requirementStruct.getMin(), (int) requirementStruct.getMax());
 
         return hasMin
-                ? String.format(EngineSetting.REQUIREMENT_FORMAT_MORALITY_MIN, (int) requirement.getMin())
-                : String.format(EngineSetting.REQUIREMENT_FORMAT_MORALITY_MAX, (int) requirement.getMax());
+                ? String.format(CraftingSetting.REQUIREMENT_FORMAT_MORALITY_MIN, (int) requirementStruct.getMin())
+                : String.format(CraftingSetting.REQUIREMENT_FORMAT_MORALITY_MAX, (int) requirementStruct.getMax());
     }
 
-    // Every group of requirements in words, the requirements of a group joined and the groups offered as choices
     String describeRequirements(RequirementGroupStruct[] groups) {
 
-        StringBuilder text = new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder();
 
         for (int i = 0; i < groups.length; i++) {
 
             if (i > 0)
-                text.append(EngineSetting.REQUIREMENT_TEXT_OR);
+                stringBuilder.append(CraftingSetting.REQUIREMENT_TEXT_OR);
 
             for (int j = 0; j < groups[i].size(); j++) {
 
                 if (j > 0)
-                    text.append(EngineSetting.REQUIREMENT_SEPARATOR);
+                    stringBuilder.append(CraftingSetting.REQUIREMENT_SEPARATOR);
 
-                text.append(describeRequirement(groups[i].get(j)));
+                stringBuilder.append(describeRequirement(groups[i].get(j)));
             }
         }
 
-        return text.toString();
+        return stringBuilder.toString();
     }
 
     // Choose \\
 
-    void choose(EntityInstance entity, short professionID) {
+    void choose(EntityInstance entityInstance, short professionID) {
 
-        CareerHandle careerHandle = entity.getCareerHandle();
-        ValueMapStruct startingTrades = professionManager.getProfessionHandleFromProfessionID(professionID)
+        CareerHandle careerHandle = entityInstance.getCareerHandle();
+        ValueMapStruct valueMapStruct = professionManager.getProfessionHandleFromProfessionID(professionID)
                 .getStartingTrades();
 
         careerHandle.setUnlocked(professionID, true);
         activate(careerHandle, professionID);
 
-        for (int i = 0; i < startingTrades.size(); i++)
-            proficiencyBranch.seedTrade(entity, startingTrades.getID(i), startingTrades.getValue(i));
+        for (int i = 0; i < valueMapStruct.size(); i++)
+            proficiencyBranch.seedTrade(entityInstance, valueMapStruct.getID(i), valueMapStruct.getValue(i));
     }
 
-    // Takes up an unlocked profession — false when it is still locked
-    boolean switchTo(EntityInstance entity, short professionID) {
+    boolean switchTo(EntityInstance entityInstance, short professionID) {
 
-        CareerHandle careerHandle = entity.getCareerHandle();
+        CareerHandle careerHandle = entityInstance.getCareerHandle();
 
         if (!careerHandle.isUnlocked(professionID))
             return false;
@@ -227,9 +225,10 @@ class CareerBranch extends BranchPackage {
         return true;
     }
 
-    void grant(EntityInstance entity, short professionID) {
-        entity.getCareerHandle().setGranted(professionID, true);
-        markPending(entity);
+    void grant(EntityInstance entityInstance, short professionID) {
+
+        entityInstance.getCareerHandle().setGranted(professionID, true);
+        markPending(entityInstance);
     }
 
     private void activate(CareerHandle careerHandle, short professionID) {

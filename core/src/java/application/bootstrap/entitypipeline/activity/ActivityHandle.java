@@ -58,7 +58,6 @@ public class ActivityHandle extends HandlePackage {
         return activityData.getUse();
     }
 
-    // True when it asks for a possession
     public boolean usesPossession() {
         return activityData.getUsesTagID() != EngineSetting.REGISTRY_RESERVED_ID;
     }
