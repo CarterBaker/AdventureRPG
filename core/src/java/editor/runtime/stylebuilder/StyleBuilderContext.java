@@ -1,32 +1,32 @@
 package editor.runtime.stylebuilder;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewRenderSystem;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.stylebuilderpipeline.StyleBuilderSetting;
 import editor.bootstrap.stylebuilderpipeline.stylebuildermanager.StyleBuilderManager;
+import editor.bootstrap.stylebuilderpipeline.stylebuildermanager.StyleBuilderMenuSystem;
+import editor.bootstrap.stylebuilderpipeline.stylebuildermanager.StyleBuilderViewSystem;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.stylebuilder.menu.StyleBuilderMenuSystem;
-import editor.runtime.stylebuilder.view.StyleBuilderViewSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
-import editor.runtime.voxelpreview.VoxelPreviewRenderSystem;
-import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -50,13 +50,7 @@ public class StyleBuilderContext extends ContextPackage
 
     // Internal
     private StyleBuilderManager styleBuilderManager;
-    private EditorInputSystem editorInputSystem;
     private VoxelPreviewSystem voxelPreviewSystem;
-    private StyleBuilderViewSystem styleBuilderViewSystem;
-    private StyleBuilderMenuSystem styleBuilderMenuSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // View Camera
     private ViewCameraSystem viewCameraSystem;
@@ -65,16 +59,17 @@ public class StyleBuilderContext extends ContextPackage
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.voxelPreviewSystem = create(VoxelPreviewSystem.class);
-        this.styleBuilderViewSystem = create(StyleBuilderViewSystem.class);
+        create(StyleBuilderViewSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         create(VoxelPreviewRenderSystem.class);
-        this.styleBuilderMenuSystem = create(StyleBuilderMenuSystem.class);
+        create(StyleBuilderMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(LayersSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -94,7 +89,6 @@ public class StyleBuilderContext extends ContextPackage
         return voxelPreviewSystem;
     }
 
-    // Stacked with the other voxel previews, it shares their view
     @Override
     public String getViewCameraShare() {
         return EditorSetting.VIEW_CAMERA_SHARE_VOXEL;
@@ -127,14 +121,12 @@ public class StyleBuilderContext extends ContextPackage
         styleBuilderManager.selectLayer(layerKey);
     }
 
-    // No slot can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
     // Palette \\
 
-    // Every style, then the slot picked left as built
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -155,14 +147,12 @@ public class StyleBuilderContext extends ContextPackage
         return StyleBuilderSetting.ROW_TEMPLATES;
     }
 
-    // The palette holds no numbers to step
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
 
     // Properties \\
 
-    // The style's whole entry, selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -170,7 +160,6 @@ public class StyleBuilderContext extends ContextPackage
 
     // Drop \\
 
-    // A material from the Materials tab paints the slot picked
     @Override
     public boolean dropMaterial(String materialName) {
         return styleBuilderManager.dropMaterial(materialName);
@@ -180,6 +169,6 @@ public class StyleBuilderContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_SHIP_STYLES;
+        return StyleBuilderSetting.FILE_MENU_SHIP_STYLES;
     }
 }

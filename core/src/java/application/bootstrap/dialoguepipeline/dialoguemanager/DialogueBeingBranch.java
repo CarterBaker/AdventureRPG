@@ -1,14 +1,14 @@
 package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.mood.MoodHandle;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relation.RelationHandle;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;

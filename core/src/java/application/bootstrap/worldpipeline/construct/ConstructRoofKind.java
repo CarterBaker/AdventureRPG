@@ -16,6 +16,7 @@ public enum ConstructRoofKind {
     GABLE(new int[] { 1, 3 }),
     HIP(new int[] { 0, 1, 2, 3 });
 
+    // Values
     public static final ConstructRoofKind[] VALUES = values();
 
     // Slopes

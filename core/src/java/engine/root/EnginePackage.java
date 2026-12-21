@@ -147,14 +147,14 @@ public class EnginePackage extends ManagerPackage {
     // System Context \\
 
     @Override
-    final void setContext(SystemContext targetContext) {
-        this.internalSystemContext = targetContext;
+    final void setContext(SystemContext systemContext) {
+        this.internalSystemContext = systemContext;
     }
 
     @Override
-    boolean verifyContext(SystemContext targetContext) {
+    boolean verifyContext(SystemContext systemContext) {
 
-        this.setContext(targetContext);
+        this.setContext(systemContext);
 
         return true;
     }
@@ -200,23 +200,23 @@ public class EnginePackage extends ManagerPackage {
 
     // Context Management \\
 
-    public <T extends ContextPackage> T createContext(Class<T> contextClass, WindowInstance window) {
-        return createContext(contextClass, window, null);
+    public <T extends ContextPackage> T createContext(Class<T> contextClass, WindowInstance windowInstance) {
+        return createContext(contextClass, windowInstance, null);
     }
 
     public <T extends ContextPackage> T createContext(
             Class<T> contextClass,
-            WindowInstance window,
+            WindowInstance windowInstance,
             Runnable crashListener) {
 
-        if (window == null)
+        if (windowInstance == null)
             throwException("createContext() requires a WindowInstance — null was passed.");
 
-        if (window.hasContext())
+        if (windowInstance.hasContext())
             throwException(
                     "Window is already paired with a context.\n" +
-                            "Window ID: " + window.getWindowID() + "\n" +
-                            "Existing context: " + window.getContext().getClass().getSimpleName());
+                            "Window ID: " + windowInstance.getWindowID() + "\n" +
+                            "Existing context: " + windowInstance.getContext().getClass().getSimpleName());
 
         try {
             SystemPackage.setupConstructor(this.settings, this, this);
@@ -226,8 +226,8 @@ public class EnginePackage extends ManagerPackage {
 
             context.pendingStart = true;
             context.setCrashListener(crashListener);
-            context.setWindow(window);
-            window.setContext(context);
+            context.setWindow(windowInstance);
+            windowInstance.setContext(context);
 
             this.pendingContextList.add(context);
 
@@ -409,8 +409,8 @@ public class EnginePackage extends ManagerPackage {
     // Submit \\
 
     @Override
-    protected final Future<?> executeAsync(ThreadHandle handle, Runnable task) {
-        return EngineUtility.executeAsync(handle, task);
+    protected final Future<?> executeAsync(ThreadHandle threadHandle, Runnable task) {
+        return EngineUtility.executeAsync(threadHandle, task);
     }
 
     // Game State \\

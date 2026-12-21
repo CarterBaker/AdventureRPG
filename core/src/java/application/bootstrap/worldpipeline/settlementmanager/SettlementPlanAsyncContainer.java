@@ -47,6 +47,8 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
     FrameTransformStruct frameTransformStruct;
     FrameTransformStruct identityFrameTransformStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -66,6 +68,8 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
         this.frameTransformStruct = new FrameTransformStruct();
         this.identityFrameTransformStruct = new FrameTransformStruct();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

@@ -10,6 +10,7 @@ public class WorldItemPaletteHandle extends HandlePackage {
      * runtime item palette is rebuilt from.
      */
 
+    // Items
     private ObjectArrayList<WorldItemStruct> items;
 
     // Constructor \\

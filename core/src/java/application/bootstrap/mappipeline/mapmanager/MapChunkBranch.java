@@ -58,9 +58,9 @@ public class MapChunkBranch extends BranchPackage {
     private int chunksPerTile;
 
     // Globe
-    private final SurfacePointStruct chartHomeSurfacePointStruct = new SurfacePointStruct();
-    private final GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
-    private final Vector3Double directionScratch = new Vector3Double();
+    private SurfacePointStruct chartHomeSurfacePointStruct;
+    private GlobeFrameStruct globeFrameStruct;
+    private Vector3Double directionScratch;
 
     // Scratch
     private int[] columnHeights;
@@ -76,6 +76,11 @@ public class MapChunkBranch extends BranchPackage {
 
     @Override
     protected void create() {
+
+        // Globe
+        this.chartHomeSurfacePointStruct = new SurfacePointStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
+        this.directionScratch = new Vector3Double();
 
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;

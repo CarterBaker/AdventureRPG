@@ -1,6 +1,14 @@
 package engine.lwjgl3;
 
+import java.nio.ByteBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.IntBuffer;
+
+import application.kernel.windowpipeline.window.WindowInstance;
+import engine.input.Input;
+import engine.root.EngineContext;
 import engine.root.EngineSetting;
+import engine.root.WindowPlatform;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -9,18 +17,9 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWImage;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
-
-import application.kernel.windowpipeline.window.WindowInstance;
-import engine.input.Input;
-import engine.root.EngineContext;
-import engine.root.WindowPlatform;
-
-import java.nio.ByteBuffer;
-import java.nio.DoubleBuffer;
-import java.nio.IntBuffer;
 
 public class Lwjgl3WindowPlatform implements WindowPlatform {
 
@@ -41,25 +40,39 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     private Lwjgl3Application application;
 
     // Window Registry
-    private static final int UNKNOWN_WINDOW_ID = -1;
-    private final Int2LongOpenHashMap windowID2Handle = new Int2LongOpenHashMap();
-    private final Int2ObjectOpenHashMap<GLCapabilities> windowID2Capabilities = new Int2ObjectOpenHashMap<>();
-    private final Long2IntOpenHashMap handle2WindowID = new Long2IntOpenHashMap();
+    private final Int2LongOpenHashMap windowID2Handle;
+    private final Int2ObjectOpenHashMap<GLCapabilities> windowID2Capabilities;
+    private final Long2IntOpenHashMap handle2WindowID;
 
     // Scratch
-    private final DoubleBuffer cursorScratchX = BufferUtils.createDoubleBuffer(1);
-    private final DoubleBuffer cursorScratchY = BufferUtils.createDoubleBuffer(1);
-    private final IntBuffer posScratchX = BufferUtils.createIntBuffer(1);
-    private final IntBuffer posScratchY = BufferUtils.createIntBuffer(1);
-    private final IntBuffer sizeScratchW = BufferUtils.createIntBuffer(1);
-    private final IntBuffer sizeScratchH = BufferUtils.createIntBuffer(1);
-    private final IntBuffer framebufferScratchW = BufferUtils.createIntBuffer(1);
-    private final IntBuffer framebufferScratchH = BufferUtils.createIntBuffer(1);
+    private final DoubleBuffer cursorScratchX;
+    private final DoubleBuffer cursorScratchY;
+    private final IntBuffer posScratchX;
+    private final IntBuffer posScratchY;
+    private final IntBuffer sizeScratchW;
+    private final IntBuffer sizeScratchH;
+    private final IntBuffer framebufferScratchW;
+    private final IntBuffer framebufferScratchH;
 
     public Lwjgl3WindowPlatform() {
 
+        // Window Registry
+        this.windowID2Handle = new Int2LongOpenHashMap();
+        this.windowID2Capabilities = new Int2ObjectOpenHashMap<>();
+        this.handle2WindowID = new Long2IntOpenHashMap();
+
+        // Scratch
+        this.cursorScratchX = BufferUtils.createDoubleBuffer(1);
+        this.cursorScratchY = BufferUtils.createDoubleBuffer(1);
+        this.posScratchX = BufferUtils.createIntBuffer(1);
+        this.posScratchY = BufferUtils.createIntBuffer(1);
+        this.sizeScratchW = BufferUtils.createIntBuffer(1);
+        this.sizeScratchH = BufferUtils.createIntBuffer(1);
+        this.framebufferScratchW = BufferUtils.createIntBuffer(1);
+        this.framebufferScratchH = BufferUtils.createIntBuffer(1);
+
         windowID2Handle.defaultReturnValue(0L);
-        handle2WindowID.defaultReturnValue(UNKNOWN_WINDOW_ID);
+        handle2WindowID.defaultReturnValue(EngineSetting.WINDOW_ID_UNKNOWN);
     }
 
     public void setApplication(Lwjgl3Application application) {
@@ -69,31 +82,31 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     // Window \\
 
     @Override
-    public void openWindow(WindowInstance window) {
+    public void openWindow(WindowInstance windowInstance) {
 
-        int windowID = window.getWindowID();
-        long handle = resolveOrCreateHandle(window);
+        int windowID = windowInstance.getWindowID();
+        long handle = resolveOrCreateHandle(windowInstance);
 
         windowID2Handle.put(windowID, handle);
         handle2WindowID.put(handle, windowID);
-        window.setNativeHandle(handle);
+        windowInstance.setNativeHandle(handle);
 
         primeWindowContext(windowID, handle);
         GLFW.glfwShowWindow(handle);
 
-        syncWindowSize(window);
-        syncScreenPosition(window);
+        syncWindowSize(windowInstance);
+        syncScreenPosition(windowInstance);
 
         GLFW.glfwSetWindowPosCallback(handle, (h, x, y) -> {
-            window.setScreenPosition(x, y);
+            windowInstance.setScreenPosition(x, y);
             application.onWindowMoved(h);
         });
     }
 
     @Override
-    public void destroyWindow(WindowInstance window) {
+    public void destroyWindow(WindowInstance windowInstance) {
 
-        long handle = windowID2Handle.remove(window.getWindowID());
+        long handle = windowID2Handle.remove(windowInstance.getWindowID());
 
         if (handle == 0L)
             return;
@@ -101,81 +114,81 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         handle2WindowID.remove(handle);
         application.removeSecondaryWindow(handle);
         GLFW.glfwDestroyWindow(handle);
-        windowID2Capabilities.remove(window.getWindowID());
-        window.setNativeHandle(0L);
+        windowID2Capabilities.remove(windowInstance.getWindowID());
+        windowInstance.setNativeHandle(0L);
     }
 
     @Override
-    public boolean shouldClose(WindowInstance window) {
+    public boolean shouldClose(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return false;
 
-        return GLFW.glfwWindowShouldClose(window.getNativeHandle());
+        return GLFW.glfwWindowShouldClose(windowInstance.getNativeHandle());
     }
 
     @Override
-    public boolean isWindowFocused(WindowInstance window) {
+    public boolean isWindowFocused(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return false;
 
-        return GLFW.glfwGetWindowAttrib(window.getNativeHandle(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
+        return GLFW.glfwGetWindowAttrib(windowInstance.getNativeHandle(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
     }
 
     @Override
-    public boolean isWindowHovered(WindowInstance window) {
+    public boolean isWindowHovered(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return false;
 
-        long handle = window.getNativeHandle();
+        long handle = windowInstance.getNativeHandle();
 
         return GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_HOVERED) == GLFW.GLFW_TRUE
                 || GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_MOUSE_PASSTHROUGH) == GLFW.GLFW_TRUE;
     }
 
     @Override
-    public void makeContextCurrent(WindowInstance window) {
+    public void makeContextCurrent(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
-        bindContext(window.getWindowID(), window.getNativeHandle());
+        bindContext(windowInstance.getWindowID(), windowInstance.getNativeHandle());
     }
 
     @Override
-    public void syncInputForWindow(WindowInstance window) {
+    public void syncInputForWindow(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
         cursorScratchX.clear();
         cursorScratchY.clear();
-        GLFW.glfwGetCursorPos(window.getNativeHandle(), cursorScratchX, cursorScratchY);
+        GLFW.glfwGetCursorPos(windowInstance.getNativeHandle(), cursorScratchX, cursorScratchY);
 
-        Lwjgl3Input windowInput = application.getLwjglInputForHandle(window.getNativeHandle());
+        Lwjgl3Input windowInput = application.getLwjglInputForHandle(windowInstance.getNativeHandle());
 
         if (windowInput != null)
             windowInput.refreshCursor(cursorScratchX.get(0), cursorScratchY.get(0));
     }
 
     @Override
-    public Input getInputForWindow(WindowInstance window) {
+    public Input getInputForWindow(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return null;
 
-        return application.getInputForHandle(window.getNativeHandle());
+        return application.getInputForHandle(windowInstance.getNativeHandle());
     }
 
     @Override
-    public void swapBuffers(WindowInstance window) {
+    public void swapBuffers(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
-        GLFW.glfwSwapBuffers(window.getNativeHandle());
+        GLFW.glfwSwapBuffers(windowInstance.getNativeHandle());
     }
 
     @Override
@@ -208,32 +221,32 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     }
 
     @Override
-    public void syncWindowSize(WindowInstance window) {
+    public void syncWindowSize(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
         IntBuffer w = BufferUtils.createIntBuffer(1);
         IntBuffer h = BufferUtils.createIntBuffer(1);
 
-        GLFW.glfwGetFramebufferSize(window.getNativeHandle(), w, h);
+        GLFW.glfwGetFramebufferSize(windowInstance.getNativeHandle(), w, h);
 
         int width = w.get(0);
         int height = h.get(0);
 
         if (width > 0 && height > 0)
-            window.resize(width, height);
+            windowInstance.resize(width, height);
     }
 
     // Placement \\
 
     @Override
-    public void placeWindow(WindowInstance window, int screenX, int screenY, int width, int height) {
+    public void placeWindow(WindowInstance windowInstance, int screenX, int screenY, int width, int height) {
 
-        if (!window.hasNativeHandle() || width <= 0 || height <= 0)
+        if (!windowInstance.hasNativeHandle() || width <= 0 || height <= 0)
             return;
 
-        long handle = window.getNativeHandle();
+        long handle = windowInstance.getNativeHandle();
 
         sizeScratchW.clear();
         sizeScratchH.clear();
@@ -250,26 +263,26 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         if (isOnAnyMonitor(screenX, screenY, screenWidth, screenHeight))
             GLFW.glfwSetWindowPos(handle, screenX, screenY);
 
-        syncWindowSize(window);
-        syncScreenPosition(window);
+        syncWindowSize(windowInstance);
+        syncScreenPosition(windowInstance);
     }
 
     @Override
-    public void moveWindow(WindowInstance window, int screenX, int screenY) {
+    public void moveWindow(WindowInstance windowInstance, int screenX, int screenY) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
-        GLFW.glfwSetWindowPos(window.getNativeHandle(), screenX, screenY);
-        syncScreenPosition(window);
+        GLFW.glfwSetWindowPos(windowInstance.getNativeHandle(), screenX, screenY);
+        syncScreenPosition(windowInstance);
     }
 
     // Frame \\
 
     @Override
-    public void getScreenBounds(WindowInstance window, float[] out) {
+    public void getScreenBounds(WindowInstance windowInstance, float[] out) {
 
-        if (!window.hasNativeHandle()) {
+        if (!windowInstance.hasNativeHandle()) {
             out[EngineSetting.RECT_X] = 0f;
             out[EngineSetting.RECT_Y] = 0f;
             out[EngineSetting.RECT_WIDTH] = 0f;
@@ -281,8 +294,8 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         posScratchY.clear();
         sizeScratchW.clear();
         sizeScratchH.clear();
-        GLFW.glfwGetWindowPos(window.getNativeHandle(), posScratchX, posScratchY);
-        GLFW.glfwGetWindowSize(window.getNativeHandle(), sizeScratchW, sizeScratchH);
+        GLFW.glfwGetWindowPos(windowInstance.getNativeHandle(), posScratchX, posScratchY);
+        GLFW.glfwGetWindowSize(windowInstance.getNativeHandle(), sizeScratchW, sizeScratchH);
         out[EngineSetting.RECT_X] = posScratchX.get(0);
         out[EngineSetting.RECT_Y] = posScratchY.get(0);
         out[EngineSetting.RECT_WIDTH] = sizeScratchW.get(0);
@@ -290,20 +303,20 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     }
 
     @Override
-    public void setScreenBounds(WindowInstance window, int screenX, int screenY, int width, int height) {
+    public void setScreenBounds(WindowInstance windowInstance, int screenX, int screenY, int width, int height) {
 
-        if (!window.hasNativeHandle() || width <= 0 || height <= 0)
+        if (!windowInstance.hasNativeHandle() || width <= 0 || height <= 0)
             return;
 
         GLFW.glfwSetWindowMonitor(
-                window.getNativeHandle(),
+                windowInstance.getNativeHandle(),
                 0L,
                 screenX,
                 screenY,
                 width,
                 height,
                 GLFW.GLFW_DONT_CARE);
-        syncScreenPosition(window);
+        syncScreenPosition(windowInstance);
     }
 
     @Override
@@ -341,63 +354,63 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     }
 
     @Override
-    public boolean isMaximized(WindowInstance window) {
-        return window.hasNativeHandle()
-                && GLFW.glfwGetWindowAttrib(window.getNativeHandle(), GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE;
+    public boolean isMaximized(WindowInstance windowInstance) {
+        return windowInstance.hasNativeHandle()
+                && GLFW.glfwGetWindowAttrib(windowInstance.getNativeHandle(), GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE;
     }
 
     @Override
-    public void setMaximized(WindowInstance window, boolean maximized) {
+    public void setMaximized(WindowInstance windowInstance, boolean maximized) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
         if (maximized)
-            GLFW.glfwMaximizeWindow(window.getNativeHandle());
+            GLFW.glfwMaximizeWindow(windowInstance.getNativeHandle());
         else
-            GLFW.glfwRestoreWindow(window.getNativeHandle());
+            GLFW.glfwRestoreWindow(windowInstance.getNativeHandle());
     }
 
     @Override
-    public void minimizeWindow(WindowInstance window) {
+    public void minimizeWindow(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
-        GLFW.glfwIconifyWindow(window.getNativeHandle());
+        GLFW.glfwIconifyWindow(windowInstance.getNativeHandle());
     }
 
     @Override
-    public boolean isFullscreen(WindowInstance window) {
-        return window.hasNativeHandle() && GLFW.glfwGetWindowMonitor(window.getNativeHandle()) != 0L;
+    public boolean isFullscreen(WindowInstance windowInstance) {
+        return windowInstance.hasNativeHandle() && GLFW.glfwGetWindowMonitor(windowInstance.getNativeHandle()) != 0L;
     }
 
     @Override
-    public void requestClose(WindowInstance window) {
+    public void requestClose(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
-        application.requestClose(window.getNativeHandle());
+        application.requestClose(windowInstance.getNativeHandle());
     }
 
     // Transparency \\
 
     @Override
-    public boolean isTransparent(WindowInstance window) {
-        return window.hasNativeHandle()
-                && GLFW.glfwGetWindowAttrib(window.getNativeHandle(), GLFW.GLFW_TRANSPARENT_FRAMEBUFFER)
+    public boolean isTransparent(WindowInstance windowInstance) {
+        return windowInstance.hasNativeHandle()
+                && GLFW.glfwGetWindowAttrib(windowInstance.getNativeHandle(), GLFW.GLFW_TRANSPARENT_FRAMEBUFFER)
                         == GLFW.GLFW_TRUE;
     }
 
     @Override
-    public void setMousePassthrough(WindowInstance window, boolean passthrough) {
+    public void setMousePassthrough(WindowInstance windowInstance, boolean passthrough) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
         GLFW.glfwSetWindowAttrib(
-                window.getNativeHandle(),
+                windowInstance.getNativeHandle(),
                 GLFW.GLFW_MOUSE_PASSTHROUGH,
                 passthrough ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
     }
@@ -405,9 +418,9 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     // Icon \\
 
     @Override
-    public void setWindowIcon(WindowInstance window, int gpuHandle, int width, int height) {
+    public void setWindowIcon(WindowInstance windowInstance, int gpuHandle, int width, int height) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
         ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * EngineSetting.COLOR_CHANNEL_COUNT);
@@ -419,7 +432,7 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         GLFWImage.Buffer images = GLFWImage.malloc(1);
 
         images.get(0).set(width, height, pixels);
-        GLFW.glfwSetWindowIcon(window.getNativeHandle(), images);
+        GLFW.glfwSetWindowIcon(windowInstance.getNativeHandle(), images);
         images.free();
     }
 
@@ -449,35 +462,35 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     // Cursor Position \\
 
     @Override
-    public float getCursorX(WindowInstance window) {
+    public float getCursorX(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return 0f;
 
         cursorScratchX.clear();
         cursorScratchY.clear();
-        GLFW.glfwGetCursorPos(window.getNativeHandle(), cursorScratchX, cursorScratchY);
+        GLFW.glfwGetCursorPos(windowInstance.getNativeHandle(), cursorScratchX, cursorScratchY);
 
         return (float) cursorScratchX.get(0);
     }
 
     @Override
-    public float getCursorY(WindowInstance window) {
+    public float getCursorY(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return 0f;
 
         cursorScratchX.clear();
         cursorScratchY.clear();
-        GLFW.glfwGetCursorPos(window.getNativeHandle(), cursorScratchX, cursorScratchY);
+        GLFW.glfwGetCursorPos(windowInstance.getNativeHandle(), cursorScratchX, cursorScratchY);
 
         return (float) cursorScratchY.get(0);
     }
 
     @Override
-    public void getCursorPos(WindowInstance window, float[] out) {
+    public void getCursorPos(WindowInstance windowInstance, float[] out) {
 
-        if (!window.hasNativeHandle()) {
+        if (!windowInstance.hasNativeHandle()) {
             out[EngineSetting.RECT_X] = 0f;
             out[EngineSetting.RECT_Y] = 0f;
             return;
@@ -485,7 +498,7 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
 
         cursorScratchX.clear();
         cursorScratchY.clear();
-        GLFW.glfwGetCursorPos(window.getNativeHandle(), cursorScratchX, cursorScratchY);
+        GLFW.glfwGetCursorPos(windowInstance.getNativeHandle(), cursorScratchX, cursorScratchY);
         out[EngineSetting.RECT_X] = (float) cursorScratchX.get(0);
         out[EngineSetting.RECT_Y] = (float) cursorScratchY.get(0);
     }
@@ -493,42 +506,42 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
     // Screen Position \\
 
     @Override
-    public float getScreenX(WindowInstance window) {
+    public float getScreenX(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return 0f;
 
         posScratchX.clear();
         posScratchY.clear();
-        GLFW.glfwGetWindowPos(window.getNativeHandle(), posScratchX, posScratchY);
+        GLFW.glfwGetWindowPos(windowInstance.getNativeHandle(), posScratchX, posScratchY);
 
         return posScratchX.get(0);
     }
 
     @Override
-    public float getScreenY(WindowInstance window) {
+    public float getScreenY(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return 0f;
 
         posScratchX.clear();
         posScratchY.clear();
-        GLFW.glfwGetWindowPos(window.getNativeHandle(), posScratchX, posScratchY);
+        GLFW.glfwGetWindowPos(windowInstance.getNativeHandle(), posScratchX, posScratchY);
 
         return posScratchY.get(0);
     }
 
     // Utility \\
 
-    private void syncScreenPosition(WindowInstance window) {
+    private void syncScreenPosition(WindowInstance windowInstance) {
 
-        if (!window.hasNativeHandle())
+        if (!windowInstance.hasNativeHandle())
             return;
 
         posScratchX.clear();
         posScratchY.clear();
-        GLFW.glfwGetWindowPos(window.getNativeHandle(), posScratchX, posScratchY);
-        window.setScreenPosition(posScratchX.get(0), posScratchY.get(0));
+        GLFW.glfwGetWindowPos(windowInstance.getNativeHandle(), posScratchX, posScratchY);
+        windowInstance.setScreenPosition(posScratchX.get(0), posScratchY.get(0));
     }
 
     private int toScreenUnits(int framebufferPixels, int windowSize, int framebufferSize) {
@@ -567,18 +580,18 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         return false;
     }
 
-    private long resolveOrCreateHandle(WindowInstance window) {
+    private long resolveOrCreateHandle(WindowInstance windowInstance) {
 
-        long handle = windowID2Handle.get(window.getWindowID());
+        long handle = windowID2Handle.get(windowInstance.getWindowID());
 
         if (handle != 0L)
             return handle;
 
-        if (window.getWindowID() == EngineSetting.MAIN_WINDOW_ID
+        if (windowInstance.getWindowID() == EngineSetting.MAIN_WINDOW_ID
                 && EngineContext.display instanceof Lwjgl3Display display)
             return display.getMainHandle();
 
-        return application.newWindow(window.getTitle(), window.getWidth(), window.getHeight());
+        return application.newWindow(windowInstance.getTitle(), windowInstance.getWidth(), windowInstance.getHeight());
     }
 
     private void primeWindowContext(int windowID, long windowHandle) {
@@ -603,7 +616,7 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
 
         int windowID = handle2WindowID.get(windowHandle);
 
-        if (windowID == UNKNOWN_WINDOW_ID) {
+        if (windowID == EngineSetting.WINDOW_ID_UNKNOWN) {
             GLFW.glfwMakeContextCurrent(windowHandle);
             GL.setCapabilities(previousCapabilities);
             return;

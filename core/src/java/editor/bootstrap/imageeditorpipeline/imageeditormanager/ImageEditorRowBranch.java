@@ -1,13 +1,13 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
-import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
-import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
+import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import editor.bootstrap.imageeditorpipeline.util.MapRowUtility;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 

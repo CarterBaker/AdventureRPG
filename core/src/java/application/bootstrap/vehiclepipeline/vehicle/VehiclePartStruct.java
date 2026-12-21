@@ -49,6 +49,7 @@ public class VehiclePartStruct extends StructPackage {
     // Quads
     private final IntArrayList quads;
 
+    // Bounds
     private int minX;
     private int minY;
     private int minZ;

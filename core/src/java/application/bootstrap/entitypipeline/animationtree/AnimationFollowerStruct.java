@@ -2,8 +2,8 @@ package application.bootstrap.entitypipeline.animationtree;
 
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import engine.util.mathematics.extras.TransformUtility;
 import engine.root.StructPackage;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 

@@ -171,7 +171,8 @@ class NpcBuilder extends BuilderPackage {
 
         if (Math.abs(hostility) > ProgressionSetting.AFFINITY_MAX)
             throwException("NPC \"" + npcName + "\" has a \"hostility\" of " + hostility + " — opinions run from -"
-                    + ProgressionSetting.AFFINITY_MAX + " to " + ProgressionSetting.AFFINITY_MAX + ". File: " + file.getName());
+                    + ProgressionSetting.AFFINITY_MAX + " to " + ProgressionSetting.AFFINITY_MAX + ". File: "
+                    + file.getName());
 
         if (!isShare(fleeHealth) || !isShare(guardChance) || !isShare(comboChance) || !isShare(feintChance))
             throwException("NPC \"" + npcName + "\" must give \"flee_health\", \"guard_chance\", \"combo_chance\" "

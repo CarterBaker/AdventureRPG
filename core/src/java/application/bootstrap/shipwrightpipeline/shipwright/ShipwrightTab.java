@@ -90,10 +90,12 @@ public enum ShipwrightTab {
     // Identity
     private final String title;
 
+    // Entry
     private final ShipwrightTool[] entryTools;
     private final int[] entryOptions;
     private final String[] entrySections;
 
+    // Following
     private final ShipwrightTool followingTool;
     private final int followingOffset;
 

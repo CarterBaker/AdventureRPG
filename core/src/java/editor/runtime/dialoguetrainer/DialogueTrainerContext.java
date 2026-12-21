@@ -1,24 +1,23 @@
 package editor.runtime.dialoguetrainer;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DialogueTrainerManager;
+import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DialogueTrainerPanelSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.dialoguetrainer.panel.DialogueTrainerPanelSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -43,19 +42,16 @@ public class DialogueTrainerContext extends ContextPackage
 
     // Internal
     private DialogueTrainerManager dialogueTrainerManager;
-    private DialogueTrainerPanelSystem dialogueTrainerPanelSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.dialogueTrainerPanelSystem = create(DialogueTrainerPanelSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+
+        create(DialogueTrainerPanelSystem.class);
+        create(LayersSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -90,14 +86,12 @@ public class DialogueTrainerContext extends ContextPackage
         dialogueTrainerManager.selectLayer(layerKey);
     }
 
-    // No answer can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
     // Palette \\
 
-    // Every tag, then every talk trained under its topic
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -118,14 +112,12 @@ public class DialogueTrainerContext extends ContextPackage
         return DialogueTrainerSetting.ROW_TEMPLATES;
     }
 
-    // The palette holds no numbers to step
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
 
     // Properties \\
 
-    // The answer picked, or the talk in hand
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;
@@ -160,6 +152,6 @@ public class DialogueTrainerContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_DIALOGUE_TRAINER;
+        return DialogueTrainerSetting.FILE_MENU_DIALOGUE_TRAINER;
     }
 }

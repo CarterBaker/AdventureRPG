@@ -70,6 +70,7 @@ class ShipwrightEditBranch extends BranchPackage {
     private int placeCueID;
     private int refusedCueID;
 
+    // Scratch
     private ShipPickStruct pickScratchShipPickStruct;
     private ShipPickStruct footprintScratchShipPickStruct;
     private IntArrayList glazedScratch;

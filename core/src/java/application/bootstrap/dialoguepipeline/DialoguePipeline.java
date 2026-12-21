@@ -25,6 +25,8 @@ public class DialoguePipeline extends PipelinePackage {
      * name, and ahead of the entity pipeline, whose NPC definitions name traits.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

@@ -47,10 +47,12 @@ class ShipDesignLibraryBranch extends BranchPackage {
     private ImageManager imageManager;
     private SaveManager saveManager;
 
+    // Asset Folders
     private File assetPictureRoot;
     private File assetBakeRoot;
     private File assetLayerRoot;
 
+    // Scratch
     private TextureCompressionScratchStruct textureCompressionScratchStruct;
     private Pixmap heldScratch;
 

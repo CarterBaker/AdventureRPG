@@ -1,8 +1,8 @@
 package application.bootstrap.brushpipeline.brushmanager;
 
+import application.bootstrap.brushpipeline.BrushSetting;
 import application.bootstrap.brushpipeline.brush.BrushData;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
-import application.bootstrap.brushpipeline.BrushSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;

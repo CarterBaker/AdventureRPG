@@ -1,15 +1,15 @@
 package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
-import application.bootstrap.dialoguepipeline.quickreply.QuickReplyLineStruct;
-import application.bootstrap.dialoguepipeline.quickreplymanager.QuickReplyManager;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
-import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
+import application.bootstrap.dialoguepipeline.quickreply.QuickReplyLineStruct;
+import application.bootstrap.dialoguepipeline.quickreplymanager.QuickReplyManager;
+import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
+import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;

@@ -10,6 +10,8 @@ public class SavePipeline extends PipelinePackage {
      * systems route persistence through.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(SaveManager.class);

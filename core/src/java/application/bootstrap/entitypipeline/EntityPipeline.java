@@ -40,6 +40,8 @@ public class EntityPipeline extends PipelinePackage {
      * loads.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

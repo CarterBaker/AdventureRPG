@@ -1,8 +1,5 @@
 package application.kernel.kernelpipeline.kernelmanager;
 
-import org.lwjgl.system.JNI;
-import org.lwjgl.system.SharedLibrary;
-
 import application.kernel.kernelpipeline.kernel.KernelArgumentInstance;
 import application.kernel.kernelpipeline.kernel.KernelHandle;
 import application.kernel.profilerpipeline.profilermanager.ProfilerManager;
@@ -12,6 +9,8 @@ import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.lwjgl.system.JNI;
+import org.lwjgl.system.SharedLibrary;
 
 public class KernelManager extends ManagerPackage {
 
@@ -59,7 +58,10 @@ public class KernelManager extends ManagerPackage {
 
     @Override
     protected void update() {
-        for (int kernelID = RegistryUtility.RESERVED_ID + 1; kernelID < kernelID2KernelHandle.size(); kernelID++) {
+
+        int kernelCount = kernelID2KernelHandle.size();
+
+        for (int kernelID = EngineSetting.REGISTRY_RESERVED_ID + 1; kernelID < kernelCount; kernelID++) {
 
             KernelHandle kernelHandle = kernelID2KernelHandle.get(kernelID);
 
@@ -109,11 +111,11 @@ public class KernelManager extends ManagerPackage {
 
     // Invoke \\
 
-    public void invoke(int kernelID, KernelArgumentInstance arguments) {
+    public void invoke(int kernelID, KernelArgumentInstance kernelArgumentInstance) {
 
         KernelHandle kernelHandle = kernelID2KernelHandle.get(kernelID);
         long start = System.nanoTime();
-        int status = JNI.invokePI(arguments.getAddress(), kernelHandle.getFunctionAddress());
+        int status = JNI.invokePI(kernelArgumentInstance.getAddress(), kernelHandle.getFunctionAddress());
 
         kernelHandle.recordCall(System.nanoTime() - start);
 
@@ -132,12 +134,12 @@ public class KernelManager extends ManagerPackage {
 
         int kernelID = kernelName2KernelID.getInt(kernelName);
 
-        if (kernelID == RegistryUtility.ID_NONE) {
+        if (kernelID == EngineSetting.REGISTRY_ID_NONE) {
 
             request(kernelName);
             kernelID = kernelName2KernelID.getInt(kernelName);
 
-            if (kernelID == RegistryUtility.ID_NONE)
+            if (kernelID == EngineSetting.REGISTRY_ID_NONE)
                 throwException("[KernelManager] Kernel not found after load: \"" + kernelName + "\"");
         }
 

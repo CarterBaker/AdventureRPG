@@ -5,6 +5,7 @@ import java.util.Arrays;
 import engine.input.Binding;
 import engine.input.BindingType;
 import engine.input.InputCode;
+import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 public class RawInputHandle extends HandlePackage {
@@ -18,14 +19,14 @@ public class RawInputHandle extends HandlePackage {
      */
 
     // Keys
-    private final boolean[] keysClicked = new boolean[512];
-    private final boolean[] keysHeld = new boolean[512];
-    private final boolean[] keysReleased = new boolean[512];
+    private boolean[] keysClicked;
+    private boolean[] keysHeld;
+    private boolean[] keysReleased;
 
     // Buttons
-    private final boolean[] buttonsClicked = new boolean[8];
-    private final boolean[] buttonsHeld = new boolean[8];
-    private final boolean[] buttonsReleased = new boolean[8];
+    private boolean[] buttonsClicked;
+    private boolean[] buttonsHeld;
+    private boolean[] buttonsReleased;
 
     // Mouse
     private float mouseX;
@@ -38,6 +39,20 @@ public class RawInputHandle extends HandlePackage {
     private float scrollY;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Keys
+        this.keysClicked = new boolean[EngineSetting.INPUT_KEY_CODE_COUNT];
+        this.keysHeld = new boolean[EngineSetting.INPUT_KEY_CODE_COUNT];
+        this.keysReleased = new boolean[EngineSetting.INPUT_KEY_CODE_COUNT];
+
+        // Buttons
+        this.buttonsClicked = new boolean[EngineSetting.INPUT_MOUSE_BUTTON_COUNT];
+        this.buttonsHeld = new boolean[EngineSetting.INPUT_MOUSE_BUTTON_COUNT];
+        this.buttonsReleased = new boolean[EngineSetting.INPUT_MOUSE_BUTTON_COUNT];
+    }
 
     public void write(
             boolean[] keysClicked, boolean[] keysHeld, boolean[] keysReleased,

@@ -48,7 +48,7 @@ and File, Open picks one there in the system's file dialog.
 - **Fixed palettes.** `ImageColorUtility.quantize` gives the entry of an RGB palette nearest a colour and
   `toPaletteColor` its opaque RGBA; `fromARGB` / `toARGB` cross to Java's images. Ship designs are held to
   `SHIP_DESIGN_PALETTE` through them (see `.claude/docs/Vehicle.md`, Designs).
-- **The maps in the Palette tab** (`editor.runtime.palette`, `ImagePaletteSystem`, under the colour wheel) follow the
+- **The maps in the Palette tab** (`propertiespipeline/propertiesmanager/ImagePaletteSystem`, under the colour wheel) follow the
   window worked in last that has a palette, tracked by `PropertiesManager.getPalette` as the Properties tab's provider
   is; every `PaletteRowSource` offering `PaletteContent.IMAGE` lists its maps there (`buildPaletteRows`): the Image
   Editor, the UV Editor and the character Paint and UV tabs. Rows come from `MapRowUtility` for both, so the layout is one: map entries (generated ones
@@ -62,10 +62,11 @@ and File, Open picks one there in the system's file dialog.
   rows and every key). Its constants are `ImageEditorSetting`, labelled by class, with the Image Editor context's own
   under their labels below them. `ImageProjectInstance` is one image: its stack, composite document, map documents
   (null until generated), per-map settings, the map shown, and its undo and redo documents in order.
-- `editor.runtime.imageeditor`: `ImageEditorContext` (tool canvas `IMAGE_EDITOR`, layers, properties, maps, File menu
-  `FILE_MENU_IMAGE_EDITOR`), `ImageEditorToolSystem` (pointer to pixels, rows top first), `ImageEditorRenderSystem`
+- `editor.runtime.imageeditor.ImageEditorContext` (tool canvas `IMAGE_EDITOR`, layers, properties, maps, File menu
+  `FILE_MENU_IMAGE_EDITOR`) creates and forwards; in `imageeditormanager/`, `ImageEditorToolSystem` (pointer to pixels, rows top first), `ImageEditorRenderSystem`
   (`ImageEditorShader` over the UV Editor's quad and vertex shader). The view is `UVEditorViewSystem`, the image's
-  longer side spanning its unit square; its constants are EditorSetting's `FLAT_VIEW_*`.
+  longer side spanning its unit square; its constants are `CharacterEditorSetting.FLAT_VIEW_*`, its
+  uniform `EditorSetting.FLAT_VIEW_UNIFORM_UV_TO_CLIP`.
 - Menus: `ImageEditorBranch` (File and Edit actions, rows), `NewImageDialogBranch` (`menus/editor/NewImageDialog`:
   name, width, height, background), row templates in `menus/editor/ImageEditor` (`IMAGE_EDITOR_ROW_TEMPLATES`).
 - Character side: `CharacterMapBranch` (per-texture map settings, Generate, Clear through `writeMap`),

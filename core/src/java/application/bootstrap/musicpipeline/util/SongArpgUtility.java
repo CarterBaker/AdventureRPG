@@ -28,6 +28,7 @@ public class SongArpgUtility extends EngineUtility {
      * tree, so a clip read and written again is unchanged. Never held — all methods static.
      */
 
+    // Defaults
     public static final int[] NO_NOTES = new int[0];
 
     // Time \\

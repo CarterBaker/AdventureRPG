@@ -1,12 +1,18 @@
 package editor.bootstrap.recorderpipeline;
 
+import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveProperty;
 
 public class RecorderSetting {
 
     /*
-     * Every constant the recorder pipeline owns.
+     * Every constant the recorder pipeline owns, labelled by class in the order the pipeline creates and runs them:
+     * recordings, their branches and channels, then the systems the Recorder, Timeline, Keys, Key Graph and Filters
+     * windows create.
      */
 
     // Recorder Manager
@@ -820,6 +826,7 @@ public class RecorderSetting {
     public static final String FORMAT_VIEW = "%s to %s";
     public static final String TEMPLATE_LANE_STRIPE = "editor/Timeline/timeline_lane_stripe";
     public static final String TEMPLATE_LANE_STRIPE_ALTERNATE = "editor/Timeline/timeline_lane_stripe_alternate";
+    public static final int LANE_STRIPE_PERIOD = 2;
     public static final String TEMPLATE_MIXER_ROW_SELECTED = "editor/Timeline/timeline_mixer_row_selected";
     public static final String TEMPLATE_MIXER_ROW = "editor/Timeline/timeline_mixer_row";
     public static final String ELEMENT_MIXER_RENAME = "timeline_mixer_rename";
@@ -830,6 +837,7 @@ public class RecorderSetting {
     public static final String FORMAT_BAR_BEAT = "%d.%d";
     public static final float RULER_MIN_TICK_PIXELS = 72f;
     public static final int RULER_FALLBACK_TICKS = 8;
+    public static final int RULER_INTERVAL_GROWTH = 2;
     public static final float[] RULER_INTERVAL_SECONDS = {
             0.1f, 0.25f, 0.5f, 1f, 2f, 5f, 10f, 15f, 30f, 60f, 120f, 300f, 600f, 1200f, 3600f };
     public static final String TEMPLATE_CLIP_BAR_SELECTED = "editor/Recorder/recorder_clip_bar_selected";
@@ -941,4 +949,144 @@ public class RecorderSetting {
     public static final String RECORDER_KEY_FILTER_APPLY = "filter_apply";
     public static final String RECORDER_KEY_FILTER_REMOVE = "filter_remove";
     public static final String RECORDER_KEY_EXPORT_MIDI = "export_midi";
+    public static final String RECORDER_TIMELINE_MENU = "editor/Timeline/Timeline";
+    public static final String RECORDER_KEYS_MENU = "editor/Recorder/RecorderKeys";
+    public static final String RECORDER_KEY_GRAPH_MENU = "editor/Recorder/RecorderKeyGraph";
+    public static final int RECORDER_ENTRY_CLIP_LANES = 2;
+    public static final int RECORDER_ENTRY_RULER = 3;
+    public static final int RECORDER_ENTRY_KEY_ROWS = 1;
+    public static final int RECORDER_ENTRY_KEY_STRIPS = 2;
+    public static final int RECORDER_ENTRY_KEY_GRAPH = 1;
+    public static final String RECORDER_ELEMENT_KEY_STRIP = "recorder_key_strip";
+    public static final float RECORDER_LANE_PIXELS = 32f;
+    public static final float RECORDER_CLIP_BAR_INSET_PIXELS = 1f;
+    public static final String RECORDER_KEY_ROW_SEPARATOR = ":";
+
+    // Recorder Context
+    public static final FileMenuTableStruct FILE_MENU_RECORDER = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch")
+            .with(FileMenuAction.NEW, "newRecording")
+            .with(FileMenuAction.DUPLICATE, "duplicateRecording")
+            .with(FileMenuAction.SAVE, "saveRecording")
+            .with(FileMenuAction.DELETE, "deleteRecording")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo")
+            .with(FileMenuAction.EXPORT, "exportMedia");
+    public static final String RECORDER_TRANSPORT_PROPERTIES_TITLE = "Music";
+    public static final CharacterViewTemplateStruct RECORDER_MUSIC_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/Recorder/music_header_row",
+            "editor/Recorder/music_item_row",
+            "editor/Recorder/music_item_row_selected",
+            "editor/Recorder/music_number_row",
+            "editor/Recorder/music_text_row",
+            "editor/Recorder/music_choice_row",
+            "editor/Recorder/music_action_row",
+            null,
+            "music_row_label",
+            "music_row_value",
+            "music_row_value_button",
+            "music_row_decrease",
+            "music_row_increase",
+            "music_row_track",
+            "music_row_knob",
+            null,
+            null,
+            null);
+    public static final CharacterViewTemplateStruct RECORDER_TAKE_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/Recorder/music_header_row",
+            "editor/Recorder/recorder_take_row",
+            "editor/Recorder/recorder_take_row_selected",
+            null,
+            null,
+            null,
+            null,
+            null,
+            "music_row_label",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+    public static final String RECORDER_MENU = "editor/Recorder/Recorder";
+    public static final String RECORDER_LAYERS_TITLE_ARMED = "Recorded by the next take";
+
+    // Dev Recorder System
+    public static final String RECORDER_PLAYER_DISPLAY_NAME = "Player";
+    public static final int RECORDER_TRANSITION_SIDES = 2;
+    public static final int RECORDER_TRANSITION_SIDE_WITH = 0;
+    public static final int RECORDER_TRANSITION_SIDE_WITHOUT = 1;
+    public static final float RECORDER_SAMPLE_INTERVAL = 1f / 60f;
+    public static final float RECORDER_WORLD_SAMPLE_INTERVAL = 1f / 30f;
+    public static final float RECORDER_WEATHER_SAMPLE_INTERVAL = 1f / 10f;
+    public static final int RECORDER_LOOK_HASH_PRIME = 31;
+    public static final String RECORDER_MESSAGE_NO_TEMPLATE = "A recorded character's template no longer exists: ";
+    public static final String RECORDER_MESSAGE_NO_ITEM = "A recorded item no longer exists: ";
+    public static final String RECORDER_MESSAGE_LOOK_REFUSED = "A recorded look no longer fits its character: ";
+    public static final String RECORDER_MESSAGE_NO_VEHICLE = "A recorded vehicle type no longer exists: ";
+
+    // Dev Recorder Sound System
+    public static final float RECORDER_SOUND_JUMP_SECONDS = 0.25f;
+    public static final long RECORDER_PATH_ROOT = 0L;
+    public static final long RECORDER_PATH_RADIX = 1_000_003L;
+    public static final int RECORDER_MUSIC_PLAYBACK_COUNT = 8;
+
+    // Dev Recorder Transition System
+    public static final String RECORDER_TRANSITION_MATERIAL = "editor/RecorderTransitionMaterial";
+    public static final String RECORDER_TRANSITION_UNIFORM_FROM = "u_from";
+    public static final String RECORDER_TRANSITION_UNIFORM_TO = "u_to";
+    public static final String RECORDER_TRANSITION_UNIFORM_MIX_PARAMS = "u_mixParams";
+    public static final String RECORDER_TRANSITION_UNIFORM_SIDE_PARAMS = "u_sideParams";
+    public static final String RECORDER_TRANSITION_UNIFORM_COLOR = "u_color";
+
+    // Filters Panel System
+    public static final String FILTERS_MENU = "editor/Filters/Filters";
+    public static final String FILTERS_TEMPLATE_HEADER_ROW = "editor/Filters/filters_header_row";
+    public static final String FILTERS_TEMPLATE_TEXT_ROW = "editor/Filters/filters_text_row";
+    public static final String FILTERS_TEMPLATE_DETAIL_ROW = "editor/Filters/filters_detail_row";
+    public static final String FILTERS_TEMPLATE_FILTER_ROW = "editor/Filters/filters_filter_row";
+    public static final String FILTERS_TEMPLATE_FILTER_ROW_SELECTED = "editor/Filters/filters_filter_row_selected";
+    public static final String FILTERS_ELEMENT_ROW_LABEL = "filters_row_label";
+    public static final String FILTERS_ELEMENT_ROW_VALUE = "filters_row_value";
+    public static final int FILTERS_ENTRY_STATUS = 0;
+    public static final int FILTERS_ENTRY_FILTERS = 1;
+    public static final int FILTERS_ENTRY_DETAILS = 2;
+    public static final int FILTERS_ENTRY_LIST_TITLE = 3;
+    public static final String FILTERS_TEXT_NO_FILTERS = "No photo filters yet: make one in the Hierarchy";
+    public static final String FILTERS_TEXT_NAME = "Name";
+    public static final String FILTERS_TEXT_CONTRAST = "Contrast";
+    public static final String FILTERS_TEXT_VIGNETTE = "Vignette";
+    public static final String FILTERS_TEXT_GRAIN = "Grain";
+    public static final String FILTERS_TEXT_DRAG_HINT =
+            "Drag a filter onto a clip in a Recorder tab to lay it over the clip";
+    public static final String FILTERS_TEXT_FADE_HINT = "A filter fades in and out with its clip's transitions";
+    public static final String FILTERS_TEXT_APPLY_HINT =
+            "Apply Filter in the Tools tab lays the one picked here on the clip";
+    public static final String FILTERS_TEXT_CHANGE_HINT = "Change or remove a clip's filter in the Properties tab";
+    public static final String FILTERS_TEXT_EDIT_HINT =
+            "Edit filters in the Hierarchy and Info Panel, as photo mode uses them";
+    public static final String FILTERS_FORMAT_LIST_TITLE = "Filters (%d)";
+    public static final String FILTERS_FORMAT_DECIMAL = "%.2f";
+
+    // Dev Recorder Overlay System
+    public static final float RECORDER_OVERLAY_SAMPLE_INTERVAL = 1f / 30f;
+    public static final int RECORDER_OVERLAY_KEYFRAME_INTERVAL = 30;
+    public static final float RECORDER_SAMPLE_TOLERANCE = 0.001f;
+    public static final int RECORDER_INTERFACE_LIVE_LAYER = RenderSetting.LAYER_VITALITY;
+    public static final String RECORDER_MESSAGE_OVERLAY_UNREADABLE = "A recorded interface frame could not be read: ";
+    public static final String RECORDER_MESSAGE_FLUSH_FAILED = "An interface frame was lost finishing a take: ";
+
+    // Dev Recorder Export System
+    public static final int RECORDER_EXPORT_SUPERSAMPLE_SCALE = 2;
+    public static final float RECORDER_EXPORT_SHUTTER = 0.5f;
+    public static final int RECORDER_EXPORT_WARMUP_IDLE_FRAMES = 8;
+    public static final int RECORDER_EXPORT_WARMUP_LIMIT = 1800;
+    public static final int RECORDER_EXPORT_SETTLE_LIMIT = 120;
+    public static final int RECORDER_EXPORT_FRAME_SLOTS = 2;
+    public static final String RECORDER_CAPTURE_FBO = "RecorderCaptureScene";
+    public static final String RECORDER_ENCODING_THREAD_NAME = "VideoEncoding";
+    public static final String RECORDER_MESSAGE_INTERRUPTED = "The export was interrupted";
 }

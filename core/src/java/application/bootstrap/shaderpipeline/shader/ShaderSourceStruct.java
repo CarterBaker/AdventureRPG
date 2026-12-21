@@ -36,6 +36,7 @@ public class ShaderSourceStruct extends StructPackage {
     private ShaderSourceStruct tesShaderSourceStruct;
     private int patchVertexCount;
 
+    // Flattened
     private final ObjectArrayList<ShaderSourceStruct> flattenedIncludes;
 
     // Constructor \\

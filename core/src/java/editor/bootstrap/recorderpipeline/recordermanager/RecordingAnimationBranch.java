@@ -10,20 +10,18 @@ import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
-import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecordingBoneTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingMorphTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -173,8 +171,8 @@ class RecordingAnimationBranch extends BranchPackage {
                 rigHandle.getRigName(),
                 rigHandle.getRigName());
         ArpgArrayStruct recorded = infoEntryStruct != null
-                && ArpgUtility.hasArray(infoEntryStruct.getArpg(), EditorSetting.CHARACTER_RIG_FIELD_STAMPS)
-                        ? infoEntryStruct.getArpg().getAsArray(EditorSetting.CHARACTER_RIG_FIELD_STAMPS)
+                && ArpgUtility.hasArray(infoEntryStruct.getArpg(), CharacterEditorSetting.CHARACTER_RIG_FIELD_STAMPS)
+                        ? infoEntryStruct.getArpg().getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_STAMPS)
                         : null;
 
         for (int i = 0; recorded != null && i < recorded.size() && stamps.size() < laneCount; i++)
@@ -184,7 +182,8 @@ class RecordingAnimationBranch extends BranchPackage {
     }
 
     private static String readStampName(ArpgArrayStruct stamps, int stampIndex) {
-        return ArpgUtility.validateString(stamps.get(stampIndex).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_NAME);
+        return ArpgUtility.validateString(
+                stamps.get(stampIndex).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME);
     }
 
     private static int findStamp(ArpgArrayStruct stamps, String boneName) {
@@ -192,7 +191,7 @@ class RecordingAnimationBranch extends BranchPackage {
         for (int s = 0; s < stamps.size(); s++) {
 
             ArpgArrayStruct stampBones = ArpgUtility.validateArray(
-                    stamps.get(s).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_BONES);
+                    stamps.get(s).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             for (int b = 0; b < stampBones.size(); b++)
                 if (boneName.equals(stampBones.get(b).getAsString()))

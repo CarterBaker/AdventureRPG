@@ -405,8 +405,10 @@ class NpcHouseholdBranch extends BranchPackage {
                 index,
                 npcTenureStruct.getKeeperBirthDay(),
                 npcTenureStruct.getKeeperDeathDay(),
-                beforeNpcTenureStruct != null ? beforeNpcTenureStruct.getMateIdentity() : ProgressionSetting.IDENTITY_NONE,
-                beforeNpcTenureStruct != null ? beforeNpcTenureStruct.getKeeperIdentity() : ProgressionSetting.IDENTITY_NONE,
+                beforeNpcTenureStruct != null ? beforeNpcTenureStruct.getMateIdentity()
+                : ProgressionSetting.IDENTITY_NONE,
+                beforeNpcTenureStruct != null ? beforeNpcTenureStruct.getKeeperIdentity()
+                : ProgressionSetting.IDENTITY_NONE,
                 inherits ? beforeNpcTenureStruct.getMate() : null,
                 inherits ? beforeNpcTenureStruct.getKeeper() : null,
                 npcHandle,

@@ -10,6 +10,7 @@ public final class InputCode {
      * code — so a binding keeps its key or button type across a save and load.
      */
 
+    // Code
     public final int code;
     public final BindingType type;
 

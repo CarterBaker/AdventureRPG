@@ -28,7 +28,6 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanv
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
 import engine.root.BranchPackage;
@@ -170,7 +169,7 @@ class CharacterPaintBranch extends BranchPackage {
         CharacterPaintCanvasInstance[] canvases = textureName2Canvases.get(textureName);
 
         if (canvases == null) {
-            canvases = new CharacterPaintCanvasInstance[EditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
+            canvases = new CharacterPaintCanvasInstance[CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
             textureName2Canvases.put(textureName, canvases);
         }
 
@@ -192,14 +191,14 @@ class CharacterPaintBranch extends BranchPackage {
 
         TextureHandle textureHandle = textureManager.getTextureHandleFromTextureName(textureName);
         AliasStruct aliasStruct =
-                textureManager.getAliasLibrary().findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
+                textureManager.getAliasLibrary().findAlias(CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
         File file = new File(
                 new File(EngineSetting.BLOCK_TEXTURE_PATH, textureHandle.getArrayName()),
                 textureName.substring(
                         textureName.lastIndexOf(CharacterEditorSetting.CHARACTER_PAINT_IMAGE_SEPARATOR) + 1)
-                        + EditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR
-                        + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[map]
-                        + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + ImageSetting.IMAGE_FORMAT);
+                        + CharacterEditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR
+                        + CharacterEditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[map]
+                        + CharacterEditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + ImageSetting.IMAGE_FORMAT);
         CharacterPaintCanvasInstance characterPaintCanvasInstance = create(CharacterPaintCanvasInstance.class);
 
         characterPaintCanvasInstance.constructor(
@@ -252,10 +251,11 @@ class CharacterPaintBranch extends BranchPackage {
             Pixmap pixmap,
             String layerName) {
 
+        int canvasMapIndex = characterPaintCanvasInstance.getMapIndex();
         String imageName =
                 CharacterEditorSetting.CHARACTER_PAINT_IMAGE_PREFIX + characterPaintCanvasInstance.getTextureName()
                         + CharacterEditorSetting.CHARACTER_PAINT_IMAGE_SEPARATOR
-                        + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[characterPaintCanvasInstance.getMapIndex()]
+                        + CharacterEditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[canvasMapIndex]
                         + CharacterEditorSetting.CHARACTER_PAINT_IMAGE_SEPARATOR
                         + characterPaintCanvasInstance.getNextLayerNumber();
         ImageDocumentInstance layerImageDocumentInstance =
@@ -385,7 +385,7 @@ class CharacterPaintBranch extends BranchPackage {
         BrushHandle brushHandle = brushManager.getActiveBrush();
         boolean everyMap = resolveLaysMaterial(tool);
         int firstMap = everyMap ? 0 : mapIndex;
-        int lastMap = everyMap ? EditorSetting.CHARACTER_PAINT_MAP_LABELS.length - 1 : mapIndex;
+        int lastMap = everyMap ? CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length - 1 : mapIndex;
 
         collectTextures(riggedMeshStruct, characterPaintStampStruct);
 
@@ -510,7 +510,7 @@ class CharacterPaintBranch extends BranchPackage {
 
         boolean everyMap = resolveLaysMaterial(EditorTool.FILL);
         int firstMap = everyMap ? 0 : mapIndex;
-        int lastMap = everyMap ? EditorSetting.CHARACTER_PAINT_MAP_LABELS.length - 1 : mapIndex;
+        int lastMap = everyMap ? CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length - 1 : mapIndex;
 
         collectIsland(riggedMeshStruct, faceIndex, texture);
         beginStroke();
@@ -1043,18 +1043,18 @@ class CharacterPaintBranch extends BranchPackage {
 
     void appendStatus(StringBuilder statusStringBuilder, CharacterPaintCanvasInstance characterPaintCanvasInstance) {
 
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                .append(EditorSetting.CHARACTER_PAINT_MAP_LABELS[mapIndex]);
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                .append(CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS[mapIndex]);
 
         if (characterPaintCanvasInstance != null && characterPaintCanvasInstance.isDirty())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
     }
 
     // Values \\
 
     void setMapIndex(int mapIndex) {
 
-        this.mapIndex = Math.clamp(mapIndex, 0, EditorSetting.CHARACTER_PAINT_MAP_LABELS.length - 1);
+        this.mapIndex = Math.clamp(mapIndex, 0, CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length - 1);
         characterEditorManager.notifyChanged();
     }
 

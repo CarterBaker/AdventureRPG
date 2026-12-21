@@ -20,12 +20,13 @@ public enum Direction2Vector {
     public final int index;
     public final int x, y;
 
+    // Offsets
     public final long coordinate2Long;
     public final long coordinate3Long;
 
+    // Values
     public static final Direction2Vector[] VALUES = values();
     public static final int LENGTH = values().length;
-
     private static final Direction3Vector[] TO_3D_LOOKUP = new Direction3Vector[LENGTH];
     private static final Direction2Vector[][] DIRECTION_LOOKUP = new Direction2Vector[3][3];
 

@@ -97,7 +97,8 @@ class MenuViewBranch extends BranchPackage {
     }
 
     WorldPlacementStruct resolveCamera(MenuViewInstance menuViewInstance) {
-        return pinnedCameraWorldPlacementStruct != null ? pinnedCameraWorldPlacementStruct : menuViewInstance.getCamera();
+        return pinnedCameraWorldPlacementStruct != null ? pinnedCameraWorldPlacementStruct
+                : menuViewInstance.getCamera();
     }
 
     // Seat \\

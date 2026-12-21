@@ -16,8 +16,18 @@ public class KernelHandle extends HandlePackage {
     private KernelData kernelData;
 
     // Load
-    private final AtomicLong callCount = new AtomicLong(0L);
-    private final AtomicLong busyNanos = new AtomicLong(0L);
+    private AtomicLong callCount;
+    private AtomicLong busyNanos;
+
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Load
+        this.callCount = new AtomicLong(0L);
+        this.busyNanos = new AtomicLong(0L);
+    }
 
     // Constructor \\
 

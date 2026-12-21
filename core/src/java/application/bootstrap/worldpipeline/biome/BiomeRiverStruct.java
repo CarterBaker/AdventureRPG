@@ -16,6 +16,7 @@ public class BiomeRiverStruct extends StructPackage {
      * tunnel keeps over its water.
      */
 
+    // Blocks
     private final float runoff;
     private final float meander;
     private final int incisionBlocks;

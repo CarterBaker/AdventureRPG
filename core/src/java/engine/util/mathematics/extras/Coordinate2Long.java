@@ -9,6 +9,7 @@ public final class Coordinate2Long {
      * with packed arithmetic and neighbor helpers.
      */
 
+    // Shift
     private static final int MEGA_SHIFT = Integer.numberOfTrailingZeros(EngineSetting.MEGA_CHUNK_SIZE);
 
     // Pack \\

@@ -8,7 +8,7 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;

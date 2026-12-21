@@ -7,10 +7,10 @@ import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
-import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import application.bootstrap.musicpipeline.util.SongMidiUtility;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
@@ -20,6 +20,7 @@ import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -33,6 +34,7 @@ import editor.bootstrap.recorderpipeline.recording.RecorderDragKind;
 import editor.bootstrap.recorderpipeline.recording.RecorderExportResult;
 import editor.bootstrap.recorderpipeline.recording.RecorderNodeKind;
 import editor.bootstrap.recorderpipeline.recording.RecorderPane;
+import editor.bootstrap.recorderpipeline.recording.RecorderSoundHost;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
 import editor.bootstrap.recorderpipeline.recording.RecordingBodyTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingBoneTrackStruct;
@@ -58,9 +60,7 @@ import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
 import editor.bootstrap.transitionpipeline.transitionmanager.TransitionManager;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.dev.DevContext;
-import editor.runtime.recorder.RecorderSoundHost;
 import engine.root.ContextPackage;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -1498,7 +1498,8 @@ public class RecorderManager extends ManagerPackage {
                 if (carriedRecordingClipInstance != recordingClipInstance)
                     recordingTimelineBranch.moveClip(
                             recordingInstance, carriedRecordingClipInstance,
-                            carriedRecordingClipInstance.getStart() + shift, carriedRecordingClipInstance.getLane() + rise);
+                            carriedRecordingClipInstance.getStart() + shift,
+                            carriedRecordingClipInstance.getLane() + rise);
             }
 
         focusClip(clipIndex);
@@ -2447,7 +2448,8 @@ public class RecorderManager extends ManagerPackage {
         if (!recordingNodeStruct.isMovable())
             return;
 
-        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingNodeStruct.getClipIndex());
+        RecordingClipInstance recordingClipInstance =
+                recordingInstance.getClips().get(recordingNodeStruct.getClipIndex());
         float takeTime = recordingClipInstance.toChildTime(
                 recordingNodeBranch.resolveLanding(recordingNodeStruct, recordingClipInstance, time));
         String label = recordingNodeStruct.getLabel();
@@ -3164,7 +3166,8 @@ public class RecorderManager extends ManagerPackage {
     private void updateKeyTracks() {
 
         RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
-        RecordingTakeStruct recordingTakeStruct = recordingClipInstance != null ? recordingClipInstance.getTake() : null;
+        RecordingTakeStruct recordingTakeStruct =
+                recordingClipInstance != null ? recordingClipInstance.getTake() : null;
 
         if (recordingTakeStruct == keyRecordingTakeStruct)
             return;
@@ -3309,7 +3312,8 @@ public class RecorderManager extends ManagerPackage {
         for (int i = 0; i < keyTracks.size(); i++)
             if (dopeSheet || keyTracks.get(i) == selectedRecordingCurveTrackStruct)
                 boxTrack(
-                        recordingClipInstance, keyTracks.get(i), Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, false);
+                        recordingClipInstance, keyTracks.get(i), Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY,
+                        false);
 
         this.selectedKey =
                 recordingKeySelectionStruct.contains(selectedRecordingCurveTrackStruct, selectedSlot, shownKey)
@@ -3938,7 +3942,8 @@ public class RecorderManager extends ManagerPackage {
     }
 
     private float resolvePlayheadTakeTime(RecordingClipInstance recordingClipInstance) {
-        return Math.clamp(recordingClipInstance.toChildTime(playhead), 0f, recordingClipInstance.getTake().getDuration());
+        return Math.clamp(
+                recordingClipInstance.toChildTime(playhead), 0f, recordingClipInstance.getTake().getDuration());
     }
 
     public String formatCurveAtPlayhead(int slot) {
@@ -4148,7 +4153,8 @@ public class RecorderManager extends ManagerPackage {
 
         RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
         float takeTime =
-                Math.clamp(recordingClipInstance.toChildTime(playhead), 0f, recordingClipInstance.getTake().getDuration());
+                Math.clamp(
+                recordingClipInstance.toChildTime(playhead), 0f, recordingClipInstance.getTake().getDuration());
 
         int keyIndex =
                 recordingCurveStruct.addKey(takeTime, recordingCurveStruct.evaluate(takeTime), CurveKeyMode.AUTO);
@@ -5112,7 +5118,8 @@ public class RecorderManager extends ManagerPackage {
         if (recordingClipInstance == null || direction == 0)
             return;
 
-        recordingClipInstance.setFilterName(recordingFilterBranch.step(recordingClipInstance.getFilterName(), direction));
+        recordingClipInstance.setFilterName(
+                recordingFilterBranch.step(recordingClipInstance.getFilterName(), direction));
         markUnsaved();
     }
 
@@ -5467,8 +5474,8 @@ public class RecorderManager extends ManagerPackage {
 
     // Accessible \\
 
-    public boolean isSessionFor(DevContext context) {
-        return devContext == context && state.isSession();
+    public boolean isSessionFor(DevContext contextDevContext) {
+        return devContext == contextDevContext && state.isSession();
     }
 
     public boolean isSoundHost(ContextPackage context) {
@@ -5584,7 +5591,9 @@ public class RecorderManager extends ManagerPackage {
         return isTransitionTarget(selectedTransition) ? recordingTransitionBranch.toEdge(selectedTransition) : null;
     }
 
-    public TransitionHandle resolveTransitionHandle(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge) {
+    public TransitionHandle resolveTransitionHandle(
+            RecordingClipInstance recordingClipInstance,
+            RecorderClipEdge edge) {
         return recordingTransitionBranch.resolveHandle(recordingClipInstance, edge);
     }
 

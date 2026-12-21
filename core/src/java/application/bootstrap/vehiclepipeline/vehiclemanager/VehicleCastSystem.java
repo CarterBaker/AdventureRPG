@@ -37,16 +37,19 @@ class VehicleCastSystem extends SystemPackage {
     // Settings
     private float resolution;
 
+    // Scratch
     private Vector3 offsetScratch;
     private Vector3 originScratch;
     private Vector3 directionScratch;
     private Vector3 partOriginScratch;
     private Vector3 partDirectionScratch;
 
+    // Transforms
     private Matrix4 partMatrix;
     private Matrix4 turnMatrix;
     private Quaternion turnScratch;
 
+    // Ray
     private float[] rayOrigin;
     private float[] rayDirection;
     private float[] boundsMin;
@@ -56,6 +59,7 @@ class VehicleCastSystem extends SystemPackage {
     private float[] tMax;
     private float[] tDelta;
 
+    // Distance
     private float boxDistance;
     private float boxExitDistance;
 

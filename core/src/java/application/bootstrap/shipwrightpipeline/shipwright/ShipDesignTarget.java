@@ -20,6 +20,7 @@ public enum ShipDesignTarget {
     private final String title;
     private final String key;
 
+    // Role
     private final VehiclePartRole role;
 
     // Constructor \\

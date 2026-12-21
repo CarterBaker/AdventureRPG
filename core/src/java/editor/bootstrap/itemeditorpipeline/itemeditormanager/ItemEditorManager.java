@@ -11,6 +11,7 @@ import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -24,9 +25,8 @@ import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.charactereditor.CharacterToolContext;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.charactereditor.CharacterToolContext;
 import editor.runtime.itemeditor.ItemEditorContext;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -412,7 +412,7 @@ public class ItemEditorManager extends ManagerPackage {
             return false;
         }
 
-        characterEditorManager.openBakedModel(EditorSetting.ITEM_BAKE_MODEL_FOLDER + stem, riggedMeshStruct);
+        characterEditorManager.openBakedModel(ItemEditorSetting.ITEM_BAKE_MODEL_FOLDER + stem, riggedMeshStruct);
         setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_EXPORTED + stem);
 
         return true;
@@ -458,7 +458,7 @@ public class ItemEditorManager extends ManagerPackage {
 
         String stem = FileUtility.getFileName(activeItemDocumentInstance.getLocalName());
 
-        if (!characterEditorManager.showWorkspaceModel(EditorSetting.ITEM_BAKE_MODEL_FOLDER + stem))
+        if (!characterEditorManager.showWorkspaceModel(ItemEditorSetting.ITEM_BAKE_MODEL_FOLDER + stem))
             exportActiveItem();
     }
 

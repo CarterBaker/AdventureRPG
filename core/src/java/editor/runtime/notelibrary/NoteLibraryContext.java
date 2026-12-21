@@ -1,9 +1,9 @@
 package editor.runtime.notelibrary;
 
+import editor.bootstrap.notelibrarypipeline.notelibrarymanager.NoteLibraryPanelSystem;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.notelibrary.panel.NoteLibraryPanelSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
 import engine.root.ContextPackage;
 
 public class NoteLibraryContext extends ContextPackage implements PropertiesProvider {
@@ -18,16 +18,13 @@ public class NoteLibraryContext extends ContextPackage implements PropertiesProv
      * to NoteLibraryBranch.
      */
 
-    // Internal
-    private NoteLibraryPanelSystem noteLibraryPanelSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.noteLibraryPanelSystem = create(NoteLibraryPanelSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(NoteLibraryPanelSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -37,7 +34,6 @@ public class NoteLibraryContext extends ContextPackage implements PropertiesProv
 
     // Properties \\
 
-    // What this tool works on is the instrument selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

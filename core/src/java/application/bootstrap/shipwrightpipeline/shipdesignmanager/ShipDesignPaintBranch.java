@@ -26,6 +26,7 @@ class ShipDesignPaintBranch extends BranchPackage {
     private ImageManager imageManager;
     private BrushManager brushManager;
 
+    // Brush
     private ImageBrushStruct imageBrushStruct;
 
     // Internal \\

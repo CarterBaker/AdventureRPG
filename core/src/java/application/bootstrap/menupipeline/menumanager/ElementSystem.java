@@ -1,11 +1,8 @@
 package application.bootstrap.menupipeline.menumanager;
 
-import application.bootstrap.menupipeline.MenuSetting;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.function.Supplier;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementData;
 import application.bootstrap.menupipeline.element.ElementHandle;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -21,6 +18,9 @@ import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.registry.RegistryUtility;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 public class ElementSystem extends SystemPackage {
 

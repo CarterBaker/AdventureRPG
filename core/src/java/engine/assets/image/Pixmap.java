@@ -1,15 +1,14 @@
 package engine.assets.image;
 
-import engine.root.EngineSetting;
-import engine.util.memory.BufferUtility;
-import javax.imageio.ImageIO;
-
-import engine.root.EngineUtility;
-
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import javax.imageio.ImageIO;
+
+import engine.root.EngineSetting;
+import engine.root.EngineUtility;
+import engine.util.memory.BufferUtility;
 
 public class Pixmap {
 

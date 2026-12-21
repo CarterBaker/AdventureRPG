@@ -103,13 +103,17 @@ public class MapManager extends ManagerPackage {
     private float drawableV1;
 
     // Globe Scratch
-    private final Vector3Double globeDirection = new Vector3Double();
-    private final GlobeCapStruct editGlobeCapStruct = new GlobeCapStruct();
+    private Vector3Double globeDirection;
+    private GlobeCapStruct editGlobeCapStruct;
 
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Globe Scratch
+        this.globeDirection = new Vector3Double();
+        this.editGlobeCapStruct = new GlobeCapStruct();
 
         // Internal
         this.mapGenerationBranch = create(MapGenerationBranch.class);
@@ -561,12 +565,12 @@ public class MapManager extends ManagerPackage {
 
     // Preview \\
 
-    public void setPreviewLayout(WorldHandle previewWorld, LayoutPlanStruct layoutPlanStruct) {
+    public void setPreviewLayout(WorldHandle worldHandle, LayoutPlanStruct layoutPlanStruct) {
 
         invalidatePreview();
 
         this.previewLayoutPlanStruct = null;
-        this.previewWorldHandle = previewWorld;
+        this.previewWorldHandle = worldHandle;
         this.previewLayoutPlanStruct = layoutPlanStruct;
 
         invalidatePreview();

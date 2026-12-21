@@ -49,8 +49,8 @@ public class CalendarData extends DataPackage {
 
     // Day Length Blend
     private float[] seasonDayLengths;
-    private final int[] dayLengthIndexScratch = new int[2];
-    private double lastDayLengthYearProgress = -1.0;
+    private final int[] dayLengthIndexScratch;
+    private double lastDayLengthYearProgress;
     private float lastDayLength;
 
     // Constructor \\
@@ -66,6 +66,10 @@ public class CalendarData extends DataPackage {
             CalendarStarStruct calendarStarStruct,
             CalendarMoonStruct calendarMoonStruct,
             ObjectArrayList<SeasonRangeStruct> seasons) {
+
+        // Day Length Blend
+        this.dayLengthIndexScratch = new int[EngineSetting.RANGE_ENDS];
+        this.lastDayLengthYearProgress = -1.0;
 
         // Internal
         this.calendarName = calendarName;

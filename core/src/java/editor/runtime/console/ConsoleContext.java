@@ -1,6 +1,6 @@
 package editor.runtime.console;
 
-import editor.runtime.console.panel.ConsolePanelSystem;
+import editor.bootstrap.commandpipeline.commandmanager.ConsolePanelSystem;
 import engine.root.ContextPackage;
 
 public class ConsoleContext extends ContextPackage {

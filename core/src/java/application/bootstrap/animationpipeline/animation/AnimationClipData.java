@@ -26,6 +26,7 @@ public class AnimationClipData extends DataPackage {
     private final float duration;
     private final boolean looping;
 
+    // Tracks
     private final BoneTrackStruct[] boneTracks;
     private final MorphTrackStruct[] morphTracks;
 

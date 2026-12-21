@@ -11,12 +11,17 @@ public class WindData extends DataPackage {
      * own local wind lives on its own WindInstance instead.
      */
 
+    // Wind
     private final Vector3 globalWindDirection;
     private float globalWindSpeed;
+
+    // Constructor \\
 
     public WindData() {
         this.globalWindDirection = new Vector3();
     }
+
+    // Accessible \\
 
     public Vector3 getGlobalWindDirection() {
         return globalWindDirection;

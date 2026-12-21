@@ -20,7 +20,6 @@ public enum ShortcutModifier {
 
     // Values
     public static final ShortcutModifier[] VALUES = values();
-    public static final int NONE = 0;
 
     // Internal
     private final int leftKey;
@@ -56,7 +55,7 @@ public enum ShortcutModifier {
 
     public static int resolveHeld(Input input) {
 
-        int held = NONE;
+        int held = ShortcutSetting.SHORTCUT_MODIFIERS_NONE;
 
         for (int i = 0; i < VALUES.length; i++)
             if (VALUES[i].isHeld(input))

@@ -22,8 +22,8 @@ public class MoonLightSystem extends SystemPackage {
      */
 
     // Output
-    private final Vector3 direction = new Vector3();
-    private final Vector3 color = new Vector3();
+    private Vector3 direction;
+    private Vector3 color;
     private float intensity;
 
     // Internal
@@ -43,6 +43,10 @@ public class MoonLightSystem extends SystemPackage {
 
     @Override
     protected void create() {
+
+        // Output
+        this.direction = new Vector3();
+        this.color = new Vector3();
 
         // Settings
         this.MOON_BRIGHTNESS_BASE = LightingSetting.MOON_BRIGHTNESS_BASE;

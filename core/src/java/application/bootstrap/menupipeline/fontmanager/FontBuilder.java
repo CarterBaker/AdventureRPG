@@ -17,7 +17,6 @@ import application.bootstrap.shaderpipeline.texture.TextureTileStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.assets.atlas.AtlasUtility;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 

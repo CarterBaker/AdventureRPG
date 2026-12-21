@@ -5,19 +5,19 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageColorUtility;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasLibraryStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagemanager.ImageManager;
-import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
 import engine.root.BranchPackage;
@@ -75,8 +75,8 @@ class MaterialSampleBranch extends BranchPackage {
         this.imagePath2Image = new Object2ObjectOpenHashMap<>();
 
         // Preview
-        this.previewDocuments = new ImageDocumentInstance[EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length];
-        this.previewSources = new Pixmap[EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length];
+        this.previewDocuments = new ImageDocumentInstance[CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length];
+        this.previewSources = new Pixmap[CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length];
 
         // Scratch
         this.nameScratch = new ObjectArrayList<>();
@@ -107,7 +107,7 @@ class MaterialSampleBranch extends BranchPackage {
         Pixmap[] maps = textureName2Maps.get(textureName);
 
         if (maps == null) {
-            maps = new Pixmap[EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length];
+            maps = new Pixmap[CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length];
             textureName2Maps.put(textureName, maps);
         }
 
@@ -120,7 +120,7 @@ class MaterialSampleBranch extends BranchPackage {
     Pixmap readMap(String textureName, int map) {
 
         AliasLibraryStruct aliasLibraryStruct = textureManager.getAliasLibrary();
-        AliasStruct aliasStruct = aliasLibraryStruct.findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
+        AliasStruct aliasStruct = aliasLibraryStruct.findAlias(CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
         TextureSourceStruct textureSourceStruct =
                 TextureBakeUtility.collectTileSource(textureRoot, textureName, aliasLibraryStruct);
 
@@ -158,7 +158,7 @@ class MaterialSampleBranch extends BranchPackage {
     private Pixmap createDefault(int map) {
 
         AliasStruct aliasStruct =
-                textureManager.getAliasLibrary().findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
+                textureManager.getAliasLibrary().findAlias(CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
         Pixmap blank = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
 
         blank.drawPixel(0, 0, toRGBA(aliasStruct.getAliasColor()));
@@ -195,7 +195,7 @@ class MaterialSampleBranch extends BranchPackage {
         if (materialDocumentInstance == null)
             return readName.equals(textureName);
 
-        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
+        for (int m = 0; m < CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
             if (!materialDocumentInstance.hasMapImage(m)
                     && materialDocumentInstance.resolveMapTexture(m).equals(readName))
                 return true;
@@ -205,7 +205,9 @@ class MaterialSampleBranch extends BranchPackage {
 
     private boolean isImageTaken(MaterialDocumentInstance materialDocumentInstance, String readPath) {
 
-        for (int m = 0; materialDocumentInstance != null && m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
+        for (int m =
+                0; materialDocumentInstance != null
+                && m < CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
             if (materialDocumentInstance.getMapImage(m).equals(readPath))
                 return true;
 
@@ -268,7 +270,7 @@ class MaterialSampleBranch extends BranchPackage {
     private void showPreview(int map, Pixmap source) {
 
         String imageName = MaterialsSetting.MATERIALS_PREVIEW_IMAGE_PREFIX
-                + EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map];
+                + CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES[map];
         Pixmap copy = new Pixmap(source.getWidth(), source.getHeight(), Pixmap.Format.RGBA8888);
 
         if (previewDocuments[map] != null) {
@@ -361,7 +363,7 @@ class MaterialSampleBranch extends BranchPackage {
 
         folder.mkdirs();
 
-        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES.length; m++) {
+        for (int m = 0; m < CharacterEditorSetting.CHARACTER_PAINT_MAP_SUFFIXES.length; m++) {
 
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
@@ -373,7 +375,8 @@ class MaterialSampleBranch extends BranchPackage {
                             1f - (y + EngineSetting.CELL_CENTER_OFFSET) / height));
 
             if (!imageManager.writeImage(new File(folder, stem + ImageEditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR
-                    + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[m] + ImageEditorSetting.IMAGE_EXPORT_EXTENSION),
+                    + CharacterEditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[m]
+                    + ImageEditorSetting.IMAGE_EXPORT_EXTENSION),
                             image)) {
                 image.dispose();
                 return EngineSetting.INDEX_NOT_FOUND;

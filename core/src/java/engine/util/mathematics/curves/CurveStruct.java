@@ -130,19 +130,19 @@ public class CurveStruct extends StructPackage {
         outValues.clear();
     }
 
-    public void copyKeys(CurveStruct source) {
+    public void copyKeys(CurveStruct curveStruct) {
 
         clear();
 
-        for (int i = 0; i < source.size(); i++)
+        for (int i = 0; i < curveStruct.size(); i++)
             appendKey(
-                    source.getTime(i),
-                    source.getValue(i),
-                    source.getMode(i),
-                    source.getInTime(i),
-                    source.getInValue(i),
-                    source.getOutTime(i),
-                    source.getOutValue(i));
+                    curveStruct.getTime(i),
+                    curveStruct.getValue(i),
+                    curveStruct.getMode(i),
+                    curveStruct.getInTime(i),
+                    curveStruct.getInValue(i),
+                    curveStruct.getOutTime(i),
+                    curveStruct.getOutValue(i));
 
         resolveHandles();
     }

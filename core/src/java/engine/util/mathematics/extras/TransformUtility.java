@@ -19,6 +19,7 @@ public class TransformUtility extends EngineUtility {
      * getTranslation reads a matrix's origin.
      */
 
+    // Limit
     private static final float PERPENDICULAR_AXIS_LIMIT = 0.9f;
 
     // Compose \\

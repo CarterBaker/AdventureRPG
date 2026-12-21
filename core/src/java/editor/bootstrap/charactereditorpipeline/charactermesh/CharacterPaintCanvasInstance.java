@@ -2,8 +2,8 @@ package editor.bootstrap.charactereditorpipeline.charactermesh;
 
 import java.io.File;
 
-import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
+import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 
 public class CharacterPaintCanvasInstance extends ImageLayerStackInstance {
 
@@ -27,6 +27,8 @@ public class CharacterPaintCanvasInstance extends ImageLayerStackInstance {
     private AliasStruct aliasStruct;
     private int defaultColor;
 
+    // Constructor \\
+
     public void constructor(
             String textureName,
             int mapIndex,
@@ -49,6 +51,8 @@ public class CharacterPaintCanvasInstance extends ImageLayerStackInstance {
         this.aliasStruct = aliasStruct;
         this.defaultColor = defaultColor;
     }
+
+    // Accessible \\
 
     public String getTextureName() {
         return textureName;

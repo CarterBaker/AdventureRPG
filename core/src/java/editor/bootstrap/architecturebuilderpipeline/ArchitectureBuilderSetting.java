@@ -1,6 +1,8 @@
 package editor.bootstrap.architecturebuilderpipeline;
 
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 
 public class ArchitectureBuilderSetting {
 
@@ -68,4 +70,12 @@ public class ArchitectureBuilderSetting {
     public static final String STATUS_PREFIX = "Architecture Builder  |  ";
     public static final String STATUS_NONE = "No architecture chosen — pick one in the Palette tab or the Hierarchy";
     public static final String STATUS_SEPARATOR = "  ·  ";
+
+    // Architecture Builder Context
+    public static final FileMenuTableStruct FILE_MENU_ARCHITECTURES = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ArchitectureBuilderBranch")
+            .with(FileMenuAction.NEW, "newArchitecture")
+            .with(FileMenuAction.DUPLICATE, "duplicateArchitecture")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.REVERT, "revert");
 }

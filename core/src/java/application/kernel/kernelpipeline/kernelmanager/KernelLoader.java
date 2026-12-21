@@ -1,15 +1,14 @@
 package application.kernel.kernelpipeline.kernelmanager;
 
+import application.kernel.kernelpipeline.kernel.KernelHandle;
+import engine.root.EngineSetting;
+import engine.root.LoaderPackage;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.Library;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.Platform;
 import org.lwjgl.system.SharedLibrary;
-
-import application.kernel.kernelpipeline.kernel.KernelHandle;
-import engine.root.EngineSetting;
-import engine.root.LoaderPackage;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 class KernelLoader extends LoaderPackage {
 

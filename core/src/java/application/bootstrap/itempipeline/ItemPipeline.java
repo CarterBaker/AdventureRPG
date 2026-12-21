@@ -16,6 +16,8 @@ public class ItemPipeline extends PipelinePackage {
      * definitions, and ItemModelManager pools the models items are drawn with.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

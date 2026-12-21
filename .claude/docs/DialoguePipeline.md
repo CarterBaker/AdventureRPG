@@ -104,9 +104,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **Dialogue Trainer (editor):** `editor/bootstrap/dialoguetrainerpipeline/` (`DialogueTrainerManager` with
   `DialogueTrainerConversationBranch`, the talks gathered from the lessons, and `DialogueTrainerTagBranch`, the words
   asked about and the line composed; `dialoguetrainer/` holds the conversation, turn, answer and question structs),
-  `editor/runtime/dialoguetrainer/` (`DialogueTrainerContext`, `panel/DialogueTrainerPanelSystem`),
-  `editor/runtime/dev/dialoguetrainer/DevDialogueTrainerSystem` (the go-between in the Preview),
-  `menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg` and the icons under
+  `dialoguetrainermanager/` (`DialogueTrainerPanelSystem`, and `DevDialogueTrainerSystem`, the go-between in the
+  Preview), the tab's context `editor/runtime/dialoguetrainer/DialogueTrainerContext`,
+  `editormenupipeline/editormenueventsmanager/menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg` and the icons under
   `sprites/menus/dialoguetrainer/`. Its constants, its window's included, are `DialogueTrainerSetting` beside its
   pipeline (`EditorToolsPipeline.md`).
 

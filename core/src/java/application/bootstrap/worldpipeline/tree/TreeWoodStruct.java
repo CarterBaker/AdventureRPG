@@ -12,6 +12,7 @@ public class TreeWoodStruct extends StructPackage {
      * logs it splits into once felled, thickest first.
      */
 
+    // Bark
     private final String barkTextureName;
     private final String woodTextureName;
     private final int barkColor;

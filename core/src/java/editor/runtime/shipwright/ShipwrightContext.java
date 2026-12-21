@@ -1,29 +1,26 @@
 package editor.runtime.shipwright;
 
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipwright.ShipwrightBranch;
-import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightCatalogueSystem;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightDialogSystem;
-import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightRenderSystem;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
+import editor.bootstrap.shipviewerpipeline.ShipViewerSetting;
+import editor.bootstrap.shipviewerpipeline.shipviewermanager.ShipwrightTabSystem;
 import engine.root.ContextPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ShipwrightContext extends ContextPackage
@@ -43,35 +40,22 @@ public class ShipwrightContext extends ContextPackage
      */
 
     // Internal
-    private ShipwrightManager shipwrightManager;
-    private ShipwrightSystem shipwrightSystem;
-    private ShipwrightCatalogueSystem shipwrightCatalogueSystem;
-    private ShipwrightDialogSystem shipwrightDialogSystem;
-    private ShipwrightRenderSystem shipwrightRenderSystem;
-    private ShipwrightBranch shipwrightBranch;
     private ShipwrightTabSystem shipwrightTabSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.shipwrightSystem = create(ShipwrightSystem.class);
-        this.shipwrightCatalogueSystem = create(ShipwrightCatalogueSystem.class);
-        this.shipwrightDialogSystem = create(ShipwrightDialogSystem.class);
-        this.shipwrightRenderSystem = create(ShipwrightRenderSystem.class);
-        this.shipwrightBranch = create(ShipwrightBranch.class);
-        this.shipwrightTabSystem = create(ShipwrightTabSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-    }
 
-    @Override
-    protected void get() {
-        this.shipwrightManager = get(ShipwrightManager.class);
+        create(ShipwrightSystem.class);
+        create(ShipwrightCatalogueSystem.class);
+        create(ShipwrightDialogSystem.class);
+        create(ShipwrightRenderSystem.class);
+        create(ShipwrightBranch.class);
+        this.shipwrightTabSystem = create(ShipwrightTabSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(LayersSourceSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -81,126 +65,62 @@ public class ShipwrightContext extends ContextPackage
 
     // Layers \\
 
-    // Moves whenever the deck picked or the number of decks does
     @Override
     public int getLayerRevision() {
-
-        if (!shipwrightSystem.isOpen())
-            return EngineSetting.INDEX_NOT_FOUND;
-
-        ShipwrightSessionInstance session = shipwrightSystem.getSession();
-
-        return session.getBlueprint().getDeckCount() * ShipwrightSetting.SHIP_MAX_DECKS + session.getDeck();
+        return shipwrightTabSystem.getDeckLayerRevision();
     }
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.SHIPWRIGHT_LAYER_TITLE;
+        return ShipViewerSetting.SHIPWRIGHT_LAYER_TITLE;
     }
 
-    // Every deck, the top first, the one drawn picked
     @Override
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
-
-        if (!shipwrightSystem.isOpen())
-            return;
-
-        ShipwrightSessionInstance session = shipwrightSystem.getSession();
-
-        for (int deck = session.getBlueprint().getDeckCount() - 1; deck >= 0; deck--)
-            roots.add(new LayerNodeStruct(Integer.toString(deck),
-                    ShipwrightSetting.SHIPWRIGHT_TEXT_DECK + (deck + 1), deck == session.getDeck()));
+        shipwrightTabSystem.buildDeckLayers(roots);
     }
 
     @Override
     public void selectLayer(String layerKey) {
-
-        if (!shipwrightSystem.isOpen())
-            return;
-
-        ShipwrightSessionInstance session = shipwrightSystem.getSession();
-
-        shipwrightManager.stepDeck(session, Integer.parseInt(layerKey) - session.getDeck());
+        shipwrightTabSystem.selectDeckLayer(layerKey);
     }
 
-    // No deck can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
     // Palette \\
 
-    // The options of the catalogue's tab open
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
     }
 
-    // Moves whenever the tab open, the option in hand or how many it lists does
     @Override
     public int getPaletteRevision() {
-
-        if (!shipwrightSystem.isOpen())
-            return EngineSetting.INDEX_NOT_FOUND;
-
-        ShipwrightSessionInstance session = shipwrightSystem.getSession();
-        int options = shipwrightManager.getOptionCount(session);
-
-        int span = EditorSetting.SHIPWRIGHT_PALETTE_REVISION_SPAN;
-
-        return (session.getTab().ordinal() * span + shipwrightManager.getOptionIndex(session) + 1) * span + options;
+        return shipwrightTabSystem.getPaletteRevision();
     }
 
-    // The tab open's title, then every option it lists under its section, the one in hand marked
     @Override
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (!shipwrightSystem.isOpen())
-            return;
-
-        ShipwrightSessionInstance session = shipwrightSystem.getSession();
-        int held = shipwrightManager.getOptionIndex(session);
-        String section = null;
-
-        rows.add(CharacterViewRowStruct.header(session.getTab().getTitle()));
-
-        for (int entry = 0; entry < shipwrightManager.getOptionCount(session); entry++) {
-
-            String entrySection = shipwrightManager.getEntrySection(session, entry);
-
-            if (!entrySection.equals(section)) {
-                section = entrySection;
-                rows.add(CharacterViewRowStruct.header(section));
-            }
-
-            rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.SHIPWRIGHT_PALETTE_ROW_ENTRY + entry,
-                    shipwrightManager.getOptionName(session, shipwrightManager.getEntryTool(session, entry),
-                            shipwrightManager.getEntryOption(session, entry)),
-                    entry == held));
-        }
+        shipwrightTabSystem.buildPaletteRows(rows);
     }
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.SHIPWRIGHT_PALETTE_ROW_TEMPLATES;
+        return ShipViewerSetting.SHIPWRIGHT_PALETTE_ROW_TEMPLATES;
     }
 
-    // The palette holds no numbers to step
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
 
-    // A Palette row picked, its option taken into the hand as its catalogue tile would be
     public void choosePaletteRow(String rowKey) {
-        if (shipwrightSystem.isOpen() && rowKey.startsWith(EditorSetting.SHIPWRIGHT_PALETTE_ROW_ENTRY))
-            shipwrightManager.pickOption(shipwrightSystem.getSession(),
-                    Integer.parseInt(rowKey.substring(EditorSetting.SHIPWRIGHT_PALETTE_ROW_ENTRY.length())));
+        shipwrightTabSystem.choosePaletteRow(rowKey);
     }
 
     // Properties \\
 
-    // The vehicle selected in the Hierarchy, the ship last written from the table among them
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -210,6 +130,6 @@ public class ShipwrightContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_SHIPWRIGHT;
+        return ShipViewerSetting.FILE_MENU_SHIPWRIGHT;
     }
 }

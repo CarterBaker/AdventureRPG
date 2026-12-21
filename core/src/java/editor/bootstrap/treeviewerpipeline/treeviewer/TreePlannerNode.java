@@ -21,6 +21,7 @@ public enum TreePlannerNode {
     // Values
     public static final TreePlannerNode[] VALUES = values();
 
+    // Display
     public final String displayName;
     public final TreePlannerNode parent;
 

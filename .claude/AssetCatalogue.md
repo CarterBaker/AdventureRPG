@@ -76,7 +76,7 @@ One line per session that changed this file: the date, what was added or removed
   masks and 48 morph targets for the face and body sliders, blinks and expressions), `BobHairMesh`, `PonytailHairMesh`
   and `ShortHairMesh`, and the features `BobHair`, `PonytailHair` and `ShortHair`; added `LongWavyHairMesh`,
   `LongStraightHairMesh` and their features, the shader includes `CharacterAppearance.glsl`, `CharacterSurface.glsl`
-  and `CharacterZone.glsl`; rewrote `StandardcharacterShader.vsh`/`.fsh`, `CharacterViewCharacterShader.fsh`,
+  and `CharacterZone.glsl`; rewrote `StandardCharacterShader.vsh`/`.fsh`, `CharacterViewCharacterShader.fsh`,
   `entities/HumanoidEntity.arpg` (colors, palettes, details, shape sliders, expressions) and the `Entities` and
   `Features` schemas. Removed, as replaced by the modelled face: the head and nose meshes and features, the eye, brow
   and mouth features, the face overlay textures (`Face`, every eye, brow and mouth set), `Hair_A.png`,
@@ -128,7 +128,7 @@ One line per session that changed this file: the date, what was added or removed
   `FemaleLongHairMesh` with their features, the strand texture `textures/characters/standard/Hair_A.png` and the
   includes `CharacterHair.glsl` (hair sways in the wind) and `ToonLighting.glsl` (toon tones and rim light);
   regenerated `rigs/HumanoidRig.arpg` (15 face bones) and `entities/HumanoidEntity.arpg` (a body per gender, face
-  controls on the face bones); rewrote `StandardcharacterShader.vsh`, `CharacterSurface.glsl` (card hair),
+  controls on the face bones); rewrote `StandardCharacterShader.vsh`, `CharacterSurface.glsl` (card hair),
   `CharacterViewCharacterShader.fsh` and `LightingShader.fsh` (toon lighting for characters).
 - 2026-11-06: World painting tools. Added `menus/editor/HeightEditor.arpg` (Height Editor toolbar),
   `menus/editor/BiomePalette.arpg` (biomes only) and `shortcuts/HeightEditor.arpg`, and 20 brushes (`Airbrush`,
@@ -188,7 +188,7 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-11-07: Spring-bone hair. Regenerated `rigs/HumanoidRig.arpg` (14 hair spring chains of five joints, laid by the
   editor's Rig Hair Locks), `mesh/characters/humanoid/hair/FemaleLongHairMesh.arpg` and `FemaleMediumHairMesh.arpg`
   (long cards weighed onto the chains by Weigh Onto Locks) and `schemas/Rigs.arpg` (the `springs` chains and their
-  ranges), and rewrote `CharacterHair.glsl` and `StandardcharacterShader.vsh` (each lock's sway phase read from its
+  ranges), and rewrote `CharacterHair.glsl` and `StandardCharacterShader.vsh` (each lock's sway phase read from its
   bind position, so it adds cleanly to the bones' motion).
 - 2026-11-07: Active window and hint bar. Regenerated every `shortcuts/*.arpg` (a `hint` on each shortcut the hint bar
   lists, kept to its `canvases` and `tools` where it applies to only some), `schemas/Shortcuts.arpg` (the `hint`,
@@ -218,7 +218,7 @@ One line per session that changed this file: the date, what was added or removed
   hair colors and palettes, overlay details, each gender's overlay placement), `menus/editor/EditorWindow.arpg` (Eye
   and Mouth Editors), `shortcuts/Tools.arpg` (Crease and Relax), the schemas `Races.arpg`, `Features.arpg` and
   `Rigs.arpg`, and the shaders `CharacterAppearance.glsl`, `CharacterHidden.glsl`, `CharacterSurface.glsl`,
-  `StandardcharacterShader.vsh`/`.fsh` and `CharacterViewCharacterShader.fsh` (bone masks, overlays). Added
+  `StandardCharacterShader.vsh`/`.fsh` and `CharacterViewCharacterShader.fsh` (bone masks, overlays). Added
   `HumanoidEyesMesh.arpg`, `HumanoidTeethMesh.arpg`, the features `HumanoidEyes` and `HumanoidTeeth`, the materials
   `CharacterEyeMaterial` and `CharacterTeethMaterial`, the editor pose clips under `animations/humanoid/poses/` and the
   overlay images `BodyHairTile`, `BrowOverlay`, `ChestHairOverlay`, `NippleOverlay`, `PubicHairOverlay` and
@@ -241,7 +241,7 @@ One line per session that changed this file: the date, what was added or removed
   `characters/includes/CharacterMaterial.glsl` and the body maps `MaleBody` and `FemaleBody` (albedo, AO, normal in
   each body's UV layout); regenerated `ubos/CharactersStandard.arpg` (every material layer), `ubos/SettingsData.arpg`
   (`u_characterDetail`), `shaders/includes/SettingsData.glsl`, `characters/includes/CharactersStandard.glsl`,
-  `CharacterSurface.glsl`, `characters/standard/StandardcharacterShader.fsh`,
+  `CharacterSurface.glsl`, `characters/standard/StandardCharacterShader.fsh`,
   `editor/characterview/CharacterViewCharacterShader.fsh` and both body meshes (unwrapped, drawn with their maps).
 - 2026-11-12: Overlays as UV-space layers. Baked every box-projected overlay into each body's UV layout as the
   starting art: added `MaleBrows*`, `MaleNipples*` (with height and normal maps for relief), `MaleChestHair*`,
@@ -494,7 +494,7 @@ One line per session that changed this file: the date, what was added or removed
   regenerated `rigs/HumanoidRig.arpg` (cape chains `cape_l`, `cape_c` and `cape_r`, colliders `back`, `hips`,
   `thigh_l`, `thigh_r`, `shin_l` and `shin_r`), `items/armor/Armor.arpg` and `items/clothing/Clothing.arpg` (their
   `worn` lists), `schemas/Items.arpg` (`side`, `hides_features`), and `CharacterAppearance.glsl`,
-  `CharacterSurface.glsl`, `CharacterZone.glsl` and `StandardcharacterShader.vsh` (the gear zone and cloth flutter).
+  `CharacterSurface.glsl`, `CharacterZone.glsl` and `StandardCharacterShader.vsh` (the gear zone and cloth flutter).
 - 2026-11-20: Material painting and the Material Viewer. Added the shader `editor/materialviewer/MaterialViewerShader`
   (`.arpg`, `.vsh`, `.fsh`), `materials/editor/MaterialViewerMaterial.arpg` and `menus/editor/MaterialViewer.arpg`;
   regenerated `menus/editor/EditorWindow.arpg` (the Outliner under Content's Tools, the Material Viewer under
@@ -532,7 +532,7 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-11-20: Editor workflow fixes. Regenerated `shortcuts/Tools.arpg` (Material tool key removed),
   `schemas/Shortcuts.arpg` (tool names), `shortcuts/WorldEditor.arpg` (Ctrl lowers with Raise), `schemas/Worlds.arpg`
   (`biomes`) and `worlds/TerraArcana.arpg` (its biome list); rewrote `shaders/characters/includes/CharacterSurface.glsl`,
-  `shaders/characters/standard/StandardcharacterShader.fsh` and
+  `shaders/characters/standard/StandardCharacterShader.fsh` and
   `shaders/editor/characterview/CharacterViewCharacterShader.fsh` (hair cards read clamped to their edges).
 - 2026-11-20: Bone display. Added `mesh/editor/CharacterViewBoneOctahedral.arpg` and
   `mesh/editor/CharacterViewBoneSphere.arpg`, the octahedral bone and joint sphere markers.
@@ -719,7 +719,7 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-11-27: Globe worlds, horizon. Added `ubos/WorldShapeData.arpg`, `shaders/includes/WorldShapeData.glsl` and
   `shaders/includes/WorldCurvature.glsl` (a globe's ground falls away from the camera to a true horizon); regenerated
   `surface/standard/StandardSurfaceShader.tes`, `surface/macro/MacroTerrainShader.vsh`, `liquid/WaterShader.tes`,
-  `liquid/MacroWaterShader.vsh`, every tree vertex shader, `characters/standard/StandardcharacterShader.vsh` and every
+  `liquid/MacroWaterShader.vsh`, every tree vertex shader, `characters/standard/StandardCharacterShader.vsh` and every
   item vertex shader to draw through it.
 - 2026-11-28: Globe worlds, World Editor. Added `shaders/editor/worldeditor/WorldEditorGlobeShader.fsh` and `.arpg` and
   `materials/editor/WorldEditorGlobeMaterial.arpg` (a globe world's image shown and painted on its globe, with the
@@ -943,7 +943,7 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-20: Performance pass (delivery 225). Rewrote `schemas/Shortcuts.arpg` without the `claimed` field, as the
   shortcut claim feature it set was removed.
 - 2026-12-21: Character editor cleanup (delivery 226). Rewrote the shaders `CharacterAppearance.glsl`,
-  `CharacterHidden.glsl`, `CharacterSurface.glsl` and `StandardcharacterShader.vsh` to read the color, detail, mask mode
+  `CharacterHidden.glsl`, `CharacterSurface.glsl` and `StandardCharacterShader.vsh` to read the color, detail, mask mode
   and overlay numbering as `ENGINE_SKINNED_` tokens instead of their own copies. Resaved the 32 worn meshes under
   `mesh/worn/armor/` and `mesh/worn/clothing/` with their normals baked in, so they no longer compute them at load.
 - 2026-12-21: Game runtime cleanup (delivery 226). Removed the debug shaders `DebugSurfaceShader` and
@@ -952,8 +952,18 @@ One line per session that changed this file: the date, what was added or removed
   `Settings`, `CharacterCreator`, `Character`, `Inventory`, `Dialogue`, `SongbookMenu`, `Easel`, `Shipwright`,
   `StructureTable`, `StructureBench` and `util/GenericButtons` with their button handlers under the menu pipeline's
   new `menueventsmanager` package; nothing else in them changed.
+- 2026-12-21: Editor runtime cleanup (delivery 227). Rewrote the 41 editor menus under `menus/editor/` and the 20
+  shortcut files under `shortcuts/` with their handlers and tools under the editor pipelines' new packages; nothing
+  else in them changed. Removed `menus/editor/CharacterDock.arpg`: nothing opens it.
+- 2026-12-21: Engine-wide sweep (delivery 228). Renamed `StandardcharacterShader` (`.arpg`, `.vsh`, `.fsh`) to
+  `StandardCharacterShader` and rewrote the four files naming it (`StandardCharacterMaterial.arpg`,
+  `CharacterEyeMaterial.arpg`, `CharacterTeethMaterial.arpg`, `CharacterViewCharacterShader.arpg`); rewrapped one line
+  of `BubbleShader.vsh`. Removed what nothing reads: the textures `OakLogNorth` and `ShipGrating` with their baked
+  tiles, the sprites `EditorTab`, `SkipEndIcon` and `WoodSlat`, the meshes `LensPass` and `DockChromeQuad`, the VAOs
+  `DockChromeVAO` and `LabelVAO`, and `SphericalPassShader.vsh`. Rewrote `worlds/TerraArcana.arpg` without
+  `days_per_day`, which nothing reads (the calendar holds the day length).
 
-## Textures and Sprites (2626 files)
+## Textures and Sprites (2621 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -970,7 +980,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `DialNeedle`
 - `DialRing`
 - `EditIcon`
-- `EditorTab`
 - `EyeIcon`
 - `FileIcon`
 - `FrameOutline`
@@ -991,7 +1000,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `RewindIcon`
 - `SearchIcon`
 - `Shadow`
-- `SkipEndIcon`
 - `StatusBar`
 - `StopIcon`
 - `Sword`
@@ -1203,10 +1211,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Swirl`
 - `Topology`
 - `Wall`
-
-### `assets/sprites/menus/wood/`
-
-- `WoodSlat`
 
 ### `assets/sprites/sky/`
 
@@ -1691,7 +1695,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `ShellSand`: A
 - `Shingle`: A
 - `ShipGlass`: A
-- `ShipGrating`: A
 - `SideriteOre`: A
 - `Silt`: A
 - `Siltstone`: A
@@ -1970,7 +1973,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `NickelOreOverlay`: a, ao, g, n, spec
 - `NitratineOreOverlay`: a, ao, g, n, spec
 - `NoduleBed`: a, ao, h, n, spec
-- `OakLogNorth`: a
 - `OakPlanks`: a
 - `Obsidian`: a, ao, h, n, spec
 - `ObsidianShardsOverlay`: a, ao, g, n, spec
@@ -2124,7 +2126,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `TerraArcana`: (no suffix), Height
 
-## Shaders (234 files)
+## Shaders (233 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2133,7 +2135,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/characters/standard/`
 
-`StandardcharacterShader.fsh`, `StandardcharacterShader.vsh`
+`StandardCharacterShader.fsh`, `StandardCharacterShader.vsh`
 
 ### `assets/shaders/debug/`
 
@@ -2360,8 +2362,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/util/`
 
-`BlitShader.fsh`, `BlitShader.vsh`, `PlanarPassShader.vsh`, `ScreenPassShader.vsh`, `SphericalPassShader.vsh`,
-`UniformColorShader.fsh`, `VertexColorShader.fsh`, `ViewRectShader.vsh`
+`BlitShader.fsh`, `BlitShader.vsh`, `PlanarPassShader.vsh`, `ScreenPassShader.vsh`, `UniformColorShader.fsh`,
+`VertexColorShader.fsh`, `ViewRectShader.vsh`
 
 ### `assets/shaders/vitality/`
 
@@ -2502,7 +2504,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (4005 files)
+## Data Files (3995 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3434,7 +3436,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/menus/editor/`
 
 `AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `ConstructEditor.arpg`,
-`BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterDock.arpg`, `CharacterEditor.arpg`,
+`BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterEditor.arpg`,
 `CommandConsole.arpg`, `Console.arpg`, `DevInfo.arpg`, `DialogueTrainer.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
 `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
 `NewImageDialog.arpg`, `NoteLibrary.arpg`, `Palette.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
@@ -3561,12 +3563,12 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/util/`
 
-`BlitMesh.arpg`, `DockChromeQuad.arpg`, `LensPass.arpg`, `PlanarPass.arpg`
+`BlitMesh.arpg`, `PlanarPass.arpg`
 
 ### `assets/mesh/util/vao/`
 
-`ChunkVAO.arpg`, `DockChromeVAO.arpg`, `ItemVAO.arpg`, `LabelVAO.arpg`, `MacroVAO.arpg`, `MacroWaterVAO.arpg`,
-`PaintedItemVAO.arpg`, `ParticleVAO.arpg`, `QuadVAO.arpg`, `SubVoxelVAO.arpg`
+`ChunkVAO.arpg`, `ItemVAO.arpg`, `MacroVAO.arpg`, `MacroWaterVAO.arpg`, `PaintedItemVAO.arpg`, `ParticleVAO.arpg`,
+`QuadVAO.arpg`, `SubVoxelVAO.arpg`
 
 ### `assets/mesh/worn/armor/`
 
@@ -3672,7 +3674,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shaders/characters/standard/`
 
-`StandardcharacterShader.arpg`
+`StandardCharacterShader.arpg`
 
 ### `assets/shaders/debug/`
 
@@ -4089,7 +4091,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/sprites/menus/`
 
-`Button.arpg`, `ButtonOutline.arpg`, `DialFace.arpg`, `DialNeedle.arpg`, `DialRing.arpg`, `EditorTab.arpg`,
+`Button.arpg`, `ButtonOutline.arpg`, `DialFace.arpg`, `DialNeedle.arpg`, `DialRing.arpg`,
 `FrameOutline.arpg`, `Panel.arpg`, `PanelHeader.arpg`, `PanelOutline.arpg`, `Shadow.arpg`, `StatusBar.arpg`,
 `ToolBar.arpg`
 
@@ -4132,10 +4134,6 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Close.arpg`, `ConfirmCancel.arpg`, `ConfirmDiscard.arpg`, `ConfirmSave.arpg`, `DeckDown.arpg`, `DeckUp.arpg`,
 `Launch.arpg`, `New.arpg`, `Redo.arpg`, `RemoveDeck.arpg`, `Save.arpg`, `ShipRow.arpg`, `TabFittings.arpg`,
 `TabFurniture.arpg`, `TabHull.arpg`, `TabMasts.arpg`, `TabStyles.arpg`, `TurnLeft.arpg`, `TurnRight.arpg`, `Undo.arpg`
-
-### `assets/sprites/menus/wood/`
-
-`WoodSlat.arpg`
 
 ### `assets/stamps/fur/`
 

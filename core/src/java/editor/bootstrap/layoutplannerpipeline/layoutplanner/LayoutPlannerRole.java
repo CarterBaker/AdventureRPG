@@ -36,6 +36,7 @@ public enum LayoutPlannerRole {
             LayoutPlannerNode.DUNGEON, WorldSetting.LAYOUT_KEY_DUNGEON, WorldSetting.LAYOUT_KEY_CAP,
             LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_CAP, ConstructType.PARTIAL, true);
 
+    // Node
     public final LayoutPlannerNode node;
     public final String group;
     public final String key;

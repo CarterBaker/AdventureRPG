@@ -15,6 +15,7 @@ public class BiomeCaveStruct extends StructPackage {
      * own caves carries.
      */
 
+    // Defaults
     public static final BiomeCaveStruct DEFAULT = new BiomeCaveStruct(
             WorldSetting.DEFAULT_BIOME_CAVE_TUNNELS,
             WorldSetting.DEFAULT_BIOME_CAVE_CAVERNS,
@@ -24,6 +25,7 @@ public class BiomeCaveStruct extends StructPackage {
             WorldSetting.DEFAULT_BIOME_CAVE_MAX_DEPTH_BLOCKS,
             WorldSetting.DEFAULT_BIOME_CAVE_ENTRANCES);
 
+    // Blocks
     private final float tunnels;
     private final float caverns;
     private final float noodles;

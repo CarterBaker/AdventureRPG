@@ -60,7 +60,8 @@ class StartupUtility extends EngineUtility {
                 System.getenv(EngineSetting.STARTUP_FIRST_THREAD_ENV_PREFIX + pid)))
             return false;
 
-        if (EngineSetting.STARTUP_RESTARTED_VALUE.equals(System.getProperty(EngineSetting.STARTUP_RESTARTED_PROPERTY))) {
+        if (EngineSetting.STARTUP_RESTARTED_VALUE.equals(
+                System.getProperty(EngineSetting.STARTUP_RESTARTED_PROPERTY))) {
             errorLog("The JVM could not tell whether it was started with -XstartOnFirstThread");
             return false;
         }

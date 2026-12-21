@@ -9,13 +9,12 @@ import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.stamppipeline.StampSetting;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -199,7 +198,7 @@ class CharacterClipBranch extends BranchPackage {
     private static String readTopBone(StampHandle stampHandle) {
         return ArpgUtility.getString(
                 stampHandle.getBonesArpg().get(0).getAsObject(),
-                EditorSetting.CHARACTER_RIG_FIELD_NAME,
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME,
                 "");
     }
 

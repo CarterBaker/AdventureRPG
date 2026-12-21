@@ -18,12 +18,16 @@ public class LayoutLotAsyncContainer extends AsyncContainerPackage {
     // Query
     RoadQueryStruct roadQueryStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
         this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.roadQueryStruct = new RoadQueryStruct();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

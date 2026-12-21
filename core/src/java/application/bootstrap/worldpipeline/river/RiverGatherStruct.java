@@ -21,11 +21,23 @@ public class RiverGatherStruct extends StructPackage {
     private double fromZ;
 
     // Reaches
-    private final ObjectArrayList<RiverPathStruct> paths = new ObjectArrayList<>();
-    private final IntArrayList firstSegments = new IntArrayList();
-    private final IntArrayList lastSegments = new IntArrayList();
-    private final DoubleArrayList localFromX = new DoubleArrayList();
-    private final DoubleArrayList localFromZ = new DoubleArrayList();
+    private final ObjectArrayList<RiverPathStruct> paths;
+    private final IntArrayList firstSegments;
+    private final IntArrayList lastSegments;
+    private final DoubleArrayList localFromX;
+    private final DoubleArrayList localFromZ;
+
+    // Constructor \\
+
+    public RiverGatherStruct() {
+
+        // Reaches
+        this.paths = new ObjectArrayList<>();
+        this.firstSegments = new IntArrayList();
+        this.lastSegments = new IntArrayList();
+        this.localFromX = new DoubleArrayList();
+        this.localFromZ = new DoubleArrayList();
+    }
 
     // Management \\
 

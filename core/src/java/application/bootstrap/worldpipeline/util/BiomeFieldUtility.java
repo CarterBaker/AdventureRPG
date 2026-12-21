@@ -10,7 +10,6 @@ import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
-import engine.util.mathematics.extras.NoiseUtility;
 import engine.util.mathematics.extras.RandomUtility;
 import engine.util.mathematics.vectors.Vector3Double;
 
@@ -32,21 +31,23 @@ public final class BiomeFieldUtility extends EngineUtility {
      * chunks agree exactly. On a globe the warp displaces a place's direction
      * across the ball, the kernel reads across the image faces and the cells
      * tile every cube face whole (see ScatterLatticeStruct), so nothing parts
-     * along an edge.
+     * along an edge. Every noise here, the warp and each patch's outline, is
+     * read from the baked placement noise (PlacementNoiseUtility).
      */
 
+    // By
     private static final float[] SHAPE_AREA_BY_ARMS = measureShapeAreas();
 
     // Border Warp \\
 
     public static double computeBorderWarpOffset(long seed, double pixelX, double pixelZ) {
 
-        float broad = NoiseUtility.noise2(
+        float broad = PlacementNoiseUtility.sample2(
                 seed,
                 pixelX * WorldSetting.BIOME_BORDER_WARP_FREQUENCY,
                 pixelZ * WorldSetting.BIOME_BORDER_WARP_FREQUENCY);
 
-        float fine = NoiseUtility.noise2(
+        float fine = PlacementNoiseUtility.sample2(
                 seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2,
                 pixelX * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
                 pixelZ * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY);
@@ -76,13 +77,13 @@ public final class BiomeFieldUtility extends EngineUtility {
 
     private static double computeBorderWarpOffset3(long seed, double x, double y, double z) {
 
-        float broad = NoiseUtility.noise3_Fallback(
+        float broad = PlacementNoiseUtility.sample3(
                 seed,
                 x * WorldSetting.BIOME_BORDER_WARP_FREQUENCY,
                 y * WorldSetting.BIOME_BORDER_WARP_FREQUENCY,
                 z * WorldSetting.BIOME_BORDER_WARP_FREQUENCY);
 
-        float fine = NoiseUtility.noise3_Fallback(
+        float fine = PlacementNoiseUtility.sample3(
                 seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2,
                 x * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
                 y * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
@@ -133,7 +134,7 @@ public final class BiomeFieldUtility extends EngineUtility {
     public static void computeGlobeMapSamples(
             GlobeTexelStruct globeTexelStruct,
             int faceTexels,
-            GlobeTexelStruct scratch,
+            GlobeTexelStruct scratchGlobeTexelStruct,
             int[] outPixelX, int[] outPixelZ, float[] outWeights) {
 
         double latticeX = globeTexelStruct.getX() - EngineSetting.HALF_DOUBLE;
@@ -150,7 +151,7 @@ public final class BiomeFieldUtility extends EngineUtility {
             int stepX = i & 1;
             int stepZ = i >> 1;
             long pixel = GlobeUtility.resolveImagePixel(
-                    faceTexels, globeTexelStruct.getFace(), baseX + stepX, baseZ + stepZ, scratch);
+                    faceTexels, globeTexelStruct.getFace(), baseX + stepX, baseZ + stepZ, scratchGlobeTexelStruct);
 
             outPixelX[i] = Coordinate2Long.unpackX(pixel);
             outPixelZ[i] = Coordinate2Long.unpackY(pixel);
@@ -515,7 +516,7 @@ public final class BiomeFieldUtility extends EngineUtility {
             return 1f;
 
         double frequency = 1.0 / probableEdgeStruct.getSharpWavelength();
-        float noise = NoiseUtility.noise2(
+        float noise = PlacementNoiseUtility.sample2(
                 shapeHash ^ WorldSetting.BIOME_PROBABLE_EDGE_SHARP_SEED, x * frequency, z * frequency);
         float threshold = (1f - EngineSetting.HALVES_PER_WHOLE_FLOAT * probableEdgeStruct.getSharpShare())
                 * WorldSetting.BIOME_PROBABLE_EDGE_SHARP_SPAN;
@@ -538,9 +539,10 @@ public final class BiomeFieldUtility extends EngineUtility {
         double warpX = x * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_FREQUENCY;
         double warpZ = z * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_FREQUENCY;
 
-        double warpedX = x + NoiseUtility.noise2(warpSeed, warpX, warpZ)
+        double warpedX = x + PlacementNoiseUtility.sample2(warpSeed, warpX, warpZ)
                 * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
-        double warpedZ = z + NoiseUtility.noise2(warpSeed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1, warpX, warpZ)
+        double warpedZ = z
+                + PlacementNoiseUtility.sample2(warpSeed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1, warpX, warpZ)
                 * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
 
         return computeSkeletonMetric(shapeHash, arms, warpedX, warpedZ);
@@ -550,12 +552,12 @@ public final class BiomeFieldUtility extends EngineUtility {
 
         long noiseSeed = shapeHash ^ WorldSetting.BIOME_PROBABLE_EDGE_NOISE_SEED;
 
-        float broad = NoiseUtility.noise2(
+        float broad = PlacementNoiseUtility.sample2(
                 noiseSeed,
                 x * WorldSetting.BIOME_PROBABLE_EDGE_NOISE_FREQUENCY,
                 z * WorldSetting.BIOME_PROBABLE_EDGE_NOISE_FREQUENCY);
 
-        float detail = NoiseUtility.noise2(
+        float detail = PlacementNoiseUtility.sample2(
                 noiseSeed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2,
                 x * WorldSetting.BIOME_PROBABLE_EDGE_DETAIL_FREQUENCY,
                 z * WorldSetting.BIOME_PROBABLE_EDGE_DETAIL_FREQUENCY);

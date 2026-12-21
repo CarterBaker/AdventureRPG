@@ -11,6 +11,7 @@ public class NormalUtility extends EngineUtility {
      * holds no state and allocates nothing.
      */
 
+    // Corner
     private static final int FIRST_CORNER = 0;
     private static final int SECOND_CORNER = 3;
     private static final int THIRD_CORNER = 6;

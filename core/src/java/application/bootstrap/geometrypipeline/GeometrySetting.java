@@ -141,7 +141,6 @@ public class GeometrySetting {
     public static final int SKINNED_MASK_NONE = 0;
     public static final int SKINNED_MASK_HIDE = 1;
     public static final int SKINNED_MASK_SHOW = 2;
-    public static final int SKINNED_MASK_COUNT = SKINNED_MASK_SHOW + 1;
     public static final int SKINNED_COLOR_SKIN = 0;
     public static final int SKINNED_COLOR_EYES = 1;
     public static final int SKINNED_COLOR_HAIR = 2;
@@ -350,6 +349,38 @@ public class GeometrySetting {
     public static final int PRIMITIVE_VERTEX_POSITION_FLOATS = 2;
     public static final int PRIMITIVE_RIBBON_VERTICES_PER_STEP = 2;
     public static final int[] PRIMITIVE_RIBBON_QUAD_CORNERS = { 0, 2, 3, 0, 3, 1 };
+
+    // Shape Mesh
+    public static final int SHAPE_MESH_SPHERE = 0;
+    public static final int SHAPE_MESH_CUBE = 1;
+    public static final int SHAPE_MESH_CYLINDER = 2;
+    public static final int SHAPE_MESH_PLANE = 3;
+    public static final int SHAPE_MESH_VERTEX_FLOATS = 8;
+    public static final int SHAPE_MESH_SPHERE_SEGMENTS = 48;
+    public static final int SHAPE_MESH_SPHERE_RINGS = 24;
+    public static final float SHAPE_MESH_RADIUS = 0.5f;
+    public static final float SHAPE_MESH_SPHERE_U_REPEAT = 2f;
+    public static final float SHAPE_MESH_CUBE_HALF_EXTENT = 0.35f;
+    public static final float[][] SHAPE_MESH_CUBE_FACES = {
+            { 1f, 0f, 0f, 0f, 0f, -1f, 0f, 1f, 0f },
+            { -1f, 0f, 0f, 0f, 0f, 1f, 0f, 1f, 0f },
+            { 0f, 0f, 1f, 1f, 0f, 0f, 0f, 1f, 0f },
+            { 0f, 0f, -1f, -1f, 0f, 0f, 0f, 1f, 0f },
+            { 0f, 1f, 0f, 1f, 0f, 0f, 0f, 0f, -1f },
+            { 0f, -1f, 0f, 1f, 0f, 0f, 0f, 0f, 1f } };
+    public static final int SHAPE_MESH_FACE_NORMAL_OFFSET = 0;
+    public static final int SHAPE_MESH_FACE_U_AXIS_OFFSET = 3;
+    public static final int SHAPE_MESH_FACE_V_AXIS_OFFSET = 6;
+    public static final float[][] SHAPE_MESH_QUAD_CORNERS = { { -1f, -1f }, { 1f, -1f }, { 1f, 1f }, { -1f, 1f } };
+    public static final float SHAPE_MESH_CAP_UV_MIDDLE = 0.5f;
+    public static final int SHAPE_MESH_CYLINDER_SEGMENTS = 48;
+    public static final float SHAPE_MESH_CYLINDER_RADIUS = 0.35f;
+    public static final float SHAPE_MESH_CYLINDER_HALF_HEIGHT = 0.35f;
+    public static final float SHAPE_MESH_CYLINDER_U_REPEAT = 3f;
+    public static final float SHAPE_MESH_PLANE_HALF_EXTENT = 0.5f;
+
+    // Overlay Mesh
+    public static final int OVERLAY_MESH_VERTEX_FLOATS = 12;
 
     // Macro Mesh
     public static final int MACRO_VERTEX_FLOAT_COUNT = 6;

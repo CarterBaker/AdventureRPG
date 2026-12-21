@@ -26,13 +26,16 @@ public class SkinnedBufferData extends DataPackage {
     private final RigHandle rigHandle;
     private int boneCapacity;
 
+    // Morph
     private int appearanceBase;
     private int morphBase;
     private int morphCount;
     private int rowTexels;
 
+    // Instances
     private float[] instanceData;
 
+    // Palette
     private float[] paletteData;
 
     // Counts

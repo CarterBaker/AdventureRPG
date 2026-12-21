@@ -27,7 +27,10 @@ public class ConstructSiteAsyncContainer extends AsyncContainerPackage {
     ObjectArrayList<LayoutPlanStruct> layouts;
     LayoutSurfaceStruct layoutSurfaceStruct;
 
+    // Footprint
     int[] footprint;
+
+    // Internal \\
 
     @Override
     protected void create() {
@@ -38,6 +41,8 @@ public class ConstructSiteAsyncContainer extends AsyncContainerPackage {
         this.layoutSurfaceStruct = new LayoutSurfaceStruct();
         this.footprint = new int[WorldSetting.FOOTPRINT_BOUNDS];
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

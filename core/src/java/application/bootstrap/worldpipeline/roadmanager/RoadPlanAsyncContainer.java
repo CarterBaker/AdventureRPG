@@ -24,6 +24,8 @@ public class RoadPlanAsyncContainer extends AsyncContainerPackage {
     FloatArrayList target;
     FloatArrayList smoothed;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -33,6 +35,8 @@ public class RoadPlanAsyncContainer extends AsyncContainerPackage {
         this.target = new FloatArrayList();
         this.smoothed = new FloatArrayList();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

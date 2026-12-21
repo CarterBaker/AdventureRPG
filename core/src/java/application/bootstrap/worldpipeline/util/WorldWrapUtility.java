@@ -5,6 +5,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
+import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 
@@ -126,33 +127,19 @@ public class WorldWrapUtility extends EngineUtility {
     // Block Wrap \\
 
     public static long wrapBlockX(WorldHandle worldHandle, long blockX) {
-        return wrapPeriod(blockX, spanX(worldHandle));
+        return PeriodUtility.wrap(blockX, spanX(worldHandle));
     }
 
     public static long wrapBlockZ(WorldHandle worldHandle, long blockZ) {
-        return wrapPeriod(blockZ, spanZ(worldHandle));
+        return PeriodUtility.wrap(blockZ, spanZ(worldHandle));
     }
 
     public static double wrapBlockX(WorldHandle worldHandle, double blockX) {
-        return wrapPeriod(blockX, (double) spanX(worldHandle));
+        return PeriodUtility.wrap(blockX, (double) spanX(worldHandle));
     }
 
     public static double wrapBlockZ(WorldHandle worldHandle, double blockZ) {
-        return wrapPeriod(blockZ, (double) spanZ(worldHandle));
-    }
-
-    private static long wrapPeriod(long value, long period) {
-        return period <= 0 ? value : Math.floorMod(value, period);
-    }
-
-    private static double wrapPeriod(double value, double period) {
-
-        if (period <= 0.0)
-            return value;
-
-        double wrapped = value % period;
-
-        return wrapped < 0.0 ? wrapped + period : wrapped;
+        return PeriodUtility.wrap(blockZ, (double) spanZ(worldHandle));
     }
 
     public static long wrappedBlockDeltaX(WorldHandle worldHandle, long a, long b) {
@@ -229,7 +216,7 @@ public class WorldWrapUtility extends EngineUtility {
                 : wrappedXFraction(worldHandle, chunkCoordinate);
         double offset = xFraction - worldHandle.getPlanetaryOffset();
 
-        return (offset % 1.0 + 1.0) % 1.0;
+        return PeriodUtility.wrapFraction(offset);
     }
 
     // Latitude Bend \\

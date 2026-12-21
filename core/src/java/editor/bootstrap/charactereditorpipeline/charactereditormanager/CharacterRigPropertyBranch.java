@@ -3,8 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -154,7 +153,7 @@ class CharacterRigPropertyBranch extends BranchPackage {
             case CharacterEditorSetting.CHARACTER_RIG_KEY_PARENT -> characterRigBranch.getParent(boneIndex)
                     != EngineSetting.INDEX_NOT_FOUND
                             ? characterRigBranch.getBoneName(characterRigBranch.getParent(boneIndex))
-                            : EditorSetting.CHARACTER_VIEW_NONE;
+                            : CharacterEditorSetting.CHARACTER_VIEW_NONE;
             default -> "";
         };
     }
@@ -319,7 +318,7 @@ class CharacterRigPropertyBranch extends BranchPackage {
         int all = characterColliderBranch.countAllChains();
 
         if (count == 0)
-            return EditorSetting.CHARACTER_VIEW_NONE;
+            return CharacterEditorSetting.CHARACTER_VIEW_NONE;
 
         return count == all
                 ? CharacterEditorSetting.CHARACTER_RIG_LABEL_CHAINS_ALL
@@ -339,7 +338,7 @@ class CharacterRigPropertyBranch extends BranchPackage {
     }
 
     private String toYesNo(boolean value) {
-        return value ? EditorSetting.CHARACTER_VIEW_YES : EditorSetting.CHARACTER_VIEW_NO;
+        return value ? CharacterEditorSetting.CHARACTER_VIEW_YES : CharacterEditorSetting.CHARACTER_VIEW_NO;
     }
 
     // Choices \\

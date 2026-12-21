@@ -1,5 +1,13 @@
 package engine.lwjgl3;
 
+import java.nio.IntBuffer;
+import java.util.function.BooleanSupplier;
+
+import engine.input.Input;
+import engine.root.EngineContext;
+import engine.root.EnginePackage;
+import engine.root.EngineSetting;
+import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.lwjgl.BufferUtils;
@@ -8,15 +16,6 @@ import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL;
-
-import engine.input.Input;
-import engine.root.EngineContext;
-import engine.root.EnginePackage;
-import engine.root.EngineSetting;
-import engine.root.EngineUtility;
-
-import java.nio.IntBuffer;
-import java.util.function.BooleanSupplier;
 
 public class Lwjgl3Application {
 
@@ -57,23 +56,37 @@ public class Lwjgl3Application {
     private boolean running;
 
     // Scratch
-    private final IntBuffer posScratchX = BufferUtils.createIntBuffer(1);
-    private final IntBuffer posScratchY = BufferUtils.createIntBuffer(1);
-    private final IntBuffer sizeScratchW = BufferUtils.createIntBuffer(1);
-    private final IntBuffer sizeScratchH = BufferUtils.createIntBuffer(1);
-    private final IntBuffer areaScratchX = BufferUtils.createIntBuffer(1);
-    private final IntBuffer areaScratchY = BufferUtils.createIntBuffer(1);
-    private final IntBuffer areaScratchW = BufferUtils.createIntBuffer(1);
-    private final IntBuffer areaScratchH = BufferUtils.createIntBuffer(1);
-    private final IntBuffer frameScratchLeft = BufferUtils.createIntBuffer(1);
-    private final IntBuffer frameScratchTop = BufferUtils.createIntBuffer(1);
-    private final IntBuffer frameScratchRight = BufferUtils.createIntBuffer(1);
-    private final IntBuffer frameScratchBottom = BufferUtils.createIntBuffer(1);
+    private final IntBuffer posScratchX;
+    private final IntBuffer posScratchY;
+    private final IntBuffer sizeScratchW;
+    private final IntBuffer sizeScratchH;
+    private final IntBuffer areaScratchX;
+    private final IntBuffer areaScratchY;
+    private final IntBuffer areaScratchW;
+    private final IntBuffer areaScratchH;
+    private final IntBuffer frameScratchLeft;
+    private final IntBuffer frameScratchTop;
+    private final IntBuffer frameScratchRight;
+    private final IntBuffer frameScratchBottom;
 
     public Lwjgl3Application(
             EnginePackage engine,
             Lwjgl3Configuration config,
             Lwjgl3WindowPlatform platform) {
+
+        // Scratch
+        this.posScratchX = BufferUtils.createIntBuffer(1);
+        this.posScratchY = BufferUtils.createIntBuffer(1);
+        this.sizeScratchW = BufferUtils.createIntBuffer(1);
+        this.sizeScratchH = BufferUtils.createIntBuffer(1);
+        this.areaScratchX = BufferUtils.createIntBuffer(1);
+        this.areaScratchY = BufferUtils.createIntBuffer(1);
+        this.areaScratchW = BufferUtils.createIntBuffer(1);
+        this.areaScratchH = BufferUtils.createIntBuffer(1);
+        this.frameScratchLeft = BufferUtils.createIntBuffer(1);
+        this.frameScratchTop = BufferUtils.createIntBuffer(1);
+        this.frameScratchRight = BufferUtils.createIntBuffer(1);
+        this.frameScratchBottom = BufferUtils.createIntBuffer(1);
 
         this.secondaryHandles = new LongArrayList();
         this.handle2Input = new Long2ObjectOpenHashMap<>();

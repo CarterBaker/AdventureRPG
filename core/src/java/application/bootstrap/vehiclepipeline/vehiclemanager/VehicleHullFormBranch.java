@@ -49,6 +49,7 @@ class VehicleHullFormBranch extends BranchPackage {
     private boolean[] walls;
     private boolean[] dry;
 
+    // Span
     private int columnSpan;
 
     // Internal \\

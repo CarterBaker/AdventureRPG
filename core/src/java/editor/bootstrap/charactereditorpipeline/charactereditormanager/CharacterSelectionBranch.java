@@ -50,8 +50,6 @@ class CharacterSelectionBranch extends BranchPackage {
     private IntArrayList loopScratch;
     private IntArrayList vertexFaceStarts;
     private IntArrayList vertexFaces;
-
-    // Scratch
     private Long2IntOpenHashMap position2Vertex;
     private IntArrayList positionNext;
     private Long2IntOpenHashMap position2Count;

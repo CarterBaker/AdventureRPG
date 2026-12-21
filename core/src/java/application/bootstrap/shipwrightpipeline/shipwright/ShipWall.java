@@ -23,6 +23,7 @@ public enum ShipWall {
     // Identity
     private final String title;
 
+    // Piece
     private final ShipPiece piece;
     private final int height;
 

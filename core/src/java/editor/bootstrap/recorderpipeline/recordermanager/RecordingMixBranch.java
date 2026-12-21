@@ -218,7 +218,8 @@ class RecordingMixBranch extends BranchPackage {
 
             if (recordingClipInstance.getTake() != null)
                 mixTake(
-                        recordingClipInstance, recordingClipInstance.getTake().getSoundTrack(), time, laneFade, clipFirst,
+                        recordingClipInstance, recordingClipInstance.getTake().getSoundTrack(), time, laneFade,
+                        clipFirst,
                         clipEnd);
 
             if (recordingClipInstance.getChild() != null)

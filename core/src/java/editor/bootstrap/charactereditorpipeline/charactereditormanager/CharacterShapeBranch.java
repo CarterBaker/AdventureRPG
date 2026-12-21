@@ -7,9 +7,9 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocum
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -296,7 +296,7 @@ class CharacterShapeBranch extends BranchPackage {
 
         CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
         blendScratch.inverse();
-        CharacterPoseUtility.transformDirection(blendScratch, move.x, move.y, move.z, move);
+        TransformUtility.transformDirection(blendScratch, move.x, move.y, move.z, move);
     }
 
     private void share(int vertexIndex, float dx, float dy, float dz) {
@@ -364,7 +364,7 @@ class CharacterShapeBranch extends BranchPackage {
             pointScratch.set(x, y, z);
         else {
             CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
-            CharacterPoseUtility.transformPoint(blendScratch, x, y, z, pointScratch);
+            TransformUtility.transformPoint(blendScratch, x, y, z, pointScratch);
         }
 
         positions.set(base, pointScratch.x);

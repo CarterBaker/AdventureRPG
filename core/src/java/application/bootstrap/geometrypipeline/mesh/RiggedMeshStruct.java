@@ -39,11 +39,13 @@ public class RiggedMeshStruct extends StructPackage {
     // Textures
     private final ObjectArrayList<String> textureNames;
 
+    // Influence
     private final FloatArrayList positions;
     private final IntArrayList influenceBones;
     private final FloatArrayList influenceWeights;
     private final FloatArrayList masks;
 
+    // Face
     private final IntArrayList faceVertices;
     private final IntArrayList faceCorners;
     private final IntArrayList faceTextures;
@@ -52,8 +54,10 @@ public class RiggedMeshStruct extends StructPackage {
     private final IntArrayList faceUVPins;
     private final IntArrayList faceZones;
 
+    // Seams
     private final LongOpenHashSet seams;
 
+    // Morph
     private final ObjectArrayList<String> morphNames;
     private final ObjectArrayList<IntArrayList> morphVertices;
     private final ObjectArrayList<FloatArrayList> morphDeltas;

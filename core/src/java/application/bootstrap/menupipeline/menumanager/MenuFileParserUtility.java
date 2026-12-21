@@ -1,10 +1,10 @@
 package application.bootstrap.menupipeline.menumanager;
 
 import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementAnimationStruct;
 import application.bootstrap.menupipeline.element.ElementKeyframeStruct;
 import application.bootstrap.menupipeline.element.ElementType;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.LayoutStruct;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.MenuEase;

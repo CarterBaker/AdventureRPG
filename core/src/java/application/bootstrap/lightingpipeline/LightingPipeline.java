@@ -11,6 +11,8 @@ public class LightingPipeline extends PipelinePackage {
      * each frame.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(NaturalLightManager.class);

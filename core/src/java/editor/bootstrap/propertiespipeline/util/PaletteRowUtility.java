@@ -2,9 +2,9 @@ package editor.bootstrap.propertiespipeline.util;
 
 import java.util.function.Predicate;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 

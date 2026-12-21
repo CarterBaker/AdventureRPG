@@ -1,21 +1,19 @@
 package engine.lwjgl3;
 
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
+import engine.input.Input;
+import engine.input.InputListener;
+import engine.root.EngineSetting;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryStack;
-
-import engine.input.Input;
-import engine.input.InputListener;
-import engine.root.EngineSetting;
 
 class Lwjgl3Input implements Input {
 
@@ -28,25 +26,25 @@ class Lwjgl3Input implements Input {
 
     // Internal
     private final long window;
-    private final ObjectArrayList<InputListener> listeners = new ObjectArrayList<>();
+    private final ObjectArrayList<InputListener> listeners;
 
     // Key State
-    private final IntOpenHashSet heldKeys = new IntOpenHashSet();
-    private final IntOpenHashSet clickedKeys = new IntOpenHashSet();
-    private final IntOpenHashSet releasedKeys = new IntOpenHashSet();
-    private final IntOpenHashSet repeatedKeys = new IntOpenHashSet();
+    private final IntOpenHashSet heldKeys;
+    private final IntOpenHashSet clickedKeys;
+    private final IntOpenHashSet releasedKeys;
+    private final IntOpenHashSet repeatedKeys;
 
     // Mouse State
-    private final IntOpenHashSet heldButtons = new IntOpenHashSet();
-    private final IntOpenHashSet clickedButtons = new IntOpenHashSet();
-    private final IntOpenHashSet releasedButtons = new IntOpenHashSet();
+    private final IntOpenHashSet heldButtons;
+    private final IntOpenHashSet clickedButtons;
+    private final IntOpenHashSet releasedButtons;
 
     // Cursor State
     private double cursorX;
     private double cursorY;
     private float deltaX;
     private float deltaY;
-    private boolean firstCursor = true;
+    private boolean firstCursor;
     private long cursorDefault;
     private long cursorResizeH;
     private long cursorResizeV;
@@ -58,9 +56,29 @@ class Lwjgl3Input implements Input {
     private float scrollY;
 
     // Sprite Cursor Cache
-    private final Int2LongOpenHashMap spriteCursorCache = new Int2LongOpenHashMap();
+    private final Int2LongOpenHashMap spriteCursorCache;
 
     Lwjgl3Input(long window) {
+
+        // Internal
+        this.listeners = new ObjectArrayList<>();
+
+        // Key State
+        this.heldKeys = new IntOpenHashSet();
+        this.clickedKeys = new IntOpenHashSet();
+        this.releasedKeys = new IntOpenHashSet();
+        this.repeatedKeys = new IntOpenHashSet();
+
+        // Mouse State
+        this.heldButtons = new IntOpenHashSet();
+        this.clickedButtons = new IntOpenHashSet();
+        this.releasedButtons = new IntOpenHashSet();
+
+        // Cursor State
+        this.firstCursor = true;
+
+        // Sprite Cursor Cache
+        this.spriteCursorCache = new Int2LongOpenHashMap();
 
         this.window = window;
         this.spriteCursorCache.defaultReturnValue(0L);

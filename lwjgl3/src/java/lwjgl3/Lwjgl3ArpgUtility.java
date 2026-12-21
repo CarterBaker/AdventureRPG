@@ -131,7 +131,9 @@ class Lwjgl3ArpgUtility extends EngineUtility {
     // Utility \\
 
     static File toSibling(File file, String extension) {
-        return new File(file.getAbsoluteFile().getParentFile(), FileUtility.getFileName(file) + EngineSetting.EXTENSION_SEPARATOR + extension);
+        return new File(
+                file.getAbsoluteFile().getParentFile(),
+                FileUtility.getFileName(file) + EngineSetting.EXTENSION_SEPARATOR + extension);
     }
 
     private static ArpgObjectStruct readTextObject(File textFile) {

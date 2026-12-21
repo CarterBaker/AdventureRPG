@@ -85,6 +85,7 @@ public class MeshManager extends ManagerPackage {
         create(MeshLoader.class);
         create(PaintedMeshBranch.class);
         create(PrimitiveMeshBranch.class);
+        create(ShapeMeshBranch.class);
     }
 
     @Override

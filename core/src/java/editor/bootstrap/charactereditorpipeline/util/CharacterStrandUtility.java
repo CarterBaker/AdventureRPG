@@ -2,9 +2,9 @@ package editor.bootstrap.charactereditorpipeline.util;
 
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStrandStruct;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -101,7 +101,7 @@ public class CharacterStrandUtility extends EngineUtility {
             return;
         }
 
-        CharacterPoseUtility.transformPoint(skinning, x, y, z, out);
+        TransformUtility.transformPoint(skinning, x, y, z, out);
     }
 
     public static void resolveShownPoint(

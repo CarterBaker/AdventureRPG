@@ -9,19 +9,23 @@ public class NoiseUtility extends EngineUtility {
      * 4D noise in each of the published orientations, every evaluation a pure function of its seed and position.
      */
 
+    // Hashing
     private static final long PRIME_X = 0x5205402B9270C86FL;
     private static final long PRIME_Y = 0x598CD327003817B5L;
     private static final long PRIME_Z = 0x5BCC226E9FA0BACBL;
     private static final long HASH_MULTIPLIER = 0x53A3F72DEEC546F5L;
     private static final long SEED_FLIP_3D = -0x52D547B2E96ED629L;
 
+    // 2D
     private static final double SKEW_2D = 0.366025403784439;
     private static final double UNSKEW_2D = -0.21132486540518713;
 
+    // 3D
     private static final double ROOT3OVER3 = 0.577350269189626;
     private static final double FALLBACK_ROTATE_3D = 2.0 / 3.0;
     private static final double ROTATE_3D_ORTHOGONALIZER = UNSKEW_2D;
 
+    // Gradient Counts
     private static final int N_GRADS_2D_EXPONENT = 7;
     private static final int N_GRADS_3D_EXPONENT = 8;
     private static final int N_GRADS_4D_EXPONENT = 9;
@@ -29,12 +33,16 @@ public class NoiseUtility extends EngineUtility {
     private static final int N_GRADS_3D = 1 << N_GRADS_3D_EXPONENT;
     private static final int N_GRADS_4D = 1 << N_GRADS_4D_EXPONENT;
 
+    // Normalizers
     private static final double NORMALIZER_2D = 0.01001634121365712;
     private static final double NORMALIZER_3D = 0.07969837668935331;
     private static final double NORMALIZER_4D = 0.0220065933241897;
 
+    // Falloff
     private static final float RSQUARED_2D = 0.5f;
     private static final float RSQUARED_3D = 0.6f;
+
+    // 2D \\
 
     public static float noise2(long seed, double x, double y) {
 
@@ -91,6 +99,8 @@ public class NoiseUtility extends EngineUtility {
 
         return value;
     }
+
+    // 3D \\
 
     public static float noise3_ImproveXY(long seed, double x, double y, double z) {
 
@@ -197,6 +207,8 @@ public class NoiseUtility extends EngineUtility {
         return value;
     }
 
+    // Utility \\
+
     private static float grad(long seed, long xsvp, long ysvp, float dx, float dy) {
 
         long hash = seed ^ xsvp ^ ysvp;
@@ -246,6 +258,7 @@ public class NoiseUtility extends EngineUtility {
         return x < 0 ? (int) (x - 0.5) : (int) (x + 0.5);
     }
 
+    // Gradient Tables
     private static float[] GRADIENTS_2D;
     private static float[] GRADIENTS_3D;
     private static float[] GRADIENTS_4D;

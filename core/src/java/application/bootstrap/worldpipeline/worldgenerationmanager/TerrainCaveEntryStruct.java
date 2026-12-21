@@ -10,6 +10,7 @@ class TerrainCaveEntryStruct extends StructPackage {
      * of heights it lies in and how far below the ground it may reach.
      */
 
+    // Blocks
     final TerrainCaveProfileStruct terrainCaveProfileStruct;
     final float chance;
     final int minHeightBlocks;

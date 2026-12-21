@@ -18,7 +18,16 @@ class StarSphereSystem extends SystemPackage {
      */
 
     // Output
-    private final Matrix4 rotation = new Matrix4();
+    private Matrix4 rotation;
+
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Output
+        this.rotation = new Matrix4();
+    }
 
     // Update \\
 

@@ -13,14 +13,15 @@ import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditor.AnimationTreeEditorView;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.toolpipeline.tool.NodeGraphStruct;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.nodegraph.NodeGraphStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -694,7 +695,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
             appendDocumentStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
 
         return statusStringBuilder.toString();
     }
@@ -705,26 +706,27 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
         if (infoManager.isDocumentDirty(
                 InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeTreeDocumentInstance.getTreeName()))
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(view.getLabel());
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(view.getLabel());
         statusStringBuilder.append(
-                EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(movementState));
+                CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(movementState));
 
         if (playingAction != EntityAction.NONE)
             statusStringBuilder.append(
-                    EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(playingAction));
+                    CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(
+                    ArpgUtility.toEnumName(playingAction));
 
         if (!activeTreeDocumentInstance.hasRig())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_RIG);
         else if (characterName == null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_CHARACTER);
 
         if (activeTreeDocumentInstance.hasPreviewError())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(CharacterEditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
                     .append(activeTreeDocumentInstance.getPreviewError());
     }
 }

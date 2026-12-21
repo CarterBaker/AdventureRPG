@@ -5,6 +5,7 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.PeriodUtility;
 
 class LunarTrackerBranch extends BranchPackage {
 
@@ -49,7 +50,7 @@ class LunarTrackerBranch extends BranchPackage {
         }
 
         double days = clockHandle.getTotalDaysWithOffset() + clockHandle.getDayProgress();
-        double phase = CelestialUtility.wrapFraction(
+        double phase = PeriodUtility.wrapFraction(
                 days / calendarHandle.getLunarCycleDays() + calendarHandle.getMoonPhaseOffset());
         double nodalAngle = days / calendarHandle.getMoonNodalCycleDays() * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double distanceAngle = days / calendarHandle.getMoonDistanceCycleDays()

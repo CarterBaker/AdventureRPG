@@ -101,6 +101,7 @@ public enum TreePlannerParameter implements PlannerParameter {
     // Values
     public static final TreePlannerParameter[] VALUES = values();
 
+    // Node
     public final TreePlannerNode node;
     public final String group;
     public final String key;

@@ -3,10 +3,10 @@ package application.bootstrap.brushpipeline.brushmanager;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
+import application.bootstrap.brushpipeline.BrushSetting;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushUtility;
-import application.bootstrap.brushpipeline.BrushSetting;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.BranchPackage;

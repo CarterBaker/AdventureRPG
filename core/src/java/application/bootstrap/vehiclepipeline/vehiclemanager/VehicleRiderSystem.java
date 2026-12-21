@@ -45,9 +45,11 @@ public class VehicleRiderSystem extends SystemPackage {
     private Object2ObjectOpenHashMap<EntityInstance, VehicleRiderInstance> entity2VehicleRider;
     private ObjectArrayList<VehicleRiderInstance> vehicleRiderInstances;
 
+    // Vehicles
     private VehicleInstance groundVehicleInstance;
     private VehicleInstance climbVehicleInstance;
 
+    // Climb
     private float climbHeight;
     private float climbTop;
 
@@ -56,9 +58,11 @@ public class VehicleRiderSystem extends SystemPackage {
     private float skin;
     private float stepHeight;
 
+    // Bounds
     private float[] boxMin;
     private float[] boxMax;
 
+    // Cargo
     private FloatArrayList cargoBoxes;
 
     // Scratch

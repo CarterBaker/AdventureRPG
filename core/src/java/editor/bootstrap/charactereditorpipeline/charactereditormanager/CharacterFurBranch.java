@@ -14,9 +14,9 @@ import editor.bootstrap.stamppipeline.stamp.StampFurStruct;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -244,7 +244,7 @@ class CharacterFurBranch extends BranchPackage {
 
             for (int v = 0; v < cardRiggedMeshStruct.getVertexCount(); v++) {
 
-                CharacterPoseUtility.transformPoint(
+                TransformUtility.transformPoint(
                         characterPartPlacementStruct.getFurFrame(c), cardRiggedMeshStruct.getX(v),
                         cardRiggedMeshStruct.getY(v), cardRiggedMeshStruct.getZ(v), pointScratch);
 

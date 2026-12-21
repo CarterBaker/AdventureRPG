@@ -1,6 +1,8 @@
 package editor.bootstrap.stylebuilderpipeline;
 
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 
 public class StyleBuilderSetting {
 
@@ -67,4 +69,12 @@ public class StyleBuilderSetting {
     public static final String STATUS_SEPARATOR = "  ·  ";
     public static final String STATUS_MATERIALS = " materials";
     public static final String STATUS_TOO_MANY = " — more than a ship should keep resident; share materials";
+
+    // Style Builder Context
+    public static final FileMenuTableStruct FILE_MENU_SHIP_STYLES = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.StyleBuilderBranch")
+            .with(FileMenuAction.NEW, "newStyle")
+            .with(FileMenuAction.DUPLICATE, "duplicateStyle")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.REVERT, "revert");
 }

@@ -14,5 +14,5 @@ public interface LayerEditProvider {
 
     boolean takesLayerEdit(LayerEdit edit);
 
-    void editLayers(LayerEdit edit, WindowInstance window);
+    void editLayers(LayerEdit edit, WindowInstance windowInstance);
 }

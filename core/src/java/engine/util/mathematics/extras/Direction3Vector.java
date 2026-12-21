@@ -23,6 +23,7 @@ public enum Direction3Vector {
     public final boolean positive;
     public final boolean negative;
 
+    // Lateral
     public static final Direction3Vector[] VALUES = values();
     public static final int LENGTH = values().length;
     public static final Direction3Vector[] LATERAL = { NORTH, EAST, SOUTH, WEST };
@@ -38,8 +39,10 @@ public enum Direction3Vector {
     private static final Direction3Vector[] Y_AXIS_LOOKUP = new Direction3Vector[3];
     private static final Direction3Vector[] Z_AXIS_LOOKUP = new Direction3Vector[3];
 
+    // Remap
     private static final int[][] FACE_REMAP = new int[24][LENGTH];
 
+    // Values
     private static final int[][] ENCODED_FACE_LOOKUP = new int[24][LENGTH];
 
     // Constructor \\

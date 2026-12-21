@@ -50,6 +50,7 @@ public enum ShipPiece {
     private final String textureName;
     private final boolean floor;
 
+    // Height
     private final int height;
     private final ShipPieceShape shape;
 

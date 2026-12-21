@@ -1,7 +1,7 @@
 package editor.bootstrap.materialspipeline.materials;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.materialspipeline.MaterialsSetting;
-import editor.runtime.EditorSetting;
 import engine.root.InstancePackage;
 
 public class MaterialDocumentInstance extends InstancePackage {
@@ -35,8 +35,8 @@ public class MaterialDocumentInstance extends InstancePackage {
     protected void create() {
 
         // Maps
-        this.mapTextures = new String[EditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
-        this.mapImages = new String[EditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
+        this.mapTextures = new String[CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
+        this.mapImages = new String[CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
 
         // Parameters
         this.parameters = new float[MaterialsSetting.MATERIALS_PARAMETER_DEFAULT.length];

@@ -53,14 +53,14 @@ public class ProfilerGpuRingStruct extends StructPackage {
         openEntries.clear();
     }
 
-    public int reserveEntry(ProfilerGpuStruct record) {
+    public int reserveEntry(ProfilerGpuStruct profilerGpuStruct) {
 
         int entry = counts[slot];
 
         if (entry == records[slot].length)
             return -1;
 
-        records[slot][entry] = record;
+        records[slot][entry] = profilerGpuStruct;
         counts[slot] = entry + 1;
         openEntries.add(entry);
 

@@ -175,11 +175,11 @@ public class ItemDefinitionManager extends ManagerPackage {
         if (allPiecesRequested)
             return;
 
-        for (int blockID = RegistryUtility.RESERVED_ID + 1; blockID < blockManager.getBlockIDCount(); blockID++)
+        for (int blockID = EngineSetting.REGISTRY_RESERVED_ID + 1; blockID < blockManager.getBlockIDCount(); blockID++)
             if (blockManager.getBlockHandleFromBlockID(blockID).hasPiece())
                 getBlockPieceHandle((short) blockID);
 
-        for (int contentID = RegistryUtility.RESERVED_ID + 1;
+        for (int contentID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 contentID < contentManager.getContentIDCount();
                 contentID++)
             if (contentManager.getContentHandleFromContentID(contentID).hasPiece())

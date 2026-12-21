@@ -2,6 +2,7 @@ package application.bootstrap.renderpipeline.pbo;
 
 import java.nio.ByteBuffer;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.pbomanager.PBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -16,15 +17,28 @@ public class PBOInstance extends InstancePackage {
      * routes through PBOManager.
      */
 
+    // Internal
     private PBOManager pboManager;
 
-    private final int[] pboHandles = new int[2];
-    private final boolean[] pending = new boolean[2];
+    // Buffers
+    private int[] pboHandles;
+    private boolean[] pending;
     private int writeSlot;
 
+    // Window
     private WindowInstance windowInstance;
     private int width;
     private int height;
+
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Values
+        this.pboHandles = new int[RenderSetting.PBO_RING_SIZE];
+        this.pending = new boolean[RenderSetting.PBO_RING_SIZE];
+    }
 
     // Constructor \\
 

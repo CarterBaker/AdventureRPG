@@ -107,12 +107,12 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 - Every number has a slider, a typed value (the manual set) and step buttons; dragging updates everything showing it
   live, in place. A switch is one click and filled while on; a choice of named settings is a drop-down. A tool option
   declares its kind in `ToolCanvas` (`ToolOptionKind`), picking its row template (`TEMPLATE_OPTION_ROWS`).
-- One slider path: `editor.runtime.slider.SliderUtility`; typed values go through the name dialog and the same setter.
+- One slider path: `propertiespipeline/util/SliderUtility`; typed values go through the name dialog and the same setter.
 - Every slider has a range: a declared one, or a fixed count of the tool's own steps centred on the value.
 
 ## The Palette tab
 
-- Where a tool's choices are picked (`editor.runtime.palette`). A window implements `PaletteProvider` naming its
+- Where a tool's choices are picked (`PaletteContext`, its systems in `propertiespipeline/propertiesmanager/`). A window implements `PaletteProvider` naming its
   `PaletteContent`, followed through `PropertiesManager.getPalette`; a list palette implements `PaletteRowSource`
   (`RowPaletteSystem`).
 - Contents: `IMAGE`, the colour wheel (`ColorWheelSystem`) over the window's maps or parts, its sliders in Properties

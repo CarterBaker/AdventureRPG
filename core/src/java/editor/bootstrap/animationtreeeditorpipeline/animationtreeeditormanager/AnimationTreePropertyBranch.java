@@ -9,8 +9,8 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditor.AnimationTreeEditorView;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -391,8 +391,8 @@ class AnimationTreePropertyBranch extends BranchPackage {
             case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_PARAMETER -> ArpgUtility.toEnumName(
                     resolveNodeParameter());
             case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE_SCALE -> isRateScaled()
-                    ? EditorSetting.CHARACTER_VIEW_YES
-                    : EditorSetting.CHARACTER_VIEW_NO;
+                    ? CharacterEditorSetting.CHARACTER_VIEW_YES
+                    : CharacterEditorSetting.CHARACTER_VIEW_NO;
             case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_CLIP -> getSpaceClipText(index);
             case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_STATE -> orNone(
                     getMappedNode(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES, argument));
@@ -838,6 +838,6 @@ class AnimationTreePropertyBranch extends BranchPackage {
     // Utility \\
 
     private String orNone(String text) {
-        return text != null && !text.isEmpty() ? text : EditorSetting.CHARACTER_VIEW_NONE;
+        return text != null && !text.isEmpty() ? text : CharacterEditorSetting.CHARACTER_VIEW_NONE;
     }
 }

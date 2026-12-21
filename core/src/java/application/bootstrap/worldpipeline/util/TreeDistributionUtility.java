@@ -7,19 +7,18 @@ import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
-import engine.util.mathematics.extras.NoiseUtility;
 
 public final class TreeDistributionUtility extends EngineUtility {
 
     /*
-     * How a biome's kinds of tree spread across its ground, as the one
-     * definition both ends of the world read: placement, which rolls every
-     * tree a chunk holds, and distant terrain, which only needs the woods they
-     * add up to. A field kind keeps its trees inside the patches of a slow
-     * noise; every kind covers a share of the ground set by its spacing, its
-     * chance and the size of its groves, against the crown a typical wild tree
-     * of it spreads — its middle mature height at its middle wild age — and
-     * every wild tree keeps room around its root by that same crown.
+     * How a biome's kinds of tree spread across its ground, as the one definition
+     * both ends of the world read: placement, which rolls every tree a chunk
+     * holds, and distant terrain, which only needs the woods they add up to. A
+     * field kind keeps its trees inside the patches of a slow noise, read from the
+     * baked placement noise; every kind covers a share of the ground set by its
+     * spacing, its chance and the size of its groves, against the crown a typical
+     * wild tree of it spreads — its middle mature height at its middle wild age —
+     * and every wild tree keeps room around its root by that same crown.
      */
 
     // Patch \\
@@ -32,10 +31,10 @@ public final class TreeDistributionUtility extends EngineUtility {
         long seed = worldSeed ^ WorldSetting.TREE_PATCH_SALT ^ biomeTreeStruct.getNameSeed();
         double wavelength = biomeTreeStruct.getPatchWavelengthBlocks();
         float noise = surfacePointStruct.isGlobe()
-                ? NoiseUtility.noise3_Fallback(
+                ? PlacementNoiseUtility.sample3(
                         seed, surfacePointStruct.getNoiseX() / wavelength, surfacePointStruct.getNoiseY() / wavelength,
                         surfacePointStruct.getNoiseZ() / wavelength)
-                : NoiseUtility.noise2(seed, surfacePointStruct.getX() / wavelength,
+                : PlacementNoiseUtility.sample2(seed, surfacePointStruct.getX() / wavelength,
                 surfacePointStruct.getZ() / wavelength);
 
         return (noise + 1f) * EngineSetting.HALF < biomeTreeStruct.getPatchCoverage();

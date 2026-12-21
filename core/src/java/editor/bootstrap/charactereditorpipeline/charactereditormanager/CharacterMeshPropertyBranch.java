@@ -5,9 +5,8 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorShape;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -345,13 +344,13 @@ class CharacterMeshPropertyBranch extends BranchPackage {
     }
 
     private String toYesNo(boolean value) {
-        return value ? EditorSetting.CHARACTER_VIEW_YES : EditorSetting.CHARACTER_VIEW_NO;
+        return value ? CharacterEditorSetting.CHARACTER_VIEW_YES : CharacterEditorSetting.CHARACTER_VIEW_NO;
     }
 
     private String toTextureText(String textureName) {
         return textureName != null
                 ? textureName.substring(textureName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1)
-                : EditorSetting.CHARACTER_VIEW_NONE;
+                : CharacterEditorSetting.CHARACTER_VIEW_NONE;
     }
 
     // Textures \\
@@ -615,8 +614,9 @@ class CharacterMeshPropertyBranch extends BranchPackage {
         RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         return riggedMeshStruct.getVertexCount() + CharacterEditorSetting.CHARACTER_EDITOR_LABEL_VERTICES
-                + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR + riggedMeshStruct.getFaceCount()
-                + CharacterEditorSetting.CHARACTER_EDITOR_LABEL_FACES + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR + riggedMeshStruct.getFaceCount()
+                + CharacterEditorSetting.CHARACTER_EDITOR_LABEL_FACES
+                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
                 + characterSelectionBranch.getSelectedCount(characterMeshDocumentInstance)
                 + CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SELECTED;
     }

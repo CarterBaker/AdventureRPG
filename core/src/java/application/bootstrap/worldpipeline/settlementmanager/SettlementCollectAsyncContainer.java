@@ -36,6 +36,8 @@ public class SettlementCollectAsyncContainer extends AsyncContainerPackage {
     long[] neighbourCells;
     int[] neighbourTurns;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -49,6 +51,8 @@ public class SettlementCollectAsyncContainer extends AsyncContainerPackage {
         this.neighbourCells = new long[WorldSetting.SETTLEMENT_LINK_DIRECTIONS];
         this.neighbourTurns = new int[WorldSetting.SETTLEMENT_LINK_DIRECTIONS];
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

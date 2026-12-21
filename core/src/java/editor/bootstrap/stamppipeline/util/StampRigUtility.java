@@ -18,6 +18,8 @@ public class StampRigUtility extends EngineUtility {
      * character are built on the same rig.
      */
 
+    // Accessible \\
+
     public static ArpgObjectStruct toRigArpg(ArpgArrayStruct bonesArpg, String sourceName) {
 
         ArpgObjectStruct rigArpg = new ArpgObjectStruct();

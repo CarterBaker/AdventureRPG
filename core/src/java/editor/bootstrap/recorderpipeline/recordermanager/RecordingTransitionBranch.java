@@ -73,10 +73,12 @@ class RecordingTransitionBranch extends BranchPackage {
             if (!recordingClipInstance.showsPictureAt(time))
                 continue;
 
-            if (shownRecordingClipInstance == null || recordingClipInstance.getLane() >= shownRecordingClipInstance.getLane())
+            if (shownRecordingClipInstance == null
+                    || recordingClipInstance.getLane() >= shownRecordingClipInstance.getLane())
                 shownRecordingClipInstance = recordingClipInstance;
 
-            if (foundRecordingClipInstance != null && recordingClipInstance.getLane() < foundRecordingClipInstance.getLane())
+            if (foundRecordingClipInstance != null
+                    && recordingClipInstance.getLane() < foundRecordingClipInstance.getLane())
                 continue;
 
             for (int e = 0; e < RecorderClipEdge.VALUES.length; e++) {

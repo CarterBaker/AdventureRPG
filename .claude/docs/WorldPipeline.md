@@ -48,13 +48,14 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 | `settlementmanager/` | `SettlementManager` (generation's one settlement entry, village draw tables, revision), `SettlementSiteBranch` (one site a cell), `SettlementPlanBranch` (village formula), `SettlementDungeonBranch` (dungeon formula), `SettlementTrailBranch`, `SettlementLinkBranch` (roads east and south), `SettlementCacheBranch` (cells, guarded by its map), `SettlementCollectBranch` (layouts reaching a rectangle), `SettlementWorksBranch` (quarry pits, wood lots, mending), `SettlementVisitBranch`, the async containers; `SettlementSiteStruct`, `SettlementPlanStruct`, `SettlementCellStruct`, `SettlementDrawStruct` |
 | `awaylifemanager/`, `awaylife/` | `AwayLifeManager` (away life palette, `resume`), `AwayLifeLoader`, `AwayLifeBuilder`, `AwayLifeStayBranch`, `AwayLifeSiteBranch`, `AwayLifeSetDownBranch`; `AwayLifeData`, `AwayLifeHandle`, `AwayLifeRecordInstance` (one per character slot, owned by `SaveManager`), `AwayLifeStageStruct` |
 | `worlditemmanager/`, `worlditem/` | `WorldItemManager`, `WorldItemPlacementSystem` (the one entry to place, remove, open and turn items), `WorldItemSpaceSystem` (fit, placement, collision, casts, shelter), `WorldItemRenderSystem` (composite buffers per item type); `WorldItemInstance`, `WorldItemInstancePaletteHandle`, `WorldItemPaletteHandle`, `WorldItemCompositeInstance`, `WorldItemStruct`, `WorldItemPlacementStruct`, `WorldItemCastStruct`, `WorldItemOrigin` |
-| `util/` | `ChunkCoordinateUtility` (cell tables and edges), `ChunkWriteUtility`, `ColumnHeightUtility`, `CoverageUtility` (coverage packing), `LiquidColumnUtility`, `LiquidFlowUtility` (flow codes), `MacroTerrainUtility`, `SubBlockUtility` (octants), `TideUtility`, `WorldPositionUtility`, `WorldWrapUtility`; for generation `BiomeFieldUtility` (field sampling, cell hashes), `GlobeUtility` (cube faces, folds, turns), `TerrainNoiseUtility`, `TerrainShapeUtility`, `TerrainCarveUtility`, `WorldElevationUtility` (height layer), `RiverPathUtility`, the `Tree*Utility` set; for settlements `ConstructPlacementUtility` (cells, anchors, quarter turns, slots, joins), `RoadPathUtility` (centrelines), `WorldPlacementArpgUtility` (the hand placement keys) (skeleton, shape, nodes, LOD, impostor, distribution) |
+| `util/` | `ChunkCoordinateUtility` (cell tables and edges), `ChunkWriteUtility`, `ColumnHeightUtility`, `CoverageUtility` (coverage packing), `LiquidColumnUtility`, `LiquidFlowUtility` (flow codes), `MacroTerrainUtility`, `SubBlockUtility` (octants), `TideUtility`, `WorldPositionUtility`, `WorldWrapUtility`; for generation `BiomeFieldUtility` (field sampling, cell hashes), `PlacementNoiseUtility` (the baked placement noise tile), `GlobeUtility` (cube faces, folds, turns), `TerrainNoiseUtility`, `TerrainShapeUtility`, `TerrainCarveUtility`, `WorldElevationUtility` (height layer), `RiverPathUtility`, the `Tree*Utility` set; for settlements `ConstructPlacementUtility` (cells, anchors, quarter turns, slots, joins), `RoadPathUtility` (centrelines), `WorldPlacementArpgUtility` (the hand placement keys) (skeleton, shape, nodes, LOD, impostor, distribution) |
 
 Shared math lives in the math library: `CurveUtility.smoothstep`, `smoothstepClamped`, `smootherstep` and
-`cubicBSplineWeight` (the height layer's taps), `RandomUtility.mix64` and `toUnitFloat` (every generation hash),
-`PackedColorUtility.parseHexColor` (biome and tree colours), `Coordinate2Long` (every cell key),
-`Coordinate3Int`, `Direction3Vector.LATERAL`, `LATERAL_AND_DOWN` and `UP_AND_LATERAL`. `QueueInstance` takes its
-budgets through `constructor(maxPerFrame, maxPerBatch)`; the chunk queue passes the world's.
+`cubicBSplineWeight` (the height layer's taps), `PeriodUtility.wrap` and `wrapFraction` (every wrap into a period),
+`RandomUtility.mix64` and `toUnitFloat` (every generation hash), `PackedColorUtility.parseHexColor` (biome and tree
+colours), `Coordinate2Long` (every cell key), `Coordinate3Int`, `Direction3Vector.LATERAL`, `LATERAL_AND_DOWN` and
+`UP_AND_LATERAL`. `QueueInstance` takes its budgets through `constructor(maxPerFrame, maxPerBatch)`; the chunk queue
+passes the world's.
 
 Constants: `WorldSetting` beside `WorldPipeline`, one label to a class, the labels in creation order (world, blocks,
 coverings, biomes, liquids, generation, rivers, constructs, settlements, away life, trees, grids, streams, ticks,
@@ -94,7 +95,12 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   still water, rivers, cave bands, veins); `generateSubChunk()` fills, carves (`CaveCarveBranch`) and dresses
   (`CaveDressingBranch`) each subchunk. Everything reads palettes loaded before the first chunk (biomes, cave biomes,
   trees in `awake()`), lock-free.
-- **Biomes:** `BiomeBuilder` reads a file through `BiomeArpgUtility` (`BIOME_KEY_*`); a live edit goes through
+- **Placement noise:** `PlacementNoiseUtility` bakes one seamless 256-texel tile of the engine's simplex noise at
+  class load and reads it bilinearly, each seed at its own offset; on a globe a sharpened triplanar blend of three
+  planes. Its spread matches 2D simplex, so a threshold means the same on flat and globe worlds. It drives what only
+  needs a natural look: the biome border warp, probable patch outlines (shape warp, edge noise, sharp stretches) and
+  tree patches. Terrain shape, caves and ore veins never read it; they stay computed from each world's seed so no
+  two worlds share a pattern a player could learn. `BiomeBuilder` reads a file through `BiomeArpgUtility` (`BIOME_KEY_*`); a live edit goes through
   `BiomeRebuildBranch`, which bumps the revision so the field, rivers and map refresh. The field's blending and
   probable patches live in `BiomeFieldUtility`.
 - **Rivers:** only through `RiverManager`. A world drains once (`RiverNetworkBranch`, published immutable); a reach is
@@ -158,12 +164,17 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
 
 ## Traps
 
-- **Generation is exact; speed never changes a world.** The benchmark checksums prove it. Exact reuse only:
+- **Generation is exact; speed never changes a world.** The benchmark checksums prove it; a deliberate change to the
+  look (the baked placement noise at delivery 227) states its new checksums. Exact reuse only:
   `SurfacePointStruct` keeps the face tangent of the last U and V it resolved (reset on every new home);
   `resolveCellContent` finds the vein lattice point once per block for every vein it tries; settlement gathering
   folds each cell once per row (`SettlementCollectAsyncContainer.neighbourCells`) and keeps the layouts it finds in
   two sorted parallel lists (`putOrdered` binary-searches, an equal key replaces); a tree site asks
-  `SettlementManager.isClaimedOrFelled` once, which gathers the layouts once for both checks at the larger margin.
+  `SettlementManager.isClaimedOrFelled` once, which gathers the layouts once for both checks at the larger margin;
+  tree sites judge crowding from flat copies of their place and clearance (`TreeSiteAsyncContainer`); a cave region
+  cell folds its point without the tangent (`SurfacePointStruct.resolveFace`); `GlobeUtility.foldPoint` returns at
+  once for a point already on its face; content and coverings test a host block in an ID bitmask
+  (`RegistryUtility.createIDMask`).
 - `WorldStreamManager` must update before `WorldRenderManager`, and `WorldTickManager` after the stream.
 - `MegaStreamManager.resolveMegaForChunk` touches a shared, unlocked registry: main thread only.
 - Never save a block or covering ID; IDs differ between runs.

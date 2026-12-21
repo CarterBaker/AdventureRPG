@@ -14,18 +14,25 @@ public class SeasonData extends DataPackage {
      * only carries the values a named season contributes once active.
      */
 
+    // Season
     private final String seasonName;
 
+    // Wind
     private final float baseWindSpeed;
     private final float windVariance;
     private final float prevailingWindDirectionDegrees;
 
+    // Temperature
     private final float baseTemperature;
     private final float temperatureVariance;
 
+    // Precipitation
     private final float precipitationChanceScale;
 
+    // Palette
     private final SkyPaletteStruct skyPaletteStruct;
+
+    // Constructor \\
 
     public SeasonData(
             String seasonName,
@@ -46,6 +53,8 @@ public class SeasonData extends DataPackage {
         this.precipitationChanceScale = precipitationChanceScale;
         this.skyPaletteStruct = skyPaletteStruct;
     }
+
+    // Accessible \\
 
     public String getSeasonName() {
         return seasonName;

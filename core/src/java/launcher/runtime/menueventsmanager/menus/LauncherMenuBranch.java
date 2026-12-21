@@ -46,9 +46,9 @@ public class LauncherMenuBranch extends BranchPackage {
 
     // Open \\
 
-    public void openMenu(WindowInstance window) {
+    public void openMenu(WindowInstance windowInstance) {
 
-        this.mainMenuInstance = menuManager.openMenu(LauncherSetting.MENU_MAIN, window);
+        this.mainMenuInstance = menuManager.openMenu(LauncherSetting.MENU_MAIN, windowInstance);
         this.titleElementInstance = mainMenuInstance.getElements().get(LauncherSetting.ELEMENT_INDEX_TITLE);
 
         ElementInstance boardElementInstance = mainMenuInstance.getElements().get(LauncherSetting.ELEMENT_INDEX_BOARD);
@@ -65,8 +65,8 @@ public class LauncherMenuBranch extends BranchPackage {
         launcherManager.launch();
     }
 
-    public void openOptions(MenuInstance menu, WindowInstance window) {
-        settingsMenuBranch.openMenu(menu, window);
+    public void openOptions(MenuInstance menuInstance, WindowInstance windowInstance) {
+        settingsMenuBranch.openMenu(menuInstance, windowInstance);
     }
 
     public void quit() {

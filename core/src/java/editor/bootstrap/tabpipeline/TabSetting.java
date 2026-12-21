@@ -1,9 +1,12 @@
 package editor.bootstrap.tabpipeline;
 
+import engine.root.EngineSetting;
+
 public class TabSetting {
 
     /*
-     * Every constant the tab pipeline owns: tab titles, the tab strip, dragging tabs, docks and saved layouts.
+     * Every constant the tab pipeline owns: tab titles, the tab strip, dragging tabs, docks and saved layouts, then the
+     * frame, toolbar and hint bar systems every editor window creates.
      */
 
     // Tab Manager
@@ -130,4 +133,84 @@ public class TabSetting {
     public static final String LAYOUT_KEY_ID = "id";
     public static final String LAYOUT_KEY_BASE_TITLE = "baseTitle";
     public static final String LAYOUT_KEY_CONTENT_CLASS = "contentClass";
+
+    // Editor Frame System
+    public static final String WINDOW_ICON = "menus/Sword";
+    public static final float FRAME_RESIZE_BORDER = 4f;
+    public static final float FRAME_RESIZE_CORNER = 12f;
+    public static final long FRAME_DOUBLE_PRESS_MILLIS = 400L;
+    public static final float FRAME_RESTORE_DISTANCE = 6f;
+    public static final int FRAME_EDGE_NONE = 0;
+    public static final int FRAME_EDGE_LEFT = 1;
+    public static final int FRAME_EDGE_RIGHT = 2;
+    public static final int FRAME_EDGE_TOP = 4;
+    public static final int FRAME_EDGE_BOTTOM = 8;
+    public static final int FRAME_EDGES_X = FRAME_EDGE_LEFT | FRAME_EDGE_RIGHT;
+    public static final int FRAME_EDGES_Y = FRAME_EDGE_TOP | FRAME_EDGE_BOTTOM;
+    public static final int FRAME_EDGES_ALL = FRAME_EDGES_X | FRAME_EDGES_Y;
+    public static final float FRAME_SNAP_REACH = 8f;
+    public static final float FRAME_SNAP_CORNER = 64f;
+    public static final int FRAME_SNAP_MAXIMIZE = FRAME_EDGE_TOP;
+    public static final int FRAME_AREA_LEFT = 0;
+    public static final int FRAME_AREA_TOP = 1;
+    public static final int FRAME_AREA_RIGHT = 2;
+    public static final int FRAME_AREA_BOTTOM = 3;
+    public static final float[][] FRAME_SNAP_AREAS = {
+            null,
+            { 0f, 0f, 0.5f, 1f },
+            { 0.5f, 0f, 1f, 1f },
+            null,
+            null,
+            { 0f, 0f, 0.5f, 0.5f },
+            { 0.5f, 0f, 1f, 0.5f },
+            null,
+            null,
+            { 0f, 0.5f, 0.5f, 1f },
+            { 0.5f, 0.5f, 1f, 1f },
+            null,
+            null,
+            null,
+            null,
+            null };
+    public static final int[] FRAME_EDGE_CURSORS = {
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_RESIZE_H,
+            EngineSetting.CURSOR_RESIZE_H,
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_RESIZE_V,
+            EngineSetting.CURSOR_RESIZE_NWSE,
+            EngineSetting.CURSOR_RESIZE_NESW,
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_RESIZE_V,
+            EngineSetting.CURSOR_RESIZE_NESW,
+            EngineSetting.CURSOR_RESIZE_NWSE,
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_DEFAULT,
+            EngineSetting.CURSOR_DEFAULT };
+
+    // Editor Toolbar System
+    public static final String MENU_BAR_ELEMENT = "toolbar";
+    public static final String MENU_BAR_END_DIVIDER_ELEMENT = "menus_divider";
+    public static final float MENU_BAR_LEFT_PIXELS = 114f;
+    public static final float MENU_BAR_RIGHT_EDGE_PIXELS = 240f;
+    public static final float MENU_BAR_DIVIDER_WIDTH_PIXELS = 12f;
+    public static final float MENU_BAR_SEARCH_GAP_PIXELS = 12f;
+    public static final float MENU_BAR_SEARCH_MIN_WIDTH_PIXELS = 160f;
+    public static final float MENU_BAR_SEARCH_MAX_WIDTH_PIXELS = 320f;
+    public static final float MENU_BAR_RIGHT_RESERVE_PIXELS = MENU_BAR_RIGHT_EDGE_PIXELS
+            + MENU_BAR_DIVIDER_WIDTH_PIXELS
+            + 2f * MENU_BAR_SEARCH_GAP_PIXELS
+            + MENU_BAR_SEARCH_MIN_WIDTH_PIXELS;
+    public static final float MENU_BAR_MENU_WIDTH_PIXELS = 100f;
+    public static final float MENU_BAR_MENU_MIN_WIDTH_PIXELS = 72f;
+    public static final float MENU_BAR_ROW_PIXELS = 32f;
+    public static final String MENU_BAR_DOCK_ELEMENT = "dock_canvas";
+    public static final float MENU_BAR_DOCK_INSET_X_PIXELS = 8f;
+    public static final float MENU_BAR_DOCK_INSET_Y_PIXELS = 60f;
+
+    // Editor Hint Bar System
+    public static final String HINT_BAR_CONTEXT_OPEN = "(";
+    public static final int HINT_BAR_ENTRY_LABEL = 0;
 }

@@ -10,6 +10,7 @@ public class BiomeCaveBiomeStruct extends StructPackage {
      * it lies in and how far below the ground it may reach.
      */
 
+    // Values
     private final String caveBiomeName;
     private final float chance;
     private final int minHeightBlocks;

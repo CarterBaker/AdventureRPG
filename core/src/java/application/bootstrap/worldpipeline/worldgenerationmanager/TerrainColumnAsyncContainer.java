@@ -32,6 +32,7 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
      * stands, and its sample point serves the single-point samplers.
      */
 
+    // Status
     boolean hasComputedColumn;
     WorldHandle computedWorldHandle;
     long computedChunkCoordinate;
@@ -65,8 +66,6 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     byte[] columnGroundMask;
     byte[] columnCapMask;
     TerrainSurfaceProfileStruct[] columnProfile;
-
-    // Per Block Column
     byte[] columnSeaZone;
     int[] columnCaveFloorY;
     int[] columnCaveCeilingY;
@@ -80,8 +79,6 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     float[] columnOverhangBlocks;
     float[] columnSeaCaves;
     int[] columnTideFloorY;
-
-    // Per Block Column
     int[] columnTunnelFloorY;
     int[] columnTunnelCeilingY;
     int[] columnTunnelLevelY;
@@ -110,6 +107,7 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     int riverMinY;
     int riverMaxY;
 
+    // Column Flags
     short biomeID;
     boolean allOceanWater;
     boolean hasTidalColumns;
@@ -131,6 +129,8 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
 
     // Tide
     int tideSurfaceLevels;
+
+    // Internal \\
 
     @Override
     protected void create() {

@@ -21,18 +21,33 @@ public class GlobeViewStruct extends StructPackage {
      */
 
     // Camera
-    private final Vector3 position = new Vector3();
-    private final Vector3 forward = new Vector3();
-    private final Vector3 right = new Vector3();
-    private final Vector3 up = new Vector3();
+    private final Vector3 position;
+    private final Vector3 forward;
+    private final Vector3 right;
+    private final Vector3 up;
 
     // Projected
     private float projectedX;
     private float projectedY;
 
     // Scratch
-    private final Vector3 rayOrigin = new Vector3();
-    private final Vector3 rayDirection = new Vector3();
+    private final Vector3 rayOrigin;
+    private final Vector3 rayDirection;
+
+    // Constructor \\
+
+    public GlobeViewStruct() {
+
+        // Camera
+        this.position = new Vector3();
+        this.forward = new Vector3();
+        this.right = new Vector3();
+        this.up = new Vector3();
+
+        // Scratch
+        this.rayOrigin = new Vector3();
+        this.rayDirection = new Vector3();
+    }
 
     // Camera \\
 

@@ -106,7 +106,9 @@ class RecordingMusicBranch extends BranchPackage {
         };
     }
 
-    private SongClipStruct toSongClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance) {
+    private SongClipStruct toSongClip(
+            RecordingInstance recordingInstance,
+            RecordingClipInstance recordingClipInstance) {
 
         SongTempoStruct songTempoStruct = recordingInstance.getTempo();
         int startTick = toTick(songTempoStruct, recordingClipInstance.getStart());

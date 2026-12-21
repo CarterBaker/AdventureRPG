@@ -1,6 +1,7 @@
 package engine.util.mathematics.extras;
 
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 
 public final class SeamlessAxisNoiseUtility extends EngineUtility {
 
@@ -18,6 +19,8 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
         float sample(long seed, double ex, double ey, double axisNoiseSpaceValue);
     }
 
+    // Sample \\
+
     public static float sample(
             double rawAxis,
             double axisWavelength,
@@ -31,7 +34,7 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
         if (wrapPeriod <= 0.0)
             return axisSampler.sample(seed, ex, ey, rawAxis / axisWavelength);
 
-        double axis = wrapIntoRange(rawAxis, wrapPeriod);
+        double axis = PeriodUtility.wrap(rawAxis, wrapPeriod);
         double margin = Math.min(axisWavelength * marginWavelengths, wrapPeriod * 0.5);
         double distanceFromSeam = wrapPeriod - axis;
 
@@ -42,7 +45,7 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
         float wrapped = axisSampler.sample(seed, ex, ey, (axis - wrapPeriod) / axisWavelength);
 
         float t = (float) (1.0 - distanceFromSeam / margin);
-        float eased = t * t * (3f - 2f * t);
+        float eased = CurveUtility.smoothstep(t);
 
         return direct * (1f - eased) + wrapped * eased;
     }
@@ -59,7 +62,7 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
         if (wrapPeriod <= 0.0)
             return NoiseUtility.noise3_ImproveXY(seed, ex, ey, rawAxis / axisWavelength);
 
-        double axis = wrapIntoRange(rawAxis, wrapPeriod);
+        double axis = PeriodUtility.wrap(rawAxis, wrapPeriod);
         double margin = Math.min(axisWavelength * marginWavelengths, wrapPeriod * 0.5);
         double distanceFromSeam = wrapPeriod - axis;
 
@@ -70,18 +73,9 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
         float wrapped = NoiseUtility.noise3_ImproveXY(seed, ex, ey, (axis - wrapPeriod) / axisWavelength);
 
         float t = (float) (1.0 - distanceFromSeam / margin);
-        float eased = t * t * (3f - 2f * t);
+        float eased = CurveUtility.smoothstep(t);
 
         return direct * (1f - eased) + wrapped * eased;
     }
 
-    private static double wrapIntoRange(double value, double range) {
-
-        double wrapped = value % range;
-
-        if (wrapped < 0)
-            wrapped += range;
-
-        return wrapped;
-    }
 }

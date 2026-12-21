@@ -31,9 +31,9 @@ public enum VertBlockNeighbor3Vector {
     public final long coordinate3Long;
     public final int vertOffset3Int;
 
+    // Values
     public static final VertBlockNeighbor3Vector[] VALUES = values();
     public static final int LENGTH = values().length;
-
     private static final Direction2Vector[] TO_2D_LOOKUP = new Direction2Vector[LENGTH];
 
     static {

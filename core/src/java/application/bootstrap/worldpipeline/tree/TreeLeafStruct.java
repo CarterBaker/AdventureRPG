@@ -12,6 +12,7 @@ public class TreeLeafStruct extends StructPackage {
      * far a weeping species' leaves hang below its twig tips.
      */
 
+    // Accent
     private final float radiusBlocks;
     private final float squash;
     private final float density;

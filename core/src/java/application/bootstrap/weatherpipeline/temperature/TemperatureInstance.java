@@ -13,11 +13,16 @@ public class TemperatureInstance extends InstancePackage {
      * UBO (see WeatherSetting.UNIFORM_TEMPERATURE) for future GPU-side use.
      */
 
+    // Temperature
     private float temperature;
+
+    // Constructor \\
 
     public void constructor() {
         this.temperature = WeatherSetting.DEFAULT_BASE_TEMPERATURE;
     }
+
+    // Accessible \\
 
     public void setTemperature(float temperature) {
         this.temperature = temperature;

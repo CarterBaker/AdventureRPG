@@ -11,10 +11,13 @@ public class SeasonRangeStruct extends StructPackage {
      * lives on its SeasonHandle.
      */
 
+    // Values
     private final String name;
     private final int startMonth;
     private final int startDayOfMonth;
     private final float dayLength;
+
+    // Constructor \\
 
     public SeasonRangeStruct(String name, int startMonth, int startDayOfMonth, float dayLength) {
 
@@ -23,6 +26,8 @@ public class SeasonRangeStruct extends StructPackage {
         this.startDayOfMonth = startDayOfMonth;
         this.dayLength = dayLength;
     }
+
+    // Accessible \\
 
     public String getName() {
         return name;

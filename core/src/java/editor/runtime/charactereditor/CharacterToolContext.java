@@ -1,55 +1,56 @@
 package editor.runtime.charactereditor;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterModeProvider;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorBoneSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorEdgeSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorGroomSystem;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorMenuSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorMeshViewSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorModeSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorOverlaySystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorPaintSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorPreviewSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorRigSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorSculptSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorStampSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterGizmoSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterRegionFrameSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterRegionIsolationSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewPoseSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewRenderSystem;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.CharacterEditorBranch;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.bone.CharacterEditorBoneSystem;
-import editor.runtime.charactereditor.edge.CharacterEditorEdgeSystem;
-import editor.runtime.charactereditor.groom.CharacterEditorGroomSystem;
-import editor.runtime.charactereditor.menu.CharacterEditorMenuSystem;
-import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
-import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
-import editor.runtime.charactereditor.mode.CharacterModeProvider;
-import editor.runtime.charactereditor.overlay.CharacterEditorOverlaySystem;
-import editor.runtime.charactereditor.paint.CharacterEditorPaintSystem;
-import editor.runtime.charactereditor.preview.CharacterEditorPreviewSystem;
-import editor.runtime.charactereditor.region.CharacterRegionFrameSystem;
-import editor.runtime.charactereditor.region.CharacterRegionIsolationSystem;
-import editor.runtime.charactereditor.rig.CharacterEditorRigSystem;
-import editor.runtime.charactereditor.sculpt.CharacterEditorSculptSystem;
-import editor.runtime.charactereditor.stamp.CharacterEditorStampSystem;
-import editor.runtime.characterview.gizmo.CharacterGizmoSystem;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.characterview.pose.CharacterViewPoseSystem;
-import editor.runtime.characterview.render.CharacterViewRenderSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.menueventsmanager.menus.CharacterEditorBranch;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -88,63 +89,46 @@ public abstract class CharacterToolContext extends ContextPackage
     private CharacterEditorManager characterEditorManager;
     private CharacterEditorBranch characterEditorBranch;
     private MaterialsManager materialsManager;
-    private EditorInputSystem editorInputSystem;
-    private CharacterViewPoseSystem characterViewPoseSystem;
     private ViewCameraSystem viewCameraSystem;
     private CharacterEditorModeSystem characterEditorModeSystem;
-    private CharacterEditorPreviewSystem characterEditorPreviewSystem;
     private CharacterRegionFrameSystem characterRegionFrameSystem;
-    private CharacterRegionIsolationSystem characterRegionIsolationSystem;
-    private CharacterEditorMeshViewSystem characterEditorMeshViewSystem;
-    private CharacterEditorSculptSystem characterEditorSculptSystem;
-    private CharacterEditorRigSystem characterEditorRigSystem;
-    private CharacterEditorBoneSystem characterEditorBoneSystem;
-    private CharacterEditorEdgeSystem characterEditorEdgeSystem;
-    private CharacterEditorGroomSystem characterEditorGroomSystem;
-    private CharacterEditorPaintSystem characterEditorPaintSystem;
-    private CharacterEditorStampSystem characterEditorStampSystem;
-    private CharacterEditorOverlaySystem characterEditorOverlaySystem;
-    private CharacterViewRenderSystem characterViewRenderSystem;
-    private CharacterEditorMenuSystem characterEditorMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
-        this.characterViewPoseSystem = create(CharacterViewPoseSystem.class);
+
+        create(EditorInputSystem.class);
+        create(CharacterViewPoseSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         this.characterEditorModeSystem = create(CharacterEditorModeSystem.class);
-        this.characterEditorPreviewSystem = create(CharacterEditorPreviewSystem.class);
+        create(CharacterEditorPreviewSystem.class);
         this.characterRegionFrameSystem = create(CharacterRegionFrameSystem.class);
-        this.characterRegionIsolationSystem = create(CharacterRegionIsolationSystem.class);
-        this.characterEditorMeshViewSystem = create(CharacterEditorMeshViewSystem.class);
+        create(CharacterRegionIsolationSystem.class);
+        create(CharacterEditorMeshViewSystem.class);
         create(CharacterGizmoSystem.class);
-        this.characterEditorSculptSystem = create(CharacterEditorSculptSystem.class);
-        this.characterEditorRigSystem = create(CharacterEditorRigSystem.class);
-        this.characterEditorBoneSystem = create(CharacterEditorBoneSystem.class);
-        this.characterEditorEdgeSystem = create(CharacterEditorEdgeSystem.class);
-        this.characterEditorGroomSystem = create(CharacterEditorGroomSystem.class);
-        this.characterEditorPaintSystem = create(CharacterEditorPaintSystem.class);
-        this.characterEditorStampSystem = create(CharacterEditorStampSystem.class);
-        this.characterEditorOverlaySystem = create(CharacterEditorOverlaySystem.class);
-        this.characterViewRenderSystem = create(CharacterViewRenderSystem.class);
-        this.characterEditorMenuSystem = create(CharacterEditorMenuSystem.class);
+        create(CharacterEditorSculptSystem.class);
+        create(CharacterEditorRigSystem.class);
+        create(CharacterEditorBoneSystem.class);
+        create(CharacterEditorEdgeSystem.class);
+        create(CharacterEditorGroomSystem.class);
+        create(CharacterEditorPaintSystem.class);
+        create(CharacterEditorStampSystem.class);
+        create(CharacterEditorOverlaySystem.class);
+        create(CharacterViewRenderSystem.class);
+        create(CharacterEditorMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
 
         if (getMode().listsLayers())
-            this.layersSourceSystem = create(LayersSourceSystem.class);
+            create(LayersSourceSystem.class);
     }
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterEditorBranch = get(CharacterEditorBranch.class);
         this.materialsManager = get(MaterialsManager.class);
@@ -157,11 +141,9 @@ public abstract class CharacterToolContext extends ContextPackage
 
     // Tool \\
 
-    // The one mode this tab works the character in
     @Override
     public abstract CharacterEditorMode getMode();
 
-    // The tab's title, naming the tool at the Layers tab's head
     protected abstract String getTabTitle();
 
     // Layers \\
@@ -191,17 +173,16 @@ public abstract class CharacterToolContext extends ContextPackage
         characterEditorModeSystem.toggleVisible(layerKey);
     }
 
-    // Only Paint's stack is edited from the Layers tab: its layers over the base are added, deleted, reordered and
-    // renamed as Photoshop's are
     @Override
     public boolean takesLayerEdit(LayerEdit edit) {
         return getMode().paintsMaps();
     }
 
     @Override
-    public void editLayers(LayerEdit edit, WindowInstance window) {
+    public void editLayers(LayerEdit edit, WindowInstance windowInstance) {
+
         characterEditorModeSystem.adopt();
-        characterEditorBranch.editPaintLayers(edit, window);
+        characterEditorBranch.editPaintLayers(edit, windowInstance);
     }
 
     // Tools \\
@@ -211,9 +192,9 @@ public abstract class CharacterToolContext extends ContextPackage
         return characterEditorModeSystem.getMode().getToolCanvas();
     }
 
-    // The tab's actions run exactly as their keys and panel rows run them, in this window's region and mode
     @Override
     public void runToolAction(String actionKey) {
+
         characterEditorModeSystem.adopt();
         characterEditorManager.act(actionKey);
     }
@@ -225,18 +206,15 @@ public abstract class CharacterToolContext extends ContextPackage
         return PropertiesContent.ROWS;
     }
 
-    // The rows move with the character and with the material chosen, which the Hair tab's rows name; what the
-    // tool picks from is listed first, the values of what is picked after it
     @Override
     public int getRowRevision() {
         return characterEditorManager.getRevision() + materialsManager.getRevision()
                 + characterEditorManager.getBoneDisplayRevision();
     }
 
-    // The tab's own title follows in parentheses, naming the mode
     @Override
     public String getRowTitle() {
-        return EditorSetting.CHARACTER_PROPERTIES_TITLE;
+        return CharacterEditorSetting.CHARACTER_PROPERTIES_TITLE;
     }
 
     @Override
@@ -251,7 +229,7 @@ public abstract class CharacterToolContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES;
+        return CharacterEditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -261,7 +239,6 @@ public abstract class CharacterToolContext extends ContextPackage
 
     // Palette \\
 
-    // The mode names it: the colour wheel over what is painted, the list its tools pick from, or nothing
     @Override
     public PaletteContent getPaletteContent() {
         return getMode().getPaletteContent();
@@ -272,7 +249,6 @@ public abstract class CharacterToolContext extends ContextPackage
         return getRowRevision();
     }
 
-    // What the mode's tools pick from, then the maps of the part's texture where the tab paints
     @Override
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
@@ -299,12 +275,11 @@ public abstract class CharacterToolContext extends ContextPackage
         return characterRegionFrameSystem;
     }
 
-    // A modelling tab shares its view with the modelling tabs stacked with it; a look tab keeps its own
     @Override
     public String getViewCameraShare() {
         return getMode().sharesView()
                 ? EditorSetting.VIEW_CAMERA_SHARE_CHARACTER
-                : EditorSetting.VIEW_CAMERA_SHARE_NONE;
+                : CharacterEditorSetting.VIEW_CAMERA_SHARE_NONE;
     }
 
     @Override
@@ -316,6 +291,6 @@ public abstract class CharacterToolContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_CHARACTER;
+        return CharacterEditorSetting.FILE_MENU_CHARACTER;
     }
 }

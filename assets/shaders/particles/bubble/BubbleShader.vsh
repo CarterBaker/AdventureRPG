@@ -28,7 +28,10 @@ void main() {
     float radius = aInstance1.x;
     float phase  = aInstance1.y * TWO_PI;
 
-    vec3 wobble = vec3(sin(age * BUBBLE_WOBBLE_RATE + phase), 0.0, cos(age * BUBBLE_WOBBLE_RATE * BUBBLE_WOBBLE_SKEW + phase))
+    vec3 wobble = vec3(
+            sin(age * BUBBLE_WOBBLE_RATE + phase),
+            0.0,
+            cos(age * BUBBLE_WOBBLE_RATE * BUBBLE_WOBBLE_SKEW + phase))
         * BUBBLE_WOBBLE;
     vec3  center = aInstance0.xyz + wobble;
     vec3  right  = vec3(u_view[0][0], u_view[1][0], u_view[2][0]);

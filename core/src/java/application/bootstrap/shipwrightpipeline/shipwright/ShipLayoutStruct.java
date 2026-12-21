@@ -28,6 +28,7 @@ public class ShipLayoutStruct extends StructPackage {
      * it and refilled in place each time.
      */
 
+    // Sections
     private final byte[] sections;
     private int sectionLayers;
 
@@ -38,9 +39,11 @@ public class ShipLayoutStruct extends StructPackage {
     // Parts
     private final ObjectArrayList<VehiclePartStruct> parts;
 
+    // Cargo
     private final ObjectArrayList<FurnishingSlotStruct> cargoSlots;
     private final IntArrayList cargoBoxes;
 
+    // Openings
     private final IntArrayList hatchBoxes;
     private final IntArrayList grateBoxes;
     private final IntArrayList glassFloorBoxes;
@@ -51,23 +54,29 @@ public class ShipLayoutStruct extends StructPackage {
     private final IntArrayList portBoxes;
     private final IntArrayList paneBoxes;
 
+    // Roofs
     private final IntArrayList roofCells;
 
+    // Masts
     private final IntArrayList mastHeights;
     private final IntArrayList mastSailCounts;
     private final BooleanArrayList mastNests;
 
+    // Bowsprit
     private int bowspritTipX;
     private int bowspritTipY;
 
+    // Mass
     private float structureMass;
     private float ballastMass;
     private float centerOfMassHeight;
 
+    // Draft
     private float draft;
     private float sillHeight;
     private float openingSill;
 
+    // Waterline
     private float waterlineLength;
     private float waterlineBeam;
     private float entryDegrees;

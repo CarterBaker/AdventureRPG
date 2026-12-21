@@ -287,8 +287,8 @@ public class TreeManager extends ManagerPackage {
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            TreeCastStruct out) {
-        treeSpaceBranch.cast(worldHandle, chunkCoordinate, origin, direction, maxDistance, out);
+            TreeCastStruct treeCastStruct) {
+        treeSpaceBranch.cast(worldHandle, chunkCoordinate, origin, direction, maxDistance, treeCastStruct);
     }
 
     public void collectWoodBoxes(

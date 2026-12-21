@@ -1,9 +1,9 @@
 package editor.runtime.transitions;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.transitions.panel.TransitionsPanelSystem;
+import editor.bootstrap.transitionpipeline.transitionmanager.TransitionsPanelSystem;
 import engine.root.ContextPackage;
 
 public class TransitionsContext extends ContextPackage implements PropertiesProvider {
@@ -20,16 +20,13 @@ public class TransitionsContext extends ContextPackage implements PropertiesProv
      * clicks and drags to TransitionsBranch.
      */
 
-    // Internal
-    private TransitionsPanelSystem transitionsPanelSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.transitionsPanelSystem = create(TransitionsPanelSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(TransitionsPanelSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -39,7 +36,6 @@ public class TransitionsContext extends ContextPackage implements PropertiesProv
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

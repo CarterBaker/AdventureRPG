@@ -37,12 +37,12 @@ public abstract class ContextPackage extends ManagerPackage {
     }
 
     @Override
-    boolean verifyContext(SystemContext targetContext) {
+    boolean verifyContext(SystemContext systemContext) {
 
-        if (!targetContext.canEnterFrom(this.internalSystemContext.order))
+        if (!systemContext.canEnterFrom(this.internalSystemContext.order))
             return false;
 
-        this.internalSystemContext = targetContext;
+        this.internalSystemContext = systemContext;
 
         return true;
     }

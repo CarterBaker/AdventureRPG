@@ -51,6 +51,7 @@ class ShipwrightHullBranch extends BranchPackage {
      * floors lie goes through here.
      */
 
+    // Extent
     private int[] extent;
 
     // Internal \\

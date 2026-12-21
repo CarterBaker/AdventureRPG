@@ -26,9 +26,11 @@ public abstract class EngineUtility {
 
     // Internal \\
 
+    // Instance
     protected static final UtilityPackage UTILITY = new UtilityPackage() {
     };
 
+    // Internal
     static EnginePackage engine;
     static InputManager inputManager;
     static ThreadManager threadManager;
@@ -37,52 +39,52 @@ public abstract class EngineUtility {
     static FrameRateManager frameRateManager;
     static ProfilerManager profilerManager;
 
-    public static void assignInputManager(InputManager input) {
+    public static void assignInputManager(InputManager inputInputManager) {
 
         if (inputManager != null)
             throwException("Illegal reassignment of input manager attempted during runtime");
 
-        inputManager = input;
+        inputManager = inputInputManager;
     }
 
-    public static void assignThreadManager(ThreadManager input) {
+    public static void assignThreadManager(ThreadManager inputThreadManager) {
 
         if (threadManager != null)
             throwException("Illegal reassignment of thread manager attempted during runtime");
 
-        threadManager = input;
+        threadManager = inputThreadManager;
     }
 
-    public static void assignKernelManager(KernelManager input) {
+    public static void assignKernelManager(KernelManager inputKernelManager) {
 
         if (kernelManager != null)
             throwException("Illegal reassignment of kernel manager attempted during runtime");
 
-        kernelManager = input;
+        kernelManager = inputKernelManager;
     }
 
-    public static void assignWindowManager(WindowManager input) {
+    public static void assignWindowManager(WindowManager inputWindowManager) {
 
         if (windowManager != null)
             throwException("Illegal reassignment of window manager attempted during runtime");
 
-        windowManager = input;
+        windowManager = inputWindowManager;
     }
 
-    public static void assignFrameRateManager(FrameRateManager input) {
+    public static void assignFrameRateManager(FrameRateManager inputFrameRateManager) {
 
         if (frameRateManager != null)
             throwException("Illegal reassignment of frame rate manager attempted during runtime");
 
-        frameRateManager = input;
+        frameRateManager = inputFrameRateManager;
     }
 
-    public static void assignProfilerManager(ProfilerManager input) {
+    public static void assignProfilerManager(ProfilerManager inputProfilerManager) {
 
         if (profilerManager != null)
             throwException("Illegal reassignment of profiler manager attempted during runtime");
 
-        profilerManager = input;
+        profilerManager = inputProfilerManager;
     }
 
     static void detachEngine() {
@@ -102,8 +104,8 @@ public abstract class EngineUtility {
         return threadManager.getThreadHandleFromThreadName(threadName);
     }
 
-    static Future<?> executeAsync(ThreadHandle handle, Runnable task) {
-        return threadManager.executeAsync(handle, task);
+    static Future<?> executeAsync(ThreadHandle threadHandle, Runnable task) {
+        return threadManager.executeAsync(threadHandle, task);
     }
 
     // Camera \\

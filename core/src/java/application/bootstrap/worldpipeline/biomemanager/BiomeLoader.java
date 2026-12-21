@@ -3,7 +3,6 @@ package application.bootstrap.worldpipeline.biomemanager;
 import java.io.File;
 
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.biome.BiomeData;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;

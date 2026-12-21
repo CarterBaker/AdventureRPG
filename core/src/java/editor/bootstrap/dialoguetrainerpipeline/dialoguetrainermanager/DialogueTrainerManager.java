@@ -1,25 +1,24 @@
 package editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
-import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerAnswerStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerConversationStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerQuestionStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerTurnStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;

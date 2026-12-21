@@ -2,7 +2,8 @@
 
 The code guide for the editor's core pipelines under `core/src/java/editor/bootstrap/`: the shared panels and their
 targets (tabs, tools, shortcuts, the File menu, Layers, Properties), the content model (info), the command route, the
-asset libraries (stamps, transitions, notes, sounds, scene assets, materials), the Image Editor and the tree tools.
+asset libraries (stamps, transitions, notes, sounds, scene assets, materials), the Image Editor, the tree tools, the
+editor's menu callbacks (`editormenupipeline`) and the runtime contexts under `core/src/java/editor/runtime/`.
 The design these follow is `Editor.md`; the Image Editor has its own guide, `ImageEditorPipeline.md`.
 
 ---
@@ -22,6 +23,11 @@ The design these follow is `Editor.md`; the Image Editor has its own guide, `Ima
   the Handle sees the edit.
 - **Revisions.** Panels redraw when a revision number moves, never by polling contents. A value that changes without
   changing what is listed moves a second revision so the rows update in place (tools, layers).
+- **Systems beside their manager.** A panel's or tab's systems live in its pipeline's manager folder and are created
+  per window by the context that shows them (`TabContext` and the window contexts make `EditorFrameSystem`,
+  `EditorDockSystem`, `EditorToolbarSystem`, `EditorHintBarSystem` from `tabmanager/`; Layers, Properties and Palette
+  make theirs from `layersmanager/` and `propertiesmanager/`). Their interfaces and records sit in the pipeline's data
+  folder (`tool/`, `properties/`, `command/`), shared stateless code in its `util/` (`SliderUtility`, `LabelUtility`).
 
 ## Tabs (`tabpipeline`)
 
@@ -57,7 +63,12 @@ The design these follow is `Editor.md`; the Image Editor has its own guide, `Ima
   `ToolStateBranch` writes the tools and the brush in use to a user file in the editor's bin directory, once either
   moves; numbers keep the panel's step precision. A missing or broken file starts from defaults.
 - The Tools tab's labels and action keys for every editor (`ToolCanvas`) are `ToolSetting`'s; an action key the
-  window's own code also reads stays with that window's owner (`EditorSetting` until its batch moves it).
+  window's own code also reads is its tool pipeline's (`CharacterEditorSetting.CHARACTER_EDITOR_KEY_*`,
+  `LayoutPlannerSetting.LAYOUT_PLANNER_KEY_*`, `RecorderSetting.RECORDER_KEY_*`), and `ToolCanvas` names that class.
+- Shared viewport and input systems live in `toolmanager/`: `EditorInputSystem` (a window's pointer and keys),
+  `ViewCameraSystem` and `ViewGizmoSystem` (the orbit camera over a `ViewCameraSubject`, shared between stacked tabs
+  by `EditorSetting.VIEW_CAMERA_SHARE_*`), `NodeGraphSystem` (the node graphs of the tree and animation tree tools,
+  over a `NodeGraphSource`), `ToolCanvasSystem`, and the Tools and Brushes menus.
 
 ## Shortcuts (`shortcutpipeline`)
 
@@ -96,6 +107,12 @@ every key. A rebind replaces the Data in place under the same ID. `ShortcutUtili
 
 ## Commands (`commandpipeline`)
 
+The Command Console's and Console's panels (`CommandConsole*System`, `ConsolePanelSystem`, `ProfilerPanelSystem`)
+and the Dev window's command systems (`DevCommandSystem`, `DevTimeSystem`, `DevTeleportSystem`, `DevItemSystem`,
+`DevVehicleSystem`, `FreeCameraSystem`) live in `commandmanager/`; their records in `command/`, `DevTimeUtility` in
+`util/`.
+
+
 `CommandLoader` and `CommandBuilder` (`COMMAND_KEY_*`) load one group per file; `CommandManager` echoes a submitted
 line, parses it once into a `CommandStruct`, checks it against its definition and queues it on every Dev window that
 has not crashed, or on one when dropped there, or on the character tabs for a command targeting them.
@@ -128,18 +145,45 @@ has not crashed, or on one when dropped there, or on the character tabs for a co
   frame's direction into albedo and normal; `TreeImpostorAtlasUtility` is the atlas geometry (the inverse of
   `TreeImpostor.glsl`'s encoding), the BGRA to RGBA copy, dilation and the mip chain.
 
+## Editor menus (`editormenupipeline`)
+
+- `EditorMenuPipeline` is created last in `EditorBootstrapAssembly`, so each branch can fetch what it acts on.
+  `EditorMenuEventsManager` creates every editor menu branch (`menus/`, the search in `menus/search/`, the Editor
+  Settings window in `menus/settings/`): one branch per tool or panel, each answering that tool's menu elements,
+  File menu table entries and shortcuts. The game's menus have their own `menupipeline/menueventsmanager/`.
+- Menus, shortcuts and `FILE_MENU_*` tables name a branch by its full class name and its method by name. Moving a
+  branch re-encodes every `assets/menus/editor/` and `assets/shortcuts/` file that names it through the ARPG tool
+  (decode, rewrite, encode, verify) in the same delivery. The branch constants are `EditorMenuSetting`'s, one label
+  per branch.
+
+## Runtime contexts (`editor/runtime/`)
+
+- Every folder under `editor/runtime/` holds one tab's context (and `EditorMainWindowContext`,
+  `EditorSecondaryWindowContext` at the top). A context creates its systems from the pipelines, wires them (a
+  provider interface it implements forwards to the system or manager that owns the answer) and forwards input; it
+  keeps a field only for what it forwards to. Layers and palette logic of a tab is its tab system's
+  (`ShipwrightTabSystem.buildDeckLayers`, `StructureTableTabSystem.buildStoreyLayers`,
+  `TreeViewerManager.buildPlannerGraph`).
+- `DevContext` is the Preview: it creates the game's `RuntimeContext` systems plus the Dev systems from the command,
+  info, layers, scene assets, recorder and dialogue trainer pipelines. Its own three constants are `DevSetting`'s.
+- `EditorSetting` holds only what several windows read: the window menus, the toolbar's menus, name length, slider
+  steps, the scene target, the flat view uniform, the view camera shares, the item viewer materials and the hidden
+  eye's alpha. No other context has a Setting.
+
 ## Settings
 
 Each pipeline above has `<Pipeline>Setting.java` beside its Pipeline (`TabSetting`, `ToolSetting`, `ShortcutSetting`,
 `FileMenuSetting`, `PropertiesSetting`, `InfoSetting`, `CommandSetting`, `StampSetting`, `TransitionSetting`,
 `NoteLibrarySetting`, `SoundLibrarySetting`, `SceneAssetsSetting`, `MaterialsSetting`, `ImageEditorSetting`,
-`TreeViewerSetting`, `TreeImpostorSetting`), labelled by class in creation order. Layers has no constants.
+`TreeViewerSetting`, `TreeImpostorSetting`, `LayersSetting`, `EditorMenuSetting`), labelled by class in creation
+order.
 
 - A constant only one of these pipelines reads lives in its file; one several pipelines read stays in `EditorSetting`
   unless its name gives the owner (`INFO_SCHEMA_*` are Info's, `TREE_VIEWER_*` the Tree Viewer's).
-- Where a runtime context has the same name as its pipeline (Materials, Sound Library, Note Library, Scene Assets,
-  Properties, Image Editor, Tree Viewer), the context's constants sit in the pipeline's file under their own labels,
-  so no two Setting classes share a name. Other contexts keep their own Setting until batches 16 and 17.
+- A window's constants sit in its pipeline's file under one label per system (the Material Viewer's in
+  `MaterialsSetting`, the Palette's and Properties' in `PropertiesSetting`, the profiler's and consoles' in
+  `CommandSetting`, the World Map's in `WorldEditorSetting`), so no context keeps a Setting but `EditorSetting` and
+  `DevSetting`.
 - Editor Setting classes are not in `ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`: the game never reads editor code,
   and no shader uses an editor value.
 - Shared layout values the editor reads are `EngineSetting`'s: `RECT_*` with `RECT_COMPONENT_COUNT`, `RGBA_*_OFFSET`,
@@ -151,6 +195,8 @@ Each pipeline above has `<Pipeline>Setting.java` beside its Pipeline (`TabSettin
   panel is worked in.
 - A tab's close goes through its content's close guard; a window closed without asking (the OS closing it) skips it.
 - Layout restore must validate first: closing tabs before the file is known good loses the user's arrangement.
+- Before removing a branch method that looks unused, search the menus as text
+  (`grep -r --binary-files=text <method> assets/menus assets/shortcuts`): menu callbacks are named only in assets.
 - `ImageLayerStackInstance` (image pipeline) is the one layered image model: `CharacterPaintCanvasInstance` extends
   it and every `ImageLayeredInstance` (the Image Editor's images, the game's ship designs) holds one, so a change to
   layering changes them all.

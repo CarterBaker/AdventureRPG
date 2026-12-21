@@ -175,7 +175,8 @@ class RecordingTimelineBranch extends BranchPackage {
 
         RecordingClipInstance recordingClipInstance = create(RecordingClipInstance.class);
 
-        recordingClipInstance.constructor(sourceKind, recordingTakeStruct, sourceName, songClipStruct, inPoint, outPoint,
+        recordingClipInstance.constructor(
+                sourceKind, recordingTakeStruct, sourceName, songClipStruct, inPoint, outPoint,
                 lane, start, channelMask);
 
         return recordingClipInstance;
@@ -287,7 +288,8 @@ class RecordingTimelineBranch extends BranchPackage {
             float tolerance,
             RecordingClipInstance ignoredRecordingClipInstance) {
 
-        float startShift = snapTime(recordingInstance, start, playhead, tolerance, ignoredRecordingClipInstance) - start;
+        float startShift =
+                snapTime(recordingInstance, start, playhead, tolerance, ignoredRecordingClipInstance) - start;
         float endShift =
                 snapTime(recordingInstance, start + length, playhead, tolerance, ignoredRecordingClipInstance)
                         - (start + length);
@@ -303,7 +305,10 @@ class RecordingTimelineBranch extends BranchPackage {
 
     // Trim \\
 
-    float resolveTrimStart(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float time) {
+    float resolveTrimStart(
+            RecordingInstance recordingInstance,
+            RecordingClipInstance recordingClipInstance,
+            float time) {
 
         ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
         float earliest = Math.max(0f, recordingClipInstance.toTimelineTime(0f));
@@ -359,7 +364,11 @@ class RecordingTimelineBranch extends BranchPackage {
 
     // Edit \\
 
-    void moveClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float start, int lane) {
+    void moveClip(
+            RecordingInstance recordingInstance,
+            RecordingClipInstance recordingClipInstance,
+            float start,
+            int lane) {
 
         float clampedStart = Math.max(0f, start);
 

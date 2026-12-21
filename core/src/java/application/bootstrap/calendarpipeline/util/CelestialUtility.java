@@ -3,6 +3,7 @@ package application.bootstrap.calendarpipeline.util;
 import application.bootstrap.calendarpipeline.CalendarSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
@@ -92,7 +93,7 @@ public class CelestialUtility extends EngineUtility {
     // Horizon \\
 
     public static double resolveSiderealTime(double localTimeOfDay, Vector3Double solarPlace) {
-        return wrapFraction(localTimeOfDay - EngineSetting.HALF_DOUBLE
+        return PeriodUtility.wrapFraction(localTimeOfDay - EngineSetting.HALF_DOUBLE
                 + Math.atan2(solarPlace.y, solarPlace.x) / EngineSetting.FULL_TURN_RADIANS_DOUBLE);
     }
 
@@ -236,17 +237,5 @@ public class CelestialUtility extends EngineUtility {
                 m10 * cosHeading + m12 * sinHeading, cosTurn * cosLatitude, m12 * cosHeading - m10 * sinHeading, 0f,
                 m20 * cosHeading + m22 * sinHeading, sinLatitude, m22 * cosHeading - m20 * sinHeading, 0f,
                 0f, 0f, 0f, 1f);
-    }
-
-    // Utility \\
-
-    public static double wrapFraction(double value) {
-
-        double wrapped = value % 1.0;
-
-        if (wrapped < 0)
-            wrapped += 1.0;
-
-        return wrapped;
     }
 }

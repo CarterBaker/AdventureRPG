@@ -16,10 +16,13 @@ public class MacroStandInStruct extends StructPackage {
      * index no more. Kept warm between builds.
      */
 
+    // Vertices
     private final FloatArrayList vertices;
 
+    // Indices
     private final ShortArrayList indices;
 
+    // Shape
     private final IntArrayList shapes;
     private int shapeVertexStart;
     private int shapeIndexStart;

@@ -31,10 +31,13 @@ public enum LayoutPlannerNode {
     OUTPOSTS("Outposts", false, false, LayoutKind.VILLAGE),
     DUNGEON("Dungeon", false, false, LayoutKind.DUNGEON);
 
+    // Display
     public final String displayName;
     public final boolean hideable;
     public final boolean editsRoad;
     public final LayoutKind kind;
+
+    // Constructor \\
 
     LayoutPlannerNode(String displayName, boolean hideable, boolean editsRoad, LayoutKind kind) {
 
@@ -43,6 +46,8 @@ public enum LayoutPlannerNode {
         this.editsRoad = editsRoad;
         this.kind = kind;
     }
+
+    // Accessible \\
 
     public boolean shapes(LayoutKind shaped) {
         return kind == null || kind == shaped;

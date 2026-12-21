@@ -1,6 +1,6 @@
 package editor.runtime.arpgviewer;
 
-import editor.runtime.arpgviewer.panel.ArpgViewerPanelSystem;
+import editor.bootstrap.infopipeline.infomanager.ArpgViewerPanelSystem;
 import engine.root.ContextPackage;
 
 public class ArpgViewerContext extends ContextPackage {
@@ -11,14 +11,11 @@ public class ArpgViewerContext extends ContextPackage {
      * file actually holds.
      */
 
-    // Internal
-    private ArpgViewerPanelSystem arpgViewerPanelSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.arpgViewerPanelSystem = create(ArpgViewerPanelSystem.class);
+        create(ArpgViewerPanelSystem.class);
     }
 
     @Override

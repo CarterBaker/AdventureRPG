@@ -33,12 +33,23 @@ public class MapViewStruct extends StructPackage {
     private boolean showingWeather;
 
     // Globe
-    private final GlobeViewStruct globeViewStruct = new GlobeViewStruct();
+    private final GlobeViewStruct globeViewStruct;
 
     // Draws
-    private final ObjectArrayList<MapDrawStruct> draws = new ObjectArrayList<>();
+    private final ObjectArrayList<MapDrawStruct> draws;
     private int drawCount;
     private int level;
+
+    // Constructor \\
+
+    public MapViewStruct() {
+
+        // Globe
+        this.globeViewStruct = new GlobeViewStruct();
+
+        // Draws
+        this.draws = new ObjectArrayList<>();
+    }
 
     // Management \\
 

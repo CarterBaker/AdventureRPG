@@ -12,12 +12,15 @@ public class ConstructRulesStruct extends StructPackage {
      * most it may vary across the footprint.
      */
 
+    // Blocks
     private final ShortOpenHashSet biomeIDs;
     private final ConstructSurfaceType surfaceType;
     private final int minGroundHeightBlocks;
     private final int maxGroundHeightBlocks;
     private final int maxSlopeBlocks;
     private final boolean slopeLimited;
+
+    // Constructor \\
 
     public ConstructRulesStruct(
             ShortOpenHashSet biomeIDs,
@@ -34,6 +37,8 @@ public class ConstructRulesStruct extends StructPackage {
         this.maxSlopeBlocks = maxSlopeBlocks;
         this.slopeLimited = slopeLimited;
     }
+
+    // Accessible \\
 
     public ShortOpenHashSet getBiomeIDs() {
         return biomeIDs;

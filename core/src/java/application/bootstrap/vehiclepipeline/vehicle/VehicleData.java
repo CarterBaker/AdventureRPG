@@ -45,6 +45,7 @@ public class VehicleData extends DataPackage {
     // Render
     private final ObjectArrayList<MeshInstance> hullMeshes;
 
+    // Bounds
     private final int minX;
     private final int minY;
     private final int minZ;

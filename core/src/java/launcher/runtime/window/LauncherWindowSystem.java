@@ -65,9 +65,9 @@ public class LauncherWindowSystem extends SystemPackage {
 
     // Drag \\
 
-    private void updateDrag(WindowInstance window, Input rawInput, float hoverX, float hoverY) {
+    private void updateDrag(WindowInstance windowInstance, Input rawInput, float hoverX, float hoverY) {
 
-        internal.windowPlatform.getCursorPos(window, cursorScratch);
+        internal.windowPlatform.getCursorPos(windowInstance, cursorScratch);
 
         if (rawInput.isMouseClicked(Buttons.LEFT) && launcherMenuBranch.isOverTitle(hoverX, hoverY)) {
             this.dragging = true;
@@ -81,14 +81,14 @@ public class LauncherWindowSystem extends SystemPackage {
             return;
 
         internal.windowPlatform.moveWindow(
-                window,
-                Math.round(internal.windowPlatform.getScreenX(window) + cursorScratch[0] - grabX),
-                Math.round(internal.windowPlatform.getScreenY(window) + cursorScratch[1] - grabY));
+                windowInstance,
+                Math.round(internal.windowPlatform.getScreenX(windowInstance) + cursorScratch[0] - grabX),
+                Math.round(internal.windowPlatform.getScreenY(windowInstance) + cursorScratch[1] - grabY));
     }
 
     // Passthrough \\
 
-    private void updatePassthrough(WindowInstance window, boolean onMenu) {
+    private void updatePassthrough(WindowInstance windowInstance, boolean onMenu) {
 
         this.framesOffMenus = onMenu ? 0 : Math.min(framesOffMenus + 1, LauncherSetting.PASSTHROUGH_SETTLE_FRAMES);
 
@@ -98,6 +98,6 @@ public class LauncherWindowSystem extends SystemPackage {
             return;
 
         this.passthrough = passthrough;
-        internal.windowPlatform.setMousePassthrough(window, passthrough);
+        internal.windowPlatform.setMousePassthrough(windowInstance, passthrough);
     }
 }

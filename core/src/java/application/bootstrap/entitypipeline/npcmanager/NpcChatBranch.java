@@ -1,9 +1,9 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
@@ -212,7 +212,8 @@ class NpcChatBranch extends BranchPackage {
         dialogueExchangeInstance.getHeard().setLength(0);
         dialogueExchangeInstance.getHeard().append(npcChatStruct.getSaid());
         dialogueManager.converse(dialogueExchangeInstance, speakerEntityInstance, heardFromEntityInstance);
-        npcManager.overhear(heardFromEntityInstance, speakerEntityInstance, dialogueExchangeInstance.getAffinityShift());
+        npcManager.overhear(
+                heardFromEntityInstance, speakerEntityInstance, dialogueExchangeInstance.getAffinityShift());
         followTopic(npcChatStruct);
         record(npcChatStruct, speaker);
 

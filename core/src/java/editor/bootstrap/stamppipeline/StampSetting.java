@@ -3,7 +3,7 @@ package editor.bootstrap.stamppipeline;
 public class StampSetting {
 
     /*
-     * Every constant the stamp pipeline owns: stamp files, fields and thumbnails.
+     * Every constant the stamp pipeline owns: stamp files, fields and thumbnails, then the Stamps tab's menu system.
      */
 
     // Stamp Manager
@@ -49,4 +49,30 @@ public class StampSetting {
     public static final String STAMP_RIG_KEY_POSITION = "position";
     public static final String STAMP_RIG_KEY_PARENT = "parent";
     public static final String STAMP_RIG_KEY_BONES = "bones";
+
+    // Stamps Menu System
+    public static final int STAMP_TILES_PER_ROW = 3;
+    public static final String STAMP_DETAIL_CATEGORY = "Category: ";
+    public static final String STAMP_DETAIL_BONES = "Bones: ";
+    public static final String STAMP_DETAIL_FACES = "Faces: ";
+    public static final String STAMP_DETAIL_PLUG = "Joins a host at: ";
+    public static final String STAMP_DETAIL_ROOT = "Root part: placed at the centre of a blank canvas";
+    public static final String STAMP_DETAIL_SOCKETS = "Sockets: ";
+    public static final String STAMP_DETAIL_NONE = "No stamp chosen";
+    public static final String IMAGE_STAMP_DETAIL_EMPTY = "No pictures: put PNG files in the workspace's Stamps folder";
+    public static final String IMAGE_STAMP_DETAIL_SIZE = "Picture: ";
+    public static final String IMAGE_STAMP_DETAIL_BY = " x ";
+    public static final String STAMP_DETAIL_SOCKET_PREFIX = "Socket: ";
+    public static final String STAMP_DETAIL_SEPARATOR = ", ";
+    public static final String STAMPS_MENU_STAMPS = "editor/Stamps/Stamps";
+    public static final String STAMPS_TEMPLATE_TILE_ROW = "editor/Stamps/stamps_tile_row";
+    public static final String STAMPS_TEMPLATE_DETAIL_LINE = "editor/Stamps/stamps_detail_line";
+    public static final int STAMPS_ENTRY_TILES = 0;
+    public static final int STAMPS_ENTRY_DETAILS = 1;
+    public static final String STAMPS_ELEMENT_TILE = "stamps_tile_";
+    public static final String STAMPS_ELEMENT_TILE_LABEL = "stamps_tile_label_";
+    public static final String STAMPS_ELEMENT_TILE_THUMBNAIL = "stamps_tile_thumbnail_";
+    public static final String STAMPS_ELEMENT_DETAIL_LABEL = "stamps_detail_label";
+    public static final float STAMPS_TILE_SELECTED_ALPHA = 0.32f;
+    public static final float STAMPS_TILE_EMPTY_ALPHA = 0f;
 }

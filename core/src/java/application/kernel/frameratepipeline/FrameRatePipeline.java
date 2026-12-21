@@ -10,6 +10,8 @@ public class FrameRatePipeline extends PipelinePackage {
      * pacing and FPS measurement for the entire engine loop.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(FrameRateManager.class);

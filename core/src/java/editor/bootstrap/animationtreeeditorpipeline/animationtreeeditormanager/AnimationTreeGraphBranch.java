@@ -2,9 +2,9 @@ package editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager;
 
 import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditor.AnimationTreeEditorView;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.nodegraph.NodeGraphStruct;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
+import editor.bootstrap.toolpipeline.tool.NodeGraphStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -109,7 +109,7 @@ class AnimationTreeGraphBranch extends BranchPackage {
             nodeGraphStruct.addLine(
                     ArpgUtility.getString(
                             node, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
-                            EditorSetting.CHARACTER_VIEW_NONE));
+                            CharacterEditorSetting.CHARACTER_VIEW_NONE));
             return;
         }
 
@@ -127,7 +127,7 @@ class AnimationTreeGraphBranch extends BranchPackage {
             nodeGraphStruct.addLine(
                     ArpgUtility.getString(
                             clip, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
-                            EditorSetting.CHARACTER_VIEW_NONE)
+                            CharacterEditorSetting.CHARACTER_VIEW_NONE)
                             + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_AT
                             + ArpgUtility.getFloat(
                                     clip, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f));
@@ -149,7 +149,7 @@ class AnimationTreeGraphBranch extends BranchPackage {
         int count = animationTreePropertyBranch.getTransitionCount();
 
         if (count == 0) {
-            nodeGraphStruct.addLine(EditorSetting.CHARACTER_VIEW_NONE);
+            nodeGraphStruct.addLine(CharacterEditorSetting.CHARACTER_VIEW_NONE);
             return;
         }
 

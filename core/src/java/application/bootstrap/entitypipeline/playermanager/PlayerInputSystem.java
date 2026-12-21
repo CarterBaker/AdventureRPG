@@ -23,9 +23,16 @@ class PlayerInputSystem extends SystemPackage {
     private PlayerGestureSystem playerGestureSystem;
 
     // Lock
-    private boolean inputLocked = false;
+    private boolean inputLocked;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Lock
+        this.inputLocked = false;
+    }
 
     @Override
     protected void get() {

@@ -18,6 +18,7 @@ class CaveLakeSiteStruct extends StructPackage {
      * these fields.
      */
 
+    // Center
     float centerX;
     float centerZ;
     int waterY;

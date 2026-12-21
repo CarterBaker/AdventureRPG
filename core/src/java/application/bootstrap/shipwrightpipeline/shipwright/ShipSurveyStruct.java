@@ -17,12 +17,15 @@ public class ShipSurveyStruct extends StructPackage {
     // Mesh
     private int triangles;
 
+    // Speed
     private float breezeSpeed;
     private float galeSpeed;
 
+    // Mass
     private float mass;
     private float ballast;
 
+    // Dimensions
     private float length;
     private float beam;
     private float draft;
@@ -31,11 +34,13 @@ public class ShipSurveyStruct extends StructPackage {
     // Buoyancy
     private float reserve;
 
+    // Stability
     private float stableDegrees;
 
     // Rig
     private int sailCount;
 
+    // Entry
     private float entryDegrees;
 
     // Management \\

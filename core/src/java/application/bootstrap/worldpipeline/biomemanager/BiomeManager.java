@@ -48,13 +48,13 @@ public class BiomeManager extends ManagerPackage {
      */
 
     // Palette
-    private final ConcurrentHashMap<String, BiomeHandle> biomeName2BiomeHandle = new ConcurrentHashMap<>();
-    private final Object2IntOpenHashMap<String> biomeName2BiomeID = RegistryUtility.createNameIndex();
-    private volatile ObjectArrayList<BiomeHandle> biomeID2BiomeHandle = RegistryUtility.createPalette();
-    private final ConcurrentHashMap<String, String> variantName2ParentName = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<String, BiomeHandle> biomeName2BiomeHandle;
+    private Object2IntOpenHashMap<String> biomeName2BiomeID;
+    private volatile ObjectArrayList<BiomeHandle> biomeID2BiomeHandle;
+    private ConcurrentHashMap<String, String> variantName2ParentName;
 
     // Map Color Index
-    private volatile ColorIndex colorIndex = ColorIndex.EMPTY;
+    private volatile ColorIndex colorIndex;
 
     // Internal
     private DynamicGeometryManager dynamicGeometryManager;
@@ -83,6 +83,15 @@ public class BiomeManager extends ManagerPackage {
     @Override
     protected void create() {
 
+        // Palette
+        this.biomeName2BiomeHandle = new ConcurrentHashMap<>();
+        this.biomeName2BiomeID = RegistryUtility.createNameIndex();
+        this.biomeID2BiomeHandle = RegistryUtility.createPalette();
+        this.variantName2ParentName = new ConcurrentHashMap<>();
+
+        // Map Color Index
+        this.colorIndex = ColorIndex.EMPTY;
+
         create(BiomeLoader.class);
         this.biomeFieldAsyncContainer = create(BiomeFieldAsyncContainer.class);
         this.biomeRebuildBranch = create(BiomeRebuildBranch.class);
@@ -104,7 +113,7 @@ public class BiomeManager extends ManagerPackage {
 
         int biomeID = biomeName2BiomeID.getInt(biomeName);
 
-        if (biomeID != RegistryUtility.ID_NONE)
+        if (biomeID != EngineSetting.REGISTRY_ID_NONE)
             return (short) biomeID;
 
         ObjectArrayList<BiomeHandle> nextID2BiomeHandle = new ObjectArrayList<>(biomeID2BiomeHandle);
@@ -402,13 +411,13 @@ public class BiomeManager extends ManagerPackage {
 
     private void accumulateChain(
             BiomeFieldAsyncContainer scratch,
-            BiomeHandle biome,
+            BiomeHandle biomeHandle,
             float weight,
             int depth,
             BiomeBlendStruct outBiomeBlendStruct) {
 
         BiomeChainStruct linkBiomeChainStruct = scratch.chain.get(depth);
-        ObjectArrayList<ProbableBiomeStruct> probableBiomes = biome.getProbableBiomes();
+        ObjectArrayList<ProbableBiomeStruct> probableBiomes = biomeHandle.getProbableBiomes();
         float remaining = 1f;
 
         for (int i = 0; i < probableBiomes.size() && remaining > 0f; i++) {
@@ -438,7 +447,7 @@ public class BiomeManager extends ManagerPackage {
 
                 if (!probablePatchStruct.hasPatch())
                     throwException("Biome \"" + variantBiomeHandle.getBiomeName() + "\" holds still water relative to "
-                            + "its host, but \"" + biome.getBiomeName() + "\" lists it to cover more than "
+                            + "its host, but \"" + biomeHandle.getBiomeName() + "\" lists it to cover more than "
                             + WorldSetting.BIOME_PROBABLE_INVERTED_COVERAGE + " of what its earlier entries leave, "
                             + "which makes it the ground with pockets rather than patches — a lake reads its level "
                             + "at the heart of its patch, so lower its chance or chain it beneath a lake of its own.");
@@ -455,11 +464,12 @@ public class BiomeManager extends ManagerPackage {
 
         float ownWeight = weight * remaining;
         int index =
-                outBiomeBlendStruct.accumulate(biome, ownWeight, linkBiomeChainStruct.probablePatchStruct.getCrest());
+                outBiomeBlendStruct.accumulate(
+                biomeHandle, ownWeight, linkBiomeChainStruct.probablePatchStruct.getCrest());
 
         outBiomeBlendStruct.accumulateBase(linkBiomeChainStruct.baseBiomeHandle, ownWeight);
 
-        if (index != EngineSetting.INDEX_NOT_FOUND && linkBiomeChainStruct.lake && biome.hasRelativeStillWater())
+        if (index != EngineSetting.INDEX_NOT_FOUND && linkBiomeChainStruct.lake && biomeHandle.hasRelativeStillWater())
             outBiomeBlendStruct.setLake(index, linkBiomeChainStruct.lakeHash, linkBiomeChainStruct.lakeCenterX,
                     linkBiomeChainStruct.lakeCenterZ, linkBiomeChainStruct.lakeOffsetBlocks);
     }

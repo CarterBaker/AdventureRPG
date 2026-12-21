@@ -1,7 +1,9 @@
 package application.bootstrap.calendarpipeline.calendar;
 
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.curves.CurveUtility;
+import engine.util.mathematics.extras.PeriodUtility;
 
 public class SeasonKeyframeStruct extends StructPackage {
 
@@ -15,9 +17,12 @@ public class SeasonKeyframeStruct extends StructPackage {
      * such per-season value array against a point in the year.
      */
 
+    // Keyframes
     private final double[] centers;
     private final int[] order;
     private final int count;
+
+    // Constructor \\
 
     public SeasonKeyframeStruct(double[] centers, int[] order, int count) {
 
@@ -26,17 +31,11 @@ public class SeasonKeyframeStruct extends StructPackage {
         this.count = count;
     }
 
-    public int[] getOrder() {
-        return order;
-    }
-
-    public int getCount() {
-        return count;
-    }
+    // Easing \\
 
     public double resolveEasedT(double yearProgress, int[] indexOut) {
 
-        double t = wrapFraction(yearProgress);
+        double t = PeriodUtility.wrapFraction(yearProgress);
 
         if (count == 1) {
             indexOut[0] = 0;
@@ -44,7 +43,7 @@ public class SeasonKeyframeStruct extends StructPackage {
             return 0.0;
         }
 
-        int nextIndex = -1;
+        int nextIndex = EngineSetting.INDEX_NOT_FOUND;
 
         for (int i = 0; i < count; i++) {
             if (centers[i] > t) {
@@ -57,7 +56,7 @@ public class SeasonKeyframeStruct extends StructPackage {
         double prevCenter;
         double nextCenter;
 
-        if (nextIndex == -1) {
+        if (nextIndex == EngineSetting.INDEX_NOT_FOUND) {
             prevIndex = count - 1;
             nextIndex = 0;
             prevCenter = centers[prevIndex];
@@ -78,20 +77,16 @@ public class SeasonKeyframeStruct extends StructPackage {
         double span = nextCenter - prevCenter;
         double localT = (span <= 0.0) ? 0.0 : (t - prevCenter) / span;
 
-        return smoothstep(localT);
+        return CurveUtility.smoothstepClamped(localT);
     }
 
-    private double wrapFraction(double value) {
+    // Accessible \\
 
-        double wrapped = value % 1.0;
-
-        if (wrapped < 0)
-            wrapped += 1.0;
-
-        return wrapped;
+    public int[] getOrder() {
+        return order;
     }
 
-    private double smoothstep(double t) {
-        return CurveUtility.smoothstepClamped(t);
+    public int getCount() {
+        return count;
     }
 }

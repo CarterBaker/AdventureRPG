@@ -153,12 +153,16 @@ class RecordingNodeBranch extends BranchPackage {
 
             recordingNodeStruct.set(
                     clipIndex, recordingBodyTrackStruct, RecorderNodeKind.MOVEMENT, value, stateLabels[value], run, end,
-                    takeStart, resolveRunEnd(recordingClipInstance, recordingBodyTrackStruct, end), recordingClipInstance);
+                    takeStart, resolveRunEnd(
+                            recordingClipInstance,
+                            recordingBodyTrackStruct,
+                            end), recordingClipInstance);
             recordingNodeStruct.setEditing(
                     previousValue,
                     previousRun != EngineSetting.INDEX_NOT_FOUND
                             ? Math.max(
-                                    recordingClipInstance.getInPoint(), recordingBodyTrackStruct.getTime(previousRun + 1))
+                                    recordingClipInstance.getInPoint(),
+                                    recordingBodyTrackStruct.getTime(previousRun + 1))
                             : takeStart,
                     Math.min(recordingClipInstance.getOutPoint(), recordingBodyTrackStruct.getTime(end - 1)),
                     previousRun != EngineSetting.INDEX_NOT_FOUND && takeStart > recordingClipInstance.getInPoint());
@@ -358,7 +362,10 @@ class RecordingNodeBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    float resolveLanding(RecordingNodeStruct recordingNodeStruct, RecordingClipInstance recordingClipInstance, float time) {
+    float resolveLanding(
+            RecordingNodeStruct recordingNodeStruct,
+            RecordingClipInstance recordingClipInstance,
+            float time) {
         return recordingClipInstance.toTimelineTime(
                 Math.clamp(
                         recordingClipInstance.toChildTime(time), recordingNodeStruct.getEarliestStart(),

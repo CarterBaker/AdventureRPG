@@ -13,11 +13,16 @@ public class SeasonHandle extends HandlePackage {
      * world uses.
      */
 
+    // Internal
     private SeasonData seasonData;
+
+    // Constructor \\
 
     public void constructor(SeasonData seasonData) {
         this.seasonData = seasonData;
     }
+
+    // Accessible \\
 
     public String getSeasonName() {
         return seasonData.getSeasonName();

@@ -26,12 +26,14 @@ public enum ChunkData {
     ITEM_DATA(true, GridSlotDetailLevel.NEAR),
     ITEM_RENDER_DATA(true, GridSlotDetailLevel.IMMEDIATE);
 
+    // Identity
     public final int index;
     public final boolean dumpable;
     public final GridSlotDetailLevel minimumGridSlotDetailLevel;
     public ChunkData[] requires;
     public ChunkData[] leadsTo;
 
+    // Values
     public static final ChunkData[] VALUES = values();
     public static final int LENGTH = VALUES.length;
 
@@ -75,12 +77,16 @@ public enum ChunkData {
                 new ChunkData[] {});
     }
 
+    // Constructor \\
+
     ChunkData(boolean dumpable, GridSlotDetailLevel minimumGridSlotDetailLevel) {
 
         this.index = this.ordinal();
         this.dumpable = dumpable;
         this.minimumGridSlotDetailLevel = minimumGridSlotDetailLevel;
     }
+
+    // Utility \\
 
     private void link(ChunkData[] requires, ChunkData[] leadsTo) {
 

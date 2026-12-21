@@ -133,7 +133,11 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
                 occasion);
     }
 
-    private void injectHeader(SettingsSessionInstance settingsSessionInstance, String occasion, boolean open, int count) {
+    private void injectHeader(
+            SettingsSessionInstance settingsSessionInstance,
+            String occasion,
+            boolean open,
+            int count) {
         menuManager.inject(
                 settingsSessionInstance.getSettingsMenu(), MenuSetting.ENTRY_SETTINGS_OPTIONS,
                 MenuSetting.MENU_SETTINGS_REPLY_HEADER,
@@ -149,7 +153,9 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
                 });
     }
 
-    private void injectLine(SettingsSessionInstance settingsSessionInstance, QuickReplyLineStruct quickReplyLineStruct) {
+    private void injectLine(
+            SettingsSessionInstance settingsSessionInstance,
+            QuickReplyLineStruct quickReplyLineStruct) {
 
         boolean written = isWriting(settingsSessionInstance) && quickReplyLineStruct.getKey().equals(writingKey);
 

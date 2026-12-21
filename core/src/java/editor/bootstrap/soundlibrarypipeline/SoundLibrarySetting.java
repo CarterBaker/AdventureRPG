@@ -3,7 +3,7 @@ package editor.bootstrap.soundlibrarypipeline;
 public class SoundLibrarySetting {
 
     /*
-     * Every constant the sound library pipeline owns.
+     * Every constant the sound library pipeline owns, the panel system its window creates included.
      */
 
     // Sound Library Manager
@@ -80,4 +80,7 @@ public class SoundLibrarySetting {
     public static final String FORMAT_DISTANCE = "%.1f blocks";
     public static final String FORMAT_TIME = "%d:%05.2f";
     public static final String FORMAT_PLAYHEAD = "%s / %s";
+
+    // Sound Library Panel System
+    public static final String SOUND_LIBRARY_MENU = "editor/SoundLibrary/SoundLibrary";
 }

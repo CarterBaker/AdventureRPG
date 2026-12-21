@@ -12,7 +12,7 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStru
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.curves.CurveUtility;

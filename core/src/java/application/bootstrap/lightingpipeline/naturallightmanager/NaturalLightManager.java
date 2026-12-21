@@ -36,13 +36,17 @@ public class NaturalLightManager extends ManagerPackage {
     private StarSphereSystem starSphereSystem;
 
     // Scratch
-    private final DirectionalLightStruct sunDirectionalLightStruct = new DirectionalLightStruct();
-    private final DirectionalLightStruct moonDirectionalLightStruct = new DirectionalLightStruct();
+    private DirectionalLightStruct sunDirectionalLightStruct;
+    private DirectionalLightStruct moonDirectionalLightStruct;
 
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Scratch
+        this.sunDirectionalLightStruct = new DirectionalLightStruct();
+        this.moonDirectionalLightStruct = new DirectionalLightStruct();
 
         this.sunLightSystem = create(SunLightSystem.class);
         this.moonLightSystem = create(MoonLightSystem.class);

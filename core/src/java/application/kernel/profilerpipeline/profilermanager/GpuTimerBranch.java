@@ -127,15 +127,15 @@ class GpuTimerBranch extends BranchPackage {
         return profilerGpuRingStruct;
     }
 
-    private void resolveSlot(ProfilerGpuRingStruct ring) {
+    private void resolveSlot(ProfilerGpuRingStruct profilerGpuRingStruct) {
 
-        int count = ring.getCount();
+        int count = profilerGpuRingStruct.getCount();
 
         if (count == 0)
             return;
 
-        int[] startQueries = ring.getStartQueries();
-        int[] endQueries = ring.getEndQueries();
+        int[] startQueries = profilerGpuRingStruct.getStartQueries();
+        int[] endQueries = profilerGpuRingStruct.getEndQueries();
 
         if (!ProfilerGLSLUtility.isResultAvailable(endQueries[count - 1]))
             return;
@@ -146,7 +146,7 @@ class GpuTimerBranch extends BranchPackage {
                     - ProfilerGLSLUtility.readTimestamp(startQueries[i]);
 
             if (elapsed > 0L)
-                ring.getRecord(i).getMillis().accumulate((float) (elapsed / nanosPerMilli));
+                profilerGpuRingStruct.getRecord(i).getMillis().accumulate((float) (elapsed / nanosPerMilli));
         }
     }
 

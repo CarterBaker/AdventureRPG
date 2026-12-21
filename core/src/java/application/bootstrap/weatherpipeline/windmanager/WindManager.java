@@ -23,13 +23,16 @@ public class WindManager extends ManagerPackage {
      * can be held at any moment so a recording replays them.
      */
 
+    // Internal
     private UBOManager uboManager;
     private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
 
+    // Branches
     private GlobalWindBranch globalWindBranch;
     private LocalWindBranch localWindBranch;
 
+    // Wind
     private WindHandle windHandle;
 
     // Hold

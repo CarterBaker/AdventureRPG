@@ -51,6 +51,8 @@ public class WorldPipeline extends PipelinePackage {
      * current before the world streams.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

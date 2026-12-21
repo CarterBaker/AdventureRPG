@@ -3,11 +3,10 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -90,7 +89,7 @@ class CharacterMeshRowBranch extends BranchPackage {
                 partKey + CharacterEditorSetting.CHARACTER_VIEW_PAIR_SEPARATOR + toLocalName(meshHandle.getMeshName());
 
         return characterMeshDocumentInstance != null && characterMeshDocumentInstance.isDirty()
-                ? label + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
+                ? label + CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER
                 : label;
     }
 
@@ -245,7 +244,7 @@ class CharacterMeshRowBranch extends BranchPackage {
         rows.add(
                 CharacterViewRowStruct.header(
                         characterMeshDocumentInstance.isDirty()
-                                ? meshName + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
+                                ? meshName + CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER
                                 : meshName));
         rows.add(
                 CharacterViewRowStruct.header(characterMeshPropertyBranch.getStatsText(characterMeshDocumentInstance)));
@@ -272,11 +271,11 @@ class CharacterMeshRowBranch extends BranchPackage {
     // Utility \\
 
     private void addAxes(ObjectArrayList<CharacterViewRowStruct> rows, String keyName, String label) {
-        for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
             addNumber(
                     rows, CharacterViewUtility.toKey(keyName, axis),
                     label + CharacterEditorSetting.CHARACTER_VIEW_LABEL_SPACE
-                            + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
+                            + CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
     }
 
     private void addNumber(ObjectArrayList<CharacterViewRowStruct> rows, String key, String label) {

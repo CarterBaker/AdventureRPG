@@ -14,6 +14,7 @@ public class ScheduleBlockStruct extends StructPackage {
      * weight.
      */
 
+    // Values
     private final float fromHour;
     private final float toHour;
     private final int roleMask;
@@ -21,6 +22,8 @@ public class ScheduleBlockStruct extends StructPackage {
     private final float ageMaxYears;
     private final short[] activityIDs;
     private final float[] cumulativeWeights;
+
+    // Constructor \\
 
     public ScheduleBlockStruct(
             float fromHour,
@@ -39,6 +42,8 @@ public class ScheduleBlockStruct extends StructPackage {
         this.activityIDs = activityIDs;
         this.cumulativeWeights = cumulativeWeights;
     }
+
+    // Accessible \\
 
     public boolean admits(float hour, NpcHouseholdRole role, float ageYears) {
 

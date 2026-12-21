@@ -3,6 +3,7 @@ package application.bootstrap.dialoguepipeline.quickreplymanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.quickreply.QuickReplyData;
@@ -12,7 +13,6 @@ import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;

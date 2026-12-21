@@ -14,10 +14,13 @@ public class WeatherWindowStruct extends StructPackage {
      * rewritten by WeatherPatternManager.resolveWindow().
      */
 
+    // Origin
     private int originCellX;
     private int originCellZ;
     private float mapOriginXBlocks;
     private float mapOriginZBlocks;
+
+    // Accessible \\
 
     public void set(int originCellX, int originCellZ, float mapOriginXBlocks, float mapOriginZBlocks) {
 

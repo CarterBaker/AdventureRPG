@@ -100,7 +100,7 @@ class CaveCarveBranch extends BranchPackage {
 
     void fillColumnFrame(
             WorldHandle worldHandle,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             long latticeOriginX,
             long latticeOriginZ,
             float offsetX,
@@ -115,7 +115,7 @@ class CaveCarveBranch extends BranchPackage {
         int rows = TerrainCarveUtility.computeLatticeRows(fromY, toY);
 
         TerrainCarveUtility.fillCaveLattice(
-                worldHandle.getSeed(), point,
+                worldHandle.getSeed(), surfacePointStruct,
                 latticeOriginX, originY, latticeOriginZ,
                 WorldSetting.CAVE_COLUMN_LATTICE_SIDE, rows, seaChannel, lattice);
 

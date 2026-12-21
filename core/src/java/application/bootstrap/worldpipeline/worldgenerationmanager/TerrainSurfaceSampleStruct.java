@@ -19,9 +19,9 @@ public class TerrainSurfaceSampleStruct extends StructPackage {
      */
 
     // Biome Field
-    private final BiomeBlendStruct biomeBlendStruct = new BiomeBlendStruct();
-    private final TerrainFeatureStruct terrainFeatureStruct = new TerrainFeatureStruct();
-    private final SurfacePointStruct surfacePointStruct = new SurfacePointStruct();
+    private final BiomeBlendStruct biomeBlendStruct;
+    private final TerrainFeatureStruct terrainFeatureStruct;
+    private final SurfacePointStruct surfacePointStruct;
 
     // Ground
     float groundHeightBlocks;
@@ -32,6 +32,16 @@ public class TerrainSurfaceSampleStruct extends StructPackage {
     // Color
     int topColor;
     int sideColor;
+
+    // Constructor \\
+
+    public TerrainSurfaceSampleStruct() {
+
+        // Biome Field
+        this.biomeBlendStruct = new BiomeBlendStruct();
+        this.terrainFeatureStruct = new TerrainFeatureStruct();
+        this.surfacePointStruct = new SurfacePointStruct();
+    }
 
     // Accessible \\
 

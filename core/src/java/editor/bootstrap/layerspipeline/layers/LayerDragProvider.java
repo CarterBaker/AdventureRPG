@@ -12,5 +12,5 @@ public interface LayerDragProvider {
      * go; a layer let go where it was pressed is chosen.
      */
 
-    void dragLayer(String layerKey, WindowInstance window);
+    void dragLayer(String layerKey, WindowInstance windowInstance);
 }

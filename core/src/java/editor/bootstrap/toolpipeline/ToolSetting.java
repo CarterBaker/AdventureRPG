@@ -1,10 +1,12 @@
 package editor.bootstrap.toolpipeline;
 
+import engine.input.Buttons;
+
 public class ToolSetting {
 
     /*
-     * Every constant the tool pipeline owns: the tools, their options and states, and the Tools tab with every editor's
-     * actions.
+     * Every constant the tool pipeline owns: the tools, their options and states, then the node graph, view camera and
+     * view gizmo systems the editor windows create, and the Brushes and Tools tabs with every editor's actions.
      */
 
     // Tool Manager
@@ -301,4 +303,102 @@ public class ToolSetting {
     public static final String TOOL_STATE_KEY_CANVASES = "canvases";
     public static final String TOOL_STATE_KEY_TOOL = "tool";
     public static final String TOOL_STATE_KEY_OPTIONS = "options";
+
+    // Node Graph System
+    public static final String MENU_NODE_GRAPH = "editor/NodeGraph/Graph";
+    public static final int ENTRY_NODE_GRAPH_LINKS = 0;
+    public static final int ENTRY_NODE_GRAPH_NODES = 1;
+    public static final int ENTRY_NODE_GRAPH_STATUS = 2;
+    public static final String TEMPLATE_NODE_GRAPH_CARD = "editor/NodeGraph/node_graph_card";
+    public static final String TEMPLATE_NODE_GRAPH_LINE = "editor/NodeGraph/node_graph_line";
+    public static final String TEMPLATE_NODE_GRAPH_LINK = "editor/NodeGraph/node_graph_link";
+    public static final String TEMPLATE_NODE_GRAPH_LINK_END = "editor/NodeGraph/node_graph_link_end";
+    public static final String ELEMENT_NODE_GRAPH_CARD_TITLE = "node_graph_card_title";
+    public static final String ELEMENT_NODE_GRAPH_CARD_LINES = "node_graph_card_lines";
+    public static final float NODE_GRAPH_CARD_WIDTH = 230f;
+    public static final float NODE_GRAPH_CARD_HEADER = 28f;
+    public static final float NODE_GRAPH_CARD_LINE = 16f;
+    public static final float NODE_GRAPH_CARD_PADDING = 8f;
+    public static final float NODE_GRAPH_COLUMN_GAP = 72f;
+    public static final float NODE_GRAPH_ROW_GAP = 24f;
+    public static final float NODE_GRAPH_MARGIN = 24f;
+    public static final float NODE_GRAPH_LINK_PIXELS = 2f;
+    public static final float NODE_GRAPH_LINK_TWIN_OFFSET = 5f;
+    public static final float NODE_GRAPH_LINK_END_DEGREES = 45f;
+    public static final float NODE_GRAPH_PICKED_ALPHA = 0.45f;
+    public static final float NODE_GRAPH_NODE_ALPHA = 1f;
+
+    // View Camera System
+    public static final int VIEW_CAMERA_BUTTON_ORBIT = Buttons.LEFT;
+    public static final int VIEW_CAMERA_BUTTON_PAN = Buttons.RIGHT;
+    public static final float VIEW_CAMERA_DISTANCE_MIN = 0.15f;
+    public static final float VIEW_CAMERA_SURFACE_DISTANCE_MIN = 0.0005f;
+    public static final float VIEW_CAMERA_DISTANCE_MAX = 8f;
+    public static final float VIEW_CAMERA_ORBIT_DEGREES_PER_PIXEL = 0.4f;
+    public static final float VIEW_CAMERA_ZOOM_FACTOR = 1.08f;
+    public static final float VIEW_CAMERA_NEAR_SHARE = 0.02f;
+    public static final float VIEW_CAMERA_NEAR_MIN = 0.001f;
+    public static final float VIEW_CAMERA_INITIAL_YAW_DEGREES = 35f;
+    public static final float VIEW_CAMERA_INITIAL_PITCH_DEGREES = 18f;
+    public static final float VIEW_CAMERA_VERTICAL_LEAN = 0.02f;
+
+    // View Camera State Struct
+    public static final float VIEW_CAMERA_DISTANCE_DEFAULT = 2.2f;
+
+    // View Gizmo System
+    public static final String VIEW_GIZMO_MENU = "editor/ViewGizmo/ViewGizmo";
+    public static final String[] VIEW_GIZMO_AXES = { "x", "-x", "y", "-y", "z", "-z" };
+    public static final int VIEW_GIZMO_BUBBLES_PER_ARM = 2;
+    public static final float[][] VIEW_GIZMO_AXIS_VECTORS = {
+            { 1f, 0f, 0f }, { -1f, 0f, 0f }, { 0f, 1f, 0f }, { 0f, -1f, 0f }, { 0f, 0f, 1f }, { 0f, 0f, -1f } };
+    public static final int VIEW_GIZMO_ENTRY_BUBBLES = 0;
+    public static final int VIEW_GIZMO_ENTRY_ARMS = VIEW_GIZMO_AXES.length;
+    public static final float VIEW_GIZMO_RADIUS_PIXELS = 32f;
+    public static final int VIEW_GIZMO_STEPS = 33;
+    public static final float VIEW_GIZMO_ARM_PIXELS = 2f;
+    public static final float VIEW_GIZMO_FACING_COSINE = 0.999f;
+
+    // Brushes Menu System
+    public static final String BRUSHES_MENU_BRUSHES = "editor/Brushes/Brushes";
+    public static final String BRUSHES_TEMPLATE_BRUSH_ROW = "editor/Brushes/brushes_preset_row";
+    public static final String BRUSHES_TEMPLATE_BRUSH_ROW_SELECTED = "editor/Brushes/brushes_preset_row_selected";
+    public static final int BRUSHES_ENTRY_BRUSHES = 0;
+    public static final String BRUSHES_ELEMENT_BRUSH_LABEL = "brushes_preset_label";
+    public static final String BRUSHES_ELEMENT_BRUSH_DETAIL = "brushes_preset_detail";
+    public static final String BRUSHES_ELEMENT_BRUSH_THUMBNAIL = "brushes_preset_thumbnail";
+
+    // Tools Menu System
+    public static final String TOOLS_MENU_TOOLS = "editor/Tools/Tools";
+    public static final String TOOLS_TEMPLATE_TOOL_ROW = "editor/Tools/tools_tool_row";
+    public static final String TOOLS_TEMPLATE_TOOL_ROW_SELECTED = "editor/Tools/tools_tool_row_selected";
+    public static final String TOOLS_TEMPLATE_ACTION_GROUP_ROW = "editor/Tools/tools_action_group_row";
+    public static final String TOOLS_TEMPLATE_ACTION_ROW = "editor/Tools/tools_action_row";
+    public static final String[] TOOLS_TEMPLATE_OPTION_ROWS = {
+            "editor/Tools/tools_option_row",
+            "editor/Tools/tools_option_switch_row",
+            "editor/Tools/tools_option_choice_row" };
+    public static final String TOOLS_TEMPLATE_CHOICE_ROW = "editor/Tools/tools_choice_row";
+    public static final String TOOLS_TEMPLATE_CHOICE_ROW_SELECTED = "editor/Tools/tools_choice_row_selected";
+    public static final int TOOLS_ENTRY_CANVAS_TITLE = 0;
+    public static final int TOOLS_ENTRY_TOOLS = 1;
+    public static final int TOOLS_ENTRY_TOOL_TITLE = 2;
+    public static final int TOOLS_ENTRY_OPTIONS = 3;
+    public static final String TOOLS_ELEMENT_TOOL_LABEL = "tools_tool_label";
+    public static final String TOOLS_ELEMENT_TOOL_ICON = "tools_tool_icon";
+    public static final String TOOLS_ELEMENT_ACTION_GROUP_LABEL = "tools_action_group_label";
+    public static final String TOOLS_ELEMENT_ACTION_LABEL = "tools_action_label";
+    public static final String TOOLS_ELEMENT_OPTION_LABEL = "tools_option_label";
+    public static final String TOOLS_ELEMENT_OPTION_VALUE = "tools_option_value";
+    public static final String TOOLS_ELEMENT_OPTION_LOWER = "tools_option_lower";
+    public static final String TOOLS_ELEMENT_OPTION_RAISE = "tools_option_raise";
+    public static final String TOOLS_ELEMENT_OPTION_TRACK = "tools_option_track";
+    public static final String TOOLS_ELEMENT_OPTION_KNOB = "tools_option_knob";
+    public static final String TOOLS_ELEMENT_OPTION_VALUE_BUTTON = "tools_option_value_button";
+    public static final String TOOLS_ELEMENT_OPTION_SWITCH_FILL = "tools_option_switch_fill";
+    public static final String TOOLS_ELEMENT_CHOICE_LABEL = "tools_choice_label";
+    public static final float TOOLS_SWITCH_ON_ALPHA = 1f;
+    public static final float TOOLS_SWITCH_OFF_ALPHA = 0f;
+    public static final String TOOLS_TITLE_NO_CANVAS = "No tools for this window";
+    public static final String TOOLS_TITLE_OPTIONS_SUFFIX = " Options";
+    public static final String TOOLS_TITLE_NO_OPTIONS = "Tool Options";
 }

@@ -3,11 +3,10 @@ package application.kernel.kernelpipeline.kernel;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 
-import org.lwjgl.system.MemoryUtil;
-
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.memory.BufferUtility;
+import org.lwjgl.system.MemoryUtil;
 
 public class KernelArgumentInstance extends InstancePackage {
 

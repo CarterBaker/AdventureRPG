@@ -14,6 +14,8 @@ public class ConstructStampAsyncContainer extends AsyncContainerPackage {
     // Foundation
     int[] columnFloorY;
 
+    // Internal \\
+
     @Override
     protected void create() {
         this.columnFloorY = new int[WorldSetting.CONSTRUCT_STAMP_COLUMN_COUNT];

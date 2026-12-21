@@ -49,7 +49,7 @@ public final class TerrainCarveUtility extends EngineUtility {
 
     public static void fillCaveLattice(
             long seed,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             long originX, int originY, long originZ,
             int side,
             int rows,
@@ -58,7 +58,7 @@ public final class TerrainCarveUtility extends EngineUtility {
         for (int z = 0; z < side; z++) {
             for (int x = 0; x < side; x++) {
 
-                point.resolve(originX + (long) x * WorldSetting.CAVE_LATTICE_STEP_BLOCKS,
+                surfacePointStruct.resolve(originX + (long) x * WorldSetting.CAVE_LATTICE_STEP_BLOCKS,
                         originZ + (long) z * WorldSetting.CAVE_LATTICE_STEP_BLOCKS);
 
                 for (int row = 0; row < rows; row++) {
@@ -68,39 +68,39 @@ public final class TerrainCarveUtility extends EngineUtility {
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_SPAGHETTI_A] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_SPAGHETTI_SEED_SALT_A,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_SPAGHETTI_WAVELENGTH_BLOCKS,
                             WorldSetting.CAVE_SPAGHETTI_VERTICAL_SCALE);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_SPAGHETTI_B] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_SPAGHETTI_SEED_SALT_B,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_SPAGHETTI_WAVELENGTH_BLOCKS,
                             WorldSetting.CAVE_SPAGHETTI_VERTICAL_SCALE);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_SPAGHETTI_RADIUS] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_SPAGHETTI_RADIUS_SEED_SALT,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_SPAGHETTI_RADIUS_WAVELENGTH_BLOCKS, 1f);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_CHEESE] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_CHEESE_SEED_SALT,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_CHEESE_WAVELENGTH_BLOCKS, WorldSetting.CAVE_CHEESE_VERTICAL_SCALE);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_NOODLE_A] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_NOODLE_SEED_SALT_A,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_NOODLE_WAVELENGTH_BLOCKS, WorldSetting.CAVE_NOODLE_VERTICAL_SCALE);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_NOODLE_B] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_NOODLE_SEED_SALT_B,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_NOODLE_WAVELENGTH_BLOCKS, WorldSetting.CAVE_NOODLE_VERTICAL_SCALE);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_NOODLE_GATE] = TerrainNoiseUtility.sampleVolume(
                             seed ^ WorldSetting.CAVE_NOODLE_GATE_SEED_SALT,
-                            point, worldY,
+                            surfacePointStruct, worldY,
                             WorldSetting.CAVE_NOODLE_GATE_WAVELENGTH_BLOCKS, 1f);
 
                     outLattice[base + WorldSetting.CAVE_CHANNEL_CHEESE] += outLattice[base
@@ -112,7 +112,7 @@ public final class TerrainCarveUtility extends EngineUtility {
                     outLattice[base + WorldSetting.CAVE_CHANNEL_SEA] = seaChannel
                             ? TerrainNoiseUtility.sampleVolume(
                                     seed ^ WorldSetting.CAVE_SEA_SEED_SALT,
-                                    point, worldY,
+                                    surfacePointStruct, worldY,
                                     WorldSetting.CAVE_SEA_WAVELENGTH_BLOCKS, WorldSetting.CAVE_SEA_VERTICAL_SCALE)
                             : 0f;
                 }
@@ -122,7 +122,7 @@ public final class TerrainCarveUtility extends EngineUtility {
 
     public static void fillVeinLattice(
             long seed,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             long originX, int originY, long originZ,
             int rows,
             long[] veinSeeds,
@@ -135,7 +135,7 @@ public final class TerrainCarveUtility extends EngineUtility {
         for (int z = 0; z < WorldSetting.CAVE_LATTICE_SIDE; z++) {
             for (int x = 0; x < WorldSetting.CAVE_LATTICE_SIDE; x++) {
 
-                point.resolve(originX + (long) x * WorldSetting.CAVE_LATTICE_STEP_BLOCKS,
+                surfacePointStruct.resolve(originX + (long) x * WorldSetting.CAVE_LATTICE_STEP_BLOCKS,
                         originZ + (long) z * WorldSetting.CAVE_LATTICE_STEP_BLOCKS);
 
                 for (int row = 0; row < rows; row++) {
@@ -152,12 +152,12 @@ public final class TerrainCarveUtility extends EngineUtility {
                         int veinBase = base + vein * WorldSetting.CAVE_VEIN_CHANNELS_PER_VEIN;
 
                         outLattice[veinBase + WorldSetting.CAVE_CHANNEL_VEIN_RIBBON] = TerrainNoiseUtility.sampleVolume(
-                                veinSeed, point, worldY,
+                                veinSeed, surfacePointStruct, worldY,
                                 WorldSetting.TERRAIN_VEIN_WAVELENGTH_BLOCKS, 1f);
 
                         outLattice[veinBase + WorldSetting.CAVE_CHANNEL_VEIN_GATE] = TerrainNoiseUtility.sampleVolume(
                                 veinSeed ^ WorldSetting.TERRAIN_VEIN_GATE_SEED_SALT,
-                                point, worldY,
+                                surfacePointStruct, worldY,
                                 WorldSetting.TERRAIN_VEIN_GATE_WAVELENGTH_BLOCKS, 1f);
                     }
                 }
@@ -166,7 +166,7 @@ public final class TerrainCarveUtility extends EngineUtility {
     }
 
     public static void resolveLatticePoint(
-            LatticePointStruct point,
+            LatticePointStruct latticePointStruct,
             int side,
             int rows,
             int channels,
@@ -181,25 +181,25 @@ public final class TerrainCarveUtility extends EngineUtility {
         int cellZ = Math.min((int) (localZ / WorldSetting.CAVE_LATTICE_STEP_BLOCKS),
                 side - EngineSetting.POINTS_PER_SEGMENT);
 
-        point.weightX = (localX - cellX * WorldSetting.CAVE_LATTICE_STEP_BLOCKS)
+        latticePointStruct.weightX = (localX - cellX * WorldSetting.CAVE_LATTICE_STEP_BLOCKS)
                 / WorldSetting.CAVE_LATTICE_STEP_BLOCKS;
-        point.weightY = (localY - cellY * WorldSetting.CAVE_LATTICE_STEP_BLOCKS)
+        latticePointStruct.weightY = (localY - cellY * WorldSetting.CAVE_LATTICE_STEP_BLOCKS)
                 / WorldSetting.CAVE_LATTICE_STEP_BLOCKS;
-        point.weightZ = (localZ - cellZ * WorldSetting.CAVE_LATTICE_STEP_BLOCKS)
+        latticePointStruct.weightZ = (localZ - cellZ * WorldSetting.CAVE_LATTICE_STEP_BLOCKS)
                 / WorldSetting.CAVE_LATTICE_STEP_BLOCKS;
 
-        point.base = latticeIndex(side, cellX, cellY, cellZ) * channels;
-        point.strideX = channels;
-        point.strideY = side * side * channels;
-        point.strideZ = side * channels;
+        latticePointStruct.base = latticeIndex(side, cellX, cellY, cellZ) * channels;
+        latticePointStruct.strideX = channels;
+        latticePointStruct.strideY = side * side * channels;
+        latticePointStruct.strideZ = side * channels;
     }
 
-    public static float sampleLatticePoint(float[] lattice, LatticePointStruct point, int channel) {
+    public static float sampleLatticePoint(float[] lattice, LatticePointStruct latticePointStruct, int channel) {
 
-        int corner = point.base + channel;
-        int strideX = point.strideX;
-        int strideY = point.strideY;
-        int strideZ = point.strideZ;
+        int corner = latticePointStruct.base + channel;
+        int strideX = latticePointStruct.strideX;
+        int strideY = latticePointStruct.strideY;
+        int strideZ = latticePointStruct.strideZ;
 
         float v000 = lattice[corner];
         float v100 = lattice[corner + strideX];
@@ -210,10 +210,16 @@ public final class TerrainCarveUtility extends EngineUtility {
         float v011 = lattice[corner + strideY + strideZ];
         float v111 = lattice[corner + strideX + strideY + strideZ];
 
-        float near = lerp(lerp(v000, v100, point.weightX), lerp(v010, v110, point.weightX), point.weightY);
-        float far = lerp(lerp(v001, v101, point.weightX), lerp(v011, v111, point.weightX), point.weightY);
+        float near =
+                lerp(
+                lerp(v000, v100, latticePointStruct.weightX), lerp(v010, v110, latticePointStruct.weightX),
+                latticePointStruct.weightY);
+        float far =
+                lerp(
+                lerp(v001, v101, latticePointStruct.weightX), lerp(v011, v111, latticePointStruct.weightX),
+                latticePointStruct.weightY);
 
-        return lerp(near, far, point.weightZ);
+        return lerp(near, far, latticePointStruct.weightZ);
     }
 
     public static float readLattice(float[] lattice, int side, int channels, int channel, int x, int row, int z) {
@@ -357,11 +363,11 @@ public final class TerrainCarveUtility extends EngineUtility {
 
     // Entrances \\
 
-    public static boolean isEntrance(long seed, SurfacePointStruct point) {
+    public static boolean isEntrance(long seed, SurfacePointStruct surfacePointStruct) {
 
         float field = TerrainNoiseUtility.sampleFractal(
                 seed ^ WorldSetting.CAVE_ENTRANCE_SEED_SALT,
-                point,
+                surfacePointStruct,
                 WorldSetting.CAVE_ENTRANCE_WAVELENGTH_BLOCKS,
                 WorldSetting.TERRAIN_FEATURE_MASK_OCTAVES,
                 WorldSetting.TERRAIN_FEATURE_MASK_PERSISTENCE,
@@ -372,14 +378,14 @@ public final class TerrainCarveUtility extends EngineUtility {
 
     // Veins \\
 
-    public static boolean isVeinGateOpen(float gate, BiomeVeinStruct vein) {
-        return vein.getAbundance() > 0f && gate > WorldSetting.TERRAIN_VEIN_GATE_THRESHOLD
-                - vein.getAbundance() * WorldSetting.TERRAIN_VEIN_GATE_RANGE;
+    public static boolean isVeinGateOpen(float gate, BiomeVeinStruct biomeVeinStruct) {
+        return biomeVeinStruct.getAbundance() > 0f && gate > WorldSetting.TERRAIN_VEIN_GATE_THRESHOLD
+                - biomeVeinStruct.getAbundance() * WorldSetting.TERRAIN_VEIN_GATE_RANGE;
     }
 
-    public static float resolveVeinRichness(float ribbon, BiomeVeinStruct vein) {
+    public static float resolveVeinRichness(float ribbon, BiomeVeinStruct biomeVeinStruct) {
 
-        float halfWidth = vein.getThicknessBlocks() * WorldSetting.TERRAIN_VEIN_SHEET_GRADIENT
+        float halfWidth = biomeVeinStruct.getThicknessBlocks() * WorldSetting.TERRAIN_VEIN_SHEET_GRADIENT
                 / (float) WorldSetting.TERRAIN_VEIN_WAVELENGTH_BLOCKS;
 
         if (halfWidth <= 0f)

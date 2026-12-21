@@ -1,9 +1,14 @@
 package editor.bootstrap.infopipeline;
 
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
+
 public class InfoSetting {
 
     /*
-     * Every constant the info pipeline owns: schemas, drafts, deletes, the hierarchy, values, references and problems.
+     * Every constant the info pipeline owns, labelled by class in the order the pipeline creates and runs them:
+     * schemas, drafts, deletes, values, references and problems, then the Hierarchy context and the Dev info and ARPG
+     * viewer panels.
      */
 
     // Info Manager
@@ -240,4 +245,93 @@ public class InfoSetting {
     // Words
     public static final char INFO_KEY_WORD_SEPARATOR = '_';
     public static final char INFO_LABEL_WORD_SEPARATOR = ' ';
+
+    // Hierarchy Context
+    public static final FileMenuTableStruct FILE_MENU_INFO = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.InfoPanelBranch")
+            .with(FileMenuAction.NEW, "newEntry")
+            .with(FileMenuAction.DUPLICATE, "copySelection")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.SAVE_ALL, "saveAll")
+            .with(FileMenuAction.REVERT, "revert")
+            .with(FileMenuAction.DELETE, "deleteSelection");
+
+    // Dev Info System
+    public static final float DEV_INFO_REFRESH_SECONDS = 0.25f;
+    public static final String DEV_INFO_HEADER_POSITION = "Position";
+    public static final String DEV_INFO_HEADER_PLACE = "Place";
+    public static final String DEV_INFO_HEADER_TIME = "Time";
+    public static final String DEV_INFO_HEADER_SKY = "Sky";
+    public static final String DEV_INFO_HEADER_WEATHER = "Weather";
+    public static final String DEV_INFO_HEADER_RESIDENT = "Resident Faced";
+    public static final String DEV_INFO_ROW_WORLD = "World";
+    public static final String DEV_INFO_ROW_CHUNK = "Chunk";
+    public static final String DEV_INFO_ROW_CANONICAL_CHUNK = "Canonical Chunk";
+    public static final String DEV_INFO_ROW_IN_CHUNK = "In Chunk";
+    public static final String DEV_INFO_ROW_POSITION = "Position";
+    public static final String DEV_INFO_ROW_BIOME = "Biome";
+    public static final String DEV_INFO_ROW_LATITUDE = "Latitude";
+    public static final String DEV_INFO_ROW_NORTH_HEADING = "North Heading";
+    public static final String DEV_INFO_ROW_CLOCK = "Clock";
+    public static final String DEV_INFO_ROW_LOCAL_TIME = "Local Solar Time";
+    public static final String DEV_INFO_ROW_DAY_LENGTH = "Day Length";
+    public static final String DEV_INFO_ROW_YEAR = "Year";
+    public static final String DEV_INFO_ROW_ALTITUDE = "Altitude";
+    public static final String DEV_INFO_ROW_AIR_ABOVE = "Air Above";
+    public static final String DEV_INFO_ROW_HORIZON_DIP = "Horizon Dip";
+    public static final String DEV_INFO_ROW_SUN_ELEVATION = "Sun Elevation";
+    public static final String DEV_INFO_ROW_SUN_FLATTENING = "Sun Flattening";
+    public static final String DEV_INFO_ROW_SUN_DECLINATION = "Sun Declination";
+    public static final String DEV_INFO_ROW_SUN_DISTANCE = "Sun Distance";
+    public static final String DEV_INFO_ROW_MOON_ELEVATION = "Moon Elevation";
+    public static final String DEV_INFO_ROW_MOON_LIT = "Moon Lit";
+    public static final String DEV_INFO_ROW_MOON_SIZE = "Moon Size";
+    public static final String DEV_INFO_ROW_WEATHER = "Weather";
+    public static final String DEV_INFO_ROW_TEMPERATURE = "Temperature";
+    public static final String DEV_INFO_ROW_WIND = "Wind Speed";
+    public static final String DEV_INFO_ROW_HUMIDITY = "Humidity";
+    public static final String DEV_INFO_ROW_CLOUDS = "Cloud Cover";
+    public static final String DEV_INFO_ROW_PRECIPITATION = "Precipitation";
+    public static final String DEV_INFO_ROW_RESIDENT = "Resident";
+    public static final String DEV_INFO_ROW_NAME = "Name";
+    public static final String DEV_INFO_ROW_AGE = "Age";
+    public static final String DEV_INFO_ROW_BORN = "Born";
+    public static final String DEV_INFO_ROW_DIES = "Dies";
+    public static final String DEV_INFO_ROW_LINE = "Line";
+    public static final String DEV_INFO_LINE_CHILD = "born there";
+    public static final String DEV_INFO_LINE_NEWCOMER = "came from elsewhere";
+    public static final String DEV_INFO_ROW_HOUSEHOLD = "Household";
+    public static final String DEV_INFO_ROW_ACTIVITY = "Doing";
+    public static final String DEV_INFO_ROW_POSSESSIONS = "Household Keeps";
+    public static final String[] DEV_INFO_HOUSEHOLD_ROLES = {
+            "holds a spot of its own", "head of the home", "mate of the head", "elder of the home",
+            "child of the home", "kin of the head", "lodges with the family", "has a room at the inn",
+            "sleeps rough at the commons", "squats in an empty home", "roams the land"};
+    public static final float DEV_INFO_FACED_REACH_BLOCKS = 8f;
+    public static final String DEV_INFO_NO_PLAYER = "No player in this window";
+    public static final String DEV_INFO_NONE = "None";
+    public static final String DEV_INFO_FORMAT_PAIR = "%d, %d";
+    public static final String DEV_INFO_FORMAT_TRIPLE = "%.2f, %.2f, %.2f";
+    public static final String DEV_INFO_FORMAT_DECIMAL = "%.2f";
+    public static final String DEV_INFO_FORMAT_SHARE = "%.4f";
+    public static final String DEV_INFO_FORMAT_DEGREES = "%.2f°";
+    public static final String DEV_INFO_FORMAT_PERCENT = "%.1f%%";
+    public static final String DEV_INFO_FORMAT_HOURS = "%.2f h";
+    public static final String DEV_INFO_FORMAT_TEMPERATURE = "%.1f°";
+    public static final String DEV_INFO_FORMAT_CLOCK = "%02d:%02d";
+    public static final String DEV_INFO_FORMAT_YEARS = "%d years";
+    public static final String DEV_INFO_FORMAT_LINE = "tenure %d, %s";
+    public static final String DEV_INFO_FORMAT_POSSESSIONS = "%d things, short of %d";
+
+    // Arpg Viewer Panel System
+    public static final String ARPG_VIEWER_MENU_ARPG_VIEWER = "editor/ArpgViewer/ArpgViewer";
+    public static final String ARPG_VIEWER_MENU_LINE = "editor/ArpgViewer/arpg_viewer_line";
+    public static final String ARPG_VIEWER_MENU_LINE_ERROR = "editor/ArpgViewer/arpg_viewer_line_error";
+    public static final int ARPG_VIEWER_ENTRY_LINES = 0;
+    public static final int ARPG_VIEWER_ENTRY_TITLE = 1;
+    public static final String ARPG_VIEWER_LINE_SEPARATOR = "\n";
+    public static final String ARPG_VIEWER_TITLE_NO_SELECTION = "ARPG Viewer";
+    public static final String ARPG_VIEWER_MESSAGE_NO_SELECTION =
+            "Select a file in the Hierarchy to view its decoded contents.";
+    public static final String ARPG_VIEWER_MESSAGE_NOT_ON_DISK = "This file has not been saved to disk yet.";
 }

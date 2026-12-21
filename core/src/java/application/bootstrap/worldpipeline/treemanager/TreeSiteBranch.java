@@ -300,23 +300,26 @@ class TreeSiteBranch extends BranchPackage {
 
         for (int i = 0; i < scratch.siteCount; i++) {
 
-            int bucket = resolveBucket(scratch, scratch.sites.get(i));
+            TreeSiteStruct treeSiteStruct = scratch.sites.get(i);
+            int relativeX = treeSiteStruct.getRelativeX();
+            int relativeZ = treeSiteStruct.getRelativeZ();
+            int bucket = relativeZ / bucketSize * scratch.bucketsX + relativeX / bucketSize;
 
+            scratch.bucketRelativeX[i] = relativeX;
+            scratch.bucketRelativeZ[i] = relativeZ;
+            scratch.bucketClearanceBlocks[i] = treeSiteStruct.getClearanceBlocks();
             scratch.bucketNext[i] = scratch.bucketHeads[bucket];
             scratch.bucketHeads[bucket] = i;
         }
     }
 
-    private int resolveBucket(TreeSiteAsyncContainer scratch, TreeSiteStruct treeSiteStruct) {
-        return treeSiteStruct.getRelativeZ() / scratch.bucketSize * scratch.bucketsX
-                + treeSiteStruct.getRelativeX() / scratch.bucketSize;
-    }
-
     private boolean stands(TreeSiteAsyncContainer scratch, int index) {
 
-        TreeSiteStruct treeSiteStruct = scratch.sites.get(index);
-        int bucketX = treeSiteStruct.getRelativeX() / scratch.bucketSize;
-        int bucketZ = treeSiteStruct.getRelativeZ() / scratch.bucketSize;
+        int relativeX = scratch.bucketRelativeX[index];
+        int relativeZ = scratch.bucketRelativeZ[index];
+        float clearanceBlocks = scratch.bucketClearanceBlocks[index];
+        int bucketX = relativeX / scratch.bucketSize;
+        int bucketZ = relativeZ / scratch.bucketSize;
         int lastX = Math.min(bucketX + 1, scratch.bucketsX - 1);
         int lastZ = Math.min(bucketZ + 1, scratch.bucketsZ - 1);
 
@@ -325,19 +328,25 @@ class TreeSiteBranch extends BranchPackage {
                 for (int other = scratch.bucketHeads[z * scratch.bucketsX + x];
                         other != EngineSetting.INDEX_NOT_FOUND;
                         other = scratch.bucketNext[other])
-                    if (other != index && crowds(scratch.sites.get(other), treeSiteStruct))
+                    if (other != index && crowds(scratch, other, relativeX, relativeZ, clearanceBlocks)
+                            && scratch.sites.get(other).outranks(scratch.sites.get(index)))
                         return false;
 
         return true;
     }
 
-    private boolean crowds(TreeSiteStruct crowdingTreeSiteStruct, TreeSiteStruct treeSiteStruct) {
+    private boolean crowds(
+            TreeSiteAsyncContainer scratch,
+            int other,
+            int relativeX,
+            int relativeZ,
+            float clearanceBlocks) {
 
-        int deltaX = crowdingTreeSiteStruct.getRelativeX() - treeSiteStruct.getRelativeX();
-        int deltaZ = crowdingTreeSiteStruct.getRelativeZ() - treeSiteStruct.getRelativeZ();
-        float room = crowdingTreeSiteStruct.getClearanceBlocks() + treeSiteStruct.getClearanceBlocks();
+        int deltaX = scratch.bucketRelativeX[other] - relativeX;
+        int deltaZ = scratch.bucketRelativeZ[other] - relativeZ;
+        float room = scratch.bucketClearanceBlocks[other] + clearanceBlocks;
 
-        return deltaX * deltaX + deltaZ * deltaZ < room * room && crowdingTreeSiteStruct.outranks(treeSiteStruct);
+        return deltaX * deltaX + deltaZ * deltaZ < room * room;
     }
 
     // Growth \\

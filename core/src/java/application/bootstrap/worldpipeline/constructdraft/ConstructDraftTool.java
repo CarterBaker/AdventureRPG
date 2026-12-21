@@ -24,6 +24,7 @@ public enum ConstructDraftTool {
     FURNITURE(null, false, false),
     WEAR(ConstructDraftLayer.WEAR, true, true);
 
+    // Values
     public static final ConstructDraftTool[] VALUES = values();
 
     // Internal

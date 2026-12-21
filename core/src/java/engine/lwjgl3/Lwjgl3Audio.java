@@ -4,21 +4,20 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-import org.lwjgl.openal.AL;
+import engine.audio.Audio;
+import engine.root.EngineSetting;
+import engine.root.EngineUtility;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
-import org.lwjgl.openal.ALCapabilities;
-import org.lwjgl.openal.ALC;
+import org.lwjgl.openal.AL;
 import org.lwjgl.openal.ALC10;
+import org.lwjgl.openal.ALC;
 import org.lwjgl.openal.ALCCapabilities;
+import org.lwjgl.openal.ALCapabilities;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.stb.STBVorbisInfo;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-
-import engine.audio.Audio;
-import engine.root.EngineSetting;
-import engine.root.EngineUtility;
 
 class Lwjgl3Audio implements Audio {
 

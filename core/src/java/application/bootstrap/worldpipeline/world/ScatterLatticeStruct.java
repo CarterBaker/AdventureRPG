@@ -42,7 +42,15 @@ public class ScatterLatticeStruct extends StructPackage {
     private int cellKeyZ;
     private int cellFace;
     private int cellTurns;
-    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct;
+
+    // Constructor \\
+
+    public ScatterLatticeStruct() {
+
+        // Cell
+        this.foldGlobeFrameStruct = new GlobeFrameStruct();
+    }
 
     // Query \\
 

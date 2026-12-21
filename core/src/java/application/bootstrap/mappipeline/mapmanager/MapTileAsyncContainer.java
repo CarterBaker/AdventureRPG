@@ -5,7 +5,6 @@ import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -48,6 +47,8 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
     TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
     Vector3Double direction;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -73,6 +74,8 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
         this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.direction = new Vector3Double();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

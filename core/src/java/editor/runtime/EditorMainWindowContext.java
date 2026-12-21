@@ -1,9 +1,9 @@
 package editor.runtime;
 
-import editor.runtime.dock.EditorDockSystem;
-import editor.runtime.frame.EditorFrameSystem;
-import editor.runtime.hintbar.EditorHintBarSystem;
-import editor.runtime.toolbar.EditorToolbarSystem;
+import editor.bootstrap.tabpipeline.tabmanager.EditorDockSystem;
+import editor.bootstrap.tabpipeline.tabmanager.EditorFrameSystem;
+import editor.bootstrap.tabpipeline.tabmanager.EditorHintBarSystem;
+import editor.bootstrap.tabpipeline.tabmanager.EditorToolbarSystem;
 import engine.root.ContextPackage;
 
 public class EditorMainWindowContext extends ContextPackage {
@@ -24,6 +24,7 @@ public class EditorMainWindowContext extends ContextPackage {
 
     @Override
     protected void create() {
+
         this.editorDockSystem = create(EditorDockSystem.class);
         this.editorToolbarSystem = create(EditorToolbarSystem.class);
         create(EditorFrameSystem.class);
@@ -32,6 +33,7 @@ public class EditorMainWindowContext extends ContextPackage {
 
     @Override
     protected void awake() {
+
         getWindow().setCaptureEligible(false);
         editorDockSystem.openBaseMenu(EditorSetting.MENU_EDITOR_BASE);
         editorToolbarSystem.openToolbar(EditorSetting.MENU_EDITOR_TOOLBAR);

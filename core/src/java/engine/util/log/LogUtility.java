@@ -128,13 +128,13 @@ public class LogUtility extends EngineUtility {
         }
     }
 
-    private static void appendLine(LogLineStruct line) {
+    private static void appendLine(LogLineStruct logLineStruct) {
 
-        history[(int) (lineCount % history.length)] = line;
+        history[(int) (lineCount % history.length)] = logLineStruct;
         lineCount++;
 
         if (logWriter != null)
-            logWriter.println(formatLine(line));
+            logWriter.println(formatLine(logLineStruct));
     }
 
     // File \\
@@ -180,8 +180,10 @@ public class LogUtility extends EngineUtility {
 
     // Utility \\
 
-    public static String formatLine(LogLineStruct line) {
-        return String.format(EngineSetting.LOG_LINE_FORMAT, line.getTimeStamp(), line.getLogLevel(), line.getText());
+    public static String formatLine(LogLineStruct logLineStruct) {
+        return String.format(
+                EngineSetting.LOG_LINE_FORMAT, logLineStruct.getTimeStamp(), logLineStruct.getLogLevel(),
+                logLineStruct.getText());
     }
 
     public static String describe(Throwable failure) {

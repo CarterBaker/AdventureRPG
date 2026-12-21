@@ -2,21 +2,21 @@ package editor.bootstrap.recorderpipeline.recordermanager;
 
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
-import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.NoteScale;
+import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.util.NoteUtility;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingLaneStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingSourceKind;
 import editor.bootstrap.recorderpipeline.recording.VideoFormat;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.curves.CurveKeyMode;
@@ -279,7 +279,8 @@ class RecordingRowBranch extends BranchPackage {
 
         RecordingClipInstance recordingClipInstance = findSelectedClip();
 
-        return recordingClipInstance != null && recordingClipInstance.getSongClip() != null ? recordingClipInstance : null;
+        return recordingClipInstance != null && recordingClipInstance.getSongClip() != null ? recordingClipInstance
+                : null;
     }
 
     // Values \\
@@ -683,7 +684,8 @@ class RecordingRowBranch extends BranchPackage {
             case RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT -> {
                 if (recordingClipInstance != null)
                     replaceClip(
-                            recordingClipInstance, findInstrument(text), recordingClipInstance.getSongClip().getVolume(),
+                            recordingClipInstance, findInstrument(text),
+                            recordingClipInstance.getSongClip().getVolume(),
                             recordingClipInstance.getSongClip().getTranspose());
             }
             case RecorderSetting.RECORDER_ROW_CLIP_VOLUME -> {

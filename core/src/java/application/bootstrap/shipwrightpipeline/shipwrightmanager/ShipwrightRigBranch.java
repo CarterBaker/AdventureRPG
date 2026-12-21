@@ -45,6 +45,7 @@ class ShipwrightRigBranch extends BranchPackage {
     private ShipwrightHullBranch shipwrightHullBranch;
     private ShipwrightFittingBranch shipwrightFittingBranch;
 
+    // Scratch
     private IntArrayList ladderScratch;
 
     // Internal \\

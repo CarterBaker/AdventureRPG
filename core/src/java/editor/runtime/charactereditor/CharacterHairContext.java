@@ -1,9 +1,9 @@
 package editor.runtime.charactereditor;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.tabpipeline.TabSetting;
-import editor.runtime.EditorSetting;
 
 public class CharacterHairContext extends CharacterToolContext {
 
@@ -31,6 +31,6 @@ public class CharacterHairContext extends CharacterToolContext {
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_HAIR;
+        return CharacterEditorSetting.FILE_MENU_HAIR;
     }
 }

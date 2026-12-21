@@ -21,7 +21,8 @@ Calendars, the clock, days and seasons, and where the sun and moon stand. `.clau
 ## Who owns each operation
 
 - **Time:** a closed-form function of the world's epoch; any gap lands on the right date in one step.
-- **The sun and moon:** only `SolarTrackerBranch` / `LunarTrackerBranch` through `CelestialUtility`.
+- **The sun and moon:** only `SolarTrackerBranch` / `LunarTrackerBranch` through `CelestialUtility`; fractions of a day
+  or orbit wrap through `PeriodUtility.wrapFraction`, season keyframes ease through `CurveUtility.smoothstepClamped`.
 - **The daily random:** only `DayTrackerBranch.resolveDailyRandom`, blended between today's and tomorrow's seed with
   `CurveUtility.smoothstep`.
 

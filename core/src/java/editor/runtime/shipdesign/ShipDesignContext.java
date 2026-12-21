@@ -6,8 +6,9 @@ import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignRend
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
-import editor.runtime.EditorSetting;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
+import editor.bootstrap.shipviewerpipeline.ShipViewerSetting;
+import editor.bootstrap.shipviewerpipeline.shipviewermanager.ShipDesignTabSystem;
 import engine.root.ContextPackage;
 
 public class ShipDesignContext extends ContextPackage implements FileMenuProvider {
@@ -22,24 +23,17 @@ public class ShipDesignContext extends ContextPackage implements FileMenuProvide
      * as the game shares them.
      */
 
-    // Internal
-    private ShipDesignSystem shipDesignSystem;
-    private ShipDesignDialogSystem shipDesignDialogSystem;
-    private ShipDesignRenderSystem shipDesignRenderSystem;
-    private ShipDesignBranch shipDesignBranch;
-    private ShipDesignTabSystem shipDesignTabSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.shipDesignSystem = create(ShipDesignSystem.class);
-        this.shipDesignDialogSystem = create(ShipDesignDialogSystem.class);
-        this.shipDesignRenderSystem = create(ShipDesignRenderSystem.class);
-        this.shipDesignBranch = create(ShipDesignBranch.class);
-        this.shipDesignTabSystem = create(ShipDesignTabSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+
+        create(ShipDesignSystem.class);
+        create(ShipDesignDialogSystem.class);
+        create(ShipDesignRenderSystem.class);
+        create(ShipDesignBranch.class);
+        create(ShipDesignTabSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -51,6 +45,6 @@ public class ShipDesignContext extends ContextPackage implements FileMenuProvide
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_SHIP_DESIGNS;
+        return ShipViewerSetting.FILE_MENU_SHIP_DESIGNS;
     }
 }

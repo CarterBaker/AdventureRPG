@@ -133,6 +133,7 @@ public enum LayoutPlannerParameter implements PlannerParameter {
             EngineSetting.INDEX_NOT_FOUND, "Branch chance", 0.05f, 0f, 1f, false,
             WorldSetting.DEFAULT_DUNGEON_BRANCH_CHANCE, null);
 
+    // Node
     public final LayoutPlannerNode node;
     public final String group;
     public final String key;

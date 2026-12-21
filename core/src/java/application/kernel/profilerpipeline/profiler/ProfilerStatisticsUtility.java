@@ -14,15 +14,15 @@ public final class ProfilerStatisticsUtility extends EngineUtility {
 
     // Percentile \\
 
-    public static float percentile(ProfilerSampleStruct sample, float fraction, float[] scratch) {
+    public static float percentile(ProfilerSampleStruct profilerSampleStruct, float fraction, float[] scratch) {
 
-        int count = Math.min(sample.getHistoryCount(), scratch.length);
+        int count = Math.min(profilerSampleStruct.getHistoryCount(), scratch.length);
 
         if (count == 0)
             return 0f;
 
         for (int i = 0; i < count; i++)
-            scratch[i] = sample.getHistory(i);
+            scratch[i] = profilerSampleStruct.getHistory(i);
 
         return percentile(scratch, count, fraction);
     }

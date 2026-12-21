@@ -1,6 +1,8 @@
 package editor.bootstrap.animationtreeeditorpipeline;
 
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 
 public class AnimationTreeEditorSetting {
 
@@ -213,4 +215,12 @@ public class AnimationTreeEditorSetting {
 
     // Properties
     public static final String PROPERTIES_TITLE = "Blend Tree";
+
+    // Animation Tree Editor Context
+    public static final FileMenuTableStruct FILE_MENU_ANIMATION_TREE = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.AnimationTreeEditorBranch")
+            .with(FileMenuAction.NEW, "newTree")
+            .with(FileMenuAction.SAVE, "saveTree")
+            .with(FileMenuAction.REVERT, "revertTree")
+            .with(FileMenuAction.DELETE, "deleteTree");
 }

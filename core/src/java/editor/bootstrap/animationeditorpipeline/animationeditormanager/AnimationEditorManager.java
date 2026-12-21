@@ -6,7 +6,10 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigIkChainStruct;
 import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -15,8 +18,6 @@ import editor.bootstrap.recorderpipeline.recording.RecorderState;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -429,8 +430,8 @@ public class AnimationEditorManager extends ManagerPackage {
 
     private static int compareClipNames(String first, String second) {
 
-        int firstSplit = Math.max(0, first.lastIndexOf(EditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR));
-        int secondSplit = Math.max(0, second.lastIndexOf(EditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR));
+        int firstSplit = Math.max(0, first.lastIndexOf(CharacterEditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR));
+        int secondSplit = Math.max(0, second.lastIndexOf(CharacterEditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR));
         int folder = String.CASE_INSENSITIVE_ORDER.compare(
                 first.substring(0, firstSplit), second.substring(0, secondSplit));
 
@@ -753,7 +754,7 @@ public class AnimationEditorManager extends ManagerPackage {
             appendDocumentStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
 
         return statusStringBuilder.toString();
     }
@@ -764,31 +765,31 @@ public class AnimationEditorManager extends ManagerPackage {
 
         if (infoManager.isDocumentDirty(
                 InfoSetting.INFO_SCHEMA_ANIMATIONS, activeAnimationDocumentInstance.getClipName()))
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                 .append(CharacterViewUtility.formatNumber(getTime()))
                 .append(AnimationEditorSetting.ANIMATION_EDITOR_TIME_SEPARATOR)
                 .append(CharacterViewUtility.formatNumber(activeAnimationDocumentInstance.getDuration()))
                 .append(AnimationEditorSetting.ANIMATION_EDITOR_TIME_SUFFIX);
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                 .append(isPlaying()
                         ? AnimationEditorSetting.ANIMATION_EDITOR_STATUS_PLAYING
                         : AnimationEditorSetting.ANIMATION_EDITOR_STATUS_PAUSED);
 
         if (!activeAnimationDocumentInstance.hasRig())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_RIG);
         else if (characterName == null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_CHARACTER);
         else
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_POSE_HINT);
 
         if (activeAnimationDocumentInstance.hasPreviewError())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(CharacterEditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
                     .append(activeAnimationDocumentInstance.getPreviewError());
     }
 }

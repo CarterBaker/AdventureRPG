@@ -1,6 +1,9 @@
 package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
@@ -9,11 +12,8 @@ import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueMathUtility;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.BranchPackage;

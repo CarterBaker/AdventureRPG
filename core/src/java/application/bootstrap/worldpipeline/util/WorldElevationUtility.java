@@ -107,7 +107,7 @@ public final class WorldElevationUtility extends EngineUtility {
             double latticeZ,
             int face,
             int faceTexels,
-            GlobeTexelStruct scratch) {
+            GlobeTexelStruct globeTexelStruct) {
 
         int width = layer.getWidth();
         int height = layer.getHeight();
@@ -129,7 +129,8 @@ public final class WorldElevationUtility extends EngineUtility {
 
                 if (face >= 0) {
 
-                    long pixel = GlobeUtility.resolveImagePixel(faceTexels, face, baseX + i, baseZ + j, scratch);
+                    long pixel =
+                            GlobeUtility.resolveImagePixel(faceTexels, face, baseX + i, baseZ + j, globeTexelStruct);
 
                     pixelX = Coordinate2Long.unpackX(pixel);
                     pixelZ = Coordinate2Long.unpackY(pixel);

@@ -12,6 +12,7 @@ public class TreeGrowthStruct extends StructPackage {
      * each leaf cluster of a felled tree lets one fall.
      */
 
+    // Seed
     private final float days;
     private final float wildMinAge;
     private final float wildMaxAge;

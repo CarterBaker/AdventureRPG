@@ -3,7 +3,7 @@ package editor.bootstrap.sceneassetspipeline;
 public class SceneAssetsSetting {
 
     /*
-     * Every constant the scene assets pipeline owns.
+     * Every constant the scene assets pipeline owns, the panel systems its windows create included.
      */
 
     // Scene Assets Manager
@@ -61,4 +61,14 @@ public class SceneAssetsSetting {
     public static final String FORMAT_TITLE = "Scene Assets: %s";
     public static final String FORMAT_ROW_KEY = "%d:%d";
     public static final String ROW_KEY_SEPARATOR = ":";
+
+    // Scene Assets Panel System
+    public static final String SCENE_ASSETS_MENU = "editor/SceneAssets/SceneAssets";
+
+    // Dev Scene Assets System
+    public static final float SCENE_ASSETS_PICK_SECONDS = 0.1f;
+    public static final float SCENE_ASSETS_SCAN_SECONDS = 1f;
+    public static final int SCENE_ASSETS_SCAN_COLUMNS = 32;
+    public static final int SCENE_ASSETS_SCAN_ROWS = 18;
+    public static final float SCENE_ASSETS_SCAN_DISTANCE = 256f;
 }

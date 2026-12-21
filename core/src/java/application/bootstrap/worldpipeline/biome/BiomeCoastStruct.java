@@ -11,8 +11,10 @@ public class BiomeCoastStruct extends StructPackage {
      * densely sea caves are cut into them. NONE leaves a natural shore.
      */
 
+    // Defaults
     public static final BiomeCoastStruct NONE = new BiomeCoastStruct(0f, 0f, 0f, 0f);
 
+    // Blocks
     private final float cliffHeightBlocks;
     private final float coverage;
     private final float overhangBlocks;

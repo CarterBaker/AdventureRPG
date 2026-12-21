@@ -1,10 +1,10 @@
 package editor.runtime.brushes;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.brushes.menu.BrushesMenuSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.BrushesMenuSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import engine.root.ContextPackage;
 
 public class BrushesContext extends ContextPackage implements PropertiesProvider {
@@ -20,18 +20,14 @@ public class BrushesContext extends ContextPackage implements PropertiesProvider
      * tool keys work while this tab is focused.
      */
 
-    // Internal
-    private BrushesMenuSystem brushesMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.brushesMenuSystem = create(BrushesMenuSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(BrushesMenuSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -41,7 +37,6 @@ public class BrushesContext extends ContextPackage implements PropertiesProvider
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

@@ -1,34 +1,33 @@
 package editor.runtime.dev;
 
 import application.runtime.RuntimeContext;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
+import editor.bootstrap.commandpipeline.commandmanager.DevCommandSystem;
+import editor.bootstrap.commandpipeline.commandmanager.DevItemSystem;
+import editor.bootstrap.commandpipeline.commandmanager.DevTeleportSystem;
+import editor.bootstrap.commandpipeline.commandmanager.DevTimeSystem;
+import editor.bootstrap.commandpipeline.commandmanager.DevVehicleSystem;
+import editor.bootstrap.commandpipeline.commandmanager.FreeCameraSystem;
+import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DevDialogueTrainerSystem;
+import editor.bootstrap.infopipeline.infomanager.DevInfoSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.DevPreviewLayerSystem;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderExportSystem;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderOverlaySystem;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderSoundSystem;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderSystem;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderTransitionSystem;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.dev.command.DevCommandSystem;
-import editor.runtime.dev.dialoguetrainer.DevDialogueTrainerSystem;
-import editor.runtime.dev.freecamera.FreeCameraSystem;
-import editor.runtime.dev.info.DevInfoSystem;
-import editor.runtime.dev.item.DevItemSystem;
-import editor.runtime.dev.recorder.DevRecorderExportSystem;
-import editor.runtime.dev.recorder.DevRecorderOverlaySystem;
-import editor.runtime.dev.recorder.DevRecorderSoundSystem;
-import editor.runtime.dev.recorder.DevRecorderSystem;
-import editor.runtime.dev.recorder.DevRecorderTransitionSystem;
-import editor.runtime.dev.sceneassets.DevSceneAssetsSystem;
-import editor.runtime.dev.teleport.DevTeleportSystem;
-import editor.runtime.dev.time.DevTimeSystem;
-import editor.runtime.dev.vehicle.DevVehicleSystem;
-import editor.runtime.dev.layers.DevPreviewLayerSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
+import editor.bootstrap.sceneassetspipeline.sceneassetsmanager.DevSceneAssetsSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class DevContext extends RuntimeContext
@@ -62,35 +61,16 @@ public class DevContext extends RuntimeContext
 
     // Dev
     private DevCommandSystem devCommandSystem;
-    private FreeCameraSystem freeCameraSystem;
-    private DevItemSystem devItemSystem;
-    private DevVehicleSystem devVehicleSystem;
-    private DevTeleportSystem devTeleportSystem;
-    private DevTimeSystem devTimeSystem;
 
-    // Recorder — the export sets the playhead before the recorder plays it, so it is created first, then the
-    // transitions, which pick the side the recorder plays; the interface renders after every other system so it sees
-    // every overlay the window pushes
-    private DevRecorderExportSystem devRecorderExportSystem;
-    private DevRecorderTransitionSystem devRecorderTransitionSystem;
-    private DevRecorderSystem devRecorderSystem;
+    // Recorder
     private DevRecorderSoundSystem devRecorderSoundSystem;
     private DevRecorderOverlaySystem devRecorderOverlaySystem;
 
-    // Scene Assets
-    private DevSceneAssetsSystem devSceneAssetsSystem;
-
-    // Dialogue Trainer
-    private DevDialogueTrainerSystem devDialogueTrainerSystem;
-
     // Layers
-    private LayersSourceSystem layersSourceSystem;
-    private DevPreviewLayerSystem devPreviewLayerSystem;
     private RecorderManager recorderManager;
 
     // Properties
     private DevInfoSystem devInfoSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
 
     // Internal \\
 
@@ -101,32 +81,32 @@ public class DevContext extends RuntimeContext
 
         // Dev
         this.devCommandSystem = create(DevCommandSystem.class);
-        this.freeCameraSystem = create(FreeCameraSystem.class);
-        this.devItemSystem = create(DevItemSystem.class);
-        this.devVehicleSystem = create(DevVehicleSystem.class);
-        this.devTeleportSystem = create(DevTeleportSystem.class);
-        this.devTimeSystem = create(DevTimeSystem.class);
+        create(FreeCameraSystem.class);
+        create(DevItemSystem.class);
+        create(DevVehicleSystem.class);
+        create(DevTeleportSystem.class);
+        create(DevTimeSystem.class);
 
         // Recorder
-        this.devRecorderExportSystem = create(DevRecorderExportSystem.class);
-        this.devRecorderTransitionSystem = create(DevRecorderTransitionSystem.class);
-        this.devRecorderSystem = create(DevRecorderSystem.class);
+        create(DevRecorderExportSystem.class);
+        create(DevRecorderTransitionSystem.class);
+        create(DevRecorderSystem.class);
         this.devRecorderSoundSystem = create(DevRecorderSoundSystem.class);
         this.devRecorderOverlaySystem = create(DevRecorderOverlaySystem.class);
 
         // Scene Assets
-        this.devSceneAssetsSystem = create(DevSceneAssetsSystem.class);
+        create(DevSceneAssetsSystem.class);
 
         // Dialogue Trainer
-        this.devDialogueTrainerSystem = create(DevDialogueTrainerSystem.class);
+        create(DevDialogueTrainerSystem.class);
 
         // Layers
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.devPreviewLayerSystem = create(DevPreviewLayerSystem.class);
+        create(LayersSourceSystem.class);
+        create(DevPreviewLayerSystem.class);
 
         // Properties
         this.devInfoSystem = create(DevInfoSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -136,12 +116,12 @@ public class DevContext extends RuntimeContext
 
     // Management \\
 
-    public void queueCommand(CommandStruct command) {
-        devCommandSystem.queueCommand(command);
+    public void queueCommand(CommandStruct commandStruct) {
+        devCommandSystem.queueCommand(commandStruct);
     }
 
-    // Hands the recorder everything a take still holds here before it is saved
     public void finishTake() {
+
         devRecorderOverlaySystem.finishTake();
         devRecorderSoundSystem.finishTake();
     }
@@ -155,7 +135,7 @@ public class DevContext extends RuntimeContext
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.RECORDER_LAYERS_TITLE_PREVIEW;
+        return DevSetting.RECORDER_LAYERS_TITLE_PREVIEW;
     }
 
     @Override
@@ -163,7 +143,6 @@ public class DevContext extends RuntimeContext
         recorderManager.buildChannelLayers(roots, true);
     }
 
-    // A channel is shown or hidden by its eye alone; there is no channel to pick
     @Override
     public void selectLayer(String layerKey) {
     }
@@ -179,7 +158,6 @@ public class DevContext extends RuntimeContext
 
     // Properties \\
 
-    // The Properties tab reads out where this window's player stands and what the world does around it
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;
@@ -192,7 +170,7 @@ public class DevContext extends RuntimeContext
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.DEV_INFO_PROPERTIES_TITLE;
+        return DevSetting.DEV_INFO_PROPERTIES_TITLE;
     }
 
     @Override
@@ -202,10 +180,9 @@ public class DevContext extends RuntimeContext
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.DEV_INFO_ROW_TEMPLATES;
+        return DevSetting.DEV_INFO_ROW_TEMPLATES;
     }
 
-    // Every row is read-only, so nothing steps
     @Override
     public void stepRow(String key, int steps) {
     }

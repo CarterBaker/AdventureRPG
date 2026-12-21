@@ -86,12 +86,12 @@ public class RiverManager extends ManagerPackage {
     // Column \\
 
     // Worker
-    public void gatherChunk(WorldHandle worldHandle, long chunkCoordinate, RiverGatherStruct out) {
+    public void gatherChunk(WorldHandle worldHandle, long chunkCoordinate, RiverGatherStruct riverGatherStruct) {
 
         double fromX = (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE;
         double fromZ = (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE;
 
-        riverColumnBranch.gather(worldHandle, fromX, fromZ, EngineSetting.CHUNK_SIZE - 1, out);
+        riverColumnBranch.gather(worldHandle, fromX, fromZ, EngineSetting.CHUNK_SIZE - 1, riverGatherStruct);
     }
 
     // Worker
@@ -103,9 +103,10 @@ public class RiverManager extends ManagerPackage {
             boolean oceanWater,
             boolean lakeWater,
             int lakeRimLevel,
-            RiverColumnStruct out) {
+            RiverColumnStruct riverColumnStruct) {
         riverColumnBranch.resolveColumn(
-                riverGatherStruct, worldX, worldZ, groundHeight, oceanWater, lakeWater, lakeRimLevel, out);
+                riverGatherStruct, worldX, worldZ, groundHeight, oceanWater, lakeWater, lakeRimLevel,
+                riverColumnStruct);
     }
 
     // Worker
@@ -117,10 +118,10 @@ public class RiverManager extends ManagerPackage {
             boolean oceanWater,
             boolean lakeWater,
             int lakeRimLevel,
-            RiverColumnStruct out) {
+            RiverColumnStruct riverColumnStruct) {
         riverColumnBranch.resolveColumn(
                 riverColumnBranch.gatherPoint(worldHandle, worldX, worldZ),
-                worldX, worldZ, groundHeight, oceanWater, lakeWater, lakeRimLevel, out);
+                worldX, worldZ, groundHeight, oceanWater, lakeWater, lakeRimLevel, riverColumnStruct);
     }
 
     // Worker
@@ -133,11 +134,12 @@ public class RiverManager extends ManagerPackage {
             boolean oceanWater,
             boolean lakeWater,
             int lakeRimLevel,
-            RiverColumnStruct out) {
+            RiverColumnStruct riverColumnStruct) {
         if (spacingBlocks > WorldSetting.RIVER_PLANNED_SPACING_BLOCKS)
             riverColumnBranch.resolveCoarse(
-                    worldHandle, worldX, worldZ, spacingBlocks, groundHeight, oceanWater, lakeWater, out);
+                    worldHandle, worldX, worldZ, spacingBlocks, groundHeight, oceanWater, lakeWater, riverColumnStruct);
         else
-            resolvePoint(worldHandle, worldX, worldZ, groundHeight, oceanWater, lakeWater, lakeRimLevel, out);
+            resolvePoint(
+            worldHandle, worldX, worldZ, groundHeight, oceanWater, lakeWater, lakeRimLevel, riverColumnStruct);
     }
 }

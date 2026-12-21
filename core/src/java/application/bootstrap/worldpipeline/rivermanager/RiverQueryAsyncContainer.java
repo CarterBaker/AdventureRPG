@@ -27,6 +27,8 @@ public class RiverQueryAsyncContainer extends AsyncContainerPackage {
     GlobeFrameStruct foldGlobeFrameStruct;
     FrameTransformStruct frameTransformStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 

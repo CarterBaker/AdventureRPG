@@ -10,12 +10,16 @@ Editor, the Animation Editor, their docker windows, races and their genders' mod
 ## Layout
 
 - **Folders.** `CharacterEditorPipeline` and `CharacterEditorSetting` at the top; `charactereditormanager/` the
-  manager and its branches; `charactereditor/` the editor's enums (`CharacterEditorMode`, `CharacterEditorColor`,
-  `CharacterBoneKind` and the rest) and `CharacterRegionStruct`; `charactermesh/` the mesh document, paint canvases,
+  manager, its branches and every character tab's systems (the mode, mesh view, overlay, sculpt, paint, rig, bone,
+  edge, groom, stamp, preview and region systems, the shared view's panel, pose, gizmo and render, and the UV
+  Editor's view, tool and render); `charactereditor/` the editor's enums (`CharacterEditorMode`, `CharacterEditorColor`,
+  `CharacterBoneKind` and the rest), the shared view's rows, templates, history and interfaces, and
+  `CharacterRegionStruct`; the contexts under `editor/runtime/charactereditor/` and `uveditor/` only create, wire and
+  forward; `charactermesh/` the mesh document, paint canvases,
   the groom (`CharacterGroomInstance`) and the stroke and hair records; `characterdocument/` the character document;
   `gltf/` the read file and inspected model; `util/` utilities only.
 - **Settings.** Every constant the pipeline and the character editor contexts own is in `CharacterEditorSetting`
-  (the runtime context's file was merged into it): first the shared `// Mesh Topology` (triangle and quad corner
+  (the runtime contexts' files were merged into it): first the shared `// Mesh Topology` (triangle and quad corner
   steps, manifold edge) and `// UV Layout` (UV pair and bounds slots), then one label per class in creation order,
   then the enums, the utilities and the context systems. Shared math (axes, halves, matrix slots
   `MATRIX4_TRANSLATION_OFFSET`, `MATRIX4_COLUMN_*`) is `EngineSetting`'s; quad corners are `GeometrySetting`'s.

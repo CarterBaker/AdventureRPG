@@ -19,12 +19,12 @@ import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -449,8 +449,8 @@ class CharacterWorkspaceBranch extends BranchPackage {
         ArpgObjectStruct rigArpg = follow
                 ? buildFollowerRig(sourceRig, sourceInfoEntryStruct.getArpg())
                 : sourceInfoEntryStruct.getArpg().deepCopy().getAsObject();
-        String rootBone = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES).get(0).getAsObject()
-                .get(EditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString();
+        String rootBone = rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES).get(0).getAsObject()
+                .get(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString();
 
         String refusal = writeContent(InfoSetting.INFO_SCHEMA_RIGS, rigName, rigArpg);
 
@@ -501,7 +501,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         ArpgObjectStruct rigArpg = new ArpgObjectStruct();
         ArpgArrayStruct bones = new ArpgArrayStruct();
-        ArpgArrayStruct leaderBones = leaderArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct leaderBones = leaderArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
         for (int i = 0; i < leaderBones.size(); i++) {
 
@@ -512,7 +512,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
         }
 
         rigArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_FOLLOWS, leaderName);
-        rigArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
+        rigArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
 
         return rigArpg;
     }
@@ -565,7 +565,8 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         node.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_CLIP, clipName);
         nodes.add(CharacterEditorSetting.CHARACTER_RIG_REST_NODE, node);
-        layer.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, CharacterEditorSetting.CHARACTER_RIG_REST_LAYER);
+        layer.addProperty(
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, CharacterEditorSetting.CHARACTER_RIG_REST_LAYER);
         layer.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_NODES, nodes);
         layer.addProperty(
                 CharacterEditorSetting.CHARACTER_RIG_FIELD_DEFAULT, CharacterEditorSetting.CHARACTER_RIG_REST_NODE);

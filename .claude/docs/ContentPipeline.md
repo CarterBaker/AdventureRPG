@@ -7,7 +7,8 @@ The ores, rocks and roots whole blocks hold. `.claude/CLAUDE.md` still applies i
 ## What it is
 
 `ContentPipeline` creates `ContentManager`, after the world pipeline (its contents name blocks as hosts). A cell's
-content and amount live in its subchunk's content palette, never the block palette.
+content and amount live in its subchunk's content palette, never the block palette. A content's host blocks are an
+ID bitmask built once (`RegistryUtility.createIDMask`), so generation tests a host with one bit.
 
 ## Where everything lives
 

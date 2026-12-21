@@ -28,25 +28,31 @@ public class BiomeFieldAsyncContainer extends AsyncContainerPackage {
      * allocation-free without any locking.
      */
 
+    // Map
     int[] mapPixelX;
     int[] mapPixelZ;
     float[] mapWeights;
-
     BiomeHandle[] mapBiomes;
     float[] mapBiomeWeights;
 
+    // Probable
     long probableSeed;
     ScatterLatticeStruct scatterLatticeStruct;
     ObjectArrayList<BiomeChainStruct> chain;
 
+    // Warped
     Vector3Double warpedDirection;
     GlobeTexelStruct warpedGlobeTexelStruct;
     SurfacePointStruct canonicalSurfacePointStruct;
 
+    // Query
     BiomeBlendStruct queryBiomeBlendStruct;
 
+    // Biome
     Int2ObjectOpenHashMap<BiomeHandle> color2BiomeHandle;
     Object colorIndexStamp;
+
+    // Internal \\
 
     @Override
     protected void create() {

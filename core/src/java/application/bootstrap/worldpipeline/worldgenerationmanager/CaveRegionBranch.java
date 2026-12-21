@@ -140,7 +140,7 @@ class CaveRegionBranch extends BranchPackage {
             return Coordinate2Long.pack(
                     resolveCell(x, worldHandle.getWorldScale().x), resolveCell(z, worldHandle.getWorldScale().y));
 
-        homeSurfacePointStruct.resolve(x, z);
+        homeSurfacePointStruct.resolveFace(x, z);
 
         int cellsPerFace = resolveCellsPerFace(worldHandle);
 

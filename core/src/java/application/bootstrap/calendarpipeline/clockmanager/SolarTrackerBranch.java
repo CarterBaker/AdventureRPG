@@ -5,6 +5,7 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.PeriodUtility;
 
 class SolarTrackerBranch extends BranchPackage {
 
@@ -41,11 +42,11 @@ class SolarTrackerBranch extends BranchPackage {
 
         double eccentricity = calendarHandle.getStarEccentricity();
         double perihelion = calendarHandle.getStarPerihelion();
-        double meanAnomaly = CelestialUtility.wrapFraction(clockHandle.getVisualYearProgress() - perihelion)
+        double meanAnomaly = PeriodUtility.wrapFraction(clockHandle.getVisualYearProgress() - perihelion)
                 * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double eccentricAnomaly = CelestialUtility.resolveEccentricAnomaly(meanAnomaly, eccentricity);
         double longitude = CelestialUtility.resolveTrueAnomaly(eccentricAnomaly, eccentricity)
-                + CelestialUtility.wrapFraction(perihelion - calendarHandle.getStarEquinox())
+                + PeriodUtility.wrapFraction(perihelion - calendarHandle.getStarEquinox())
                 * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
         clockHandle.setSolarLongitude(longitude);

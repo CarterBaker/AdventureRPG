@@ -4,6 +4,8 @@ import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortCollection;
+import it.unimi.dsi.fastutil.shorts.ShortIterator;
 
 public class RegistryUtility extends EngineUtility {
 
@@ -14,16 +16,10 @@ public class RegistryUtility extends EngineUtility {
      * never collide; slot 0 is the reserved sentinel. IDs last one run, so
      * anything persisted stores names. A name seed is the one stable number
      * derived from a name, an FNV-1a hash world generation salts its noise
-     * with, so the same content always generates the same world.
+     * with, so the same content always generates the same world. An ID mask
+     * is a set of short IDs held as one bit each, so asking whether it holds
+     * an ID is one array read on the hottest generation paths.
      */
-
-    // Constants \\
-
-    private static final int FNV_OFFSET_BASIS = EngineSetting.FNV_OFFSET_BASIS;
-    private static final int FNV_PRIME = EngineSetting.FNV_PRIME;
-
-    public static final short RESERVED_ID = EngineSetting.REGISTRY_RESERVED_ID;
-    public static final int ID_NONE = EngineSetting.REGISTRY_ID_NONE;
 
     // Palette \\
 
@@ -40,7 +36,7 @@ public class RegistryUtility extends EngineUtility {
 
         Object2IntOpenHashMap<String> name2ID = new Object2IntOpenHashMap<>();
 
-        name2ID.defaultReturnValue(ID_NONE);
+        name2ID.defaultReturnValue(EngineSetting.REGISTRY_ID_NONE);
 
         return name2ID;
     }
@@ -65,7 +61,7 @@ public class RegistryUtility extends EngineUtility {
 
         int id = name2ID.getInt(name);
 
-        if (id != ID_NONE)
+        if (id != EngineSetting.REGISTRY_ID_NONE)
             return id;
 
         id = palette.size();
@@ -97,7 +93,7 @@ public class RegistryUtility extends EngineUtility {
     // Lookup \\
 
     public static <T> T getHandle(ObjectArrayList<T> palette, int id) {
-        return id > RESERVED_ID && id < palette.size() ? palette.get(id) : null;
+        return id > EngineSetting.REGISTRY_RESERVED_ID && id < palette.size() ? palette.get(id) : null;
     }
 
     public static <T> T getHandle(
@@ -107,6 +103,37 @@ public class RegistryUtility extends EngineUtility {
         return getHandle(palette, name2ID.getInt(name));
     }
 
+    // ID Mask \\
+
+    public static long[] createIDMask(ShortCollection ids) {
+
+        int maxID = EngineSetting.REGISTRY_RESERVED_ID;
+        ShortIterator iterator = ids.iterator();
+
+        while (iterator.hasNext())
+            maxID = Math.max(maxID, iterator.nextShort());
+
+        long[] mask = new long[(maxID >>> EngineSetting.REGISTRY_ID_MASK_WORD_SHIFT) + 1];
+
+        iterator = ids.iterator();
+
+        while (iterator.hasNext()) {
+
+            short id = iterator.nextShort();
+
+            mask[id >>> EngineSetting.REGISTRY_ID_MASK_WORD_SHIFT] |= 1L << id;
+        }
+
+        return mask;
+    }
+
+    public static boolean hasID(long[] mask, short id) {
+
+        int word = id >>> EngineSetting.REGISTRY_ID_MASK_WORD_SHIFT;
+
+        return word < mask.length && (mask[word] & 1L << id) != 0L;
+    }
+
     // Name Seed \\
 
     public static int toNameSeed(String name) {
@@ -114,11 +141,11 @@ public class RegistryUtility extends EngineUtility {
         if (name == null || name.isEmpty())
             throwException("Name seed source cannot be null or empty");
 
-        int hash = FNV_OFFSET_BASIS;
+        int hash = EngineSetting.FNV_OFFSET_BASIS;
 
         for (int i = 0; i < name.length(); i++) {
             hash ^= name.charAt(i);
-            hash *= FNV_PRIME;
+            hash *= EngineSetting.FNV_PRIME;
         }
 
         return hash & EngineSetting.REGISTRY_NAME_SEED_MASK;

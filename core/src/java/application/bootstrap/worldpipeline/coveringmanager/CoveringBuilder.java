@@ -105,7 +105,7 @@ class CoveringBuilder extends BuilderPackage {
                 coveringName,
                 coveringID,
                 RegistryUtility.toNameSeed(coveringName),
-                hostBlockIDs,
+                RegistryUtility.createIDMask(hostBlockIDs),
                 topTextureHandle.getTileID(),
                 sideTileID,
                 validateReveal(topTextureHandle, coveringName),

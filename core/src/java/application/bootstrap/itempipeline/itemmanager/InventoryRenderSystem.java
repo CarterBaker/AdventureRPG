@@ -222,7 +222,8 @@ public class InventoryRenderSystem extends SystemPackage {
 
         InventoryViewUtility.composeItemMatrix(
                 containerMatrix, itemDefinitionHandle.getShape(), inventorySessionInstance.getDropX(),
-                inventorySessionInstance.getDropY(), inventorySessionInstance.getDropZ(), inventoryHeldStruct.getRotation(),
+                inventorySessionInstance.getDropY(), inventorySessionInstance.getDropZ(),
+                inventoryHeldStruct.getRotation(),
                 transform, transformScratch);
         pushOverlayMesh(
                 itemDefinitionHandle, viewProjection,

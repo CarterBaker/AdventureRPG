@@ -4,7 +4,7 @@ import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.DataPackage;
-import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
+import engine.util.registry.RegistryUtility;
 
 public class CoveringData extends DataPackage {
 
@@ -29,7 +29,7 @@ public class CoveringData extends DataPackage {
     private final int nameSeed;
 
     // Hosts
-    private final ShortOpenHashSet hostBlockIDs;
+    private final long[] hostBlockMask;
 
     // Rendering
     private final int topTileID;
@@ -57,7 +57,7 @@ public class CoveringData extends DataPackage {
             String coveringName,
             short coveringID,
             int nameSeed,
-            ShortOpenHashSet hostBlockIDs,
+            long[] hostBlockMask,
             int topTileID,
             int sideTileID,
             TextureRevealStruct topTextureRevealStruct,
@@ -77,7 +77,7 @@ public class CoveringData extends DataPackage {
         this.nameSeed = nameSeed;
 
         // Hosts
-        this.hostBlockIDs = hostBlockIDs;
+        this.hostBlockMask = hostBlockMask;
 
         // Rendering
         this.topTileID = topTileID;
@@ -115,7 +115,7 @@ public class CoveringData extends DataPackage {
     }
 
     public boolean canHost(short blockID) {
-        return hostBlockIDs.contains(blockID);
+        return RegistryUtility.hasID(hostBlockMask, blockID);
     }
 
     public int getTopTileID() {

@@ -1,9 +1,9 @@
 package editor.runtime.sceneassets;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.sceneassets.panel.SceneAssetsPanelSystem;
+import editor.bootstrap.sceneassetspipeline.sceneassetsmanager.SceneAssetsPanelSystem;
 import engine.root.ContextPackage;
 
 public class SceneAssetsContext extends ContextPackage implements PropertiesProvider {
@@ -19,16 +19,13 @@ public class SceneAssetsContext extends ContextPackage implements PropertiesProv
      * SceneAssetsBranch.
      */
 
-    // Internal
-    private SceneAssetsPanelSystem sceneAssetsPanelSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.sceneAssetsPanelSystem = create(SceneAssetsPanelSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(SceneAssetsPanelSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -38,7 +35,6 @@ public class SceneAssetsContext extends ContextPackage implements PropertiesProv
 
     // Properties \\
 
-    // What a row opens is content shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

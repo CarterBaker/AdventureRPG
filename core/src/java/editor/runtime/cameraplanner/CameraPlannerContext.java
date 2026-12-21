@@ -1,9 +1,9 @@
 package editor.runtime.cameraplanner;
 
+import editor.bootstrap.cameraplannerpipeline.cameraplannermanager.CameraPlannerMenuSystem;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.cameraplanner.menu.CameraPlannerMenuSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
 import engine.root.ContextPackage;
 
 public class CameraPlannerContext extends ContextPackage implements PropertiesProvider {
@@ -19,16 +19,13 @@ public class CameraPlannerContext extends ContextPackage implements PropertiesPr
      * edits live in the editor.
      */
 
-    // Internal
-    private CameraPlannerMenuSystem cameraPlannerMenuSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.cameraPlannerMenuSystem = create(CameraPlannerMenuSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(CameraPlannerMenuSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -38,7 +35,6 @@ public class CameraPlannerContext extends ContextPackage implements PropertiesPr
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

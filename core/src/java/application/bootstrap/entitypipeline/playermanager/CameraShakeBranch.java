@@ -25,12 +25,16 @@ class CameraShakeBranch extends BranchPackage {
 
     // Update \\
 
-    void update(EntityInstance entityInstance, CameraInstance cameraInstance, PlayerCameraInstance playerCameraInstance) {
+    void update(
+            EntityInstance entityInstance,
+            CameraInstance cameraInstance,
+            PlayerCameraInstance playerCameraInstance) {
 
         float deltaTime = internal.getDeltaTime();
 
         watchImpacts(entityInstance, playerCameraInstance);
-        playerCameraInstance.advance(deltaTime, EntitySetting.CAMERA_SHAKE_DECAY, EntitySetting.CAMERA_SHAKE_TIME_PERIOD);
+        playerCameraInstance.advance(
+                deltaTime, EntitySetting.CAMERA_SHAKE_DECAY, EntitySetting.CAMERA_SHAKE_TIME_PERIOD);
 
         if (!settings.cameraShake) {
             cameraInstance.setShake(0f, 0f, 0f);

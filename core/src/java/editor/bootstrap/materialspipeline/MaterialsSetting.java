@@ -1,15 +1,19 @@
 package editor.bootstrap.materialspipeline;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 
 public class MaterialsSetting {
 
     /*
-     * Every constant the materials pipeline owns: material fields, parameters, maps, thumbnails and status text.
+     * Every constant the materials pipeline owns, the windows it runs in included: material fields, parameters, maps,
+     * thumbnails and status text, then the Materials and Material Viewer contexts and the systems they create.
      */
 
     // Materials Manager
-    public static final String MATERIALS_DEFAULT_MATERIAL = EditorSetting.CHARACTER_HAIR_DEFAULT_TEXTURE;
+    public static final String MATERIALS_DEFAULT_MATERIAL = CharacterEditorSetting.CHARACTER_HAIR_DEFAULT_TEXTURE;
     public static final String MATERIALS_EXPORT_DIRECTORY = "Materials";
     public static final String MATERIALS_MESSAGE_NOT_IMAGE = "Not an image the map can take: ";
     public static final String MATERIALS_MESSAGE_IMAGE = "Image laid: ";
@@ -125,4 +129,70 @@ public class MaterialsSetting {
     // Formats
     public static final String FORMAT_LIST_TITLE = "Materials (%d)";
     public static final String FORMAT_STATUS = "Chosen: %s";
+
+    // Materials Context
+    public static final FileMenuTableStruct FILE_MENU_MATERIALS = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.MaterialsBranch")
+            .with(FileMenuAction.NEW, "newMaterial")
+            .with(FileMenuAction.OPEN, "openMaterial")
+            .with(FileMenuAction.SAVE, "saveMaterial")
+            .with(FileMenuAction.REVERT, "revertMaterial")
+            .with(FileMenuAction.DELETE, "deleteMaterial")
+            .with(FileMenuAction.UNDO, "undoMaterial")
+            .with(FileMenuAction.REDO, "redoMaterial")
+            .with(FileMenuAction.IMPORT, "importMaterial")
+            .with(FileMenuAction.EXPORT, "exportMaterial");
+    public static final String MATERIALS_PROPERTIES_TITLE = "Material";
+    public static final CharacterViewTemplateStruct MATERIALS_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/Materials/material_header_row",
+            "editor/Materials/material_text_row",
+            "editor/Materials/material_text_row",
+            "editor/Materials/material_number_row",
+            "editor/Materials/material_text_row",
+            "editor/Materials/material_choice_row",
+            "editor/Materials/material_action_row",
+            null,
+            "material_row_label",
+            "material_row_value",
+            "material_row_value_button",
+            "material_row_decrease",
+            "material_row_increase",
+            "material_row_track",
+            "material_row_knob",
+            null,
+            null,
+            null);
+
+    // Material Viewer Context
+    public static final String VIEW_CAMERA_SHARE_MATERIAL = "material";
+
+    // Material Viewer Render System
+    public static final int MATERIALS_MAP_AMBIENT_OCCLUSION = 3;
+    public static final String MATERIAL_VIEWER_MATERIAL_VIEWER = "editor/MaterialViewerMaterial";
+    public static final int[] MATERIAL_VIEWER_SHOWN_MAPS = {
+            MATERIALS_MAP_ALBEDO, MATERIALS_MAP_NORMAL,
+            MATERIALS_MAP_AMBIENT_OCCLUSION, MATERIALS_MAP_METALLIC,
+            MATERIALS_MAP_ROUGHNESS };
+    public static final String[] MATERIAL_VIEWER_UNIFORM_MAPS = {
+            "u_albedoMap", "u_normalMap", "u_occlusionMap", "u_metallicMap", "u_roughnessMap" };
+    public static final String MATERIAL_VIEWER_UNIFORM_BASE_COLOR = "u_baseColor";
+    public static final String MATERIAL_VIEWER_UNIFORM_SURFACE = "u_surface";
+    public static final String MATERIAL_VIEWER_UNIFORM_LIGHT_DIRECTION = "u_lightDirection";
+    public static final int MATERIAL_VIEWER_DEPTH_SHAPE = 0;
+
+    // Materials Panel System
+    public static final int MATERIALS_THUMBNAILS_PER_FRAME = 6;
+
+    // Material Viewer Frame System
+    public static final float MATERIAL_VIEWER_FRAME_RADIUS_SHARE = 1.25f;
+
+    // Material Viewer Light System
+    public static final float[] MATERIAL_VIEWER_LIGHT_DIRECTION_DEFAULT = { -0.4f, -1f, -0.6f };
+    public static final float MATERIAL_VIEWER_LIGHT_TURN_PER_PIXEL = 0.01f;
+
+    // Material Viewer Menu System
+    public static final String MATERIAL_VIEWER_MENU_VIEWER = "editor/MaterialViewer/Viewer";
+    public static final int MATERIAL_VIEWER_ENTRY_STATUS = 0;
+    public static final String MATERIAL_VIEWER_STATUS_PREFIX = "Material Viewer  |  ";
+    public static final String MATERIAL_VIEWER_STATUS_SEPARATOR = "  ·  ";
 }

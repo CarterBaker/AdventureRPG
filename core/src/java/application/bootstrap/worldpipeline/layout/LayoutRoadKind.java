@@ -17,13 +17,19 @@ public enum LayoutRoadKind {
     ROAD(WorldSetting.CONSTRUCT_TAG_ROAD),
     PATH(WorldSetting.CONSTRUCT_TAG_PATH);
 
+    // Values
     private static final LayoutRoadKind[] VALUES = values();
 
+    // Tag
     private final String tag;
+
+    // Constructor \\
 
     LayoutRoadKind(String tag) {
         this.tag = tag;
     }
+
+    // Accessible \\
 
     public String getTag() {
         return tag;

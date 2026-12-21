@@ -12,6 +12,8 @@ public class CalendarPipeline extends PipelinePackage {
      * calendar definition during awake.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

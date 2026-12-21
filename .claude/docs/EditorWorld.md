@@ -67,7 +67,7 @@ table and the builder's bench is in `World.md`.
 ## Construct and voxel tabs
 
 - **Voxel previews.** The Architecture Builder, Construct Editor, Connections and Layout Planner lay what they show into
-  their window's `VoxelPreviewSystem` (`editor.runtime.voxelpreview`), the camera's subject, drawn by
+  their window's `VoxelPreviewSystem` (`constructeditorpipeline/constructeditormanager/`), the camera's subject, drawn by
   `VoxelPreviewRenderSystem`; tiles from `VoxelPreviewUtility.resolveBlockTile` (`resolveLaidTile`). Overlays
   (`VOXEL_PREVIEW_OVERLAY_*`: highlight, entrance, exit) draw see-through over it. Palette content rows go through
   `PaletteRowUtility.addEntryRows`. A tab editing what it shows holds the frame (`setFrameHeld`) so the camera never

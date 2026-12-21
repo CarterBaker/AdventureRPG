@@ -2,30 +2,30 @@ package editor.runtime.architecturebuilder;
 
 import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderManager;
+import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderMenuSystem;
+import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderViewSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewRenderSystem;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.runtime.EditorSetting;
-import editor.runtime.architecturebuilder.menu.ArchitectureBuilderMenuSystem;
-import editor.runtime.architecturebuilder.view.ArchitectureBuilderViewSystem;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
-import editor.runtime.voxelpreview.VoxelPreviewRenderSystem;
-import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -49,13 +49,7 @@ public class ArchitectureBuilderContext extends ContextPackage
 
     // Internal
     private ArchitectureBuilderManager architectureBuilderManager;
-    private EditorInputSystem editorInputSystem;
-    private ArchitectureBuilderViewSystem architectureBuilderViewSystem;
     private VoxelPreviewSystem voxelPreviewSystem;
-    private ArchitectureBuilderMenuSystem architectureBuilderMenuSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // View Camera
     private ViewCameraSystem viewCameraSystem;
@@ -64,16 +58,17 @@ public class ArchitectureBuilderContext extends ContextPackage
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.voxelPreviewSystem = create(VoxelPreviewSystem.class);
-        this.architectureBuilderViewSystem = create(ArchitectureBuilderViewSystem.class);
+        create(ArchitectureBuilderViewSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         create(VoxelPreviewRenderSystem.class);
-        this.architectureBuilderMenuSystem = create(ArchitectureBuilderMenuSystem.class);
+        create(ArchitectureBuilderMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(LayersSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -93,7 +88,6 @@ public class ArchitectureBuilderContext extends ContextPackage
         return voxelPreviewSystem;
     }
 
-    // Stacked with the other voxel planners, it shares their view
     @Override
     public String getViewCameraShare() {
         return EditorSetting.VIEW_CAMERA_SHARE_VOXEL;
@@ -126,14 +120,12 @@ public class ArchitectureBuilderContext extends ContextPackage
         architectureBuilderManager.selectLayer(layerKey);
     }
 
-    // No slot can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
     // Palette \\
 
-    // Every architecture, then what the slot picked may be filled with
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -154,14 +146,12 @@ public class ArchitectureBuilderContext extends ContextPackage
         return ArchitectureBuilderSetting.ROW_TEMPLATES;
     }
 
-    // The palette holds no numbers to step
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
 
     // Properties \\
 
-    // The architecture's whole entry, selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -171,6 +161,6 @@ public class ArchitectureBuilderContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_ARCHITECTURES;
+        return ArchitectureBuilderSetting.FILE_MENU_ARCHITECTURES;
     }
 }

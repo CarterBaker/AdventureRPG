@@ -11,12 +11,14 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStrandStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.infopipeline.InfoSetting;
@@ -26,9 +28,6 @@ import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterPoseUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -38,6 +37,7 @@ import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -344,7 +344,7 @@ class CharacterGroomBranch extends BranchPackage {
                 ArpgUtility.getString(strandArpg, CharacterEditorSetting.CHARACTER_HAIR_FIELD_BONE,
                         CharacterEditorSetting.CHARACTER_HAIR_DEFAULT_BONE),
                 ArpgUtility.getString(strandArpg, CharacterEditorSetting.CHARACTER_HAIR_FIELD_TEXTURE,
-                        EditorSetting.CHARACTER_HAIR_DEFAULT_TEXTURE),
+                        CharacterEditorSetting.CHARACTER_HAIR_DEFAULT_TEXTURE),
                 ArpgUtility.getFloat(strandArpg, CharacterEditorSetting.CHARACTER_HAIR_FIELD_WIDTH,
                         ToolSetting.TOOL_HAIR_WIDTH_DEFAULT * CharacterEditorSetting.CHARACTER_HAIR_WIDTH_UNIT),
                 ArpgUtility.getFloat(strandArpg, CharacterEditorSetting.CHARACTER_HAIR_FIELD_TAPER,
@@ -452,7 +452,7 @@ class CharacterGroomBranch extends BranchPackage {
 
         if (skinning != null) {
             inverseScratch.set(skinning).inverse();
-            CharacterPoseUtility.transformPoint(inverseScratch, point.x, point.y, point.z, point);
+            TransformUtility.transformPoint(inverseScratch, point.x, point.y, point.z, point);
         }
 
         float spacing = CharacterEditorSetting.CHARACTER_HAIR_POINT_SPACING;
@@ -697,7 +697,7 @@ class CharacterGroomBranch extends BranchPackage {
             return;
 
         inverseScratch.set(skinning).inverse();
-        CharacterPoseUtility.transformDirection(inverseScratch, drag.x, drag.y, drag.z, bindDrag);
+        TransformUtility.transformDirection(inverseScratch, drag.x, drag.y, drag.z, bindDrag);
     }
 
     private float resolveMostWeight() {
@@ -1412,11 +1412,11 @@ class CharacterGroomBranch extends BranchPackage {
         }
 
         rows.add(CharacterViewRowStruct.header(
-                dirty ? groomName + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER : groomName));
+                dirty ? groomName + CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER : groomName));
         rows.add(
                 CharacterViewRowStruct.header(
                         characterGroomInstance.getStrandCount() + CharacterEditorSetting.CHARACTER_HAIR_LABEL_STRANDS
-                                + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+                                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
                                 + characterGroomInstance.getSelectedCount()
                                 + CharacterEditorSetting.CHARACTER_HAIR_LABEL_SELECTED));
         rows.add(CharacterViewRowStruct.choice(

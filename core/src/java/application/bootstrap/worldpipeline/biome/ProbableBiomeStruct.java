@@ -19,6 +19,7 @@ public class ProbableBiomeStruct extends StructPackage {
      * same place whatever order biomes load in.
      */
 
+    // Blocks
     private final String biomeName;
     private final int nameSeed;
     private final ProbableBiomePlacement placement;
@@ -32,6 +33,7 @@ public class ProbableBiomeStruct extends StructPackage {
     private final float maxCoreScale;
     private final ProbableEdgeStruct probableEdgeStruct;
 
+    // Reach
     private final double sizeLogRatio;
     private final boolean inverted;
     private final double patchDensity;
@@ -39,6 +41,8 @@ public class ProbableBiomeStruct extends StructPackage {
     private final double shapeReachRadius;
     private final double exclusiveReachRadius;
     private final double cellSizeBlocks;
+
+    // Constructor \\
 
     public ProbableBiomeStruct(
             String biomeName,
@@ -81,6 +85,8 @@ public class ProbableBiomeStruct extends StructPackage {
         this.cellSizeBlocks = BiomeFieldUtility.computeScatterCellSizeBlocks(
                 patchDensity, maxSizeBlocks, shapeReachRadius);
     }
+
+    // Accessible \\
 
     public String getBiomeName() {
         return biomeName;

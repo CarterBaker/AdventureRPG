@@ -1,9 +1,9 @@
 package editor.runtime.soundlibrary;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.soundlibrary.panel.SoundLibraryPanelSystem;
+import editor.bootstrap.soundlibrarypipeline.soundlibrarymanager.SoundLibraryPanelSystem;
 import engine.root.ContextPackage;
 
 public class SoundLibraryContext extends ContextPackage implements PropertiesProvider {
@@ -18,16 +18,13 @@ public class SoundLibraryContext extends ContextPackage implements PropertiesPro
      * to SoundLibraryBranch.
      */
 
-    // Internal
-    private SoundLibraryPanelSystem soundLibraryPanelSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.soundLibraryPanelSystem = create(SoundLibraryPanelSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(SoundLibraryPanelSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -37,7 +34,6 @@ public class SoundLibraryContext extends ContextPackage implements PropertiesPro
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

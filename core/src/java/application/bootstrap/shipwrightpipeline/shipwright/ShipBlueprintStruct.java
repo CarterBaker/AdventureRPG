@@ -34,17 +34,23 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     private String displayName;
     private VehicleCategory category;
 
+    // Style
     private String styleName;
 
+    // Design
     private final String[] designNames;
 
+    // Outlines
     private final byte[] outlines;
     private int deckCount;
 
+    // Waists
     private final IntArrayList waists;
 
+    // Roofs
     private final IntArrayList roofs;
 
+    // Walls
     private final IntArrayList walls;
     private final IntArrayList halfWalls;
     private final IntArrayList railings;
@@ -59,8 +65,10 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     private final IntArrayList ladders;
     private final IntArrayList boardingLadders;
 
+    // Drives
     private final IntArrayList[] drives;
 
+    // Helm
     private int helm;
     private int console;
     private int capstan;
@@ -68,6 +76,7 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     // Furniture
     private final ObjectArrayList<ShipFurnitureStruct> furniture;
 
+    // Masts
     private final ObjectArrayList<ShipMastStruct> masts;
 
     // Constructor \\

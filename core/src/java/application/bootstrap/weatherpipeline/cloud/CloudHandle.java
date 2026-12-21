@@ -13,8 +13,9 @@ public class CloudHandle extends HandlePackage {
      * registration time, not an authored setting, so it lives here instead.
      */
 
+    // Cloud
     private CloudData cloudData;
-    private int cloudTypeIndex = -1;
+    private int cloudTypeIndex;
 
     public void constructor(CloudData cloudData) {
         this.cloudData = cloudData;
@@ -82,6 +83,15 @@ public class CloudHandle extends HandlePackage {
 
     public float getPrecipitation() {
         return cloudData.getPrecipitation();
+    }
+
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Values
+        this.cloudTypeIndex = -1;
     }
 
     // Cloud Type Registry \\

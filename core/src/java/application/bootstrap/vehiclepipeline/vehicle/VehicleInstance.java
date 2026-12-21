@@ -42,9 +42,11 @@ public class VehicleInstance extends InstancePackage {
     private Vector3 velocity;
     private Vector3 angularVelocity;
 
+    // Force
     private Vector3 force;
     private Vector3 torque;
 
+    // Column
     private float[] columnSurfaces;
     private float[] columnMotion;
 
@@ -53,6 +55,7 @@ public class VehicleInstance extends InstancePackage {
     private float wheelInput;
     private float rudderAngle;
 
+    // Throttle
     private float throttle;
     private float throttleInput;
     private float motorTurn;
@@ -65,6 +68,7 @@ public class VehicleInstance extends InstancePackage {
     private float[] sailHoists;
     private boolean[] sailsSet;
 
+    // Cloth
     private float[] clothPoints;
     private float[] clothPrevious;
     private float clothClock;
@@ -73,6 +77,7 @@ public class VehicleInstance extends InstancePackage {
     private float[] doorOpenings;
     private boolean[] doorsOpen;
 
+    // Anchors
     private boolean anchored;
     private float[] anchorPayouts;
     private boolean[] anchorsHolding;

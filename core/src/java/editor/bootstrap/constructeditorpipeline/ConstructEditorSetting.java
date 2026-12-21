@@ -1,7 +1,10 @@
 package editor.bootstrap.constructeditorpipeline;
 
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import engine.input.Buttons;
+import engine.util.mathematics.extras.Direction3Vector;
 
 public class ConstructEditorSetting {
 
@@ -109,6 +112,10 @@ public class ConstructEditorSetting {
 
     // Cast
     public static final int CAST_MAX_STEPS = 512;
+    public static final Direction3Vector[] CONSTRUCT_EDITOR_ENTERED_FACES = {
+            Direction3Vector.WEST, Direction3Vector.EAST,
+            Direction3Vector.DOWN, Direction3Vector.UP,
+            Direction3Vector.SOUTH, Direction3Vector.NORTH };
 
     // Shown
     public static final int SPAWN_MARKER_WIDTH_SUB_VOXELS = 4;
@@ -188,4 +195,49 @@ public class ConstructEditorSetting {
     public static final String CONNECTIONS_STATUS_NONE =
             "No pieces — click or drag a partial construct from the Palette tab";
     public static final String CONNECTIONS_STATUS_PIECES = " pieces";
+
+    // Construct Editor Context
+    public static final FileMenuTableStruct FILE_MENU_CONSTRUCTS = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ConstructEditorBranch")
+            .with(FileMenuAction.NEW, "newConstruct")
+            .with(FileMenuAction.DUPLICATE, "duplicateConstruct")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.REVERT, "revert")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo");
+
+    // Connections Context
+    public static final FileMenuTableStruct FILE_MENU_CONNECTIONS = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ConstructEditorBranch")
+            .with(FileMenuAction.SAVE, "saveConnections")
+            .with(FileMenuAction.REVERT, "revertConnections");
+
+    // Structure Table Context
+    public static final FileMenuTableStruct FILE_MENU_STRUCTURE_TABLE = new FileMenuTableStruct(
+            "application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch")
+            .with(FileMenuAction.NEW, "newStructure")
+            .with(FileMenuAction.OPEN, "openStructureList")
+            .with(FileMenuAction.SAVE, "saveStructure")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo");
+    public static final String STRUCTURE_TABLE_LAYER_TITLE = "Storeys";
+
+    // Construct Editor Tool System
+    public static final float TOOL_CONSTRUCT_DRAG_THRESHOLD_PIXELS = 6f;
+
+    // Voxel Preview System
+    public static final float VOXEL_PREVIEW_MIN_RADIUS_BLOCKS = 1f;
+
+    // Voxel Preview Render System
+    public static final int VOXEL_PREVIEW_DEPTH = 0;
+    public static final int VOXEL_PREVIEW_OVERLAY_DEPTH = 1;
+    public static final String[] VOXEL_PREVIEW_OVERLAY_MATERIALS = {
+            "editor/VoxelPreviewHighlightMaterial",
+            "editor/VoxelPreviewEntranceMaterial",
+            "editor/VoxelPreviewExitMaterial" };
+
+    // Connections View System
+    public static final int VOXEL_PREVIEW_OVERLAY_HIGHLIGHT = 0;
+    public static final int VOXEL_PREVIEW_OVERLAY_ENTRANCE = 1;
+    public static final int VOXEL_PREVIEW_OVERLAY_EXIT = 2;
 }

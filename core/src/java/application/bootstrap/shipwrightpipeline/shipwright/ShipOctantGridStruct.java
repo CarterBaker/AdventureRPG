@@ -17,10 +17,12 @@ public class ShipOctantGridStruct extends StructPackage {
      * outgrows every ship compiled before it.
      */
 
+    // Size
     private int sizeX;
     private int sizeY;
     private int sizeZ;
 
+    // Cells
     private byte[] cells;
     private boolean[] merged;
 

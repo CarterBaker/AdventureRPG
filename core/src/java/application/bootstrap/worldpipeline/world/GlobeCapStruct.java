@@ -18,17 +18,23 @@ public class GlobeCapStruct extends StructPackage {
      */
 
     // Cap
-    private final Vector3Double center = new Vector3Double();
+    private final Vector3Double center;
     private double radius;
     private boolean empty;
     private boolean everything;
 
     // Scratch
-    private final Vector3Double directionScratch = new Vector3Double();
+    private final Vector3Double directionScratch;
 
     // Constructor \\
 
     public GlobeCapStruct() {
+
+        // Cap
+        this.center = new Vector3Double();
+
+        // Scratch
+        this.directionScratch = new Vector3Double();
         clear();
     }
 

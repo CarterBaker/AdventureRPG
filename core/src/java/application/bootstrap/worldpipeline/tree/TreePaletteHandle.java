@@ -12,6 +12,7 @@ public class TreePaletteHandle extends HandlePackage {
      * read it without a lock.
      */
 
+    // Defaults
     private static final TreeInstance[] NONE = new TreeInstance[0];
 
     // Trees

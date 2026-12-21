@@ -4,7 +4,8 @@ public interface Input {
 
     /*
      * Platform input contract. Exposes click, held, and release state for both
-     * keys and mouse buttons, the operating system's repeat of a held key, plus cursor position, deltas, cursor shape, and
+     * keys and mouse buttons,
+     the operating system's repeat of a held key, plus cursor position, deltas, cursor shape, and
      * accumulated scroll delta for this frame.
      */
 

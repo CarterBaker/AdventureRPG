@@ -24,6 +24,7 @@ public enum ShipDrive {
     // Identity
     private final String title;
 
+    // Size
     private final int size;
 
     // Rules

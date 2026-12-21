@@ -16,6 +16,7 @@ public class BiomeHandle extends HandlePackage {
      * generation.
      */
 
+    // Defaults
     private static final ObjectArrayList<String> EMPTY_NAMES = new ObjectArrayList<>();
     private static final FloatArrayList EMPTY_CHANCES = new FloatArrayList();
 

@@ -467,7 +467,8 @@ public class InventoryContainerBranch extends BranchPackage {
             if (containerSlotStruct == null)
                 continue;
 
-            inventoryDragBranch.pickUpFromView(inventorySessionInstance, inventoryViewStruct, containerSlotStruct, x, y);
+            inventoryDragBranch.pickUpFromView(
+                    inventorySessionInstance, inventoryViewStruct, containerSlotStruct, x, y);
             return true;
         }
 
@@ -482,7 +483,8 @@ public class InventoryContainerBranch extends BranchPackage {
             return;
 
         String[] parts = argument.split(MenuSetting.INVENTORY_ARGUMENT_SEPARATOR);
-        InventoryViewStruct inventoryViewStruct = inventorySessionInstance.getView(InventoryContainer.valueOf(parts[0]));
+        InventoryViewStruct inventoryViewStruct =
+                inventorySessionInstance.getView(InventoryContainer.valueOf(parts[0]));
         int rowIndex = Integer.parseInt(parts[1]);
 
         if (!inventoryViewStruct.isOpen() || rowIndex >= inventoryViewStruct.getRowItems().size()) {

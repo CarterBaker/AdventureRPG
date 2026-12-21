@@ -29,18 +29,18 @@ public class TerrainFeatureStruct extends StructPackage {
     public float seaCaves;
 
     // Detail Layers
-    public final float[] detailWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    public final float[] detailAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public final float[] detailWavelengthBlocks;
+    public final float[] detailAmplitudeBlocks;
     public int detailLayerCount;
 
     // Ridge Layers
-    public final float[] ridgeWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    public final float[] ridgeAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public final float[] ridgeWavelengthBlocks;
+    public final float[] ridgeAmplitudeBlocks;
     public int ridgeLayerCount;
 
     // Cliff Layers
-    public final float[] cliffStepBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
-    public final float[] cliffStrength = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    public final float[] cliffStepBlocks;
+    public final float[] cliffStrength;
     public int cliffLayerCount;
 
     // Caves
@@ -55,6 +55,23 @@ public class TerrainFeatureStruct extends StructPackage {
     // Still Water
     public int lakeLevelBlocks;
     public float lakeWeight;
+
+    // Constructor \\
+
+    public TerrainFeatureStruct() {
+
+        // Detail Layers
+        this.detailWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+        this.detailAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+
+        // Ridge Layers
+        this.ridgeWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+        this.ridgeAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+
+        // Cliff Layers
+        this.cliffStepBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+        this.cliffStrength = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    }
 
     // Blend \\
 

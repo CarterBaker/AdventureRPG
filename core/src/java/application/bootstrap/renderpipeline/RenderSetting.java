@@ -218,6 +218,9 @@ public class RenderSetting {
     public static final String UNIFORM_BLUR_BLOOM = "u_blurBloom";
     public static final String UNIFORM_GRAIN_TIME = "u_grainTime";
 
+    // PBO Instance
+    public static final int PBO_RING_SIZE = 2;
+
     // Screenshot System
     public static final String SCREENSHOT_NAME_PREFIX = "Screenshot_";
     public static final String SCREENSHOT_NAME_PATTERN = "yyyy-MM-dd_HH-mm-ss";

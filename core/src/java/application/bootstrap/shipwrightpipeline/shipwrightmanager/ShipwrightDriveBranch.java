@@ -37,6 +37,7 @@ class ShipwrightDriveBranch extends BranchPackage {
     private ShipwrightHullBranch shipwrightHullBranch;
     private ShipwrightFittingBranch shipwrightFittingBranch;
 
+    // Extent
     private int[] extent;
 
     // Internal \\

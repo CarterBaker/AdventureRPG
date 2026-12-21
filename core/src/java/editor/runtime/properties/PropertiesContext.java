@@ -1,11 +1,11 @@
 package editor.runtime.properties;
 
-import editor.runtime.characterview.panel.CharacterViewPanelSystem;
-import editor.runtime.characterview.panel.CharacterViewStepTarget;
-import editor.runtime.properties.panel.InfoPropertiesSystem;
-import editor.runtime.properties.panel.PropertiesSystem;
-import editor.runtime.properties.panel.RowPropertiesSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewStepTarget;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewPanelSystem;
+import editor.bootstrap.propertiespipeline.propertiesmanager.InfoPropertiesSystem;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSystem;
+import editor.bootstrap.propertiespipeline.propertiesmanager.RowPropertiesSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import engine.root.ContextPackage;
 
 public class PropertiesContext extends ContextPackage implements CharacterViewStepTarget {
@@ -26,21 +26,18 @@ public class PropertiesContext extends ContextPackage implements CharacterViewSt
      */
 
     // Internal
-    private PropertiesSystem propertiesSystem;
-    private CharacterViewPanelSystem characterViewPanelSystem;
     private RowPropertiesSystem rowPropertiesSystem;
-    private InfoPropertiesSystem infoPropertiesSystem;
-    private ToolCanvasSystem toolCanvasSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.propertiesSystem = create(PropertiesSystem.class);
-        this.characterViewPanelSystem = create(CharacterViewPanelSystem.class);
+
+        create(PropertiesSystem.class);
+        create(CharacterViewPanelSystem.class);
         this.rowPropertiesSystem = create(RowPropertiesSystem.class);
-        this.infoPropertiesSystem = create(InfoPropertiesSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
+        create(InfoPropertiesSystem.class);
+        create(ToolCanvasSystem.class);
     }
 
     @Override

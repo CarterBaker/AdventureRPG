@@ -15,7 +15,6 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class SettlementPreviewBranch extends BranchPackage {
 

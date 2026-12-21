@@ -2,37 +2,38 @@ package editor.runtime.worldeditor;
 
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.BiomePaletteSource;
 import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayerProvider;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.GlobeSpaceRenderSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.PlacementIconSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorLayerSystem;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.globespace.GlobeSpaceRenderSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.placementicon.PlacementIconSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
-import editor.runtime.worldeditor.layer.WorldEditorLayerSystem;
-import editor.runtime.worldeditor.menu.WorldEditorMenuSystem;
-import editor.runtime.worldeditor.render.WorldEditorRenderSystem;
-import editor.runtime.worldeditor.tool.WorldEditorToolSystem;
-import editor.runtime.worldeditor.view.WorldEditorViewSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorMenuSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorRenderSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorToolSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorViewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -66,17 +67,9 @@ public class WorldEditorContext extends ContextPackage
 
     // Internal
     private WorldEditorManager worldEditorManager;
-    private EditorInputSystem editorInputSystem;
     private WorldEditorLayerSystem worldEditorLayerSystem;
     private WorldEditorViewSystem worldEditorViewSystem;
     private WorldEditorToolSystem worldEditorToolSystem;
-    private PlacementIconSystem placementIconSystem;
-    private WorldEditorRenderSystem worldEditorRenderSystem;
-    private WorldEditorMenuSystem worldEditorMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
 
     // View Camera
     private ViewCameraSystem viewCameraSystem;
@@ -85,20 +78,21 @@ public class WorldEditorContext extends ContextPackage
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.worldEditorLayerSystem = create(WorldEditorLayerSystem.class);
         this.worldEditorViewSystem = create(WorldEditorViewSystem.class);
         this.worldEditorToolSystem = create(WorldEditorToolSystem.class);
-        this.placementIconSystem = create(PlacementIconSystem.class);
+        create(PlacementIconSystem.class);
         create(GlobeSpaceRenderSystem.class);
-        this.worldEditorRenderSystem = create(WorldEditorRenderSystem.class);
-        this.worldEditorMenuSystem = create(WorldEditorMenuSystem.class);
+        create(WorldEditorRenderSystem.class);
+        create(WorldEditorMenuSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(LayersSourceSystem.class);
     }
 
     @Override
@@ -119,7 +113,6 @@ public class WorldEditorContext extends ContextPackage
 
     // Tools \\
 
-    // The tools of the layer picked, the placing mode's while the biomes place
     @Override
     public ToolCanvas getToolCanvas() {
         return worldEditorManager.getToolCanvas(worldEditorLayerSystem.getLayer());
@@ -159,7 +152,6 @@ public class WorldEditorContext extends ContextPackage
 
     // Properties \\
 
-    // The entry selected in the Hierarchy, the biome chosen in the Palette tab among them
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -167,13 +159,11 @@ public class WorldEditorContext extends ContextPackage
 
     // Palette \\
 
-    // The layer picked names it: the biomes to paint, or nothing to pick from
     @Override
     public PaletteContent getPaletteContent() {
         return worldEditorLayerSystem.getLayer().getPaletteContent();
     }
 
-    // The biomes the world paints with, the one chosen the brush
     @Override
     public ObjectArrayList<WorldBiomeEntryStruct> getBiomePalette() {
         return worldEditorManager.getPalette();
@@ -201,16 +191,14 @@ public class WorldEditorContext extends ContextPackage
 
     // View Camera \\
 
-    // The globe the view orbits, shown only while the world is one
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return worldEditorViewSystem;
     }
 
-    // Stacked with the World Editor or the World Map, it shares their view, globe or flat
     @Override
     public String getViewCameraShare() {
-        return EditorSetting.VIEW_CAMERA_SHARE_WORLD;
+        return WorldEditorSetting.VIEW_CAMERA_SHARE_WORLD;
     }
 
     @Override
@@ -222,6 +210,6 @@ public class WorldEditorContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_WORLD;
+        return WorldEditorSetting.FILE_MENU_WORLD;
     }
 }

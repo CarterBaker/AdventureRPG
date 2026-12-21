@@ -38,7 +38,7 @@ public class TurbulenceManager extends ManagerPackage {
     private double elapsedSeconds;
 
     // Scratch
-    private final WeatherWindowStruct weatherWindowStruct = new WeatherWindowStruct();
+    private WeatherWindowStruct weatherWindowStruct;
     private long[] sortScratch;
     private float[] cellStrengthScratch;
 
@@ -46,6 +46,9 @@ public class TurbulenceManager extends ManagerPackage {
 
     @Override
     protected void create() {
+
+        // Scratch
+        this.weatherWindowStruct = new WeatherWindowStruct();
 
         // Time
         this.elapsedSeconds = 0.0;

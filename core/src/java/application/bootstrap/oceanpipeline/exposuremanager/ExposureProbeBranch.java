@@ -21,9 +21,16 @@ class ExposureProbeBranch extends BranchPackage {
     private WorldGenerationManager worldGenerationManager;
 
     // Scratch
-    private final BiomeBlendStruct biomeBlendStruct = new BiomeBlendStruct();
+    private BiomeBlendStruct biomeBlendStruct;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Scratch
+        this.biomeBlendStruct = new BiomeBlendStruct();
+    }
 
     @Override
     protected void get() {

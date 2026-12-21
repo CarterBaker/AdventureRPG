@@ -4,7 +4,7 @@ import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import engine.root.DataPackage;
-import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
+import engine.util.registry.RegistryUtility;
 
 public class ContentData extends DataPackage {
 
@@ -28,7 +28,7 @@ public class ContentData extends DataPackage {
     private final String displayName;
 
     // Hosts
-    private final ShortOpenHashSet hostBlockIDs;
+    private final long[] hostBlockMask;
 
     // Rendering
     private final int tileID;
@@ -50,7 +50,7 @@ public class ContentData extends DataPackage {
             String contentName,
             short contentID,
             String displayName,
-            ShortOpenHashSet hostBlockIDs,
+            long[] hostBlockMask,
             int tileID,
             TextureRevealStruct textureRevealStruct,
             int breakTier,
@@ -64,7 +64,7 @@ public class ContentData extends DataPackage {
         this.displayName = displayName;
 
         // Hosts
-        this.hostBlockIDs = hostBlockIDs;
+        this.hostBlockMask = hostBlockMask;
 
         // Rendering
         this.tileID = tileID;
@@ -96,7 +96,7 @@ public class ContentData extends DataPackage {
     }
 
     public boolean canHost(short blockID) {
-        return hostBlockIDs.contains(blockID);
+        return RegistryUtility.hasID(hostBlockMask, blockID);
     }
 
     public int getTileID() {

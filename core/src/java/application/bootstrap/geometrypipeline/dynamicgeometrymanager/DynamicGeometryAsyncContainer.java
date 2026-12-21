@@ -5,7 +5,6 @@ import java.util.BitSet;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
 import engine.graphics.color.Color;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;

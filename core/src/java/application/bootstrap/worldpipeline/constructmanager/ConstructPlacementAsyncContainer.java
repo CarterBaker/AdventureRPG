@@ -32,6 +32,8 @@ public class ConstructPlacementAsyncContainer extends AsyncContainerPackage {
     // Rules
     BiomeBlendStruct biomeBlendStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 

@@ -6,7 +6,6 @@ import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcue.SoundCueData;
 import application.bootstrap.soundpipeline.soundcue.SoundCueHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;

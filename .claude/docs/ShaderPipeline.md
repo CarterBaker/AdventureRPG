@@ -114,7 +114,7 @@ Every value a shader reads has one clear source and passes through clean; no val
   `editor/includes/` holds `GlobeFace`, `GlobeView`, `BrushTip`, `WorldMapOverlay`, `MarkerShape`, `CanvasBackdrop`,
   `OverlayLine` and `ViewerLight`, the one light every editor viewer draws by.
 - **Identical stage files collapse to one** under `util/` (`ScreenPassShader.vsh`, `ViewRectShader.vsh`,
-  `VertexColorShader.fsh`, `UniformColorShader.fsh`, `BlitShader`, `PlanarPassShader.vsh`, `SphericalPassShader.vsh`),
+  `VertexColorShader.fsh`, `UniformColorShader.fsh`, `BlitShader`, `PlanarPassShader.vsh`),
   which the descriptors point to; a descriptor may name any stage file, so two programs share a stage by naming it.
 - **Layout:** a stage file opens with `#version`, a blank line, then its one `/* */` paragraph saying what it draws;
   an include opens with its paragraph. Then includes, uniforms and inputs, consts, functions and `main`, each group

@@ -17,12 +17,14 @@ public class TreeData extends DataPackage {
      * so geometry can be built on any thread without a lookup.
      */
 
+    // Identity
     private final String treeName;
     private final String displayName;
     private final short treeID;
     private final int nameSeed;
     private final int lodSeed;
 
+    // Shape
     private final TreeForm form;
     private final TreeTrunkStruct treeTrunkStruct;
     private final TreeBranchStruct branchesTreeBranchStruct;
@@ -30,14 +32,18 @@ public class TreeData extends DataPackage {
     private final TreeWoodStruct treeWoodStruct;
     private final TreeGrowthStruct treeGrowthStruct;
 
+    // Blocks
     private final float reachBlocks;
     private final float heightReachBlocks;
 
+    // Parts
     private final int[] partTiles;
     private final int[] partColors;
     private final int[] partAlbedos;
     private final boolean[] partOpaque;
     private final boolean[] partSway;
+
+    // Constructor \\
 
     public TreeData(
             String treeName,
@@ -81,6 +87,8 @@ public class TreeData extends DataPackage {
         this.partOpaque = partOpaque;
         this.partSway = partSway;
     }
+
+    // Accessible \\
 
     public String getTreeName() {
         return treeName;

@@ -16,6 +16,7 @@ class TerrainCaveProfileStruct extends StructPackage {
      * WorldGenerationManager and shared by every thread.
      */
 
+    // Coverage
     final CaveBiomeHandle caveBiomeHandle;
     final short rockBlockID;
     final short floorBlockID;

@@ -134,9 +134,9 @@ class TreeSpaceBranch extends BranchPackage {
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            TreeCastStruct out) {
+            TreeCastStruct treeCastStruct) {
 
-        out.clear();
+        treeCastStruct.clear();
 
         float endX = origin.x + direction.x * maxDistance;
         float endY = origin.y + direction.y * maxDistance;
@@ -166,20 +166,21 @@ class TreeSpaceBranch extends BranchPackage {
                     || rootZ + treeShapeStruct.getMaxZ() < minZ || rootZ + treeShapeStruct.getMinZ() > maxZ)
                 continue;
 
-            castLeaves(treeInstance, treeShapeStruct, rootX, rootY, rootZ, origin, direction, maxDistance, out);
+            castLeaves(
+                    treeInstance, treeShapeStruct, rootX, rootY, rootZ, origin, direction, maxDistance, treeCastStruct);
             castWood(treeInstance, treeShapeStruct, rootBlockX, treeInstance.getBaseY(), rootBlockZ,
                     (int) Math.floor(minX) - 1, (int) Math.floor(minY) - 1, (int) Math.floor(minZ) - 1,
                     (int) Math.floor(maxX) + WorldSetting.TREE_SPACE_REGION_END_PAD_BLOCKS,
                     (int) Math.floor(maxY) + WorldSetting.TREE_SPACE_REGION_END_PAD_BLOCKS,
                     (int) Math.floor(maxZ) + WorldSetting.TREE_SPACE_REGION_END_PAD_BLOCKS,
-                    origin, direction, maxDistance, out);
+                    origin, direction, maxDistance, treeCastStruct);
         }
 
-        if (out.isHit())
-            out.setPoint(
-                    origin.x + direction.x * out.getDistance(),
-                    origin.y + direction.y * out.getDistance(),
-                    origin.z + direction.z * out.getDistance());
+        if (treeCastStruct.isHit())
+            treeCastStruct.setPoint(
+                    origin.x + direction.x * treeCastStruct.getDistance(),
+                    origin.y + direction.y * treeCastStruct.getDistance(),
+                    origin.z + direction.z * treeCastStruct.getDistance());
     }
 
     private void castLeaves(
@@ -191,7 +192,7 @@ class TreeSpaceBranch extends BranchPackage {
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            TreeCastStruct out) {
+            TreeCastStruct treeCastStruct) {
         for (int leaf = 0; leaf < treeShapeStruct.getLeafCount(); leaf++) {
 
             float radiusH = treeShapeStruct.getLeafRadiusH(leaf) * WorldSetting.TREE_LEAF_CAST_SHARE;
@@ -212,8 +213,8 @@ class TreeSpaceBranch extends BranchPackage {
 
             float distance = (-b - (float) Math.sqrt(discriminant)) / a;
 
-            if (distance > 0f && distance <= maxDistance && distance < out.getDistance())
-                out.setLeaf(treeInstance, distance, leaf);
+            if (distance > 0f && distance <= maxDistance && distance < treeCastStruct.getDistance())
+                treeCastStruct.setLeaf(treeInstance, distance, leaf);
         }
     }
 
@@ -232,7 +233,7 @@ class TreeSpaceBranch extends BranchPackage {
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            TreeCastStruct out) {
+            TreeCastStruct treeCastStruct) {
 
         TreeNodeStruct treeNodeStruct = treeShapeStruct.getNodes();
 
@@ -260,7 +261,7 @@ class TreeSpaceBranch extends BranchPackage {
         rayDirection[1] = direction.y;
         rayDirection[EngineSetting.AXIS_Z] = direction.z;
 
-        float limit = Math.min(maxDistance, out.getDistance()) * resolution;
+        float limit = Math.min(maxDistance, treeCastStruct.getDistance()) * resolution;
         int faceAxis = walk(sizeX, sizeY, sizeZ, limit);
 
         if (faceAxis == EngineSetting.INDEX_NOT_FOUND)
@@ -271,7 +272,7 @@ class TreeSpaceBranch extends BranchPackage {
         int cellY = cell[1] - gridRootY * resolution;
         int cellZ = cell[EngineSetting.AXIS_Z] - gridRootZ * resolution;
 
-        out.setWood(treeInstance, distance, cellX, cellY, cellZ, faceAxis, step[faceAxis] < 0,
+        treeCastStruct.setWood(treeInstance, distance, cellX, cellY, cellZ, faceAxis, step[faceAxis] < 0,
                 treeNodeStruct.findNode(
                         Math.floorDiv(cellX, resolution),
                         Math.floorDiv(cellY, resolution),

@@ -27,6 +27,7 @@ public class ShipStyleManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> styleName2StyleID;
     private ObjectArrayList<ShipStyleHandle> styleID2StyleHandle;
 
+    // Status
     private int revision;
 
     // Internal \\

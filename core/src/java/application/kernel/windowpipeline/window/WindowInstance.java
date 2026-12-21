@@ -49,7 +49,7 @@ public class WindowInstance extends InstancePackage {
 
     // Composite Routing
     private WindowInstance compositeTargetWindowInstance;
-    private final ObjectArrayList<WindowInstance> children = new ObjectArrayList<>();
+    private ObjectArrayList<WindowInstance> children;
     private float compositeX;
     private float compositeY;
     private float compositeW;
@@ -80,7 +80,7 @@ public class WindowInstance extends InstancePackage {
     private float screenY;
 
     // Capture Eligibility
-    private boolean captureEligible = true;
+    private boolean captureEligible;
 
     // Focus-Independent Input
     private boolean focusIndependent;
@@ -96,6 +96,16 @@ public class WindowInstance extends InstancePackage {
     private MenuManager menuManager;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Composite Routing
+        this.children = new ObjectArrayList<>();
+
+        // Capture Eligibility
+        this.captureEligible = true;
+    }
 
     public void constructor(WindowData windowData) {
 
@@ -199,7 +209,8 @@ public class WindowInstance extends InstancePackage {
         float fittedW = fixedRenderWidth * scale;
         float fittedH = fixedRenderHeight * scale;
 
-        setCompositeRect(x + (w - fittedW) * EngineSetting.HALF, y + (h - fittedH) * EngineSetting.HALF, fittedW, fittedH);
+        setCompositeRect(
+                x + (w - fittedW) * EngineSetting.HALF, y + (h - fittedH) * EngineSetting.HALF, fittedW, fittedH);
         resize(fixedRenderWidth, fixedRenderHeight);
         renderManager.resizeWindowResources(this);
     }
@@ -374,8 +385,8 @@ public class WindowInstance extends InstancePackage {
             context.onResize(width, height);
     }
 
-    public void migrateRenderResources(WindowInstance previousGLWindow) {
-        renderManager.migrateWindowResources(this, previousGLWindow);
+    public void migrateRenderResources(WindowInstance windowInstance) {
+        renderManager.migrateWindowResources(this, windowInstance);
     }
 
     public void dispose() {

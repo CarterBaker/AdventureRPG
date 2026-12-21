@@ -12,5 +12,6 @@ public enum RigColliderShape {
     SPHERE,
     CAPSULE;
 
+    // Values
     public static final RigColliderShape[] VALUES = values();
 }

@@ -16,8 +16,10 @@ public enum ProfilerPhase {
     DRAW("Draw"),
     PACING("Frame Pacing");
 
+    // Display
     public final String displayName;
 
+    // Values
     public static final ProfilerPhase[] VALUES = values();
     public static final int LENGTH = VALUES.length;
 

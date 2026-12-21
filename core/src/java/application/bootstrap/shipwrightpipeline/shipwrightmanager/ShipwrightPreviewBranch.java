@@ -49,6 +49,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private MeshManager meshManager;
     private VehicleManager vehicleManager;
 
+    // Part Previews
     private ShipPreviewStruct[] deckPreviews;
     private ShipPreviewStruct[] waistPreviews;
     private ShipPreviewStruct[] roofPreviews;
@@ -58,6 +59,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipPreviewStruct consoleShipPreviewStruct;
     private ShipPreviewStruct[] drivePreviews;
 
+    // Style Previews
     private ObjectArrayList<ShipPreviewStruct> stylePreviews;
     private int styleRevision;
     private int designRevision;
@@ -65,6 +67,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipPreviewStruct[] openingPreviews;
     private ShipPreviewStruct[] climbPreviews;
 
+    // Ship
     private ShipLayoutStruct shipLayoutStruct;
 
     // Internal \\

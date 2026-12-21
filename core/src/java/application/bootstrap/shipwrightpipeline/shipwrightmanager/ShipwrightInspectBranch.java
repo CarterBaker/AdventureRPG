@@ -31,6 +31,7 @@ class ShipwrightInspectBranch extends BranchPackage {
     private ShipwrightManager shipwrightManager;
     private ShipwrightFittingBranch shipwrightFittingBranch;
 
+    // Footprint
     private ShipPickStruct footprintShipPickStruct;
 
     // Internal \\

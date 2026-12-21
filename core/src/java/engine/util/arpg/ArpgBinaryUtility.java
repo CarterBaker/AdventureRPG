@@ -88,18 +88,18 @@ class ArpgBinaryUtility extends EngineUtility {
     private static void writeElement(
             ArpgElementStruct element,
             Object2IntLinkedOpenHashMap<String> string2Index,
-            EncodeBufferStruct buffer) {
+            EncodeBufferStruct encodeBufferStruct) {
 
         if (element.isObject()) {
 
             ArpgObjectStruct object = element.getAsObject();
 
-            buffer.writeByte(EngineSetting.ARPG_TAG_OBJECT);
-            buffer.writeVarint(object.size());
+            encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_OBJECT);
+            encodeBufferStruct.writeVarint(object.size());
 
             for (Object2ObjectMap.Entry<String, ArpgElementStruct> entry : object.entrySet()) {
-                buffer.writeVarint(string2Index.getInt(entry.getKey()));
-                writeElement(entry.getValue(), string2Index, buffer);
+                encodeBufferStruct.writeVarint(string2Index.getInt(entry.getKey()));
+                writeElement(entry.getValue(), string2Index, encodeBufferStruct);
             }
 
             return;
@@ -109,11 +109,11 @@ class ArpgBinaryUtility extends EngineUtility {
 
             ArpgArrayStruct array = element.getAsArray();
 
-            buffer.writeByte(EngineSetting.ARPG_TAG_ARRAY);
-            buffer.writeVarint(array.size());
+            encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_ARRAY);
+            encodeBufferStruct.writeVarint(array.size());
 
             for (int i = 0; i < array.size(); i++)
-                writeElement(array.get(i), string2Index, buffer);
+                writeElement(array.get(i), string2Index, encodeBufferStruct);
 
             return;
         }
@@ -122,54 +122,54 @@ class ArpgBinaryUtility extends EngineUtility {
 
             ArpgBufferStruct typed = element.getAsBuffer();
 
-            buffer.writeByte(EngineSetting.ARPG_TAG_BUFFER);
-            buffer.writeByte(typed.getBufferType().ordinal());
-            buffer.writeVarint(typed.size());
-            buffer.writeBuffer(typed.getData());
+            encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_BUFFER);
+            encodeBufferStruct.writeByte(typed.getBufferType().ordinal());
+            encodeBufferStruct.writeVarint(typed.size());
+            encodeBufferStruct.writeBuffer(typed.getData());
             return;
         }
 
         if (element.isNull()) {
-            buffer.writeByte(EngineSetting.ARPG_TAG_NULL);
+            encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_NULL);
             return;
         }
 
-        writeValue(element.getAsValue(), string2Index, buffer);
+        writeValue(element.getAsValue(), string2Index, encodeBufferStruct);
     }
 
     private static void writeValue(
             ArpgValueStruct value,
             Object2IntLinkedOpenHashMap<String> string2Index,
-            EncodeBufferStruct buffer) {
+            EncodeBufferStruct encodeBufferStruct) {
         switch (value.getValueType()) {
 
             case STRING -> {
-                buffer.writeByte(EngineSetting.ARPG_TAG_STRING);
-                buffer.writeVarint(string2Index.getInt(value.getAsString()));
+                encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_STRING);
+                encodeBufferStruct.writeVarint(string2Index.getInt(value.getAsString()));
             }
 
-            case BOOLEAN -> buffer.writeByte(value.getAsBoolean()
+            case BOOLEAN -> encodeBufferStruct.writeByte(value.getAsBoolean()
                     ? EngineSetting.ARPG_TAG_TRUE
                     : EngineSetting.ARPG_TAG_FALSE);
 
             case INTEGER -> {
-                buffer.writeByte(EngineSetting.ARPG_TAG_INTEGER);
-                buffer.writeVarint(value.getAsLong());
+                encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_INTEGER);
+                encodeBufferStruct.writeVarint(value.getAsLong());
             }
 
-            case DECIMAL -> writeDecimal(value.getAsDouble(), buffer);
+            case DECIMAL -> writeDecimal(value.getAsDouble(), encodeBufferStruct);
 
             case BYTES -> {
                 byte[] bytes = value.getAsBytes();
 
-                buffer.writeByte(EngineSetting.ARPG_TAG_BYTES);
-                buffer.writeVarint(bytes.length);
-                buffer.writeBytes(bytes);
+                encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_BYTES);
+                encodeBufferStruct.writeVarint(bytes.length);
+                encodeBufferStruct.writeBytes(bytes);
             }
         }
     }
 
-    private static void writeDecimal(double value, EncodeBufferStruct buffer) {
+    private static void writeDecimal(double value, EncodeBufferStruct encodeBufferStruct) {
 
         BigDecimal decimal = new BigDecimal(ArpgTextUtility.formatDecimal(value)).stripTrailingZeros();
         BigInteger unscaled = decimal.unscaledValue();
@@ -182,15 +182,15 @@ class ArpgBinaryUtility extends EngineUtility {
                     && Double.doubleToRawLongBits(composeDecimal(mantissa, scale)) == Double.doubleToRawLongBits(value);
 
             if (exact) {
-                buffer.writeByte(EngineSetting.ARPG_TAG_DECIMAL);
-                buffer.writeVarint(mantissa);
-                buffer.writeVarint(scale);
+                encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_DECIMAL);
+                encodeBufferStruct.writeVarint(mantissa);
+                encodeBufferStruct.writeVarint(scale);
                 return;
             }
         }
 
-        buffer.writeByte(EngineSetting.ARPG_TAG_DOUBLE);
-        buffer.writeLong(Double.doubleToRawLongBits(value));
+        encodeBufferStruct.writeByte(EngineSetting.ARPG_TAG_DOUBLE);
+        encodeBufferStruct.writeLong(Double.doubleToRawLongBits(value));
     }
 
     // Decode \\
@@ -211,19 +211,21 @@ class ArpgBinaryUtility extends EngineUtility {
         return root;
     }
 
-    private static ArpgElementStruct readElement(DecodeCursorStruct cursor, String[] strings) {
+    private static ArpgElementStruct readElement(DecodeCursorStruct decodeCursorStruct, String[] strings) {
 
-        int tag = cursor.readByte();
+        int tag = decodeCursorStruct.readByte();
 
         return switch (tag) {
-            case EngineSetting.ARPG_TAG_OBJECT -> readObject(cursor, strings);
-            case EngineSetting.ARPG_TAG_ARRAY -> readArray(cursor, strings);
-            case EngineSetting.ARPG_TAG_STRING -> new ArpgValueStruct(readString(cursor, strings));
-            case EngineSetting.ARPG_TAG_INTEGER -> new ArpgValueStruct(cursor.readVarint());
-            case EngineSetting.ARPG_TAG_DECIMAL -> new ArpgValueStruct(readDecimal(cursor));
-            case EngineSetting.ARPG_TAG_DOUBLE -> new ArpgValueStruct(Double.longBitsToDouble(cursor.readLong()));
-            case EngineSetting.ARPG_TAG_BYTES -> new ArpgValueStruct(cursor.readBytes(cursor.readCount()));
-            case EngineSetting.ARPG_TAG_BUFFER -> readBuffer(cursor);
+            case EngineSetting.ARPG_TAG_OBJECT -> readObject(decodeCursorStruct, strings);
+            case EngineSetting.ARPG_TAG_ARRAY -> readArray(decodeCursorStruct, strings);
+            case EngineSetting.ARPG_TAG_STRING -> new ArpgValueStruct(readString(decodeCursorStruct, strings));
+            case EngineSetting.ARPG_TAG_INTEGER -> new ArpgValueStruct(decodeCursorStruct.readVarint());
+            case EngineSetting.ARPG_TAG_DECIMAL -> new ArpgValueStruct(readDecimal(decodeCursorStruct));
+            case EngineSetting.ARPG_TAG_DOUBLE -> new ArpgValueStruct(
+                    Double.longBitsToDouble(decodeCursorStruct.readLong()));
+            case EngineSetting.ARPG_TAG_BYTES -> new ArpgValueStruct(
+                    decodeCursorStruct.readBytes(decodeCursorStruct.readCount()));
+            case EngineSetting.ARPG_TAG_BUFFER -> readBuffer(decodeCursorStruct);
             case EngineSetting.ARPG_TAG_TRUE -> ArpgValueStruct.TRUE;
             case EngineSetting.ARPG_TAG_FALSE -> ArpgValueStruct.FALSE;
             case EngineSetting.ARPG_TAG_NULL -> ArpgNullStruct.INSTANCE;
@@ -231,47 +233,49 @@ class ArpgBinaryUtility extends EngineUtility {
         };
     }
 
-    private static ArpgObjectStruct readObject(DecodeCursorStruct cursor, String[] strings) {
+    private static ArpgObjectStruct readObject(DecodeCursorStruct decodeCursorStruct, String[] strings) {
 
-        int size = cursor.readCount();
+        int size = decodeCursorStruct.readCount();
         ArpgObjectStruct object = new ArpgObjectStruct(size);
 
         for (int i = 0; i < size; i++) {
 
-            String key = readString(cursor, strings);
+            String key = readString(decodeCursorStruct, strings);
 
-            if (!object.addUnique(key, readElement(cursor, strings)))
+            if (!object.addUnique(key, readElement(decodeCursorStruct, strings)))
                 throw new InternalException("ARPG payload repeats object key '" + key + "'");
         }
 
         return object;
     }
 
-    private static ArpgArrayStruct readArray(DecodeCursorStruct cursor, String[] strings) {
+    private static ArpgArrayStruct readArray(DecodeCursorStruct decodeCursorStruct, String[] strings) {
 
-        int size = cursor.readCount();
+        int size = decodeCursorStruct.readCount();
         ArpgArrayStruct array = new ArpgArrayStruct(size);
 
         for (int i = 0; i < size; i++)
-            array.add(readElement(cursor, strings));
+            array.add(readElement(decodeCursorStruct, strings));
 
         return array;
     }
 
-    private static ArpgBufferStruct readBuffer(DecodeCursorStruct cursor) {
+    private static ArpgBufferStruct readBuffer(DecodeCursorStruct decodeCursorStruct) {
 
-        int code = cursor.readByte();
+        int code = decodeCursorStruct.readByte();
         ArpgBufferType bufferType = ArpgBufferType.fromCode(code);
 
         if (bufferType == null)
             throw new InternalException("ARPG payload holds a buffer of unknown component type " + code);
 
-        return new ArpgBufferStruct(bufferType, cursor.viewBytes(cursor.readCount(), bufferType.getValueBytes()));
+        return new ArpgBufferStruct(
+                bufferType,
+                decodeCursorStruct.viewBytes(decodeCursorStruct.readCount(), bufferType.getValueBytes()));
     }
 
-    private static String readString(DecodeCursorStruct cursor, String[] strings) {
+    private static String readString(DecodeCursorStruct decodeCursorStruct, String[] strings) {
 
-        long index = cursor.readVarint();
+        long index = decodeCursorStruct.readVarint();
 
         if (index < 0 || index >= strings.length)
             throw new InternalException("ARPG payload references string " + index + " of " + strings.length);
@@ -279,10 +283,10 @@ class ArpgBinaryUtility extends EngineUtility {
         return strings[(int) index];
     }
 
-    private static double readDecimal(DecodeCursorStruct cursor) {
+    private static double readDecimal(DecodeCursorStruct decodeCursorStruct) {
 
-        long mantissa = cursor.readVarint();
-        long scale = cursor.readVarint();
+        long mantissa = decodeCursorStruct.readVarint();
+        long scale = decodeCursorStruct.readVarint();
 
         if (Math.abs(scale) > EngineSetting.ARPG_DECIMAL_MAX_SCALE
                 || Math.abs(mantissa) >= EngineSetting.ARPG_DECIMAL_MAX_MANTISSA)

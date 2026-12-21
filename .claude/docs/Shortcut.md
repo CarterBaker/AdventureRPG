@@ -53,11 +53,11 @@ modifier in any editor tool. `.claude/CLAUDE.md` still applies in full.
   "context": "editor.runtime.timeline.TimelineContext",
   "pressed": [
     { "name": "Delete", "key": "Delete",
-      "class": "editor.runtime.menueventsmanager.menus.RecorderBranch", "method": "deleteSelection" },
+      "class": "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch", "method": "deleteSelection" },
     { "name": "AddKey", "key": "K",
-      "class": "editor.runtime.menueventsmanager.menus.RecorderBranch", "method": "actSetting", "arg": "key_add" },
+      "class": "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch", "method": "actSetting", "arg": "key_add" },
     { "name": "Save", "key": "S", "modifiers": ["control"],
-      "class": "editor.runtime.menueventsmanager.menus.RecorderBranch", "method": "saveRecording" }
+      "class": "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch", "method": "saveRecording" }
   ],
   "held": [
     { "name": "ExtendSelection", "modifiers": ["shift"] }

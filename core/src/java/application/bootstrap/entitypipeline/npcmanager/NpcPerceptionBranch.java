@@ -6,8 +6,8 @@ import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcBondStruct;
-import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
@@ -416,7 +416,8 @@ class NpcPerceptionBranch extends BranchPackage {
                 victimEntityInstance) < progressionManager.getOpinion(entityInstance, sourceEntityInstance))
             return;
 
-        progressionManager.shiftAffinity(entityInstance, sourceEntityInstance, -share * ProgressionSetting.AFFINITY_PER_WOUND
+        progressionManager.shiftAffinity(
+                entityInstance, sourceEntityInstance, -share * ProgressionSetting.AFFINITY_PER_WOUND
                 * EntitySetting.NPC_DEFEND_AFFINITY_SHARE);
         take(resident, sourceEntityInstance);
     }

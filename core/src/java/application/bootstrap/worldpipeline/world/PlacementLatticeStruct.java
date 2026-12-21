@@ -38,7 +38,15 @@ public class PlacementLatticeStruct extends StructPackage {
     private int keyZ;
     private int chartTurns;
     private int faceTurns;
-    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct;
+
+    // Constructor \\
+
+    public PlacementLatticeStruct() {
+
+        // Cell
+        this.foldGlobeFrameStruct = new GlobeFrameStruct();
+    }
 
     // Home \\
 

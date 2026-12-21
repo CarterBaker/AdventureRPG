@@ -31,29 +31,36 @@ public class BiomeData extends DataPackage {
      * TerrainShapeUtility's.
      */
 
+    // Identity
     private final String biomeName;
     private final String displayName;
     private final short biomeID;
 
+    // Colors
     private final Color biomeColor;
 
+    // Season
     private final Object2ObjectOpenHashMap<String, ObjectArrayList<String>> seasonWeatherNames;
     private final Object2ObjectOpenHashMap<String, FloatArrayList> seasonWeatherChances;
     private final ObjectArrayList<String> seasonNames;
 
+    // Map
     private final int mapColor;
     private final ObjectArrayList<ProbableBiomeStruct> probableBiomes;
 
+    // Blocks
     private final String surfaceBlockName;
     private final String subsurfaceBlockName;
     private final String underwaterBlockName;
     private final String rockBlockName;
     private final float rockSlope;
 
+    // Coverings
     private final BiomeCoveringStruct surfaceBiomeCoveringStruct;
     private final BiomeCoveringStruct rockBiomeCoveringStruct;
     private final BiomeCoveringStruct underwaterBiomeCoveringStruct;
 
+    // Shape
     private final LinearSpline continentalnessSpline;
     private final LinearSpline erosionSpline;
     private final LinearSpline peaksValleysSpline;
@@ -62,6 +69,7 @@ public class BiomeData extends DataPackage {
     private final float terrainHeightScale;
     private final BiomeReliefStruct biomeReliefStruct;
 
+    // Features
     private final BiomeCliffStruct biomeCliffStruct;
     private final BiomeRidgeStruct biomeRidgeStruct;
     private final BiomeCoastStruct biomeCoastStruct;
@@ -72,12 +80,15 @@ public class BiomeData extends DataPackage {
     private final ObjectArrayList<BiomeTreeStruct> trees;
     private final ObjectArrayList<String> architectureNames;
 
+    // Water
     private final boolean oceanWater;
     private final int waterLevelBlocks;
     private final int waterLevelOffsetBlocks;
     private final String beachBiomeName;
     private final String awayLifeName;
     private final float habitability;
+
+    // Constructor \\
 
     public BiomeData(
             String biomeName,
@@ -168,6 +179,8 @@ public class BiomeData extends DataPackage {
         this.awayLifeName = awayLifeName;
         this.habitability = habitability;
     }
+
+    // Accessible \\
 
     public String getBiomeName() {
         return biomeName;

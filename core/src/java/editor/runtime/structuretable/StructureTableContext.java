@@ -1,24 +1,21 @@
 package editor.runtime.structuretable;
 
 import application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch;
-import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
-import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableDialogSystem;
 import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableRenderSystem;
 import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableSystem;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.StructureTableTabSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.EditorSetting;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
 import engine.root.ContextPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class StructureTableContext extends ContextPackage
@@ -36,33 +33,21 @@ public class StructureTableContext extends ContextPackage
      */
 
     // Internal
-    private ConstructDraftManager constructDraftManager;
-    private StructureTableSystem structureTableSystem;
-    private StructureTableDialogSystem structureTableDialogSystem;
-    private StructureTableRenderSystem structureTableRenderSystem;
-    private StructureTableBranch structureTableBranch;
     private StructureTableTabSystem structureTableTabSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.structureTableSystem = create(StructureTableSystem.class);
-        this.structureTableDialogSystem = create(StructureTableDialogSystem.class);
-        this.structureTableRenderSystem = create(StructureTableRenderSystem.class);
-        this.structureTableBranch = create(StructureTableBranch.class);
-        this.structureTableTabSystem = create(StructureTableTabSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-    }
 
-    @Override
-    protected void get() {
-        this.constructDraftManager = get(ConstructDraftManager.class);
+        create(StructureTableSystem.class);
+        create(StructureTableDialogSystem.class);
+        create(StructureTableRenderSystem.class);
+        create(StructureTableBranch.class);
+        this.structureTableTabSystem = create(StructureTableTabSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(LayersSourceSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -72,57 +57,32 @@ public class StructureTableContext extends ContextPackage
 
     // Layers \\
 
-    // Moves whenever the storey picked or the number of storeys does
     @Override
     public int getLayerRevision() {
-
-        if (!structureTableSystem.isOpen())
-            return EngineSetting.INDEX_NOT_FOUND;
-
-        ConstructDraftSessionInstance session = structureTableSystem.getSession();
-
-        return session.getBlueprint().getStoreyCount() * WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS
-                + session.getStorey();
+        return structureTableTabSystem.getStoreyLayerRevision();
     }
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.STRUCTURE_TABLE_LAYER_TITLE;
+        return ConstructEditorSetting.STRUCTURE_TABLE_LAYER_TITLE;
     }
 
-    // Every storey, the top first, the one drawn picked
     @Override
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
-
-        if (!structureTableSystem.isOpen())
-            return;
-
-        ConstructDraftSessionInstance session = structureTableSystem.getSession();
-
-        for (int storey = session.getBlueprint().getStoreyCount() - 1; storey >= 0; storey--)
-            roots.add(new LayerNodeStruct(Integer.toString(storey),
-                    WorldSetting.STRUCTURE_TABLE_TEXT_STOREY + (storey + 1), storey == session.getStorey()));
+        structureTableTabSystem.buildStoreyLayers(roots);
     }
 
     @Override
     public void selectLayer(String layerKey) {
-
-        if (!structureTableSystem.isOpen())
-            return;
-
-        ConstructDraftSessionInstance session = structureTableSystem.getSession();
-
-        constructDraftManager.stepStorey(session, Integer.parseInt(layerKey) - session.getStorey());
+        structureTableTabSystem.selectStoreyLayer(layerKey);
     }
 
-    // No storey can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
     // Properties \\
 
-    // The construct selected in the Hierarchy, the structure last written from the table among them
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -132,6 +92,6 @@ public class StructureTableContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_STRUCTURE_TABLE;
+        return ConstructEditorSetting.FILE_MENU_STRUCTURE_TABLE;
     }
 }

@@ -1,8 +1,10 @@
 package editor.bootstrap.dialoguetrainerpipeline;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import editor.bootstrap.tabpipeline.TabSetting;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 
 public class DialogueTrainerSetting {
 
@@ -149,4 +151,17 @@ public class DialogueTrainerSetting {
     public static final String TEXT_HINT_TALKING = "Type in the Preview and press Enter; Stop ends the talk";
     public static final String TEXT_HINT_DETECTING =
             "Words the dictionary tags are asked about before each line is said";
+
+    // Dialogue Trainer Context
+    public static final FileMenuTableStruct FILE_MENU_DIALOGUE_TRAINER = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.DialogueTrainerBranch")
+            .with(FileMenuAction.SAVE, "save");
+
+    // Dialogue Trainer Panel System
+    public static final String DIALOGUE_TRAINER_MENU = "editor/DialogueTrainer/DialogueTrainer";
+
+    // Dev Dialogue Trainer System
+    public static final String DIALOGUE_TRAINER_STATUS_NO_PLAYER = "The Preview has no player in a world yet";
+    public static final String DIALOGUE_TRAINER_STATUS_NO_ONE = "No one at peace is near the Preview's player";
+    public static final String DIALOGUE_TRAINER_STATUS_BUSY = "The Preview's player cannot talk right now";
 }

@@ -12,6 +12,7 @@ public class TreeTrunkStruct extends StructPackage {
      * many stems rise from one root and how far apart.
      */
 
+    // Blocks
     private final float minHeightBlocks;
     private final float maxHeightBlocks;
     private final float radiusBlocks;

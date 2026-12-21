@@ -1,7 +1,7 @@
 package editor.runtime.layers;
 
-import editor.runtime.layers.panel.LayersPanelSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
+import editor.bootstrap.layerspipeline.layersmanager.LayersPanelSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import engine.root.ContextPackage;
 
 public class LayersContext extends ContextPackage {
@@ -18,14 +18,14 @@ public class LayersContext extends ContextPackage {
 
     // Internal
     private LayersPanelSystem layersPanelSystem;
-    private ToolCanvasSystem toolCanvasSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
+
         this.layersPanelSystem = create(LayersPanelSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
+        create(ToolCanvasSystem.class);
     }
 
     @Override
@@ -35,7 +35,6 @@ public class LayersContext extends ContextPackage {
 
     // Accessible \\
 
-    // The key of the layer whose row holds a point in the tab's hover space, null over no row
     public String findLayerAt(float x, float y) {
         return layersPanelSystem.findLayerAt(x, y);
     }

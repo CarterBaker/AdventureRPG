@@ -32,6 +32,7 @@ public class RigData extends DataPackage {
     // Identity
     private final String rigName;
 
+    // Shared Rig
     private final RigHandle leaderRigHandle;
     private final int sharedBoneCount;
 
@@ -42,16 +43,20 @@ public class RigData extends DataPackage {
     // IK
     private final RigIkChainStruct[] ikChains;
 
+    // Spring
     private final RigSpringChainStruct[] springChains;
     private final int[] bone2SpringChain;
     private final int[] springCarriedBones;
     private final SkinnedBoneMaskStruct springSkinnedBoneMaskStruct;
 
+    // Colliders
     private final RigColliderStruct[] colliders;
 
+    // Parts
     private final RigPartStruct[] parts;
     private final String[] poseNames;
 
+    // Bind Pose
     private final Matrix4[] bindWorldMatrices;
     private final Matrix4[] bindWorldInverseMatrices;
 

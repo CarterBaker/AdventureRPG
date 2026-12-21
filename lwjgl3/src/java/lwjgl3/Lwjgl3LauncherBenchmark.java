@@ -34,7 +34,8 @@ public class Lwjgl3LauncherBenchmark {
         BenchmarkEngine firstBenchmarkEngine = runBenchmark(console);
         boolean identical = true;
 
-        for (int level = firstBenchmarkEngine.getKernelCpuLevel() - 1; level >= EngineSetting.KERNEL_CPU_LEVEL_V2; level--) {
+        for (int level =
+                firstBenchmarkEngine.getKernelCpuLevel() - 1; level >= EngineSetting.KERNEL_CPU_LEVEL_V2; level--) {
 
             System.setProperty(EngineSetting.KERNEL_CPU_LEVEL_PROPERTY, Integer.toString(level));
 

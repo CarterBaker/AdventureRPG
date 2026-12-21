@@ -104,7 +104,7 @@ class ShortcutBuilder extends BuilderPackage {
                 : EngineSetting.INDEX_NOT_FOUND;
         int modifiers = parseModifiers(shortcutArpg);
 
-        if (key == EngineSetting.INDEX_NOT_FOUND && modifiers == ShortcutModifier.NONE)
+        if (key == EngineSetting.INDEX_NOT_FOUND && modifiers == ShortcutSetting.SHORTCUT_MODIFIERS_NONE)
             throwException("Shortcut '" + shortcutName + "' is held, so it needs a key or a modifier to hold.");
 
         return createShortcut(
@@ -178,10 +178,10 @@ class ShortcutBuilder extends BuilderPackage {
     private int parseModifiers(ArpgObjectStruct shortcutArpg) {
 
         if (!ArpgUtility.hasArray(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_MODIFIERS))
-            return ShortcutModifier.NONE;
+            return ShortcutSetting.SHORTCUT_MODIFIERS_NONE;
 
         ArpgArrayStruct modifiersArpg = ArpgUtility.validateArray(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_MODIFIERS);
-        int modifiers = ShortcutModifier.NONE;
+        int modifiers = ShortcutSetting.SHORTCUT_MODIFIERS_NONE;
 
         for (int i = 0; i < modifiersArpg.size(); i++)
             modifiers |= ArpgUtility.toEnum(modifiersArpg.get(i).getAsString(), ShortcutModifier.class).getBit();

@@ -11,8 +11,10 @@ public class BiomeCliffStruct extends StructPackage {
      * ground untouched.
      */
 
+    // Defaults
     public static final BiomeCliffStruct NONE = new BiomeCliffStruct(0f, 0f, 0f);
 
+    // Values
     private final float stepBlocks;
     private final float strength;
     private final float coverage;

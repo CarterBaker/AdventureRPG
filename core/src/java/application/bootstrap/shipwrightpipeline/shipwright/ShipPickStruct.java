@@ -13,6 +13,7 @@ public class ShipPickStruct extends StructPackage {
      * has no tool. Refilled in place each time it is asked for.
      */
 
+    // Pick
     private ShipwrightTool tool;
     private int option;
 
@@ -20,6 +21,7 @@ public class ShipPickStruct extends StructPackage {
     private int cell;
     private int index;
 
+    // Bounds
     private int minX;
     private int minZ;
     private int maxX;

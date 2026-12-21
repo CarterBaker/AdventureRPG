@@ -27,9 +27,6 @@ public class SubBlockSampleUtility extends EngineUtility {
      * read is a value read, never realizing a virtual subchunk's storage.
      */
 
-    // Settings
-    private static final int WORLD_TOP_CELL = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE;
-
     // Lookup \\
 
     public static BlockHandle getSubBlockAt(
@@ -78,7 +75,7 @@ public class SubBlockSampleUtility extends EngineUtility {
         int cellY = Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS);
         int cellZ = Math.floorDiv(subZ, EngineSetting.SUB_BLOCK_DIVISIONS);
 
-        if (cellY < 0 || cellY >= WORLD_TOP_CELL)
+        if (cellY < 0 || cellY >= EngineSetting.WORLD_HEIGHT_BLOCKS)
             return null;
 
         int chunkOffsetX = Math.floorDiv(cellX, EngineSetting.CHUNK_SIZE);

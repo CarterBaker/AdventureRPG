@@ -20,8 +20,10 @@ public class PassManager extends ManagerPackage {
      * on a miss.
      */
 
+    // Internal
     private MaterialManager materialManager;
 
+    // Pass
     private Object2IntOpenHashMap<String> passName2PassID;
     private ObjectArrayList<PassHandle> passID2PassHandle;
 

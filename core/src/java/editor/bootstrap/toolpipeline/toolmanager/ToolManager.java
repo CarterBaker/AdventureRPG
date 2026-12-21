@@ -1,7 +1,7 @@
 package editor.bootstrap.toolpipeline.toolmanager;
 
-import application.kernel.windowpipeline.window.WindowInstance;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;

@@ -12,6 +12,8 @@ public class SoundPipeline extends PipelinePackage {
      * moment through it.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

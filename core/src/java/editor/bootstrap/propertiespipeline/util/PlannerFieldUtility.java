@@ -1,9 +1,9 @@
 package editor.bootstrap.propertiespipeline.util;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.propertiespipeline.PropertiesSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;

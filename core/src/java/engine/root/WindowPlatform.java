@@ -16,53 +16,53 @@ public interface WindowPlatform {
      * taskbar and in the window switcher, is read from a sprite's texture.
      */
 
-    void openWindow(WindowInstance window);
+    void openWindow(WindowInstance windowInstance);
 
-    void destroyWindow(WindowInstance window);
+    void destroyWindow(WindowInstance windowInstance);
 
-    boolean shouldClose(WindowInstance window);
+    boolean shouldClose(WindowInstance windowInstance);
 
-    boolean isWindowFocused(WindowInstance window);
+    boolean isWindowFocused(WindowInstance windowInstance);
 
-    boolean isWindowHovered(WindowInstance window);
+    boolean isWindowHovered(WindowInstance windowInstance);
 
-    void makeContextCurrent(WindowInstance window);
+    void makeContextCurrent(WindowInstance windowInstance);
 
-    void syncInputForWindow(WindowInstance window);
+    void syncInputForWindow(WindowInstance windowInstance);
 
-    void swapBuffers(WindowInstance window);
+    void swapBuffers(WindowInstance windowInstance);
 
     void restoreMainContext();
 
     void setCursorShape(long windowHandle, int shape);
 
-    void syncWindowSize(WindowInstance window);
+    void syncWindowSize(WindowInstance windowInstance);
 
-    void placeWindow(WindowInstance window, int screenX, int screenY, int width, int height);
+    void placeWindow(WindowInstance windowInstance, int screenX, int screenY, int width, int height);
 
-    void moveWindow(WindowInstance window, int screenX, int screenY);
+    void moveWindow(WindowInstance windowInstance, int screenX, int screenY);
 
-    void getScreenBounds(WindowInstance window, float[] out);
+    void getScreenBounds(WindowInstance windowInstance, float[] out);
 
-    void setScreenBounds(WindowInstance window, int screenX, int screenY, int width, int height);
+    void setScreenBounds(WindowInstance windowInstance, int screenX, int screenY, int width, int height);
 
     boolean getWorkArea(float screenX, float screenY, float[] out);
 
-    boolean isMaximized(WindowInstance window);
+    boolean isMaximized(WindowInstance windowInstance);
 
-    void setMaximized(WindowInstance window, boolean maximized);
+    void setMaximized(WindowInstance windowInstance, boolean maximized);
 
-    void minimizeWindow(WindowInstance window);
+    void minimizeWindow(WindowInstance windowInstance);
 
-    boolean isFullscreen(WindowInstance window);
+    boolean isFullscreen(WindowInstance windowInstance);
 
-    void requestClose(WindowInstance window);
+    void requestClose(WindowInstance windowInstance);
 
-    boolean isTransparent(WindowInstance window);
+    boolean isTransparent(WindowInstance windowInstance);
 
-    void setMousePassthrough(WindowInstance window, boolean passthrough);
+    void setMousePassthrough(WindowInstance windowInstance, boolean passthrough);
 
-    void setWindowIcon(WindowInstance window, int gpuHandle, int width, int height);
+    void setWindowIcon(WindowInstance windowInstance, int gpuHandle, int width, int height);
 
     void setFullscreen(boolean fullscreen);
 
@@ -70,15 +70,15 @@ public interface WindowPlatform {
 
     void exit();
 
-    Input getInputForWindow(WindowInstance window);
+    Input getInputForWindow(WindowInstance windowInstance);
 
-    float getCursorX(WindowInstance window);
+    float getCursorX(WindowInstance windowInstance);
 
-    float getCursorY(WindowInstance window);
+    float getCursorY(WindowInstance windowInstance);
 
-    void getCursorPos(WindowInstance window, float[] out);
+    void getCursorPos(WindowInstance windowInstance, float[] out);
 
-    float getScreenX(WindowInstance window);
+    float getScreenX(WindowInstance windowInstance);
 
-    float getScreenY(WindowInstance window);
+    float getScreenY(WindowInstance windowInstance);
 }

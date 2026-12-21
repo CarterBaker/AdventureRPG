@@ -5,8 +5,8 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
 import editor.bootstrap.animationeditorpipeline.animationeditor.AnimationEditorChannel;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
@@ -62,10 +62,10 @@ class AnimationPropertyBranch extends BranchPackage {
             case AnimationEditorSetting.ANIMATION_EDITOR_KEY_CHARACTER ->
                     animationEditorManager.getCharacterName() != null
                             ? animationEditorManager.getCharacterName()
-                            : EditorSetting.CHARACTER_VIEW_NONE;
+                            : CharacterEditorSetting.CHARACTER_VIEW_NONE;
             case AnimationEditorSetting.ANIMATION_EDITOR_KEY_LOOP -> isLooping()
-                    ? EditorSetting.CHARACTER_VIEW_YES
-                    : EditorSetting.CHARACTER_VIEW_NO;
+                    ? CharacterEditorSetting.CHARACTER_VIEW_YES
+                    : CharacterEditorSetting.CHARACTER_VIEW_NO;
             default -> "";
         };
     }
@@ -156,7 +156,7 @@ class AnimationPropertyBranch extends BranchPackage {
     private boolean isRestPose(float[] pose) {
 
         for (AnimationEditorChannel channel : AnimationEditorChannel.VALUES)
-            for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_NAMES.length; axis++)
+            for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_AXIS_NAMES.length; axis++)
                 if (CharacterViewUtility.round(pose[channel.toPoseIndex(axis)]) != channel.getDefaultValue())
                     return false;
 

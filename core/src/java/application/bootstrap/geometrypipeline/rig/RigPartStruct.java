@@ -20,6 +20,7 @@ public class RigPartStruct extends StructPackage {
     // Bones
     private final int[] bones;
 
+    // Slots
     private final String heldSlot;
     private final String[] shownSlots;
 

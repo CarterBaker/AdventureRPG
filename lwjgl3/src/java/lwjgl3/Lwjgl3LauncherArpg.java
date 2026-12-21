@@ -18,7 +18,8 @@ public class Lwjgl3LauncherArpg {
     public static void main(String[] args) {
 
         boolean complete = args.length >= EngineSetting.ARPG_TOOL_MIN_ARGUMENTS && isKnownCommand(args[0]);
-        boolean passed = complete && run(args[0], new File(args[1]), args.length > EngineSetting.ARPG_TOOL_OUTPUT_ARGUMENT
+        boolean passed =
+                complete && run(args[0], new File(args[1]), args.length > EngineSetting.ARPG_TOOL_OUTPUT_ARGUMENT
                 ? new File(args[EngineSetting.ARPG_TOOL_OUTPUT_ARGUMENT]) : null);
 
         if (!complete)

@@ -3,10 +3,10 @@ package editor.bootstrap.imageeditorpipeline.util;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -83,8 +83,8 @@ public class MapRowUtility extends EngineUtility {
             return String.format(ImageEditorSetting.MAP_GENERATE_VALUE_FORMAT, value);
 
         return value >= ImageSetting.MAP_GENERATE_TOGGLE_ON
-                ? EditorSetting.CHARACTER_VIEW_YES
-                : EditorSetting.CHARACTER_VIEW_NO;
+                ? CharacterEditorSetting.CHARACTER_VIEW_YES
+                : CharacterEditorSetting.CHARACTER_VIEW_NO;
     }
 
     public static long toBit(ImageMap map) {

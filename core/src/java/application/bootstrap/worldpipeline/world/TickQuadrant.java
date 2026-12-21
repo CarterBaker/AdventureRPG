@@ -19,7 +19,10 @@ public enum TickQuadrant {
     EVEN_X_ODD_Z,
     ODD_X_ODD_Z;
 
+    // Values
     public static final TickQuadrant[] VALUES = values();
+
+    // Accessible \\
 
     public static TickQuadrant fromChunkCoordinate(long chunkCoordinate) {
 

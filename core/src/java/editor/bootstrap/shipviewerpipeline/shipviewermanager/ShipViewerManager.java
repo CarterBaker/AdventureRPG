@@ -1,11 +1,11 @@
 package editor.bootstrap.shipviewerpipeline.shipviewermanager;
 
-import editor.bootstrap.infopipeline.InfoSetting;
-import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
-import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
+import editor.bootstrap.infopipeline.InfoSetting;
+import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
+import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import engine.root.ManagerPackage;
 
 public class ShipViewerManager extends ManagerPackage {

@@ -54,6 +54,7 @@ class ShipwrightDraftBranch extends BranchPackage {
     private ShipwrightInspectBranch shipwrightInspectBranch;
     private ShipwrightEditBranch shipwrightEditBranch;
 
+    // Scratch
     private int[] depthScratch;
     private ShipPickStruct footprintShipPickStruct;
 

@@ -12,6 +12,8 @@ public class VehiclePipeline extends PipelinePackage {
      * each frame, and every entity stands on a deck exactly where that deck is drawn.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(VehicleManager.class);

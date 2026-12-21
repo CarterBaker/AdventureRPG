@@ -13,6 +13,7 @@ public class ShipFurnitureStruct extends StructPackage {
     // Identity
     private final String furnishingName;
 
+    // Cell
     private final int cell;
 
     // Constructor \\

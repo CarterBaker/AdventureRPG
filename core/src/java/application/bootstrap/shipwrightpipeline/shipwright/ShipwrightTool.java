@@ -34,6 +34,7 @@ public enum ShipwrightTool {
     private final String title;
     private final boolean painted;
 
+    // Title
     private final String sideTitle;
 
     // Constructor \\

@@ -1,5 +1,6 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
@@ -8,7 +9,6 @@ import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -80,7 +80,8 @@ class RecordingLayerBranch extends BranchPackage {
     void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
         RecordingClipInstance recordingClipInstance = recorderManager.getKeyClip();
-        RecordingTakeStruct recordingTakeStruct = recordingClipInstance != null ? recordingClipInstance.getTake() : null;
+        RecordingTakeStruct recordingTakeStruct =
+                recordingClipInstance != null ? recordingClipInstance.getTake() : null;
 
         if (recordingTakeStruct == null)
             return;

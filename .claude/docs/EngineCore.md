@@ -59,9 +59,10 @@ has all of them.
 
 ## Settings
 
-- **`Settings`** holds every user setting as a public field, grouped by labels; its defaults are the field
-  initializers. `SettingsUtility.load` and `save` store every public field under its own name, so a new field persists
-  with no further work, and `sanitize` clamps loaded values to what the settings menu offers.
+- **`Settings`** holds every user setting as a public field, grouped by labels; its constructor sets the defaults from
+  `EngineSetting` (`SETTINGS_DEFAULT_*` under `// Settings Defaults`, the interface colours copied so a player's change
+  never touches the constant). `SettingsUtility.load` and `save` store every public field under its own name, so a new
+  field persists with no further work, and `sanitize` clamps loaded values to what the settings menu offers.
 - **`KeyBindings`** holds the live bindings; `SettingsUtility.applyBindings` fills them from `Settings`,
   `flushBindings` writes them back and `resetBindings` restores the defaults. Primary and Pause are never rebound.
 - **`SettingsSystem`** (bootstrap) is the one route a settings change takes into the running engine:
@@ -72,7 +73,8 @@ has all of them.
 ## Utilities
 
 - **Registry** (`RegistryUtility`): `createNameIndex`, `createPalette`, `registerID`, `registerHandle`, `getHandle`,
-  `toNameSeed`. See `.claude/docs/Engine.md`, Registry IDs.
+  `toNameSeed`, and `createIDMask` with `hasID` for a set of IDs tested in a hot loop (a bitmask, one bit an ID). See
+  `.claude/docs/Engine.md`, Registry IDs.
 - **Files** (`FileUtility`): directory checks, filtered collection, extensions, resource names, name validation (a
   name every supported system can store: none of the characters Windows forbids, no control character, no trailing
   space or dot, none of Windows' reserved device names in any case), `toPascalCase`.
@@ -91,7 +93,7 @@ has all of them.
     a world face, the local face whose texture it shows, and `ENCODED_FACE_LOOKUP` the encoded face (0 to 23).
   - `NoiseUtility`: OpenSimplex2 (K.jpg's faster variant), unchanged. 3D: `noise3_ImproveXY` or `noise3_ImproveXZ`
     for terrain and time-varied fields (the third axis the vertical or time), `noise3_Fallback` only where neither
-    fits. Only the 3D variants are kept; the 2D and 4D ones went as unused.
+    fits. `noise2` is the one 2D variant; the 4D ones went as unused.
   - `NaturalNoiseUtility`: a baked lattice (`bakeLattice`) sampled periodically on both axes; `toWrappedLattice` folds a
     world coordinate into one period first, so worlds of any size keep full precision.
   - `CurveStruct` and `CurveUtility`: keyed curves with auto, aligned and free handles (`CurveKeyMode`); auto handles
@@ -99,6 +101,9 @@ has all of them.
     `CurveUtility.hermite` is the one cubic Hermite segment (two values, their tangents and the span), `smoothstep`
     the one smoothstep (with a two-edge form, and `smoothstepClamped` in float and double), `smootherstep` the one
     quintic fade.
+  - `PeriodUtility`: the one wrap into a period. `wrap(value, period)` (double and long) folds a value into
+    `[0, period)`, a period of zero or less leaving it unwrapped; `wrapFraction` (double and float) keeps the fraction
+    in `[0, 1)`. Terrain noise, world wrapping, the seasons and the sun and moon all wrap through it.
   - `SeamlessAxisNoiseUtility`: wraps a noise field along one axis by blending toward the one-period-back sample near
     the seam. `sample` hands its `AxisSampler` the seed and the two fixed coordinates, so a static method reference
     serves it without allocating; `sample3D` inlines the blend for terrain.
@@ -114,6 +119,8 @@ has all of them.
   `StartupUtility.startNewJvmIfRequired()` first and stops when it returns true.
 - **`StartupUtility`** restarts the JVM with `-XstartOnFirstThread` on macOS when the game was started off the first
   thread, as LWJGL's windows need there (adapted from damios' StartupHelper, Apache License 2.0: keep its header).
+- **`Lwjgl3Configuration`** starts at the engine's OpenGL version (`OPENGL_VERSION_MAJOR`, `OPENGL_VERSION_MINOR`),
+  `WINDOW_TITLE` and the default window size; every launcher sets its own title and size.
 - **`Lwjgl3LauncherUtility`** is the one startup path: the game directory, the session log, settings, the GLFW
   configuration, then the engine run until the application exits. Windowed, framed, borderless and hidden engines
   differ only in the configuration it builds.

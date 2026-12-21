@@ -124,25 +124,31 @@ public class PlayerManager extends ManagerPackage {
     private Int2BooleanOpenHashMap windowID2Held;
     private Int2BooleanOpenHashMap windowID2Performing;
 
+    // Photo
     private Int2ObjectOpenHashMap<PlayerPhotoInstance> windowID2Photo;
 
     // Per-window zoom
     private Int2FloatOpenHashMap windowID2ZoomDistance;
     private Int2FloatOpenHashMap windowID2ZoomTarget;
 
+    // First Person
     private Int2BooleanOpenHashMap windowID2FirstPersonToggled;
     private Int2FloatOpenHashMap windowID2PreFirstPersonZoomTarget;
 
+    // Character Preview
     private Int2BooleanOpenHashMap windowID2CharacterPreview;
     private Int2FloatOpenHashMap windowID2CharacterPreviewYaw;
     private Int2FloatOpenHashMap windowID2CharacterPreviewOrbit;
 
+    // Preview Camera
     private Int2ObjectOpenHashMap<int[]> windowID2PreviewFocus;
     private Int2FloatOpenHashMap windowID2PreviewZoom;
     private Int2FloatOpenHashMap windowID2PreviewTurnSeconds;
 
+    // Framing
     private Int2ObjectOpenHashMap<Vector3> windowID2PreviewFraming;
 
+    // Menu View
     private Int2ObjectOpenHashMap<MenuViewInstance> windowID2MenuView;
     private IntArrayList menuViewWindowIDs;
 

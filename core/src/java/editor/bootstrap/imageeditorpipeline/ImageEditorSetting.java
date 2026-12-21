@@ -1,12 +1,16 @@
 package editor.bootstrap.imageeditorpipeline;
 
 import application.bootstrap.imagepipeline.ImageSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import engine.input.Buttons;
 
 public class ImageEditorSetting {
 
     /*
-     * Every constant the image editor pipeline owns: the image editor, the Maps tab, imports and exports.
+     * Every constant the image editor pipeline owns, the window it runs in included: the image editor, the Maps tab,
+     * imports and exports, then its runtime context.
      */
 
     // Image Editor Manager
@@ -113,4 +117,38 @@ public class ImageEditorSetting {
 
     // Pointer
     public static final int BUTTON_PAINT = Buttons.LEFT;
+
+    // Image Editor Context
+    public static final FileMenuTableStruct FILE_MENU_IMAGE_EDITOR = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ImageEditorBranch")
+            .with(FileMenuAction.NEW, "newImage")
+            .with(FileMenuAction.OPEN, "openImage")
+            .with(FileMenuAction.DUPLICATE, "copyImage")
+            .with(FileMenuAction.SAVE, "saveImage")
+            .with(FileMenuAction.SAVE_ALL, "saveAllImages")
+            .with(FileMenuAction.REVERT, "revertImage")
+            .with(FileMenuAction.DELETE, "deleteImage")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo")
+            .with(FileMenuAction.IMPORT, "importImage")
+            .with(FileMenuAction.EXPORT, "exportImage");
+    public static final CharacterViewTemplateStruct IMAGE_EDITOR_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/ImageEditor/image_editor_header_row",
+            "editor/ImageEditor/image_editor_item_row",
+            "editor/ImageEditor/image_editor_item_row_selected",
+            "editor/ImageEditor/image_editor_number_row",
+            "editor/ImageEditor/image_editor_text_row",
+            "editor/ImageEditor/image_editor_choice_row",
+            "editor/ImageEditor/image_editor_action_row",
+            "editor/ImageEditor/image_editor_pair_row",
+            "image_editor_row_label",
+            "image_editor_row_value",
+            "image_editor_row_value_button",
+            "image_editor_row_decrease",
+            "image_editor_row_increase",
+            "image_editor_row_track",
+            "image_editor_row_knob",
+            "image_editor_row_pair_label",
+            "image_editor_row_pair_value",
+            "image_editor_row_pair_value_button");
 }

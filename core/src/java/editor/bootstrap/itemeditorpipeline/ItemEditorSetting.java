@@ -1,5 +1,7 @@
 package editor.bootstrap.itemeditorpipeline;
 
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import engine.input.Buttons;
 
 public class ItemEditorSetting {
@@ -98,7 +100,23 @@ public class ItemEditorSetting {
 
     // Stamp
     public static final String STAMP_PART_NAME = "Stamp";
-    public static final int STAMP_KEY_LENGTH = 12;
+    public static final int STAMP_KEY_REVISION = 0;
+    public static final int STAMP_KEY_TOOL = 1;
+    public static final int STAMP_KEY_OPTIONS = 2;
+    public static final int STAMP_KEY_BRUSH = 3;
+    public static final int STAMP_KEY_PART = 4;
+    public static final int STAMP_KEY_HIT = 5;
+    public static final int STAMP_KEY_TARGET_X = 6;
+    public static final int STAMP_KEY_TARGET_Y = 7;
+    public static final int STAMP_KEY_TARGET_Z = 8;
+    public static final int STAMP_KEY_PLACE_X = 9;
+    public static final int STAMP_KEY_PLACE_Y = 10;
+    public static final int STAMP_KEY_PLACE_Z = 11;
+    public static final int STAMP_KEY_LENGTH = STAMP_KEY_PLACE_Z + 1;
+    public static final int STAMP_KEY_TOOL_MODES = 2;
+    public static final int STAMP_KEY_HIT_TARGET = 1;
+    public static final int STAMP_KEY_HIT_WALL = 2;
+    public static final int STAMP_KEY_HIT_PLACEMENT = 4;
 
     // Mouse
     public static final int BUTTON_APPLY = Buttons.LEFT;
@@ -109,4 +127,21 @@ public class ItemEditorSetting {
     // Menus
     public static final String MENU_TOOLBAR = "editor/ItemEditor/Toolbar";
     public static final int ENTRY_STATUS = 0;
+
+    // Item Editor Context
+    public static final FileMenuTableStruct FILE_MENU_ITEM = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ItemEditorBranch")
+            .with(FileMenuAction.NEW, "newItem")
+            .with(FileMenuAction.OPEN, "openItem")
+            .with(FileMenuAction.SAVE, "saveItem")
+            .with(FileMenuAction.REVERT, "reloadItem")
+            .with(FileMenuAction.DELETE, "deleteItem")
+            .with(FileMenuAction.IMPORT, "importItem")
+            .with(FileMenuAction.EXPORT, "exportItem");
+
+    // Character Rig Branch
+    public static final String ITEM_BAKE_RIG = "ItemRig";
+
+    // Character Editor Manager
+    public static final String ITEM_BAKE_MODEL_FOLDER = "items/";
 }

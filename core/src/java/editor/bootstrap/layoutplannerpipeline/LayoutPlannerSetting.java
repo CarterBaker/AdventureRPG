@@ -1,6 +1,8 @@
 package editor.bootstrap.layoutplannerpipeline;
 
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 
 public class LayoutPlannerSetting {
 
@@ -115,4 +117,12 @@ public class LayoutPlannerSetting {
     public static final String STATUS_VARIANT = "Variant ";
     public static final String STATUS_BUILDINGS = " buildings";
     public static final String STATUS_ROADS = " roads";
+
+    // Layout Planner Context
+    public static final FileMenuTableStruct FILE_MENU_LAYOUTS = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.LayoutPlannerBranch")
+            .with(FileMenuAction.NEW, "newLayout")
+            .with(FileMenuAction.DUPLICATE, "duplicateLayout")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.REVERT, "revert");
 }

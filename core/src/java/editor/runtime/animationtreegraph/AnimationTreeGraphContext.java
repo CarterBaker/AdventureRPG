@@ -1,26 +1,25 @@
 package editor.runtime.animationtreegraph;
 
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorManager;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
-import editor.runtime.EditorSetting;
-import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.nodegraph.NodeGraphSource;
-import editor.runtime.nodegraph.NodeGraphStruct;
-import editor.runtime.nodegraph.NodeGraphSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
+import editor.bootstrap.toolpipeline.tool.NodeGraphSource;
+import editor.bootstrap.toolpipeline.tool.NodeGraphStruct;
+import editor.bootstrap.toolpipeline.toolmanager.NodeGraphSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -43,19 +42,16 @@ public class AnimationTreeGraphContext extends ContextPackage
 
     // Internal
     private AnimationTreeEditorManager animationTreeEditorManager;
-    private NodeGraphSystem nodeGraphSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.nodeGraphSystem = create(NodeGraphSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+
+        create(NodeGraphSystem.class);
+        create(LayersSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -76,8 +72,8 @@ public class AnimationTreeGraphContext extends ContextPackage
     }
 
     @Override
-    public void buildGraph(NodeGraphStruct graph) {
-        animationTreeEditorManager.buildGraph(graph);
+    public void buildGraph(NodeGraphStruct nodeGraphStruct) {
+        animationTreeEditorManager.buildGraph(nodeGraphStruct);
     }
 
     @Override
@@ -112,7 +108,6 @@ public class AnimationTreeGraphContext extends ContextPackage
         animationTreeEditorManager.select(layerKey);
     }
 
-    // Every layer always plays
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
@@ -129,7 +124,6 @@ public class AnimationTreeGraphContext extends ContextPackage
         return AnimationTreeEditorSetting.PROPERTIES_TITLE;
     }
 
-    // The values of the card or layer picked
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
         animationTreeEditorManager.buildPropertyRows(rows);
@@ -147,7 +141,6 @@ public class AnimationTreeGraphContext extends ContextPackage
 
     // Palette \\
 
-    // Every entity whose race moves by a tree, to open its tree
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -184,6 +177,6 @@ public class AnimationTreeGraphContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_ANIMATION_TREE;
+        return AnimationTreeEditorSetting.FILE_MENU_ANIMATION_TREE;
     }
 }

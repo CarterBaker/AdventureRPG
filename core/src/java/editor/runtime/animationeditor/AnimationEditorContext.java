@@ -1,34 +1,35 @@
 package editor.runtime.animationeditor;
 
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorManager;
+import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorMenuSystem;
+import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorPoseSystem;
+import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorPreviewSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterGizmoSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewPoseSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewRenderSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.runtime.EditorSetting;
-import editor.runtime.animationeditor.menu.AnimationEditorMenuSystem;
-import editor.runtime.animationeditor.pose.AnimationEditorPoseSystem;
-import editor.runtime.animationeditor.preview.AnimationEditorPreviewSystem;
-import editor.runtime.characterview.gizmo.CharacterGizmoSystem;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.characterview.pose.CharacterViewPoseSystem;
-import editor.runtime.characterview.render.CharacterViewRenderSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -51,39 +52,33 @@ public class AnimationEditorContext extends ContextPackage
      */
 
     // Internal
-    private EditorInputSystem editorInputSystem;
     private CharacterViewPoseSystem characterViewPoseSystem;
     private ViewCameraSystem viewCameraSystem;
     private AnimationEditorManager animationEditorManager;
     private CharacterEditorManager characterEditorManager;
-    private AnimationEditorPreviewSystem animationEditorPreviewSystem;
-    private AnimationEditorPoseSystem animationEditorPoseSystem;
-    private CharacterViewRenderSystem characterViewRenderSystem;
-    private AnimationEditorMenuSystem animationEditorMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.characterViewPoseSystem = create(CharacterViewPoseSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
-        this.animationEditorPreviewSystem = create(AnimationEditorPreviewSystem.class);
+        create(AnimationEditorPreviewSystem.class);
         create(CharacterGizmoSystem.class);
-        this.animationEditorPoseSystem = create(AnimationEditorPoseSystem.class);
-        this.characterViewRenderSystem = create(CharacterViewRenderSystem.class);
-        this.animationEditorMenuSystem = create(AnimationEditorMenuSystem.class);
+        create(AnimationEditorPoseSystem.class);
+        create(CharacterViewRenderSystem.class);
+        create(AnimationEditorMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
     protected void get() {
+
         this.animationEditorManager = get(AnimationEditorManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
     }
@@ -114,12 +109,12 @@ public class AnimationEditorContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.ANIMATION_PROPERTIES_TITLE;
+        return AnimationEditorSetting.ANIMATION_PROPERTIES_TITLE;
     }
 
-    // The bone picked first, its key and values at the playhead, then the clip's settings, then how the bones are drawn
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         animationEditorManager.buildPropertyRows(rows);
         animationEditorManager.buildClipRows(rows);
         characterEditorManager.buildBoneDisplayRows(rows);
@@ -127,7 +122,7 @@ public class AnimationEditorContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.ANIMATION_EDITOR_ROW_TEMPLATES;
+        return AnimationEditorSetting.ANIMATION_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -137,7 +132,6 @@ public class AnimationEditorContext extends ContextPackage
 
     // Palette \\
 
-    // Every bone the clip keys, to pick the one posed and keyed
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -155,7 +149,7 @@ public class AnimationEditorContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.ANIMATION_EDITOR_ROW_TEMPLATES;
+        return AnimationEditorSetting.ANIMATION_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -170,7 +164,6 @@ public class AnimationEditorContext extends ContextPackage
         return characterViewPoseSystem;
     }
 
-    // Stacked with the modelling and animation tabs, it shares their view
     @Override
     public String getViewCameraShare() {
         return EditorSetting.VIEW_CAMERA_SHARE_CHARACTER;
@@ -185,6 +178,6 @@ public class AnimationEditorContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_ANIMATION;
+        return AnimationEditorSetting.FILE_MENU_ANIMATION;
     }
 }

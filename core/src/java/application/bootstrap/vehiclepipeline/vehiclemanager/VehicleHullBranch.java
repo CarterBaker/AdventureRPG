@@ -48,6 +48,7 @@ class VehicleHullBranch extends BranchPackage {
     private Vector3 pointScratch;
     private Vector3 motionScratch;
 
+    // Lump
     private float[] lumpHeights;
     private int[] lumpOrder;
     private IntComparator heightOrder;

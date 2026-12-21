@@ -9,10 +9,10 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorS
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.characterview.util.CharacterPoseUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -215,7 +215,7 @@ class CharacterSculptBranch extends BranchPackage {
         }
 
         CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, transformSkinning, blendScratch);
-        CharacterPoseUtility.transformPoint(
+        TransformUtility.transformPoint(
                 blendScratch, riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
                 riggedMeshStruct.getZ(vertexIndex), pointScratch);
         transformStarts.add(pointScratch.x);
@@ -267,7 +267,7 @@ class CharacterSculptBranch extends BranchPackage {
         }
 
         CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
-        CharacterPoseUtility.transformPoint(
+        TransformUtility.transformPoint(
                 blendScratch, riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
                 riggedMeshStruct.getZ(vertexIndex), out);
     }
@@ -456,7 +456,7 @@ class CharacterSculptBranch extends BranchPackage {
         for (int i = 0; i < blendScratch.val.length; i++)
             blendScratch.val[i] = transformInverses.getFloat(base + i);
 
-        CharacterPoseUtility.transformPoint(blendScratch, point.x, point.y, point.z, point);
+        TransformUtility.transformPoint(blendScratch, point.x, point.y, point.z, point);
     }
 
     private void placeMirror(RiggedMeshStruct riggedMeshStruct, int slot) {

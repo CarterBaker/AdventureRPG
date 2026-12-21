@@ -52,7 +52,9 @@ class Lwjgl3BakeUtility extends EngineUtility {
                     continue;
                 }
 
-                TextureBakeStruct textureBakeStruct = TextureBakeUtility.bakeSource(textureSourceStruct, aliasLibraryStruct, checksum, textureCompressionScratchStruct);
+                TextureBakeStruct textureBakeStruct =
+                        TextureBakeUtility.bakeSource(
+                        textureSourceStruct, aliasLibraryStruct, checksum, textureCompressionScratchStruct);
                 ObjectArrayList<File> written = TextureBakeUtility.writeBake(bakeRoot, textureBakeStruct);
 
                 for (int f = 0; f < written.size(); f++)

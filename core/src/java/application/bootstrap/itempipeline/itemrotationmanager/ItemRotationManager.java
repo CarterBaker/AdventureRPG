@@ -9,6 +9,8 @@ public class ItemRotationManager extends ManagerPackage {
      * ItemRotationBufferSystem.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(ItemRotationBufferSystem.class);

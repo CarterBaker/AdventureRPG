@@ -1,26 +1,28 @@
 package editor.runtime.recorder;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderSoundSystem;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
+import editor.bootstrap.recorderpipeline.recordermanager.RecorderRowSystem;
+import editor.bootstrap.recorderpipeline.recordermanager.RecorderTransportSystem;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderPane;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.dev.recorder.DevRecorderSoundSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.recorder.panel.RecorderRowSystem;
-import editor.runtime.recorder.panel.RecorderTransportSystem;
+import editor.bootstrap.recorderpipeline.recording.RecorderSoundHost;
+import editor.bootstrap.recorderpipeline.recording.RecorderTabProvider;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -46,24 +48,19 @@ public class RecorderContext extends ContextPackage
      */
 
     // Internal
-    private RecorderRowSystem recorderRowSystem;
-    private RecorderTransportSystem recorderTransportSystem;
-    private DevRecorderSoundSystem devRecorderSoundSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
     private RecorderManager recorderManager;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.recorderRowSystem = create(RecorderRowSystem.class);
-        this.recorderTransportSystem = create(RecorderTransportSystem.class);
-        this.devRecorderSoundSystem = create(DevRecorderSoundSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
+
+        create(RecorderRowSystem.class);
+        create(RecorderTransportSystem.class);
+        create(DevRecorderSoundSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(LayersSourceSystem.class);
     }
 
     @Override
@@ -80,10 +77,9 @@ public class RecorderContext extends ContextPackage
 
     @Override
     public String getRecorderMenu() {
-        return EditorSetting.RECORDER_MENU;
+        return RecorderSetting.RECORDER_MENU;
     }
 
-    // The transport is no pane, so working in it leaves the pane the keys act on as it is
     @Override
     public RecorderPane getRecorderPane() {
         return null;
@@ -103,18 +99,19 @@ public class RecorderContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.RECORDER_TRANSPORT_PROPERTIES_TITLE;
+        return RecorderSetting.RECORDER_TRANSPORT_PROPERTIES_TITLE;
     }
 
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         recorderManager.buildSettingsRows(rows);
         recorderManager.buildRows(rows, false);
     }
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.RECORDER_MUSIC_ROW_TEMPLATES;
+        return RecorderSetting.RECORDER_MUSIC_ROW_TEMPLATES;
     }
 
     @Override
@@ -131,7 +128,7 @@ public class RecorderContext extends ContextPackage
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.RECORDER_LAYERS_TITLE_ARMED;
+        return RecorderSetting.RECORDER_LAYERS_TITLE_ARMED;
     }
 
     @Override
@@ -139,7 +136,6 @@ public class RecorderContext extends ContextPackage
         recorderManager.buildChannelLayers(roots, false);
     }
 
-    // A channel is armed or not by its eye alone; there is no channel to pick
     @Override
     public void selectLayer(String layerKey) {
     }
@@ -172,10 +168,9 @@ public class RecorderContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.RECORDER_TAKE_ROW_TEMPLATES;
+        return RecorderSetting.RECORDER_TAKE_ROW_TEMPLATES;
     }
 
-    // A take row has no number to slide
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
@@ -184,6 +179,6 @@ public class RecorderContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_RECORDER;
+        return RecorderSetting.FILE_MENU_RECORDER;
     }
 }

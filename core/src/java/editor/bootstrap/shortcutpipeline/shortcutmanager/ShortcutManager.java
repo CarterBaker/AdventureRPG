@@ -3,6 +3,10 @@ package editor.bootstrap.shortcutpipeline.shortcutmanager;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ExportDialogBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NameDialogBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.search.EditorSearchBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.settings.EditorSettingsBranch;
 import editor.bootstrap.shortcutpipeline.ShortcutSetting;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutData;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutHandle;
@@ -12,10 +16,6 @@ import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.menueventsmanager.menus.ExportDialogBranch;
-import editor.runtime.menueventsmanager.menus.NameDialogBranch;
-import editor.runtime.menueventsmanager.menus.search.EditorSearchBranch;
-import editor.runtime.menueventsmanager.menus.settings.EditorSettingsBranch;
 import engine.input.Input;
 import engine.root.ContextPackage;
 import engine.root.EngineSetting;
@@ -44,7 +44,8 @@ public class ShortcutManager extends ManagerPackage {
      * tool keys, after that window's own, so a window's own key wins where the
      * two share one. The shortcuts that carry a hint are read out for the
      * hint bar through appendHints(), the window's own first, and a rebind
-     * moves the revision so the bar reads them again. A window holding a modal gesture (a transform under way) reads that
+     * moves the revision so the bar reads them again. A window holding a modal gesture (
+     a transform under way) reads that
      * gesture's keys itself, so none of its shortcuts runs until it lets go.
      */
 
@@ -176,7 +177,7 @@ public class ShortcutManager extends ManagerPackage {
         if (shortcutHandle.hasAction() && key == EngineSetting.INDEX_NOT_FOUND)
             throwException("Shortcut '" + shortcutHandle.getShortcutName() + "' is pressed, so it needs a key.");
 
-        if (key == EngineSetting.INDEX_NOT_FOUND && modifiers == ShortcutModifier.NONE)
+        if (key == EngineSetting.INDEX_NOT_FOUND && modifiers == ShortcutSetting.SHORTCUT_MODIFIERS_NONE)
             throwException("Shortcut '" + shortcutHandle.getShortcutName()
                     + "' is held, so it needs a key or a modifier to hold.");
 

@@ -40,14 +40,17 @@ public final class TerrainShapeUtility extends EngineUtility {
      * them and islands still break the surface.
      */
 
+    // Continentalness
     public static final LinearSpline DEFAULT_CONTINENTALNESS_SPLINE = new LinearSpline(
             WorldSetting.TERRAIN_CONTINENTALNESS_SPLINE_X,
             WorldSetting.TERRAIN_CONTINENTALNESS_SPLINE_HEIGHT_BLOCKS);
 
+    // Spline
     public static final LinearSpline DEFAULT_EROSION_SPLINE = new LinearSpline(
             WorldSetting.TERRAIN_EROSION_SPLINE_X,
             WorldSetting.TERRAIN_EROSION_SPLINE_AMPLITUDE_BLOCKS);
 
+    // Peaks and Valleys
     public static final LinearSpline DEFAULT_PEAKS_VALLEYS_SPLINE = new LinearSpline(
             WorldSetting.TERRAIN_PV_SPLINE_X,
             WorldSetting.TERRAIN_PV_SPLINE_CONTRIBUTION);

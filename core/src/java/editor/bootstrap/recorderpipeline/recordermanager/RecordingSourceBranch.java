@@ -9,7 +9,6 @@ import application.bootstrap.musicpipeline.song.SongData;
 import application.bootstrap.musicpipeline.song.SongLaneStruct;
 import application.bootstrap.musicpipeline.songmanager.SongManager;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
-import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import engine.root.BranchPackage;
@@ -93,7 +92,8 @@ class RecordingSourceBranch extends BranchPackage {
         switch (recordingClipInstance.getSourceKind()) {
             case RECORDING -> recordingClipInstance.bindChild(resolveChild(recordingClipInstance.getSourceName()));
             case SONG -> recordingClipInstance.bindSong(resolveSong(recordingClipInstance.getSourceName()));
-            case NOTES -> recordingClipInstance.bindSong(layNotes(recordingInstance, recordingClipInstance.getSongClip()));
+            case NOTES -> recordingClipInstance.bindSong(
+                    layNotes(recordingInstance, recordingClipInstance.getSongClip()));
             case TAKE -> {
             }
         }
@@ -206,7 +206,8 @@ class RecordingSourceBranch extends BranchPackage {
                 continue;
 
             if (nestedName.equals(recordingName)
-                    || recordingClipInstance.getChild() != null && reaches(recordingClipInstance.getChild(), recordingName))
+                    || recordingClipInstance.getChild() != null
+                    && reaches(recordingClipInstance.getChild(), recordingName))
                 return true;
         }
 

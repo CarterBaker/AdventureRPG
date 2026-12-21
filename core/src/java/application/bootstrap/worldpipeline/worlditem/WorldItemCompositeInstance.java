@@ -13,6 +13,7 @@ public class WorldItemCompositeInstance extends InstancePackage {
      * not worlditem.
      */
 
+    // Material
     private MaterialInstance materialInstance;
     private CompositeBufferInstance compositeBufferInstance;
 

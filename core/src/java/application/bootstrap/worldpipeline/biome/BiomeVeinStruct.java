@@ -15,6 +15,7 @@ public class BiomeVeinStruct extends StructPackage {
      * runs on unbroken across every biome that carries it.
      */
 
+    // Blocks
     private final String contentName;
     private final long fieldSeed;
     private final float abundance;

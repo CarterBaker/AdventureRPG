@@ -16,12 +16,14 @@ public enum MegaData {
     TREE_DATA(true, GridSlotDetailLevel.NEAR),
     TREE_RENDER_DATA(true, GridSlotDetailLevel.NEAR);
 
+    // Identity
     public final int index;
     public final boolean dumpable;
     public final GridSlotDetailLevel maximumGridSlotDetailLevel;
     public MegaData[] requires;
     public MegaData[] leadsTo;
 
+    // Values
     public static final MegaData[] VALUES = values();
     public static final int LENGTH = VALUES.length;
 
@@ -41,12 +43,16 @@ public enum MegaData {
                 new MegaData[] {});
     }
 
+    // Constructor \\
+
     MegaData(boolean dumpable, GridSlotDetailLevel maximumGridSlotDetailLevel) {
 
         this.index = this.ordinal();
         this.dumpable = dumpable;
         this.maximumGridSlotDetailLevel = maximumGridSlotDetailLevel;
     }
+
+    // Utility \\
 
     private void link(MegaData[] requires, MegaData[] leadsTo) {
 

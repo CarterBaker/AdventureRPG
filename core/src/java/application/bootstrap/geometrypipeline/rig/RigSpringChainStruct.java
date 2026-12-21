@@ -19,6 +19,7 @@ public class RigSpringChainStruct extends StructPackage {
     // Identity
     private final String name;
 
+    // Bones
     private final int[] bones;
     private final int[][] carried;
 
@@ -28,6 +29,7 @@ public class RigSpringChainStruct extends StructPackage {
     private final float gravity;
     private final float drag;
 
+    // Radius
     private final float radius;
     private final int[] colliders;
 

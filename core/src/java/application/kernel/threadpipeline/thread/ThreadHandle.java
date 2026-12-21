@@ -25,13 +25,24 @@ public class ThreadHandle extends HandlePackage {
 
     // Backpressure
     private int inFlightCapacity;
-    private final AtomicInteger inFlightCount = new AtomicInteger(0);
+    private AtomicInteger inFlightCount;
 
     // Load
-    private final AtomicLong busyNanos = new AtomicLong(0L);
-    private final AtomicLong completedTasks = new AtomicLong(0L);
+    private AtomicLong busyNanos;
+    private AtomicLong completedTasks;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Backpressure
+        this.inFlightCount = new AtomicInteger(0);
+
+        // Load
+        this.busyNanos = new AtomicLong(0L);
+        this.completedTasks = new AtomicLong(0L);
+    }
 
     public void constructor(
             String threadName,

@@ -11,6 +11,8 @@ public class MapPipeline extends PipelinePackage {
      * terrain it samples and the chunks it reads are in place for the frame.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(MapManager.class);

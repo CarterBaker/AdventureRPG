@@ -87,7 +87,8 @@ public class AtlasUtility extends EngineUtility {
 
             px[i] = placement[0];
             py[i] = placement[1];
-            splitFreeRects(free, placement[0], placement[1], atlasTileData.getTileWidth(), atlasTileData.getTileHeight());
+            splitFreeRects(
+                    free, placement[0], placement[1], atlasTileData.getTileWidth(), atlasTileData.getTileHeight());
             pruneContained(free);
         }
 
@@ -138,16 +139,24 @@ public class AtlasUtility extends EngineUtility {
             toRemove.add(r);
 
             if (px > r[EngineSetting.RECT_X])
-                toAdd.add(new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y], px - r[EngineSetting.RECT_X], r[EngineSetting.RECT_HEIGHT] });
+                toAdd.add(
+                new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y], px - r[EngineSetting.RECT_X],
+                r[EngineSetting.RECT_HEIGHT] });
 
             if (px + pw < r[EngineSetting.RECT_X] + r[EngineSetting.RECT_WIDTH])
-                toAdd.add(new int[] { px + pw, r[EngineSetting.RECT_Y], r[EngineSetting.RECT_X] + r[EngineSetting.RECT_WIDTH] - (px + pw), r[EngineSetting.RECT_HEIGHT] });
+                toAdd.add(
+                new int[] { px + pw, r[EngineSetting.RECT_Y],
+                r[EngineSetting.RECT_X] + r[EngineSetting.RECT_WIDTH] - (px + pw), r[EngineSetting.RECT_HEIGHT] });
 
             if (py > r[EngineSetting.RECT_Y])
-                toAdd.add(new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y], r[EngineSetting.RECT_WIDTH], py - r[EngineSetting.RECT_Y] });
+                toAdd.add(
+                new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y], r[EngineSetting.RECT_WIDTH],
+                py - r[EngineSetting.RECT_Y] });
 
             if (py + ph < r[EngineSetting.RECT_Y] + r[EngineSetting.RECT_HEIGHT])
-                toAdd.add(new int[] { r[EngineSetting.RECT_X], py + ph, r[EngineSetting.RECT_WIDTH], r[EngineSetting.RECT_Y] + r[EngineSetting.RECT_HEIGHT] - (py + ph) });
+                toAdd.add(
+                new int[] { r[EngineSetting.RECT_X], py + ph, r[EngineSetting.RECT_WIDTH],
+                r[EngineSetting.RECT_Y] + r[EngineSetting.RECT_HEIGHT] - (py + ph) });
         }
 
         free.removeAll(toRemove);
@@ -188,8 +197,10 @@ public class AtlasUtility extends EngineUtility {
     private static boolean contains(int[] outer, int[] inner) {
         return inner[EngineSetting.RECT_X] >= outer[EngineSetting.RECT_X]
                 && inner[EngineSetting.RECT_Y] >= outer[EngineSetting.RECT_Y]
-                && inner[EngineSetting.RECT_X] + inner[EngineSetting.RECT_WIDTH] <= outer[EngineSetting.RECT_X] + outer[EngineSetting.RECT_WIDTH]
-                && inner[EngineSetting.RECT_Y] + inner[EngineSetting.RECT_HEIGHT] <= outer[EngineSetting.RECT_Y] + outer[EngineSetting.RECT_HEIGHT];
+                && inner[EngineSetting.RECT_X] + inner[EngineSetting.RECT_WIDTH] <= outer[EngineSetting.RECT_X]
+                + outer[EngineSetting.RECT_WIDTH]
+                && inner[EngineSetting.RECT_Y] + inner[EngineSetting.RECT_HEIGHT] <= outer[EngineSetting.RECT_Y]
+                + outer[EngineSetting.RECT_HEIGHT];
     }
 
     private static int nextPow2(int value) {

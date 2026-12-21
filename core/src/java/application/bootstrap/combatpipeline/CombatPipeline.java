@@ -18,6 +18,8 @@ public class CombatPipeline extends PipelinePackage {
      * player starts each frame advance in that same frame.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

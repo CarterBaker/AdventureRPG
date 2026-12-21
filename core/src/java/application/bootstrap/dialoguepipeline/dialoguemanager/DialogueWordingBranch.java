@@ -1,18 +1,18 @@
 package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
-import application.bootstrap.dialoguepipeline.phrasemanager.PhraseManager;
-import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
-import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
-import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueMathUtility;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueWeightStruct;
+import application.bootstrap.dialoguepipeline.phrasemanager.PhraseManager;
+import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
+import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
+import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
+import application.bootstrap.dialoguepipeline.util.DialogueMathUtility;
+import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;

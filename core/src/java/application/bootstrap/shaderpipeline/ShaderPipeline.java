@@ -15,6 +15,8 @@ public class ShaderPipeline extends PipelinePackage {
      * materials, sprites and full-screen passes built on them.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

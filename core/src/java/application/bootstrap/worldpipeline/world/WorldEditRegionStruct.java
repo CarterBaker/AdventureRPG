@@ -35,15 +35,22 @@ public class WorldEditRegionStruct extends StructPackage {
     private boolean empty;
 
     // Cap
-    private final GlobeCapStruct globeCapStruct = new GlobeCapStruct();
+    private final GlobeCapStruct globeCapStruct;
 
     // Scratch
-    private final Vector3Double directionScratch = new Vector3Double();
-    private final GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
+    private final Vector3Double directionScratch;
+    private final GlobeFrameStruct globeFrameStruct;
 
     // Constructor \\
 
     public WorldEditRegionStruct() {
+
+        // Cap
+        this.globeCapStruct = new GlobeCapStruct();
+
+        // Scratch
+        this.directionScratch = new Vector3Double();
+        this.globeFrameStruct = new GlobeFrameStruct();
         clear();
     }
 

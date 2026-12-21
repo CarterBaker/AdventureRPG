@@ -2,11 +2,11 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.Arrays;
 
-import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;

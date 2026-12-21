@@ -1,36 +1,35 @@
 package editor.runtime.treeviewer;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
+import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerFrameSystem;
+import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerLayerSystem;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.treeplanner.TreePlannerSetting;
-import editor.runtime.treeviewer.frame.TreeViewerFrameSystem;
-import editor.runtime.treeviewer.layer.TreeViewerLayerSystem;
-import editor.runtime.treeviewer.menu.TreeViewerMenuSystem;
-import editor.runtime.treeviewer.render.TreeViewerRenderSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
+import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerMenuSystem;
+import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerRenderSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -53,32 +52,26 @@ public class TreeViewerContext extends ContextPackage
 
     // Internal
     private TreeViewerManager treeViewerManager;
-    private EditorInputSystem editorInputSystem;
     private TreeViewerFrameSystem treeViewerFrameSystem;
     private ViewCameraSystem viewCameraSystem;
     private TreeViewerLayerSystem treeViewerLayerSystem;
-    private TreeViewerRenderSystem treeViewerRenderSystem;
-    private TreeViewerMenuSystem treeViewerMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.treeViewerFrameSystem = create(TreeViewerFrameSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         this.treeViewerLayerSystem = create(TreeViewerLayerSystem.class);
-        this.treeViewerRenderSystem = create(TreeViewerRenderSystem.class);
-        this.treeViewerMenuSystem = create(TreeViewerMenuSystem.class);
+        create(TreeViewerRenderSystem.class);
+        create(TreeViewerMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(LayersSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -98,10 +91,9 @@ public class TreeViewerContext extends ContextPackage
         return treeViewerFrameSystem;
     }
 
-    // Stacked with another Tree Viewer, it shares its view
     @Override
     public String getViewCameraShare() {
-        return EditorSetting.VIEW_CAMERA_SHARE_TREE;
+        return TreeViewerSetting.VIEW_CAMERA_SHARE_TREE;
     }
 
     @Override
@@ -150,7 +142,6 @@ public class TreeViewerContext extends ContextPackage
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -158,7 +149,6 @@ public class TreeViewerContext extends ContextPackage
 
     // Palette \\
 
-    // Every tree species, to pick the one shown
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -176,10 +166,9 @@ public class TreeViewerContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return TreePlannerSetting.ROW_TEMPLATES;
+        return TreeViewerSetting.TREE_PLANNER_ROW_TEMPLATES;
     }
 
-    // The tree list holds no numbers to step
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
@@ -188,6 +177,6 @@ public class TreeViewerContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_TREES;
+        return TreeViewerSetting.FILE_MENU_TREES;
     }
 }

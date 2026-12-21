@@ -18,9 +18,11 @@ public class BiomeReliefStruct extends StructPackage {
      * bed lies level under the surface. NONE is absolute.
      */
 
+    // Defaults
     public static final BiomeReliefStruct NONE = new BiomeReliefStruct(
             false, WorldSetting.DEFAULT_BIOME_RELIEF_CROWN);
 
+    // Relative
     private final boolean relative;
     private final float crown;
 

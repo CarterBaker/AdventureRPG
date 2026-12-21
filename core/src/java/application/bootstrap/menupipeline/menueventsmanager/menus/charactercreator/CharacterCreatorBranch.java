@@ -211,7 +211,8 @@ public class CharacterCreatorBranch extends BranchPackage {
         int lookTabIndex = Integer.parseInt(parts[1]);
 
         if (creatorSessionInstance == null
-                || creatorSessionInstance.getActiveTab() == tab && creatorSessionInstance.getLookTabIndex() == lookTabIndex)
+                || creatorSessionInstance.getActiveTab() == tab
+                && creatorSessionInstance.getLookTabIndex() == lookTabIndex)
             return;
 
         showTab(creatorSessionInstance, tab, lookTabIndex);
@@ -249,10 +250,15 @@ public class CharacterCreatorBranch extends BranchPackage {
                 injectTab(creatorSessionInstance, tab, 0, tab.getTitle());
     }
 
-    private void injectTab(CreatorSessionInstance creatorSessionInstance, CreatorTab tab, int lookTabIndex, String title) {
+    private void injectTab(
+            CreatorSessionInstance creatorSessionInstance,
+            CreatorTab tab,
+            int lookTabIndex,
+            String title) {
 
         boolean active =
-                tab == creatorSessionInstance.getActiveTab() && lookTabIndex == creatorSessionInstance.getLookTabIndex();
+                tab == creatorSessionInstance.getActiveTab()
+                && lookTabIndex == creatorSessionInstance.getLookTabIndex();
 
         menuManager.inject(creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_TABS,
                 MenuSetting.MENU_CREATOR_TAB, button -> {

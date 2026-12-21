@@ -46,10 +46,14 @@ class MemorySampleBranch extends BranchPackage {
         // Samples
         int historyFrames = EngineSetting.PROFILER_HISTORY_FRAMES;
 
-        this.heapUsedProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_USED, historyFrames);
-        this.heapCommittedProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_COMMITTED, historyFrames);
-        this.collectionsProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_COLLECTIONS, historyFrames);
-        this.collectionMillisProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_MILLIS, historyFrames);
+        this.heapUsedProfilerSampleStruct =
+                new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_USED, historyFrames);
+        this.heapCommittedProfilerSampleStruct =
+                new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_COMMITTED, historyFrames);
+        this.collectionsProfilerSampleStruct =
+                new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_COLLECTIONS, historyFrames);
+        this.collectionMillisProfilerSampleStruct =
+                new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_MILLIS, historyFrames);
 
         // Settings
         this.bytesPerMegabyte = EngineSetting.BYTES_PER_MEGABYTE;

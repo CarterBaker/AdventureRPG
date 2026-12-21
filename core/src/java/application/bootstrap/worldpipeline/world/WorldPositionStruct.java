@@ -12,8 +12,17 @@ public class WorldPositionStruct extends StructPackage {
      */
 
     // Internal
-    private Vector3 position = new Vector3();
-    private long chunkCoordinate = Coordinate2Long.pack(0, 0);
+    private Vector3 position;
+    private long chunkCoordinate;
+
+    // Constructor \\
+
+    public WorldPositionStruct() {
+
+        // Internal
+        this.position = new Vector3();
+        this.chunkCoordinate = Coordinate2Long.pack(0, 0);
+    }
 
     // Accessible \\
 

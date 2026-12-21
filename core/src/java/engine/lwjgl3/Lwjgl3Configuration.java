@@ -1,12 +1,11 @@
 package engine.lwjgl3;
 
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWVidMode;
+import java.util.function.BooleanSupplier;
 
 import engine.graphics.display.DisplayModeStruct;
 import engine.root.EngineSetting;
-
-import java.util.function.BooleanSupplier;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWVidMode;
 
 public class Lwjgl3Configuration {
 
@@ -24,34 +23,60 @@ public class Lwjgl3Configuration {
      */
 
     // Identity
-    String title = "Window";
+    String title;
 
     // Dimensions
-    int width = 1280;
-    int height = 720;
+    int width;
+    int height;
     private int fullscreenWidth;
     private int fullscreenHeight;
 
     // Display
-    private int glMajor = 3;
-    private int glMinor = 3;
+    private int glMajor;
+    private int glMinor;
     private boolean fullscreen;
     private boolean maximized;
-    private boolean vsync = true;
+    private boolean vsync;
 
     // Frame
-    private boolean visible = true;
-    private boolean decorated = true;
-    private boolean resizable = true;
+    private boolean visible;
+    private boolean decorated;
+    private boolean resizable;
     private boolean transparentFramebuffer;
     private boolean displayModeLocked;
 
     // Position
-    private int windowX = EngineSetting.WINDOW_POSITION_UNSET;
-    private int windowY = EngineSetting.WINDOW_POSITION_UNSET;
+    private int windowX;
+    private int windowY;
 
     // Callback
     private BooleanSupplier closeCallback;
+
+    // Constructor \\
+
+    public Lwjgl3Configuration() {
+
+        // Identity
+        this.title = EngineSetting.WINDOW_TITLE;
+
+        // Dimensions
+        this.width = EngineSetting.SETTINGS_DEFAULT_WINDOW_WIDTH;
+        this.height = EngineSetting.SETTINGS_DEFAULT_WINDOW_HEIGHT;
+
+        // Display
+        this.glMajor = EngineSetting.OPENGL_VERSION_MAJOR;
+        this.glMinor = EngineSetting.OPENGL_VERSION_MINOR;
+        this.vsync = true;
+
+        // Frame
+        this.visible = true;
+        this.decorated = true;
+        this.resizable = true;
+
+        // Position
+        this.windowX = EngineSetting.WINDOW_POSITION_UNSET;
+        this.windowY = EngineSetting.WINDOW_POSITION_UNSET;
+    }
 
     // Accessible \\
 
@@ -79,17 +104,11 @@ public class Lwjgl3Configuration {
         this.height = height;
     }
 
-    public void setOpenGLVersion(int major, int minor) {
-
-        this.glMajor = major;
-        this.glMinor = minor;
-    }
-
-    public void setFullscreenMode(DisplayModeStruct mode) {
+    public void setFullscreenMode(DisplayModeStruct displayModeStruct) {
 
         this.fullscreen = true;
-        this.fullscreenWidth = mode.getWidth();
-        this.fullscreenHeight = mode.getHeight();
+        this.fullscreenWidth = displayModeStruct.getWidth();
+        this.fullscreenHeight = displayModeStruct.getHeight();
     }
 
     public void setMaximized(boolean maximized) {

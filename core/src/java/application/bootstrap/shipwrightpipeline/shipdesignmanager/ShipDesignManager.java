@@ -41,9 +41,11 @@ public class ShipDesignManager extends ManagerPackage {
     private ShipDesignLibraryBranch shipDesignLibraryBranch;
     private ShipDesignPaintBranch shipDesignPaintBranch;
 
+    // Designs
     private ObjectArrayList<String> designNames;
     private ObjectArrayList<String> displayNames;
 
+    // Status
     private int revision;
 
     // Internal \\

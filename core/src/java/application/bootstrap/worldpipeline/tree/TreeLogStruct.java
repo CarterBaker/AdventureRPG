@@ -10,6 +10,7 @@ public class TreeLogStruct extends StructPackage {
      * wood one log takes up. The item's ID is resolved once at load.
      */
 
+    // Item
     private final String itemName;
     private final int itemID;
     private final int minRadiusSubVoxels;

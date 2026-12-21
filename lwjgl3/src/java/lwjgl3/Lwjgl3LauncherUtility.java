@@ -159,7 +159,6 @@ class Lwjgl3LauncherUtility extends EngineUtility {
 
         Lwjgl3Configuration config = new Lwjgl3Configuration();
 
-        config.setOpenGLVersion(EngineSetting.OPENGL_VERSION_MAJOR, EngineSetting.OPENGL_VERSION_MINOR);
         config.setTitle(title);
         config.useVsync(settings.vsync);
 
@@ -189,7 +188,6 @@ class Lwjgl3LauncherUtility extends EngineUtility {
 
         Lwjgl3Configuration config = new Lwjgl3Configuration();
 
-        config.setOpenGLVersion(EngineSetting.OPENGL_VERSION_MAJOR, EngineSetting.OPENGL_VERSION_MINOR);
         config.setTitle(title);
         config.useVsync(settings.vsync);
         config.setWindowedMode(width, height);
@@ -205,7 +203,6 @@ class Lwjgl3LauncherUtility extends EngineUtility {
 
         Lwjgl3Configuration config = new Lwjgl3Configuration();
 
-        config.setOpenGLVersion(EngineSetting.OPENGL_VERSION_MAJOR, EngineSetting.OPENGL_VERSION_MINOR);
         config.setTitle(title);
         config.useVsync(false);
         config.setWindowedMode(width, height);

@@ -1,5 +1,7 @@
 package editor.bootstrap.worldeditorpipeline;
 
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import engine.input.Buttons;
 
 public class WorldEditorSetting {
@@ -161,4 +163,123 @@ public class WorldEditorSetting {
     public static final String MENU_TOOLBAR = "editor/WorldEditor/Toolbar";
     public static final int ENTRY_STATUS = 0;
     public static final int ENTRY_MODE_LABEL = 1;
+
+    // World Editor Context
+    public static final FileMenuTableStruct FILE_MENU_WORLD = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.WorldEditorBranch")
+            .with(FileMenuAction.SAVE, "saveImage")
+            .with(FileMenuAction.REVERT, "reloadImage")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo");
+    public static final String VIEW_CAMERA_SHARE_WORLD = "world";
+
+    // World Map Menu System
+    public static final String WORLD_MAP_STATUS_X = "X ";
+    public static final String WORLD_MAP_STATUS_Z = "   Z ";
+    public static final String WORLD_MAP_STATUS_SEPARATOR = "   |   ";
+    public static final String WORLD_MAP_STATUS_SCALE = "Blocks per pixel ";
+    public static final String WORLD_MAP_STATUS_SCALE_FORMAT = "%.3g";
+    public static final String WORLD_MAP_STATUS_LATITUDE = "Latitude ";
+    public static final String WORLD_MAP_STATUS_LONGITUDE = "   Longitude ";
+    public static final String WORLD_MAP_STATUS_DEGREES_FORMAT = "%.2f°";
+    public static final String WORLD_MAP_FOLLOW_ON = "Following";
+    public static final String WORLD_MAP_FOLLOW_OFF = "Follow";
+    public static final String WORLD_MAP_MENU_STATUS = "editor/WorldMap/Status";
+    public static final int WORLD_MAP_ENTRY_STATUS = 0;
+    public static final int WORLD_MAP_ENTRY_FOLLOW_LABEL = 1;
+
+    // Placement Icon System
+    public static final String PLACEMENT_ICON_MESH = "editor/EditorViewportQuad";
+    public static final String PLACEMENT_ICON_MATERIAL = "editor/PlacementIconMaterial";
+    public static final String PLACEMENT_ICON_UNIFORM_SHAPE = "u_iconShape";
+    public static final String PLACEMENT_ICON_UNIFORM_FILL_COLOR = "u_fillColor";
+    public static final String PLACEMENT_ICON_UNIFORM_CENTER = "u_markerCenter";
+    public static final String PLACEMENT_ICON_UNIFORM_DIRECTION = "u_markerDirection";
+    public static final String PLACEMENT_ICON_UNIFORM_SCALE = "u_markerScale";
+    public static final float PLACEMENT_ICON_SHAPE_SETTLEMENT = 0f;
+    public static final float PLACEMENT_ICON_SHAPE_CONSTRUCT = 1f;
+    public static final float PLACEMENT_ICON_SHAPE_CAMERA = 2f;
+    public static final float PLACEMENT_ICON_SIZE_PIXELS = 12f;
+    public static final float PLACEMENT_ICON_EDITED_SIZE_PIXELS = 16f;
+    public static final float[] PLACEMENT_ICON_COLOR_EDITED = { 1f, 0.42f, 0.32f, 1f };
+
+    // Settlement Planner Menu System
+    public static final float[] PLACEMENT_ICON_COLOR_SETTLEMENT = { 0.95f, 0.78f, 0.32f, 1f };
+    public static final float[] PLACEMENT_ICON_COLOR_CONSTRUCT = { 0.45f, 0.72f, 0.95f, 1f };
+
+    // Camera Planner Menu System
+    public static final float[] PLACEMENT_ICON_COLOR_CAMERA = { 0.58f, 0.9f, 0.52f, 1f };
+
+    // Globe Space Render System
+    public static final String GLOBE_SPACE_MESH = "editor/EditorViewportQuad";
+    public static final String GLOBE_SPACE_MATERIAL = "editor/GlobeSpaceMaterial";
+    public static final String GLOBE_SPACE_UNIFORM_VIEW_RECT = "u_viewRect";
+    public static final String GLOBE_SPACE_UNIFORM_CAMERA = "u_globeCamera";
+    public static final String GLOBE_SPACE_UNIFORM_FORWARD = "u_globeForward";
+    public static final String GLOBE_SPACE_UNIFORM_RIGHT = "u_globeRight";
+    public static final String GLOBE_SPACE_UNIFORM_UP = "u_globeUp";
+    public static final String GLOBE_SPACE_UNIFORM_PIXEL_ANGLE = "u_pixelAngle";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_STARS = "u_showStars";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_SUN = "u_showSun";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_MOON = "u_showMoon";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_ATMOSPHERE = "u_showAtmosphere";
+    public static final String GLOBE_SPACE_UNIFORM_SIDEREAL_TURN = "u_siderealTurn";
+    public static final String GLOBE_SPACE_UNIFORM_SUN_DIRECTION = "u_sunDirection";
+    public static final String GLOBE_SPACE_UNIFORM_SUN_RADIUS = "u_sunRadius";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_CENTER = "u_moonCenter";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_RADIUS = "u_moonRadius";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_TEXTURE = "u_moonTexture";
+    public static final String GLOBE_SPACE_UNIFORM_RAYLEIGH_HEIGHT = "u_rayleighHeight";
+    public static final String GLOBE_SPACE_UNIFORM_MIE_HEIGHT = "u_mieHeight";
+    public static final String GLOBE_SPACE_UNIFORM_ATMOSPHERE_HEIGHT = "u_atmosphereHeight";
+    public static final double GLOBE_SPACE_SUN_ANGULAR_RADIUS = 0.004652;
+    public static final float GLOBE_SPACE_MIE_HEIGHT_SHARE = 0.15f;
+    public static final float GLOBE_SPACE_ATMOSPHERE_SCALE_HEIGHTS = 12.5f;
+
+    // World Map Render System
+    public static final String WORLD_MAP_MESH_QUAD = "editor/EditorViewportQuad";
+    public static final String WORLD_MAP_MATERIAL_TILE = "editor/WorldMapTileMaterial";
+    public static final String WORLD_MAP_MATERIAL_MARKER = "editor/WorldMapMarkerMaterial";
+    public static final String WORLD_MAP_MATERIAL_GLOBE_TILE = "editor/WorldMapGlobeTileMaterial";
+    public static final String WORLD_MAP_UNIFORM_VIEW_RECT = "u_viewRect";
+    public static final String WORLD_MAP_UNIFORM_UV_RECT = "u_uvRect";
+    public static final String WORLD_MAP_UNIFORM_TILE_TEXTURE = "u_tileTexture";
+    public static final String WORLD_MAP_UNIFORM_MARKER_CENTER = "u_markerCenter";
+    public static final String WORLD_MAP_UNIFORM_MARKER_DIRECTION = "u_markerDirection";
+    public static final String WORLD_MAP_UNIFORM_MARKER_SCALE = "u_markerScale";
+    public static final String WORLD_MAP_UNIFORM_WORLD_RECT = "u_worldRect";
+    public static final String WORLD_MAP_UNIFORM_DAYLIGHT_TEXTURE = "u_daylightTexture";
+    public static final String WORLD_MAP_UNIFORM_WEATHER_TEXTURE = "u_weatherTexture";
+    public static final String WORLD_MAP_UNIFORM_WEATHER_OFFSET = "u_weatherOffset";
+    public static final String WORLD_MAP_UNIFORM_SHOW_DAY_NIGHT = "u_showDayNight";
+    public static final String WORLD_MAP_UNIFORM_SHOW_WEATHER = "u_showWeather";
+    public static final String WORLD_MAP_UNIFORM_FACE = "u_face";
+    public static final String WORLD_MAP_UNIFORM_FACE_RECT = "u_faceRect";
+    public static final String WORLD_MAP_UNIFORM_GLOBE_CAMERA = "u_globeCamera";
+    public static final String WORLD_MAP_UNIFORM_GLOBE_FORWARD = "u_globeForward";
+    public static final String WORLD_MAP_UNIFORM_GLOBE_RIGHT = "u_globeRight";
+    public static final String WORLD_MAP_UNIFORM_GLOBE_UP = "u_globeUp";
+    public static final String WORLD_MAP_UNIFORM_CUBE_AXIS_X = "u_cubeAxisX";
+    public static final String WORLD_MAP_UNIFORM_CUBE_AXIS_Y = "u_cubeAxisY";
+    public static final String WORLD_MAP_UNIFORM_CUBE_AXIS_Z = "u_cubeAxisZ";
+    public static final int WORLD_MAP_DEPTH_TILES = 0;
+    public static final int WORLD_MAP_DEPTH_SPACE = 1;
+    public static final int WORLD_MAP_DEPTH_PLACEMENTS = 2;
+    public static final int WORLD_MAP_DEPTH_MARKER = 3;
+    public static final double WORLD_MAP_GLOBE_HEADING_STEP_BLOCKS = 1.0;
+    public static final float WORLD_MAP_MARKER_SIZE_PIXELS = 14f;
+
+    // World Map View System
+    public static final double WORLD_MAP_DEFAULT_BLOCKS_PER_PIXEL = 4.0;
+    public static final double WORLD_MAP_MIN_BLOCKS_PER_PIXEL = 0.125;
+    public static final double WORLD_MAP_ZOOM_STEP = 1.25;
+    public static final float WORLD_MAP_GLOBE_RADIUS = 1f;
+    public static final float WORLD_MAP_MARKER_GRAB_RADIUS_PIXELS = 14f;
+    public static final int WORLD_MAP_BUTTON_PAN = Buttons.LEFT;
+    public static final float WORLD_MAP_CLICK_SLOP_PIXELS = 4f;
+
+    // World Map Layer
+    public static final String WORLD_MAP_LAYER_DAY_NIGHT = "Day And Night";
+    public static final String WORLD_MAP_LAYER_WEATHER = "Weather";
+    public static final String WORLD_MAP_LAYER_PLAYER = "Player";
 }

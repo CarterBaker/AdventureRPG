@@ -17,45 +17,43 @@ public class GenerationCacheStruct extends StructPackage {
      * stored as shorts.
      */
 
+    // Status
     private boolean valid;
     private long cachedChunkCoordinate;
 
+    // Biome
     private short biomeID;
 
     // Per Block Column
-    private final short[] groundHeightBlocks = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] topBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] fillBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] rockBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] topCoverage = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final boolean[] oceanWater = new boolean[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final int[] lakeLevelBlocks = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final byte[] flow = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final byte[] groundMask = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final byte[] capMask = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] groundHeightBlocks;
+    private final short[] topBlockID;
+    private final short[] fillBlockID;
+    private final short[] rockBlockID;
+    private final short[] topCoverage;
+    private final boolean[] oceanWater;
+    private final int[] lakeLevelBlocks;
+    private final byte[] flow;
+    private final byte[] groundMask;
+    private final byte[] capMask;
     private final TerrainSurfaceProfileStruct[] profile =
             new TerrainSurfaceProfileStruct[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-
-    // Per Block Column
-    private final byte[] seaZone = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final int[] caveFloorY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final int[] caveCeilingY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] caveTunnels = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] caveCaverns = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] caveNoodles = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] caveBarrier = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final int[] seaCeilingY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] shoreDistanceBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] faceDistanceBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] overhangBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final float[] seaCaves = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final int[] tideFloorY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-
-    // Per Block Column
-    private final short[] tunnelFloorY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] tunnelCeilingY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] tunnelLevelY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
-    private final short[] tunnelBedBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final byte[] seaZone;
+    private final int[] caveFloorY;
+    private final int[] caveCeilingY;
+    private final float[] caveTunnels;
+    private final float[] caveCaverns;
+    private final float[] caveNoodles;
+    private final float[] caveBarrier;
+    private final int[] seaCeilingY;
+    private final float[] shoreDistanceBlocks;
+    private final float[] faceDistanceBlocks;
+    private final float[] overhangBlocks;
+    private final float[] seaCaves;
+    private final int[] tideFloorY;
+    private final short[] tunnelFloorY;
+    private final short[] tunnelCeilingY;
+    private final short[] tunnelLevelY;
+    private final short[] tunnelBedBlockID;
 
     // Whole Column
     private short columnMinGroundHeightBlocks;
@@ -72,15 +70,55 @@ public class GenerationCacheStruct extends StructPackage {
     private int riverMinY;
     private int riverMaxY;
 
+    // Column Flags
     private boolean allOceanWater;
     private boolean hasTidalColumns;
     private boolean allFillBlocksFullGeometry;
 
     // Vein Palette
-    private final long[] veinSeeds = new long[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
-    private final int[] veinSlotMinY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
-    private final int[] veinSlotMaxY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+    private final long[] veinSeeds;
+    private final int[] veinSlotMinY;
+    private final int[] veinSlotMaxY;
     private int veinCount;
+
+    // Constructor \\
+
+    public GenerationCacheStruct() {
+
+        // Per Block Column
+        this.groundHeightBlocks = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.topBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.fillBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.rockBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.topCoverage = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.oceanWater = new boolean[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.lakeLevelBlocks = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.flow = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.groundMask = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.capMask = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.seaZone = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.caveFloorY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.caveCeilingY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.caveTunnels = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.caveCaverns = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.caveNoodles = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.caveBarrier = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.seaCeilingY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.shoreDistanceBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.faceDistanceBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.overhangBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.seaCaves = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.tideFloorY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.tunnelFloorY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.tunnelCeilingY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.tunnelLevelY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+        this.tunnelBedBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+
+        // Vein Palette
+        this.veinSeeds = new long[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+        this.veinSlotMinY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+        this.veinSlotMaxY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+    }
 
     // Store \\
 

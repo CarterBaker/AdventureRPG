@@ -1,8 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
-import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
-import application.bootstrap.entitypipeline.appearance.AppearanceShapeStruct;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
@@ -13,9 +11,8 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -387,7 +384,8 @@ class CharacterRowBranch extends BranchPackage {
 
         addNumber(
                 characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH,
-                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_GIRTH + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_GIRTH
+                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
                         + boneName);
     }
 
@@ -435,11 +433,11 @@ class CharacterRowBranch extends BranchPackage {
             ObjectArrayList<CharacterViewRowStruct> rows,
             String keyName,
             String label) {
-        for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
             addNumber(
                     characterDocumentInstance, rows, CharacterViewUtility.toKey(keyName, axis),
                     label + CharacterEditorSetting.CHARACTER_VIEW_LABEL_SPACE
-                            + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
+                            + CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
     }
 
     private void addNumber(

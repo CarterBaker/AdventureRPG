@@ -20,8 +20,7 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSide;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -605,8 +604,8 @@ class CharacterPropertyBranch extends BranchPackage {
                     ? ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, "")
                     : "";
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD -> isAnchorHeld(anchor)
-                    ? EditorSetting.CHARACTER_VIEW_YES
-                    : EditorSetting.CHARACTER_VIEW_NO;
+                    ? CharacterEditorSetting.CHARACTER_VIEW_YES
+                    : CharacterEditorSetting.CHARACTER_VIEW_NO;
             default -> "";
         };
     }
@@ -615,7 +614,8 @@ class CharacterPropertyBranch extends BranchPackage {
 
         ItemDefinitionHandle itemDefinitionHandle = characterEditorManager.getPreviewGear(equipmentSlot);
 
-        return itemDefinitionHandle != null ? itemDefinitionHandle.getDisplayName() : EditorSetting.CHARACTER_VIEW_NONE;
+        return itemDefinitionHandle != null ? itemDefinitionHandle.getDisplayName()
+                : CharacterEditorSetting.CHARACTER_VIEW_NONE;
     }
 
     // Creator \\
@@ -698,7 +698,7 @@ class CharacterPropertyBranch extends BranchPackage {
         if (toneIndex == EngineSetting.INDEX_NOT_FOUND)
             return CharacterEditorSetting.CHARACTER_EDITOR_TONE_DEFAULT;
 
-        return (toneIndex + 1) + EditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR + getPaletteArpg(color).size();
+        return (toneIndex + 1) + CharacterEditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR + getPaletteArpg(color).size();
     }
 
     private ArpgArrayStruct getPaletteArpg(CharacterEditorColor color) {
@@ -848,7 +848,7 @@ class CharacterPropertyBranch extends BranchPackage {
         FeatureHandle featureHandle = resolveStartingFeature(characterDocumentInstance, featureSlot);
 
         if (featureHandle == null || !featureHandle.hasVariants())
-            return EditorSetting.CHARACTER_VIEW_NONE;
+            return CharacterEditorSetting.CHARACTER_VIEW_NONE;
 
         String variantName = getGenderVariantName(featureSlot);
         SkinnedVariantStruct skinnedVariantStruct = featureHandle.getVariants();
@@ -937,7 +937,7 @@ class CharacterPropertyBranch extends BranchPackage {
         if (featureName == null && isWorn(defaultName))
             return defaultName + CharacterEditorSetting.CHARACTER_EDITOR_FEATURE_DEFAULT_SUFFIX;
 
-        return isWorn(featureName) ? featureName : EditorSetting.CHARACTER_VIEW_NONE;
+        return isWorn(featureName) ? featureName : CharacterEditorSetting.CHARACTER_VIEW_NONE;
     }
 
     private boolean isWorn(String featureName) {

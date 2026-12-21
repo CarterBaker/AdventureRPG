@@ -16,6 +16,8 @@ public class MenuPipeline extends PipelinePackage {
      * HierarchyManager after MenuManager so panels lay out after the frame's menus have rendered and dispatched clicks.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

@@ -1,6 +1,6 @@
 package editor.runtime.tools;
 
-import editor.runtime.tools.menu.ToolsMenuSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolsMenuSystem;
 import engine.root.ContextPackage;
 
 public class ToolsContext extends ContextPackage {
@@ -18,14 +18,11 @@ public class ToolsContext extends ContextPackage {
      * themselves live in the editor.
      */
 
-    // Internal
-    private ToolsMenuSystem toolsMenuSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.toolsMenuSystem = create(ToolsMenuSystem.class);
+        create(ToolsMenuSystem.class);
     }
 
     @Override

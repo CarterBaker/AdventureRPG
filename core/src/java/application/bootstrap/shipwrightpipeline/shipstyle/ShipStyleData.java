@@ -18,6 +18,7 @@ public class ShipStyleData extends DataPackage {
     // Hull
     private final int bandHeight;
 
+    // Textures
     private final String[] textures;
 
     // Constructor \\

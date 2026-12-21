@@ -18,6 +18,8 @@ public class SettlementStampAsyncContainer extends AsyncContainerPackage {
     // Layout
     FrameTransformStruct frameTransformStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 

@@ -33,8 +33,10 @@ public enum ShipStyleSlot {
     // Identity
     private final String key;
 
+    // Hull
     private final boolean hullBand;
 
+    // As
     private final String asBuiltTexture;
 
     // Constructor \\

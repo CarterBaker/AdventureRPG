@@ -10,10 +10,13 @@ public class ConstructFrequencyStruct extends StructPackage {
      * every cell edge so two copies never sit closer than the separation.
      */
 
+    // Blocks
     private final float chance;
     private final int spacingBlocks;
     private final int separationBlocks;
     private final boolean randomRotation;
+
+    // Constructor \\
 
     public ConstructFrequencyStruct(
             float chance,
@@ -26,6 +29,8 @@ public class ConstructFrequencyStruct extends StructPackage {
         this.separationBlocks = separationBlocks;
         this.randomRotation = randomRotation;
     }
+
+    // Accessible \\
 
     public float getChance() {
         return chance;

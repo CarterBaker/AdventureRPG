@@ -16,20 +16,24 @@ public class CaveBiomeData extends DataPackage {
      * covering lays none.
      */
 
+    // Identity
     private final String caveBiomeName;
     private final String displayName;
     private final short caveBiomeID;
 
+    // Block
     private final String rockBlockName;
     private final String floorBlockName;
     private final String ceilingBlockName;
     private final String bedBlockName;
     private final int shellBlocks;
 
+    // Coverings
     private final BiomeCoveringStruct floorBiomeCoveringStruct;
     private final BiomeCoveringStruct wallBiomeCoveringStruct;
     private final BiomeCoveringStruct ceilingBiomeCoveringStruct;
 
+    // Cave
     private final CaveSpeleothemStruct caveSpeleothemStruct;
     private final ObjectArrayList<BiomeVeinStruct> veins;
 

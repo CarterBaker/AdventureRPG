@@ -10,9 +10,9 @@ import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -403,7 +403,7 @@ class CharacterHairBranch extends BranchPackage {
 
         for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++) {
 
-            CharacterPoseUtility.getTranslation(
+            TransformUtility.getTranslation(
                     rigHandle.getBindWorldMatrix(rigSpringChainStruct.getBone(j)), sampleScratch);
 
             if (j > 0)

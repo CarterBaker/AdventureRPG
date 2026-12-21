@@ -293,7 +293,8 @@ public enum ToolCanvas {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_GEOMETRY,
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_EXTRUDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
+                action(
+                ToolSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_VERTICES,
                         CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_VERTICES),
@@ -311,12 +312,14 @@ public enum ToolCanvas {
     private static ToolActionGroupStruct topologyFaces() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_TOPOLOGY_HEADER_FACES,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
+                action(
+                ToolSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_MERGE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_MERGE_DISTANCE,
                         CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_SUBDIVIDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE),
+                action(
+                ToolSetting.CHARACTER_EDITOR_LABEL_SUBDIVIDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE),
                 action(ToolSetting.CHARACTER_TOPOLOGY_LABEL_FLIP_FACES,
                 CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_FLIP_FACES),
                 action(
@@ -351,8 +354,10 @@ public enum ToolCanvas {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_HAIR_HEADER_STRANDS,
                 action(ToolSetting.CHARACTER_HAIR_LABEL_FROM_WORN, CharacterEditorSetting.CHARACTER_HAIR_KEY_FROM_WORN),
-                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
-                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
+                action(
+                ToolSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
+                action(
+                ToolSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
                 action(ToolSetting.CHARACTER_HAIR_LABEL_DELETE, CharacterEditorSetting.CHARACTER_HAIR_KEY_DELETE));
     }
 
@@ -362,7 +367,8 @@ public enum ToolCanvas {
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ASSIGN,
                         CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ASSIGN),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ADD, CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ADD),
+                action(
+                ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ADD, CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ADD),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SUBTRACT,
                         CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SUBTRACT),
@@ -395,7 +401,8 @@ public enum ToolCanvas {
     private static ToolActionGroupStruct meshSelection() {
         return new ToolActionGroupStruct(
                 CharacterEditorSetting.CHARACTER_EDITOR_HEADER_SELECTION,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_ALL),
+                action(
+                ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_ALL),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_NONE,
                         CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_NONE),
@@ -427,14 +434,18 @@ public enum ToolCanvas {
     private static ToolActionGroupStruct meshPose() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_POSE,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
+                action(
+                ToolSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
     }
 
     private static ToolActionGroupStruct rigActions() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_RIG_HEADER_ACTIONS,
-                action(CharacterEditorSetting.CHARACTER_RIG_LABEL_ADD_BONE, CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE),
-                action(CharacterEditorSetting.CHARACTER_RIG_LABEL_REMOVE_BONE, CharacterEditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE),
+                action(
+                CharacterEditorSetting.CHARACTER_RIG_LABEL_ADD_BONE, CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE),
+                action(
+                CharacterEditorSetting.CHARACTER_RIG_LABEL_REMOVE_BONE,
+                CharacterEditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE),
                 action(ToolSetting.CHARACTER_RIG_LABEL_RIG_NEW, CharacterEditorSetting.CHARACTER_RIG_KEY_RIG_NEW),
                 action(ToolSetting.CHARACTER_RIG_LABEL_RIG_OWN, CharacterEditorSetting.CHARACTER_RIG_KEY_RIG_OWN),
                 action(ToolSetting.CHARACTER_RIG_LABEL_DIGITS, CharacterEditorSetting.CHARACTER_RIG_KEY_DIGITS),
@@ -446,13 +457,15 @@ public enum ToolCanvas {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_RIG_HEADER_LAYERS,
                 action(ToolSetting.CHARACTER_RIG_LABEL_PART_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_PART_ADD),
-                action(ToolSetting.CHARACTER_RIG_LABEL_PART_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
+                action(
+                ToolSetting.CHARACTER_RIG_LABEL_PART_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
     }
 
     private static ToolActionGroupStruct layoutPreview() {
         return new ToolActionGroupStruct(
                 ToolSetting.LAYOUT_PLANNER_HEADER_PREVIEW,
-                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_LAYOUT, LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT),
+                action(
+                ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_LAYOUT, LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT),
                 action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_SITE, LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_SITE));
     }
 
@@ -514,7 +527,8 @@ public enum ToolCanvas {
     private static ToolActionGroupStruct colliderActions() {
         return new ToolActionGroupStruct(
                 CharacterEditorSetting.CHARACTER_RIG_HEADER_COLLIDERS,
-                action(ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD),
+                action(
+                ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD),
                 action(
                         ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_REMOVE,
                         CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_REMOVE));
@@ -525,7 +539,8 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_RIG_HEADER_HAIR,
                 action(ToolSetting.CHARACTER_RIG_LABEL_HAIR, CharacterEditorSetting.CHARACTER_RIG_KEY_HAIR),
                 action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_ADD),
-                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_REMOVE),
+                action(
+                ToolSetting.CHARACTER_RIG_LABEL_SPRING_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_REMOVE),
                 action(
                         ToolSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
                         CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));

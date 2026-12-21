@@ -14,6 +14,7 @@ public class TreeBranchStruct extends StructPackage {
      * segments each limb is drawn with.
      */
 
+    // Degrees
     private final float crownStart;
     private final int minCount;
     private final int maxCount;

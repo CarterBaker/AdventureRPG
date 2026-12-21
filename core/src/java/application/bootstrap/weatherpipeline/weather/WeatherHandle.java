@@ -13,6 +13,7 @@ public class WeatherHandle extends HandlePackage {
      * weather image grades from calm to stormy.
      */
 
+    // Internal
     private WeatherData weatherData;
 
     public void constructor(WeatherData weatherData) {

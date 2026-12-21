@@ -2,7 +2,6 @@ package application.bootstrap.entitypipeline.npc;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.StructPackage;
 

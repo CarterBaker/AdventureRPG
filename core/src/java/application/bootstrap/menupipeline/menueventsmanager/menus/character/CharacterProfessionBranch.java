@@ -73,7 +73,9 @@ public class CharacterProfessionBranch extends BranchPackage {
         }
     }
 
-    private void injectProfessionRow(CharacterSessionInstance characterSessionInstance, ProfessionHandle professionHandle) {
+    private void injectProfessionRow(
+            CharacterSessionInstance characterSessionInstance,
+            ProfessionHandle professionHandle) {
 
         EntityInstance playerEntityInstance = characterSessionInstance.getPlayer();
         CareerHandle careerHandle = playerEntityInstance.getCareerHandle();

@@ -1,5 +1,9 @@
 package editor.bootstrap.animationeditorpipeline;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
+
 public class AnimationEditorSetting {
 
     /*
@@ -99,4 +103,38 @@ public class AnimationEditorSetting {
 
     // Pose
     public static final String SHORTCUT_SNAP = "AnimationEditor/Snap";
+
+    // Animation Editor Context
+    public static final FileMenuTableStruct FILE_MENU_ANIMATION = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.AnimationEditorBranch")
+            .with(FileMenuAction.NEW, "newClip")
+            .with(FileMenuAction.SAVE, "saveClip")
+            .with(FileMenuAction.REVERT, "revertClip")
+            .with(FileMenuAction.DELETE, "deleteClip")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo");
+    public static final String ANIMATION_PROPERTIES_TITLE = "Key";
+    public static final CharacterViewTemplateStruct ANIMATION_EDITOR_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/AnimationEditor/animation_editor_header_row",
+            "editor/AnimationEditor/animation_editor_item_row",
+            "editor/AnimationEditor/animation_editor_item_row_selected",
+            "editor/AnimationEditor/animation_editor_number_row",
+            "editor/AnimationEditor/animation_editor_text_row",
+            "editor/AnimationEditor/animation_editor_choice_row",
+            "editor/AnimationEditor/animation_editor_action_row",
+            null,
+            "animation_editor_row_label",
+            "animation_editor_row_value",
+            "animation_editor_row_value_button",
+            "animation_editor_row_decrease",
+            "animation_editor_row_increase",
+            "animation_editor_row_track",
+            "animation_editor_row_knob",
+            null,
+            null,
+            null);
+
+    // Animation Editor Pose System
+    public static final float ANIMATION_EDITOR_IK_REACH_MARGIN = 0.0005f;
+    public static final float ANIMATION_EDITOR_IK_POLE_EPSILON = 0.000001f;
 }

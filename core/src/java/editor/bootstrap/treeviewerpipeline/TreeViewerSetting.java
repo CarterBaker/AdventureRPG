@@ -1,11 +1,15 @@
 package editor.bootstrap.treeviewerpipeline;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import engine.root.EngineSetting;
 
 public class TreeViewerSetting {
 
     /*
-     * Every constant the tree viewer pipeline owns: its preview, its actions and the tree planner.
+     * Every constant the tree viewer pipeline owns, the windows it runs in included: its preview, its actions, then the
+     * Tree Planner and Tree Viewer contexts.
      */
 
     // Tree Viewer Manager
@@ -79,4 +83,56 @@ public class TreeViewerSetting {
     public static final String STATUS_SEED = "Seed ";
     public static final String STATUS_PERCENT_SIGN = "%";
     public static final float STATUS_PERCENT = 100f;
+
+    // Tree Planner Context
+    public static final FileMenuTableStruct FILE_MENU_TREES = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.TreeViewerBranch")
+            .with(FileMenuAction.NEW, "newTree")
+            .with(FileMenuAction.DUPLICATE, "duplicateTree")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.REVERT, "revert");
+    public static final String TREE_PLANNER_TEMPLATE_HEADER_ROW = "editor/TreePlanner/tree_planner_header_row";
+    public static final String TREE_PLANNER_TEMPLATE_ITEM_ROW = "editor/TreePlanner/tree_planner_item_row";
+    public static final String TREE_PLANNER_TEMPLATE_ITEM_ROW_SELECTED =
+            "editor/TreePlanner/tree_planner_item_row_selected";
+    public static final String TREE_PLANNER_TEMPLATE_NUMBER_ROW = "editor/TreePlanner/tree_planner_number_row";
+    public static final String TREE_PLANNER_TEMPLATE_CHOICE_ROW = "editor/TreePlanner/tree_planner_choice_row";
+    public static final String TREE_PLANNER_ELEMENT_ROW_LABEL = "tree_planner_row_label";
+    public static final String TREE_PLANNER_ELEMENT_ROW_VALUE = "tree_planner_row_value";
+    public static final String TREE_PLANNER_ELEMENT_ROW_VALUE_BUTTON = "tree_planner_row_value_button";
+    public static final String TREE_PLANNER_ELEMENT_ROW_DECREASE = "tree_planner_row_decrease";
+    public static final String TREE_PLANNER_ELEMENT_ROW_INCREASE = "tree_planner_row_increase";
+    public static final String TREE_PLANNER_ELEMENT_ROW_TRACK = "tree_planner_row_track";
+    public static final String TREE_PLANNER_ELEMENT_ROW_KNOB = "tree_planner_row_knob";
+    public static final CharacterViewTemplateStruct TREE_PLANNER_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            TREE_PLANNER_TEMPLATE_HEADER_ROW,
+            TREE_PLANNER_TEMPLATE_ITEM_ROW,
+            TREE_PLANNER_TEMPLATE_ITEM_ROW_SELECTED,
+            TREE_PLANNER_TEMPLATE_NUMBER_ROW,
+            null,
+            TREE_PLANNER_TEMPLATE_CHOICE_ROW,
+            null,
+            null,
+            TREE_PLANNER_ELEMENT_ROW_LABEL,
+            TREE_PLANNER_ELEMENT_ROW_VALUE,
+            TREE_PLANNER_ELEMENT_ROW_VALUE_BUTTON,
+            TREE_PLANNER_ELEMENT_ROW_DECREASE,
+            TREE_PLANNER_ELEMENT_ROW_INCREASE,
+            TREE_PLANNER_ELEMENT_ROW_TRACK,
+            TREE_PLANNER_ELEMENT_ROW_KNOB,
+            null,
+            null,
+            null);
+    public static final String TREE_PLANNER_PROPERTIES_TITLE = "Tree Planner";
+    public static final String TREE_PLANNER_NODE_LINE_SEPARATOR = "  ";
+    public static final String TREE_PLANNER_STATUS_NONE =
+            "No tree selected — pick one in the Palette tab or the Hierarchy";
+    public static final String TREE_PLANNER_STATUS_SEPARATOR = "  ·  ";
+    public static final String TREE_PLANNER_STATUS_AGE = "Age ";
+    public static final String TREE_PLANNER_STATUS_SEED = "Seed ";
+    public static final String TREE_PLANNER_STATUS_PERCENT_SIGN = "%";
+    public static final float TREE_PLANNER_STATUS_PERCENT = 100f;
+
+    // Tree Viewer Context
+    public static final String VIEW_CAMERA_SHARE_TREE = "tree";
 }

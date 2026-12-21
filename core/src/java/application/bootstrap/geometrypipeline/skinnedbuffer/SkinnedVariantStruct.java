@@ -14,6 +14,7 @@ public class SkinnedVariantStruct extends StructPackage {
      * standing in for an index the look does not offer. Immutable once built.
      */
 
+    // Variants
     private final String[] names;
     private final int[] tiles;
     private final float[] reliefs;

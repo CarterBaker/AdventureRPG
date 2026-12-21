@@ -9,15 +9,15 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocum
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterLoopUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterPoseUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -306,12 +306,13 @@ class CharacterGraftBranch extends BranchPackage {
             CharacterPartPlacementStruct characterPartPlacementStruct,
             CharacterPartPlacementStruct twinCharacterPartPlacementStruct) {
 
-        ArpgArrayStruct bones = ArpgUtility.validateArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct bones = ArpgUtility.validateArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
         takenNames.clear();
 
         for (int i = 0; i < bones.size(); i++)
-            takenNames.add(ArpgUtility.getString(bones.get(i).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_NAME,
+            takenNames.add(
+            ArpgUtility.getString(bones.get(i).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME,
                     ""));
 
         int candidate = 0;
@@ -356,7 +357,8 @@ class CharacterGraftBranch extends BranchPackage {
     }
 
     private static String readName(ArpgArrayStruct bones, int index) {
-        return ArpgUtility.getString(bones.get(index).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_NAME, "");
+        return ArpgUtility.getString(
+                bones.get(index).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "");
     }
 
     // Rig \\
@@ -367,7 +369,7 @@ class CharacterGraftBranch extends BranchPackage {
             CharacterPartPlacementStruct characterPartPlacementStruct,
             boolean twinPass) {
 
-        ArpgArrayStruct bones = ArpgUtility.validateArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct bones = ArpgUtility.validateArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
         ArpgArrayStruct stampBones = stampHandle.getBonesArpg();
         RigHandle stampRigHandle = stampHandle.getRigHandle();
         Matrix4 hostWorld = characterRigBranch.getWorldMatrix(
@@ -410,7 +412,7 @@ class CharacterGraftBranch extends BranchPackage {
             CharacterPoseUtility.reflectX(rotationScratch, rotationScratch);
 
         out.set(characterPartPlacementStruct.getRotation()).multiply(rotationScratch);
-        CharacterPoseUtility.transformPoint(
+        TransformUtility.transformPoint(
                 characterPartPlacementStruct.getTransform(),
                 stampWorld.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X],
                 stampWorld.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y],
@@ -438,7 +440,8 @@ class CharacterGraftBranch extends BranchPackage {
         CharacterPoseUtility.extractRotation(localScratch, rotationScratch);
         CharacterPoseUtility.toEuler(rotationScratch, referenceScratch, eulerScratch);
 
-        boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, rename(boneName, characterPartPlacementStruct));
+        boneArpg.addProperty(
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, rename(boneName, characterPartPlacementStruct));
         boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
         boneArpg.add(
                 CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
@@ -479,21 +482,22 @@ class CharacterGraftBranch extends BranchPackage {
         for (int p = 0; p < stampParts.size(); p++) {
 
             ArpgObjectStruct source = stampParts.get(p).getAsObject();
-            ArpgArrayStruct sourceBones = ArpgUtility.validateArray(source, EditorSetting.CHARACTER_RIG_FIELD_BONES);
+            ArpgArrayStruct sourceBones =
+                    ArpgUtility.validateArray(source, CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
             ArpgObjectStruct partArpg;
 
             if (twinPass)
                 partArpg = graftedParts.get(p);
             else {
                 partArpg = source.deepCopy();
-                partArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, resolvePartName(parts,
-                        ArpgUtility.getString(source, EditorSetting.CHARACTER_RIG_FIELD_NAME, "")));
-                partArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, new ArpgArrayStruct());
+                partArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, resolvePartName(parts,
+                        ArpgUtility.getString(source, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "")));
+                partArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES, new ArpgArrayStruct());
                 parts.add(partArpg);
                 graftedParts.add(partArpg);
             }
 
-            ArpgArrayStruct partBones = partArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+            ArpgArrayStruct partBones = partArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             for (int b = 0; b < sourceBones.size(); b++)
                 partBones.add(rename(sourceBones.get(b).getAsString(), characterPartPlacementStruct));
@@ -511,16 +515,18 @@ class CharacterGraftBranch extends BranchPackage {
         if (!twinPass) {
 
             ArpgArrayStruct stamps = CharacterViewUtility.requireArray(
-                    rigArpg, EditorSetting.CHARACTER_RIG_FIELD_STAMPS);
+                    rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_STAMPS);
 
             this.graftedStamp = new ArpgObjectStruct();
             graftedStamp.addProperty(
-                    EditorSetting.CHARACTER_RIG_FIELD_NAME, resolvePartName(stamps, stampHandle.getDisplayName()));
-            graftedStamp.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, new ArpgArrayStruct());
+                    CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, resolvePartName(
+                            stamps,
+                            stampHandle.getDisplayName()));
+            graftedStamp.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES, new ArpgArrayStruct());
             stamps.add(graftedStamp);
         }
 
-        ArpgArrayStruct recordBones = graftedStamp.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct recordBones = graftedStamp.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
         for (int i = 0; i < stampBones.size(); i++)
             recordBones.add(rename(readName(stampBones, i), characterPartPlacementStruct));
@@ -541,7 +547,7 @@ class CharacterGraftBranch extends BranchPackage {
 
         for (int i = 0; i < parts.size(); i++)
             if (partName.equals(ArpgUtility.getString(parts.get(i).getAsObject(),
-                    EditorSetting.CHARACTER_RIG_FIELD_NAME, "")))
+                    CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "")))
                 return true;
 
         return false;
@@ -603,7 +609,7 @@ class CharacterGraftBranch extends BranchPackage {
 
         Vector3 plug = stampHandle.getPlug().getPosition();
 
-        CharacterPoseUtility.transformPoint(
+        TransformUtility.transformPoint(
                 characterPartPlacementStruct.getTransform(), plug.x, plug.y, plug.z, pointScratch);
 
         int stampCount = CharacterLoopUtility.collectLoops(riggedMeshStruct, faceFlags, directedEdges, loopNext, loops);
@@ -803,7 +809,7 @@ class CharacterGraftBranch extends BranchPackage {
 
         for (int v = 0; v < stampRiggedMeshStruct.getVertexCount(); v++) {
 
-            CharacterPoseUtility.transformPoint(
+            TransformUtility.transformPoint(
                     characterPartPlacementStruct.getTransform(), stampRiggedMeshStruct.getX(v),
                     stampRiggedMeshStruct.getY(v), stampRiggedMeshStruct.getZ(v), pointScratch);
 

@@ -26,6 +26,8 @@ public class ProgressionPipeline extends PipelinePackage {
      * weapons name damage types.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

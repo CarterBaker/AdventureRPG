@@ -17,6 +17,8 @@ public class RenderPipeline extends PipelinePackage {
      * each draw pass.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

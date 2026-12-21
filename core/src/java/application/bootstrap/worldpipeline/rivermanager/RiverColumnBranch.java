@@ -60,9 +60,14 @@ class RiverColumnBranch extends BranchPackage {
 
     // Gather \\
 
-    void gather(WorldHandle worldHandle, double fromX, double fromZ, double spanBlocks, RiverGatherStruct out) {
+    void gather(
+            WorldHandle worldHandle,
+            double fromX,
+            double fromZ,
+            double spanBlocks,
+            RiverGatherStruct riverGatherStruct) {
 
-        out.clear(fromX, fromZ);
+        riverGatherStruct.clear(fromX, fromZ);
 
         RiverQueryAsyncContainer scratch = riverQueryAsyncContainer.getInstance();
         RiverNetworkStruct riverNetworkStruct = riverNetworkBranch.getNetwork(worldHandle);
@@ -105,7 +110,9 @@ class RiverColumnBranch extends BranchPackage {
                 int lastSegment = RiverPathUtility.findLastSegment(
                         riverPathStruct, localFromX, localFromZ, localToX, localToZ, riverPathStruct.getReachBlocks());
 
-                addNarrowed(riverPathStruct, localFromX, localFromZ, spanBlocks, firstSegment, lastSegment, out);
+                addNarrowed(
+                        riverPathStruct, localFromX, localFromZ, spanBlocks, firstSegment, lastSegment,
+                        riverGatherStruct);
             }
         }
     }
@@ -156,10 +163,10 @@ class RiverColumnBranch extends BranchPackage {
             double spanBlocks,
             int firstSegment,
             int lastSegment,
-            RiverGatherStruct out) {
+            RiverGatherStruct riverGatherStruct) {
 
         if (spanBlocks <= 0.0) {
-            out.add(riverPathStruct, firstSegment, lastSegment, localFromX, localFromZ);
+            riverGatherStruct.add(riverPathStruct, firstSegment, lastSegment, localFromX, localFromZ);
             return;
         }
 
@@ -172,7 +179,7 @@ class RiverColumnBranch extends BranchPackage {
                 RiverPathUtility.locate(riverPathStruct, centerX, centerZ, firstSegment, lastSegment, riverQueryStruct)
                 + halfDiagonal * EngineSetting.HALVES_PER_WHOLE_DOUBLE;
 
-        out.add(riverPathStruct,
+        riverGatherStruct.add(riverPathStruct,
                 RiverPathUtility.findFirstSegmentWithin(riverPathStruct, centerX, centerZ, firstSegment, lastSegment,
                 limit),
                 RiverPathUtility.findLastSegmentWithin(riverPathStruct, centerX, centerZ, firstSegment, lastSegment,
@@ -200,9 +207,9 @@ class RiverColumnBranch extends BranchPackage {
             boolean oceanWater,
             boolean lakeWater,
             int lakeRimLevel,
-            RiverColumnStruct out) {
+            RiverColumnStruct riverColumnStruct) {
 
-        out.reset(groundHeight);
+        riverColumnStruct.reset(groundHeight);
 
         if (riverGatherStruct.isEmpty() || lakeWater)
             return;
@@ -282,7 +289,8 @@ class RiverColumnBranch extends BranchPackage {
                 }
 
                 if (distance < halfWidth + resolveBankBlocks(biomeRiverStruct) + WorldSetting.RIVER_CAVE_GUARD_BLOCKS)
-                    out.setCaveCeilingMaxY(level - Math.round(depth) - WorldSetting.RIVER_CAVE_GUARD_DEPTH_BLOCKS);
+                    riverColumnStruct.setCaveCeilingMaxY(
+                    level - Math.round(depth) - WorldSetting.RIVER_CAVE_GUARD_DEPTH_BLOCKS);
             }
 
             case WorldSetting.RIVER_PATH_ZONE_TUNNEL -> {
@@ -295,12 +303,12 @@ class RiverColumnBranch extends BranchPackage {
                     int ceiling = level + Math.max(1, Math.round(biomeRiverStruct.getTunnelHeadroomBlocks()
                             * (float) Math.sqrt(1.0 - (distance / halfWidth) * (distance / halfWidth))));
 
-                    out.setTunnel(bed + 1, Math.min(ceiling, ground), level);
+                    riverColumnStruct.setTunnel(bed + 1, Math.min(ceiling, ground), level);
                     columnZone = WorldSetting.RIVER_COLUMN_ZONE_TUNNEL;
                 }
 
                 if (distance < halfWidth + WorldSetting.RIVER_CAVE_GUARD_BLOCKS)
-                    out.setCaveFloorMinY(level + 1);
+                    riverColumnStruct.setCaveFloorMinY(level + 1);
             }
 
             case WorldSetting.RIVER_PATH_ZONE_CURTAIN -> {
@@ -329,12 +337,12 @@ class RiverColumnBranch extends BranchPackage {
         }
 
         if (water != WorldSetting.RIVER_LEVEL_NONE && water > ground) {
-            out.setWaterLevel(water);
-            out.setFlow(LiquidFlowUtility.toCode(flowX, flowZ));
+            riverColumnStruct.setWaterLevel(water);
+            riverColumnStruct.setFlow(LiquidFlowUtility.toCode(flowX, flowZ));
         }
 
         if (columnZone != WorldSetting.RIVER_COLUMN_ZONE_NONE || ground != groundHeight)
-            out.setGround(ground, columnZone, biomeHandle);
+            riverColumnStruct.setGround(ground, columnZone, biomeHandle);
     }
 
     // Coarse \\
@@ -347,9 +355,9 @@ class RiverColumnBranch extends BranchPackage {
             int groundHeight,
             boolean oceanWater,
             boolean lakeWater,
-            RiverColumnStruct out) {
+            RiverColumnStruct riverColumnStruct) {
 
-        out.reset(groundHeight);
+        riverColumnStruct.reset(groundHeight);
 
         if (oceanWater || lakeWater)
             return;
@@ -420,8 +428,8 @@ class RiverColumnBranch extends BranchPackage {
 
         int ground = Math.min(groundHeight, level - Math.max(1, Math.round(depth)));
 
-        out.setWaterLevel(level);
-        out.setGround(ground, WorldSetting.RIVER_COLUMN_ZONE_CHANNEL, null);
+        riverColumnStruct.setWaterLevel(level);
+        riverColumnStruct.setGround(ground, WorldSetting.RIVER_COLUMN_ZONE_CHANNEL, null);
     }
 
     // Shape \\

@@ -1,38 +1,38 @@
 package editor.runtime.constructeditor;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.constructeditorpipeline.connections.ConnectionsDropProvider;
 import editor.bootstrap.constructeditorpipeline.connectionsmanager.ConnectionsManager;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.ConnectionsMenuSystem;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.ConnectionsViewSystem;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewRenderSystem;
+import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.constructeditor.connections.ConnectionsMenuSystem;
-import editor.runtime.constructeditor.connections.ConnectionsViewSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
-import editor.runtime.voxelpreview.VoxelPreviewRenderSystem;
-import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -60,14 +60,7 @@ public class ConnectionsContext extends ContextPackage
 
     // Internal
     private ConnectionsManager connectionsManager;
-    private EditorInputSystem editorInputSystem;
     private VoxelPreviewSystem voxelPreviewSystem;
-    private ConnectionsViewSystem connectionsViewSystem;
-    private ConnectionsMenuSystem connectionsMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // View Camera
     private ViewCameraSystem viewCameraSystem;
@@ -76,17 +69,18 @@ public class ConnectionsContext extends ContextPackage
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.voxelPreviewSystem = create(VoxelPreviewSystem.class);
-        this.connectionsViewSystem = create(ConnectionsViewSystem.class);
+        create(ConnectionsViewSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         create(VoxelPreviewRenderSystem.class);
-        this.connectionsMenuSystem = create(ConnectionsMenuSystem.class);
+        create(ConnectionsMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(LayersSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -106,7 +100,6 @@ public class ConnectionsContext extends ContextPackage
         return voxelPreviewSystem;
     }
 
-    // Stacked with the other voxel previews, it shares their view
     @Override
     public String getViewCameraShare() {
         return EditorSetting.VIEW_CAMERA_SHARE_VOXEL;
@@ -151,26 +144,23 @@ public class ConnectionsContext extends ContextPackage
         connectionsManager.selectLayer(layerKey);
     }
 
-    // No piece can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
-    // Only Delete: pieces stand where their connectors put them, and connectors are added from the Tools tab
     @Override
     public boolean takesLayerEdit(LayerEdit edit) {
         return edit == LayerEdit.REMOVE;
     }
 
     @Override
-    public void editLayers(LayerEdit edit, WindowInstance window) {
+    public void editLayers(LayerEdit edit, WindowInstance windowInstance) {
         if (edit == LayerEdit.REMOVE)
             connectionsManager.deleteLayer();
     }
 
     // Drop \\
 
-    // A piece carried out of the Palette tab joins at a layer, the one picked when none is named
     @Override
     public boolean dropPiece(String constructName, String layerKey) {
         return connectionsManager.attach(constructName, layerKey);
@@ -178,7 +168,6 @@ public class ConnectionsContext extends ContextPackage
 
     // Palette \\
 
-    // Every partial construct, those that join the piece picked told apart
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -199,14 +188,12 @@ public class ConnectionsContext extends ContextPackage
         return ConstructEditorSetting.CONNECTIONS_ROW_TEMPLATES;
     }
 
-    // The palette holds no numbers to step
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
 
     // Properties \\
 
-    // The piece picked's construct, selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -216,6 +203,6 @@ public class ConnectionsContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_CONNECTIONS;
+        return ConstructEditorSetting.FILE_MENU_CONNECTIONS;
     }
 }

@@ -23,7 +23,9 @@ public class SurfacePointStruct extends StructPackage {
      * spans a block of arc, which three-dimensional noise reads with no seam,
      * and where that direction falls on the world's images.
      * The face tangent of the last U and V resolved is kept, so samples that
-     * share a row or column of the face work it out once.
+     * share a row or column of the face work it out once. resolveFace() folds
+     * only, for callers that need the face and the place on it and nothing
+     * read through the direction.
      * One struct per thread, homed once per chunk and resolved per sample.
      */
 
@@ -46,22 +48,39 @@ public class SurfacePointStruct extends StructPackage {
     private double u;
     private double v;
     private int turns;
-    private final Vector3Double direction = new Vector3Double();
-    private final GlobeTexelStruct globeTexelStruct = new GlobeTexelStruct();
-    private final GlobeTexelStruct scratchGlobeTexelStruct = new GlobeTexelStruct();
+    private final Vector3Double direction;
+    private final GlobeTexelStruct globeTexelStruct;
+    private final GlobeTexelStruct scratchGlobeTexelStruct;
 
     // Torus
     private double cosAngle;
     private double sinAngle;
 
     // Fold
-    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct;
 
     // Tangent
-    private double tangentU = Double.NaN;
+    private double tangentU;
     private double tangentS;
-    private double tangentV = Double.NaN;
+    private double tangentV;
     private double tangentT;
+
+    // Constructor \\
+
+    public SurfacePointStruct() {
+
+        // Point
+        this.direction = new Vector3Double();
+        this.globeTexelStruct = new GlobeTexelStruct();
+        this.scratchGlobeTexelStruct = new GlobeTexelStruct();
+
+        // Fold
+        this.foldGlobeFrameStruct = new GlobeFrameStruct();
+
+        // Tangent
+        this.tangentU = Double.NaN;
+        this.tangentV = Double.NaN;
+    }
 
     // Home \\
 
@@ -137,6 +156,40 @@ public class SurfacePointStruct extends StructPackage {
             return this;
         }
 
+        foldOntoFace(x, z);
+
+        if (u != tangentU) {
+
+            this.tangentU = u;
+            this.tangentS = GlobeUtility.toFaceTangent(faceBlocks, u);
+        }
+
+        if (v != tangentV) {
+
+            this.tangentV = v;
+            this.tangentT = GlobeUtility.toFaceTangent(faceBlocks, v);
+        }
+
+        GlobeUtility.resolveTangentDirection(worldHandle, face, tangentS, tangentT, direction);
+        GlobeUtility.locateTexel(
+                direction.x, direction.y, direction.z, worldHandle.getWorld().getHeight(), globeTexelStruct);
+
+        return this;
+    }
+
+    public SurfacePointStruct resolveFace(double x, double z) {
+
+        this.x = x;
+        this.z = z;
+
+        if (globe)
+            foldOntoFace(x, z);
+
+        return this;
+    }
+
+    private void foldOntoFace(double x, double z) {
+
         double offsetX = x - homeChartX;
         double offsetZ = z - homeChartZ;
         double referenceA = EngineSetting.HALVES_PER_WHOLE_DOUBLE * homeU - faceBlocks;
@@ -156,24 +209,6 @@ public class SurfacePointStruct extends StructPackage {
         this.u = (foldGlobeFrameStruct.getFoldA() + faceBlocks) * EngineSetting.HALF_DOUBLE;
         this.v = (foldGlobeFrameStruct.getFoldB() + faceBlocks) * EngineSetting.HALF_DOUBLE;
         this.turns = foldGlobeFrameStruct.getTurns();
-
-        if (u != tangentU) {
-
-            this.tangentU = u;
-            this.tangentS = GlobeUtility.toFaceTangent(faceBlocks, u);
-        }
-
-        if (v != tangentV) {
-
-            this.tangentV = v;
-            this.tangentT = GlobeUtility.toFaceTangent(faceBlocks, v);
-        }
-
-        GlobeUtility.resolveTangentDirection(worldHandle, face, tangentS, tangentT, direction);
-        GlobeUtility.locateTexel(
-                direction.x, direction.y, direction.z, worldHandle.getWorld().getHeight(), globeTexelStruct);
-
-        return this;
     }
 
     // Home Frame \\

@@ -17,6 +17,9 @@ public class ApplicationKernelAssembly extends AssemblyPackage {
      * kernels beside it since worker threads call them, and the
      * profiler last, since it reads the thread pools and kernels.
      */
+
+    // Internal \\
+
     @Override
     protected void create() {
 

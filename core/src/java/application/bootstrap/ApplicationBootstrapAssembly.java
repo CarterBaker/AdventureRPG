@@ -4,8 +4,8 @@ import application.bootstrap.animationpipeline.AnimationPipeline;
 import application.bootstrap.brushpipeline.BrushPipeline;
 import application.bootstrap.calendarpipeline.CalendarPipeline;
 import application.bootstrap.combatpipeline.CombatPipeline;
-import application.bootstrap.craftingpipeline.CraftingPipeline;
 import application.bootstrap.contentpipeline.ContentPipeline;
+import application.bootstrap.craftingpipeline.CraftingPipeline;
 import application.bootstrap.dialoguepipeline.DialoguePipeline;
 import application.bootstrap.entitypipeline.EntityPipeline;
 import application.bootstrap.furnishingpipeline.FurnishingPipeline;
@@ -37,6 +37,8 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
      * Creates and owns all bootstrap pipelines in dependency order.
      * Pure creation — no runtime logic, no draw delegation.
      */
+
+    // Internal \\
 
     @Override
     protected void create() {

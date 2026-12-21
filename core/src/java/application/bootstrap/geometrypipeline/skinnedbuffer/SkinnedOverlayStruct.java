@@ -17,6 +17,7 @@ public class SkinnedOverlayStruct extends StructPackage {
     // Styles
     private final SkinnedVariantStruct skinnedVariantStruct;
 
+    // Region
     private final float[] region;
 
     // Constructor \\

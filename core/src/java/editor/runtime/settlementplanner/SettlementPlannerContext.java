@@ -1,9 +1,9 @@
 package editor.runtime.settlementplanner;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.settlementplanner.menu.SettlementPlannerMenuSystem;
+import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerMenuSystem;
 import engine.root.ContextPackage;
 
 public class SettlementPlannerContext extends ContextPackage implements PropertiesProvider {
@@ -19,16 +19,13 @@ public class SettlementPlannerContext extends ContextPackage implements Properti
      * live in the editor.
      */
 
-    // Internal
-    private SettlementPlannerMenuSystem settlementPlannerMenuSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.settlementPlannerMenuSystem = create(SettlementPlannerMenuSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(SettlementPlannerMenuSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -38,7 +35,6 @@ public class SettlementPlannerContext extends ContextPackage implements Properti
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

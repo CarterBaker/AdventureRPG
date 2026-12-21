@@ -22,14 +22,18 @@ class LocalWindBranch extends BranchPackage {
      * diurnal curve, then scaled by that grid's own current weather.
      */
 
+    // Internal
     private ClockManager clockManager;
     private SeasonManager seasonManager;
 
+    // Global Wind
     private WindHandle globalWindHandle;
 
+    // Season
     private String lastSeasonName;
     private SeasonHandle seasonHandle;
 
+    // Elapsed
     private float elapsedTime;
 
     @Override

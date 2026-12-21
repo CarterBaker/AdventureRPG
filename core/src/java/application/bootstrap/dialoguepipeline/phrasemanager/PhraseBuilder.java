@@ -3,6 +3,7 @@ package application.bootstrap.dialoguepipeline.phrasemanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.phrase.PhraseData;
 import application.bootstrap.dialoguepipeline.phrase.PhraseHandle;
@@ -10,7 +11,6 @@ import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import engine.root.BuilderPackage;

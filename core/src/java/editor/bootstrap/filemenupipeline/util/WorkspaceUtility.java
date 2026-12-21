@@ -2,14 +2,13 @@ package editor.bootstrap.filemenupipeline.util;
 
 import java.io.File;
 
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
-
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class WorkspaceUtility extends EngineUtility {
 

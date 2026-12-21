@@ -14,6 +14,8 @@ public class LootPipeline extends PipelinePackage {
      * draw from it.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(LootTableManager.class);

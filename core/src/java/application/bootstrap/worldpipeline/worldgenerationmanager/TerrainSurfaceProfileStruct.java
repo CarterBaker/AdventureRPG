@@ -18,6 +18,7 @@ class TerrainSurfaceProfileStruct extends StructPackage {
      * and shared by every thread.
      */
 
+    // Block
     final BiomeHandle biomeHandle;
     final short surfaceBlockID;
     final short subsurfaceBlockID;

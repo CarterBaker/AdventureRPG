@@ -1,30 +1,30 @@
 package editor.runtime.uveditor;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterModeProvider;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorModeSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.UVEditorRenderSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.UVEditorToolSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.UVEditorViewSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
-import editor.runtime.charactereditor.mode.CharacterModeProvider;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.uveditor.render.UVEditorRenderSystem;
-import editor.runtime.uveditor.tool.UVEditorToolSystem;
-import editor.runtime.uveditor.view.UVEditorViewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -44,27 +44,22 @@ public class UVEditorContext extends ContextPackage
 
     // Internal
     private CharacterEditorManager characterEditorManager;
-    private EditorInputSystem editorInputSystem;
     private CharacterEditorModeSystem characterEditorModeSystem;
     private UVEditorToolSystem uvEditorToolSystem;
-    private UVEditorViewSystem uvEditorViewSystem;
-    private UVEditorRenderSystem uvEditorRenderSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.characterEditorModeSystem = create(CharacterEditorModeSystem.class);
         this.uvEditorToolSystem = create(UVEditorToolSystem.class);
-        this.uvEditorViewSystem = create(UVEditorViewSystem.class);
-        this.uvEditorRenderSystem = create(UVEditorRenderSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(UVEditorViewSystem.class);
+        create(UVEditorRenderSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -91,9 +86,9 @@ public class UVEditorContext extends ContextPackage
         return ToolCanvas.UV_EDITOR;
     }
 
-    // The tab's actions run exactly as their keys run them, in the UV mode on the region picked
     @Override
     public void runToolAction(String actionKey) {
+
         characterEditorModeSystem.adopt();
         uvEditorToolSystem.act(actionKey);
     }
@@ -112,7 +107,8 @@ public class UVEditorContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.CHARACTER_PROPERTIES_TITLE + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+        return CharacterEditorSetting.CHARACTER_PROPERTIES_TITLE
+                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
                 + TabSetting.TAB_TITLE_UV_EDITOR;
     }
 
@@ -123,7 +119,7 @@ public class UVEditorContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES;
+        return CharacterEditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -133,7 +129,6 @@ public class UVEditorContext extends ContextPackage
 
     // Palette \\
 
-    // The colour wheel over the parts to lay out and the maps of their texture
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.IMAGE;
@@ -146,13 +141,14 @@ public class UVEditorContext extends ContextPackage
 
     @Override
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         characterEditorManager.buildPickRows(rows);
         characterEditorManager.buildMapRows(rows);
     }
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES;
+        return CharacterEditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -164,6 +160,6 @@ public class UVEditorContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_CHARACTER;
+        return CharacterEditorSetting.FILE_MENU_CHARACTER;
     }
 }

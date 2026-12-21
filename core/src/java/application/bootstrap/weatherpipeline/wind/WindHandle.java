@@ -10,11 +10,16 @@ public class WindHandle extends HandlePackage {
      * WindManager and passed to GlobalWindBranch/LocalWindBranch.
      */
 
+    // Internal
     private WindData windData;
+
+    // Constructor \\
 
     public void constructor(WindData windData) {
         this.windData = windData;
     }
+
+    // Accessible \\
 
     public Vector3 getGlobalWindDirection() {
         return windData.getGlobalWindDirection();

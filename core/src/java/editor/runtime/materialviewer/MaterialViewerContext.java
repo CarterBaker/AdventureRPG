@@ -1,34 +1,35 @@
 package editor.runtime.materialviewer;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materialsmanager.MaterialViewerFrameSystem;
+import editor.bootstrap.materialspipeline.materialsmanager.MaterialViewerLightSystem;
+import editor.bootstrap.materialspipeline.materialsmanager.MaterialViewerMenuSystem;
+import editor.bootstrap.materialspipeline.materialsmanager.MaterialViewerRenderSystem;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.materialviewer.frame.MaterialViewerFrameSystem;
-import editor.runtime.materialviewer.light.MaterialViewerLightSystem;
-import editor.runtime.materialviewer.menu.MaterialViewerMenuSystem;
-import editor.runtime.materialviewer.render.MaterialViewerRenderSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class MaterialViewerContext extends ContextPackage
-        implements ViewCameraProvider, ToolCanvasProvider, PropertiesProvider, CharacterViewRowSource, FileMenuProvider {
+        implements ViewCameraProvider, ToolCanvasProvider, PropertiesProvider, CharacterViewRowSource,
+        FileMenuProvider {
 
     /*
      * Editor tab showing the material chosen in the Materials tab on a shape,
@@ -45,30 +46,24 @@ public class MaterialViewerContext extends ContextPackage
 
     // Internal
     private MaterialsManager materialsManager;
-    private EditorInputSystem editorInputSystem;
     private MaterialViewerFrameSystem materialViewerFrameSystem;
     private ViewCameraSystem viewCameraSystem;
-    private MaterialViewerLightSystem materialViewerLightSystem;
-    private MaterialViewerRenderSystem materialViewerRenderSystem;
-    private MaterialViewerMenuSystem materialViewerMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.materialViewerFrameSystem = create(MaterialViewerFrameSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
-        this.materialViewerLightSystem = create(MaterialViewerLightSystem.class);
-        this.materialViewerRenderSystem = create(MaterialViewerRenderSystem.class);
-        this.materialViewerMenuSystem = create(MaterialViewerMenuSystem.class);
+        create(MaterialViewerLightSystem.class);
+        create(MaterialViewerRenderSystem.class);
+        create(MaterialViewerMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -88,10 +83,9 @@ public class MaterialViewerContext extends ContextPackage
         return materialViewerFrameSystem;
     }
 
-    // Stacked with another Material Viewer, it shares its view
     @Override
     public String getViewCameraShare() {
-        return EditorSetting.VIEW_CAMERA_SHARE_MATERIAL;
+        return MaterialsSetting.VIEW_CAMERA_SHARE_MATERIAL;
     }
 
     @Override
@@ -108,7 +102,6 @@ public class MaterialViewerContext extends ContextPackage
 
     // Properties \\
 
-    // The Properties tab holds the chosen material's maps and parameters
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;
@@ -121,7 +114,7 @@ public class MaterialViewerContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.MATERIALS_PROPERTIES_TITLE;
+        return MaterialsSetting.MATERIALS_PROPERTIES_TITLE;
     }
 
     @Override
@@ -131,7 +124,7 @@ public class MaterialViewerContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.MATERIALS_ROW_TEMPLATES;
+        return MaterialsSetting.MATERIALS_ROW_TEMPLATES;
     }
 
     @Override
@@ -143,6 +136,6 @@ public class MaterialViewerContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_MATERIALS;
+        return MaterialsSetting.FILE_MENU_MATERIALS;
     }
 }

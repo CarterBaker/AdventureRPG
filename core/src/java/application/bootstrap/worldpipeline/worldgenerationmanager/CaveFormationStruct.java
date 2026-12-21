@@ -14,6 +14,7 @@ class CaveFormationStruct extends StructPackage {
      * never leaves its base hanging. The centre is in chunk coordinates.
      */
 
+    // Center
     float centerX;
     float centerZ;
     int floorY;

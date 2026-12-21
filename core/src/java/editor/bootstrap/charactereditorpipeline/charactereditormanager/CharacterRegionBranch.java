@@ -11,7 +11,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorS
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.label.LabelUtility;
+import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;

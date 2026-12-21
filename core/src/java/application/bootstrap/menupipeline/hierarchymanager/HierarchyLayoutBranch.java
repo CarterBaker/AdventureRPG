@@ -1,17 +1,17 @@
 package application.bootstrap.menupipeline.hierarchymanager;
 
 import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.bootstrap.menupipeline.hierarchy.HierarchyInstance;
 import application.bootstrap.menupipeline.hierarchy.HierarchyNodeStruct;
 import application.bootstrap.menupipeline.hierarchy.HierarchyTabProvider;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.element.DimensionValueStruct;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
-import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.util.StripLayoutUtility;
-import application.bootstrap.menupipeline.element.ThemeColor;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;

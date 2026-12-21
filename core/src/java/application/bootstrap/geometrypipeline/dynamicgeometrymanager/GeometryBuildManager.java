@@ -20,7 +20,6 @@ import engine.graphics.color.Color;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Direction3Vector;
-import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -135,7 +134,7 @@ class GeometryBuildManager extends ManagerPackage {
         BitSet batchReturn = dynamicGeometryAsyncContainer.getBatchReturn();
         BitSet[] subDirectionalBatches = dynamicGeometryAsyncContainer.getSubDirectionalBatches();
         Color vertColorAccumulator = dynamicGeometryAsyncContainer.getVertColorAccumulator();
-        short tallyLiquidBlockID = RegistryUtility.RESERVED_ID;
+        short tallyLiquidBlockID = EngineSetting.REGISTRY_RESERVED_ID;
 
         for (int i = 0; i < BLOCK_COORDINATE_COUNT; i++) {
 

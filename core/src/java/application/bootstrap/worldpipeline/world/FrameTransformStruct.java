@@ -32,7 +32,15 @@ public class FrameTransformStruct extends StructPackage {
     private double deltaZ;
 
     // Fold
-    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct;
+
+    // Constructor \\
+
+    public FrameTransformStruct() {
+
+        // Fold
+        this.foldGlobeFrameStruct = new GlobeFrameStruct();
+    }
 
     // Frames \\
 

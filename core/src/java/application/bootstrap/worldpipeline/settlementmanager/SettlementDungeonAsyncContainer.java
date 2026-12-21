@@ -28,6 +28,8 @@ public class SettlementDungeonAsyncContainer extends AsyncContainerPackage {
     // Join
     ConstructJoinStruct constructJoinStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -39,6 +41,8 @@ public class SettlementDungeonAsyncContainer extends AsyncContainerPackage {
         this.closedDepths = new IntArrayList();
         this.constructJoinStruct = new ConstructJoinStruct();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

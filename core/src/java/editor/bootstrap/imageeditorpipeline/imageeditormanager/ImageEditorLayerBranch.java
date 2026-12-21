@@ -1,10 +1,10 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
-import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
-import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
+import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 

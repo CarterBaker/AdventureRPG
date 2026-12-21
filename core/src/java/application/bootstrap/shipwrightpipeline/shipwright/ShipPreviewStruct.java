@@ -17,6 +17,7 @@ public class ShipPreviewStruct extends StructPackage {
     // Meshes
     private final ObjectArrayList<MeshInstance> meshes;
 
+    // Bounds
     private final int minX;
     private final int minY;
     private final int minZ;

@@ -12,5 +12,6 @@ public enum ConstructConnectorRole {
     ENTRANCE,
     EXIT;
 
+    // Values
     public static final ConstructConnectorRole[] VALUES = values();
 }

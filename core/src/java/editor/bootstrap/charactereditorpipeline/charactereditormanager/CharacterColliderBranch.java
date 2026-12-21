@@ -4,14 +4,13 @@ import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.geometrypipeline.rig.RigColliderShape;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterPoseUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -111,7 +110,7 @@ class CharacterColliderBranch extends BranchPackage {
         boolean capsule = isCapsule(colliderArpg);
 
         colliderNames.set(colliderIndex,
-                ArpgUtility.getString(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+                ArpgUtility.getString(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
         colliderBones.set(colliderIndex, characterRigBranch.findBoneIndex(
                 ArpgUtility.getString(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_BONE, "")));
         colliderCapsules.set(colliderIndex, capsule);
@@ -180,7 +179,8 @@ class CharacterColliderBranch extends BranchPackage {
                 for (int c = 0; chains != null && c < chains.size(); c++)
                     CharacterViewUtility.requireArray(
                             chains.get(c).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
-                            .add(ArpgUtility.getString(added.get(i), EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+                            .add(
+                            ArpgUtility.getString(added.get(i), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
             }
         });
         selectCollider(selected);
@@ -231,7 +231,7 @@ class CharacterColliderBranch extends BranchPackage {
 
     private boolean namesCollider(ArpgObjectStruct colliderArpg, String name, String twinName) {
 
-        String colliderName = ArpgUtility.getString(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, "");
+        String colliderName = ArpgUtility.getString(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "");
 
         return colliderName.equals(name) || colliderName.equals(twinName);
     }
@@ -248,7 +248,7 @@ class CharacterColliderBranch extends BranchPackage {
         else
             pointScratch.set(0f, 0f, 0f);
 
-        colliderArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, name);
+        colliderArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, name);
         colliderArpg.addProperty(
                 CharacterEditorSetting.CHARACTER_RIG_FIELD_BONE, characterRigBranch.getBoneName(boneIndex));
         colliderArpg.addProperty(
@@ -332,7 +332,7 @@ class CharacterColliderBranch extends BranchPackage {
 
     private int toAxis(int field) {
         return (field - CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_START)
-                % EditorSetting.CHARACTER_VIEW_AXIS_NAMES.length;
+                % CharacterEditorSetting.CHARACTER_VIEW_AXIS_NAMES.length;
     }
 
     void cycleShape(int colliderIndex) {
@@ -539,7 +539,7 @@ class CharacterColliderBranch extends BranchPackage {
         if (bone == EngineSetting.INDEX_NOT_FOUND)
             out.set(local);
         else
-            CharacterPoseUtility.transformPoint(
+            TransformUtility.transformPoint(
                     characterRigBranch.getWorldMatrix(bone), local.x, local.y, local.z, out);
     }
 

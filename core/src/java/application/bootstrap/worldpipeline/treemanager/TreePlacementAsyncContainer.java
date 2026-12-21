@@ -39,6 +39,8 @@ public class TreePlacementAsyncContainer extends AsyncContainerPackage {
     // Ground
     Long2IntOpenHashMap anchor2Ground;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -56,6 +58,8 @@ public class TreePlacementAsyncContainer extends AsyncContainerPackage {
         this.anchor2Ground = new Long2IntOpenHashMap();
         this.anchor2Ground.defaultReturnValue(WorldSetting.TREE_GROUND_UNKNOWN);
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

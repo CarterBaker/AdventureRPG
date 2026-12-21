@@ -1221,6 +1221,19 @@ public class WorldSetting {
     public static final int PARTIAL_TICK_INTERVAL_FRAMES = 60;
     public static final int PARTIAL_TICK_PHASE_FRAMES = 15;
 
+    // Placement Noise
+    public static final int PLACEMENT_NOISE_TILE_TEXELS = 256;
+    public static final int PLACEMENT_NOISE_TILE_MASK = PLACEMENT_NOISE_TILE_TEXELS - 1;
+    public static final int PLACEMENT_NOISE_TEXELS_PER_WAVELENGTH = 8;
+    public static final int PLACEMENT_NOISE_PERIOD_WAVELENGTHS =
+            PLACEMENT_NOISE_TILE_TEXELS / PLACEMENT_NOISE_TEXELS_PER_WAVELENGTH;
+    public static final double PLACEMENT_NOISE_SEAM_MARGIN_WAVELENGTHS = 1.0;
+    public static final long PLACEMENT_NOISE_SEED = 0x5D1E8A73C40B29F6L;
+    public static final long PLACEMENT_NOISE_OFFSET_SALT = 0x9A3F17C5E26B048DL;
+    public static final double PLACEMENT_NOISE_OFFSET_SCALE = 1.0 / 0x10000;
+    public static final float PLACEMENT_NOISE_SPREAD = 1.0616f;
+    public static final float PLACEMENT_NOISE_PLANE_THRESHOLD = 0.5f;
+
     // River Cache
     public static final int RIVER_CACHE_CAPACITY = 768;
 

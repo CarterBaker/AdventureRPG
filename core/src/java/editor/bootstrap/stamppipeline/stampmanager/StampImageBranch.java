@@ -5,9 +5,9 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
-import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.stamppipeline.StampSetting;
 import engine.assets.image.Pixmap;

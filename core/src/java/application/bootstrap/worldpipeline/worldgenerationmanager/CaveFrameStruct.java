@@ -30,6 +30,8 @@ class CaveFrameStruct extends StructPackage {
     final CaveLakeSiteStruct[] lakeSites;
     int lakeSiteCount;
 
+    // Constructor \\
+
     CaveFrameStruct() {
 
         this.latticePointStruct = new LatticePointStruct();
@@ -38,6 +40,8 @@ class CaveFrameStruct extends StructPackage {
         for (int i = 0; i < lakeSites.length; i++)
             this.lakeSites[i] = new CaveLakeSiteStruct();
     }
+
+    // Accessible \\
 
     void setLattice(float[] lattice, int side, int rows, int originY, float latticeOffsetX, float latticeOffsetZ) {
 

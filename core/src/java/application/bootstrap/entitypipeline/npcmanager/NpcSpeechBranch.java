@@ -1,8 +1,8 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
@@ -117,7 +117,8 @@ class NpcSpeechBranch extends BranchPackage {
     private boolean isMinded(int resident, EntityInstance playerEntityInstance, long window) {
 
         EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
-        float regard = progressionManager.getOpinion(entityInstance, playerEntityInstance) / ProgressionSetting.AFFINITY_MAX;
+        float regard =
+                progressionManager.getOpinion(entityInstance, playerEntityInstance) / ProgressionSetting.AFFINITY_MAX;
         float chance = EntitySetting.NPC_BARK_CHANCE * dialogueManager.resolveSociability(entityInstance)
                 * Math.max(0f, 1f + regard * EntitySetting.NPC_GREET_REGARD_SHARE);
 

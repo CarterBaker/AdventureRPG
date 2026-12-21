@@ -13,6 +13,8 @@ public class ContentPipeline extends PipelinePackage {
      * manager.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(ContentManager.class);

@@ -86,18 +86,12 @@ public class WorldItemSpaceSystem extends SystemPackage {
     // Scratch
     private int[] boundsMin;
     private int[] boundsMax;
-
-    // Scratch
     private int[] cornerScratch;
     private int[] anchorScratch;
     private int[] faceScratch;
-
-    // Scratch
     private boolean[] solidScratch;
     private int[] solidOrigin;
     private int[] solidSpan;
-
-    // Scratch
     private float[] rayOrigin;
     private float[] rayDirection;
     private int[] cellScratch;

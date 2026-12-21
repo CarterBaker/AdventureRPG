@@ -2,10 +2,9 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.label.LabelUtility;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
+import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
@@ -233,11 +232,11 @@ class CharacterRigRowBranch extends BranchPackage {
     }
 
     private void addColliderAxes(ObjectArrayList<CharacterViewRowStruct> rows, int c, int field, String label) {
-        for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
             addColliderValue(
                     rows, c, field + axis,
                     label + CharacterEditorSetting.CHARACTER_VIEW_LABEL_SPACE
-                            + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
+                            + CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
     }
 
     private void addColliderValue(ObjectArrayList<CharacterViewRowStruct> rows, int c, int field, String label) {
@@ -290,7 +289,7 @@ class CharacterRigRowBranch extends BranchPackage {
     // Utility \\
 
     private void addAxes(ObjectArrayList<CharacterViewRowStruct> rows, String keyName, String label) {
-        for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++) {
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++) {
 
             String key = CharacterViewUtility.toKey(keyName, axis);
 
@@ -298,7 +297,7 @@ class CharacterRigRowBranch extends BranchPackage {
                     CharacterViewRowStruct.number(
                             key,
                             label + CharacterEditorSetting.CHARACTER_VIEW_LABEL_SPACE
-                                    + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis],
+                                    + CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis],
                             characterRigPropertyBranch.getValueText(key)));
         }
     }

@@ -1,12 +1,11 @@
 package engine.lwjgl3;
 
-import org.lwjgl.opengl.*;
+import java.nio.*;
 
 import engine.graphics.gl.GL40;
 import engine.root.EngineUtility;
+import org.lwjgl.opengl.*;
 import org.lwjgl.system.MemoryStack;
-
-import java.nio.*;
 
 class Lwjgl3GL implements GL40 {
 

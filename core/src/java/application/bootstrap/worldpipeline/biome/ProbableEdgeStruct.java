@@ -17,6 +17,7 @@ public class ProbableEdgeStruct extends StructPackage {
      * around.
      */
 
+    // Defaults
     public static final ProbableEdgeStruct DEFAULT = new ProbableEdgeStruct(
             WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_BAND,
             WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_BAND,
@@ -25,6 +26,7 @@ public class ProbableEdgeStruct extends StructPackage {
             WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_RISE,
             WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_ROUGHNESS);
 
+    // Sharp
     private final float softBand;
     private final float sharpBand;
     private final float sharpShare;

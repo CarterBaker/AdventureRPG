@@ -1,32 +1,32 @@
 package editor.runtime.timeline;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.recordermanager.DevRecorderSoundSystem;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
+import editor.bootstrap.recorderpipeline.recordermanager.RecorderRowSystem;
+import editor.bootstrap.recorderpipeline.recordermanager.RecorderTimelineSystem;
 import editor.bootstrap.recorderpipeline.recording.RecorderPane;
+import editor.bootstrap.recorderpipeline.recording.RecorderSoundHost;
+import editor.bootstrap.recorderpipeline.recording.RecorderTabProvider;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.dev.recorder.DevRecorderSoundSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.menueventsmanager.menus.RecorderBranch;
-import editor.runtime.recorder.RecorderSoundHost;
-import editor.runtime.recorder.RecorderTabProvider;
-import editor.runtime.recorder.panel.RecorderRowSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.recorder.panel.RecorderTimelineSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -59,13 +59,6 @@ public class TimelineContext extends ContextPackage
      */
 
     // Internal
-    private RecorderRowSystem recorderRowSystem;
-    private RecorderTimelineSystem recorderTimelineSystem;
-    private DevRecorderSoundSystem devRecorderSoundSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
     private RecorderBranch recorderBranch;
     private RecorderManager recorderManager;
 
@@ -73,17 +66,19 @@ public class TimelineContext extends ContextPackage
 
     @Override
     protected void create() {
-        this.recorderRowSystem = create(RecorderRowSystem.class);
-        this.recorderTimelineSystem = create(RecorderTimelineSystem.class);
-        this.devRecorderSoundSystem = create(DevRecorderSoundSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
+
+        create(RecorderRowSystem.class);
+        create(RecorderTimelineSystem.class);
+        create(DevRecorderSoundSystem.class);
+        create(ToolCanvasSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(LayersSourceSystem.class);
     }
 
     @Override
     protected void get() {
+
         this.recorderBranch = get(RecorderBranch.class);
         this.recorderManager = get(RecorderManager.class);
     }
@@ -97,7 +92,7 @@ public class TimelineContext extends ContextPackage
 
     @Override
     public String getRecorderMenu() {
-        return EditorSetting.RECORDER_TIMELINE_MENU;
+        return RecorderSetting.RECORDER_TIMELINE_MENU;
     }
 
     @Override
@@ -112,7 +107,6 @@ public class TimelineContext extends ContextPackage
         return recorderManager.getToolCanvas();
     }
 
-    // Every action runs exactly as its key runs it, on this tab's window
     @Override
     public void runToolAction(String actionKey) {
         recorderBranch.actSetting(actionKey, getWindow());
@@ -137,13 +131,14 @@ public class TimelineContext extends ContextPackage
 
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         recorderManager.buildSettingsRows(rows);
         recorderManager.buildRows(rows, true);
     }
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.RECORDER_MUSIC_ROW_TEMPLATES;
+        return RecorderSetting.RECORDER_MUSIC_ROW_TEMPLATES;
     }
 
     @Override
@@ -173,7 +168,6 @@ public class TimelineContext extends ContextPackage
         recorderManager.selectLayer(layerKey);
     }
 
-    // Every layer of a take is always shown, so none has an eye
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
@@ -197,10 +191,9 @@ public class TimelineContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.RECORDER_TAKE_ROW_TEMPLATES;
+        return RecorderSetting.RECORDER_TAKE_ROW_TEMPLATES;
     }
 
-    // A take row has no number to slide
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
@@ -209,6 +202,6 @@ public class TimelineContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_RECORDER;
+        return RecorderSetting.FILE_MENU_RECORDER;
     }
 }

@@ -29,8 +29,17 @@ public class WorldImagePointStruct extends StructPackage {
     private long blockZ;
 
     // Scratch
-    private final Vector3Double direction = new Vector3Double();
-    private final GlobeTexelStruct globeTexelStruct = new GlobeTexelStruct();
+    private final Vector3Double direction;
+    private final GlobeTexelStruct globeTexelStruct;
+
+    // Constructor \\
+
+    public WorldImagePointStruct() {
+
+        // Scratch
+        this.direction = new Vector3Double();
+        this.globeTexelStruct = new GlobeTexelStruct();
+    }
 
     // Locate \\
 

@@ -9,5 +9,5 @@ public interface MapGenerator {
      * settings, writing RGBA8888 pixels rows top first into the output.
      */
 
-    void generate(MapGenerateScratchStruct scratch, float[] settings, int[] out);
+    void generate(MapGenerateScratchStruct mapGenerateScratchStruct, float[] settings, int[] out);
 }

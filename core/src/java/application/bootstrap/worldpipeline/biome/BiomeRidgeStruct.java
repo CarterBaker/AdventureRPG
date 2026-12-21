@@ -11,9 +11,11 @@ public class BiomeRidgeStruct extends StructPackage {
      * NONE adds nothing.
      */
 
+    // Defaults
     public static final BiomeRidgeStruct NONE = new BiomeRidgeStruct(
             0f, WorldSetting.DEFAULT_BIOME_RIDGE_WAVELENGTH_BLOCKS);
 
+    // Blocks
     private final float amplitudeBlocks;
     private final float wavelengthBlocks;
 

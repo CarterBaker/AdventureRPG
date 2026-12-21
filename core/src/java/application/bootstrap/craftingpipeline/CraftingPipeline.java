@@ -16,6 +16,8 @@ public class CraftingPipeline extends PipelinePackage {
      * table it locks.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

@@ -2,6 +2,11 @@ package editor.bootstrap.charactereditorpipeline;
 
 import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.util.FileMenuAction;
+import engine.input.Buttons;
 
 public class CharacterEditorSetting {
 
@@ -475,6 +480,7 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_HAIR_KEY_SELECT_ALL = "hair_select_all";
     public static final String CHARACTER_HAIR_KEY_SELECT_NONE = "hair_select_none";
     public static final String CHARACTER_HAIR_KEY_DELETE = "hair_delete";
+    public static final String CHARACTER_HAIR_DEFAULT_TEXTURE = "characters/standard/Hair";
 
     // Character Symmetry Branch
     public static final int CHARACTER_SYMMETRY_SIDE_KEPT = 1;
@@ -603,6 +609,13 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_REMOVED = "Layer removed: ";
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_END = "The layer already stands at that end of the stack";
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_MOVED = "Layer moved: ";
+    public static final String[] CHARACTER_PAINT_MAP_LABELS = {
+            "Albedo", "Normal", "Height", "AO", "Metallic", "Roughness", "Tint" };
+    public static final String[] CHARACTER_PAINT_MAP_ALIASES = {
+            "albedo", "normal", "height", "ao", "metallic", "roughness", "tint" };
+    public static final String[] CHARACTER_PAINT_MAP_SUFFIXES = { "A", "n", "h", "ao", "m", "rough", "tint" };
+    public static final String CHARACTER_PAINT_SUFFIX_SEPARATOR = "_";
+    public static final String CHARACTER_PAINT_EXTENSION_SEPARATOR = ".";
 
     // Character Paint Property Branch
     public static final String CHARACTER_PAINT_KEY_OPACITY = "paint_opacity";
@@ -949,6 +962,8 @@ public class CharacterEditorSetting {
     public static final int[] CHARACTER_STAMP_CORNERS = { 0, 1, 2, 3 };
     public static final float CHARACTER_STAMP_WELD_SHARE = 0.5f;
     public static final float CHARACTER_STAMP_PACE_SHARE = 0.5f;
+    public static final String CHARACTER_RIG_FIELD_BONES = "bones";
+    public static final String CHARACTER_RIG_FIELD_STAMPS = "stamps";
 
     // Character Fur Branch
     public static final int CHARACTER_FUR_HASH_CHANNELS = 4;
@@ -1205,7 +1220,6 @@ public class CharacterEditorSetting {
     // Overlay
     public static final String MATERIAL_OVERLAY = "editor/CharacterMeshOverlayMaterial";
     public static final String UNIFORM_DEPTH_BIAS = "u_depthBias";
-    public static final int OVERLAY_VERTEX_FLOATS = 12;
     public static final int OVERLAY_COLOR_FLOATS = 4;
     public static final float OVERLAY_DEPTH_BIAS = 0.0004f;
     public static final int DEPTH_OVERLAY = 2;
@@ -1254,4 +1268,205 @@ public class CharacterEditorSetting {
             { 0.95f, 0.25f, 0.25f, 1f },
             { 0.3f, 0.9f, 0.3f, 1f },
             { 0.3f, 0.5f, 1f, 1f } };
+
+    // Character Editor Sculpt System
+    public static final int KEY_PAGE_UP = 266;
+    public static final int KEY_PAGE_DOWN = 267;
+    public static final float CHARACTER_VIEW_CLICK_PICK_RADIUS_PIXELS = 75f;
+
+    // Character Tool Context
+    public static final FileMenuTableStruct FILE_MENU_CHARACTER = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.CharacterEditorBranch")
+            .with(FileMenuAction.NEW, "newModel")
+            .with(FileMenuAction.OPEN, "openModel")
+            .with(FileMenuAction.DUPLICATE, "copyCharacter")
+            .with(FileMenuAction.SAVE, "saveCharacter")
+            .with(FileMenuAction.REVERT, "revertCharacter")
+            .with(FileMenuAction.DELETE, "deleteCharacter")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo")
+            .with(FileMenuAction.IMPORT, "importModel")
+            .with(FileMenuAction.EXPORT, "exportModel");
+    public static final String VIEW_CAMERA_SHARE_NONE = "";
+    public static final String CHARACTER_PROPERTIES_TITLE = "Properties";
+
+    // Character Hair Context
+    public static final FileMenuTableStruct FILE_MENU_HAIR = new FileMenuTableStruct(
+            "editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.CharacterEditorBranch")
+            .with(FileMenuAction.NEW, "newHair")
+            .with(FileMenuAction.OPEN, "openHair")
+            .with(FileMenuAction.SAVE, "saveHair")
+            .with(FileMenuAction.REVERT, "revertHair")
+            .with(FileMenuAction.UNDO, "undoHair")
+            .with(FileMenuAction.REDO, "redoHair")
+            .with(FileMenuAction.IMPORT, "importHair")
+            .with(FileMenuAction.EXPORT, "exportHair");
+
+    // Character View Render System
+    public static final String FBO_EDITOR_OVERLAY = "EditorOverlay";
+    public static final String CHARACTER_VIEW_MESH_GRID = "editor/CharacterViewGrid";
+    public static final String CHARACTER_VIEW_MATERIAL_CHARACTER = "editor/CharacterViewCharacterMaterial";
+    public static final String CHARACTER_VIEW_MATERIAL_GRID = "editor/CharacterViewGridMaterial";
+    public static final String CHARACTER_VIEW_MATERIAL_MARKER = "editor/CharacterViewMarkerMaterial";
+    public static final String CHARACTER_VIEW_MATERIAL_MARKER_SELECTED = "editor/CharacterViewMarkerSelectedMaterial";
+    public static final String CHARACTER_VIEW_UNIFORM_MODEL = "u_model";
+    public static final int CHARACTER_VIEW_DEPTH_GRID = 0;
+    public static final int CHARACTER_VIEW_DEPTH_MARKER = 0;
+    public static final int CHARACTER_VIEW_DEPTH_SELECTED = 1;
+    public static final int CHARACTER_VIEW_LAYER_OVERLAY = RenderSetting.LAYER_WORLD + 1;
+    public static final float CHARACTER_VIEW_JOINT_SIZE = 0.035f;
+    public static final float CHARACTER_VIEW_JOINT_SELECTED_SIZE = 0.06f;
+    public static final float CHARACTER_VIEW_STICK_MIN_LENGTH = 0.0001f;
+    public static final float CHARACTER_VIEW_STICK_PARALLEL = 0.9f;
+    public static final int CHARACTER_VIEW_MARKER_SPHERE = 2;
+    public static final String[] CHARACTER_VIEW_MARKER_MESHES = {
+            "editor/CharacterViewMarker", "editor/CharacterViewBoneOctahedral", "editor/CharacterViewBoneSphere" };
+    public static final int CHARACTER_VIEW_MARKER_POOLS_PER_SHAPE = 2;
+    public static final float[] CHARACTER_VIEW_MARKER_COLOR = { 0.55f, 0.75f, 1.0f, 0.35f };
+    public static final String CHARACTER_VIEW_UNIFORM_COLOR = "u_color";
+    public static final float BONE_DISPLAY_ENVELOPE_SIZE_SHARE = 0.5f;
+
+    // Character Editor Overlay System
+    public static final String MESH_EDITOR_OVERLAY_VAO = "editor/CharacterMeshOverlayVAO";
+
+    // UV Editor View System
+    public static final float FLAT_VIEW_FIT_SHARE = 0.85f;
+    public static final float FLAT_VIEW_ZOOM_STEP = 1.15f;
+    public static final float FLAT_VIEW_MIN_PIXELS_PER_UNIT = 32f;
+    public static final float FLAT_VIEW_MAX_PIXELS_PER_UNIT = 65536f;
+    public static final int FLAT_VIEW_BUTTON_PAN = Buttons.RIGHT;
+    public static final int FLAT_VIEW_BUTTON_HAND = Buttons.LEFT;
+
+    // Character Gizmo System
+    public static final float TRANSFORM_GIZMO_PIXELS = 72f;
+    public static final float TRANSFORM_GIZMO_PICK_PIXELS = 8f;
+    public static final float TRANSFORM_GIZMO_SHAFT_SHARE = 0.02f;
+    public static final float TRANSFORM_GIZMO_HEAD_SHARE = 0.22f;
+    public static final float TRANSFORM_GIZMO_HEAD_WIDTH_SHARE = 0.6f;
+    public static final float TRANSFORM_GIZMO_CUBE_SHARE = 0.12f;
+    public static final int TRANSFORM_GIZMO_RING_SEGMENTS = 32;
+    public static final float[][] TRANSFORM_GIZMO_COLORS = {
+            { 0.92f, 0.28f, 0.26f, 0.95f }, { 0.45f, 0.78f, 0.22f, 0.95f }, { 0.26f, 0.52f, 0.95f, 0.95f } };
+    public static final float[] TRANSFORM_GIZMO_HOVER_COLOR = { 1f, 0.85f, 0.2f, 1f };
+
+    // Character View Pose System
+    public static final float CHARACTER_VIEW_FRAME_HEIGHT_SHARE = 0.55f;
+
+    // Character View Panel System
+    public static final int CHARACTER_VIEW_SLIDER_STEPS = 40;
+    public static final String CHARACTER_VIEW_FOLD_ELEMENT = "row_fold_label";
+
+    // Character View Utility
+    public static final String CHARACTER_VIEW_KEY_SEPARATOR = ":";
+    public static final int CHARACTER_VIEW_LABEL_SLACK = 4;
+    public static final char CHARACTER_VIEW_WORD_SEPARATOR = ' ';
+    public static final String CHARACTER_VIEW_ZERO_TEXT = "0";
+
+    // Animation Editor Manager
+    public static final char CHARACTER_VIEW_RESOURCE_SEPARATOR = '/';
+    public static final String CHARACTER_VIEW_DIRTY_MARKER = "*";
+    public static final String CHARACTER_VIEW_STATUS_SEPARATOR = "  |  ";
+    public static final String CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED = "Preview not rebuilt: ";
+
+    // Animation Editor Pose System
+    public static final String[] CHARACTER_VIEW_AXIS_NAMES = { "x", "y", "z" };
+    public static final int CHARACTER_VIEW_BUTTON_SELECT = Buttons.LEFT;
+    public static final int CHARACTER_VIEW_BUTTON_CANCEL = Buttons.RIGHT;
+    public static final int[] CHARACTER_VIEW_KEY_AXES = { 88, 89, 90 };
+    public static final float CHARACTER_VIEW_SCALE_MIN_PIXELS = 4f;
+    public static final float CHARACTER_VIEW_SNAP_DEGREES = 15f;
+    public static final float CHARACTER_VIEW_SNAP_SCALE = 0.1f;
+
+    // Animation Row Branch
+    public static final String[] CHARACTER_VIEW_AXIS_LABELS = { "X", "Y", "Z" };
+    public static final String CHARACTER_VIEW_COUNT_SEPARATOR = " / ";
+
+    // Animation Property Branch
+    public static final String CHARACTER_VIEW_NONE = "none";
+    public static final String CHARACTER_VIEW_YES = "Yes";
+    public static final String CHARACTER_VIEW_NO = "No";
+
+    // Row Palette System
+    public static final CharacterViewTemplateStruct CHARACTER_EDITOR_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/CharacterEditor/character_editor_header_row",
+            "editor/CharacterEditor/character_editor_item_row",
+            "editor/CharacterEditor/character_editor_item_row_selected",
+            "editor/CharacterEditor/character_editor_number_row",
+            "editor/CharacterEditor/character_editor_text_row",
+            "editor/CharacterEditor/character_editor_choice_row",
+            "editor/CharacterEditor/character_editor_action_row",
+            "editor/CharacterEditor/character_editor_pair_row",
+            "editor/CharacterEditor/character_editor_eye_row",
+            "editor/CharacterEditor/character_editor_eye_row_selected",
+            "character_editor_row_label",
+            "character_editor_row_value",
+            "character_editor_row_value_button",
+            "character_editor_row_decrease",
+            "character_editor_row_increase",
+            "character_editor_row_track",
+            "character_editor_row_knob",
+            "character_editor_row_pair_label",
+            "character_editor_row_pair_value",
+            "character_editor_row_pair_value_button",
+            "character_editor_row_eye",
+            "character_editor_row_eye_icon");
+
+    // Character Editor Bone System
+    public static final float CHARACTER_VIEW_PICK_RADIUS_PIXELS = 12f;
+
+    // Character Bone Pick Utility
+    public static final float CHARACTER_VIEW_PICK_SEGMENT_PIXELS = 7f;
+
+    // Character Pose Utility
+    public static final float CHARACTER_VIEW_GIMBAL_LIMIT = 0.99999f;
+    public static final float CHARACTER_VIEW_HALF_TURN_DEGREES = 180f;
+
+    // Character View History Struct
+    public static final int CHARACTER_VIEW_HISTORY_MAX_STEPS = 64;
+
+    // Character Clip Branch
+    public static final String CHARACTER_RIG_FIELD_NAME = "name";
+
+    // Character Region Frame System
+    public static final float CHARACTER_REGION_FRAME_MARGIN = 1.35f;
+    public static final float CHARACTER_REGION_FRAME_MIN_RADIUS = 0.08f;
+    public static final float CHARACTER_REGION_FRAME_SIZE_SHARE = 0.5f;
+
+    // Character Editor Stamp System
+    public static final float CHARACTER_STAMP_LOOP_SNAP_PIXELS = 24f;
+    public static final float CHARACTER_STAMP_TURN_DEGREES_PER_PIXEL = 0.5f;
+    public static final String CHARACTER_STAMP_MESSAGE_BODY_ONLY = "A part joins the body in a still pose: pick the"
+            + " Body or a body layer, a still pose under Pose and Preview Springs off, or press Esc to put the part"
+            + " down";
+    public static final String CHARACTER_STAMP_MESSAGE_ROOT = "A root part starts the body over at its centre;"
+            + " click to replace the body with it (Undo brings it back)";
+
+    // UV Editor Render System
+    public static final String U_V_EDITOR_MATERIAL_BACKGROUND = "editor/UVEditorBackgroundMaterial";
+    public static final String U_V_EDITOR_MATERIAL_OVERLAY = "editor/UVEditorOverlayMaterial";
+    public static final String U_V_EDITOR_UNIFORM_VIEW_SIZE = "u_viewSize";
+    public static final String U_V_EDITOR_UNIFORM_TILE_ID = "u_tileID";
+    public static final int U_V_EDITOR_DEPTH_BACKGROUND = 0;
+    public static final int U_V_EDITOR_DEPTH_OVERLAY = 1;
+    public static final int U_V_EDITOR_OVERLAY_COLOR_FLOATS = 4;
+    public static final float U_V_EDITOR_CORNER_HALF_PIXELS = 2.5f;
+    public static final float U_V_EDITOR_CORNER_SELECTED_HALF_PIXELS = 3.5f;
+    public static final float U_V_EDITOR_EDGE_HALF_PIXELS = 0.75f;
+    public static final float U_V_EDITOR_SEAM_HALF_PIXELS = 1.5f;
+    public static final int U_V_EDITOR_MARKS_PER_CORNER = 2;
+    public static final float U_V_EDITOR_BOX_HALF_PIXELS = 1f;
+    public static final float[] U_V_EDITOR_COLOR_EDGE = { 0.85f, 0.85f, 0.9f, 0.9f };
+    public static final float[] U_V_EDITOR_COLOR_SEAM = { 0.95f, 0.15f, 0.15f, 1f };
+    public static final float[] U_V_EDITOR_COLOR_CORNER = { 0.05f, 0.05f, 0.08f, 1f };
+    public static final float[] U_V_EDITOR_COLOR_SELECTED = { 1f, 0.55f, 0.1f, 1f };
+    public static final float[] U_V_EDITOR_COLOR_PINNED = { 0.95f, 0.2f, 0.2f, 1f };
+    public static final float[] U_V_EDITOR_COLOR_BOX = { 1f, 1f, 1f, 0.85f };
+
+    // UV Editor Tool System
+    public static final float U_V_EDITOR_PICK_RADIUS_PIXELS = 8f;
+    public static final float U_V_EDITOR_BOX_THRESHOLD_PIXELS = 4f;
+    public static final int U_V_EDITOR_BUTTON_SELECT = Buttons.LEFT;
+    public static final int U_V_EDITOR_BUTTON_CANCEL = Buttons.RIGHT;
+    public static final String U_V_EDITOR_SHORTCUT_ADD_SELECTION = "UVEditor/AddSelection";
+    public static final String U_V_EDITOR_SHORTCUT_SUBTRACT_SELECTION = "UVEditor/SubtractSelection";
 }

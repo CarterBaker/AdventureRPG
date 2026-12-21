@@ -18,6 +18,7 @@ public enum ConstructDraftLayer {
     STAIRS("stairs"),
     WEAR("wear");
 
+    // Values
     public static final ConstructDraftLayer[] VALUES = values();
 
     // Internal

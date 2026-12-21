@@ -31,6 +31,8 @@ public class WorldPositionUtility extends EngineUtility {
      * past the grid, such as a save.
      */
 
+    // Chunks \\
+
     public static long getRandomChunk(WorldHandle worldHandle) {
 
         if (worldHandle.isGlobe()) {
@@ -87,6 +89,8 @@ public class WorldPositionUtility extends EngineUtility {
                 position.y,
                 (float) GlobeUtility.turnZ(x, z, turns) + center);
     }
+
+    // Spawn Height \\
 
     public static int findSafeSpawnHeight(
             ChunkInstance chunkInstance,

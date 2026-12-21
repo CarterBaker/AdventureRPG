@@ -22,6 +22,7 @@ public enum ShipDesignTool {
     // Identity
     private final String title;
 
+    // Stroke
     private final ImageStroke stroke;
 
     // Constructor \\

@@ -15,6 +15,7 @@ public enum DynamicGeometryType {
     COMPLEX,
     LIQUID;
 
+    // Values
     public static final DynamicGeometryType[] VALUES = values();
     public static final int LENGTH = VALUES.length;
 }

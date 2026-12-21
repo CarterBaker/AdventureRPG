@@ -40,8 +40,10 @@ public class MeshHandle extends HandlePackage {
     private int morphTexture;
     private String[] morphNames;
 
+    // Bones
     private boolean[] weighedBones;
 
+    // Texture Tiles
     private TextureTileSetStruct textureTileSetStruct;
 
     // Constructor \\

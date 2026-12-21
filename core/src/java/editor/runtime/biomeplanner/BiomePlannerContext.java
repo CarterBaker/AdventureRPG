@@ -1,18 +1,18 @@
 package editor.runtime.biomeplanner;
 
+import editor.bootstrap.biomeplannerpipeline.BiomePlannerSetting;
 import editor.bootstrap.biomeplannerpipeline.biomeplannermanager.BiomePlannerManager;
+import editor.bootstrap.biomeplannerpipeline.biomeplannermanager.BiomePlannerMenuSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.BiomePaletteSource;
 import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
-import editor.runtime.EditorSetting;
-import editor.runtime.biomeplanner.menu.BiomePlannerMenuSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -32,17 +32,15 @@ public class BiomePlannerContext extends ContextPackage
 
     // Internal
     private BiomePlannerManager biomePlannerManager;
-    private BiomePlannerMenuSystem biomePlannerMenuSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.biomePlannerMenuSystem = create(BiomePlannerMenuSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+
+        create(BiomePlannerMenuSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -57,7 +55,6 @@ public class BiomePlannerContext extends ContextPackage
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -65,7 +62,6 @@ public class BiomePlannerContext extends ContextPackage
 
     // Palette \\
 
-    // Every biome a map can paint, the one chosen the Hierarchy's selection
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.BIOMES;
@@ -100,6 +96,6 @@ public class BiomePlannerContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_BIOME_PLANNER;
+        return BiomePlannerSetting.FILE_MENU_BIOME_PLANNER;
     }
 }

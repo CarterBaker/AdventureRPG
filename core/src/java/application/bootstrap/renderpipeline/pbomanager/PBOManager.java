@@ -19,6 +19,7 @@ public class PBOManager extends ManagerPackage {
      * the right context current first.
      */
 
+    // Internal
     private WindowManager windowManager;
 
     // Internal \\

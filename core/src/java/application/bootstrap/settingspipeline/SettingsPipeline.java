@@ -9,6 +9,8 @@ public class SettingsPipeline extends PipelinePackage {
      * Registers SettingsSystem, which applies and persists user settings.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(SettingsSystem.class);

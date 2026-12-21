@@ -15,6 +15,8 @@ public class LauncherMenuEventsManager extends ManagerPackage {
      * menu actions reach them.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

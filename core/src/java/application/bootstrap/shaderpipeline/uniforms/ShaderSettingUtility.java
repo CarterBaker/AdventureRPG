@@ -45,7 +45,10 @@ public class ShaderSettingUtility extends EngineUtility {
 
     // Resolution \\
 
-    public static int resolveInt(Object2ObjectOpenHashMap<String, Object> settingName2SettingValue, String settingName) {
+    public static int resolveInt(
+            Object2ObjectOpenHashMap<String,
+            Object> settingName2SettingValue,
+            String settingName) {
 
         Object value = resolveValue(settingName2SettingValue, settingName);
 

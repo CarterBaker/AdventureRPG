@@ -1,30 +1,30 @@
 package editor.runtime.recorderkeygraph;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.recordermanager.RecorderKeyGraphSystem;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
+import editor.bootstrap.recorderpipeline.recordermanager.RecorderRowSystem;
 import editor.bootstrap.recorderpipeline.recording.RecorderPane;
+import editor.bootstrap.recorderpipeline.recording.RecorderTabProvider;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.menueventsmanager.menus.RecorderBranch;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.recorder.RecorderTabProvider;
-import editor.runtime.recorder.panel.RecorderRowSystem;
-import editor.runtime.recorder.panel.RecorderKeyGraphSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -45,12 +45,6 @@ public class RecorderKeyGraphContext extends ContextPackage
      */
 
     // Internal
-    private RecorderRowSystem recorderRowSystem;
-    private RecorderKeyGraphSystem recorderKeyGraphSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private LayersSourceSystem layersSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
     private RecorderBranch recorderBranch;
     private RecorderManager recorderManager;
 
@@ -58,16 +52,18 @@ public class RecorderKeyGraphContext extends ContextPackage
 
     @Override
     protected void create() {
-        this.recorderRowSystem = create(RecorderRowSystem.class);
-        this.recorderKeyGraphSystem = create(RecorderKeyGraphSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(RecorderRowSystem.class);
+        create(RecorderKeyGraphSystem.class);
+        create(ToolCanvasSystem.class);
+        create(LayersSourceSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
     protected void get() {
+
         this.recorderBranch = get(RecorderBranch.class);
         this.recorderManager = get(RecorderManager.class);
     }
@@ -81,7 +77,7 @@ public class RecorderKeyGraphContext extends ContextPackage
 
     @Override
     public String getRecorderMenu() {
-        return EditorSetting.RECORDER_KEY_GRAPH_MENU;
+        return RecorderSetting.RECORDER_KEY_GRAPH_MENU;
     }
 
     @Override
@@ -96,7 +92,6 @@ public class RecorderKeyGraphContext extends ContextPackage
         return recorderManager.getToolCanvas();
     }
 
-    // Every action runs exactly as its key runs it, on this tab's window
     @Override
     public void runToolAction(String actionKey) {
         recorderBranch.actSetting(actionKey, getWindow());
@@ -104,13 +99,11 @@ public class RecorderKeyGraphContext extends ContextPackage
 
     // Properties \\
 
-    // The Properties tab keeps the mix of the lane and the clip selected, as the Timeline shows them
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;
     }
 
-    // Moves with the keys selected as well, which are listed first, to move, set and give a mode
     @Override
     public int getRowRevision() {
         return recorderManager.getKeyRowRevision();
@@ -123,13 +116,14 @@ public class RecorderKeyGraphContext extends ContextPackage
 
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         recorderManager.buildKeyRows(rows);
         recorderManager.buildRows(rows, true);
     }
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.RECORDER_MUSIC_ROW_TEMPLATES;
+        return RecorderSetting.RECORDER_MUSIC_ROW_TEMPLATES;
     }
 
     @Override
@@ -159,7 +153,6 @@ public class RecorderKeyGraphContext extends ContextPackage
         recorderManager.selectLayer(layerKey);
     }
 
-    // Every layer of a take is always shown, so none has an eye
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
@@ -183,10 +176,9 @@ public class RecorderKeyGraphContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.RECORDER_TAKE_ROW_TEMPLATES;
+        return RecorderSetting.RECORDER_TAKE_ROW_TEMPLATES;
     }
 
-    // A take row has no number to slide
     @Override
     public void stepPaletteRow(String key, int steps) {
     }
@@ -195,6 +187,6 @@ public class RecorderKeyGraphContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_RECORDER;
+        return RecorderSetting.FILE_MENU_RECORDER;
     }
 }

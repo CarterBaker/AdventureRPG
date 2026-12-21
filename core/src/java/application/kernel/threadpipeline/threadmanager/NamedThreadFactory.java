@@ -10,12 +10,20 @@ class NamedThreadFactory implements ThreadFactory {
      * index, so thread dumps and logs show which pool a thread serves.
      */
 
+    // Naming
     private final String baseName;
-    private final AtomicInteger count = new AtomicInteger(1);
+    private final AtomicInteger count;
+
+    // Constructor \\
 
     NamedThreadFactory(String baseName) {
+
+        // Values
+        this.count = new AtomicInteger(1);
         this.baseName = baseName;
     }
+
+    // Accessible \\
 
     @Override
     public Thread newThread(Runnable r) {

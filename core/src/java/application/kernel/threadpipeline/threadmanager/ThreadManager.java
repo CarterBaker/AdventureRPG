@@ -73,19 +73,19 @@ public class ThreadManager extends ManagerPackage {
         return threadHandle;
     }
 
-    public Future<?> executeAsync(ThreadHandle handle, Runnable task) {
+    public Future<?> executeAsync(ThreadHandle threadHandle, Runnable task) {
 
         Runnable isolatedTask = internal.isolateAsync(task);
 
-        handle.beginTask();
+        threadHandle.beginTask();
 
-        return handle.getExecutor().submit(() -> {
+        return threadHandle.getExecutor().submit(() -> {
             long start = System.nanoTime();
 
             try {
                 isolatedTask.run();
             } finally {
-                handle.endTask(System.nanoTime() - start);
+                threadHandle.endTask(System.nanoTime() - start);
             }
         });
     }

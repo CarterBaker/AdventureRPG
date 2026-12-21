@@ -12,6 +12,7 @@ public class RandomUtility extends EngineUtility {
      * give. It holds no state and allocates nothing.
      */
 
+    // Xorshift
     private static final int XORSHIFT_FIRST_LEFT = 13;
     private static final int XORSHIFT_RIGHT = 17;
     private static final int XORSHIFT_SECOND_LEFT = 5;

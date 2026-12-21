@@ -2,21 +2,21 @@ package editor.runtime.worldmap;
 
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.tabpipeline.TabSetting;
-import editor.runtime.EditorSetting;
-import editor.runtime.globespace.GlobeSpaceRenderSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.placementicon.PlacementIconSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
-import editor.runtime.worldmap.layer.WorldMapLayerSystem;
-import editor.runtime.worldmap.menu.WorldMapMenuSystem;
-import editor.runtime.worldmap.render.WorldMapRenderSystem;
-import editor.runtime.worldmap.view.WorldMapViewSystem;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.GlobeSpaceRenderSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.PlacementIconSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldMapLayerSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldMapMenuSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldMapRenderSystem;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldMapViewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -43,12 +43,8 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
      */
 
     // Internal
-    private EditorInputSystem editorInputSystem;
     private WorldMapLayerSystem worldMapLayerSystem;
     private WorldMapViewSystem worldMapViewSystem;
-    private PlacementIconSystem placementIconSystem;
-    private WorldMapRenderSystem worldMapRenderSystem;
-    private WorldMapMenuSystem worldMapMenuSystem;
 
     // View Camera
     private ViewCameraSystem viewCameraSystem;
@@ -57,13 +53,14 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.worldMapLayerSystem = create(WorldMapLayerSystem.class);
         this.worldMapViewSystem = create(WorldMapViewSystem.class);
-        this.placementIconSystem = create(PlacementIconSystem.class);
+        create(PlacementIconSystem.class);
         create(GlobeSpaceRenderSystem.class);
-        this.worldMapRenderSystem = create(WorldMapRenderSystem.class);
-        this.worldMapMenuSystem = create(WorldMapMenuSystem.class);
+        create(WorldMapRenderSystem.class);
+        create(WorldMapMenuSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         create(ViewGizmoSystem.class);
         create(LayersSourceSystem.class);
@@ -76,16 +73,14 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
 
     // View Camera \\
 
-    // The globe the view orbits, shown only while the world is one
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return worldMapViewSystem;
     }
 
-    // Stacked with the World Editor or the World Map, it shares their view, globe or flat
     @Override
     public String getViewCameraShare() {
-        return EditorSetting.VIEW_CAMERA_SHARE_WORLD;
+        return WorldEditorSetting.VIEW_CAMERA_SHARE_WORLD;
     }
 
     @Override
@@ -93,13 +88,11 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
         return viewCameraSystem.getViewCameraState();
     }
 
-    // Management \\
+    // Accessible \\
 
     public void toggleFollow() {
         worldMapViewSystem.toggleFollow();
     }
-
-    // Layers \
 
     @Override
     public int getLayerRevision() {
@@ -125,5 +118,4 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
     public void toggleLayerVisible(String layerKey) {
         worldMapLayerSystem.toggleShown(layerKey);
     }
-
 }

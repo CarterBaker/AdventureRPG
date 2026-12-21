@@ -11,6 +11,8 @@ public class InputPipeline extends PipelinePackage {
      * of the engine.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(InputManager.class);

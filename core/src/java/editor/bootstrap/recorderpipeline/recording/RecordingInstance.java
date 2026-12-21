@@ -1,8 +1,8 @@
 package editor.bootstrap.recorderpipeline.recording;
 
 import application.bootstrap.musicpipeline.MusicSetting;
-import application.bootstrap.musicpipeline.song.SongTempoStruct;
 import application.bootstrap.musicpipeline.song.NoteScale;
+import application.bootstrap.musicpipeline.song.SongTempoStruct;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;

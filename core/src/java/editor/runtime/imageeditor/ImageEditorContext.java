@@ -1,33 +1,33 @@
 package editor.runtime.imageeditor;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.UVEditorViewSystem;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ImageEditorBranch;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
+import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorRenderSystem;
+import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorToolSystem;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.imageeditor.render.ImageEditorRenderSystem;
-import editor.runtime.imageeditor.tool.ImageEditorToolSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.menueventsmanager.menus.ImageEditorBranch;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.uveditor.view.UVEditorViewSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -54,31 +54,25 @@ public class ImageEditorContext extends ContextPackage
     // Internal
     private ImageEditorManager imageEditorManager;
     private ImageEditorBranch imageEditorBranch;
-    private EditorInputSystem editorInputSystem;
-    private UVEditorViewSystem uvEditorViewSystem;
-    private ImageEditorToolSystem imageEditorToolSystem;
-    private ImageEditorRenderSystem imageEditorRenderSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
-        this.uvEditorViewSystem = create(UVEditorViewSystem.class);
-        this.imageEditorToolSystem = create(ImageEditorToolSystem.class);
-        this.imageEditorRenderSystem = create(ImageEditorRenderSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
+
+        create(EditorInputSystem.class);
+        create(UVEditorViewSystem.class);
+        create(ImageEditorToolSystem.class);
+        create(ImageEditorRenderSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(LayersSourceSystem.class);
     }
 
     @Override
     protected void get() {
+
         this.imageEditorManager = get(ImageEditorManager.class);
         this.imageEditorBranch = get(ImageEditorBranch.class);
     }
@@ -122,15 +116,14 @@ public class ImageEditorContext extends ContextPackage
         imageEditorManager.toggleLayerVisible(layerKey);
     }
 
-    // Every edit of the Layers tab: an image's layers are added, deleted, reordered and renamed as Photoshop's are
     @Override
     public boolean takesLayerEdit(LayerEdit edit) {
         return true;
     }
 
     @Override
-    public void editLayers(LayerEdit edit, WindowInstance window) {
-        imageEditorBranch.editLayers(edit, window);
+    public void editLayers(LayerEdit edit, WindowInstance windowInstance) {
+        imageEditorBranch.editLayers(edit, windowInstance);
     }
 
     // Properties \\
@@ -157,7 +150,7 @@ public class ImageEditorContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.IMAGE_EDITOR_ROW_TEMPLATES;
+        return ImageEditorSetting.IMAGE_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -167,7 +160,6 @@ public class ImageEditorContext extends ContextPackage
 
     // Palette \\
 
-    // The colour wheel over the maps of the image worked
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.IMAGE;
@@ -185,7 +177,7 @@ public class ImageEditorContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getPaletteTemplates() {
-        return EditorSetting.IMAGE_EDITOR_ROW_TEMPLATES;
+        return ImageEditorSetting.IMAGE_EDITOR_ROW_TEMPLATES;
     }
 
     @Override
@@ -197,6 +189,6 @@ public class ImageEditorContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_IMAGE_EDITOR;
+        return ImageEditorSetting.FILE_MENU_IMAGE_EDITOR;
     }
 }

@@ -18,6 +18,7 @@ import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
+import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.memory.BufferUtility;
 
 class MapOverlayBranch extends BranchPackage {
@@ -311,12 +312,12 @@ class MapOverlayBranch extends BranchPackage {
     }
 
     float getWeatherOffsetU() {
-        return (float) CelestialUtility.wrapFraction(
+        return (float) PeriodUtility.wrapFraction(
                 weatherManager.getFlowOffsetXBlocks() / worldHandle.getWorldScale().x);
     }
 
     float getWeatherOffsetV() {
-        return (float) CelestialUtility.wrapFraction(
+        return (float) PeriodUtility.wrapFraction(
                 weatherManager.getFlowOffsetZBlocks() / worldHandle.getWorldScale().y);
     }
 }

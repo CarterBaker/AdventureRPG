@@ -281,6 +281,7 @@ public class EngineSetting {
     public static final int REGISTRY_ITEM_ID_SHIFT = 16;
     public static final int REGISTRY_ITEM_ID_MASK = 0xFFFF0000;
     public static final int REGISTRY_NAME_SEED_MASK = 0x7FFF;
+    public static final int REGISTRY_ID_MASK_WORD_SHIFT = 6;
     public static final double DEGREES_PER_FULL_ROTATION = 360.0;
 
     // Startup
@@ -605,6 +606,54 @@ public class EngineSetting {
     public static final int FONT_MIN_SIZE_MAX = 24;
     public static final int FONT_MIN_SIZE_MIN = 6;
 
+    // Settings Defaults
+    public static final float SETTINGS_DEFAULT_FOV = 70;
+    public static final int SETTINGS_DEFAULT_WINDOW_WIDTH = 1280;
+    public static final int SETTINGS_DEFAULT_WINDOW_HEIGHT = 720;
+    public static final int SETTINGS_DEFAULT_MAX_RENDER_DISTANCE = 32;
+    public static final int SETTINGS_DEFAULT_DETAIL_RADIUS = 48;
+    public static final int SETTINGS_DEFAULT_TREE_DETAIL_DISTANCE = 4;
+    public static final int SETTINGS_DEFAULT_CHARACTER_DETAIL_DISTANCE = 12;
+    public static final int SETTINGS_DEFAULT_MENU_RENDER_DISTANCE = 16;
+    public static final int SETTINGS_DEFAULT_MENU_TREE_DETAIL_DISTANCE = 2;
+    public static final int SETTINGS_DEFAULT_OUTLINE_THICKNESS = 2;
+    public static final float SETTINGS_DEFAULT_OUTLINE_STRENGTH = 0.8f;
+    public static final float SETTINGS_DEFAULT_DEPTH_OF_FIELD_STRENGTH = 0.2f;
+    public static final float SETTINGS_DEFAULT_DEPTH_OF_FIELD_BLUR = 0.2f;
+    public static final float SETTINGS_DEFAULT_DEPTH_OF_FIELD_THIRD_PERSON_STRENGTH = 0.6f;
+    public static final float SETTINGS_DEFAULT_BLOOM_INTENSITY = 0.2f;
+    public static final float SETTINGS_DEFAULT_BRIGHTNESS = 1f;
+    public static final float SETTINGS_DEFAULT_CONTRAST = 1.08f;
+    public static final float SETTINGS_DEFAULT_SATURATION = 1.15f;
+    public static final float SETTINGS_DEFAULT_VIGNETTE = 0.2f;
+    public static final float SETTINGS_DEFAULT_CHROMATIC_ABERRATION = 0.2f;
+    public static final float SETTINGS_DEFAULT_FILM_GRAIN = 0.15f;
+    public static final float SETTINGS_DEFAULT_MOUSE_SENSITIVITY = 0.15f;
+    public static final float SETTINGS_DEFAULT_CAMERA_SHAKE_INTENSITY = 0.7f;
+    public static final float SETTINGS_DEFAULT_MASTER_VOLUME = 1f;
+    public static final float SETTINGS_DEFAULT_MUSIC_VOLUME = 0.7f;
+    public static final float SETTINGS_DEFAULT_EFFECT_VOLUME = 1f;
+    public static final float SETTINGS_DEFAULT_AMBIENT_VOLUME = 0.8f;
+    public static final float SETTINGS_DEFAULT_INTERFACE_VOLUME = 0.8f;
+    public static final float SETTINGS_DEFAULT_VOICE_VOLUME = 1f;
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_BACKGROUND = { 0.075f, 0.082f, 0.098f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_PANEL = { 0.118f, 0.129f, 0.153f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_HEADER = { 0.153f, 0.165f, 0.192f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_CONTROL = { 0.204f, 0.220f, 0.259f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_CONTROL_HOVER = { 0.263f, 0.282f, 0.333f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_ACCENT = { 0.298f, 0.553f, 0.965f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_ACCENT_HOVER = { 0.420f, 0.643f, 0.984f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_OUTLINE = { 0.231f, 0.251f, 0.294f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_SHADOW = { 0.0f, 0.0f, 0.0f, 0.55f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_TEXT = { 0.886f, 0.898f, 0.925f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_TEXT_MUTED = { 0.576f, 0.604f, 0.659f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_TEXT_ON_ACCENT = { 1.0f, 1.0f, 1.0f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_DANGER = { 0.898f, 0.302f, 0.302f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_FRAME = { 0.110f, 0.118f, 0.141f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_FRAME_OUTLINE = { 0.231f, 0.251f, 0.294f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_WINDOW_ACTIVE = { 0.298f, 0.553f, 0.965f, 1.0f };
+    public static final float[] SETTINGS_DEFAULT_UI_COLOR_WINDOW_HOVER = { 0.420f, 0.643f, 0.984f, 1.0f };
+
     // World Scale
     public static final int BIOME_SIZE = 4;
     public static final int BLOCK_PALETTE_THRESHOLD = 512;
@@ -739,6 +788,7 @@ public class EngineSetting {
             { "sun.java2d.d3d", "false" },
             { "sun.java2d.opengl", "false" } };
     public static final int MAIN_WINDOW_ID = 0;
+    public static final int WINDOW_ID_UNKNOWN = -1;
 
     // Input \\
 

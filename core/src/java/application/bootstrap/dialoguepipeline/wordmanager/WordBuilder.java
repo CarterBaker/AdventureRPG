@@ -3,12 +3,12 @@ package application.bootstrap.dialoguepipeline.wordmanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.word.WordData;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;

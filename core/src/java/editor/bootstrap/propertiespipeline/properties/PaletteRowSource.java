@@ -1,7 +1,7 @@
 package editor.bootstrap.propertiespipeline.properties;
 
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public interface PaletteRowSource extends PaletteProvider {

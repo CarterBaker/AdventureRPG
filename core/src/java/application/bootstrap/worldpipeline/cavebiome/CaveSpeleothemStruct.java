@@ -13,6 +13,7 @@ public class CaveSpeleothemStruct extends StructPackage {
      * spreads at its base. NONE grows nothing.
      */
 
+    // Defaults
     public static final CaveSpeleothemStruct NONE = new CaveSpeleothemStruct(
             null,
             WorldSetting.DEFAULT_SPELEOTHEM_STALACTITES,
@@ -21,6 +22,7 @@ public class CaveSpeleothemStruct extends StructPackage {
             WorldSetting.DEFAULT_SPELEOTHEM_GIANTS,
             WorldSetting.DEFAULT_SPELEOTHEM_MAX_GIANT_RADIUS_BLOCKS);
 
+    // Blocks
     private final String blockName;
     private final float stalactites;
     private final float stalagmites;

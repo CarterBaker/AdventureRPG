@@ -23,6 +23,7 @@ public class RigHandle extends HandlePackage {
     // Internal
     private RigData rigData;
 
+    // Structure
     private int loadedBoneCount;
     private int structureRevision;
 

@@ -1,10 +1,10 @@
 package editor.runtime.stamps;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.stamps.menu.StampsMenuSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
+import editor.bootstrap.stamppipeline.stampmanager.StampsMenuSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import engine.root.ContextPackage;
 
 public class StampsContext extends ContextPackage implements PropertiesProvider {
@@ -20,18 +20,14 @@ public class StampsContext extends ContextPackage implements PropertiesProvider 
      * Panel. The shared tool keys work while this tab is focused.
      */
 
-    // Internal
-    private StampsMenuSystem stampsMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.stampsMenuSystem = create(StampsMenuSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(StampsMenuSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -41,7 +37,6 @@ public class StampsContext extends ContextPackage implements PropertiesProvider 
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

@@ -12,8 +12,8 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
 
 - **One pipeline, one manager.** `<Tool>Pipeline` creates `<Tool>Manager`, which owns the tool's state, its revision
   counters and its status line, and creates its branches (one route each: reading the document, editing, the Properties
-  rows, the preview). The window's runtime context under `editor/runtime/<tool>/` only creates its systems, wires them
-  to the manager and forwards input; it never edits.
+  rows, the preview). Its systems (menus, views, renders, tools) live in `<tool>manager/` beside the manager; the window's
+  runtime context under `editor/runtime/<tool>/` only creates them, wires them to the manager and forwards input.
 - **Revisions, not polling.** Every manager bumps `revision` (status and view) and, where it has a list, `rowRevision`
   (palette and Properties rows). Runtime menu systems keep the revision they last showed and rebuild text and rows only
   when it moves, so a still window does no string work. Each manager's status line is built in one scratch
@@ -23,9 +23,9 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
   `ConstructEditorPartInstance`. The live ARPG tree of every document is `InfoManager`'s (Save, Revert, dirty marks,
   change listeners); a tool reads and writes through it and never holds a second copy.
 - **Settings.** Each pipeline's constants are in `<Tool>Setting` beside its pipeline file, one label per class in
-  creation order, and then its runtime context's under their own labels (Menus, Rows, Layers, Text, ...): the context
-  Settings that shared the pipeline's name were merged in and deleted. What several editor pipelines read stays in
-  `EditorSetting` (the character view's shared row, status and palette text, `CHARACTER_VIEW_*`). File keys are the
+  creation order, and then its window's under their own labels (Menus, Rows, Layers, Text, ...): no runtime context keeps a
+  Setting of its own. What several editor windows read stays in `EditorSetting`; the character view's shared row,
+  status and palette text (`CHARACTER_VIEW_*`) is `CharacterEditorSetting`'s. File keys are the
   owning game pipeline's: construct, architecture and layout keys are `WorldSetting.CONSTRUCT_KEY_*`,
   `ARCHITECTURE_KEY_*` and `LAYOUT_KEY_*`, furnishing keys `FurnishingSetting.FURNISHING_KEY_*`.
 
@@ -143,5 +143,4 @@ Dialogue Trainer's `DialogueTrainerConversationStruct`, `DialogueTrainerTurnStru
 - The tool pipelines run only in the editor: nothing in them is on the game's frame path. Their per-frame work is the
   runtime systems' revision checks; keep string and row building behind a revision.
 - A class comment describes a file format in words (`"layers"`, `"spin"`); the code names the key's setting.
-- Each window's runtime context still holds menu and view systems with features in them (batches 16 and 17 cut them
-  down); move a feature found there into its tool pipeline.
+- A runtime context holds no feature (batches 16 and 17): a feature found in one moves into its tool pipeline.

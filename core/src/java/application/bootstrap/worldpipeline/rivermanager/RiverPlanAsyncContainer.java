@@ -47,6 +47,8 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
     ObjectArrayList<BiomeHandle> pointBiomes;
     ObjectArrayList<BiomeHandle> biomeTable;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -68,6 +70,8 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
         this.pointBiomes = new ObjectArrayList<>();
         this.biomeTable = new ObjectArrayList<>();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

@@ -10,12 +10,15 @@ public class ConstructFixedPlacementStruct extends StructPackage {
      * unless enforceRules is set.
      */
 
+    // World
     private final long worldX;
     private final long worldZ;
     private final int worldY;
     private final boolean hasWorldY;
     private final int quarterTurns;
     private final boolean enforceRules;
+
+    // Constructor \\
 
     public ConstructFixedPlacementStruct(
             long worldX,
@@ -32,6 +35,8 @@ public class ConstructFixedPlacementStruct extends StructPackage {
         this.quarterTurns = quarterTurns;
         this.enforceRules = enforceRules;
     }
+
+    // Accessible \\
 
     public long getWorldX() {
         return worldX;

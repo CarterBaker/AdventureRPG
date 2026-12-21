@@ -3,7 +3,7 @@ package editor.bootstrap.notelibrarypipeline;
 public class NoteLibrarySetting {
 
     /*
-     * Every constant the note library pipeline owns.
+     * Every constant the note library pipeline owns, the panel system its window creates included.
      */
 
     // Note Library Manager
@@ -54,4 +54,7 @@ public class NoteLibrarySetting {
     public static final String FORMAT_LIST_TITLE = "Notes of %s (%d)";
     public static final String FORMAT_OCTAVE = "Octave %d";
     public static final String FORMAT_RANGE = "%s to %s";
+
+    // Note Library Panel System
+    public static final String NOTE_LIBRARY_MENU = "editor/NoteLibrary/NoteLibrary";
 }

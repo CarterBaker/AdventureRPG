@@ -24,15 +24,28 @@ public class RenderCallStruct extends StructPackage {
     // Internal
     private ModelInstance modelInstance;
     private MaterialInstance materialInstance;
-    private final MaskStruct maskStruct = new MaskStruct();
+    private final MaskStruct maskStruct;
     private boolean masked;
 
     // Snapshot
-    private UniformStruct<?>[] cachedUniforms = new UniformStruct<?>[0];
+    private UniformStruct<?>[] cachedUniforms;
     private int cachedUniformCount;
-    private UBOInstance[] cachedInstanceUBOs = new UBOInstance[0];
+    private UBOInstance[] cachedInstanceUBOs;
     private int cachedInstanceUBOCount;
-    private final Consumer<UBOInstance> instanceUBOCollector = this::collectInstanceUBO;
+    private final Consumer<UBOInstance> instanceUBOCollector;
+
+    // Constructor \\
+
+    public RenderCallStruct() {
+
+        // Internal
+        this.maskStruct = new MaskStruct();
+
+        // Snapshot
+        this.cachedUniforms = new UniformStruct<?>[0];
+        this.cachedInstanceUBOs = new UBOInstance[0];
+        this.instanceUBOCollector = this::collectInstanceUBO;
+    }
 
     // Init \\
 

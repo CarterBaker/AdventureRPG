@@ -1,18 +1,18 @@
 package editor.runtime.materials;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
+import editor.bootstrap.materialspipeline.materialsmanager.MaterialsPanelSystem;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.materials.panel.MaterialsPanelSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -35,19 +35,16 @@ public class MaterialsContext extends ContextPackage
 
     // Internal
     private MaterialsManager materialsManager;
-    private MaterialsPanelSystem materialsPanelSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.materialsPanelSystem = create(MaterialsPanelSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+
+        create(MaterialsPanelSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -62,7 +59,6 @@ public class MaterialsContext extends ContextPackage
 
     // Properties \\
 
-    // The Properties tab holds the chosen material's maps and parameters
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;
@@ -75,7 +71,7 @@ public class MaterialsContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.MATERIALS_PROPERTIES_TITLE;
+        return MaterialsSetting.MATERIALS_PROPERTIES_TITLE;
     }
 
     @Override
@@ -85,7 +81,7 @@ public class MaterialsContext extends ContextPackage
 
     @Override
     public CharacterViewTemplateStruct getRowTemplates() {
-        return EditorSetting.MATERIALS_ROW_TEMPLATES;
+        return MaterialsSetting.MATERIALS_ROW_TEMPLATES;
     }
 
     @Override
@@ -97,6 +93,6 @@ public class MaterialsContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_MATERIALS;
+        return MaterialsSetting.FILE_MENU_MATERIALS;
     }
 }

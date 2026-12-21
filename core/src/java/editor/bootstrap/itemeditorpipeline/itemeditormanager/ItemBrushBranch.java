@@ -2,13 +2,13 @@ package editor.bootstrap.itemeditorpipeline.itemeditormanager;
 
 import java.util.BitSet;
 
-import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
-import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
-import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
+import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
+import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;

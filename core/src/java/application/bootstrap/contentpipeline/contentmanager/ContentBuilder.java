@@ -17,6 +17,7 @@ import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.extras.Direction3Vector;
+import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
@@ -87,7 +88,7 @@ class ContentBuilder extends BuilderPackage {
                 contentName,
                 contentID,
                 displayName,
-                hostBlockIDs,
+                RegistryUtility.createIDMask(hostBlockIDs),
                 textureHandle.getTileID(),
                 textureRevealStruct,
                 breakTier,

@@ -16,8 +16,10 @@ public class WorldItemInstance extends InstancePackage {
      * rebuilds.
      */
 
+    // Item
     private WorldItemStruct worldItemStruct;
 
+    // Packed
     private ItemDefinitionHandle itemDefinitionHandle;
     private long chunkCoordinate;
     private int packedBlockCoordinate;

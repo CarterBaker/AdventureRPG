@@ -210,29 +210,6 @@ public class StampManager extends ManagerPackage {
         showActiveStamp();
     }
 
-    public void stepStamp(int step) {
-
-        if (!showsImages()) {
-            cycleStamp(step);
-            showActiveStamp();
-            return;
-        }
-
-        ObjectArrayList<String> names = stampImageBranch.getNames();
-        int index = activeImageStamp != null ? names.indexOf(activeImageStamp) : step > 0 ? -1 : names.size();
-
-        if (!names.isEmpty())
-            selectImageStamp(names.get(Math.floorMod(index + step, names.size())));
-    }
-
-    public void cycleStamp(int step) {
-
-        int index = activeStampHandle != null ? stamps.indexOf(activeStampHandle) : step > 0 ? -1 : stamps.size();
-
-        if (!stamps.isEmpty())
-            selectStamp(stamps.get(Math.floorMod(index + step, stamps.size())).getStampName());
-    }
-
     public void showActiveStamp() {
 
         if (activeStampHandle == null)

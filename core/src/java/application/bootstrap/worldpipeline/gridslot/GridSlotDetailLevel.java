@@ -16,10 +16,13 @@ public enum GridSlotDetailLevel {
     NEAR(2, 16, RenderType.BATCHED, true),
     DISTANT(3, Integer.MAX_VALUE, RenderType.BATCHED, false);
 
+    // Level
     public final int level;
     public final int maxChunkDistance;
     public final RenderType renderType;
     public final boolean prioritized;
+
+    // Constructor \\
 
     GridSlotDetailLevel(int level, int maxChunkDistance, RenderType renderType, boolean prioritized) {
 
@@ -28,6 +31,8 @@ public enum GridSlotDetailLevel {
         this.renderType = renderType;
         this.prioritized = prioritized;
     }
+
+    // Accessible \\
 
     public static GridSlotDetailLevel getDetailLevelForDistance(float absoluteChunkDistance) {
 

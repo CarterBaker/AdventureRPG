@@ -7,7 +7,6 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -1199,9 +1198,9 @@ class CharacterEdgeBranch extends BranchPackage {
         }
 
         return statsQuads + CharacterEditorSetting.CHARACTER_TOPOLOGY_LABEL_QUADS
-                + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
                 + statsTriangles + CharacterEditorSetting.CHARACTER_TOPOLOGY_LABEL_TRIANGLES
-                + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
                 + statsPoles + CharacterEditorSetting.CHARACTER_TOPOLOGY_LABEL_POLES;
     }
 

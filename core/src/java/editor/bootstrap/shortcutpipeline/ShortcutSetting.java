@@ -11,6 +11,7 @@ public class ShortcutSetting {
     public static final String HINT_BAR_KEY_SEPARATOR = ": ";
 
     // Shortcut Modifier
+    public static final int SHORTCUT_MODIFIERS_NONE = 0;
     public static final String SHORTCUT_MODIFIER_CONTROL = "Ctrl";
     public static final String SHORTCUT_MODIFIER_SHIFT = "Shift";
     public static final String SHORTCUT_MODIFIER_ALT = "Alt";

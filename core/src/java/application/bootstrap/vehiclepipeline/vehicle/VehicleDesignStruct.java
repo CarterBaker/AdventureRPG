@@ -21,6 +21,7 @@ public class VehicleDesignStruct extends StructPackage {
     // Parts
     private final ObjectArrayList<VehiclePartStruct> parts;
 
+    // Draft
     private final float draft;
     private final float centerOfMassHeight;
 

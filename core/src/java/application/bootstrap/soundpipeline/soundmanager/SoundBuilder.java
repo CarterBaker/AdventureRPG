@@ -10,7 +10,6 @@ import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.sound.SoundPcmStruct;
 import application.bootstrap.soundpipeline.util.SoundDecodeUtility;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;

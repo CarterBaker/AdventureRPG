@@ -43,33 +43,33 @@ class ArpgTextUtility extends EngineUtility {
         return root;
     }
 
-    private static ArpgElementStruct readElement(ParseCursorStruct cursor) {
+    private static ArpgElementStruct readElement(ParseCursorStruct parseCursorStruct) {
 
-        if (!cursor.hasRemaining())
-            throw cursor.error("Expected a value but the text ended");
+        if (!parseCursorStruct.hasRemaining())
+            throw parseCursorStruct.error("Expected a value but the text ended");
 
-        char current = cursor.peek();
+        char current = parseCursorStruct.peek();
 
         return switch (current) {
-            case '{' -> readObjectElement(cursor);
-            case '[' -> readArray(cursor);
-            case '"' -> readStringValue(cursor);
-            case 't' -> readLiteral(cursor, Boolean.TRUE.toString(), ArpgValueStruct.TRUE);
-            case 'f' -> readLiteral(cursor, Boolean.FALSE.toString(), ArpgValueStruct.FALSE);
-            case 'n' -> readLiteral(cursor, EngineSetting.ARPG_TEXT_NULL_LITERAL, ArpgNullStruct.INSTANCE);
+            case '{' -> readObjectElement(parseCursorStruct);
+            case '[' -> readArray(parseCursorStruct);
+            case '"' -> readStringValue(parseCursorStruct);
+            case 't' -> readLiteral(parseCursorStruct, Boolean.TRUE.toString(), ArpgValueStruct.TRUE);
+            case 'f' -> readLiteral(parseCursorStruct, Boolean.FALSE.toString(), ArpgValueStruct.FALSE);
+            case 'n' -> readLiteral(parseCursorStruct, EngineSetting.ARPG_TEXT_NULL_LITERAL, ArpgNullStruct.INSTANCE);
             default -> {
 
                 if (current == '-' || isDigit(current))
-                    yield readNumber(cursor);
+                    yield readNumber(parseCursorStruct);
 
-                throw cursor.error("Unexpected character '" + current + "'");
+                throw parseCursorStruct.error("Unexpected character '" + current + "'");
             }
         };
     }
 
-    private static ArpgElementStruct readObjectElement(ParseCursorStruct cursor) {
+    private static ArpgElementStruct readObjectElement(ParseCursorStruct parseCursorStruct) {
 
-        ArpgObjectStruct object = readObject(cursor);
+        ArpgObjectStruct object = readObject(parseCursorStruct);
 
         if (object.isEmpty() || !object.keySet().iterator().next().equals(EngineSetting.ARPG_TEXT_BUFFER_KEY))
             return object;
@@ -77,7 +77,7 @@ class ArpgTextUtility extends EngineUtility {
         try {
             return toBuffer(object);
         } catch (InternalException exception) {
-            throw cursor.error(exception.getMessage());
+            throw parseCursorStruct.error(exception.getMessage());
         }
     }
 
@@ -152,64 +152,64 @@ class ArpgTextUtility extends EngineUtility {
         return new ArpgValueStruct((float) shortest == value ? shortest : (double) value);
     }
 
-    private static ArpgObjectStruct readObject(ParseCursorStruct cursor) {
+    private static ArpgObjectStruct readObject(ParseCursorStruct parseCursorStruct) {
 
         ArpgObjectStruct object = new ArpgObjectStruct();
 
-        cursor.expect('{');
-        cursor.skipWhitespace();
+        parseCursorStruct.expect('{');
+        parseCursorStruct.skipWhitespace();
 
-        if (cursor.consume('}'))
+        if (parseCursorStruct.consume('}'))
             return object;
 
         do {
 
-            cursor.skipWhitespace();
+            parseCursorStruct.skipWhitespace();
 
-            if (!cursor.hasRemaining() || cursor.peek() != '"')
-                throw cursor.error("Expected a quoted key");
+            if (!parseCursorStruct.hasRemaining() || parseCursorStruct.peek() != '"')
+                throw parseCursorStruct.error("Expected a quoted key");
 
-            String key = readString(cursor);
+            String key = readString(parseCursorStruct);
 
             if (object.has(key))
-                throw cursor.error("Key '" + key + "' appears twice in one object");
+                throw parseCursorStruct.error("Key '" + key + "' appears twice in one object");
 
-            cursor.skipWhitespace();
-            cursor.expect(':');
-            cursor.skipWhitespace();
-            object.add(key, readElement(cursor));
-            cursor.skipWhitespace();
-        } while (cursor.consume(','));
+            parseCursorStruct.skipWhitespace();
+            parseCursorStruct.expect(':');
+            parseCursorStruct.skipWhitespace();
+            object.add(key, readElement(parseCursorStruct));
+            parseCursorStruct.skipWhitespace();
+        } while (parseCursorStruct.consume(','));
 
-        cursor.expect('}');
+        parseCursorStruct.expect('}');
 
         return object;
     }
 
-    private static ArpgArrayStruct readArray(ParseCursorStruct cursor) {
+    private static ArpgArrayStruct readArray(ParseCursorStruct parseCursorStruct) {
 
         ArpgArrayStruct array = new ArpgArrayStruct();
 
-        cursor.expect('[');
-        cursor.skipWhitespace();
+        parseCursorStruct.expect('[');
+        parseCursorStruct.skipWhitespace();
 
-        if (cursor.consume(']'))
+        if (parseCursorStruct.consume(']'))
             return array;
 
         do {
-            cursor.skipWhitespace();
-            array.add(readElement(cursor));
-            cursor.skipWhitespace();
-        } while (cursor.consume(','));
+            parseCursorStruct.skipWhitespace();
+            array.add(readElement(parseCursorStruct));
+            parseCursorStruct.skipWhitespace();
+        } while (parseCursorStruct.consume(','));
 
-        cursor.expect(']');
+        parseCursorStruct.expect(']');
 
         return array;
     }
 
-    private static ArpgValueStruct readStringValue(ParseCursorStruct cursor) {
+    private static ArpgValueStruct readStringValue(ParseCursorStruct parseCursorStruct) {
 
-        String string = readString(cursor);
+        String string = readString(parseCursorStruct);
 
         if (!string.startsWith(EngineSetting.ARPG_TEXT_BYTES_MARKER))
             return new ArpgValueStruct(string);
@@ -218,39 +218,39 @@ class ArpgTextUtility extends EngineUtility {
             return new ArpgValueStruct(Base64.getDecoder().decode(
                     string.substring(EngineSetting.ARPG_TEXT_BYTES_MARKER.length())));
         } catch (IllegalArgumentException exception) {
-            throw cursor.error("Bytes value is not valid base64");
+            throw parseCursorStruct.error("Bytes value is not valid base64");
         }
     }
 
-    private static String readString(ParseCursorStruct cursor) {
+    private static String readString(ParseCursorStruct parseCursorStruct) {
 
-        cursor.expect('"');
+        parseCursorStruct.expect('"');
 
         StringBuilder stringBuilder = new StringBuilder();
 
         while (true) {
 
-            if (!cursor.hasRemaining())
-                throw cursor.error("String is missing its closing quote");
+            if (!parseCursorStruct.hasRemaining())
+                throw parseCursorStruct.error("String is missing its closing quote");
 
-            char current = cursor.next();
+            char current = parseCursorStruct.next();
 
             if (current == '"')
                 return stringBuilder.toString();
 
             if (current < EngineSetting.ARPG_TEXT_ESCAPE_LIMIT)
-                throw cursor.error("Strings cannot hold raw control characters; escape them");
+                throw parseCursorStruct.error("Strings cannot hold raw control characters; escape them");
 
-            stringBuilder.append(current == '\\' ? readEscape(cursor) : current);
+            stringBuilder.append(current == '\\' ? readEscape(parseCursorStruct) : current);
         }
     }
 
-    private static char readEscape(ParseCursorStruct cursor) {
+    private static char readEscape(ParseCursorStruct parseCursorStruct) {
 
-        if (!cursor.hasRemaining())
-            throw cursor.error("String ends inside an escape");
+        if (!parseCursorStruct.hasRemaining())
+            throw parseCursorStruct.error("String ends inside an escape");
 
-        char escape = cursor.next();
+        char escape = parseCursorStruct.next();
 
         return switch (escape) {
             case '"', '\\', '/' -> escape;
@@ -259,24 +259,24 @@ class ArpgTextUtility extends EngineUtility {
             case 'n' -> '\n';
             case 'r' -> '\r';
             case 't' -> '\t';
-            case 'u' -> readUnicodeEscape(cursor);
-            default -> throw cursor.error("Unknown escape '\\" + escape + "'");
+            case 'u' -> readUnicodeEscape(parseCursorStruct);
+            default -> throw parseCursorStruct.error("Unknown escape '\\" + escape + "'");
         };
     }
 
-    private static char readUnicodeEscape(ParseCursorStruct cursor) {
+    private static char readUnicodeEscape(ParseCursorStruct parseCursorStruct) {
 
         int codeUnit = 0;
 
         for (int i = 0; i < EngineSetting.ARPG_TEXT_UNICODE_DIGITS; i++) {
 
-            if (!cursor.hasRemaining())
-                throw cursor.error("String ends inside a unicode escape");
+            if (!parseCursorStruct.hasRemaining())
+                throw parseCursorStruct.error("String ends inside a unicode escape");
 
-            int digit = Character.digit(cursor.next(), EngineSetting.ARPG_TEXT_HEX_RADIX);
+            int digit = Character.digit(parseCursorStruct.next(), EngineSetting.ARPG_TEXT_HEX_RADIX);
 
             if (digit < 0)
-                throw cursor.error("Unicode escapes need four hex digits");
+                throw parseCursorStruct.error("Unicode escapes need four hex digits");
 
             codeUnit = codeUnit * EngineSetting.ARPG_TEXT_HEX_RADIX + digit;
         }
@@ -284,68 +284,71 @@ class ArpgTextUtility extends EngineUtility {
         return (char) codeUnit;
     }
 
-    private static ArpgElementStruct readLiteral(ParseCursorStruct cursor, String literal, ArpgElementStruct value) {
+    private static ArpgElementStruct readLiteral(
+            ParseCursorStruct parseCursorStruct,
+            String literal,
+            ArpgElementStruct value) {
 
-        if (!cursor.consume(literal))
-            throw cursor.error("Expected '" + literal + "'");
+        if (!parseCursorStruct.consume(literal))
+            throw parseCursorStruct.error("Expected '" + literal + "'");
 
         return value;
     }
 
-    private static ArpgValueStruct readNumber(ParseCursorStruct cursor) {
+    private static ArpgValueStruct readNumber(ParseCursorStruct parseCursorStruct) {
 
-        int start = cursor.getPosition();
+        int start = parseCursorStruct.getPosition();
         boolean integral = true;
 
-        cursor.consume('-');
+        parseCursorStruct.consume('-');
 
-        if (!cursor.consume('0'))
-            readDigits(cursor);
+        if (!parseCursorStruct.consume('0'))
+            readDigits(parseCursorStruct);
 
-        if (cursor.consume('.')) {
+        if (parseCursorStruct.consume('.')) {
             integral = false;
-            readDigits(cursor);
+            readDigits(parseCursorStruct);
         }
 
-        if (cursor.consume('e') || cursor.consume('E')) {
+        if (parseCursorStruct.consume('e') || parseCursorStruct.consume('E')) {
 
             integral = false;
 
-            if (!cursor.consume('+'))
-                cursor.consume('-');
+            if (!parseCursorStruct.consume('+'))
+                parseCursorStruct.consume('-');
 
-            readDigits(cursor);
+            readDigits(parseCursorStruct);
         }
 
-        String literal = cursor.substring(start);
+        String literal = parseCursorStruct.substring(start);
 
         if (!integral)
-            return readDecimal(cursor, literal);
+            return readDecimal(parseCursorStruct, literal);
 
         try {
             return new ArpgValueStruct(Long.parseLong(literal));
         } catch (NumberFormatException e) {
-            return readDecimal(cursor, literal);
+            return readDecimal(parseCursorStruct, literal);
         }
     }
 
-    private static ArpgValueStruct readDecimal(ParseCursorStruct cursor, String literal) {
+    private static ArpgValueStruct readDecimal(ParseCursorStruct parseCursorStruct, String literal) {
 
         double decimal = Double.parseDouble(literal);
 
         if (!Double.isFinite(decimal))
-            throw cursor.error("Number '" + literal + "' is too large to store");
+            throw parseCursorStruct.error("Number '" + literal + "' is too large to store");
 
         return new ArpgValueStruct(decimal);
     }
 
-    private static void readDigits(ParseCursorStruct cursor) {
+    private static void readDigits(ParseCursorStruct parseCursorStruct) {
 
-        if (!cursor.hasRemaining() || !isDigit(cursor.peek()))
-            throw cursor.error("Expected a digit");
+        if (!parseCursorStruct.hasRemaining() || !isDigit(parseCursorStruct.peek()))
+            throw parseCursorStruct.error("Expected a digit");
 
-        while (cursor.hasRemaining() && isDigit(cursor.peek()))
-            cursor.next();
+        while (parseCursorStruct.hasRemaining() && isDigit(parseCursorStruct.peek()))
+            parseCursorStruct.next();
     }
 
     private static boolean isDigit(char character) {
@@ -380,86 +383,87 @@ class ArpgTextUtility extends EngineUtility {
         return EngineSetting.ARPG_TEXT_BYTES_MARKER + Base64.getEncoder().encodeToString(bytes);
     }
 
-    private static void writePretty(ArpgElementStruct element, int depth, StringBuilder builder) {
+    private static void writePretty(ArpgElementStruct element, int depth, StringBuilder stringBuilder) {
 
         if (element.isBuffer()) {
-            writePrettyObject(toBufferObject(element.getAsBuffer()), depth, builder);
+            writePrettyObject(toBufferObject(element.getAsBuffer()), depth, stringBuilder);
             return;
         }
 
         if (element.isObject()) {
-            writePrettyObject(element.getAsObject(), depth, builder);
+            writePrettyObject(element.getAsObject(), depth, stringBuilder);
             return;
         }
 
         if (element.isArray()) {
-            writePrettyArray(element.getAsArray(), depth, builder);
+            writePrettyArray(element.getAsArray(), depth, stringBuilder);
             return;
         }
 
-        writeScalar(element, builder);
+        writeScalar(element, stringBuilder);
     }
 
-    private static void writePrettyObject(ArpgObjectStruct object, int depth, StringBuilder builder) {
+    private static void writePrettyObject(ArpgObjectStruct object, int depth, StringBuilder stringBuilder) {
 
         if (object.isEmpty()) {
-            builder.append(EngineSetting.ARPG_TEXT_EMPTY_OBJECT);
+            stringBuilder.append(EngineSetting.ARPG_TEXT_EMPTY_OBJECT);
             return;
         }
 
-        builder.append('{');
+        stringBuilder.append('{');
 
         boolean first = true;
 
         for (String key : object.keySet()) {
 
-            builder.append(first ? EngineSetting.ARPG_TEXT_FIRST_ITEM_BREAK : EngineSetting.ARPG_TEXT_ITEM_BREAK);
-            indent(depth + 1, builder);
-            writeString(key, builder);
-            builder.append(": ");
-            writePretty(object.get(key), depth + 1, builder);
+            stringBuilder.append(first ? EngineSetting.ARPG_TEXT_FIRST_ITEM_BREAK : EngineSetting.ARPG_TEXT_ITEM_BREAK);
+            indent(depth + 1, stringBuilder);
+            writeString(key, stringBuilder);
+            stringBuilder.append(": ");
+            writePretty(object.get(key), depth + 1, stringBuilder);
             first = false;
         }
 
-        builder.append('\n');
-        indent(depth, builder);
-        builder.append('}');
+        stringBuilder.append('\n');
+        indent(depth, stringBuilder);
+        stringBuilder.append('}');
     }
 
-    private static void writePrettyArray(ArpgArrayStruct array, int depth, StringBuilder builder) {
+    private static void writePrettyArray(ArpgArrayStruct array, int depth, StringBuilder stringBuilder) {
 
         if (array.isEmpty()) {
-            builder.append(EngineSetting.ARPG_TEXT_EMPTY_ARRAY);
+            stringBuilder.append(EngineSetting.ARPG_TEXT_EMPTY_ARRAY);
             return;
         }
 
         if (holdsOnlyScalars(array)) {
 
-            builder.append('[');
+            stringBuilder.append('[');
 
             for (int i = 0; i < array.size(); i++) {
 
                 if (i > 0)
-                    builder.append(", ");
+                    stringBuilder.append(", ");
 
-                writeScalar(array.get(i), builder);
+                writeScalar(array.get(i), stringBuilder);
             }
 
-            builder.append(']');
+            stringBuilder.append(']');
             return;
         }
 
-        builder.append('[');
+        stringBuilder.append('[');
 
         for (int i = 0; i < array.size(); i++) {
-            builder.append(i == 0 ? EngineSetting.ARPG_TEXT_FIRST_ITEM_BREAK : EngineSetting.ARPG_TEXT_ITEM_BREAK);
-            indent(depth + 1, builder);
-            writePretty(array.get(i), depth + 1, builder);
+            stringBuilder.append(
+                    i == 0 ? EngineSetting.ARPG_TEXT_FIRST_ITEM_BREAK : EngineSetting.ARPG_TEXT_ITEM_BREAK);
+            indent(depth + 1, stringBuilder);
+            writePretty(array.get(i), depth + 1, stringBuilder);
         }
 
-        builder.append('\n');
-        indent(depth, builder);
-        builder.append(']');
+        stringBuilder.append('\n');
+        indent(depth, stringBuilder);
+        stringBuilder.append(']');
     }
 
     private static boolean holdsOnlyScalars(ArpgArrayStruct array) {
@@ -471,10 +475,10 @@ class ArpgTextUtility extends EngineUtility {
         return true;
     }
 
-    private static void writeCompact(ArpgElementStruct element, StringBuilder builder) {
+    private static void writeCompact(ArpgElementStruct element, StringBuilder stringBuilder) {
 
         if (element.isBuffer()) {
-            writeCompact(toBufferObject(element.getAsBuffer()), builder);
+            writeCompact(toBufferObject(element.getAsBuffer()), stringBuilder);
             return;
         }
 
@@ -482,22 +486,22 @@ class ArpgTextUtility extends EngineUtility {
 
             ArpgObjectStruct object = element.getAsObject();
 
-            builder.append('{');
+            stringBuilder.append('{');
 
             boolean first = true;
 
             for (String key : object.keySet()) {
 
                 if (!first)
-                    builder.append(',');
+                    stringBuilder.append(',');
 
-                writeString(key, builder);
-                builder.append(':');
-                writeCompact(object.get(key), builder);
+                writeString(key, stringBuilder);
+                stringBuilder.append(':');
+                writeCompact(object.get(key), stringBuilder);
                 first = false;
             }
 
-            builder.append('}');
+            stringBuilder.append('}');
             return;
         }
 
@@ -505,82 +509,82 @@ class ArpgTextUtility extends EngineUtility {
 
             ArpgArrayStruct array = element.getAsArray();
 
-            builder.append('[');
+            stringBuilder.append('[');
 
             for (int i = 0; i < array.size(); i++) {
 
                 if (i > 0)
-                    builder.append(',');
+                    stringBuilder.append(',');
 
-                writeCompact(array.get(i), builder);
+                writeCompact(array.get(i), stringBuilder);
             }
 
-            builder.append(']');
+            stringBuilder.append(']');
             return;
         }
 
-        writeScalar(element, builder);
+        writeScalar(element, stringBuilder);
     }
 
-    private static void writeScalar(ArpgElementStruct element, StringBuilder builder) {
+    private static void writeScalar(ArpgElementStruct element, StringBuilder stringBuilder) {
 
         if (element.isNull()) {
-            builder.append(EngineSetting.ARPG_TEXT_NULL_LITERAL);
+            stringBuilder.append(EngineSetting.ARPG_TEXT_NULL_LITERAL);
             return;
         }
 
         ArpgValueStruct value = element.getAsValue();
 
         if (value.isString() || value.isBytes())
-            writeString(value.getAsString(), builder);
+            writeString(value.getAsString(), stringBuilder);
         else
-            builder.append(value.getAsString());
+            stringBuilder.append(value.getAsString());
     }
 
-    private static void writeString(String string, StringBuilder builder) {
+    private static void writeString(String string, StringBuilder stringBuilder) {
 
-        builder.append('"');
+        stringBuilder.append('"');
 
         for (int i = 0; i < string.length(); i++) {
 
             char character = string.charAt(i);
 
             switch (character) {
-                case '"' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_QUOTE);
-                case '\\' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_BACKSLASH);
-                case '\b' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_BACKSPACE);
-                case '\f' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_FORM_FEED);
-                case '\n' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_NEWLINE);
-                case '\r' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_RETURN);
-                case '\t' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_TAB);
+                case '"' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_QUOTE);
+                case '\\' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_BACKSLASH);
+                case '\b' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_BACKSPACE);
+                case '\f' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_FORM_FEED);
+                case '\n' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_NEWLINE);
+                case '\r' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_RETURN);
+                case '\t' -> stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_TAB);
                 default -> {
 
                     if (character < EngineSetting.ARPG_TEXT_ESCAPE_LIMIT)
-                        writeUnicodeEscape(character, builder);
+                        writeUnicodeEscape(character, stringBuilder);
                     else
-                        builder.append(character);
+                        stringBuilder.append(character);
                 }
             }
         }
 
-        builder.append('"');
+        stringBuilder.append('"');
     }
 
-    private static void writeUnicodeEscape(char character, StringBuilder builder) {
+    private static void writeUnicodeEscape(char character, StringBuilder stringBuilder) {
 
         String hex = Integer.toHexString(character);
 
-        builder.append(EngineSetting.ARPG_TEXT_ESCAPE_UNICODE);
+        stringBuilder.append(EngineSetting.ARPG_TEXT_ESCAPE_UNICODE);
 
         for (int i = hex.length(); i < EngineSetting.ARPG_TEXT_UNICODE_DIGITS; i++)
-            builder.append('0');
+            stringBuilder.append('0');
 
-        builder.append(hex);
+        stringBuilder.append(hex);
     }
 
-    private static void indent(int depth, StringBuilder builder) {
+    private static void indent(int depth, StringBuilder stringBuilder) {
         for (int i = 0; i < depth; i++)
-            builder.append(EngineSetting.ARPG_TEXT_INDENT);
+            stringBuilder.append(EngineSetting.ARPG_TEXT_INDENT);
     }
 
     private static final class ParseCursorStruct extends StructPackage {

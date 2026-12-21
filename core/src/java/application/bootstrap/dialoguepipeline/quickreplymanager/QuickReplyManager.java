@@ -3,11 +3,11 @@ package application.bootstrap.dialoguepipeline.quickreplymanager;
 import java.util.Arrays;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.quickreply.QuickReplyHandle;
 import application.bootstrap.dialoguepipeline.quickreply.QuickReplyLineStruct;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;

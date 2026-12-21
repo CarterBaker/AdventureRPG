@@ -49,6 +49,8 @@ public class CaveProbeAsyncContainer extends AsyncContainerPackage {
     TerrainSurfaceProfileStruct[] regionCellProfiles;
     int regionCellNext;
 
+    // Internal \\
+
     @Override
     protected void create() {
 

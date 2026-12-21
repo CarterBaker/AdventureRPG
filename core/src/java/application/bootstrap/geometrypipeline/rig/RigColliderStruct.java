@@ -19,6 +19,7 @@ public class RigColliderStruct extends StructPackage {
     private final int boneIndex;
     private final RigColliderShape shape;
 
+    // Shape
     private final Vector3 start;
     private final Vector3 end;
     private final float radius;

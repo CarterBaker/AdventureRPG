@@ -77,7 +77,7 @@ public final class GlobeUtility extends EngineUtility {
             int span,
             GlobeChartStruct globeChartStruct,
             long chartCell,
-            GlobeFrameStruct out) {
+            GlobeFrameStruct globeFrameStruct) {
 
         long anchorCanonical = globeChartStruct.getAnchorCanonical();
         int anchorTurns = globeChartStruct.getAnchorTurns();
@@ -98,12 +98,14 @@ public final class GlobeUtility extends EngineUtility {
                 EngineSetting.HALVES_PER_WHOLE_DOUBLE * anchorU + 1.0 - span,
                 EngineSetting.HALVES_PER_WHOLE_DOUBLE * anchorV + 1.0 - span,
                 anchorTurns,
-                out);
+                globeFrameStruct);
 
-        int u = (int) Math.round((out.getFoldA() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
-        int v = (int) Math.round((out.getFoldB() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
+        int u = (int) Math.round((globeFrameStruct.getFoldA() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
+        int v = (int) Math.round((globeFrameStruct.getFoldB() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
 
-        out.set(Coordinate2Long.pack((int) (faceOriginX(out.getFace(), span) + u), v), out.getTurns());
+        globeFrameStruct.set(
+                Coordinate2Long.pack((int) (faceOriginX(globeFrameStruct.getFace(), span) + u), v),
+                globeFrameStruct.getTurns());
     }
 
     public static void foldPoint(
@@ -114,7 +116,12 @@ public final class GlobeUtility extends EngineUtility {
             double referenceA,
             double referenceB,
             int turns,
-            GlobeFrameStruct out) {
+            GlobeFrameStruct globeFrameStruct) {
+
+        if (Math.abs(a) <= span && Math.abs(b) <= span) {
+            globeFrameStruct.setFold(face, a, b, turns & EngineSetting.QUARTER_TURN_MASK);
+            return;
+        }
 
         int axisU = turnX(1, 0, turns);
         int axisV = turnZ(1, 0, turns);
@@ -165,7 +172,7 @@ public final class GlobeUtility extends EngineUtility {
             first = false;
         }
 
-        out.setFold(
+        globeFrameStruct.setFold(
                 face,
                 a,
                 b,
@@ -178,13 +185,17 @@ public final class GlobeUtility extends EngineUtility {
 
     // Places \\
 
-    public static void foldBlock(WorldHandle worldHandle, double blockX, double blockZ, GlobeFrameStruct out) {
+    public static void foldBlock(
+            WorldHandle worldHandle,
+            double blockX,
+            double blockZ,
+            GlobeFrameStruct globeFrameStruct) {
 
         int span = getFaceBlocks(worldHandle);
         int face = faceOf(blockX, span);
 
         foldPoint(span, face, EngineSetting.HALVES_PER_WHOLE_DOUBLE * (blockX - faceOriginX(face, span)) - span,
-                EngineSetting.HALVES_PER_WHOLE_DOUBLE * blockZ - span, 0.0, 0.0, 0, out);
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * blockZ - span, 0.0, 0.0, 0, globeFrameStruct);
     }
 
     public static double toFoldedX(WorldHandle worldHandle, GlobeFrameStruct foldGlobeFrameStruct) {
@@ -204,7 +215,7 @@ public final class GlobeUtility extends EngineUtility {
             int referenceFace,
             double blockX,
             double blockZ,
-            GlobeFrameStruct out) {
+            GlobeFrameStruct globeFrameStruct) {
 
         int span = getFaceBlocks(worldHandle);
         int face = faceOf(blockX, span);
@@ -218,7 +229,7 @@ public final class GlobeUtility extends EngineUtility {
                 + normal[EngineSetting.AXIS_Z] * reference[EngineSetting.AXIS_Z];
 
         if (face == referenceFace || facing != 0) {
-            out.setFold(face, a, b, 0);
+            globeFrameStruct.setFold(face, a, b, 0);
             return;
         }
 
@@ -236,7 +247,7 @@ public final class GlobeUtility extends EngineUtility {
         int[] referenceS = WorldSetting.GLOBE_FACE_S[referenceFace];
         int[] referenceT = WorldSetting.GLOBE_FACE_T[referenceFace];
 
-        out.setFold(
+        globeFrameStruct.setFold(
                 referenceFace,
                 unfoldedX * referenceS[EngineSetting.AXIS_X] + unfoldedY * referenceS[EngineSetting.AXIS_Y]
                 + unfoldedZ * referenceS[EngineSetting.AXIS_Z],
@@ -414,7 +425,7 @@ public final class GlobeUtility extends EngineUtility {
 
     // Image \\
 
-    public static void locateTexel(double x, double y, double z, int faceTexels, GlobeTexelStruct out) {
+    public static void locateTexel(double x, double y, double z, int faceTexels, GlobeTexelStruct globeTexelStruct) {
 
         double absoluteX = Math.abs(x);
         double absoluteY = Math.abs(y);
@@ -438,11 +449,16 @@ public final class GlobeUtility extends EngineUtility {
         double t = (axisT[EngineSetting.AXIS_X] * x + axisT[EngineSetting.AXIS_Y] * y + axisT[EngineSetting.AXIS_Z] * z)
                 / major;
 
-        out.set(face, (s + 1.0) * EngineSetting.HALF_DOUBLE * faceTexels,
+        globeTexelStruct.set(face, (s + 1.0) * EngineSetting.HALF_DOUBLE * faceTexels,
                 (t + 1.0) * EngineSetting.HALF_DOUBLE * faceTexels);
     }
 
-    public static long resolveImagePixel(int faceTexels, int face, int texelX, int texelY, GlobeTexelStruct scratch) {
+    public static long resolveImagePixel(
+            int faceTexels,
+            int face,
+            int texelX,
+            int texelY,
+            GlobeTexelStruct globeTexelStruct) {
 
         if (texelX >= 0 && texelX < faceTexels && texelY >= 0 && texelY < faceTexels)
             return Coordinate2Long.pack(face * faceTexels + texelX, texelY);
@@ -460,12 +476,12 @@ public final class GlobeUtility extends EngineUtility {
                 normal[1] + s * axisS[1] + t * axisT[1],
                 normal[EngineSetting.AXIS_Z] + s * axisS[EngineSetting.AXIS_Z] + t * axisT[EngineSetting.AXIS_Z],
                 faceTexels,
-                scratch);
+                globeTexelStruct);
 
-        int x = Math.max(0, Math.min(faceTexels - 1, (int) Math.floor(scratch.getX())));
-        int y = Math.max(0, Math.min(faceTexels - 1, (int) Math.floor(scratch.getY())));
+        int x = Math.max(0, Math.min(faceTexels - 1, (int) Math.floor(globeTexelStruct.getX())));
+        int y = Math.max(0, Math.min(faceTexels - 1, (int) Math.floor(globeTexelStruct.getY())));
 
-        return Coordinate2Long.pack(scratch.getFace() * faceTexels + x, y);
+        return Coordinate2Long.pack(globeTexelStruct.getFace() * faceTexels + x, y);
     }
 
     public static void locateBlock(
@@ -473,7 +489,7 @@ public final class GlobeUtility extends EngineUtility {
             double x,
             double y,
             double z,
-            GlobeTexelStruct out) {
+            GlobeTexelStruct globeTexelStruct) {
 
         Matrix3Double globeFromCube = worldHandle.getGlobeFromCube();
         double cubeX = globeFromCube.getM00() * x + globeFromCube.getM10() * y + globeFromCube.getM20() * z;
@@ -481,14 +497,14 @@ public final class GlobeUtility extends EngineUtility {
         double cubeZ = globeFromCube.getM02() * x + globeFromCube.getM12() * y + globeFromCube.getM22() * z;
         int faceBlocks = getFaceBlocks(worldHandle);
 
-        locateTexel(cubeX, cubeY, cubeZ, faceBlocks, out);
+        locateTexel(cubeX, cubeY, cubeZ, faceBlocks, globeTexelStruct);
 
-        double s = Math.atan(EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * out.getX() / faceBlocks - 1.0)
+        double s = Math.atan(EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * globeTexelStruct.getX() / faceBlocks - 1.0)
                 / WorldSetting.GLOBE_QUARTER_PI;
-        double t = Math.atan(EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * out.getY() / faceBlocks - 1.0)
+        double t = Math.atan(EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * globeTexelStruct.getY() / faceBlocks - 1.0)
                 / WorldSetting.GLOBE_QUARTER_PI;
 
-        out.set(out.getFace(), (s + 1.0) * EngineSetting.HALF_DOUBLE * faceBlocks,
+        globeTexelStruct.set(globeTexelStruct.getFace(), (s + 1.0) * EngineSetting.HALF_DOUBLE * faceBlocks,
                 (t + 1.0) * EngineSetting.HALF_DOUBLE * faceBlocks);
     }
 
@@ -513,7 +529,7 @@ public final class GlobeUtility extends EngineUtility {
             double imageX,
             double imageY,
             Vector3Double scratch,
-            GlobeTexelStruct out) {
+            GlobeTexelStruct globeTexelStruct) {
 
         resolveImageDirection(faceTexels, imageX, imageY, scratch);
 
@@ -531,7 +547,7 @@ public final class GlobeUtility extends EngineUtility {
         double t = (axisT[EngineSetting.AXIS_X] * scratch.x + axisT[EngineSetting.AXIS_Y] * scratch.y
                 + axisT[EngineSetting.AXIS_Z] * scratch.z) / major;
 
-        out.set(face, (s + 1.0) * EngineSetting.HALF_DOUBLE * faceTexels,
+        globeTexelStruct.set(face, (s + 1.0) * EngineSetting.HALF_DOUBLE * faceTexels,
                 (t + 1.0) * EngineSetting.HALF_DOUBLE * faceTexels);
 
         return true;

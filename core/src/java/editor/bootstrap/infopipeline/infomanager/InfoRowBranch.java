@@ -5,7 +5,7 @@ import editor.bootstrap.infopipeline.inforow.InfoRowStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
 import editor.bootstrap.infopipeline.util.InfoRowKind;
-import editor.runtime.label.LabelUtility;
+import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;

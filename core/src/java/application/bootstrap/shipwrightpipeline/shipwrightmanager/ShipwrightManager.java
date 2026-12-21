@@ -77,9 +77,11 @@ public class ShipwrightManager extends ManagerPackage {
     private ShipwrightInspectBranch shipwrightInspectBranch;
     private ShipwrightPreviewBranch shipwrightPreviewBranch;
 
+    // Furnishing
     private ObjectArrayList<String> furnishingNames;
     private ObjectArrayList<String> furnishingSections;
 
+    // Layout
     private ShipLayoutStruct contentShipLayoutStruct;
 
     // Internal \\

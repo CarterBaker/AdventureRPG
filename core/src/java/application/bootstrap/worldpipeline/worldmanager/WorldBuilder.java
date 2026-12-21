@@ -17,6 +17,7 @@ import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.mathematics.matrices.Matrix3Double;
 import engine.util.mathematics.vectors.Vector2Int;
 import engine.util.mathematics.vectors.Vector3;
@@ -94,7 +95,7 @@ class WorldBuilder extends BuilderPackage {
             calendarName = ArpgUtility.getString(arpg, WorldSetting.WORLD_KEY_CALENDAR, calendarName);
             rotationSpeed = ArpgUtility.getFloat(arpg, WorldSetting.WORLD_KEY_ROTATION, rotationSpeed);
             axialTilt = ArpgUtility.getFloat(arpg, WorldSetting.WORLD_KEY_AXIAL_TILT, axialTilt);
-            planetaryOffset = wrapUnitFraction(
+            planetaryOffset = PeriodUtility.wrapFraction(
                     ArpgUtility.getFloat(arpg, WorldSetting.WORLD_KEY_PLANETARY_OFFSET, planetaryOffset));
             atmosphereScaleHeight = ArpgUtility.getFloat(
                     arpg, WorldSetting.WORLD_KEY_ATMOSPHERE_SCALE_HEIGHT, atmosphereScaleHeight);
@@ -278,13 +279,4 @@ class WorldBuilder extends BuilderPackage {
         return new Vector2Int(worldWidth, worldHeight);
     }
 
-    private float wrapUnitFraction(float value) {
-
-        float wrapped = value % 1.0f;
-
-        if (wrapped < 0f)
-            wrapped += 1.0f;
-
-        return wrapped;
-    }
 }

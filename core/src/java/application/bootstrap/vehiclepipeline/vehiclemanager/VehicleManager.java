@@ -65,8 +65,10 @@ public class VehicleManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, VehicleHandle> vehicleName2VehicleHandle;
     private ObjectArrayList<VehicleHandle> vehicleHandles;
 
+    // Status
     private int paletteRevision;
 
+    // Retired
     private ObjectArrayList<VehicleHandle> retiredHandles;
 
     // Vehicles

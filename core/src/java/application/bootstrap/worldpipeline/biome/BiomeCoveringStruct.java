@@ -11,6 +11,7 @@ public class BiomeCoveringStruct extends StructPackage {
      * thickens across the land instead of lying as one flat sheet.
      */
 
+    // Covering
     private final String coveringName;
     private final int level;
     private final int variance;

@@ -103,25 +103,25 @@ public abstract class SystemPackage extends UtilityPackage {
         return this.internalSystemContext;
     }
 
-    void setContext(SystemContext targetContext) {
+    void setContext(SystemContext systemContext) {
 
-        if (!targetContext.canEnterFrom(this.internalSystemContext.order))
+        if (!systemContext.canEnterFrom(this.internalSystemContext.order))
             throwException("Firing order issue. Internal engine attempted to perform an illegal context set.");
 
-        this.internalSystemContext = targetContext;
+        this.internalSystemContext = systemContext;
     }
 
-    boolean verifyContext(SystemContext targetContext) {
+    boolean verifyContext(SystemContext systemContext) {
 
         SystemPackage authority = (this.context != null)
                 ? (SystemPackage) this.context
                 : this.internal;
 
-        if (authority.internalSystemContext != targetContext
-                || !targetContext.canEnterFrom(this.internalSystemContext.order))
+        if (authority.internalSystemContext != systemContext
+                || !systemContext.canEnterFrom(this.internalSystemContext.order))
             return false;
 
-        this.setContext(targetContext);
+        this.setContext(systemContext);
 
         return true;
     }
@@ -171,8 +171,8 @@ public abstract class SystemPackage extends UtilityPackage {
         return internal.getThreadHandleFromThreadName(threadName);
     }
 
-    protected Future<?> executeAsync(ThreadHandle handle, Runnable task) {
-        return internal.executeAsync(handle, task);
+    protected Future<?> executeAsync(ThreadHandle threadHandle, Runnable task) {
+        return internal.executeAsync(threadHandle, task);
     }
 
     // Create \\

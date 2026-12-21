@@ -2,6 +2,7 @@ package editor.bootstrap.materialspipeline.materialsmanager;
 
 import java.io.File;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.materialspipeline.MaterialsSetting;
@@ -76,9 +77,9 @@ class MaterialDocumentBranch extends BranchPackage {
                 ? materialArpg.getAsObject(MaterialsSetting.MATERIALS_FIELD_PARAMETERS)
                 : new ArpgObjectStruct();
 
-        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++) {
+        for (int m = 0; m < CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++) {
 
-            String alias = EditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
+            String alias = CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
 
             if (imagesArpg.has(alias))
                 materialDocumentInstance.setMapImage(m, imagesArpg.get(alias).getAsString());
@@ -157,9 +158,9 @@ class MaterialDocumentBranch extends BranchPackage {
         ArpgObjectStruct imagesArpg = new ArpgObjectStruct();
         ArpgObjectStruct parametersArpg = new ArpgObjectStruct();
 
-        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++) {
+        for (int m = 0; m < CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++) {
 
-            String alias = EditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
+            String alias = CharacterEditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
 
             if (materialDocumentInstance.hasMapImage(m))
                 imagesArpg.addProperty(alias, materialDocumentInstance.getMapImage(m));

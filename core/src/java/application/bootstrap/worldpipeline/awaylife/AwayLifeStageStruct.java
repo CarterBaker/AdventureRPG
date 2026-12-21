@@ -11,10 +11,13 @@ public class AwayLifeStageStruct extends StructPackage {
      * stage before it stood or stands beside it.
      */
 
+    // Days
     private final float days;
     private final String[] constructNames;
     private final float[] cumulativeWeights;
     private final boolean replaces;
+
+    // Constructor \\
 
     public AwayLifeStageStruct(float days, String[] constructNames, float[] cumulativeWeights, boolean replaces) {
 
@@ -23,6 +26,8 @@ public class AwayLifeStageStruct extends StructPackage {
         this.cumulativeWeights = cumulativeWeights;
         this.replaces = replaces;
     }
+
+    // Accessible \\
 
     public float getDays() {
         return days;

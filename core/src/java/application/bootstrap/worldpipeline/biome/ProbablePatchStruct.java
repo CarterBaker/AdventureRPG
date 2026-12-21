@@ -17,6 +17,7 @@ public class ProbablePatchStruct extends StructPackage {
      * patch covers, the outline is the no-patch shape and the crest is full.
      */
 
+    // Patch
     private float coverage;
     private long patchHash;
     private float patchShape;

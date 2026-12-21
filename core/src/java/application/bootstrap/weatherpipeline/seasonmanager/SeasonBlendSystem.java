@@ -5,6 +5,7 @@ import application.bootstrap.calendarpipeline.calendar.SeasonKeyframeStruct;
 import application.bootstrap.calendarpipeline.calendar.SeasonRangeStruct;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.weatherpipeline.season.SeasonHandle;
+import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -30,12 +31,19 @@ class SeasonBlendSystem extends SystemPackage {
     private SeasonHandle[] keyframeSeasons;
 
     // Blend
-    private final int[] blendIndexScratch = new int[2];
+    private int[] blendIndexScratch;
     private SeasonHandle previousSeasonHandle;
     private SeasonHandle nextSeasonHandle;
     private float blendFactor;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Blend
+        this.blendIndexScratch = new int[EngineSetting.RANGE_ENDS];
+    }
 
     @Override
     protected void get() {

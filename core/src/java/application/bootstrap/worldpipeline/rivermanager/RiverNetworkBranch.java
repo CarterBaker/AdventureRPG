@@ -529,7 +529,9 @@ class RiverNetworkBranch extends BranchPackage {
 
     // Change \\
 
-    private RiverChangeStruct resolveChange(RiverNetworkStruct previousRiverNetworkStruct, RiverNetworkStruct next) {
+    private RiverChangeStruct resolveChange(
+            RiverNetworkStruct previousRiverNetworkStruct,
+            RiverNetworkStruct nextRiverNetworkStruct) {
 
         if (previousRiverNetworkStruct == null)
             return null;
@@ -540,16 +542,16 @@ class RiverNetworkBranch extends BranchPackage {
         int maxCellX = Integer.MIN_VALUE;
         int maxCellZ = Integer.MIN_VALUE;
 
-        for (int index = 0; index < next.getCellCount(); index++) {
+        for (int index = 0; index < nextRiverNetworkStruct.getCellCount(); index++) {
 
             if (previousRiverNetworkStruct.getDownstreamIndex(index, globeFrameStruct)
-                    == next.getDownstreamIndex(index, globeFrameStruct)
-                    && previousRiverNetworkStruct.getStrength(index) == next.getStrength(index)
-                    && previousRiverNetworkStruct.getLevelBlocks(index) == next.getLevelBlocks(index))
+                    == nextRiverNetworkStruct.getDownstreamIndex(index, globeFrameStruct)
+                    && previousRiverNetworkStruct.getStrength(index) == nextRiverNetworkStruct.getStrength(index)
+                    && previousRiverNetworkStruct.getLevelBlocks(index) == nextRiverNetworkStruct.getLevelBlocks(index))
                 continue;
 
-            int cellX = next.getCellX(index);
-            int cellZ = next.getCellZ(index);
+            int cellX = nextRiverNetworkStruct.getCellX(index);
+            int cellZ = nextRiverNetworkStruct.getCellZ(index);
 
             minCellX = Math.min(minCellX, cellX);
             minCellZ = Math.min(minCellZ, cellZ);
@@ -563,7 +565,8 @@ class RiverNetworkBranch extends BranchPackage {
         int radius = WorldSetting.RIVER_NETWORK_NEAR_RADIUS_CELLS;
 
         return new RiverChangeStruct(
-                next.getWorldHandle(), minCellX - radius, minCellZ - radius, maxCellX + radius, maxCellZ + radius);
+                nextRiverNetworkStruct.getWorldHandle(), minCellX - radius, minCellZ - radius, maxCellX + radius,
+                maxCellZ + radius);
     }
 
     // Utility \\

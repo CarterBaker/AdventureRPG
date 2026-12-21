@@ -3,14 +3,14 @@ package application.bootstrap.dialoguepipeline.dialoguemanager;
 import java.io.File;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueWeightStruct;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
-import application.bootstrap.dialoguepipeline.dialogue.DialogueWeightStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import engine.root.EngineSetting;

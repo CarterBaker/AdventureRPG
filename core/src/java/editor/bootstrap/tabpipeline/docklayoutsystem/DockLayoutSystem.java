@@ -20,6 +20,7 @@ public class DockLayoutSystem extends SystemPackage {
      * a stack losing its shown tab shows the neighbour that took its place.
      */
 
+    // Roots
     private Object2ObjectOpenHashMap<WindowInstance, DockNodeStruct> roots;
 
     // Internal \\

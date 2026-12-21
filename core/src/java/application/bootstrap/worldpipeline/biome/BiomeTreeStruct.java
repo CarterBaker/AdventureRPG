@@ -16,6 +16,7 @@ public class BiomeTreeStruct extends StructPackage {
      * the same tree spreads the same way wherever it is linked.
      */
 
+    // Blocks
     private final String treeName;
     private final int nameSeed;
     private final TreeDistribution distribution;

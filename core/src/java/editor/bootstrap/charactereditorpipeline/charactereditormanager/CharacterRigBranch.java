@@ -10,17 +10,18 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewHistoryStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.history.CharacterViewHistoryStruct;
-import editor.runtime.characterview.util.CharacterPoseUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -276,8 +277,8 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct rigArpg = getRigArpg();
 
-        return rigArpg != null && ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_BONES)
-                ? rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES)
+        return rigArpg != null && ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES)
+                ? rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES)
                 : null;
     }
 
@@ -309,7 +310,7 @@ class CharacterRigBranch extends BranchPackage {
             worldMatrices.add(new Matrix4());
         }
 
-        boneNames.set(boneIndex, ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+        boneNames.set(boneIndex, ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
         parents.set(boneIndex, findBefore(
                 ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, ""),
                 boneIndex));
@@ -371,7 +372,7 @@ class CharacterRigBranch extends BranchPackage {
     // Edits \\
 
     private void edit(Consumer<ArpgArrayStruct> editor) {
-        editRig(rig -> editor.accept(rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES)));
+        editRig(rig -> editor.accept(rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES)));
     }
 
     void editRig(Consumer<ArpgObjectStruct> editor) {
@@ -403,8 +404,8 @@ class CharacterRigBranch extends BranchPackage {
             return;
 
         ArpgArrayStruct leaderBones =
-                leaderInfoEntryStruct.getArpg().getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
-        ArpgArrayStruct bones = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+                leaderInfoEntryStruct.getArpg().getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct bones = rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
         int shared = Math.min(rigHandle.getSharedBoneCount(), Math.min(leaderBones.size(), bones.size()));
 
         for (int i = 0; i < shared; i++) {
@@ -441,7 +442,7 @@ class CharacterRigBranch extends BranchPackage {
     }
 
     private void writeVector(ArpgObjectStruct boneArpg, String field, Vector3 value) {
-        for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_NAMES.length; axis++)
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_AXIS_NAMES.length; axis++)
             CharacterViewUtility.setObjectComponent(boneArpg, field, axis, getAxis(value, axis), 0f);
     }
 
@@ -469,7 +470,7 @@ class CharacterRigBranch extends BranchPackage {
 
         int boneIndex = selectedBone;
 
-        CharacterPoseUtility.transformDirection(gestureParentInverse, worldMove.x, worldMove.y, worldMove.z,
+        TransformUtility.transformDirection(gestureParentInverse, worldMove.x, worldMove.y, worldMove.z,
                 vectorScratch);
         vectorScratch.add(gesturePosition);
         edit(
@@ -546,12 +547,12 @@ class CharacterRigBranch extends BranchPackage {
 
         if (worldPoint != null) {
             matrixScratchA.set(worldMatrices.get(parent)).inverse();
-            CharacterPoseUtility.transformPoint(matrixScratchA, worldPoint.x, worldPoint.y, worldPoint.z, position);
+            TransformUtility.transformPoint(matrixScratchA, worldPoint.x, worldPoint.y, worldPoint.z, position);
         }
 
         ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
-        boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
+        boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
         boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, boneNames.get(parent));
         writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
         writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(size, size, size));
@@ -578,7 +579,7 @@ class CharacterRigBranch extends BranchPackage {
             ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
             matrixScratchA.set(worldMatrices.get(anchor)).inverse();
-            CharacterPoseUtility.transformPoint(
+            TransformUtility.transformPoint(
                     matrixScratchA, worldPoints[i * EngineSetting.AXIS_COUNT],
                     worldPoints[i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y],
                     worldPoints[i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z], anchorPoint);
@@ -592,7 +593,7 @@ class CharacterRigBranch extends BranchPackage {
 
             anchors[i] = anchor;
             anchorPoints.add(anchorPoint);
-            boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, names.get(i));
+            boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, names.get(i));
             boneArpg.addProperty(
                     CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT,
                     underAdded ? parents.get(i) : boneNames.get(anchor));
@@ -668,11 +669,11 @@ class CharacterRigBranch extends BranchPackage {
             String boneName = CharacterMeshUtility.toDigitBoneName(characterDigitStruct.getName(), j, jointCount, side);
             float length = new Vector3(end).subtract(joint).length();
 
-            CharacterPoseUtility.transformPoint(matrixScratchA, joint.x, joint.y, joint.z, local);
+            TransformUtility.transformPoint(matrixScratchA, joint.x, joint.y, joint.z, local);
 
             ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
-            boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
+            boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
             boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
             writeVector(
                     boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
@@ -733,7 +734,7 @@ class CharacterRigBranch extends BranchPackage {
 
         editRig(rig -> {
 
-            ArpgArrayStruct bones = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+            ArpgArrayStruct bones = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
             ArpgArrayStruct chains =
                     CharacterViewUtility.requireArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
 
@@ -760,7 +761,7 @@ class CharacterRigBranch extends BranchPackage {
 
             Vector3 point = new Vector3();
 
-            CharacterPoseUtility.getTranslation(worldMatrices.get(root), point);
+            TransformUtility.getTranslation(worldMatrices.get(root), point);
             roots.add(point);
         }
     }
@@ -795,7 +796,8 @@ class CharacterRigBranch extends BranchPackage {
     private ArpgObjectStruct findBoneArpg(ObjectArrayList<ArpgObjectStruct> bones, String boneName) {
 
         for (int i = 0; i < bones.size(); i++)
-            if (boneName.equals(ArpgUtility.getString(bones.get(i), EditorSetting.CHARACTER_RIG_FIELD_NAME, "")))
+            if (boneName.equals(
+            ArpgUtility.getString(bones.get(i), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "")))
                 return bones.get(i);
 
         return null;
@@ -822,11 +824,11 @@ class CharacterRigBranch extends BranchPackage {
                     ? new Vector3(characterHairLockStruct.getJoint(j + 1)).subtract(joint).length()
                     : thickness;
 
-            CharacterPoseUtility.transformPoint(matrixScratchA, joint.x, joint.y, joint.z, local);
+            TransformUtility.transformPoint(matrixScratchA, joint.x, joint.y, joint.z, local);
 
             ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
-            boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
+            boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
             boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
             writeVector(
                     boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
@@ -866,7 +868,7 @@ class CharacterRigBranch extends BranchPackage {
                 chains.add(added.get(i));
         });
         characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SPRING_ADDED
-                + ArpgUtility.getString(added.get(0), EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+                + ArpgUtility.getString(added.get(0), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
     }
 
     void removeSpringChain(int boneIndex) {
@@ -963,8 +965,8 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct chainArpg = new ArpgObjectStruct();
 
-        chainArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, name);
-        chainArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, chainBones);
+        chainArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, name);
+        chainArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES, chainBones);
 
         for (int i = 0; i < CharacterEditorSetting.CHARACTER_RIG_SPRING_FIELDS.length; i++)
             chainArpg.addProperty(
@@ -993,7 +995,7 @@ class CharacterRigBranch extends BranchPackage {
 
     private boolean namesBone(ArpgObjectStruct chainArpg, String boneName) {
 
-        ArpgArrayStruct bones = chainArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct bones = chainArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
         for (int i = 0; i < bones.size(); i++)
             if (bones.get(i).getAsString().equals(boneName))
@@ -1003,7 +1005,7 @@ class CharacterRigBranch extends BranchPackage {
     }
 
     private String readSpringBone(ArpgObjectStruct chainArpg, int joint) {
-        return chainArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES).get(joint).getAsString();
+        return chainArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES).get(joint).getAsString();
     }
 
     ArpgArrayStruct getSpringsArpg() {
@@ -1017,7 +1019,7 @@ class CharacterRigBranch extends BranchPackage {
 
     String getSpringName(int chainIndex) {
         return ArpgUtility.getString(
-                getSpringsArpg().get(chainIndex).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_NAME, "");
+                getSpringsArpg().get(chainIndex).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "");
     }
 
     float getSpringValue(int chainIndex, int field) {
@@ -1120,8 +1122,8 @@ class CharacterRigBranch extends BranchPackage {
         if (twin != EngineSetting.INDEX_NOT_FOUND)
             bones.add(boneNames.get(twin));
 
-        partArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, partName);
-        partArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
+        partArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, partName);
+        partArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
         editRig(
                 rig -> CharacterViewUtility.requireArray(
                         rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS).add(partArpg));
@@ -1150,11 +1152,11 @@ class CharacterRigBranch extends BranchPackage {
         for (int p = 0; parts != null && p < parts.size(); p++) {
 
             ArpgObjectStruct partArpg = parts.get(p).getAsObject();
-            ArpgArrayStruct bones = partArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+            ArpgArrayStruct bones = partArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             for (int b = 0; b < bones.size(); b++)
                 if (bones.get(b).getAsString().equals(boneName))
-                    return partArpg.getAsValue(EditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString();
+                    return partArpg.getAsValue(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString();
         }
 
         return null;
@@ -1165,7 +1167,7 @@ class CharacterRigBranch extends BranchPackage {
         ArpgArrayStruct parts = getPartsArpg();
 
         for (int p = 0; parts != null && p < parts.size(); p++)
-            if (parts.get(p).getAsObject().getAsValue(EditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString()
+            if (parts.get(p).getAsObject().getAsValue(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString()
                     .equals(partName))
                 return p;
 
@@ -1204,9 +1206,9 @@ class CharacterRigBranch extends BranchPackage {
         bones.add(boneNames.get(root));
         bones.add(boneNames.get(middle));
         bones.add(boneNames.get(end));
-        chainArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME,
+        chainArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME,
                 boneNames.get(end) + CharacterEditorSetting.CHARACTER_RIG_IK_SUFFIX);
-        chainArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
+        chainArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
         writeVector(chainArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_POLE, pole.set(
                 Math.round(pole.x * scale) / scale,
                 Math.round(pole.y * scale) / scale,
@@ -1220,9 +1222,9 @@ class CharacterRigBranch extends BranchPackage {
         Vector3 b = new Vector3();
         Vector3 c = new Vector3();
 
-        CharacterPoseUtility.getTranslation(worldMatrices.get(root), a);
-        CharacterPoseUtility.getTranslation(worldMatrices.get(middle), b);
-        CharacterPoseUtility.getTranslation(worldMatrices.get(end), c);
+        TransformUtility.getTranslation(worldMatrices.get(root), a);
+        TransformUtility.getTranslation(worldMatrices.get(middle), b);
+        TransformUtility.getTranslation(worldMatrices.get(end), c);
 
         Vector3 line = new Vector3(c).subtract(a);
         float lengthSquared = line.lengthSquared();
@@ -1265,7 +1267,7 @@ class CharacterRigBranch extends BranchPackage {
 
     private String readIkEnd(ArpgObjectStruct chainArpg) {
 
-        ArpgArrayStruct bones = chainArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct bones = chainArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
         return bones.get(bones.size() - 1).getAsString();
     }
@@ -1378,7 +1380,7 @@ class CharacterRigBranch extends BranchPackage {
         markSubtree(boneIndex);
         editRig(rig -> {
 
-            ArpgArrayStruct bones = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+            ArpgArrayStruct bones = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             for (int i = boneCount - 1; i >= 0; i--) {
 
@@ -1408,7 +1410,7 @@ class CharacterRigBranch extends BranchPackage {
 
         editRig(rig -> {
 
-            ArpgArrayStruct bones = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+            ArpgArrayStruct bones = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             followStampBone(rig, oldName, boneName);
 
@@ -1417,7 +1419,7 @@ class CharacterRigBranch extends BranchPackage {
                 ArpgObjectStruct boneArpg = bones.get(i).getAsObject();
 
                 if (i == boneIndex)
-                    boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
+                    boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
                 else if (
                         oldName.equals(
                                 ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "")))
@@ -1428,15 +1430,15 @@ class CharacterRigBranch extends BranchPackage {
 
     private static void followStampBone(ArpgObjectStruct rigArpg, String boneName, String newName) {
 
-        if (!ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_STAMPS))
+        if (!ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_STAMPS))
             return;
 
-        ArpgArrayStruct stamps = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_STAMPS);
+        ArpgArrayStruct stamps = rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_STAMPS);
 
         for (int s = stamps.size() - 1; s >= 0; s--) {
 
             ArpgArrayStruct stampBones = stamps.get(s).getAsObject()
-                    .getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+                    .getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             for (int b = stampBones.size() - 1; b >= 0; b--) {
 
@@ -1495,7 +1497,7 @@ class CharacterRigBranch extends BranchPackage {
 
         matrixScratchA.set(worldMatrices.get(parent)).inverse();
         matrixScratchC.set(matrixScratchA).multiply(worldMatrices.get(boneIndex));
-        CharacterPoseUtility.getTranslation(matrixScratchC, position);
+        TransformUtility.getTranslation(matrixScratchC, position);
         CharacterPoseUtility.extractRotation(matrixScratchC, matrixScratchB);
         CharacterPoseUtility.toEuler(matrixScratchB, rotations.get(boneIndex), rotation);
 
@@ -1550,7 +1552,7 @@ class CharacterRigBranch extends BranchPackage {
             if (!orderScratch.contains(i) && (parent.isEmpty() || placed.contains(parent))) {
                 orderScratch.add(i);
                 ordered.add(boneArpg);
-                placed.add(ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+                placed.add(ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
                 progressed = true;
             }
         }
@@ -1603,7 +1605,7 @@ class CharacterRigBranch extends BranchPackage {
             String twinParent = CharacterMeshUtility.toMirrorBoneName(parentName);
 
             twin = new ArpgObjectStruct();
-            twin.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, twinName);
+            twin.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, twinName);
             twin.addProperty(
                     CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT,
                     findBoneArpg(bones, twinParent) != null ? twinParent : parentName);
@@ -1630,7 +1632,7 @@ class CharacterRigBranch extends BranchPackage {
 
             ArpgObjectStruct boneArpg = bones.get(i).getAsObject();
 
-            if (boneName.equals(ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, "")))
+            if (boneName.equals(ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "")))
                 return boneArpg;
         }
 
@@ -1783,17 +1785,18 @@ class CharacterRigBranch extends BranchPackage {
         if (rigHandle == null)
             return;
 
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(rigHandle.getRigName());
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(
+                rigHandle.getRigName());
 
         if (isDirty())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
         if (refusal != null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_REFUSED)
                     .append(refusal);
         else if (structureChanged)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_RESTART);
     }
 
@@ -1812,7 +1815,7 @@ class CharacterRigBranch extends BranchPackage {
 
     boolean refuseShared() {
 
-        if (rigHandle == null || !rigHandle.getRigName().equals(EditorSetting.ITEM_BAKE_RIG))
+        if (rigHandle == null || !rigHandle.getRigName().equals(ItemEditorSetting.ITEM_BAKE_RIG))
             return false;
 
         characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SHARED);

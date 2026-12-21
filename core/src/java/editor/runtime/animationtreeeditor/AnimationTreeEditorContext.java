@@ -2,28 +2,28 @@ package editor.runtime.animationtreeeditor;
 
 import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorManager;
+import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorMenuSystem;
+import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorPreviewSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowSource;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewPoseSystem;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterViewRenderSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.runtime.EditorSetting;
-import editor.runtime.animationtreeeditor.menu.AnimationTreeEditorMenuSystem;
-import editor.runtime.animationtreeeditor.preview.AnimationTreeEditorPreviewSystem;
-import editor.runtime.characterview.panel.CharacterViewRowSource;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.characterview.pose.CharacterViewPoseSystem;
-import editor.runtime.characterview.render.CharacterViewRenderSystem;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -43,28 +43,23 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     // Internal
     private AnimationTreeEditorManager animationTreeEditorManager;
-    private EditorInputSystem editorInputSystem;
     private CharacterViewPoseSystem characterViewPoseSystem;
     private ViewCameraSystem viewCameraSystem;
-    private AnimationTreeEditorPreviewSystem animationTreeEditorPreviewSystem;
-    private CharacterViewRenderSystem characterViewRenderSystem;
-    private AnimationTreeEditorMenuSystem animationTreeEditorMenuSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.characterViewPoseSystem = create(CharacterViewPoseSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
-        this.animationTreeEditorPreviewSystem = create(AnimationTreeEditorPreviewSystem.class);
-        this.characterViewRenderSystem = create(CharacterViewRenderSystem.class);
-        this.animationTreeEditorMenuSystem = create(AnimationTreeEditorMenuSystem.class);
+        create(AnimationTreeEditorPreviewSystem.class);
+        create(CharacterViewRenderSystem.class);
+        create(AnimationTreeEditorMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -91,6 +86,7 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         animationTreeEditorManager.buildSimulationRows(rows);
         animationTreeEditorManager.buildPropertyRows(rows);
     }
@@ -107,7 +103,6 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     // Palette \\
 
-    // Every entity whose race moves by a tree, to play its tree on
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -140,7 +135,6 @@ public class AnimationTreeEditorContext extends ContextPackage
         return characterViewPoseSystem;
     }
 
-    // Stacked with the modelling and animation tabs, it shares their view
     @Override
     public String getViewCameraShare() {
         return EditorSetting.VIEW_CAMERA_SHARE_CHARACTER;
@@ -153,7 +147,6 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     // Properties \\
 
-    // How the character is simulated, then the values of the card or layer picked in the Blend Tree
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;
@@ -163,6 +156,6 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_ANIMATION_TREE;
+        return AnimationTreeEditorSetting.FILE_MENU_ANIMATION_TREE;
     }
 }

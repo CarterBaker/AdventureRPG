@@ -15,12 +15,15 @@ public class WorldItemStruct extends StructPackage {
      * filled from the loot table.
      */
 
+    // Packed
     public long packedPosition;
     public int packedItem;
     public short lootTableID;
     public WorldItemOrigin origin;
     public ArpgObjectStruct kept;
     public ItemInstance itemInstance;
+
+    // Constructor \\
 
     public WorldItemStruct(long packedPosition, int packedItem, short lootTableID, ItemInstance itemInstance) {
         this(packedPosition, packedItem, lootTableID, WorldItemOrigin.GENERATED, null, itemInstance);

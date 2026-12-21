@@ -73,7 +73,8 @@ public class ProfilerManager extends ManagerPackage {
         this.nanosPerMilli = EngineSetting.NANOS_PER_MILLI;
 
         // Frame
-        this.frameSampleProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_FRAME_LABEL, historyFrames);
+        this.frameSampleProfilerSampleStruct =
+                new ProfilerSampleStruct(EngineSetting.PROFILER_FRAME_LABEL, historyFrames);
         this.phaseSamples = new ProfilerSampleStruct[ProfilerPhase.LENGTH];
 
         for (int i = 0; i < ProfilerPhase.LENGTH; i++)
@@ -172,42 +173,44 @@ public class ProfilerManager extends ManagerPackage {
 
     // GPU \\
 
-    public void beginGpuFrame(WindowInstance window) {
+    public void beginGpuFrame(WindowInstance windowInstance) {
         if (isSampling())
-            gpuTimerBranch.beginScope(resolveContextID(window), frameIndex, EngineSetting.PROFILER_GPU_FRAME_LABEL);
+            gpuTimerBranch.beginScope(
+            resolveContextID(windowInstance), frameIndex, EngineSetting.PROFILER_GPU_FRAME_LABEL);
     }
 
-    public void beginGpuPass(WindowInstance window, String passName) {
+    public void beginGpuPass(WindowInstance windowInstance, String passName) {
         if (isSampling())
-            gpuTimerBranch.beginScope(resolveContextID(window), frameIndex, gpuTimerBranch.resolvePassLabel(passName));
+            gpuTimerBranch.beginScope(
+            resolveContextID(windowInstance), frameIndex, gpuTimerBranch.resolvePassLabel(passName));
     }
 
-    public void beginGpuBatch(WindowInstance window, String shaderName) {
+    public void beginGpuBatch(WindowInstance windowInstance, String shaderName) {
         if (isSampling())
-            gpuTimerBranch.beginScope(resolveContextID(window), frameIndex, shaderName);
+            gpuTimerBranch.beginScope(resolveContextID(windowInstance), frameIndex, shaderName);
     }
 
-    public void endGpuScope(WindowInstance window) {
+    public void endGpuScope(WindowInstance windowInstance) {
         if (isSampling())
-            gpuTimerBranch.endScope(resolveContextID(window));
+            gpuTimerBranch.endScope(resolveContextID(windowInstance));
     }
 
-    public void recordDraw(WindowInstance window, int triangles) {
+    public void recordDraw(WindowInstance windowInstance, int triangles) {
 
         if (!isSampling())
             return;
 
-        gpuTimerBranch.recordDraw(resolveContextID(window), triangles);
+        gpuTimerBranch.recordDraw(resolveContextID(windowInstance), triangles);
         recordCount(EngineSetting.PROFILER_COUNTER_DRAW_CALLS, 1f);
         recordCount(EngineSetting.PROFILER_COUNTER_TRIANGLES, triangles);
     }
 
-    public void removeGpuWindow(WindowInstance window) {
-        gpuTimerBranch.removeWindow(resolveContextID(window));
+    public void removeGpuWindow(WindowInstance windowInstance) {
+        gpuTimerBranch.removeWindow(resolveContextID(windowInstance));
     }
 
-    private int resolveContextID(WindowInstance window) {
-        return window.getGLWindow().getWindowID();
+    private int resolveContextID(WindowInstance windowInstance) {
+        return windowInstance.getGLWindow().getWindowID();
     }
 
     // Counters \\

@@ -31,9 +31,11 @@ public class ShipDesignSessionInstance extends InstancePackage {
     private int colorIndex;
     private int brushSize;
 
+    // Cursor
     private int cursorX;
     private int cursorY;
 
+    // Stroke
     private ImageDocumentInstance strokeImageDocumentInstance;
     private int strokeRevision;
 

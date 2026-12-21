@@ -16,6 +16,7 @@ public class LiquidFallStruct extends StructPackage {
      * held and is released with the subchunk.
      */
 
+    // Defaults
     private static final int[] EMPTY = new int[0];
 
     // Feet

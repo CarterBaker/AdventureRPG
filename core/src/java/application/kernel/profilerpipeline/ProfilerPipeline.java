@@ -11,6 +11,8 @@ public class ProfilerPipeline extends PipelinePackage {
      * whole engine loop, game and editor alike.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(ProfilerManager.class);

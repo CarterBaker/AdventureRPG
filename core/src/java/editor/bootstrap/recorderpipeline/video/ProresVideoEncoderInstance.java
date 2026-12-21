@@ -3,14 +3,13 @@ package editor.bootstrap.recorderpipeline.video;
 import java.nio.ByteBuffer;
 
 import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.util.VideoFrameUtility;
 import org.jcodec.codecs.prores.ProresEncoder;
 import org.jcodec.common.Codec;
 import org.jcodec.common.VideoEncoder.EncodedFrame;
 import org.jcodec.common.model.ColorSpace;
 import org.jcodec.common.model.Picture;
 import org.jcodec.containers.mp4.Brand;
-
-import editor.bootstrap.recorderpipeline.util.VideoFrameUtility;
 
 public class ProresVideoEncoderInstance extends QuickTimeVideoEncoderInstance {
 

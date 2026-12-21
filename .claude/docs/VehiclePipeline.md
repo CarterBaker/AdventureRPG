@@ -71,14 +71,14 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   swatches, layer rows, labels; `ShipDesignDialogSystem` the open list, unsaved question and notice;
   `ShipDesignRenderSystem` the table and canvas through the paper material's canvas mode) and
   `menupipeline/menueventsmanager/menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER` station opening it), menu file `menus/Easel`;
-  the editor's Designs tab is `editor/runtime/shipdesign/` (`ShipDesignContext`, `ShipDesignTabSystem`: the easel
+  the editor's Designs tab is `ShipDesignContext` with `shipviewermanager/ShipDesignTabSystem` (the easel
   open on `ASSETS`, its layers in the workspace through `ShipDesignManager.setAssetLayerRoot`).
   `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS` pictures in `textures/designs`, baked
   through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in `Saves/Designs`, through `SaveManager`'s
   design library.
 - **Editor tabs over the table:** the Style Builder (`editor/bootstrap/stylebuilderpipeline/StyleBuilderManager`,
-  `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's as-built
-  material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider` (decks),
+  its context `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's as-built
+  material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider` (decks, forwarded to `ShipwrightTabSystem`),
   `PaletteRowSource` (the tab open's options, `choosePaletteRow` through `ShipwrightPaletteBranch`) and
   `PropertiesProvider` (`INFO`).
   `DraftNameUtility` is the one name rule for ships and designs; `ShipwrightViewUtility` places a paper quad for both.
@@ -89,8 +89,8 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   templates; `ShipwrightManager.getOptionSection` / `getOptionItem` feed it), `ShipwrightDialogSystem` (the ship
   list, the unsaved-changes question through `requestLeave` / `DraftLeave`, the save notice, the close action),
   `ShipwrightRenderSystem`, `menupipeline/menueventsmanager/menus/shipwright/ShipwrightBranch` (menu events), and in the editor
-  `editor/runtime/shipwright/ShipwrightTabSystem` (writes through `InfoManager` with the `Vehicles` schema), and the
-  editor's Ship Viewer, `editor/runtime/shipviewer/`. The ship it shows is `ShipViewerManager`'s choice: a vehicle by
+  `shipviewerpipeline/shipviewermanager/ShipwrightTabSystem` (writes through `InfoManager` with the `Vehicles` schema), and the
+  editor's Ship Viewer (`shipviewerpipeline/shipviewermanager/`, its context `editor/runtime/shipviewer/`). The ship it shows is `ShipViewerManager`'s choice: a vehicle by
   name, set by the hierarchy's Vehicles selection, or the table's session, set by `ShipwrightTabSystem` when the table
   opens and whenever a ship is written from it. For a vehicle `ShipViewerSystem` looks it up again whenever the choice
   or `VehicleManager.getPaletteRevision` moves; for the session it calls `ShipwrightManager.buildDraft` into a

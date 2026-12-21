@@ -95,6 +95,7 @@ public class WorldGenerationManager extends ManagerPackage {
     private CaveRegionBranch caveRegionBranch;
     private CaveDressingBranch caveDressingBranch;
 
+    // Async
     private TerrainColumnAsyncContainer terrainColumnAsyncContainer;
     private TerrainColumnAsyncContainer probeTerrainColumnAsyncContainer;
     private CaveVolumeAsyncContainer caveVolumeAsyncContainer;
@@ -106,6 +107,7 @@ public class WorldGenerationManager extends ManagerPackage {
     private volatile Short2ObjectOpenHashMap<TerrainCaveProfileStruct> caveBiomeID2CaveProfile =
             new Short2ObjectOpenHashMap<>();
 
+    // Sea
     private int CHUNK_SIZE;
     private int seaLevel;
     private int seaFeatureFloorY;
@@ -161,14 +163,14 @@ public class WorldGenerationManager extends ManagerPackage {
     public void computeColumn(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            GlobeFrameStruct frame,
+            GlobeFrameStruct globeFrameStruct,
             GenerationCacheStruct terrainGenerationCacheStruct) {
 
         TerrainColumnAsyncContainer column = terrainColumnAsyncContainer.getInstance();
 
         column.tideSurfaceLevels = tideManager.getSurfaceLevels();
-        column.surfacePointStruct.setHome(worldHandle, chunkCoordinate, frame.getCanonicalCoordinate(),
-                frame.getTurns());
+        column.surfacePointStruct.setHome(worldHandle, chunkCoordinate, globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns());
 
         if (terrainGenerationCacheStruct.isValidFor(chunkCoordinate)) {
             applyCachedColumn(column, worldHandle, chunkCoordinate, terrainGenerationCacheStruct);
@@ -185,7 +187,7 @@ public class WorldGenerationManager extends ManagerPackage {
         sampleMacroGrid(column, seed, worldOffsetX, worldOffsetZ);
         sampleDetailGrid(column, seed, worldOffsetX, worldOffsetZ);
         resolveCornerHeights(column);
-        riverManager.gatherChunk(worldHandle, frame.getCanonicalCoordinate(), column.riverGatherStruct);
+        riverManager.gatherChunk(worldHandle, globeFrameStruct.getCanonicalCoordinate(), column.riverGatherStruct);
         resolveBlockColumns(worldHandle, column, seed, worldOffsetX, worldOffsetZ);
         resolveVeinPalette(worldHandle, column, worldOffsetX, worldOffsetZ);
         resolveTideFloors(worldHandle, chunkCoordinate, column);
@@ -1196,19 +1198,20 @@ public class WorldGenerationManager extends ManagerPackage {
     }
 
     private float sampleShapedHeight(
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             BiomeBlendStruct outBiomeBlendStruct,
             TerrainFeatureStruct outTerrainFeatureStruct) {
 
-        long seed = point.getWorldHandle().getSeed();
+        long seed = surfacePointStruct.getWorldHandle().getSeed();
 
-        sampleTerrainField(point, outBiomeBlendStruct);
-        TerrainShapeUtility.resolveFeatures(seed, point, outBiomeBlendStruct, outTerrainFeatureStruct);
+        sampleTerrainField(surfacePointStruct, outBiomeBlendStruct);
+        TerrainShapeUtility.resolveFeatures(seed, surfacePointStruct, outBiomeBlendStruct, outTerrainFeatureStruct);
 
         float macroShape = TerrainShapeUtility.computeMacroShapeBlocks(
-                seed, point, outBiomeBlendStruct, WorldElevationUtility.sampleElevation(point));
-        float ridge = TerrainShapeUtility.computeRidgeBlocks(seed, point, outTerrainFeatureStruct);
-        float detail = TerrainShapeUtility.computeDetailBlocks(seed, point, outTerrainFeatureStruct);
+                seed, surfacePointStruct, outBiomeBlendStruct,
+                WorldElevationUtility.sampleElevation(surfacePointStruct));
+        float ridge = TerrainShapeUtility.computeRidgeBlocks(seed, surfacePointStruct, outTerrainFeatureStruct);
+        float detail = TerrainShapeUtility.computeDetailBlocks(seed, surfacePointStruct, outTerrainFeatureStruct);
 
         return TerrainShapeUtility.shapeGroundHeightBlocks(macroShape, ridge, detail, outTerrainFeatureStruct);
     }
@@ -1304,14 +1307,14 @@ public class WorldGenerationManager extends ManagerPackage {
         return surfacePointStruct.resolve(worldX, worldZ);
     }
 
-    private void sampleTerrainField(SurfacePointStruct point, BiomeBlendStruct outBiomeBlendStruct) {
+    private void sampleTerrainField(SurfacePointStruct surfacePointStruct, BiomeBlendStruct outBiomeBlendStruct) {
 
-        biomeManager.sampleBiomeField(point, outBiomeBlendStruct);
+        biomeManager.sampleBiomeField(surfacePointStruct, outBiomeBlendStruct);
 
         for (int i = 0; i < outBiomeBlendStruct.getCount(); i++)
             if (outBiomeBlendStruct.getBiome(i).hasRelativeStillWater())
                 outBiomeBlendStruct.setWaterLevelBlocks(i,
-                        resolveLakeLevel(point.getWorldHandle(), outBiomeBlendStruct, i));
+                        resolveLakeLevel(surfacePointStruct.getWorldHandle(), outBiomeBlendStruct, i));
     }
 
     private int resolveLakeLevel(WorldHandle worldHandle, BiomeBlendStruct biomeBlendStruct, int index) {
@@ -1598,12 +1601,12 @@ public class WorldGenerationManager extends ManagerPackage {
         return true;
     }
 
-    private boolean isFullGeometryProfile(TerrainSurfaceProfileStruct profile) {
+    private boolean isFullGeometryProfile(TerrainSurfaceProfileStruct terrainSurfaceProfileStruct) {
 
-        if (!isFullGeometry(profile.surfaceBlockID)
-                || !isFullGeometry(profile.subsurfaceBlockID)
-                || !isFullGeometry(profile.underwaterBlockID)
-                || !isFullGeometry(profile.rockBlockID))
+        if (!isFullGeometry(terrainSurfaceProfileStruct.surfaceBlockID)
+                || !isFullGeometry(terrainSurfaceProfileStruct.subsurfaceBlockID)
+                || !isFullGeometry(terrainSurfaceProfileStruct.underwaterBlockID)
+                || !isFullGeometry(terrainSurfaceProfileStruct.rockBlockID))
             return false;
 
         return true;

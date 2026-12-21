@@ -40,6 +40,7 @@ public class RenderManager extends ManagerPackage {
         void prepare(int windowID);
     }
 
+    // Internal
     private CameraManager cameraManager;
     private WindowManager windowManager;
     private UBOManager uboManager;
@@ -47,7 +48,6 @@ public class RenderManager extends ManagerPackage {
     private FBORenderSystem fboRenderSystem;
     private SkinnedBufferManager skinnedBufferManager;
     private ProfilerManager profilerManager;
-
     private RenderSystem renderSystem;
 
     // Window Draw Steps

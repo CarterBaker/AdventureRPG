@@ -15,6 +15,8 @@ public class LayoutQueryAsyncContainer extends AsyncContainerPackage {
     RoadQueryStruct roadQueryStruct;
     FrameTransformStruct frameTransformStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 

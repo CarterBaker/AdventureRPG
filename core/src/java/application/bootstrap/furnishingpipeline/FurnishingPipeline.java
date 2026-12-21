@@ -13,6 +13,8 @@ public class FurnishingPipeline extends PipelinePackage {
      * and ahead of the vehicle and world pipelines that furnish from it.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(FurnishingManager.class);

@@ -10,6 +10,7 @@ public class FBODestinationStruct extends StructPackage {
      * rather than filling the full screen. Null means fullscreen.
      */
 
+    // Rect
     public float x;
     public float y;
     public float width;

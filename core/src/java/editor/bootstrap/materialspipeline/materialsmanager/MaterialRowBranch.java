@@ -2,11 +2,11 @@ package editor.bootstrap.materialspipeline.materialsmanager;
 
 import java.io.File;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.io.FileUtility;
@@ -47,7 +47,7 @@ class MaterialRowBranch extends BranchPackage {
         }
 
         rows.add(CharacterViewRowStruct.header(materialDocumentInstance.isDirty()
-                ? materialDocumentInstance.getMaterialName() + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
+                ? materialDocumentInstance.getMaterialName() + CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER
                 : materialDocumentInstance.getMaterialName()));
         rows.add(CharacterViewRowStruct.choice(
                 MaterialsSetting.MATERIALS_KEY_BASE,
@@ -55,14 +55,14 @@ class MaterialRowBranch extends BranchPackage {
                 CharacterViewUtility.toResourceLabel(materialDocumentInstance.getBaseTexture())));
         rows.add(CharacterViewRowStruct.header(MaterialsSetting.MATERIALS_HEADER_MAPS));
 
-        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_LABELS.length; m++) {
+        for (int m = 0; m < CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length; m++) {
             rows.add(CharacterViewRowStruct.choice(
                     CharacterViewUtility.toKey(MaterialsSetting.MATERIALS_KEY_MAP, m),
-                    EditorSetting.CHARACTER_PAINT_MAP_LABELS[m],
+                    CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS[m],
                     toSourceLabel(materialDocumentInstance, m)));
             rows.add(CharacterViewRowStruct.action(
                     CharacterViewUtility.toKey(MaterialsSetting.MATERIALS_KEY_IMAGE, m),
-                    MaterialsSetting.MATERIALS_LABEL_IMAGE_PREFIX + EditorSetting.CHARACTER_PAINT_MAP_LABELS[m]
+                    MaterialsSetting.MATERIALS_LABEL_IMAGE_PREFIX + CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS[m]
                             + MaterialsSetting.MATERIALS_LABEL_IMAGE_SUFFIX));
         }
 
@@ -197,7 +197,7 @@ class MaterialRowBranch extends BranchPackage {
 
         int map =
                 resolveIndex(key, MaterialsSetting.MATERIALS_KEY_IMAGE,
-                EditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
+                CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
 
         if (map != EngineSetting.INDEX_NOT_FOUND)
             materialsManager.setMapImage(map, imageFile);
@@ -211,7 +211,10 @@ class MaterialRowBranch extends BranchPackage {
     }
 
     private int resolveMap(String key) {
-        return resolveIndex(key, MaterialsSetting.MATERIALS_KEY_MAP, EditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
+        return resolveIndex(
+                key,
+                MaterialsSetting.MATERIALS_KEY_MAP,
+                CharacterEditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
     }
 
     private int resolveIndex(String key, String name, int count) {

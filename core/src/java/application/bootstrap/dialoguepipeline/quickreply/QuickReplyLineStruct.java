@@ -1,8 +1,8 @@
 package application.bootstrap.dialoguepipeline.quickreply;
 
 import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
+import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import engine.root.StructPackage;
 
 public class QuickReplyLineStruct extends StructPackage {

@@ -21,6 +21,7 @@ public class VehicleCargoInstance extends InstancePackage {
     private int cornerZ;
     private int orientation;
 
+    // Bounds
     private int minX;
     private int minY;
     private int minZ;

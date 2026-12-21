@@ -9,6 +9,9 @@ public class ThreadPipeline extends PipelinePackage {
      * Registers the internal thread manager which owns all thread handles
      * and provides async execution infrastructure to the rest of the engine.
      */
+
+    // Internal \\
+
     @Override
     protected void create() {
         create(ThreadManager.class);

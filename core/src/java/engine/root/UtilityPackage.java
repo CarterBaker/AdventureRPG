@@ -102,6 +102,7 @@ public abstract class UtilityPackage {
         return getClass().getSimpleName();
     }
 
+    // Time
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
 
     public static class InternalException extends RuntimeException {

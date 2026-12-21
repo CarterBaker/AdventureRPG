@@ -29,10 +29,10 @@ public class CursorSystem extends SystemPackage {
 
     // Capture — package-private, driven by InputManager \\
 
-    void capture(WindowInstance window) {
+    void capture(WindowInstance windowInstance) {
 
-        windowManager.captureLockWindow(window);
-        internal.windowPlatform.getInputForWindow(window.getGLWindow()).setCursorCatched(true);
+        windowManager.captureLockWindow(windowInstance);
+        internal.windowPlatform.getInputForWindow(windowInstance.getGLWindow()).setCursorCatched(true);
     }
 
     void releaseCapture() {
@@ -42,29 +42,30 @@ public class CursorSystem extends SystemPackage {
         windowManager.releaseCaptureLock();
 
         if (previouslyCapturedWindowInstance != null)
-            internal.windowPlatform.getInputForWindow(previouslyCapturedWindowInstance.getGLWindow()).setCursorCatched(false);
+            internal.windowPlatform.getInputForWindow(previouslyCapturedWindowInstance.getGLWindow()).setCursorCatched(
+            false);
     }
 
-    void releaseCaptureIfOwner(WindowInstance window) {
-        if (windowManager.getCapturedWindow() == window)
+    void releaseCaptureIfOwner(WindowInstance windowInstance) {
+        if (windowManager.getCapturedWindow() == windowInstance)
             releaseCapture();
     }
 
-    void captureCursor(boolean captured, WindowInstance window) {
+    void captureCursor(boolean captured, WindowInstance windowInstance) {
         if (captured)
-            capture(window);
+            capture(windowInstance);
         else
-            releaseCaptureIfOwner(window);
+            releaseCaptureIfOwner(windowInstance);
     }
 
     // Sprite cursor — public \\
 
-    public void setCursorSprite(SpriteHandle handle) {
-        applySpriteData(handle.getSpriteData());
+    public void setCursorSprite(SpriteHandle spriteHandle) {
+        applySpriteData(spriteHandle.getSpriteData());
     }
 
-    public void setCursorSprite(SpriteInstance instance) {
-        applySpriteData(instance.getSpriteData());
+    public void setCursorSprite(SpriteInstance spriteInstance) {
+        applySpriteData(spriteInstance.getSpriteData());
     }
 
     public void clearCursor() {
@@ -73,7 +74,8 @@ public class CursorSystem extends SystemPackage {
 
     // Implementation \\
 
-    private void applySpriteData(SpriteData data) {
-        EngineContext.input.setCursorFromSprite(data.getGpuHandle(), data.getWidth(), data.getHeight());
+    private void applySpriteData(SpriteData spriteData) {
+        EngineContext.input.setCursorFromSprite(
+                spriteData.getGpuHandle(), spriteData.getWidth(), spriteData.getHeight());
     }
 }

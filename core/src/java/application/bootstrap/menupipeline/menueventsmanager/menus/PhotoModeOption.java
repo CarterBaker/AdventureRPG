@@ -23,6 +23,7 @@ public enum PhotoModeOption {
     VIGNETTE(MenuSetting.PHOTO_OPTION_VIGNETTE, 0f, 0f, 1f, 0.05f),
     GRAIN(MenuSetting.PHOTO_OPTION_GRAIN, 0f, 0f, 1f, 0.05f);
 
+    // Values
     public static final PhotoModeOption[] VALUES = values();
 
     // Internal

@@ -113,7 +113,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Sun, moon and star light | `docs/LightingPipeline.md` |
 | Image editing framework (strokes, layers, history, map generation) | `docs/ImagePipeline.md` |
 | Image Editor, Palette maps, layered images | `docs/ImageEditorPipeline.md` |
-| Editor tabs, docking, layouts, tools, shortcut dispatch, File menu, Layers and Properties targets, info content, commands, stamps, transitions, libraries, materials, tree viewer and impostors (code) | `docs/EditorCorePipeline.md` |
+| Editor tabs, docking, layouts, tools, shortcut dispatch, File menu, Layers and Properties targets, info content, commands, stamps, transitions, libraries, materials, tree viewer and impostors, editor menu callbacks, the editor's runtime contexts (code) | `docs/EditorCorePipeline.md` |
 | World Editor, planners, construct tools, Item Editor, Dialogue Trainer, Animation and Animation Tree Editors (code) | `docs/EditorToolsPipeline.md` |
 | Character tool tabs, UV and Animation Editors, races, appearance | `docs/CharacterEditorPipeline.md` |
 | Levels, stats, gear, skills, professions, morality, health | `docs/ProgressionPipeline.md`, `docs/Progression.md` |

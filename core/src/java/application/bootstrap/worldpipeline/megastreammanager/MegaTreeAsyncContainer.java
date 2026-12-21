@@ -20,6 +20,8 @@ public class MegaTreeAsyncContainer extends AsyncContainerPackage {
     // Model
     TreeModelStruct treeModelStruct;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -27,6 +29,8 @@ public class MegaTreeAsyncContainer extends AsyncContainerPackage {
         this.leaves = new FloatArrayList();
         this.treeModelStruct = new TreeModelStruct();
     }
+
+    // Accessible \\
 
     @Override
     public void reset() {

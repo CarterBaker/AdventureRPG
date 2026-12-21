@@ -5,15 +5,16 @@ import java.util.Objects;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.propertiespipeline.util.PlannerFieldUtility;
+import editor.bootstrap.toolpipeline.tool.NodeGraphStruct;
 import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePlannerNode;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePlannerParameter;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePreviewLayerStruct;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -370,6 +371,15 @@ public class TreeViewerManager extends ManagerPackage {
         return treePreviewBranch.getRevision();
     }
 
+    // Graph \\
+
+    private void addParameterLines(NodeGraphStruct nodeGraphStruct, TreePlannerNode node) {
+        for (TreePlannerParameter parameter : TreePlannerParameter.VALUES)
+            if (parameter.node == node)
+                nodeGraphStruct.addLine(parameter.label + TreeViewerSetting.TREE_PLANNER_NODE_LINE_SEPARATOR
+                        + formatValue(parameter));
+    }
+
     // Accessible \\
 
     public String getTreeName() {
@@ -398,5 +408,45 @@ public class TreeViewerManager extends ManagerPackage {
 
     public int getRevision() {
         return revision;
+    }
+
+    public String getPlannerStatus() {
+
+        String treeName = getTreeName();
+
+        if (treeName == null)
+            return TreeViewerSetting.TREE_PLANNER_STATUS_NONE;
+
+        StringBuilder stringBuilder = new StringBuilder(treeName)
+                .append(TreeViewerSetting.TREE_PLANNER_STATUS_SEPARATOR)
+                .append(TreeViewerSetting.TREE_PLANNER_STATUS_AGE)
+                .append(Math.round(getAge() * TreeViewerSetting.TREE_PLANNER_STATUS_PERCENT))
+                .append(TreeViewerSetting.TREE_PLANNER_STATUS_PERCENT_SIGN)
+                .append(TreeViewerSetting.TREE_PLANNER_STATUS_SEPARATOR)
+                .append(TreeViewerSetting.TREE_PLANNER_STATUS_SEED)
+                .append(getSeed());
+
+        if (getStatusMessage() != null)
+            stringBuilder.append(TreeViewerSetting.TREE_PLANNER_STATUS_SEPARATOR).append(
+            getStatusMessage());
+
+        return stringBuilder.toString();
+    }
+
+    public void buildPlannerGraph(NodeGraphStruct nodeGraphStruct) {
+
+        for (TreePlannerNode node : TreePlannerNode.VALUES) {
+
+            nodeGraphStruct.addNode(node.name(), node.displayName, node == getNode());
+
+            if (getTreeName() != null)
+                addParameterLines(nodeGraphStruct, node);
+        }
+
+        nodeGraphStruct.markFraming(TreePlannerNode.TREE.ordinal());
+
+        for (TreePlannerNode node : TreePlannerNode.VALUES)
+            if (node.parent != null)
+                nodeGraphStruct.addLink(node.parent.ordinal(), node.ordinal());
     }
 }

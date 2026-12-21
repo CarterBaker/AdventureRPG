@@ -28,6 +28,7 @@ public class VehicleHullStruct extends StructPackage {
     private final Vector3 centerOfMass;
     private final float draft;
 
+    // Dry
     private final boolean[] dryCells;
     private final int dryOriginX;
     private final int dryOriginY;
@@ -45,6 +46,7 @@ public class VehicleHullStruct extends StructPackage {
     // Lumps
     private final ObjectArrayList<VehicleLumpStruct> lumps;
 
+    // Contact
     private final FloatArrayList contactPoints;
 
     // Mask

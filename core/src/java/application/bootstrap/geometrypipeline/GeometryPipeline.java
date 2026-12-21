@@ -22,6 +22,8 @@ public class GeometryPipeline extends PipelinePackage {
      * build on demand.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

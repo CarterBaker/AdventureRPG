@@ -2,12 +2,12 @@ package editor.runtime.hierarchy;
 
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
+import editor.bootstrap.infopipeline.InfoSetting;
+import editor.bootstrap.infopipeline.infomanager.HierarchyPanelSystem;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.EditorSetting;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.hierarchy.panel.HierarchyPanelSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
 import engine.root.ContextPackage;
 
 public class HierarchyContext extends ContextPackage implements PropertiesProvider, FileMenuProvider {
@@ -17,18 +17,14 @@ public class HierarchyContext extends ContextPackage implements PropertiesProvid
      * out and drives every tab; this context only hosts the panel.
      */
 
-    // Internal
-    private HierarchyPanelSystem hierarchyPanelSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.hierarchyPanelSystem = create(HierarchyPanelSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
+
+        create(HierarchyPanelSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
     }
 
     @Override
@@ -38,7 +34,6 @@ public class HierarchyContext extends ContextPackage implements PropertiesProvid
 
     // Properties \\
 
-    // The entry selected here, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -48,6 +43,6 @@ public class HierarchyContext extends ContextPackage implements PropertiesProvid
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_INFO;
+        return InfoSetting.FILE_MENU_INFO;
     }
 }

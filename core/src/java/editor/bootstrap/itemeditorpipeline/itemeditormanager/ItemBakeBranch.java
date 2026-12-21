@@ -22,8 +22,8 @@ import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
 import engine.root.BranchPackage;
@@ -292,7 +292,7 @@ class ItemBakeBranch extends BranchPackage {
             AliasStruct aliasStruct,
             File sourceFile) {
 
-        String[] paintSuffixes = EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES;
+        String[] paintSuffixes = CharacterEditorSetting.CHARACTER_PAINT_MAP_SUFFIXES;
 
         for (int i = 0; i < paintSuffixes.length; i++)
             if (aliasLibraryStruct.findAlias(paintSuffixes[i]) == aliasStruct)
@@ -387,8 +387,8 @@ class ItemBakeBranch extends BranchPackage {
         String instanceName = textureName.substring(
                 textureName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
         File packFolder = new File(textureRoot, ItemEditorSetting.ITEM_BAKE_PACK);
-        File file = new File(packFolder, instanceName + EditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR + suffix
-                + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + ImageSetting.IMAGE_FORMAT);
+        File file = new File(packFolder, instanceName + CharacterEditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR + suffix
+                + CharacterEditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + ImageSetting.IMAGE_FORMAT);
         Pixmap pixmap = PixmapUtility.fromBufferedImage(image, false);
 
         packFolder.mkdirs();
@@ -411,7 +411,7 @@ class ItemBakeBranch extends BranchPackage {
             int texels,
             int atlasSize) {
 
-        RigHandle rigHandle = rigManager.getRigHandleFromRigName(EditorSetting.ITEM_BAKE_RIG);
+        RigHandle rigHandle = rigManager.getRigHandleFromRigName(ItemEditorSetting.ITEM_BAKE_RIG);
         RiggedMeshStruct riggedMeshStruct = new RiggedMeshStruct(rigHandle);
         int rootBone = rigHandle.getBoneIndex(ItemEditorSetting.ITEM_BAKE_ROOT_BONE);
         int texture = riggedMeshStruct.resolveTexture(textureName);

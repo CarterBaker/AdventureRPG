@@ -15,6 +15,8 @@ public class ShipwrightPipeline extends PipelinePackage {
      * the vehicles are loaded.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

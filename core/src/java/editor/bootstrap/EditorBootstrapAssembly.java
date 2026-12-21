@@ -7,6 +7,9 @@ import editor.bootstrap.biomeplannerpipeline.BiomePlannerPipeline;
 import editor.bootstrap.cameraplannerpipeline.CameraPlannerPipeline;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorPipeline;
 import editor.bootstrap.commandpipeline.CommandPipeline;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorPipeline;
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerPipeline;
+import editor.bootstrap.editormenupipeline.EditorMenuPipeline;
 import editor.bootstrap.filemenupipeline.FileMenuPipeline;
 import editor.bootstrap.imageeditorpipeline.ImageEditorPipeline;
 import editor.bootstrap.infopipeline.InfoPipeline;
@@ -18,13 +21,11 @@ import editor.bootstrap.notelibrarypipeline.NoteLibraryPipeline;
 import editor.bootstrap.propertiespipeline.PropertiesPipeline;
 import editor.bootstrap.recorderpipeline.RecorderPipeline;
 import editor.bootstrap.sceneassetspipeline.SceneAssetsPipeline;
-import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerPipeline;
 import editor.bootstrap.settlementplannerpipeline.SettlementPlannerPipeline;
 import editor.bootstrap.shipviewerpipeline.ShipViewerPipeline;
 import editor.bootstrap.shortcutpipeline.ShortcutPipeline;
 import editor.bootstrap.soundlibrarypipeline.SoundLibraryPipeline;
 import editor.bootstrap.stamppipeline.StampPipeline;
-import editor.bootstrap.constructeditorpipeline.ConstructEditorPipeline;
 import editor.bootstrap.stylebuilderpipeline.StyleBuilderPipeline;
 import editor.bootstrap.tabpipeline.TabPipeline;
 import editor.bootstrap.toolpipeline.ToolPipeline;
@@ -32,38 +33,27 @@ import editor.bootstrap.transitionpipeline.TransitionPipeline;
 import editor.bootstrap.treeimpostorpipeline.TreeImpostorPipeline;
 import editor.bootstrap.treeviewerpipeline.TreeViewerPipeline;
 import editor.bootstrap.worldeditorpipeline.WorldEditorPipeline;
-import editor.runtime.menueventsmanager.EditorMenuEventsManager;
 import engine.root.AssemblyPackage;
 
 public class EditorBootstrapAssembly extends AssemblyPackage {
 
     /*
-     * Editor bootstrap root. Registers editor-global bootstrap managers that
-     * must be available before runtime editor contexts and menu reflection run:
-     * the tab pipeline, the info pipeline behind every hierarchy tab and info
-     * panel, the brush presets and the one set of tools every editor that
-     * takes tools shares, the item editor pipeline shared by every item
-     * editor, the image editing framework and the world editor pipeline built
-     * on it, the settlement planner pipeline whose design the world editor
-     * places, the camera planner pipeline whose cameras the main menu looks
-     * out from, the biome planner pipeline whose small world the biome viewer
-     * flies over, the tree planner pipeline whose row of a species at every
-     * detail the tree viewer shows, the character, face, animation and
-     * animation tree editor pipelines, the Image Editor's layered images, the
-     * command pipeline that routes console commands to every Dev window, the recorder pipeline that records,
-     * plays back and exports from a Dev window, the transitions every tool
-     * that cuts footage together lays between its clips, the shortcut
-     * pipeline that runs every tool's keys, the tool the File and Edit menus
-     * act on, the window the Layers tab lists the layers of, the materials every
-     * window that lays one chooses from, and the one set
-     * of editor menu branches the toolbar, every tab's chrome, and every tool
-     * route their callbacks to.
+     * Editor bootstrap root. Creates every editor pipeline before any editor window's context runs, in dependency
+     * order: the tab pipeline and its frame, toolbar and hint bar; the info pipeline behind every hierarchy and info
+     * panel; stamps; the tool pipeline every editor that takes tools shares, with its input, view camera, node graph
+     * and brushes; properties and the palette, layers, materials and the File menu; then each tool's own pipeline, from
+     * the item, world, settlement, camera, biome and tree editors through ships, constructs, layouts, characters,
+     * images and animation; the command, transition and recorder pipelines behind the Dev windows; the sound and note
+     * libraries, scene assets and the dialogue trainer; the shortcut pipeline that runs every tool's keys; and last the
+     * editor menu pipeline, whose branches the toolbar, every tab's chrome and every tool route their callbacks to, so
+     * each can fetch what it acts on.
      */
 
     // Internal \\
 
     @Override
     protected void create() {
+
         create(TabPipeline.class);
         create(InfoPipeline.class);
         create(StampPipeline.class);
@@ -96,6 +86,6 @@ public class EditorBootstrapAssembly extends AssemblyPackage {
         create(SceneAssetsPipeline.class);
         create(DialogueTrainerPipeline.class);
         create(ShortcutPipeline.class);
-        create(EditorMenuEventsManager.class);
+        create(EditorMenuPipeline.class);
     }
 }

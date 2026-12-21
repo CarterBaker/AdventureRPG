@@ -15,6 +15,8 @@ public class MusicPipeline extends PipelinePackage {
      * something names one and reads a player's MIDI songs when they are played.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

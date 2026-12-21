@@ -41,12 +41,15 @@ public class TideManager extends ManagerPackage {
     private boolean held;
 
     // Scratch
-    private final Vector3 bodyDirection = new Vector3();
+    private Vector3 bodyDirection;
 
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Scratch
+        this.bodyDirection = new Vector3();
 
         // Tide
         settleAtMean();

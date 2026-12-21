@@ -4,6 +4,7 @@ import application.kernel.windowpipeline.window.WindowData;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.Input;
 import engine.root.ContextPackage;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -22,25 +23,31 @@ public class WindowManager extends ManagerPackage {
 
     @FunctionalInterface
     public interface FocusListener {
-        void onWindowFocused(WindowInstance window);
+        void onWindowFocused(WindowInstance windowInstance);
     }
 
+    // Window
     private ObjectArrayList<WindowInstance> windows;
-    private final ObjectArrayList<WindowInstance> hoveredWindows = new ObjectArrayList<>();
+    private ObjectArrayList<WindowInstance> hoveredWindows;
     private WindowInstance mainWindowInstance;
     private WindowInstance focusedWindowInstance;
     private WindowInstance renderWindowInstance;
     private WindowInstance contextWindowInstance;
     private WindowInstance capturedWindowInstance;
     private FocusListener focusListener;
-
     private int nextWindowID;
-    private int nextZOrder = 1;
+    private int nextZOrder;
 
-    private final float[] cursorPosScratch = new float[2];
+    // Scratch
+    private float[] cursorPosScratch;
 
     @Override
     protected void create() {
+
+        // Values
+        this.hoveredWindows = new ObjectArrayList<>();
+        this.nextZOrder = 1;
+        this.cursorPosScratch = new float[EngineSetting.VECTOR2_COMPONENT_COUNT];
 
         this.windows = new ObjectArrayList<>();
         this.nextWindowID = 1;
@@ -139,31 +146,32 @@ public class WindowManager extends ManagerPackage {
         });
     }
 
-    private long effectiveArea(WindowInstance w) {
-        return w.hasNativeHandle()
-                ? (long) w.getWidth() * w.getHeight()
-                : (long) w.getCompositeW() * (long) w.getCompositeH();
+    private long effectiveArea(WindowInstance windowInstance) {
+        return windowInstance.hasNativeHandle()
+                ? (long) windowInstance.getWidth() * windowInstance.getHeight()
+                : (long) windowInstance.getCompositeW() * (long) windowInstance.getCompositeH();
     }
 
     // Registration \\
 
-    public void registerMainWindow(WindowInstance window) {
+    public void registerMainWindow(WindowInstance windowInstance) {
 
-        verifyWindowRegistration(window, true);
-        this.mainWindowInstance = window;
-        this.focusedWindowInstance = window;
-        registerWindow(window);
+        verifyWindowRegistration(windowInstance, true);
+        this.mainWindowInstance = windowInstance;
+        this.focusedWindowInstance = windowInstance;
+        registerWindow(windowInstance);
     }
 
-    public void registerDetachedWindow(WindowInstance window) {
+    public void registerDetachedWindow(WindowInstance windowInstance) {
 
-        verifyWindowRegistration(window, false);
-        registerWindow(window);
+        verifyWindowRegistration(windowInstance, false);
+        registerWindow(windowInstance);
     }
 
     public <T extends ContextPackage> WindowInstance openWindow(String title, Class<T> contextClass) {
 
-        WindowData windowData = new WindowData(issueWindowID(), mainWindowInstance.getWidth(), mainWindowInstance.getHeight(), title);
+        WindowData windowData =
+                new WindowData(issueWindowID(), mainWindowInstance.getWidth(), mainWindowInstance.getHeight(), title);
         WindowInstance windowInstance = create(WindowInstance.class);
 
         windowInstance.constructor(windowData);
@@ -173,40 +181,40 @@ public class WindowManager extends ManagerPackage {
         return windowInstance;
     }
 
-    public WindowInstance createLogicalWindow(String title, WindowInstance compositeTarget) {
+    public WindowInstance createLogicalWindow(String title, WindowInstance compositeTargetWindowInstance) {
 
-        if (compositeTarget == null)
+        if (compositeTargetWindowInstance == null)
             throwException("Cannot create logical window without a composite target.");
 
         WindowData windowData = new WindowData(
                 issueWindowID(),
-                compositeTarget.getWidth(),
-                compositeTarget.getHeight(),
+                compositeTargetWindowInstance.getWidth(),
+                compositeTargetWindowInstance.getHeight(),
                 title,
                 false);
         WindowInstance windowInstance = create(WindowInstance.class);
 
         windowInstance.constructor(windowData);
-        windowInstance.setCompositeTarget(compositeTarget);
+        windowInstance.setCompositeTarget(compositeTargetWindowInstance);
         registerDetachedWindow(windowInstance);
 
         return windowInstance;
     }
 
-    private void registerWindow(WindowInstance window) {
+    private void registerWindow(WindowInstance windowInstance) {
 
-        windows.add(window);
+        windows.add(windowInstance);
 
-        if (window.getWindowData().shouldCreateOSWindow())
-            internal.windowPlatform.openWindow(window);
+        if (windowInstance.getWindowData().shouldCreateOSWindow())
+            internal.windowPlatform.openWindow(windowInstance);
     }
 
-    public void removeWindow(WindowInstance window) {
+    public void removeWindow(WindowInstance windowInstance) {
 
-        windows.remove(window);
-        hoveredWindows.remove(window);
+        windows.remove(windowInstance);
+        hoveredWindows.remove(windowInstance);
 
-        if (focusedWindowInstance == window)
+        if (focusedWindowInstance == windowInstance)
             focusedWindowInstance = null;
     }
 
@@ -218,18 +226,19 @@ public class WindowManager extends ManagerPackage {
 
     // Z-Order \\
 
-    public void bringToFront(WindowInstance window) {
-        window.setZOrder(nextZOrder++);
+    public void bringToFront(WindowInstance windowInstance) {
+        windowInstance.setZOrder(nextZOrder++);
     }
 
-    public boolean isFrontmost(WindowInstance window) {
+    public boolean isFrontmost(WindowInstance windowInstance) {
 
-        WindowInstance glWindowInstance = window.getGLWindow();
+        WindowInstance glWindowInstance = windowInstance.getGLWindow();
 
         for (int i = 0; i < windows.size(); i++) {
             WindowInstance otherWindowInstance = windows.get(i);
 
-            if (otherWindowInstance.getGLWindow() == glWindowInstance && otherWindowInstance.getZOrder() > window.getZOrder())
+            if (otherWindowInstance.getGLWindow() == glWindowInstance
+                    && otherWindowInstance.getZOrder() > windowInstance.getZOrder())
                 return false;
         }
 
@@ -238,42 +247,42 @@ public class WindowManager extends ManagerPackage {
 
     // Render / context frame tracking \\
 
-    public void beginRenderWindow(WindowInstance window) {
-        this.renderWindowInstance = window;
+    public void beginRenderWindow(WindowInstance windowInstance) {
+        this.renderWindowInstance = windowInstance;
     }
 
     public void endRenderWindow() {
         this.renderWindowInstance = null;
     }
 
-    public void beginContextWindow(WindowInstance window) {
-        this.contextWindowInstance = window;
+    public void beginContextWindow(WindowInstance windowInstance) {
+        this.contextWindowInstance = windowInstance;
     }
 
     public void endContextWindow() {
         this.contextWindowInstance = null;
     }
 
-    public WindowInstance enterGLContext(WindowInstance window) {
+    public WindowInstance enterGLContext(WindowInstance windowInstance) {
 
         WindowInstance previousWindowInstance = contextWindowInstance;
 
-        internal.windowPlatform.makeContextCurrent(window.getGLWindow());
+        internal.windowPlatform.makeContextCurrent(windowInstance.getGLWindow());
 
         return previousWindowInstance;
     }
 
-    public void exitGLContext(WindowInstance previous) {
-        if (previous != null)
-            internal.windowPlatform.makeContextCurrent(previous.getGLWindow());
+    public void exitGLContext(WindowInstance windowInstance) {
+        if (windowInstance != null)
+            internal.windowPlatform.makeContextCurrent(windowInstance.getGLWindow());
         else
             internal.windowPlatform.restoreMainContext();
     }
 
     // Capture \\
 
-    public void captureLockWindow(WindowInstance window) {
-        this.capturedWindowInstance = window;
+    public void captureLockWindow(WindowInstance windowInstance) {
+        this.capturedWindowInstance = windowInstance;
     }
 
     public void releaseCaptureLock() {
@@ -302,15 +311,15 @@ public class WindowManager extends ManagerPackage {
         return capturedWindowInstance;
     }
 
-    public void setFocusedWindow(WindowInstance window) {
+    public void setFocusedWindow(WindowInstance windowInstance) {
 
-        if (focusedWindowInstance == window)
+        if (focusedWindowInstance == windowInstance)
             return;
 
-        this.focusedWindowInstance = window;
+        this.focusedWindowInstance = windowInstance;
 
-        if (focusListener != null && window != null)
-            focusListener.onWindowFocused(window);
+        if (focusListener != null && windowInstance != null)
+            focusListener.onWindowFocused(windowInstance);
     }
 
     public void setFocusListener(FocusListener listener) {
@@ -329,30 +338,30 @@ public class WindowManager extends ManagerPackage {
         return windows;
     }
 
-    public void reparentWindow(WindowInstance window, WindowInstance newParent) {
+    public void reparentWindow(WindowInstance windowWindowInstance, WindowInstance newParentWindowInstance) {
 
-        WindowInstance previousGLWindowInstance = window.getGLWindow();
+        WindowInstance previousGLWindowInstance = windowWindowInstance.getGLWindow();
 
-        window.setCompositeTarget(newParent);
-        window.migrateRenderResources(previousGLWindowInstance);
+        windowWindowInstance.setCompositeTarget(newParentWindowInstance);
+        windowWindowInstance.migrateRenderResources(previousGLWindowInstance);
     }
 
-    public void placeOsWindow(WindowInstance window, int screenX, int screenY, int width, int height) {
+    public void placeOsWindow(WindowInstance windowInstance, int screenX, int screenY, int width, int height) {
 
-        if (window == null || !window.hasNativeHandle())
+        if (windowInstance == null || !windowInstance.hasNativeHandle())
             throwException("Cannot place a window that has no OS window.");
 
-        internal.windowPlatform.placeWindow(window, screenX, screenY, width, height);
+        internal.windowPlatform.placeWindow(windowInstance, screenX, screenY, width, height);
     }
 
     // Validation \\
 
-    private void verifyWindowRegistration(WindowInstance window, boolean isMain) {
+    private void verifyWindowRegistration(WindowInstance windowInstance, boolean isMain) {
 
-        if (window == null)
+        if (windowInstance == null)
             throwException("Cannot register null window.");
 
-        int id = window.getWindowID();
+        int id = windowInstance.getWindowID();
 
         if (isMain && id != 0)
             throwException("Main window must use window ID 0. Received: " + id);
@@ -373,14 +382,14 @@ public class WindowManager extends ManagerPackage {
         return false;
     }
 
-    public void destroyOsWindow(WindowInstance window) {
+    public void destroyOsWindow(WindowInstance windowInstance) {
 
-        if (window == null || window == mainWindowInstance || !window.hasNativeHandle())
+        if (windowInstance == null || windowInstance == mainWindowInstance || !windowInstance.hasNativeHandle())
             return;
 
-        internal.windowPlatform.makeContextCurrent(window);
-        window.dispose();
-        internal.windowPlatform.destroyWindow(window);
+        internal.windowPlatform.makeContextCurrent(windowInstance);
+        windowInstance.dispose();
+        internal.windowPlatform.destroyWindow(windowInstance);
         internal.windowPlatform.restoreMainContext();
     }
 }

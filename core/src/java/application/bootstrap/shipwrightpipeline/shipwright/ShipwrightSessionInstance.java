@@ -22,6 +22,7 @@ public class ShipwrightSessionInstance extends DraftSessionInstance<ShipBlueprin
      * each with a revision its viewer uploads by; the cursor is laid over the sheet as it is drawn on screen.
      */
 
+    // Tab
     private ShipwrightTab tab;
     private int[] tabEntries;
     private ShipwrightTool tool;
@@ -34,19 +35,23 @@ public class ShipwrightSessionInstance extends DraftSessionInstance<ShipBlueprin
     private int itemIndex;
     private int spin;
 
+    // Design
     private int designOption;
     private boolean designQuestion;
 
+    // Hover
     private ShipPickStruct hoverShipPickStruct;
 
     // Compile
     private ShipLayoutStruct shipLayoutStruct;
     private ShipSurveyStruct shipSurveyStruct;
 
+    // Survey
     private boolean surveyDue;
     private float surveyCountdown;
     private int surveyRevision;
 
+    // Views
     private byte[] sidePixels;
     private byte[] topPixels;
     private int sideWidth;

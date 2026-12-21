@@ -155,19 +155,24 @@ public class CreatorAppearanceBranch extends BranchPackage {
             case BUILD -> creatorBodyBranch.injectBuild(creatorSessionInstance);
             case HEAD -> creatorBodyBranch.injectHeadShape(creatorSessionInstance);
             case COLOR ->
-                    injectColor(creatorSessionInstance, SkinnedColor.VALUES[appearanceOptionStruct.getIndex()], labelled);
+                    injectColor(
+                    creatorSessionInstance, SkinnedColor.VALUES[appearanceOptionStruct.getIndex()], labelled);
             case DETAIL ->
                     creatorBodyBranch.injectSlider(
                             creatorSessionInstance, CreatorSlider.DETAIL, appearanceOptionStruct.getIndex());
             case OVERLAY ->
                     injectOverlay(creatorSessionInstance, SkinnedOverlay.VALUES[appearanceOptionStruct.getIndex()]);
-            case FEATURE -> injectFeature(creatorSessionInstance, FeatureSlot.VALUES[appearanceOptionStruct.getIndex()]);
+            case FEATURE -> injectFeature(
+                    creatorSessionInstance, FeatureSlot.VALUES[appearanceOptionStruct.getIndex()]);
             case SLIDERS ->
                     creatorBodyBranch.injectShapeGroup(creatorSessionInstance, appearanceOptionStruct.getGroupName());
         }
     }
 
-    private void injectColor(CreatorSessionInstance creatorSessionInstance, SkinnedColor skinnedColor, boolean labelled) {
+    private void injectColor(
+            CreatorSessionInstance creatorSessionInstance,
+            SkinnedColor skinnedColor,
+            boolean labelled) {
 
         if (labelled)
             characterCreatorBranch.injectSectionHeader(

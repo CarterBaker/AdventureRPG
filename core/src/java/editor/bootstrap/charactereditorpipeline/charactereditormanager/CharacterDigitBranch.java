@@ -4,9 +4,9 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -53,7 +53,7 @@ class CharacterDigitBranch extends BranchPackage {
 
         Vector3 joint = new Vector3();
 
-        CharacterPoseUtility.getTranslation(riggedMeshStruct.getRigHandle().getBindWorldMatrix(rootBone), joint);
+        TransformUtility.getTranslation(riggedMeshStruct.getRigHandle().getBindWorldMatrix(rootBone), joint);
 
         resolveHeld(riggedMeshStruct.getRigHandle(), rootBone);
 

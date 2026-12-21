@@ -3,10 +3,9 @@ package editor.bootstrap.recorderpipeline.util;
 import java.nio.ByteBuffer;
 
 import editor.bootstrap.recorderpipeline.RecorderSetting;
-import org.jcodec.common.model.Picture;
-
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import org.jcodec.common.model.Picture;
 
 public class VideoFrameUtility extends EngineUtility {
 

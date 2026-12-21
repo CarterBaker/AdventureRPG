@@ -61,12 +61,15 @@ public class CharacterAttributeBranch extends BranchPackage {
         for (short attributeID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 attributeID < attributeManager.getAttributeIDCount();
                 attributeID++)
-            injectAttributeRow(characterSessionInstance, attributeManager.getAttributeHandleFromAttributeID(attributeID));
+            injectAttributeRow(
+            characterSessionInstance, attributeManager.getAttributeHandleFromAttributeID(attributeID));
 
         populatePreview(characterSessionInstance, staged > 0);
     }
 
-    private void injectAttributeRow(CharacterSessionInstance characterSessionInstance, AttributeHandle attributeHandle) {
+    private void injectAttributeRow(
+            CharacterSessionInstance characterSessionInstance,
+            AttributeHandle attributeHandle) {
 
         ProgressionHandle progressionHandle = characterSessionInstance.getPlayer().getProgressionHandle();
         short attributeID = attributeHandle.getAttributeID();

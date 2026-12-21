@@ -22,28 +22,52 @@ public class BiomeBlendStruct extends StructPackage {
      */
 
     // Contributors
-    private final BiomeHandle[] biomes = new BiomeHandle[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final float[] weights = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final float[] bufferShares = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final float[] convertedShares = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final float[] crests = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final BiomeHandle[] biomes;
+    private final float[] weights;
+    private final float[] bufferShares;
+    private final float[] convertedShares;
+    private final float[] crests;
 
     // Still Water
-    private final int[] waterLevels = new int[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final long[] lakeHashes = new long[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final double[] lakeCentersX = new double[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final double[] lakeCentersZ = new double[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final int[] lakeOffsets = new int[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final int[] waterLevels;
+    private final long[] lakeHashes;
+    private final double[] lakeCentersX;
+    private final double[] lakeCentersZ;
+    private final int[] lakeOffsets;
 
     // Base
-    private final BiomeHandle[] baseBiomes = new BiomeHandle[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
-    private final float[] baseWeights = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final BiomeHandle[] baseBiomes;
+    private final float[] baseWeights;
 
+    // Weight
     private int count;
     private float weightSum;
     private float bufferWeight;
     private int baseCount;
     private float baseWeightSum;
+
+    // Constructor \\
+
+    public BiomeBlendStruct() {
+
+        // Contributors
+        this.biomes = new BiomeHandle[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.weights = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.bufferShares = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.convertedShares = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.crests = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+
+        // Still Water
+        this.waterLevels = new int[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.lakeHashes = new long[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.lakeCentersX = new double[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.lakeCentersZ = new double[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.lakeOffsets = new int[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+
+        // Base
+        this.baseBiomes = new BiomeHandle[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+        this.baseWeights = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    }
 
     // Accumulation \\
 

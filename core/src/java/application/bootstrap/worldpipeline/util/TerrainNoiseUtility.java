@@ -6,6 +6,7 @@ import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.NoiseUtility;
+import engine.util.mathematics.extras.PeriodUtility;
 import engine.util.mathematics.extras.SeamlessAxisNoiseUtility;
 
 public final class TerrainNoiseUtility extends EngineUtility {
@@ -21,6 +22,8 @@ public final class TerrainNoiseUtility extends EngineUtility {
      * torus blends toward the one-period-back sample only within a thin margin
      * of each seam so it wraps on both axes.
      */
+
+    // Fractal \\
 
     static float sampleFractal(
             long seed,
@@ -79,6 +82,8 @@ public final class TerrainNoiseUtility extends EngineUtility {
         return amplitudeSum > 0f ? sum / amplitudeSum : 0f;
     }
 
+    // Volume \\
+
     public static float sampleVolume(
             long seed,
             SurfacePointStruct surfacePointStruct,
@@ -99,8 +104,8 @@ public final class TerrainNoiseUtility extends EngineUtility {
 
         double worldWidthBlocks = surfacePointStruct.getWrapWidth();
         double worldHeightBlocks = surfacePointStruct.getWrapHeight();
-        double wrappedX = wrapIntoRange(surfacePointStruct.getX(), worldWidthBlocks);
-        double wrappedZ = wrapIntoRange(surfacePointStruct.getZ(), worldHeightBlocks);
+        double wrappedX = PeriodUtility.wrap(surfacePointStruct.getX(), worldWidthBlocks);
+        double wrappedZ = PeriodUtility.wrap(surfacePointStruct.getZ(), worldHeightBlocks);
         double scaledY = worldY * verticalScale / wavelengthBlocks;
         double margin = wavelengthBlocks * EngineSetting.NOISE_SEAM_BLEND_WAVELENGTHS;
 
@@ -145,15 +150,7 @@ public final class TerrainNoiseUtility extends EngineUtility {
         return CurveUtility.smoothstep((float) (1.0 - distanceFromSeam / clampedMargin));
     }
 
-    private static double wrapIntoRange(double value, double range) {
-
-        if (range <= 0.0)
-            return value;
-
-        double wrapped = value % range;
-
-        return wrapped < 0.0 ? wrapped + range : wrapped;
-    }
+    // Utility \\
 
     private static float sampleSingle(long seed, SurfacePointStruct surfacePointStruct, double wavelengthBlocks) {
 

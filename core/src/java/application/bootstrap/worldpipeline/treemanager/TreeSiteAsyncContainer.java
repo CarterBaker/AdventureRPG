@@ -22,7 +22,9 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
      * the region widened by a full clearance on every side, the biomes found
      * around it and the placement cells one kind of tree covers, every site
      * rolled so far with the keys already taken, and the buckets that sort
-     * those sites by place so each is judged only against its neighbours. The
+     * those sites by place so each is judged only against its neighbours,
+     * each site's place and clearance copied flat beside them so that judging
+     * reads plain arrays. The
      * sites are pooled and kept warm between searches, so a search allocates
      * nothing once its pool has grown. The region is given in a home chunk's
      * coordinates, its point resolving where any of them truly stands and its
@@ -60,6 +62,9 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
     int bucketsZ;
     int[] bucketHeads;
     int[] bucketNext;
+    int[] bucketRelativeX;
+    int[] bucketRelativeZ;
+    float[] bucketClearanceBlocks;
 
     @Override
     protected void create() {
@@ -84,6 +89,9 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
         // Buckets
         this.bucketHeads = new int[0];
         this.bucketNext = new int[0];
+        this.bucketRelativeX = new int[0];
+        this.bucketRelativeZ = new int[0];
+        this.bucketClearanceBlocks = new float[0];
     }
 
     @Override
@@ -118,8 +126,12 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
         if (bucketHeads.length < bucketCount)
             this.bucketHeads = new int[bucketCount];
 
-        if (bucketNext.length < siteCount)
+        if (bucketNext.length < siteCount) {
             this.bucketNext = new int[sites.size()];
+            this.bucketRelativeX = new int[sites.size()];
+            this.bucketRelativeZ = new int[sites.size()];
+            this.bucketClearanceBlocks = new float[sites.size()];
+        }
 
         Arrays.fill(bucketHeads, 0, bucketCount, EngineSetting.INDEX_NOT_FOUND);
     }

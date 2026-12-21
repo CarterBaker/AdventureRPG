@@ -1,36 +1,37 @@
 package editor.runtime.itemeditor;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ItemEditorBranch;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuSourceSystem;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
+import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorFrameSystem;
 import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorManager;
+import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorMenuSystem;
+import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorRenderSystem;
+import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorToolSystem;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
+import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
+import editor.bootstrap.toolpipeline.tool.ViewCameraSubject;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.toolmanager.ViewGizmoSystem;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.runtime.EditorSetting;
-import editor.runtime.filemenusource.FileMenuSourceSystem;
-import editor.runtime.input.EditorInputSystem;
-import editor.runtime.itemeditor.frame.ItemEditorFrameSystem;
-import editor.runtime.itemeditor.menu.ItemEditorMenuSystem;
-import editor.runtime.itemeditor.render.ItemEditorRenderSystem;
-import editor.runtime.itemeditor.tool.ItemEditorToolSystem;
-import editor.runtime.layerssource.LayersSourceSystem;
-import editor.runtime.menueventsmanager.menus.ItemEditorBranch;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
-import editor.runtime.toolcanvas.ToolCanvasSystem;
-import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraStateStruct;
-import editor.runtime.viewcamera.ViewCameraSubject;
-import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.viewcamera.ViewGizmoSystem;
 import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -52,36 +53,31 @@ public class ItemEditorContext extends ContextPackage
     // Internal
     private ItemEditorManager itemEditorManager;
     private ItemEditorBranch itemEditorBranch;
-    private EditorInputSystem editorInputSystem;
     private ItemEditorFrameSystem itemEditorFrameSystem;
     private ViewCameraSystem viewCameraSystem;
     private ItemEditorToolSystem itemEditorToolSystem;
-    private ItemEditorRenderSystem itemEditorRenderSystem;
-    private ItemEditorMenuSystem itemEditorMenuSystem;
-    private ToolCanvasSystem toolCanvasSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-    private FileMenuSourceSystem fileMenuSourceSystem;
-    private LayersSourceSystem layersSourceSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
+
+        create(EditorInputSystem.class);
         this.itemEditorFrameSystem = create(ItemEditorFrameSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
         this.itemEditorToolSystem = create(ItemEditorToolSystem.class);
-        this.itemEditorRenderSystem = create(ItemEditorRenderSystem.class);
-        this.itemEditorMenuSystem = create(ItemEditorMenuSystem.class);
+        create(ItemEditorRenderSystem.class);
+        create(ItemEditorMenuSystem.class);
         create(ViewGizmoSystem.class);
-        this.toolCanvasSystem = create(ToolCanvasSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
-        this.fileMenuSourceSystem = create(FileMenuSourceSystem.class);
-        this.layersSourceSystem = create(LayersSourceSystem.class);
+        create(ToolCanvasSystem.class);
+        create(PropertiesSourceSystem.class);
+        create(FileMenuSourceSystem.class);
+        create(LayersSourceSystem.class);
     }
 
     @Override
     protected void get() {
+
         this.itemEditorManager = get(ItemEditorManager.class);
         this.itemEditorBranch = get(ItemEditorBranch.class);
     }
@@ -98,7 +94,6 @@ public class ItemEditorContext extends ContextPackage
         return ToolCanvas.ITEM;
     }
 
-    // The tab's actions run exactly as their keys run them
     @Override
     public void runToolAction(String actionKey) {
         itemEditorManager.act(actionKey, getWindow().getGLWindow());
@@ -111,7 +106,6 @@ public class ItemEditorContext extends ContextPackage
         return itemEditorFrameSystem;
     }
 
-    // Stacked with the modelling tabs, it shares their view, so its item and its baked mesh are seen alike
     @Override
     public String getViewCameraShare() {
         return EditorSetting.VIEW_CAMERA_SHARE_CHARACTER;
@@ -144,23 +138,21 @@ public class ItemEditorContext extends ContextPackage
         itemEditorManager.selectLayer(layerKey);
     }
 
-    // A part is never hidden: every part is the item
     @Override
     public void toggleLayerVisible(String layerKey) {
     }
 
-    // Parts are added, deleted and renamed; their order means nothing, as each is a material of its own
     @Override
     public boolean takesLayerEdit(LayerEdit edit) {
         return edit != LayerEdit.MOVE_UP && edit != LayerEdit.MOVE_DOWN;
     }
 
     @Override
-    public void editLayers(LayerEdit edit, WindowInstance window) {
+    public void editLayers(LayerEdit edit, WindowInstance windowInstance) {
         switch (edit) {
             case ADD -> itemEditorManager.addPart();
             case REMOVE -> itemEditorManager.removeSelectedPart();
-            case RENAME -> itemEditorBranch.renamePart(window);
+            case RENAME -> itemEditorBranch.renamePart(windowInstance);
             default -> {
             }
         }
@@ -175,7 +167,6 @@ public class ItemEditorContext extends ContextPackage
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;
@@ -185,6 +176,6 @@ public class ItemEditorContext extends ContextPackage
 
     @Override
     public FileMenuTableStruct getFileMenuTable() {
-        return EditorSetting.FILE_MENU_ITEM;
+        return ItemEditorSetting.FILE_MENU_ITEM;
     }
 }

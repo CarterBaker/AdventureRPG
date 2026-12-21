@@ -11,10 +11,10 @@ public abstract class InstancePackage extends UtilityPackage {
 
     // Internal
     static final ThreadLocal<CreationStruct> CREATION_STRUCT = new ThreadLocal<>();
-
     protected final EnginePackage internal;
     protected final SystemPackage owner;
 
+    // State
     SystemContext systemContext;
 
     // Internal \\
@@ -70,22 +70,22 @@ public abstract class InstancePackage extends UtilityPackage {
         return systemContext;
     }
 
-    final boolean verifyProcess(SystemContext targetContext) {
+    final boolean verifyProcess(SystemContext systemContext) {
 
-        if (!targetContext.canEnterFrom(this.systemContext.order))
+        if (!systemContext.canEnterFrom(this.systemContext.order))
             return false;
 
-        this.requestContext(targetContext);
+        this.requestContext(systemContext);
 
         return true;
     }
 
-    final void requestContext(SystemContext targetContext) {
+    final void requestContext(SystemContext systemContext) {
 
-        if (!targetContext.canEnterFrom(this.systemContext.order))
+        if (!systemContext.canEnterFrom(this.systemContext.order))
             throwException("Instance attempted to perform an illegal context set.");
 
-        this.systemContext = targetContext;
+        this.systemContext = systemContext;
     }
 
     // System Registry \\

@@ -13,6 +13,7 @@ class CaveSiteProbeStruct extends StructPackage {
      * a generated chunk applies.
      */
 
+    // Cave
     int groundHeight;
     boolean dry;
     float caveLakes;

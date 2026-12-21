@@ -34,10 +34,18 @@ class MapMarkerBranch extends BranchPackage {
     private PlayerManager playerManager;
 
     // Scratch
-    private final WorldPositionStruct canonicalWorldPositionStruct = new WorldPositionStruct();
-    private final GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
+    private WorldPositionStruct canonicalWorldPositionStruct;
+    private GlobeFrameStruct globeFrameStruct;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Scratch
+        this.canonicalWorldPositionStruct = new WorldPositionStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
+    }
 
     @Override
     protected void get() {

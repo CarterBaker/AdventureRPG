@@ -12,6 +12,7 @@ public class WorldSpawnPaletteHandle extends HandlePackage {
      * items.
      */
 
+    // Spawns
     private ObjectArrayList<WorldSpawnStruct> spawns;
 
     // Constructor \\

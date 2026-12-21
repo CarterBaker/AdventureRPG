@@ -12,8 +12,11 @@ public final class LinearSpline extends EngineUtility {
      * defined range clamp to the nearest endpoint rather than extrapolating.
      */
 
+    // Points
     private final float[] xPoints;
     private final float[] yPoints;
+
+    // Constructor \\
 
     public LinearSpline(float[] xPoints, float[] yPoints) {
 
@@ -27,6 +30,8 @@ public final class LinearSpline extends EngineUtility {
         this.xPoints = xPoints;
         this.yPoints = yPoints;
     }
+
+    // Evaluate \\
 
     public float evaluate(float x) {
 

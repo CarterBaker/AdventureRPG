@@ -1,7 +1,7 @@
 package editor.runtime.profiler;
 
-import editor.runtime.profiler.panel.ProfilerPanelSystem;
-import editor.runtime.profiler.panel.ProfilerView;
+import editor.bootstrap.commandpipeline.command.ProfilerView;
+import editor.bootstrap.commandpipeline.commandmanager.ProfilerPanelSystem;
 import engine.root.ContextPackage;
 
 public class ProfilerContext extends ContextPackage {

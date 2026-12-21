@@ -1,9 +1,9 @@
 package editor.runtime.filters;
 
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.runtime.filters.panel.FiltersPanelSystem;
-import editor.runtime.propertiessource.PropertiesSourceSystem;
+import editor.bootstrap.recorderpipeline.recordermanager.FiltersPanelSystem;
 import engine.root.ContextPackage;
 
 public class FiltersContext extends ContextPackage implements PropertiesProvider {
@@ -19,16 +19,13 @@ public class FiltersContext extends ContextPackage implements PropertiesProvider
      * hands drags to RecorderBranch.
      */
 
-    // Internal
-    private FiltersPanelSystem filtersPanelSystem;
-    private PropertiesSourceSystem propertiesSourceSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
-        this.filtersPanelSystem = create(FiltersPanelSystem.class);
-        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
+
+        create(FiltersPanelSystem.class);
+        create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -38,7 +35,6 @@ public class FiltersContext extends ContextPackage implements PropertiesProvider
 
     // Properties \\
 
-    // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.INFO;

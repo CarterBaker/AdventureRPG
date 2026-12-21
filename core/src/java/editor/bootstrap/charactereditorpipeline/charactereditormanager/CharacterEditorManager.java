@@ -29,6 +29,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorS
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
@@ -37,6 +38,7 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlace
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStrandStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
@@ -51,8 +53,6 @@ import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
 import editor.runtime.EditorSetting;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -640,7 +640,7 @@ public class CharacterEditorManager extends ManagerPackage {
     public boolean isItemModel() {
         return activeCharacterDocumentInstance != null && activeCharacterDocumentInstance.isModel()
                 && !activeCharacterDocumentInstance.isBlank()
-                && activeCharacterDocumentInstance.getModelName().startsWith(EditorSetting.ITEM_BAKE_MODEL_FOLDER);
+                && activeCharacterDocumentInstance.getModelName().startsWith(ItemEditorSetting.ITEM_BAKE_MODEL_FOLDER);
     }
 
     public String getImportItemName() {
@@ -2938,7 +2938,7 @@ public class CharacterEditorManager extends ManagerPackage {
             appendDocumentStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
 
         return statusStringBuilder.toString();
     }
@@ -2961,14 +2961,14 @@ public class CharacterEditorManager extends ManagerPackage {
         if (characterMeshDocumentInstance == null)
             return;
 
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                 .append(characterMeshDocumentInstance.getMeshName());
 
         if (characterMeshDocumentInstance.isDirty())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
         if (characterSculptBranch.isTransforming())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(CharacterEditorSetting.CHARACTER_EDITOR_STATUS_TRANSFORM_HINT);
         else
             appendHint(statusStringBuilder);
@@ -2977,7 +2977,7 @@ public class CharacterEditorManager extends ManagerPackage {
     private void appendHint(StringBuilder statusStringBuilder) {
 
         if (mode.getHint() != null)
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(mode.getHint());
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(mode.getHint());
     }
 
     private String getActiveDocumentName() {
@@ -2991,7 +2991,7 @@ public class CharacterEditorManager extends ManagerPackage {
         statusStringBuilder.append(getActiveDocumentName());
 
         if (activeCharacterDocumentInstance.isModel() && !mode.isModeling())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_RACE_TABS);
 
         if (!activeCharacterDocumentInstance.isModel()
@@ -2999,15 +2999,15 @@ public class CharacterEditorManager extends ManagerPackage {
                         InfoSetting.INFO_SCHEMA_RACES, activeCharacterDocumentInstance.getRaceName())
                 || hasDirtyWornMesh() || syncRig() && characterRigBranch.isDirty() || characterControlBranch.isDirty()
                 || characterClipBranch.isDirty() || characterPaintBranch.isDirty())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
-        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(mode.getLabel());
+        statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(mode.getLabel());
 
         if (mode.picksPose())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(getPoseLabel());
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(getPoseLabel());
 
         if (isSided(characterRegionStruct))
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(getSide(characterRegionStruct).getLabel());
 
         if (mode.isMeshMode())
@@ -3023,8 +3023,8 @@ public class CharacterEditorManager extends ManagerPackage {
             appendHint(statusStringBuilder);
 
         if (activeCharacterDocumentInstance.hasPreviewError())
-            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(CharacterEditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
                     .append(activeCharacterDocumentInstance.getPreviewError());
     }
 

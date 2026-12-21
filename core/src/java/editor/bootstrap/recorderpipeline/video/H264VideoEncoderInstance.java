@@ -3,6 +3,7 @@ package editor.bootstrap.recorderpipeline.video;
 import java.nio.ByteBuffer;
 
 import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.util.VideoFrameUtility;
 import org.jcodec.codecs.h264.H264Encoder;
 import org.jcodec.codecs.h264.encode.RateControl;
 import org.jcodec.codecs.h264.io.model.SeqParameterSet;
@@ -14,8 +15,6 @@ import org.jcodec.common.model.ColorSpace;
 import org.jcodec.common.model.Picture;
 import org.jcodec.common.model.Size;
 import org.jcodec.containers.mp4.Brand;
-
-import editor.bootstrap.recorderpipeline.util.VideoFrameUtility;
 
 public class H264VideoEncoderInstance extends QuickTimeVideoEncoderInstance implements RateControl {
 

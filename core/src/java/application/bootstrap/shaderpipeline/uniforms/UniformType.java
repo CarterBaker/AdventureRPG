@@ -266,6 +266,7 @@ public enum UniformType {
 
     // Lookup \\
 
+    // Values
     private static final Object2ObjectOpenHashMap<String, UniformType> LOOKUP = new Object2ObjectOpenHashMap<>();
     static {
         for (UniformType type : values())

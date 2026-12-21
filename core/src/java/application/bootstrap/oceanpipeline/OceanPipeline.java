@@ -16,6 +16,8 @@ public class OceanPipeline extends PipelinePackage {
      * frame, and always reads current values.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
 

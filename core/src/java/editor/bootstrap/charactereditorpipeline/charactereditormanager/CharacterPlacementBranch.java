@@ -11,19 +11,19 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocum
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterLoopUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stamp.StampSocketStruct;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
-import editor.runtime.characterview.util.CharacterPoseUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -200,7 +200,7 @@ class CharacterPlacementBranch extends BranchPackage {
 
         for (int i = 0; i < characterRigBranch.getBoneCount(); i++) {
 
-            CharacterPoseUtility.getTranslation(characterRigBranch.getWorldMatrix(i), jointScratch);
+            TransformUtility.getTranslation(characterRigBranch.getWorldMatrix(i), jointScratch);
             low = Math.min(low, jointScratch.y);
             high = Math.max(high, jointScratch.y);
         }
@@ -227,7 +227,7 @@ class CharacterPlacementBranch extends BranchPackage {
         if (attachPoint < attachJoints.size()) {
             Matrix4 world = characterRigBranch.getWorldMatrix(attachJoints.getInt(attachPoint));
 
-            CharacterPoseUtility.getTranslation(world, out);
+            TransformUtility.getTranslation(world, out);
             return;
         }
 
@@ -246,7 +246,7 @@ class CharacterPlacementBranch extends BranchPackage {
             return;
 
         if (attachPoint < attachJoints.size()) {
-            CharacterPoseUtility.transformPoint(
+            TransformUtility.transformPoint(
                     skinningMatrices[attachJoints.getInt(attachPoint)], out.x, out.y, out.z, out);
             return;
         }
@@ -261,7 +261,7 @@ class CharacterPlacementBranch extends BranchPackage {
             int vertexIndex = loop.getInt(i);
 
             CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
-            CharacterPoseUtility.transformPoint(
+            TransformUtility.transformPoint(
                     blendScratch, riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
                     riggedMeshStruct.getZ(vertexIndex), jointScratch);
             out.add(jointScratch);
@@ -412,7 +412,7 @@ class CharacterPlacementBranch extends BranchPackage {
         float scale = outCharacterPartPlacementStruct.getScale();
         ArpgArrayStruct bones = stampHandle.getBonesArpg();
 
-        CharacterPoseUtility.getTranslation(characterRigBranch.getWorldMatrix(0), jointScratch);
+        TransformUtility.getTranslation(characterRigBranch.getWorldMatrix(0), jointScratch);
         centreScratch.set(0f, 0f, 0f);
 
         if (bones.size() > 0) {
@@ -656,7 +656,7 @@ class CharacterPlacementBranch extends BranchPackage {
 
             ArpgObjectStruct boneArpg = bones.get(i).getAsObject();
             String side = CharacterMeshUtility.toSideSuffix(
-                    ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+                    ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
 
             if (!side.isEmpty()
                     && ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "").isEmpty())

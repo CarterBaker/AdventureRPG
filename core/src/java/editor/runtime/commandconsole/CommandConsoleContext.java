@@ -1,15 +1,16 @@
 package editor.runtime.commandconsole;
 
-import editor.runtime.commandconsole.chunkfield.CommandConsoleChunkFieldSystem;
-import editor.runtime.commandconsole.commandtree.CommandConsoleTreeSystem;
-import editor.runtime.commandconsole.dial.CommandConsoleDialSystem;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
-import editor.runtime.commandconsole.input.CommandConsoleInputSystem;
-import editor.runtime.commandconsole.panel.CommandConsolePanelSystem;
-import editor.runtime.commandconsole.tilegrid.CommandConsoleTileGridSystem;
-import editor.runtime.commandconsole.tilegrid.CommandConsoleTileRenderSystem;
-import editor.runtime.input.EditorInputSystem;
+import editor.bootstrap.commandpipeline.CommandSetting;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsoleChunkFieldSystem;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsoleDialSystem;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsoleInputSystem;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsolePanelSystem;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsoleTileGridSystem;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsoleTileRenderSystem;
+import editor.bootstrap.commandpipeline.commandmanager.CommandConsoleTreeSystem;
+import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import engine.root.ContextPackage;
 
 public class CommandConsoleContext extends ContextPackage {
@@ -32,12 +33,9 @@ public class CommandConsoleContext extends ContextPackage {
      */
 
     // Internal
-    private EditorInputSystem editorInputSystem;
-    private CommandConsolePanelSystem commandConsolePanelSystem;
     private CommandConsoleInputSystem commandConsoleInputSystem;
     private CommandConsoleTreeSystem commandConsoleTreeSystem;
     private CommandConsoleTileGridSystem commandConsoleTileGridSystem;
-    private CommandConsoleTileRenderSystem commandConsoleTileRenderSystem;
     private CommandConsoleChunkFieldSystem commandConsoleChunkFieldSystem;
     private CommandConsoleDialSystem commandConsoleDialSystem;
 
@@ -45,12 +43,13 @@ public class CommandConsoleContext extends ContextPackage {
 
     @Override
     protected void create() {
-        this.editorInputSystem = create(EditorInputSystem.class);
-        this.commandConsolePanelSystem = create(CommandConsolePanelSystem.class);
+
+        create(EditorInputSystem.class);
+        create(CommandConsolePanelSystem.class);
         this.commandConsoleInputSystem = create(CommandConsoleInputSystem.class);
         this.commandConsoleTreeSystem = create(CommandConsoleTreeSystem.class);
         this.commandConsoleTileGridSystem = create(CommandConsoleTileGridSystem.class);
-        this.commandConsoleTileRenderSystem = create(CommandConsoleTileRenderSystem.class);
+        create(CommandConsoleTileRenderSystem.class);
         this.commandConsoleChunkFieldSystem = create(CommandConsoleChunkFieldSystem.class);
         this.commandConsoleDialSystem = create(CommandConsoleDialSystem.class);
     }
@@ -66,29 +65,31 @@ public class CommandConsoleContext extends ContextPackage {
         commandConsoleTreeSystem.toggleTreeNode(nodeKey);
     }
 
-    public void dragTile(ElementInstance tileElement, WindowInstance window) {
-        commandConsoleTileGridSystem.dragTile(tileElement, window);
+    public void dragTile(ElementInstance elementInstance, WindowInstance windowInstance) {
+        commandConsoleTileGridSystem.dragTile(elementInstance, windowInstance);
     }
 
     public void focusChunkField(String fieldKey) {
+
         commandConsoleChunkFieldSystem.focusField(fieldKey);
         commandConsoleInputSystem.restartCaret();
     }
 
     public void runChunkCommand(String commandName) {
+
         commandConsoleChunkFieldSystem.runCommand(commandName);
         commandConsoleInputSystem.restartCaret();
     }
 
-    public void turnDial(ElementInstance faceElement) {
-        commandConsoleDialSystem.turnDial(faceElement);
+    public void turnDial(ElementInstance elementInstance) {
+        commandConsoleDialSystem.turnDial(elementInstance);
     }
 
     public void decreaseDial(String unitName) {
-        commandConsoleDialSystem.stepDial(unitName, -CommandConsoleSetting.DIAL_STEP);
+        commandConsoleDialSystem.stepDial(unitName, -CommandSetting.COMMAND_CONSOLE_DIAL_STEP);
     }
 
     public void increaseDial(String unitName) {
-        commandConsoleDialSystem.stepDial(unitName, CommandConsoleSetting.DIAL_STEP);
+        commandConsoleDialSystem.stepDial(unitName, CommandSetting.COMMAND_CONSOLE_DIAL_STEP);
     }
 }

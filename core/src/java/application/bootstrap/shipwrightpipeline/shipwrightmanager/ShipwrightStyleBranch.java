@@ -34,10 +34,12 @@ class ShipwrightStyleBranch extends BranchPackage {
     // Internal
     private ShipStyleManager shipStyleManager;
 
+    // Slot
     private Object2ObjectOpenHashMap<String, ShipStyleSlot> partName2Slot;
     private ShipStyleSlot[] role2Slot;
     private ObjectOpenHashSet<String> bandPartNames;
 
+    // Band
     private int[] bandBounds;
     private ObjectArrayList<VehiclePartStruct> bandParts;
 

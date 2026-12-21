@@ -25,8 +25,8 @@ import editor.bootstrap.recorderpipeline.recording.RecordingOverlayStreamStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingOverlayTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingPackCacheStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingProjectileTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingSourceKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingSoundTrackStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingSourceKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingVehicleTrackStruct;
@@ -414,7 +414,8 @@ class RecordingFileBranch extends BranchPackage {
                     RecorderSetting.RECORDER_FILE_KEY_CHANNELS,
                     buildChannels(recordingClipInstance.getStoredChannelMask()));
             clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_MUTED, recordingClipInstance.isMuted());
-            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_TIME_RAMP, recordingClipInstance.getTimeRampSeconds());
+            clipArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_TIME_RAMP, recordingClipInstance.getTimeRampSeconds());
 
             if (recordingClipInstance.hasFilter())
                 clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_FILTER, recordingClipInstance.getFilterName());
@@ -432,7 +433,8 @@ class RecordingFileBranch extends BranchPackage {
             RecordingInstance recordingInstance) {
 
         clipArpg.addProperty(
-                RecorderSetting.RECORDER_FILE_KEY_SOURCE, ArpgUtility.toEnumName(recordingClipInstance.getSourceKind()));
+                RecorderSetting.RECORDER_FILE_KEY_SOURCE,
+                ArpgUtility.toEnumName(recordingClipInstance.getSourceKind()));
 
         switch (recordingClipInstance.getSourceKind()) {
             case TAKE ->

@@ -12,10 +12,11 @@ the editor core in `EditorCorePipeline.md`.
 
 - **One manager.** `RecorderPipeline` creates `RecorderManager`, the one owner of the open recording, the transport
   (state, playhead, loop), the selection, the key selection and every revision counter. Its branches each take one
-  route; nothing else edits a recording. The tabs under `editor/runtime/recorder/`, `recorderkeys/`,
-  `recorderkeygraph/` and `timeline/` draw the manager's state and forward input to it. The capture, playback, sound,
-  overlay, transition and export systems under `editor/runtime/dev/recorder/` run in the Dev window the recorder binds
-  (`RecorderManager.bindSession`).
+  route; nothing else edits a recording. The tab systems (timeline, keys, graph, rows, filters) live in
+  `recordermanager/` and draw the manager's state; the contexts under `editor/runtime/recorder/`, `recorderkeys/`,
+  `recorderkeygraph/`, `timeline/` and `filters/` only create, wire and forward. The capture, playback, sound, overlay,
+  transition and export systems (`recordermanager/`, their hand-offs in `recording/`) run in the Dev window the
+  recorder binds (`RecorderManager.bindSession`).
 - **Revisions, not polling.** `revision` (status, transport), `viewRevision` (the timeline's span), `layerRevision`,
   `keysRevision`, `curveRevision` and `documentRevision` move when their part changes; each tab keeps the revision it
   last drew and rebuilds only when it moves.

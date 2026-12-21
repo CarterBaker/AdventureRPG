@@ -63,12 +63,14 @@ public class VehicleRenderSystem extends SystemPackage {
     private int equipmentMaterialID;
     private int cableTile;
 
+    // Rig
     private VAOHandle rigVAOHandle;
     private ObjectArrayList<MeshInstance> rigMeshes;
     private int rigCursor;
     private FloatArrayList rigVertices;
     private ShortArrayList rigIndices;
 
+    // Painted
     private VAOHandle paintedVAOHandle;
     private ObjectArrayList<MeshInstance> paintedMeshes;
     private int paintedCursor;

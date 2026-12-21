@@ -42,6 +42,7 @@ public class VAOManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> vaoName2VAOID;
     private ObjectArrayList<VAOHandle> vaoID2VAOHandle;
 
+    // Window Clones
     private Reference2ObjectOpenHashMap<VAOData, Int2IntOpenHashMap> vaoData2WindowClones;
 
     // Internal \\

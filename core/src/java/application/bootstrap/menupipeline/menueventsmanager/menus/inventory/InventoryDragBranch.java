@@ -76,7 +76,8 @@ public class InventoryDragBranch extends BranchPackage {
         float x = inputManager.getHoverMouseX(windowInstance);
         float y = inputManager.getHoverMouseY(windowInstance);
 
-        if (inventorySessionInstance.isHolding() && inputManager.bindingClicked(KeyBindings.ROTATE_ITEM, windowInstance))
+        if (inventorySessionInstance.isHolding()
+                && inputManager.bindingClicked(KeyBindings.ROTATE_ITEM, windowInstance))
             inventorySessionInstance.getHeld().turn();
 
         resolveDrop(inventorySessionInstance, x, y);
@@ -319,7 +320,8 @@ public class InventoryDragBranch extends BranchPackage {
 
         if (!inventoryHeldStruct.hasSource()) {
 
-            ContainerInstance backpackContainerInstance = inventorySessionInstance.getInventory().getBackpackContainer();
+            ContainerInstance backpackContainerInstance =
+                    inventorySessionInstance.getInventory().getBackpackContainer();
 
             return backpackContainerInstance != null && backpackContainerInstance.autoPlace(itemInstance) != null;
         }

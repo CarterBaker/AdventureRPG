@@ -12,6 +12,8 @@ public class AnimationPipeline extends PipelinePackage {
      * purely for readability.
      */
 
+    // Internal \\
+
     @Override
     protected void create() {
         create(AnimationManager.class);

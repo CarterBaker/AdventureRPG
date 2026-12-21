@@ -2,7 +2,6 @@ package application.bootstrap.worldpipeline.worldgenerationmanager;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
 
@@ -39,11 +38,7 @@ public class CaveVolumeAsyncContainer extends AsyncContainerPackage {
 
     // Result
     short speleothemBlockID;
-
-    // Result
     short cellCoverage;
-
-    // Result
     TerrainCaveProfileStruct cellTerrainCaveProfileStruct;
 
     @Override
