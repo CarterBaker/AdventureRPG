@@ -1,13 +1,13 @@
 package editor.runtime.stamps.menu;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.runtime.EditorSetting;
@@ -84,7 +84,7 @@ public class StampsMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.stampsMenu = menuManager.openMenu(StampsSetting.MENU_STAMPS, window);
     }
 

@@ -87,7 +87,18 @@ virtual display in a cloud session:
 cd assets && xvfb-run -a java -XX:+UseZGC -XX:+ZGenerational -cp "$S/out:$N/natives:$CP" lwjgl3.Lwjgl3LauncherBenchmark
 ```
 
-It takes about ten minutes. The two checksums (generation and meshing) must match the run before a change: a speed
+After the kernel variants it flies a camera over the starting world (`FlightBenchmarkEngine`,
+`FlightBenchmarkContext`, `FlightBenchmarkSystem`; the contexts under `application/runtime/benchmark/`, the systems in
+`worldpipeline/worldstreammanager/`, their constants `WorldSetting`'s): the main menu closed, the player set down on
+the start column (`WorldSetting.BENCHMARK_FLIGHT_START_*`), the free camera raised to a fixed
+height once the player's position is verified, a settle of `BENCHMARK_FLIGHT_SETTLE_FRAMES` frames, then
+`BENCHMARK_FLIGHT_MEASURED_FRAMES` frames moving a fixed step each frame (fixed distance, not fixed time, so every run
+streams the same ground). It prints the whole frame's median, 95th and 99th percentile and longest time in
+milliseconds, the main thread's allocation per frame and the collections during the flight. Software rendering under
+a virtual display is slow (a median of about 300 ms a frame in a cloud container), so compare runs on one machine
+only; the allocation per frame and the collection count compare anywhere.
+
+It takes about ten minutes, the flight about eight more under a virtual display. The two checksums (generation and meshing) must match the run before a change: a speed
 change never alters what the world generates. To profile, add
 `-XX:StartFlightRecording=filename=bench.jfr,settings=profile` and read
 `jfr print --events jdk.ObjectAllocationSample` (garbage by stack) and `jdk.ExecutionSample` (CPU by stack). A run

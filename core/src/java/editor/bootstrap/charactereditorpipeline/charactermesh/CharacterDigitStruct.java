@@ -65,7 +65,6 @@ public class CharacterDigitStruct extends StructPackage {
         return joints.get(joint);
     }
 
-    // Where a joint's segment ends: the next joint, or the tip for the last
     public Vector3 getSegmentEnd(int joint) {
         return joint + 1 < joints.size() ? joints.get(joint + 1) : tip;
     }

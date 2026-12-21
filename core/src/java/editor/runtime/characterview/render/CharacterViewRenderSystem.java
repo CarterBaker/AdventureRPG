@@ -6,7 +6,7 @@ import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
-import engine.util.mathematics.extras.TransformUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -14,13 +14,14 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import editor.bootstrap.charactereditorpipeline.util.CharacterBoneDisplay;
-import editor.bootstrap.charactereditorpipeline.util.CharacterBoneKind;
-import editor.runtime.characterview.pose.CharacterViewPoseSystem;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneDisplay;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneKind;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.pose.CharacterViewPoseSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
@@ -208,7 +209,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
     // Hair for a lock bone, Face for one below a part taking the face, Body otherwise
     private CharacterBoneKind resolveKind(CharacterBoneSource source, int boneIndex) {
 
-        if (source.getBoneName(boneIndex).startsWith(EditorSetting.CHARACTER_HAIR_LOCK_PREFIX))
+        if (source.getBoneName(boneIndex).startsWith(CharacterEditorSetting.CHARACTER_HAIR_LOCK_PREFIX))
             return CharacterBoneKind.HAIR;
 
         for (int bone = source.getBoneParent(boneIndex);
@@ -247,7 +248,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
         TransformUtility.setScale(matrixScratchA, sizeScratch);
         markerScratch.set(worldMatrix).multiply(matrixScratchA);
 
-        pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, selected, markerColor);
+        pushMarker(CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, selected, markerColor);
     }
 
     // A box of a size in blocks centred where a matrix places it, turned with it
@@ -256,7 +257,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
         TransformUtility.setScale(matrixScratchA, size);
         markerScratch.set(worldMatrix).multiply(matrixScratchA);
 
-        pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, false, markerColor);
+        pushMarker(CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, false, markerColor);
     }
 
     // A bone's segment from one joint to another in the display's shape, as wide as the display makes a bone of its
@@ -294,7 +295,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
                 0f, 0f, size, point.z,
                 0f, 0f, 0f, 1f);
 
-        pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, false, color);
+        pushMarker(CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, false, color);
     }
 
     // A marker shape stretched from one point to another, its head at the first and as wide as given across; nothing
@@ -347,7 +348,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
         TransformUtility.composeLocal(position, rotation, size, localScratch, matrixScratchA, matrixScratchB);
         markerScratch.set(pose.getSkinningMatrix(boneIndex)).multiply(localScratch);
 
-        pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, selected, markerColor);
+        pushMarker(CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, selected, markerColor);
     }
 
     // The marker matrix drawn in a shape, its colour given unless selected, which keeps the selected material's own
@@ -402,7 +403,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
         renderManager.pushRenderCall(gridModel, sceneFbo, EditorSetting.CHARACTER_VIEW_DEPTH_GRID, window);
         renderManager.ensureFboRendered(overlayFbo, window);
 
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
         fboRenderSystem.pushFbo(overlayFbo, EditorSetting.CHARACTER_VIEW_LAYER_OVERLAY, window);
 
         for (int i = 0; i < markerCounts.length; i++)

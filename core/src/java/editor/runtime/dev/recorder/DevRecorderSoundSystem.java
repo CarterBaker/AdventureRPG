@@ -10,7 +10,7 @@ import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingSoundTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
@@ -61,7 +61,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
 
     // Playback — one entry per sound playing from the timeline, each the clip, the path of clips it was reached by
     // and its sound on the take, reused as sounds come and go
-    private ObjectArrayList<RecordingClipStruct> playingClips;
+    private ObjectArrayList<RecordingClipInstance> playingClips;
     private long[] playingPaths;
     private int[] playingEvents;
     private int[] playingVoices;
@@ -75,7 +75,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
     // Music — one song playback per song or notes clip following the playhead, by its clip and path, and every voice
     // their notes sound through
     private SongPlaybackInstance[] musicPlaybacks;
-    private ObjectArrayList<RecordingClipStruct> musicClips;
+    private ObjectArrayList<RecordingClipInstance> musicClips;
     private long[] musicPaths;
     private boolean[] musicSeen;
     private int musicCount;
@@ -221,11 +221,11 @@ public class DevRecorderSoundSystem extends SystemPackage {
     // sounds
     private void playRecording(RecordingInstance recording, float time, float fade, long path) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recording.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance clip = clips.get(i);
 
             if (!clip.covers(RecorderChannel.SOUND, time))
                 continue;
@@ -247,7 +247,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
     }
 
     private void soundTake(
-            RecordingClipStruct clip,
+            RecordingClipInstance clip,
             long path,
             RecordingSoundTrackStruct track,
             float takeTime,
@@ -261,7 +261,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
     // The sound kept sounding when it already is, its volume set again when its clip's fade has moved, else started
     // where the playhead stands within it
     private void sound(
-            RecordingClipStruct clip,
+            RecordingClipInstance clip,
             long path,
             RecordingSoundTrackStruct track,
             int event,
@@ -318,7 +318,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
         return soundHandle.isLoop() ? offset % soundHandle.getLength() : offset;
     }
 
-    private int findPlaying(RecordingClipStruct clip, long path, int event) {
+    private int findPlaying(RecordingClipInstance clip, long path, int event) {
 
         for (int i = 0; i < playingCount; i++)
             if (playingClips.get(i) == clip && playingPaths[i] == path && playingEvents[i] == event)
@@ -367,7 +367,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
 
     // The song the clip sounds followed to the playhead from a playback of its own, begun from wherever the playhead
     // first finds it; nothing when every playback is taken
-    private void followSong(RecordingClipStruct clip, long path, float childTime, float fade) {
+    private void followSong(RecordingClipInstance clip, long path, float childTime, float fade) {
 
         int slot = findMusic(clip, path);
 
@@ -387,7 +387,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
         musicPlaybacks[slot].followTo(clip.toSongTick(childTime));
     }
 
-    private int findMusic(RecordingClipStruct clip, long path) {
+    private int findMusic(RecordingClipInstance clip, long path) {
 
         for (int i = 0; i < musicCount; i++)
             if (musicClips.get(i) == clip && musicPaths[i] == path)

@@ -9,7 +9,7 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.renderpipeline.RenderSetting;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.StructPackage;
@@ -39,15 +39,18 @@ public class GltfExportUtility extends EngineUtility {
 
     // Export \\
 
-    // normals holds every corner's packed smooth normal, face by face, as the vertex buffer holds it
-    public static byte[] export(RiggedMeshStruct mesh, RigHandle rigHandle, String meshName, int[] normals) {
+    public static byte[] export(
+            RiggedMeshStruct riggedMeshStruct,
+            RigHandle rigHandle,
+            String meshName,
+            int[] normals) {
 
-        ExportStruct export = new ExportStruct();
+        ExportStruct exportStruct = new ExportStruct();
 
-        shareVertices(mesh, normals, export);
-        writeVertexAccessors(mesh, rigHandle, export);
-        writeMorphAccessors(mesh, export);
-        writePrimitives(mesh, export);
+        shareVertices(riggedMeshStruct, normals, exportStruct);
+        writeVertexAccessors(riggedMeshStruct, rigHandle, exportStruct);
+        writeMorphAccessors(riggedMeshStruct, exportStruct);
+        writePrimitives(riggedMeshStruct, exportStruct);
 
         ArpgObjectStruct json = new ArpgObjectStruct();
         ArpgObjectStruct asset = new ArpgObjectStruct();
@@ -55,112 +58,125 @@ public class GltfExportUtility extends EngineUtility {
         ArpgArrayStruct buffers = new ArpgArrayStruct();
         ArpgObjectStruct buffer = new ArpgObjectStruct();
 
-        asset.addProperty("version", EditorSetting.GLTF_ASSET_VERSION);
-        asset.addProperty("generator", EditorSetting.GLTF_GENERATOR);
-        extensions.add(EditorSetting.GLTF_EXTENSION_NGON);
-        json.add("asset", asset);
-        json.add("extensionsUsed", extensions);
-        json.addProperty("scene", 0L);
-        writeNodes(rigHandle, meshName, export, json);
-        writeMesh(mesh, meshName, export, json);
-        json.add("accessors", export.accessors);
-        json.add("bufferViews", export.views);
-        buffer.addProperty("byteLength", (long) export.binary.position());
+        asset.addProperty(CharacterEditorSetting.GLTF_KEY_VERSION, CharacterEditorSetting.GLTF_ASSET_VERSION);
+        asset.addProperty(CharacterEditorSetting.GLTF_KEY_GENERATOR, CharacterEditorSetting.GLTF_GENERATOR);
+        extensions.add(CharacterEditorSetting.GLTF_EXTENSION_NGON);
+        json.add(CharacterEditorSetting.GLTF_KEY_ASSET, asset);
+        json.add(CharacterEditorSetting.GLTF_KEY_EXTENSIONS_USED, extensions);
+        json.addProperty(CharacterEditorSetting.GLTF_KEY_SCENE, 0L);
+        writeNodes(rigHandle, meshName, exportStruct, json);
+        writeMesh(riggedMeshStruct, meshName, exportStruct, json);
+        json.add(CharacterEditorSetting.GLTF_KEY_ACCESSORS, exportStruct.accessors);
+        json.add(CharacterEditorSetting.GLTF_KEY_BUFFER_VIEWS, exportStruct.views);
+        buffer.addProperty(CharacterEditorSetting.GLTF_KEY_BYTE_LENGTH, (long) exportStruct.binary.position());
         buffers.add(buffer);
-        json.add("buffers", buffers);
+        json.add(CharacterEditorSetting.GLTF_KEY_BUFFERS, buffers);
 
-        return writeFile(json, export.binary);
+        return writeFile(json, exportStruct.binary);
     }
 
     // Vertices \\
 
-    private static void shareVertices(RiggedMeshStruct mesh, int[] normals, ExportStruct export) {
+    private static void shareVertices(RiggedMeshStruct riggedMeshStruct, int[] normals, ExportStruct exportStruct) {
 
         Object2IntOpenHashMap<String> key2Vertex = new Object2IntOpenHashMap<>();
-        StringBuilder key = new StringBuilder();
-        int faceCount = mesh.getFaceCount();
+        StringBuilder keyStringBuilder = new StringBuilder();
+        int faceCount = riggedMeshStruct.getFaceCount();
 
         key2Vertex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
-        export.quads = new int[faceCount * RenderSetting.QUAD_VERTEX_COUNT];
+        exportStruct.quads = new int[faceCount * RenderSetting.QUAD_VERTEX_COUNT];
 
         for (int f = 0; f < faceCount; f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
                 int corner = f * RenderSetting.QUAD_VERTEX_COUNT + c;
-                float u = mesh.getFaceU(f, c);
-                float v = mesh.getFaceV(f, c);
+                float u = riggedMeshStruct.getFaceU(f, c);
+                float v = riggedMeshStruct.getFaceV(f, c);
 
-                key.setLength(0);
-                key.append(mesh.getFaceVertex(f, c)).append(',').append(Float.floatToIntBits(u)).append(',')
-                        .append(Float.floatToIntBits(v)).append(',').append(normals[corner]);
+                keyStringBuilder.setLength(0);
+                keyStringBuilder.append(riggedMeshStruct.getFaceVertex(f, c)).append(',')
+                        .append(Float.floatToIntBits(u)).append(',').append(Float.floatToIntBits(v)).append(',')
+                        .append(normals[corner]);
 
-                String vertexKey = key.toString();
+                String vertexKey = keyStringBuilder.toString();
                 int vertex = key2Vertex.getInt(vertexKey);
 
                 if (vertex == EngineSetting.INDEX_NOT_FOUND) {
 
                     vertex = key2Vertex.size();
                     key2Vertex.put(vertexKey, vertex);
-                    export.meshVertices.add(mesh.getFaceVertex(f, c));
-                    export.uvs.add(u);
-                    export.uvs.add(1f - v);
-                    export.normals.add(normals[corner]);
+                    exportStruct.meshVertices.add(riggedMeshStruct.getFaceVertex(f, c));
+                    exportStruct.uvs.add(u);
+                    exportStruct.uvs.add(1f - v);
+                    exportStruct.normals.add(normals[corner]);
                 }
 
-                export.quads[corner] = vertex;
+                exportStruct.quads[corner] = vertex;
             }
     }
 
-    private static void writeVertexAccessors(RiggedMeshStruct mesh, RigHandle rigHandle, ExportStruct export) {
+    private static void writeVertexAccessors(
+            RiggedMeshStruct riggedMeshStruct,
+            RigHandle rigHandle,
+            ExportStruct exportStruct) {
 
-        int vertexCount = export.meshVertices.size();
-        float[] positions = new float[vertexCount * 3];
-        float[] normals = new float[vertexCount * 3];
+        int vertexCount = exportStruct.meshVertices.size();
+        float[] positions = new float[vertexCount * EngineSetting.AXIS_COUNT];
+        float[] normals = new float[vertexCount * EngineSetting.AXIS_COUNT];
         float[] weights = new float[vertexCount * GeometrySetting.MAX_BONE_INFLUENCES];
         float[] masks = new float[vertexCount * GeometrySetting.RIGGED_MESH_MASK_FLOATS];
         int[] joints = new int[vertexCount * GeometrySetting.MAX_BONE_INFLUENCES];
-        float[] inverseBinds = new float[rigHandle.getBoneCount() * EditorSetting.GLTF_MATRIX_FLOATS];
+        float[] inverseBinds = new float[rigHandle.getBoneCount() * CharacterEditorSetting.GLTF_MATRIX_FLOATS];
 
         for (int i = 0; i < vertexCount; i++) {
 
-            int vertexIndex = export.meshVertices.getInt(i);
+            int vertexIndex = exportStruct.meshVertices.getInt(i);
 
-            positions[i * 3] = mesh.getX(vertexIndex);
-            positions[i * 3 + 1] = mesh.getY(vertexIndex);
-            positions[i * 3 + 2] = mesh.getZ(vertexIndex);
-            unpackNormal(export.normals.getInt(i), normals, i * 3);
+            int base = i * EngineSetting.AXIS_COUNT;
 
-            for (int n = 0; n < mesh.getInfluenceCount(vertexIndex); n++) {
-                joints[i * GeometrySetting.MAX_BONE_INFLUENCES + n] = mesh.getInfluenceBone(vertexIndex, n);
-                weights[i * GeometrySetting.MAX_BONE_INFLUENCES + n] = mesh.getInfluenceWeight(vertexIndex, n);
+            positions[base + EngineSetting.AXIS_X] = riggedMeshStruct.getX(vertexIndex);
+            positions[base + EngineSetting.AXIS_Y] = riggedMeshStruct.getY(vertexIndex);
+            positions[base + EngineSetting.AXIS_Z] = riggedMeshStruct.getZ(vertexIndex);
+            unpackNormal(exportStruct.normals.getInt(i), normals, base);
+
+            for (int n = 0; n < riggedMeshStruct.getInfluenceCount(vertexIndex); n++) {
+                joints[i * GeometrySetting.MAX_BONE_INFLUENCES + n] = riggedMeshStruct.getInfluenceBone(vertexIndex, n);
+                weights[i * GeometrySetting.MAX_BONE_INFLUENCES + n] =
+                        riggedMeshStruct.getInfluenceWeight(vertexIndex, n);
             }
 
             for (int m = 0; m < GeometrySetting.RIGGED_MESH_MASK_FLOATS; m++)
-                masks[i * GeometrySetting.RIGGED_MESH_MASK_FLOATS + m] = mesh.getMask(vertexIndex, m);
+                masks[i * GeometrySetting.RIGGED_MESH_MASK_FLOATS + m] = riggedMeshStruct.getMask(vertexIndex, m);
         }
 
         for (int b = 0; b < rigHandle.getBoneCount(); b++)
             System.arraycopy(
-                    rigHandle.getBindWorldInverseMatrix(b).val, 0,
-                    inverseBinds, b * EditorSetting.GLTF_MATRIX_FLOATS, EditorSetting.GLTF_MATRIX_FLOATS);
+                    rigHandle.getBindWorldInverseMatrix(b).val, 0, inverseBinds,
+                    b * CharacterEditorSetting.GLTF_MATRIX_FLOATS, CharacterEditorSetting.GLTF_MATRIX_FLOATS);
 
-        export.positionAccessor = addFloats(export, positions, EditorSetting.GLTF_TYPE_VEC3, true, true);
-        export.normalAccessor = addFloats(export, normals, EditorSetting.GLTF_TYPE_VEC3, true, false);
-        export.uvAccessor = addFloats(export, export.uvs.toFloatArray(), EditorSetting.GLTF_TYPE_VEC2, true, false);
-        export.jointAccessor = addWholes(
-                export, joints, EditorSetting.GLTF_TYPE_VEC4, EditorSetting.GLTF_COMPONENT_UNSIGNED_SHORT,
-                EditorSetting.GLTF_TARGET_ARRAY_BUFFER);
-        export.weightAccessor = addFloats(export, weights, EditorSetting.GLTF_TYPE_VEC4, true, false);
-        export.maskAccessor = addFloats(export, masks, EditorSetting.GLTF_TYPE_VEC4, true, false);
-        export.inverseBindAccessor = addFloats(export, inverseBinds, EditorSetting.GLTF_TYPE_MAT4, false, false);
+        exportStruct.positionAccessor =
+                addFloats(exportStruct, positions, CharacterEditorSetting.GLTF_TYPE_VEC3, true, true);
+        exportStruct.normalAccessor =
+                addFloats(exportStruct, normals, CharacterEditorSetting.GLTF_TYPE_VEC3, true, false);
+        exportStruct.uvAccessor = addFloats(
+                exportStruct, exportStruct.uvs.toFloatArray(), CharacterEditorSetting.GLTF_TYPE_VEC2, true,
+                false);
+        exportStruct.jointAccessor = addWholes(
+                exportStruct, joints, CharacterEditorSetting.GLTF_TYPE_VEC4,
+                CharacterEditorSetting.GLTF_COMPONENT_UNSIGNED_SHORT,
+                CharacterEditorSetting.GLTF_TARGET_ARRAY_BUFFER);
+        exportStruct.weightAccessor =
+                addFloats(exportStruct, weights, CharacterEditorSetting.GLTF_TYPE_VEC4, true, false);
+        exportStruct.maskAccessor = addFloats(exportStruct, masks, CharacterEditorSetting.GLTF_TYPE_VEC4, true, false);
+        exportStruct.inverseBindAccessor =
+                addFloats(exportStruct, inverseBinds, CharacterEditorSetting.GLTF_TYPE_MAT4, false, false);
     }
 
-    // A packed normal as three floats of unit length; one with no direction points up
     private static void unpackNormal(int packed, float[] normals, int base) {
 
         float length = 0f;
 
-        for (int a = 0; a < 3; a++) {
+        for (int a = 0; a < EngineSetting.AXIS_COUNT; a++) {
 
             int bits = packed >> (a * GeometrySetting.RIGGED_MESH_NORMAL_BITS)
                     & GeometrySetting.RIGGED_MESH_NORMAL_MASK;
@@ -172,43 +188,40 @@ public class GltfExportUtility extends EngineUtility {
 
         length = (float) Math.sqrt(length);
 
-        for (int a = 0; a < 3; a++)
-            normals[base + a] = length > 0f ? normals[base + a] / length : a == 1 ? 1f : 0f;
+        for (int a = 0; a < EngineSetting.AXIS_COUNT; a++)
+            normals[base + a] = length > 0f ? normals[base + a] / length : a == EngineSetting.AXIS_Y ? 1f : 0f;
     }
 
-    // One dense position accessor per morph, a delta for every glTF vertex
-    private static void writeMorphAccessors(RiggedMeshStruct mesh, ExportStruct export) {
+    private static void writeMorphAccessors(RiggedMeshStruct riggedMeshStruct, ExportStruct exportStruct) {
 
-        int vertexCount = export.meshVertices.size();
-        float[] deltas = new float[vertexCount * 3];
+        int vertexCount = exportStruct.meshVertices.size();
+        float[] deltas = new float[vertexCount * EngineSetting.AXIS_COUNT];
 
-        export.morphAccessors = new int[mesh.getMorphCount()];
+        exportStruct.morphAccessors = new int[riggedMeshStruct.getMorphCount()];
 
-        for (int m = 0; m < mesh.getMorphCount(); m++) {
+        for (int m = 0; m < riggedMeshStruct.getMorphCount(); m++) {
 
             Arrays.fill(deltas, 0f);
 
             for (int i = 0; i < vertexCount; i++) {
 
-                int entry = mesh.findMorphEntry(m, export.meshVertices.getInt(i));
+                int entry = riggedMeshStruct.findMorphEntry(m, exportStruct.meshVertices.getInt(i));
 
                 if (entry == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
-                for (int a = 0; a < 3; a++)
-                    deltas[i * 3 + a] = mesh.getMorphDelta(m, entry, a);
+                for (int a = 0; a < EngineSetting.AXIS_COUNT; a++)
+                    deltas[i * EngineSetting.AXIS_COUNT + a] = riggedMeshStruct.getMorphDelta(m, entry, a);
             }
 
-            export.morphAccessors[m] = addFloats(export, deltas, EditorSetting.GLTF_TYPE_VEC3, true, true);
+            exportStruct.morphAccessors[m] =
+                    addFloats(exportStruct, deltas, CharacterEditorSetting.GLTF_TYPE_VEC3, true, true);
         }
     }
 
     // Primitives \\
 
-    // Every texture and zone pair in the order faces first use it, each with the triangles of its quads. A quad fans
-    // from its first corner, or from the opposite one when the quad before it fanned from the same vertex, which
-    // keeps the same two triangles and keeps the two quads apart for an importer
-    private static void writePrimitives(RiggedMeshStruct mesh, ExportStruct export) {
+    private static void writePrimitives(RiggedMeshStruct riggedMeshStruct, ExportStruct exportStruct) {
 
         Object2IntOpenHashMap<String> key2Material = new Object2IntOpenHashMap<>();
         ObjectArrayList<IntArrayList> triangles = new ObjectArrayList<>();
@@ -216,10 +229,10 @@ public class GltfExportUtility extends EngineUtility {
 
         key2Material.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            String texture = mesh.getTextureName(mesh.getFaceTexture(f));
-            String zone = ArpgUtility.toEnumName(mesh.getFaceZone(f));
+            String texture = riggedMeshStruct.getTextureName(riggedMeshStruct.getFaceTexture(f));
+            String zone = ArpgUtility.toEnumName(riggedMeshStruct.getFaceZone(f));
             String key = texture + '\n' + zone;
             int material = key2Material.getInt(key);
 
@@ -232,39 +245,50 @@ public class GltfExportUtility extends EngineUtility {
                 key2Material.put(key, material);
                 triangles.add(new IntArrayList());
                 fans.add(EngineSetting.INDEX_NOT_FOUND);
-                extras.addProperty("texture", texture);
-                extras.addProperty("zone", zone);
-                materialArpg.addProperty("name", texture + " (" + zone + ")");
-                materialArpg.add("extras", extras);
-                export.materials.add(materialArpg);
+                extras.addProperty(CharacterEditorSetting.GLTF_KEY_TEXTURE, texture);
+                extras.addProperty(CharacterEditorSetting.GLTF_KEY_ZONE, zone);
+                materialArpg.addProperty(
+                        CharacterEditorSetting.GLTF_KEY_NAME,
+                        texture + CharacterEditorSetting.GLTF_MATERIAL_ZONE_OPEN + zone
+                                + CharacterEditorSetting.GLTF_MATERIAL_ZONE_CLOSE);
+                materialArpg.add(CharacterEditorSetting.GLTF_KEY_EXTRAS, extras);
+                exportStruct.materials.add(materialArpg);
             }
 
             int base = f * RenderSetting.QUAD_VERTEX_COUNT;
-            int corners = mesh.getFaceCornerCount(f);
-            int start = export.quads[base] == fans.getInt(material) ? corners - 2 : 0;
+            int corners = riggedMeshStruct.getFaceCornerCount(f);
+            int start =
+                    exportStruct.quads[base] == fans.getInt(material)
+                            ? corners - CharacterEditorSetting.GLTF_FAN_LEAD_BEFORE_END
+                            : 0;
             int indexCount = corners == RenderSetting.TRIANGLE_VERTEX_COUNT
                     ? GeometrySetting.TRIANGLE_INDEX_COUNT
                     : RenderSetting.QUAD_INDEX_COUNT;
             IntArrayList indices = triangles.get(material);
 
             for (int i = 0; i < indexCount; i++)
-                indices.add(export.quads[base + (start + EditorSetting.GLTF_QUAD_FAN_CORNERS[i]) % corners]);
+                indices.add(
+                        exportStruct.quads[base + (start + CharacterEditorSetting.GLTF_QUAD_FAN_CORNERS[i]) % corners]);
 
-            fans.set(material, export.quads[base + start]);
+            fans.set(material, exportStruct.quads[base + start]);
         }
 
-        export.indexAccessors = new int[triangles.size()];
+        exportStruct.indexAccessors = new int[triangles.size()];
 
         for (int m = 0; m < triangles.size(); m++)
-            export.indexAccessors[m] = addWholes(
-                    export, triangles.get(m).toIntArray(), EditorSetting.GLTF_TYPE_SCALAR,
-                    EditorSetting.GLTF_COMPONENT_UNSIGNED_INT, EditorSetting.GLTF_TARGET_ELEMENT_ARRAY_BUFFER);
+            exportStruct.indexAccessors[m] = addWholes(
+                    exportStruct, triangles.get(m).toIntArray(), CharacterEditorSetting.GLTF_TYPE_SCALAR,
+                    CharacterEditorSetting.GLTF_COMPONENT_UNSIGNED_INT,
+                    CharacterEditorSetting.GLTF_TARGET_ELEMENT_ARRAY_BUFFER);
     }
 
     // Document \\
 
-    // The rig's bones as nodes in bone order, each placed against its parent by its bind matrices, then the mesh
-    private static void writeNodes(RigHandle rigHandle, String meshName, ExportStruct export, ArpgObjectStruct json) {
+    private static void writeNodes(
+            RigHandle rigHandle,
+            String meshName,
+            ExportStruct exportStruct,
+            ArpgObjectStruct json) {
 
         int boneCount = rigHandle.getBoneCount();
         ArpgArrayStruct nodes = new ArpgArrayStruct();
@@ -275,7 +299,7 @@ public class GltfExportUtility extends EngineUtility {
         ArpgObjectStruct scene = new ArpgObjectStruct();
         ArpgObjectStruct skin = new ArpgObjectStruct();
         ArpgObjectStruct meshNode = new ArpgObjectStruct();
-        float[] local = new float[EditorSetting.GLTF_MATRIX_FLOATS];
+        Matrix4 local = new Matrix4();
 
         for (int b = 0; b < boneCount; b++) {
 
@@ -286,18 +310,18 @@ public class GltfExportUtility extends EngineUtility {
 
             resolveLocal(rigHandle, b, parent, local);
 
-            for (float value : local)
+            for (float value : local.val)
                 matrix.add(value);
 
             for (int child = 0; child < boneCount; child++)
                 if (rigHandle.getBone(child).getParentIndex() == b)
                     children.add((long) child);
 
-            node.addProperty("name", rigHandle.getBone(b).getName());
-            node.add("matrix", matrix);
+            node.addProperty(CharacterEditorSetting.GLTF_KEY_NAME, rigHandle.getBone(b).getName());
+            node.add(CharacterEditorSetting.GLTF_KEY_MATRIX, matrix);
 
             if (children.size() > 0)
-                node.add("children", children);
+                node.add(CharacterEditorSetting.GLTF_KEY_CHILDREN, children);
 
             if (parent == EngineSetting.INDEX_NOT_FOUND)
                 roots.add((long) b);
@@ -306,46 +330,37 @@ public class GltfExportUtility extends EngineUtility {
             joints.add((long) b);
         }
 
-        meshNode.addProperty("name", meshName);
-        meshNode.addProperty("mesh", 0L);
-        meshNode.addProperty("skin", 0L);
+        meshNode.addProperty(CharacterEditorSetting.GLTF_KEY_NAME, meshName);
+        meshNode.addProperty(CharacterEditorSetting.GLTF_KEY_MESH, 0L);
+        meshNode.addProperty(CharacterEditorSetting.GLTF_KEY_SKIN, 0L);
         nodes.add(meshNode);
         roots.add((long) boneCount);
-        scene.add("nodes", roots);
+        scene.add(CharacterEditorSetting.GLTF_KEY_NODES, roots);
         scenes.add(scene);
-        skin.add("joints", joints);
-        skin.addProperty("inverseBindMatrices", (long) export.inverseBindAccessor);
+        skin.add(CharacterEditorSetting.GLTF_KEY_JOINTS, joints);
+        skin.addProperty(
+                CharacterEditorSetting.GLTF_KEY_INVERSE_BIND_MATRICES, (long) exportStruct.inverseBindAccessor);
         skins.add(skin);
-        json.add("scenes", scenes);
-        json.add("nodes", nodes);
-        json.add("skins", skins);
+        json.add(CharacterEditorSetting.GLTF_KEY_SCENES, scenes);
+        json.add(CharacterEditorSetting.GLTF_KEY_NODES, nodes);
+        json.add(CharacterEditorSetting.GLTF_KEY_SKINS, skins);
     }
 
-    // A bone's bind matrix against its parent's: the parent's inverse bind times its own bind, column by column
-    private static void resolveLocal(RigHandle rigHandle, int bone, int parent, float[] local) {
-
-        float[] world = rigHandle.getBindWorldMatrix(bone).val;
+    private static void resolveLocal(RigHandle rigHandle, int bone, int parent, Matrix4 local) {
 
         if (parent == EngineSetting.INDEX_NOT_FOUND) {
-            System.arraycopy(world, 0, local, 0, local.length);
+            local.set(rigHandle.getBindWorldMatrix(bone));
             return;
         }
 
-        float[] inverse = rigHandle.getBindWorldInverseMatrix(parent).val;
-
-        for (int column = 0; column < 4; column++)
-            for (int row = 0; row < 4; row++) {
-
-                float sum = 0f;
-
-                for (int k = 0; k < 4; k++)
-                    sum += inverse[k * 4 + row] * world[column * 4 + k];
-
-                local[column * 4 + row] = sum;
-            }
+        local.set(rigHandle.getBindWorldInverseMatrix(parent)).multiply(rigHandle.getBindWorldMatrix(bone));
     }
 
-    private static void writeMesh(RiggedMeshStruct mesh, String meshName, ExportStruct export, ArpgObjectStruct json) {
+    private static void writeMesh(
+            RiggedMeshStruct riggedMeshStruct,
+            String meshName,
+            ExportStruct exportStruct,
+            ArpgObjectStruct json) {
 
         ArpgArrayStruct meshes = new ArpgArrayStruct();
         ArpgArrayStruct primitives = new ArpgArrayStruct();
@@ -353,93 +368,101 @@ public class GltfExportUtility extends EngineUtility {
         ArpgObjectStruct meshArpg = new ArpgObjectStruct();
         ArpgObjectStruct extras = new ArpgObjectStruct();
 
-        for (int m = 0; m < export.indexAccessors.length; m++) {
+        for (int m = 0; m < exportStruct.indexAccessors.length; m++) {
 
             ArpgObjectStruct primitive = new ArpgObjectStruct();
             ArpgObjectStruct attributes = new ArpgObjectStruct();
             ArpgObjectStruct extensions = new ArpgObjectStruct();
             ArpgArrayStruct targets = new ArpgArrayStruct();
 
-            attributes.addProperty("POSITION", (long) export.positionAccessor);
-            attributes.addProperty("NORMAL", (long) export.normalAccessor);
-            attributes.addProperty("TEXCOORD_0", (long) export.uvAccessor);
-            attributes.addProperty("JOINTS_0", (long) export.jointAccessor);
-            attributes.addProperty("WEIGHTS_0", (long) export.weightAccessor);
-            attributes.addProperty(EditorSetting.GLTF_ATTRIBUTE_MASKS, (long) export.maskAccessor);
+            attributes.addProperty(
+                    CharacterEditorSetting.GLTF_ATTRIBUTE_POSITION, (long) exportStruct.positionAccessor);
+            attributes.addProperty(CharacterEditorSetting.GLTF_ATTRIBUTE_NORMAL, (long) exportStruct.normalAccessor);
+            attributes.addProperty(CharacterEditorSetting.GLTF_ATTRIBUTE_TEXCOORD_0, (long) exportStruct.uvAccessor);
+            attributes.addProperty(CharacterEditorSetting.GLTF_ATTRIBUTE_JOINTS_0, (long) exportStruct.jointAccessor);
+            attributes.addProperty(CharacterEditorSetting.GLTF_ATTRIBUTE_WEIGHTS_0, (long) exportStruct.weightAccessor);
+            attributes.addProperty(CharacterEditorSetting.GLTF_ATTRIBUTE_MASKS, (long) exportStruct.maskAccessor);
 
-            for (int accessor : export.morphAccessors) {
+            for (int accessor : exportStruct.morphAccessors) {
                 ArpgObjectStruct target = new ArpgObjectStruct();
-                target.addProperty("POSITION", (long) accessor);
+
+                target.addProperty(CharacterEditorSetting.GLTF_ATTRIBUTE_POSITION, (long) accessor);
                 targets.add(target);
             }
 
-            extensions.add(EditorSetting.GLTF_EXTENSION_NGON, new ArpgObjectStruct());
-            primitive.add("attributes", attributes);
-            primitive.addProperty("indices", (long) export.indexAccessors[m]);
-            primitive.addProperty("material", (long) m);
-            primitive.addProperty("mode", (long) EditorSetting.GLTF_MODE_TRIANGLES);
+            extensions.add(CharacterEditorSetting.GLTF_EXTENSION_NGON, new ArpgObjectStruct());
+            primitive.add(CharacterEditorSetting.GLTF_KEY_ATTRIBUTES, attributes);
+            primitive.addProperty(CharacterEditorSetting.GLTF_KEY_INDICES, (long) exportStruct.indexAccessors[m]);
+            primitive.addProperty(CharacterEditorSetting.GLTF_KEY_MATERIAL, (long) m);
+            primitive.addProperty(
+                    CharacterEditorSetting.GLTF_KEY_MODE, (long) CharacterEditorSetting.GLTF_MODE_TRIANGLES);
 
             if (targets.size() > 0)
-                primitive.add("targets", targets);
+                primitive.add(CharacterEditorSetting.GLTF_KEY_TARGETS, targets);
 
-            primitive.add("extensions", extensions);
+            primitive.add(CharacterEditorSetting.GLTF_KEY_EXTENSIONS, extensions);
             primitives.add(primitive);
         }
 
-        for (int m = 0; m < mesh.getMorphCount(); m++)
-            targetNames.add(mesh.getMorphName(m));
+        for (int m = 0; m < riggedMeshStruct.getMorphCount(); m++)
+            targetNames.add(riggedMeshStruct.getMorphName(m));
 
-        extras.add("targetNames", targetNames);
-        meshArpg.addProperty("name", meshName);
-        meshArpg.add("primitives", primitives);
-        meshArpg.add("extras", extras);
+        extras.add(CharacterEditorSetting.GLTF_KEY_TARGET_NAMES, targetNames);
+        meshArpg.addProperty(CharacterEditorSetting.GLTF_KEY_NAME, meshName);
+        meshArpg.add(CharacterEditorSetting.GLTF_KEY_PRIMITIVES, primitives);
+        meshArpg.add(CharacterEditorSetting.GLTF_KEY_EXTRAS, extras);
         meshes.add(meshArpg);
-        json.add("meshes", meshes);
-        json.add("materials", export.materials);
+        json.add(CharacterEditorSetting.GLTF_KEY_MESHES, meshes);
+        json.add(CharacterEditorSetting.GLTF_KEY_MATERIALS, exportStruct.materials);
     }
 
     // Binary \\
 
-    private static int addFloats(ExportStruct export, float[] values, String type, boolean vertexData, boolean bounds) {
+    private static int addFloats(
+            ExportStruct exportStruct,
+            float[] values,
+            String type,
+            boolean vertexData,
+            boolean bounds) {
 
         int components = GltfReadUtility.componentCount(type);
-        int offset = export.reserve(values.length * Float.BYTES);
+        int offset = exportStruct.reserve(values.length * Float.BYTES);
 
         for (int i = 0; i < values.length; i++)
-            export.binary.putFloat(offset + i * Float.BYTES, values[i]);
+            exportStruct.binary.putFloat(offset + i * Float.BYTES, values[i]);
 
         ArpgObjectStruct accessor = addAccessor(
-                export, offset, values.length * Float.BYTES, values.length / components, type,
-                EditorSetting.GLTF_COMPONENT_FLOAT,
-                vertexData ? EditorSetting.GLTF_TARGET_ARRAY_BUFFER : EngineSetting.INDEX_NOT_FOUND);
+                exportStruct, offset, values.length * Float.BYTES, values.length / components, type,
+                CharacterEditorSetting.GLTF_COMPONENT_FLOAT,
+                vertexData ? CharacterEditorSetting.GLTF_TARGET_ARRAY_BUFFER : EngineSetting.INDEX_NOT_FOUND);
 
         if (bounds)
             addBounds(accessor, values, components);
 
-        return export.accessors.size() - 1;
+        return exportStruct.accessors.size() - 1;
     }
 
-    private static int addWholes(ExportStruct export, int[] values, String type, int componentType, int target) {
+    private static int addWholes(ExportStruct exportStruct, int[] values, String type, int componentType, int target) {
 
-        boolean wide = componentType == EditorSetting.GLTF_COMPONENT_UNSIGNED_INT;
+        boolean wide = componentType == CharacterEditorSetting.GLTF_COMPONENT_UNSIGNED_INT;
         int size = wide ? Integer.BYTES : Short.BYTES;
-        int offset = export.reserve(values.length * size);
+        int offset = exportStruct.reserve(values.length * size);
 
         for (int i = 0; i < values.length; i++)
             if (wide)
-                export.binary.putInt(offset + i * size, values[i]);
+                exportStruct.binary.putInt(offset + i * size, values[i]);
             else
-                export.binary.putShort(offset + i * size, (short) values[i]);
+                exportStruct.binary.putShort(offset + i * size, (short) values[i]);
 
         addAccessor(
-                export, offset, values.length * size, values.length / GltfReadUtility.componentCount(type), type,
+                exportStruct, offset, values.length * size, values.length / GltfReadUtility.componentCount(type), type,
                 componentType, target);
 
-        return export.accessors.size() - 1;
+        return exportStruct.accessors.size() - 1;
     }
 
     private static ArpgObjectStruct addAccessor(
-            ExportStruct export,
+            ExportStruct exportStruct,
             int offset,
             int length,
             int count,
@@ -450,19 +473,19 @@ public class GltfExportUtility extends EngineUtility {
         ArpgObjectStruct view = new ArpgObjectStruct();
         ArpgObjectStruct accessor = new ArpgObjectStruct();
 
-        view.addProperty("buffer", 0L);
-        view.addProperty("byteOffset", (long) offset);
-        view.addProperty("byteLength", (long) length);
+        view.addProperty(CharacterEditorSetting.GLTF_KEY_BUFFER, 0L);
+        view.addProperty(CharacterEditorSetting.GLTF_KEY_BYTE_OFFSET, (long) offset);
+        view.addProperty(CharacterEditorSetting.GLTF_KEY_BYTE_LENGTH, (long) length);
 
         if (target != EngineSetting.INDEX_NOT_FOUND)
-            view.addProperty("target", (long) target);
+            view.addProperty(CharacterEditorSetting.GLTF_KEY_TARGET, (long) target);
 
-        accessor.addProperty("bufferView", (long) export.views.size());
-        accessor.addProperty("componentType", (long) componentType);
-        accessor.addProperty("count", (long) count);
-        accessor.addProperty("type", type);
-        export.views.add(view);
-        export.accessors.add(accessor);
+        accessor.addProperty(CharacterEditorSetting.GLTF_KEY_BUFFER_VIEW, (long) exportStruct.views.size());
+        accessor.addProperty(CharacterEditorSetting.GLTF_KEY_COMPONENT_TYPE, (long) componentType);
+        accessor.addProperty(CharacterEditorSetting.GLTF_KEY_COUNT, (long) count);
+        accessor.addProperty(CharacterEditorSetting.GLTF_KEY_TYPE, type);
+        exportStruct.views.add(view);
+        exportStruct.accessors.add(accessor);
 
         return accessor;
     }
@@ -486,34 +509,36 @@ public class GltfExportUtility extends EngineUtility {
             maximum.add(high);
         }
 
-        accessor.add("min", minimum);
-        accessor.add("max", maximum);
+        accessor.add(CharacterEditorSetting.GLTF_KEY_MIN, minimum);
+        accessor.add(CharacterEditorSetting.GLTF_KEY_MAX, maximum);
     }
 
-    // The header, the JSON chunk padded with spaces and the binary chunk padded with zeros
     private static byte[] writeFile(ArpgObjectStruct json, ByteBuffer binary) {
 
         byte[] text = ArpgUtility.formatCompactText(json).getBytes(StandardCharsets.UTF_8);
         int textLength = align(text.length);
         int binaryLength = align(binary.position());
-        int total = EditorSetting.GLTF_HEADER_BYTES + EditorSetting.GLTF_CHUNK_HEADER_BYTES * 2 + textLength
-                + binaryLength;
+        int total =
+                CharacterEditorSetting.GLTF_HEADER_BYTES
+                        + CharacterEditorSetting.GLTF_CHUNK_HEADER_BYTES * CharacterEditorSetting.GLTF_CHUNK_COUNT
+                        + textLength + binaryLength;
         ByteBuffer file = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN);
 
-        file.putInt(EditorSetting.GLTF_MAGIC).putInt(EditorSetting.GLTF_VERSION).putInt(total);
-        file.putInt(textLength).putInt(EditorSetting.GLTF_CHUNK_JSON).put(text);
+        file.putInt(CharacterEditorSetting.GLTF_MAGIC).putInt(CharacterEditorSetting.GLTF_VERSION).putInt(total);
+        file.putInt(textLength).putInt(CharacterEditorSetting.GLTF_CHUNK_JSON).put(text);
 
         for (int i = text.length; i < textLength; i++)
             file.put((byte) ' ');
 
-        file.putInt(binaryLength).putInt(EditorSetting.GLTF_CHUNK_BIN).put(binary.array(), 0, binary.position());
+        file.putInt(
+                binaryLength).putInt(CharacterEditorSetting.GLTF_CHUNK_BIN).put(binary.array(), 0, binary.position());
 
         return file.array();
     }
 
     private static int align(int length) {
-        return (length + EditorSetting.GLTF_ALIGNMENT - 1) / EditorSetting.GLTF_ALIGNMENT
-                * EditorSetting.GLTF_ALIGNMENT;
+        return (length + CharacterEditorSetting.GLTF_ALIGNMENT - 1) / CharacterEditorSetting.GLTF_ALIGNMENT
+                * CharacterEditorSetting.GLTF_ALIGNMENT;
     }
 
     private static final class ExportStruct extends StructPackage {
@@ -548,7 +573,6 @@ public class GltfExportUtility extends EngineUtility {
         int[] morphAccessors;
         int[] indexAccessors;
 
-        // The offset of a new block of the binary chunk, every block starting on a 4-byte boundary
         int reserve(int length) {
 
             int offset = align(binary.position());
@@ -556,14 +580,17 @@ public class GltfExportUtility extends EngineUtility {
 
             if (end > binary.capacity()) {
 
-                ByteBuffer grown = ByteBuffer.allocate(Math.max(binary.capacity() * 2, end))
-                        .order(ByteOrder.LITTLE_ENDIAN);
+                ByteBuffer grown = ByteBuffer.allocate(
+                        Math.max(
+                                binary.capacity() * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR,
+                                end)).order(ByteOrder.LITTLE_ENDIAN);
 
                 grown.put(binary.array(), 0, binary.position());
                 this.binary = grown;
             }
 
             binary.position(end);
+
             return offset;
         }
     }

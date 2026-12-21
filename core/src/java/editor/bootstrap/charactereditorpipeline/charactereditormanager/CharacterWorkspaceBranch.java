@@ -17,6 +17,7 @@ import application.bootstrap.itempipeline.itemdefinition.EquipmentSide;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
@@ -74,22 +75,24 @@ class CharacterWorkspaceBranch extends BranchPackage {
     // Directory
     private File modelRoot;
 
-    // Status — why the last open or import could not be done
+    // Status
     private String refusal;
 
-    // Scratch — the race and the name of the gender the last search found
+    // Scratch
     private ArpgObjectStruct foundRaceArpg;
     private String foundGenderName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.modelRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.CHARACTER_WORKSPACE_DIRECTORY);
+        this.modelRoot =
+                WorkspaceUtility.resolveFolder(internal.path, CharacterEditorSetting.CHARACTER_WORKSPACE_DIRECTORY);
     }
 
     @Override
     protected void get() {
+
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.infoManager = get(InfoManager.class);
         this.meshManager = get(MeshManager.class);
@@ -105,7 +108,6 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return modelRoot;
     }
 
-    // The model a file in the Characters folder holds, by name; null for a file outside it
     String toModelName(File file) {
         return WorkspaceUtility.toName(modelRoot, file);
     }
@@ -115,7 +117,6 @@ class CharacterWorkspaceBranch extends BranchPackage {
                 && !resolveFile(modelName).exists();
     }
 
-    // Whether a rig of that name is one of the game's
     boolean isRig(String rigName) {
         return infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RIGS, rigName);
     }
@@ -128,25 +129,22 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return ArpgUtility.resolveFile(modelRoot, modelName);
     }
 
-    // The mesh a model is worked as, by its name and its rig under the workspace's prefix, so a model moved onto a rig
-    // of its own is loaded afresh on it
     private static String toWorkspaceMeshName(String modelName, String rigName) {
-        return EditorSetting.CHARACTER_WORKSPACE_PREFIX + modelName + InfoSetting.INFO_FOLDER_SEPARATOR + rigName;
+        return CharacterEditorSetting.CHARACTER_WORKSPACE_PREFIX + modelName + InfoSetting.INFO_FOLDER_SEPARATOR
+                + rigName;
     }
 
-    // The race a model is previewed through goes by its name under the workspace's prefix
     private static String toWorkspaceName(String modelName) {
-        return EditorSetting.CHARACTER_WORKSPACE_PREFIX + modelName;
+        return CharacterEditorSetting.CHARACTER_WORKSPACE_PREFIX + modelName;
     }
 
     // New \\
 
-    // A blank model written: the rig it stands on, nothing more; false when it could not be written
     boolean create(String modelName, String rigName) {
 
         ArpgObjectStruct modelArpg = new ArpgObjectStruct();
 
-        modelArpg.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
+        modelArpg.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
         resolveFile(modelName).getParentFile().mkdirs();
 
         return ArpgUtility.tryWriteObject(resolveFile(modelName), modelArpg);
@@ -154,14 +152,12 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
     // Open \\
 
-    // The model's document, its body made known and its preview race built when it has one; null, with the refusal
-    // kept, when the file or its rig cannot be read
     CharacterDocumentInstance open(String modelName) {
 
         ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(modelName));
 
-        if (modelArpg == null || !ArpgUtility.hasString(modelArpg, EditorSetting.CHARACTER_MODEL_FIELD_RIG)) {
-            this.refusal = EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + modelName;
+        if (modelArpg == null || !ArpgUtility.hasString(modelArpg, CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG)) {
+            this.refusal = CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + modelName;
             return null;
         }
 
@@ -169,32 +165,31 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         try {
             rigHandle = rigManager.getRigHandleFromRigName(
-                    modelArpg.get(EditorSetting.CHARACTER_MODEL_FIELD_RIG).getAsString());
+                    modelArpg.get(CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG).getAsString());
         } catch (InternalException e) {
             this.refusal = e.getMessage();
             return null;
         }
 
-        CharacterDocumentInstance document = create(CharacterDocumentInstance.class);
-        document.constructModel(toWorkspaceName(modelName), modelName, rigHandle);
+        CharacterDocumentInstance characterDocumentInstance = create(CharacterDocumentInstance.class);
 
-        if (ArpgUtility.hasObject(modelArpg, EditorSetting.CHARACTER_MODEL_FIELD_GEOMETRY) && !registerBody(document))
+        characterDocumentInstance.constructModel(toWorkspaceName(modelName), modelName, rigHandle);
+
+        if (ArpgUtility.hasObject(modelArpg, CharacterEditorSetting.CHARACTER_MODEL_FIELD_GEOMETRY)
+                && !registerBody(characterDocumentInstance))
             return null;
 
-        return document;
+        return characterDocumentInstance;
     }
 
     // Body \\
 
-    // A blank model's first body written to its file and made known, so it opens as any model does; false, with the
-    // refusal kept, when it could not be
-    boolean writeBody(CharacterDocumentInstance document, RiggedMeshStruct mesh) {
-        return writeModel(document.getModelName(), mesh) && registerBody(document);
+    boolean writeBody(CharacterDocumentInstance characterDocumentInstance, RiggedMeshStruct riggedMeshStruct) {
+        return writeModel(characterDocumentInstance.getModelName(), riggedMeshStruct)
+                && registerBody(characterDocumentInstance);
     }
 
-    // A model written whole with the mesh as its body, on the mesh's rig, over any model of that name; false, with
-    // the refusal kept, when it could not be
-    boolean writeModel(String modelName, RiggedMeshStruct mesh) {
+    boolean writeModel(String modelName, RiggedMeshStruct riggedMeshStruct) {
 
         ArpgObjectStruct sourceArpg = new ArpgObjectStruct();
         ArpgArrayStruct layout = new ArpgArrayStruct();
@@ -202,50 +197,47 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         layout.add(GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
         layout.add(GeometrySetting.RIGGED_MESH_UV_FLOATS);
-        sourceArpg.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, mesh.getRigHandle().getRigName());
-        sourceArpg.add(EditorSetting.CHARACTER_MODEL_FIELD_VAO, layout);
+        sourceArpg.addProperty(
+                CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, riggedMeshStruct.getRigHandle().getRigName());
+        sourceArpg.add(CharacterEditorSetting.CHARACTER_MODEL_FIELD_VAO, layout);
         file.getParentFile().mkdirs();
 
-        if (!ArpgUtility.tryWriteObject(file, meshManager.toRiggedMeshArpg(mesh, sourceArpg))) {
-            this.refusal = EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + modelName;
+        if (!ArpgUtility.tryWriteObject(file, meshManager.toRiggedMeshArpg(riggedMeshStruct, sourceArpg))) {
+            this.refusal = CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + modelName;
             return false;
         }
 
         return true;
     }
 
-    // The model's mesh made known to the mesh loader and the mesh tools under its workspace name, and its preview
-    // race built from a race on its rig
-    private boolean registerBody(CharacterDocumentInstance document) {
+    private boolean registerBody(CharacterDocumentInstance characterDocumentInstance) {
 
-        String meshName = toWorkspaceMeshName(document.getModelName(), document.getRigHandle().getRigName());
-        File file = resolveFile(document.getModelName());
-        ArpgObjectStruct templateArpg = buildTemplate(document.getRigHandle().getRigName(), meshName);
+        String meshName = toWorkspaceMeshName(
+                characterDocumentInstance.getModelName(),
+                characterDocumentInstance.getRigHandle().getRigName());
+        File file = resolveFile(characterDocumentInstance.getModelName());
+        ArpgObjectStruct templateArpg = buildTemplate(characterDocumentInstance.getRigHandle().getRigName(), meshName);
 
         if (templateArpg == null) {
-            this.refusal = EditorSetting.CHARACTER_MODEL_MESSAGE_NO_RACE + document.getRigHandle().getRigName();
+            this.refusal =
+                    CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NO_RACE
+                            + characterDocumentInstance.getRigHandle().getRigName();
             return false;
         }
 
         meshManager.addMeshFile(meshName, file);
         characterMeshBranch.addMeshFile(meshName, file);
-        document.setTemplate(templateArpg);
+        characterDocumentInstance.setTemplate(templateArpg);
 
         return true;
     }
 
     // Template \\
 
-    // A race in memory alone with one gender wearing the mesh: the gender, material and animation tree of the first
-    // race's gender on the rig; null when no race stands on it
     private ArpgObjectStruct buildTemplate(String rigName, String meshName) {
         return buildRace(rigName, meshName, null);
     }
 
-    // A race standing on the rig with one gender wearing the mesh, the gender named (or the source's own when none is),
-    // the anchors of the first race on the rig and the part of its look any body takes (its head bone, colors,
-    // palettes and detail amounts, never the sliders, expressions or features that name a body's own morphs and
-    // meshes), as a new race starts looking like the race it was made beside; null when no race stands on it
     private ArpgObjectStruct buildRace(String rigName, String meshName, String genderName) {
 
         ArpgObjectStruct gender = resolveGender(rigName);
@@ -257,54 +249,55 @@ class CharacterWorkspaceBranch extends BranchPackage {
         ArpgObjectStruct gendersArpg = new ArpgObjectStruct();
 
         gendersArpg.add(genderName != null ? genderName : foundGenderName, toGender(gender, meshName));
-        raceArpg.add(EditorSetting.CHARACTER_MODEL_FIELD_GENDERS, gendersArpg);
-        copyField(foundRaceArpg, raceArpg, EditorSetting.CHARACTER_MODEL_FIELD_EQUIPMENT);
+        raceArpg.add(CharacterEditorSetting.CHARACTER_MODEL_FIELD_GENDERS, gendersArpg);
+        copyField(foundRaceArpg, raceArpg, CharacterEditorSetting.CHARACTER_MODEL_FIELD_EQUIPMENT);
 
         if (foundRaceArpg != null
-                && ArpgUtility.hasObject(foundRaceArpg, EditorSetting.CHARACTER_MODEL_FIELD_APPEARANCE)) {
+                && ArpgUtility.hasObject(foundRaceArpg, CharacterEditorSetting.CHARACTER_MODEL_FIELD_APPEARANCE)) {
 
-            ArpgObjectStruct sourceLook = foundRaceArpg.getAsObject(EditorSetting.CHARACTER_MODEL_FIELD_APPEARANCE);
+            ArpgObjectStruct sourceLook =
+                    foundRaceArpg.getAsObject(CharacterEditorSetting.CHARACTER_MODEL_FIELD_APPEARANCE);
             ArpgObjectStruct look = new ArpgObjectStruct();
 
-            for (int i = 0; i < EditorSetting.CHARACTER_MODEL_LOOK_FIELDS.length; i++)
-                copyField(sourceLook, look, EditorSetting.CHARACTER_MODEL_LOOK_FIELDS[i]);
+            for (int i = 0; i < CharacterEditorSetting.CHARACTER_MODEL_LOOK_FIELDS.length; i++)
+                copyField(sourceLook, look, CharacterEditorSetting.CHARACTER_MODEL_LOOK_FIELDS[i]);
 
-            raceArpg.add(EditorSetting.CHARACTER_MODEL_FIELD_APPEARANCE, look);
+            raceArpg.add(CharacterEditorSetting.CHARACTER_MODEL_FIELD_APPEARANCE, look);
         }
 
         return raceArpg;
     }
 
     private static void copyField(ArpgObjectStruct source, ArpgObjectStruct target, String key) {
-
         if (source != null && source.has(key))
             target.add(key, source.get(key).deepCopy());
     }
 
-    // The first gender of a race on the rig, its race and name kept as the ones found; one of the given race only when
-    // a race is named; null for none
     private ArpgObjectStruct findGender(String rigName, String raceName) {
 
         ObjectArrayList<InfoEntryStruct> races = infoManager.getEntries(InfoSetting.INFO_SCHEMA_RACES);
 
         for (int r = 0; r < races.size(); r++) {
 
-            InfoEntryStruct race = races.get(r);
+            InfoEntryStruct raceInfoEntryStruct = races.get(r);
 
-            if (raceName != null && !race.getEntryName().equals(raceName)
-                    || !ArpgUtility.hasObject(race.getArpg(), EditorSetting.CHARACTER_MODEL_FIELD_GENDERS))
+            if (raceName != null && !raceInfoEntryStruct.getEntryName().equals(raceName)
+                    || !ArpgUtility.hasObject(
+                            raceInfoEntryStruct.getArpg(), CharacterEditorSetting.CHARACTER_MODEL_FIELD_GENDERS))
                 continue;
 
-            ArpgObjectStruct gendersArpg = race.getArpg().getAsObject(EditorSetting.CHARACTER_MODEL_FIELD_GENDERS);
+            ArpgObjectStruct gendersArpg =
+                    raceInfoEntryStruct.getArpg().getAsObject(CharacterEditorSetting.CHARACTER_MODEL_FIELD_GENDERS);
 
             for (String genderName : gendersArpg.keySet()) {
 
                 ArpgObjectStruct gender = gendersArpg.getAsObject(genderName);
 
-                if (!rigName.equals(ArpgUtility.getString(gender, EditorSetting.CHARACTER_MODEL_FIELD_RIG, "")))
+                if (!rigName.equals(
+                        ArpgUtility.getString(gender, CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, "")))
                     continue;
 
-                this.foundRaceArpg = race.getArpg();
+                this.foundRaceArpg = raceInfoEntryStruct.getArpg();
                 this.foundGenderName = genderName;
                 return gender;
             }
@@ -313,9 +306,6 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return null;
     }
 
-    // The gender a model on the rig is previewed as: the first gender of a race on the rig, or on a rig no race stands
-    // on, the game's first gender in the standalone material moving by the rig's own animation tree, no race found;
-    // null when the rig has neither
     private ArpgObjectStruct resolveGender(String rigName) {
 
         ArpgObjectStruct gender = findGender(rigName, null);
@@ -333,39 +323,40 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         ArpgObjectStruct gender = new ArpgObjectStruct();
 
-        gender.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
+        gender.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
         gender.addProperty(
-                EditorSetting.CHARACTER_MODEL_FIELD_MATERIAL, EditorSetting.CHARACTER_MODEL_STANDALONE_MATERIAL);
-        gender.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_ANIMATION_TREE, treeName);
+                CharacterEditorSetting.CHARACTER_MODEL_FIELD_MATERIAL,
+                CharacterEditorSetting.CHARACTER_MODEL_STANDALONE_MATERIAL);
+        gender.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_ANIMATION_TREE, treeName);
 
         this.foundRaceArpg = null;
         this.foundGenderName = genders.get(0).getEntryName();
+
         return gender;
     }
 
-    // The first animation tree moving the rig; null for none
     private String findAnimationTree(String rigName) {
 
         ObjectArrayList<InfoEntryStruct> trees = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ANIMATION_TREES);
 
         for (int i = 0; i < trees.size(); i++)
             if (rigName.equals(ArpgUtility.getString(
-                    trees.get(i).getArpg(), EditorSetting.CHARACTER_MODEL_FIELD_RIG, "")))
+                    trees.get(i).getArpg(), CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, "")))
                 return trees.get(i).getEntryName();
 
         return null;
     }
 
-    // A gender wearing the mesh on the source gender's rig, material and animation tree, nothing worn beside it
     private static ArpgObjectStruct toGender(ArpgObjectStruct source, String meshName) {
 
         ArpgObjectStruct gender = new ArpgObjectStruct();
 
-        gender.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_MESH, meshName);
+        gender.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_MESH, meshName);
 
-        for (int i = 0; i < EditorSetting.CHARACTER_MODEL_GENDER_FIELDS.length; i++) {
+        for (int i = 0; i < CharacterEditorSetting.CHARACTER_MODEL_GENDER_FIELDS.length; i++) {
 
-            String key = EditorSetting.CHARACTER_MODEL_GENDER_FIELDS[i];
+            String key = CharacterEditorSetting.CHARACTER_MODEL_GENDER_FIELDS[i];
+
             gender.addProperty(key, ArpgUtility.getString(source, key, ""));
         }
 
@@ -374,55 +365,56 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
     // Import \\
 
-    // Whether a model may go to the race: a race of that name on the model's rig, or a name no race holds yet
-    boolean isImportRace(CharacterDocumentInstance document, String raceName) {
+    boolean isImportRace(CharacterDocumentInstance characterDocumentInstance, String raceName) {
 
         if (!FileUtility.isValidFileName(raceName, EditorSetting.NAME_INPUT_MAX_LENGTH))
             return false;
 
         return !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RACES, raceName)
-                || findGender(document.getRigHandle().getRigName(), raceName) != null;
+                || findGender(characterDocumentInstance.getRigHandle().getRigName(), raceName) != null;
     }
 
     boolean isImportGender(String genderName) {
         return genderManager.hasGender(genderName);
     }
 
-    // Whether an entity may be made under the name: none at all, or a name no entity holds yet
     boolean isImportEntity(String entityName) {
         return entityName.isEmpty()
                 || FileUtility.isValidFileName(entityName, EditorSetting.NAME_INPUT_MAX_LENGTH)
                 && !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_ENTITIES, entityName);
     }
 
-    // The saved model brought into the game: its mesh written among the game's meshes, worn by the gender of the race
-    // (made when it does not exist) and an entity of the race made when one is named; null when it was, else why not
-    String importModel(CharacterDocumentInstance document, String raceName, String genderName, String entityName) {
+    String importModel(
+            CharacterDocumentInstance characterDocumentInstance,
+            String raceName,
+            String genderName,
+            String entityName) {
 
-        String meshName = EditorSetting.CHARACTER_MODEL_IMPORT_FOLDER + raceName.toLowerCase(Locale.ROOT)
-                + InfoSetting.INFO_FOLDER_SEPARATOR + FileUtility.getFileName(document.getModelName());
+        String meshName = CharacterEditorSetting.CHARACTER_MODEL_IMPORT_FOLDER + raceName.toLowerCase(Locale.ROOT)
+                + InfoSetting.INFO_FOLDER_SEPARATOR + FileUtility.getFileName(characterDocumentInstance.getModelName());
         File meshFile = ArpgUtility.resolveFile(new File(EngineSetting.MESH_PATH), meshName);
-        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(document.getModelName()));
+        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(characterDocumentInstance.getModelName()));
 
         meshFile.getParentFile().mkdirs();
 
         if (modelArpg == null || !ArpgUtility.tryWriteObject(meshFile, modelArpg))
-            return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + meshName;
+            return CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + meshName;
 
         meshManager.addMeshFile(meshName, meshFile);
 
-        ArpgObjectStruct gender = toGender(resolveGender(document.getRigHandle().getRigName()), meshName);
+        ArpgObjectStruct gender =
+                toGender(resolveGender(characterDocumentInstance.getRigHandle().getRigName()), meshName);
 
         if (infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RACES, raceName))
             infoManager.editEntry(InfoSetting.INFO_SCHEMA_RACES, raceName, raceName, race -> wearGender(
-                    CharacterViewUtility.requireObject(race, EditorSetting.CHARACTER_MODEL_FIELD_GENDERS),
+                    CharacterViewUtility.requireObject(race, CharacterEditorSetting.CHARACTER_MODEL_FIELD_GENDERS),
                     genderName,
                     gender,
                     meshName));
         else
             infoManager.createDocument(InfoSetting.INFO_SCHEMA_RACES, raceName, race -> fillRace(
                     race,
-                    buildRace(document.getRigHandle().getRigName(), meshName, genderName)));
+                    buildRace(characterDocumentInstance.getRigHandle().getRigName(), meshName, genderName)));
 
         if (!infoManager.saveDocument(InfoSetting.INFO_SCHEMA_RACES, raceName))
             return infoManager.getRefusal();
@@ -431,7 +423,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
             return null;
 
         infoManager.createDocument(InfoSetting.INFO_SCHEMA_ENTITIES, entityName, entity -> entity.addProperty(
-                EditorSetting.CHARACTER_EDITOR_FIELD_RACE, raceName));
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_RACE, raceName));
 
         return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ENTITIES, entityName)
                 ? null
@@ -440,26 +432,23 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
     // Rig \\
 
-    // The model moved onto a rig of its own, named after it, with a rest pose and an animation tree playing it to
-    // preview it by, written among the game's rigs and clips and made known at once; the model's file then names it.
-    // The rig is a copy of the one the model stands on, or, to follow it, as a garment's skeleton follows the body
-    // wearing it, its bones alone with the rig followed named. Null when it was, else why not
-    String moveToNewRig(CharacterDocumentInstance document, boolean follow) {
+    String moveToNewRig(CharacterDocumentInstance characterDocumentInstance, boolean follow) {
 
-        String sourceRig = document.getRigHandle().getRigName();
-        InfoEntryStruct source = infoManager.findEntry(InfoSetting.INFO_SCHEMA_RIGS, sourceRig, sourceRig);
-        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(document.getModelName()));
+        String sourceRig = characterDocumentInstance.getRigHandle().getRigName();
+        InfoEntryStruct sourceInfoEntryStruct =
+                infoManager.findEntry(InfoSetting.INFO_SCHEMA_RIGS, sourceRig, sourceRig);
+        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(characterDocumentInstance.getModelName()));
 
-        if (source == null || modelArpg == null)
-            return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + document.getModelName();
+        if (sourceInfoEntryStruct == null || modelArpg == null)
+            return CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + characterDocumentInstance.getModelName();
 
-        String rigName = resolveNewRigName(FileUtility.getFileName(document.getModelName()));
+        String rigName = resolveNewRigName(FileUtility.getFileName(characterDocumentInstance.getModelName()));
         String folder = rigName.toLowerCase(Locale.ROOT) + InfoSetting.INFO_FOLDER_SEPARATOR;
-        String clipName = folder + rigName + EditorSetting.CHARACTER_RIG_REST_CLIP_SUFFIX;
-        String treeName = folder + rigName + EditorSetting.CHARACTER_RIG_REST_TREE_SUFFIX;
+        String clipName = folder + rigName + CharacterEditorSetting.CHARACTER_RIG_REST_CLIP_SUFFIX;
+        String treeName = folder + rigName + CharacterEditorSetting.CHARACTER_RIG_REST_TREE_SUFFIX;
         ArpgObjectStruct rigArpg = follow
-                ? buildFollowerRig(sourceRig, source.getArpg())
-                : source.getArpg().deepCopy().getAsObject();
+                ? buildFollowerRig(sourceRig, sourceInfoEntryStruct.getArpg())
+                : sourceInfoEntryStruct.getArpg().deepCopy().getAsObject();
         String rootBone = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES).get(0).getAsObject()
                 .get(EditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString();
 
@@ -481,35 +470,33 @@ class CharacterWorkspaceBranch extends BranchPackage {
         animationTreeManager.addAnimationTreeFile(
                 treeName, ArpgUtility.resolveFile(new File(EngineSetting.ANIMATION_TREE_PATH), treeName));
 
-        modelArpg.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
+        modelArpg.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
 
-        return ArpgUtility.tryWriteObject(resolveFile(document.getModelName()), modelArpg)
+        return ArpgUtility.tryWriteObject(resolveFile(characterDocumentInstance.getModelName()), modelArpg)
                 ? null
-                : EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + document.getModelName();
+                : CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + characterDocumentInstance.getModelName();
     }
 
-    // A rig of its own for a part worn on the character's rig, following it (the leader pose approach): the
-    // character's bones as its rig holds them, their sliders left to the character, and nothing of its own yet,
-    // written among the game's rigs under the name given and made known at once. Null when it was, else why not
-    String writeFollowerRig(String rigName, RigHandle leaderRig) {
+    String writeFollowerRig(String rigName, RigHandle leaderRigHandle) {
 
-        String leaderName = leaderRig.getRigName();
-        InfoEntryStruct leader = infoManager.findEntry(InfoSetting.INFO_SCHEMA_RIGS, leaderName, leaderName);
+        String leaderName = leaderRigHandle.getRigName();
+        InfoEntryStruct leaderInfoEntryStruct =
+                infoManager.findEntry(InfoSetting.INFO_SCHEMA_RIGS, leaderName, leaderName);
 
-        if (leader == null)
-            return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + leaderName;
+        if (leaderInfoEntryStruct == null)
+            return CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + leaderName;
 
         String refusal = writeContent(
-                InfoSetting.INFO_SCHEMA_RIGS, rigName, buildFollowerRig(leaderName, leader.getArpg()));
+                InfoSetting.INFO_SCHEMA_RIGS, rigName, buildFollowerRig(leaderName, leaderInfoEntryStruct.getArpg()));
 
         if (refusal != null)
             return refusal;
 
         rigManager.addRigFile(rigName, ArpgUtility.resolveFile(new File(EngineSetting.RIG_PATH), rigName));
+
         return null;
     }
 
-    // A rig following another: the leader named, then every bone of its, their sliders left to the leader
     private static ArpgObjectStruct buildFollowerRig(String leaderName, ArpgObjectStruct leaderArpg) {
 
         ArpgObjectStruct rigArpg = new ArpgObjectStruct();
@@ -520,29 +507,27 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
             ArpgObjectStruct bone = leaderBones.get(i).getAsObject().deepCopy();
 
-            bone.remove(EditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
+            bone.remove(CharacterEditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
             bones.add(bone);
         }
 
-        rigArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_FOLLOWS, leaderName);
+        rigArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_FOLLOWS, leaderName);
         rigArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
 
         return rigArpg;
     }
 
-    // The stem and Rig, numbered past every rig of the game already holding it
     String resolveNewRigName(String stem) {
 
-        String rigName = stem + EditorSetting.CHARACTER_RIG_NEW_SUFFIX;
-        int number = 2;
+        String rigName = stem + CharacterEditorSetting.CHARACTER_RIG_NEW_SUFFIX;
+        int number = CharacterEditorSetting.CHARACTER_FREE_NAME_FIRST_NUMBER;
 
         while (infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RIGS, rigName))
-            rigName = stem + EditorSetting.CHARACTER_RIG_NEW_SUFFIX + number++;
+            rigName = stem + CharacterEditorSetting.CHARACTER_RIG_NEW_SUFFIX + number++;
 
         return rigName;
     }
 
-    // A file of the schema made with exactly the fields given and saved; null when it was, else why not
     private String writeContent(String schemaName, String definitionName, ArpgObjectStruct contentArpg) {
 
         infoManager.createDocument(schemaName, definitionName, content -> replaceFields(content, contentArpg));
@@ -550,27 +535,26 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return infoManager.saveDocument(schemaName, definitionName) ? null : infoManager.getRefusal();
     }
 
-    // A looping clip holding the rig at rest, its root's first rotation axis keyed at rest at its start and end
     private static ArpgObjectStruct buildRestClip(String rigName, String rootBone) {
 
         ArpgObjectStruct clip = new ArpgObjectStruct();
         ArpgObjectStruct tracks = new ArpgObjectStruct();
         CurveStruct[] curves = new CurveStruct[AnimationChannel.SLOT_COUNT];
-        CurveStruct rest = new CurveStruct(AnimationCurveArpgUtility.resolveEnds(true));
-        float[] times = EditorSetting.CHARACTER_RIG_REST_KEY_TIMES;
+        CurveStruct restCurveStruct = new CurveStruct(AnimationCurveArpgUtility.resolveEnds(true));
+        float[] times = CharacterEditorSetting.CHARACTER_RIG_REST_KEY_TIMES;
 
         for (int i = 0; i < times.length; i++)
-            rest.addKey(times[i], AnimationChannel.ROTATION.getDefaultValue(), CurveKeyMode.AUTO);
+            restCurveStruct.addKey(times[i], AnimationChannel.ROTATION.getDefaultValue(), CurveKeyMode.AUTO);
 
-        curves[AnimationChannel.ROTATION.toSlot(0)] = rest;
+        curves[AnimationChannel.ROTATION.toSlot(0)] = restCurveStruct;
         tracks.add(rootBone, AnimationCurveArpgUtility.writeTrack(curves));
-        clip.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
-        clip.addProperty(EditorSetting.CHARACTER_RIG_FIELD_LOOP, true);
-        clip.add(EditorSetting.CHARACTER_RIG_FIELD_TRACKS, tracks);
+        clip.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
+        clip.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_LOOP, true);
+        clip.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_TRACKS, tracks);
+
         return clip;
     }
 
-    // A tree of one layer whose one node, its default, plays the rest clip in every state, as a base layer must cover
     private static ArpgObjectStruct buildRestTree(String rigName, String clipName) {
 
         ArpgObjectStruct tree = new ArpgObjectStruct();
@@ -579,20 +563,21 @@ class CharacterWorkspaceBranch extends BranchPackage {
         ArpgObjectStruct nodes = new ArpgObjectStruct();
         ArpgObjectStruct node = new ArpgObjectStruct();
 
-        node.addProperty(EditorSetting.CHARACTER_RIG_FIELD_CLIP, clipName);
-        nodes.add(EditorSetting.CHARACTER_RIG_REST_NODE, node);
-        layer.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, EditorSetting.CHARACTER_RIG_REST_LAYER);
-        layer.add(EditorSetting.CHARACTER_RIG_FIELD_NODES, nodes);
-        layer.addProperty(EditorSetting.CHARACTER_RIG_FIELD_DEFAULT, EditorSetting.CHARACTER_RIG_REST_NODE);
+        node.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_CLIP, clipName);
+        nodes.add(CharacterEditorSetting.CHARACTER_RIG_REST_NODE, node);
+        layer.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, CharacterEditorSetting.CHARACTER_RIG_REST_LAYER);
+        layer.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_NODES, nodes);
+        layer.addProperty(
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_DEFAULT, CharacterEditorSetting.CHARACTER_RIG_REST_NODE);
         layers.add(layer);
-        tree.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
-        tree.add(EditorSetting.CHARACTER_RIG_FIELD_LAYERS, layers);
+        tree.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_RIG, rigName);
+        tree.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_LAYERS, layers);
+
         return tree;
     }
 
     // Item Import \\
 
-    // The full name of the first item whose sub-voxels are the mesh; empty for none
     String findItemByMesh(String meshName) {
 
         ObjectArrayList<InfoEntryStruct> items = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ITEMS);
@@ -609,46 +594,45 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return findItem(itemName) != null;
     }
 
-    // The item model brought into the game as the mesh the item is drawn with: written among the game's painted item
-    // meshes and named by the item's painted field, its sub-voxels kept for its shape; null when it was, else why not
-    String importItem(CharacterDocumentInstance document, String itemName) {
+    String importItem(CharacterDocumentInstance characterDocumentInstance, String itemName) {
 
-        InfoEntryStruct item = findItem(itemName);
-        String meshName = EditorSetting.CHARACTER_ITEM_IMPORT_FOLDER + FileUtility.getFileName(document.getModelName());
+        InfoEntryStruct itemInfoEntryStruct = findItem(itemName);
+        String meshName =
+                CharacterEditorSetting.CHARACTER_ITEM_IMPORT_FOLDER
+                        + FileUtility.getFileName(characterDocumentInstance.getModelName());
         File meshFile = ArpgUtility.resolveFile(new File(EngineSetting.MESH_PATH), meshName);
-        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(document.getModelName()));
+        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(characterDocumentInstance.getModelName()));
 
         meshFile.getParentFile().mkdirs();
 
-        if (item == null || modelArpg == null || !ArpgUtility.tryWriteObject(meshFile, modelArpg))
-            return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + meshName;
+        if (itemInfoEntryStruct == null || modelArpg == null || !ArpgUtility.tryWriteObject(meshFile, modelArpg))
+            return CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + meshName;
 
         meshManager.addMeshFile(meshName, meshFile);
         infoManager.notifyResourcesChanged();
         infoManager.editEntry(
                 InfoSetting.INFO_SCHEMA_ITEMS,
-                item.getDefinitionName(),
-                item.getEntryName(),
+                itemInfoEntryStruct.getDefinitionName(),
+                itemInfoEntryStruct.getEntryName(),
                 itemArpg -> itemArpg.addProperty(ItemSetting.ITEM_PAINTED_FIELD, meshName));
 
-        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, itemInfoEntryStruct.getDefinitionName())
                 ? null
                 : infoManager.getRefusal();
     }
 
     // Worn Import \\
 
-    // Whether a model may be worn as the item: one of that full name worn on the body, not only held
     boolean isImportWorn(String itemName) {
 
-        InfoEntryStruct item = findItem(itemName);
+        InfoEntryStruct itemInfoEntryStruct = findItem(itemName);
 
-        return item != null && ArpgUtility.getEnum(
-                item.getArpg(), InfoSetting.INFO_ITEM_EQUIP_FIELD, EquipmentType.class, EquipmentType.NONE)
-                .isWornOnBody();
+        return itemInfoEntryStruct != null
+                && ArpgUtility.getEnum(
+                        itemInfoEntryStruct.getArpg(), InfoSetting.INFO_ITEM_EQUIP_FIELD, EquipmentType.class,
+                        EquipmentType.NONE).isWornOnBody();
     }
 
-    // Whether a side names one of the body's sides, left or right
     boolean isImportWornSide(String sideName) {
 
         for (EquipmentSide equipmentSide : EquipmentSide.VALUES)
@@ -658,37 +642,38 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return false;
     }
 
-    // The saved model brought into the game as the model the item is worn as on the model's rig: written among the
-    // game's worn meshes and listed in the item's worn models for the gender named, empty for every gender, and the
-    // side named, empty for either; null when it was, else why not
-    String importWorn(CharacterDocumentInstance document, String itemName, String genderName, String sideName) {
+    String importWorn(
+            CharacterDocumentInstance characterDocumentInstance,
+            String itemName,
+            String genderName,
+            String sideName) {
 
-        InfoEntryStruct item = findItem(itemName);
-        String meshName = EditorSetting.CHARACTER_WORN_IMPORT_FOLDER + FileUtility.getFileName(document.getModelName());
+        InfoEntryStruct itemInfoEntryStruct = findItem(itemName);
+        String meshName =
+                CharacterEditorSetting.CHARACTER_WORN_IMPORT_FOLDER
+                        + FileUtility.getFileName(characterDocumentInstance.getModelName());
         File meshFile = ArpgUtility.resolveFile(new File(EngineSetting.MESH_PATH), meshName);
-        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(document.getModelName()));
+        ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(characterDocumentInstance.getModelName()));
 
         meshFile.getParentFile().mkdirs();
 
-        if (item == null || modelArpg == null || !ArpgUtility.tryWriteObject(meshFile, modelArpg))
-            return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + meshName;
+        if (itemInfoEntryStruct == null || modelArpg == null || !ArpgUtility.tryWriteObject(meshFile, modelArpg))
+            return CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_WRITTEN + meshName;
 
         meshManager.addMeshFile(meshName, meshFile);
         infoManager.notifyResourcesChanged();
         infoManager.editEntry(
                 InfoSetting.INFO_SCHEMA_ITEMS,
-                item.getDefinitionName(),
-                item.getEntryName(),
+                itemInfoEntryStruct.getDefinitionName(),
+                itemInfoEntryStruct.getEntryName(),
                 itemArpg -> wearModel(itemArpg, meshName, genderName, sideName,
-                        resolveWearerRig(document.getRigHandle()).getRigName()));
+                        resolveWearerRig(characterDocumentInstance.getRigHandle()).getRigName()));
 
-        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, itemInfoEntryStruct.getDefinitionName())
                 ? null
                 : infoManager.getRefusal();
     }
 
-    // Lists the mesh among the item's worn models for the gender and side, dropping the one it held for the same rig,
-    // gender and side
     private void wearModel(
             ArpgObjectStruct itemArpg,
             String meshName,
@@ -714,6 +699,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
         }
 
         ArpgObjectStruct wornArpg = new ArpgObjectStruct();
+
         wornArpg.addProperty(InfoSetting.INFO_ITEM_WORN_MESH_FIELD, meshName);
 
         if (!genderName.isEmpty())
@@ -726,13 +712,11 @@ class CharacterWorkspaceBranch extends BranchPackage {
         itemArpg.add(ItemSetting.ITEM_WORN_FIELD, worn);
     }
 
-    // Whether a worn model's mesh is the one imported or another worn on a body of the same rig
     private boolean isOnRig(String wornMeshName, String meshName, String rigName) {
         return wornMeshName.equals(meshName) || rigName.equals(
                 resolveWearerRig(meshManager.getMeshHandleFromMeshName(wornMeshName).getRigHandle()).getRigName());
     }
 
-    // The rig of the body a mesh on the rig is worn on: the one it follows, or itself
     private static RigHandle resolveWearerRig(RigHandle rigHandle) {
         return rigHandle.isFollower() ? rigHandle.getLeaderRig() : rigHandle;
     }
@@ -749,13 +733,12 @@ class CharacterWorkspaceBranch extends BranchPackage {
                 : null;
     }
 
-    // A new race's fields, every default replaced by the race built for it, not yet offered to the player
     private static void fillRace(ArpgObjectStruct race, ArpgObjectStruct raceArpg) {
+
         replaceFields(race, raceArpg);
-        race.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_PLAYABLE, false);
+        race.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_PLAYABLE, false);
     }
 
-    // A new document's fields, every default replaced by the ones given
     private static void replaceFields(ArpgObjectStruct target, ArpgObjectStruct source) {
 
         ObjectArrayList<String> defaultKeys = new ObjectArrayList<>(target.keySet());
@@ -767,15 +750,14 @@ class CharacterWorkspaceBranch extends BranchPackage {
             target.add(key, source.get(key));
     }
 
-    // The gender wears the mesh: the race's own gender of that name keeps every other field, a gender it lacks is made
     private static void wearGender(
             ArpgObjectStruct gendersArpg,
             String genderName,
             ArpgObjectStruct gender,
             String meshName) {
-
         if (ArpgUtility.hasObject(gendersArpg, genderName))
-            gendersArpg.getAsObject(genderName).addProperty(EditorSetting.CHARACTER_MODEL_FIELD_MESH, meshName);
+            gendersArpg.getAsObject(
+                    genderName).addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_MESH, meshName);
         else
             gendersArpg.add(genderName, gender);
     }

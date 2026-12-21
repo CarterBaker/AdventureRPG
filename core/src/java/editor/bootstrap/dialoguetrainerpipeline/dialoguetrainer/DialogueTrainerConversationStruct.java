@@ -34,30 +34,27 @@ public class DialogueTrainerConversationStruct extends StructPackage {
 
     // Management \\
 
-    // The talk filed under the first topic a turn of it raised
     public void fileUnder(String topicName) {
-
         if (this.topicName.isEmpty())
             this.topicName = topicName;
     }
 
     public void nameBeing(String beingName) {
-
         if (this.beingName.isEmpty())
             this.beingName = beingName;
     }
 
-    // The turn with the place and line given, added after the others when the talk holds none
     public DialogueTrainerTurnStruct resolveTurn(String key, int turn, String heard) {
 
         for (int i = turns.size() - 1; i >= 0; i--)
             if (turns.get(i).getTurn() == turn && turns.get(i).getHeard().equals(heard))
                 return turns.get(i);
 
-        DialogueTrainerTurnStruct added = new DialogueTrainerTurnStruct(key, turn, heard);
-        turns.add(added);
+        DialogueTrainerTurnStruct addedDialogueTrainerTurnStruct = new DialogueTrainerTurnStruct(key, turn, heard);
 
-        return added;
+        turns.add(addedDialogueTrainerTurnStruct);
+
+        return addedDialogueTrainerTurnStruct;
     }
 
     // Accessible \\

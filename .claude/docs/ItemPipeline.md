@@ -22,6 +22,7 @@ Item definitions, tool types, real items, containers, worn models, item models a
 | `container/` | `ContainerInstance` (a box in sub-voxels, items packed by the cells their shapes fill), `ContainerSlotStruct` |
 | `itemmodelmanager/` | `ItemModelManager` |
 | `itemrotationmanager/` | `ItemRotationManager`, `ItemRotationBufferSystem` (the 24 face-spin rotations, pushed once) |
+| Per window (`RuntimeContext` creates it) | `itemmanager/InventoryRenderSystem` (the inventory scene and its preview); `util/InventoryViewUtility` (the inventory's view rays and screen maths) |
 | `util/` | `ItemRegistryUtility` (item names and IDs) |
 
 ## Who owns each operation

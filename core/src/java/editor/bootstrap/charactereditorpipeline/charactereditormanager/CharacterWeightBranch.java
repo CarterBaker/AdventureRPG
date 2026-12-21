@@ -6,15 +6,16 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -66,7 +67,7 @@ class CharacterWeightBranch extends BranchPackage {
     private FloatArrayList blendWeights;
     private BooleanArrayList changedVertices;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -75,8 +76,8 @@ class CharacterWeightBranch extends BranchPackage {
         this.rig2MirrorBones = new Object2ObjectOpenHashMap<>();
 
         // Scratch
-        this.boneScratch = new int[GeometrySetting.MAX_BONE_INFLUENCES * 2];
-        this.weightScratch = new float[GeometrySetting.MAX_BONE_INFLUENCES * 2];
+        this.boneScratch = new int[GeometrySetting.MAX_BONE_INFLUENCES * EngineSetting.VECTOR2_COMPONENT_COUNT];
+        this.weightScratch = new float[GeometrySetting.MAX_BONE_INFLUENCES * EngineSetting.VECTOR2_COMPONENT_COUNT];
         this.boneTotals = new float[0];
         this.touchedBones = new IntArrayList();
         this.blendBones = new IntArrayList();
@@ -86,6 +87,7 @@ class CharacterWeightBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
@@ -96,171 +98,173 @@ class CharacterWeightBranch extends BranchPackage {
 
     // Selection Edits \\
 
-    void assign(CharacterMeshDocumentInstance document, int boneIndex, float weight) {
+    void assign(CharacterMeshDocumentInstance characterMeshDocumentInstance, int boneIndex, float weight) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        beginChange(document);
+        beginChange(characterMeshDocumentInstance);
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            if (document.isSelected(i)) {
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            if (characterMeshDocumentInstance.isSelected(i)) {
 
-                float current = mesh.getBoneWeight(i, boneIndex);
+                float current = riggedMeshStruct.getBoneWeight(i, boneIndex);
 
-                setBoneWeight(mesh, i, boneIndex, current + (weight - current) * document.getSelectionWeight(i));
+                setBoneWeight(
+                        riggedMeshStruct, i, boneIndex,
+                        current + (weight - current) * characterMeshDocumentInstance.getSelectionWeight(i));
             }
 
-        finishChange(document);
+        finishChange(characterMeshDocumentInstance);
     }
 
-    void add(CharacterMeshDocumentInstance document, int boneIndex, float delta) {
+    void add(CharacterMeshDocumentInstance characterMeshDocumentInstance, int boneIndex, float delta) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        beginChange(document);
+        beginChange(characterMeshDocumentInstance);
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            if (document.isSelected(i))
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            if (characterMeshDocumentInstance.isSelected(i))
                 setBoneWeight(
-                        mesh,
-                        i,
-                        boneIndex,
-                        mesh.getBoneWeight(i, boneIndex) + delta * document.getSelectionWeight(i));
+                        riggedMeshStruct, i, boneIndex,
+                        riggedMeshStruct.getBoneWeight(i, boneIndex)
+                                + delta * characterMeshDocumentInstance.getSelectionWeight(i));
 
-        finishChange(document);
+        finishChange(characterMeshDocumentInstance);
     }
 
-    void normalize(CharacterMeshDocumentInstance document) {
+    void normalize(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        beginChange(document);
+        beginChange(characterMeshDocumentInstance);
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            if (document.isSelected(i))
-                writeVertex(document.getMesh(), i, gather(document.getMesh(), i));
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            if (characterMeshDocumentInstance.isSelected(i))
+                writeVertex(
+                        characterMeshDocumentInstance.getMesh(), i, gather(characterMeshDocumentInstance.getMesh(), i));
 
-        finishChange(document);
+        finishChange(characterMeshDocumentInstance);
     }
 
-    void smooth(CharacterMeshDocumentInstance document) {
+    void smooth(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        beginChange(document);
+        beginChange(characterMeshDocumentInstance);
         blendBones.clear();
         blendWeights.clear();
 
-        for (int i = 0; i < mesh.getVertexCount(); i++) {
-            resolveBlend(mesh, i, document.getSelectionWeight(i));
-            changedVertices.set(i, document.isSelected(i));
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++) {
+            resolveBlend(riggedMeshStruct, i, characterMeshDocumentInstance.getSelectionWeight(i));
+            changedVertices.set(i, characterMeshDocumentInstance.isSelected(i));
         }
 
-        applyBlend(mesh);
-        finishChange(document);
+        applyBlend(riggedMeshStruct);
+        finishChange(characterMeshDocumentInstance);
     }
 
-    // Copies weights from one side of the mesh onto the other, left and right bones swapped
-    void mirror(CharacterMeshDocumentInstance document, boolean positiveToNegative) {
+    void mirror(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean positiveToNegative) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        IntArrayList mirrorVertices = characterSelectionBranch.resolveMirror(document);
-        int[] mirrorBones = resolveMirrorBones(mesh.getRigHandle());
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        IntArrayList mirrorVertices = characterSelectionBranch.resolveMirror(characterMeshDocumentInstance);
+        int[] mirrorBones = resolveMirrorBones(riggedMeshStruct.getRigHandle());
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
 
-        for (int i = 0; i < mesh.getVertexCount(); i++) {
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++) {
 
             int mirror = mirrorVertices.getInt(i);
-            float x = mesh.getX(i);
+            float x = riggedMeshStruct.getX(i);
 
             if (mirror != EngineSetting.INDEX_NOT_FOUND && mirror != i && (positiveToNegative ? x > 0f : x < 0f))
-                copyMirrored(mesh, i, mirror, mirrorBones);
+                copyMirrored(riggedMeshStruct, i, mirror, mirrorBones);
         }
 
-        characterMeshBranch.finishEdit(document);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
     // Brush \\
 
-    void beginStroke(CharacterMeshDocumentInstance document) {
-        characterHistoryBranch.begin(document);
+    void beginStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
     }
 
-    // Draws a bone's weight on each vertex toward a target by the strength the brush gives it there
     void paint(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             int boneIndex,
             IntArrayList vertices,
             FloatArrayList strengths,
             float target) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        resetChanged(mesh);
+        resetChanged(riggedMeshStruct);
 
         for (int i = 0; i < vertices.size(); i++) {
 
             int vertexIndex = vertices.getInt(i);
-            float weight = mesh.getBoneWeight(vertexIndex, boneIndex);
+            float weight = riggedMeshStruct.getBoneWeight(vertexIndex, boneIndex);
 
-            setBoneWeight(mesh, vertexIndex, boneIndex, weight + (target - weight) * strengths.getFloat(i));
+            setBoneWeight(riggedMeshStruct, vertexIndex, boneIndex, weight + (target - weight) * strengths.getFloat(i));
             changedVertices.set(vertexIndex, true);
         }
 
-        mirrorChanged(document);
+        mirrorChanged(characterMeshDocumentInstance);
     }
 
-    // Blends each vertex's weights toward the average of its own and its neighbours' by the brush's strength there
-    void blur(CharacterMeshDocumentInstance document, IntArrayList vertices, FloatArrayList strengths) {
+    void blur(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            IntArrayList vertices,
+            FloatArrayList strengths) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        resetChanged(mesh);
+        resetChanged(riggedMeshStruct);
         blendBones.clear();
         blendWeights.clear();
 
-        for (int i = 0; i < mesh.getVertexCount(); i++)
-            resolveBlend(mesh, i, 0f);
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++)
+            resolveBlend(riggedMeshStruct, i, 0f);
 
         for (int i = 0; i < vertices.size(); i++) {
 
             int vertexIndex = vertices.getInt(i);
 
-            blendTowardNeighbours(mesh, vertexIndex, strengths.getFloat(i));
+            blendTowardNeighbours(riggedMeshStruct, vertexIndex, strengths.getFloat(i));
             changedVertices.set(vertexIndex, true);
         }
 
-        applyBlend(mesh);
-        mirrorChanged(document);
+        applyBlend(riggedMeshStruct);
+        mirrorChanged(characterMeshDocumentInstance);
     }
 
-    void endStroke(CharacterMeshDocumentInstance document) {
-
-        if (document.hasOpenStep())
-            characterMeshBranch.finishEdit(document);
+    void endStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        if (characterMeshDocumentInstance.hasOpenStep())
+            characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
     // Weights \\
 
     // Digits \\
 
-    // Every vertex of the region's hand or foot bones weighed onto the digit bones laid below them; false when none are
-    boolean weighDigits(CharacterMeshDocumentInstance document, CharacterRegionStruct region) {
+    boolean weighDigits(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        RigHandle rigHandle = mesh.getRigHandle();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        RigHandle rigHandle = riggedMeshStruct.getRigHandle();
         ObjectArrayList<CharacterDigitStruct> digits = new ObjectArrayList<>();
-        int[] owners = new int[mesh.getVertexCount()];
+        int[] owners = new int[riggedMeshStruct.getVertexCount()];
         int weighed = 0;
         boolean begun = false;
 
-        int[] partBones = region.getPartBones();
+        int[] partBones = characterRegionStruct.getPartBones();
 
         for (int p = 0; p < partBones.length; p++) {
 
             int root = partBones[p];
             String side = CharacterMeshUtility.toSideSuffix(rigHandle.getBone(root).getName());
 
-            characterDigitBranch.detect(mesh, root, digits);
+            characterDigitBranch.detect(riggedMeshStruct, root, digits);
 
             int[][] chains = resolveChains(rigHandle, digits, side);
 
@@ -268,63 +272,66 @@ class CharacterWeightBranch extends BranchPackage {
                 continue;
 
             if (!begun) {
-                characterHistoryBranch.begin(document);
+                characterHistoryBranch.begin(characterMeshDocumentInstance);
                 begun = true;
             }
 
             resolveOwners(digits, owners);
 
-            for (int v = 0; v < mesh.getVertexCount(); v++)
-                if (mesh.getBoneWeight(v, root) > 0f && weighVertex(mesh, v, root, digits, chains, owners[v]))
+            for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+                if (riggedMeshStruct.getBoneWeight(v, root) > 0f
+                        && weighVertex(riggedMeshStruct, v, root, digits, chains, owners[v]))
                     weighed++;
         }
 
         if (!begun)
             return false;
 
-        characterMeshBranch.finishEdit(document);
-        characterEditorManager.setStatusMessage(weighed + EditorSetting.CHARACTER_RIG_MESSAGE_WEIGHED);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
+        characterEditorManager.setStatusMessage(weighed + CharacterEditorSetting.CHARACTER_RIG_MESSAGE_WEIGHED);
+
         return true;
     }
 
     // Locks \\
 
-    // Every vertex of each long hair card weighed onto the hair chain of the loaded rig it hangs nearest; false when
-    // no card reaches a chain
-    boolean weighLocks(CharacterMeshDocumentInstance document) {
+    boolean weighLocks(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        RigHandle rigHandle = mesh.getRigHandle();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        RigHandle rigHandle = riggedMeshStruct.getRigHandle();
         ObjectArrayList<CharacterHairCardStruct> cards = new ObjectArrayList<>();
         FloatArrayList reaches = new FloatArrayList();
         int weighed = 0;
         boolean begun = false;
 
-        characterHairBranch.detectCards(mesh, cards);
+        characterHairBranch.detectCards(riggedMeshStruct, cards);
 
         for (int c = 0; c < cards.size(); c++) {
 
-            CharacterHairCardStruct card = cards.get(c);
+            CharacterHairCardStruct characterHairCardStruct = cards.get(c);
 
-            if (card.getLength() < EditorSetting.CHARACTER_HAIR_LOCK_MIN_LENGTH)
+            if (characterHairCardStruct.getLength() < CharacterEditorSetting.CHARACTER_HAIR_LOCK_MIN_LENGTH)
                 continue;
 
-            int chainIndex = characterHairBranch.findChain(rigHandle, card, reaches);
+            int chainIndex = characterHairBranch.findChain(rigHandle, characterHairCardStruct, reaches);
 
             if (chainIndex == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
             if (!begun) {
-                characterHistoryBranch.begin(document);
+                characterHistoryBranch.begin(characterMeshDocumentInstance);
                 begun = true;
             }
 
-            RigSpringChainStruct chain = rigHandle.getSpringChain(chainIndex);
+            RigSpringChainStruct rigSpringChainStruct = rigHandle.getSpringChain(chainIndex);
 
-            characterHairBranch.resolveReaches(rigHandle, chain, reaches);
+            characterHairBranch.resolveReaches(rigHandle, rigSpringChainStruct, reaches);
 
-            for (int i = 0; i < card.getVertices().size(); i++) {
-                weighHairVertex(mesh, card.getVertex(i), card.reachAt(card.getVertexV(i)), chain, reaches);
+            for (int i = 0; i < characterHairCardStruct.getVertices().size(); i++) {
+                weighHairVertex(
+                        riggedMeshStruct, characterHairCardStruct.getVertex(i),
+                        characterHairCardStruct.reachAt(characterHairCardStruct.getVertexV(i)), rigSpringChainStruct,
+                        reaches);
                 weighed++;
             }
         }
@@ -332,29 +339,28 @@ class CharacterWeightBranch extends BranchPackage {
         if (!begun)
             return false;
 
-        characterMeshBranch.finishEdit(document);
-        characterEditorManager.setStatusMessage(weighed + EditorSetting.CHARACTER_RIG_MESSAGE_HAIR_WEIGHED);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
+        characterEditorManager.setStatusMessage(weighed + CharacterEditorSetting.CHARACTER_RIG_MESSAGE_HAIR_WEIGHED);
+
         return true;
     }
 
-    // A hair vertex's spring weights let go, the rest kept on the bone the hair grows on near its root, then handed
-    // along the chain's bones by how far down the card it grows, each bone carrying its segment, blended at joints
     private void weighHairVertex(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int vertexIndex,
             float reach,
-            RigSpringChainStruct chain,
+            RigSpringChainStruct rigSpringChainStruct,
             FloatArrayList reaches) {
 
-        RigHandle rigHandle = mesh.getRigHandle();
-        int count = gather(mesh, vertexIndex);
+        RigHandle rigHandle = riggedMeshStruct.getRigHandle();
+        int count = gather(riggedMeshStruct, vertexIndex);
 
         for (int i = count - 1; i >= 0; i--)
             if (rigHandle.isSpringBone(boneScratch[i]))
                 count = removeSlot(i, count);
 
         if (count == 0) {
-            boneScratch[0] = rigHandle.getBone(chain.getBone(0)).getParentIndex();
+            boneScratch[0] = rigHandle.getBone(rigSpringChainStruct.getBone(0)).getParentIndex();
             weightScratch[0] = 1f;
             count = 1;
         }
@@ -364,8 +370,8 @@ class CharacterWeightBranch extends BranchPackage {
         for (int i = 0; i < count; i++)
             kept += weightScratch[i];
 
-        float handed = smoothstep(0f, EditorSetting.CHARACTER_HAIR_WEIGHT_ROOT, reach);
-        int segments = chain.getBoneCount() - 1;
+        float handed = CurveUtility.smoothstep(0f, CharacterEditorSetting.CHARACTER_HAIR_WEIGHT_ROOT, reach);
+        int segments = rigSpringChainStruct.getBoneCount() - 1;
         float total = 0f;
 
         for (int i = 0; i < count; i++)
@@ -378,30 +384,27 @@ class CharacterWeightBranch extends BranchPackage {
 
             float share = handed * resolveSegmentShare(reach, reaches, j, segments) / total;
 
-            if (share <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON || count == boneScratch.length)
+            if (share <= CharacterEditorSetting.CHARACTER_MESH_WEIGHT_EPSILON || count == boneScratch.length)
                 continue;
 
-            boneScratch[count] = chain.getBone(j);
+            boneScratch[count] = rigSpringChainStruct.getBone(j);
             weightScratch[count++] = share;
         }
 
-        writeVertex(mesh, vertexIndex, count);
+        writeVertex(riggedMeshStruct, vertexIndex, count);
     }
 
-    // How much of a vertex the given distance down a chain one segment's bone carries, blended across the joints at
-    // its ends; the first takes everything above its end, the last everything below its start
     private float resolveSegmentShare(float reach, FloatArrayList reaches, int segment, int segments) {
 
-        float blend = EditorSetting.CHARACTER_HAIR_WEIGHT_BLEND;
+        float blend = CharacterEditorSetting.CHARACTER_HAIR_WEIGHT_BLEND;
         float start = reaches.getFloat(segment);
         float end = reaches.getFloat(segment + 1);
-        float from = segment == 0 ? 1f : smoothstep(start - blend, start + blend, reach);
-        float to = segment == segments - 1 ? 1f : 1f - smoothstep(end - blend, end + blend, reach);
+        float from = segment == 0 ? 1f : CurveUtility.smoothstep(start - blend, start + blend, reach);
+        float to = segment == segments - 1 ? 1f : 1f - CurveUtility.smoothstep(end - blend, end + blend, reach);
 
         return from * to;
     }
 
-    // Each digit's bones in the rig, root to tip; null while any is missing, the rig not yet laid on them
     private int[][] resolveChains(RigHandle rigHandle, ObjectArrayList<CharacterDigitStruct> digits, String side) {
 
         if (digits.isEmpty())
@@ -411,13 +414,14 @@ class CharacterWeightBranch extends BranchPackage {
 
         for (int d = 0; d < digits.size(); d++) {
 
-            CharacterDigitStruct digit = digits.get(d);
-            chains[d] = new int[digit.getJointCount()];
+            CharacterDigitStruct characterDigitStruct = digits.get(d);
 
-            for (int j = 0; j < digit.getJointCount(); j++) {
+            chains[d] = new int[characterDigitStruct.getJointCount()];
+
+            for (int j = 0; j < characterDigitStruct.getJointCount(); j++) {
 
                 String boneName = CharacterMeshUtility.toDigitBoneName(
-                        digit.getName(), j, digit.getJointCount(), side);
+                        characterDigitStruct.getName(), j, characterDigitStruct.getJointCount(), side);
 
                 if (!rigHandle.hasBone(boneName))
                     return null;
@@ -439,9 +443,8 @@ class CharacterWeightBranch extends BranchPackage {
                     owners[digits.get(d).getVertices().getInt(i)] = d;
     }
 
-    // A vertex's share of its root bone handed along the chains reaching it: its own digit's wholly, others partly
     private boolean weighVertex(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int vertexIndex,
             int root,
             ObjectArrayList<CharacterDigitStruct> digits,
@@ -455,7 +458,7 @@ class CharacterWeightBranch extends BranchPackage {
             weightScratch[0] = 1f;
             count = 1;
         } else {
-            count = gather(mesh, vertexIndex);
+            count = gather(riggedMeshStruct, vertexIndex);
         }
 
         int rootSlot = findSlot(root, count);
@@ -467,14 +470,15 @@ class CharacterWeightBranch extends BranchPackage {
             if (owner != EngineSetting.INDEX_NOT_FOUND && d != owner)
                 continue;
 
-            CharacterDigitStruct digit = digits.get(d);
-            boolean whole = d == owner || digit.getJointCount() == 1;
+            CharacterDigitStruct characterDigitStruct = digits.get(d);
+            boolean whole = d == owner || characterDigitStruct.getJointCount() == 1;
 
-            for (int j = 0; j < digit.getJointCount(); j++) {
+            for (int j = 0; j < characterDigitStruct.getJointCount(); j++) {
 
-                float share = resolveJointShare(mesh, vertexIndex, digit, j, whole) * rootWeight;
+                float share =
+                        resolveJointShare(riggedMeshStruct, vertexIndex, characterDigitStruct, j, whole) * rootWeight;
 
-                if (share <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON || count == boneScratch.length)
+                if (share <= CharacterEditorSetting.CHARACTER_MESH_WEIGHT_EPSILON || count == boneScratch.length)
                     continue;
 
                 boneScratch[count] = chains[d][j];
@@ -487,26 +491,25 @@ class CharacterWeightBranch extends BranchPackage {
             return false;
 
         weightScratch[rootSlot] = Math.max(0f, rootWeight - handed);
-        writeVertex(mesh, vertexIndex, count);
+        writeVertex(riggedMeshStruct, vertexIndex, count);
+
         return true;
     }
 
-    // How much of a vertex a digit's joint carries: by where it lies along the chain, blended across each joint, and
-    // for a vertex the digit does not carry, faded by its distance from the chain
     private float resolveJointShare(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int vertexIndex,
-            CharacterDigitStruct digit,
+            CharacterDigitStruct characterDigitStruct,
             int joint,
             boolean whole) {
 
-        float x = mesh.getX(vertexIndex);
-        float y = mesh.getY(vertexIndex);
-        float z = mesh.getZ(vertexIndex);
+        float x = riggedMeshStruct.getX(vertexIndex);
+        float y = riggedMeshStruct.getY(vertexIndex);
+        float z = riggedMeshStruct.getZ(vertexIndex);
         float total = 0f;
 
-        for (int j = 0; j < digit.getJointCount(); j++)
-            total += distance(digit.getJoint(j), digit.getSegmentEnd(j));
+        for (int j = 0; j < characterDigitStruct.getJointCount(); j++)
+            total += distance(characterDigitStruct.getJoint(j), characterDigitStruct.getSegmentEnd(j));
 
         if (total <= 0f)
             return 0f;
@@ -515,13 +518,15 @@ class CharacterWeightBranch extends BranchPackage {
         float along = 0f;
         float reached = 0f;
 
-        for (int j = 0; j < digit.getJointCount(); j++) {
+        for (int j = 0; j < characterDigitStruct.getJointCount(); j++) {
 
-            Vector3 a = digit.getJoint(j);
-            Vector3 b = digit.getSegmentEnd(j);
+            Vector3 a = characterDigitStruct.getJoint(j);
+            Vector3 b = characterDigitStruct.getSegmentEnd(j);
             float length = distance(a, b);
-            float t = Math.clamp(((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y) + (z - a.z) * (b.z - a.z))
-                    / (length * length), -0.5f, 1.5f);
+            float t = Math.clamp(
+                    ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y) + (z - a.z) * (b.z - a.z)) / (length * length),
+                    CharacterEditorSetting.CHARACTER_WEIGHT_SEGMENT_REACH_MIN,
+                    CharacterEditorSetting.CHARACTER_WEIGHT_SEGMENT_REACH_MAX);
             float held = Math.clamp(t, 0f, 1f);
             float dx = x - (a.x + (b.x - a.x) * held);
             float dy = y - (a.y + (b.y - a.y) * held);
@@ -536,31 +541,32 @@ class CharacterWeightBranch extends BranchPackage {
             reached += length;
         }
 
-        float blend = digit.getJointCount() == 1
-                ? EditorSetting.CHARACTER_RIG_WEIGHT_BALL_BLEND
-                : EditorSetting.CHARACTER_RIG_WEIGHT_BLEND;
-        float start = jointStart(digit, joint, total);
-        float share = smoothstep(start - blend, start + blend, along);
+        float blend = characterDigitStruct.getJointCount() == 1
+                ? CharacterEditorSetting.CHARACTER_RIG_WEIGHT_BALL_BLEND
+                : CharacterEditorSetting.CHARACTER_RIG_WEIGHT_BLEND;
+        float start = jointStart(characterDigitStruct, joint, total);
+        float share = CurveUtility.smoothstep(start - blend, start + blend, along);
 
-        if (joint + 1 < digit.getJointCount()) {
-            float end = jointStart(digit, joint + 1, total);
-            share *= 1f - smoothstep(end - blend, end + blend, along);
+        if (joint + 1 < characterDigitStruct.getJointCount()) {
+            float end = jointStart(characterDigitStruct, joint + 1, total);
+
+            share *= 1f - CurveUtility.smoothstep(end - blend, end + blend, along);
         }
 
         if (whole)
             return share;
 
-        float fade = Math.max(0f, 1f - nearest / EditorSetting.CHARACTER_RIG_WEIGHT_PALM_REACH);
-        return share * fade * fade * EditorSetting.CHARACTER_RIG_WEIGHT_PALM_SHARE;
+        float fade = Math.max(0f, 1f - nearest / CharacterEditorSetting.CHARACTER_RIG_WEIGHT_PALM_REACH);
+
+        return share * fade * fade * CharacterEditorSetting.CHARACTER_RIG_WEIGHT_PALM_SHARE;
     }
 
-    // How far along the chain a joint stands, as a share of its whole length
-    private float jointStart(CharacterDigitStruct digit, int joint, float total) {
+    private float jointStart(CharacterDigitStruct characterDigitStruct, int joint, float total) {
 
         float reached = 0f;
 
         for (int j = 0; j < joint; j++)
-            reached += distance(digit.getJoint(j), digit.getSegmentEnd(j));
+            reached += distance(characterDigitStruct.getJoint(j), characterDigitStruct.getSegmentEnd(j));
 
         return reached / total;
     }
@@ -574,17 +580,10 @@ class CharacterWeightBranch extends BranchPackage {
         return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    private float smoothstep(float low, float high, float value) {
-
-        float t = Math.clamp((value - low) / (high - low), 0f, 1f);
-        return t * t * (3f - 2f * t);
-    }
-
-    // Sets one bone's weight on a vertex, scaling its others to fill the rest; false when nothing could change
-    boolean setBoneWeight(RiggedMeshStruct mesh, int vertexIndex, int boneIndex, float weight) {
+    boolean setBoneWeight(RiggedMeshStruct riggedMeshStruct, int vertexIndex, int boneIndex, float weight) {
 
         float target = CharacterViewUtility.clamp(weight, 0f, 1f);
-        int count = gather(mesh, vertexIndex);
+        int count = gather(riggedMeshStruct, vertexIndex);
         int slot = findSlot(boneIndex, count);
         float others = 0f;
 
@@ -592,20 +591,20 @@ class CharacterWeightBranch extends BranchPackage {
             if (i != slot)
                 others += weightScratch[i];
 
-        if (others <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON) {
+        if (others <= CharacterEditorSetting.CHARACTER_MESH_WEIGHT_EPSILON) {
 
-            if (target <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON)
+            if (target <= CharacterEditorSetting.CHARACTER_MESH_WEIGHT_EPSILON)
                 return false;
 
             boneScratch[0] = boneIndex;
             weightScratch[0] = 1f;
-            writeVertex(mesh, vertexIndex, 1);
+            writeVertex(riggedMeshStruct, vertexIndex, 1);
             return true;
         }
 
         if (slot == EngineSetting.INDEX_NOT_FOUND) {
 
-            if (target <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON)
+            if (target <= CharacterEditorSetting.CHARACTER_MESH_WEIGHT_EPSILON)
                 return false;
 
             slot = count++;
@@ -617,18 +616,18 @@ class CharacterWeightBranch extends BranchPackage {
         for (int i = 0; i < count; i++)
             weightScratch[i] = i == slot ? target : weightScratch[i] * scale;
 
-        writeVertex(mesh, vertexIndex, count);
+        writeVertex(riggedMeshStruct, vertexIndex, count);
+
         return true;
     }
 
-    // A vertex's influences into the scratch, returning how many
-    private int gather(RiggedMeshStruct mesh, int vertexIndex) {
+    private int gather(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
-        int count = mesh.getInfluenceCount(vertexIndex);
+        int count = riggedMeshStruct.getInfluenceCount(vertexIndex);
 
         for (int i = 0; i < count; i++) {
-            boneScratch[i] = mesh.getInfluenceBone(vertexIndex, i);
-            weightScratch[i] = mesh.getInfluenceWeight(vertexIndex, i);
+            boneScratch[i] = riggedMeshStruct.getInfluenceBone(vertexIndex, i);
+            weightScratch[i] = riggedMeshStruct.getInfluenceWeight(vertexIndex, i);
         }
 
         return count;
@@ -643,9 +642,7 @@ class CharacterWeightBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Writes the scratch back as the vertex's influences: weightless bones dropped, the lightest dropped past the
-    // limit, the rest scaled to sum to one, rounded, and the rounding's remainder given to the heaviest
-    private void writeVertex(RiggedMeshStruct mesh, int vertexIndex, int count) {
+    private void writeVertex(RiggedMeshStruct riggedMeshStruct, int vertexIndex, int count) {
 
         count = dropLight(count);
 
@@ -670,17 +667,17 @@ class CharacterWeightBranch extends BranchPackage {
         }
 
         weightScratch[heaviest] = CharacterViewUtility.round(weightScratch[heaviest] + 1f - rounded);
-        mesh.clearInfluences(vertexIndex);
+        riggedMeshStruct.clearInfluences(vertexIndex);
 
         for (int i = 0; i < count; i++)
             if (weightScratch[i] > 0f)
-                mesh.addInfluence(vertexIndex, boneScratch[i], weightScratch[i]);
+                riggedMeshStruct.addInfluence(vertexIndex, boneScratch[i], weightScratch[i]);
     }
 
     private int dropLight(int count) {
 
         for (int i = count - 1; i >= 0; i--)
-            if (weightScratch[i] <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON && count > 1)
+            if (weightScratch[i] <= CharacterEditorSetting.CHARACTER_MESH_WEIGHT_EPSILON && count > 1)
                 count = removeSlot(i, count);
 
         while (count > GeometrySetting.MAX_BONE_INFLUENCES)
@@ -712,45 +709,44 @@ class CharacterWeightBranch extends BranchPackage {
 
     // Blend \\
 
-    // Records a vertex's weights blended toward the average of its own and its neighbours' by an amount
-    private void resolveBlend(RiggedMeshStruct mesh, int vertexIndex, float amount) {
+    private void resolveBlend(RiggedMeshStruct riggedMeshStruct, int vertexIndex, float amount) {
 
         if (amount <= 0f) {
-            recordBlend(mesh, vertexIndex);
+            recordBlend(riggedMeshStruct, vertexIndex);
             return;
         }
 
-        blendTowardNeighbours(mesh, vertexIndex, amount);
+        blendTowardNeighbours(riggedMeshStruct, vertexIndex, amount);
     }
 
-    private void recordBlend(RiggedMeshStruct mesh, int vertexIndex) {
+    private void recordBlend(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
-        int count = mesh.getInfluenceCount(vertexIndex);
+        int count = riggedMeshStruct.getInfluenceCount(vertexIndex);
 
         for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
-            blendBones.add(i < count ? mesh.getInfluenceBone(vertexIndex, i) : EngineSetting.INDEX_NOT_FOUND);
-            blendWeights.add(i < count ? mesh.getInfluenceWeight(vertexIndex, i) : 0f);
+            blendBones.add(
+                    i < count ? riggedMeshStruct.getInfluenceBone(vertexIndex, i) : EngineSetting.INDEX_NOT_FOUND);
+            blendWeights.add(i < count ? riggedMeshStruct.getInfluenceWeight(vertexIndex, i) : 0f);
         }
     }
 
-    // Overwrites a vertex's recorded blend, or records it when its turn comes, with its weights moved toward the
-    // average of every vertex it shares a face with and itself
-    private void blendTowardNeighbours(RiggedMeshStruct mesh, int vertexIndex, float amount) {
+    private void blendTowardNeighbours(RiggedMeshStruct riggedMeshStruct, int vertexIndex, float amount) {
 
-        int boneCount = mesh.getRigHandle().getBoneCount();
+        int boneCount = riggedMeshStruct.getRigHandle().getBoneCount();
 
         if (boneTotals.length < boneCount)
             this.boneTotals = new float[boneCount];
 
         touchedBones.clear();
-        int neighbours = accumulateNeighbours(mesh, vertexIndex);
+
+        int neighbours = accumulateNeighbours(riggedMeshStruct, vertexIndex);
 
         for (int i = 0; i < touchedBones.size(); i++) {
 
             int bone = touchedBones.getInt(i);
             float average = boneTotals[bone] / neighbours;
 
-            boneTotals[bone] = mesh.getBoneWeight(vertexIndex, bone) * (1f - amount) + average * amount;
+            boneTotals[bone] = riggedMeshStruct.getBoneWeight(vertexIndex, bone) * (1f - amount) + average * amount;
         }
 
         int count = 0;
@@ -795,26 +791,25 @@ class CharacterWeightBranch extends BranchPackage {
         }
     }
 
-    // Sums the weights of a vertex and every vertex it shares a face with into the bone totals, counting them
-    private int accumulateNeighbours(RiggedMeshStruct mesh, int vertexIndex) {
+    private int accumulateNeighbours(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
         int neighbours = 1;
 
-        accumulate(mesh, vertexIndex, 1f);
+        accumulate(riggedMeshStruct, vertexIndex, 1f);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            if (!mesh.usesVertex(f, vertexIndex))
+            if (!riggedMeshStruct.usesVertex(f, vertexIndex))
                 continue;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int other = mesh.getFaceVertex(f, c);
+                int other = riggedMeshStruct.getFaceVertex(f, c);
 
                 if (other == vertexIndex)
                     continue;
 
-                accumulate(mesh, other, 1f);
+                accumulate(riggedMeshStruct, other, 1f);
                 neighbours++;
             }
         }
@@ -822,10 +817,11 @@ class CharacterWeightBranch extends BranchPackage {
         return neighbours;
     }
 
-    // Adds a vertex's weights, each counted by a share, to the bone totals
-    private void accumulate(RiggedMeshStruct mesh, int vertexIndex, float share) {
-        for (int i = 0; i < mesh.getInfluenceCount(vertexIndex); i++)
-            addTotal(mesh.getInfluenceBone(vertexIndex, i), mesh.getInfluenceWeight(vertexIndex, i) * share);
+    private void accumulate(RiggedMeshStruct riggedMeshStruct, int vertexIndex, float share) {
+        for (int i = 0; i < riggedMeshStruct.getInfluenceCount(vertexIndex); i++)
+            addTotal(
+                    riggedMeshStruct.getInfluenceBone(vertexIndex, i),
+                    riggedMeshStruct.getInfluenceWeight(vertexIndex, i) * share);
     }
 
     private void addTotal(int bone, float weight) {
@@ -836,11 +832,8 @@ class CharacterWeightBranch extends BranchPackage {
         boneTotals[bone] += weight;
     }
 
-    // Writes the recorded blend of every changed vertex back, so no vertex's new weights feed a neighbour's blend in
-    // the same pass
-    private void applyBlend(RiggedMeshStruct mesh) {
-
-        for (int v = 0; v < mesh.getVertexCount(); v++) {
+    private void applyBlend(RiggedMeshStruct riggedMeshStruct) {
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
 
             if (!changedVertices.getBoolean(v))
                 continue;
@@ -861,70 +854,68 @@ class CharacterWeightBranch extends BranchPackage {
             }
 
             if (count > 0)
-                writeVertex(mesh, v, count);
+                writeVertex(riggedMeshStruct, v, count);
         }
     }
 
-    // Every influence moved onto the bone its own now is, by the remap from the bones as they were, weights falling on
-    // one bone joined
-    void remapBones(RiggedMeshStruct mesh, int[] remap) {
+    void remapBones(RiggedMeshStruct riggedMeshStruct, int[] remap) {
 
-        beginTotals(mesh);
+        beginTotals(riggedMeshStruct);
 
-        for (int v = 0; v < mesh.getVertexCount(); v++) {
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
 
-            for (int i = 0; i < mesh.getInfluenceCount(v); i++) {
+            for (int i = 0; i < riggedMeshStruct.getInfluenceCount(v); i++) {
 
-                int bone = remap[mesh.getInfluenceBone(v, i)];
+                int bone = remap[riggedMeshStruct.getInfluenceBone(v, i)];
 
                 if (boneTotals[bone] == 0f && !touchedBones.contains(bone))
                     touchedBones.add(bone);
 
-                boneTotals[bone] += mesh.getInfluenceWeight(v, i);
+                boneTotals[bone] += riggedMeshStruct.getInfluenceWeight(v, i);
             }
 
-            writeTotals(mesh, v);
+            writeTotals(riggedMeshStruct, v);
             touchedBones.clear();
         }
     }
 
-    // Whether every bone a mesh weighs onto is one of the first count bones
-    boolean fitsBones(RiggedMeshStruct mesh, int boneCount) {
+    boolean fitsBones(RiggedMeshStruct riggedMeshStruct, int boneCount) {
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
-            for (int i = 0; i < mesh.getInfluenceCount(v); i++)
-                if (mesh.getInfluenceBone(v, i) >= boneCount)
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+            for (int i = 0; i < riggedMeshStruct.getInfluenceCount(v); i++)
+                if (riggedMeshStruct.getInfluenceBone(v, i) >= boneCount)
                     return false;
 
         return true;
     }
 
-    // Averages several vertices' weights onto one of them, keeping the heaviest bones
-    void average(RiggedMeshStruct mesh, IntArrayList vertices, int targetVertex) {
+    void average(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices, int targetVertex) {
 
-        beginTotals(mesh);
-
-        for (int i = 0; i < vertices.size(); i++)
-            accumulate(mesh, vertices.getInt(i), 1f);
-
-        writeTotals(mesh, targetVertex);
-    }
-
-    // Blends several vertices' weights onto another, each counted by its share, keeping the heaviest bones; the
-    // vertex written may be one of those blended, since every weight is read before any is written
-    void blend(RiggedMeshStruct mesh, IntArrayList vertices, FloatArrayList vertexShares, int targetVertex) {
-
-        beginTotals(mesh);
+        beginTotals(riggedMeshStruct);
 
         for (int i = 0; i < vertices.size(); i++)
-            accumulate(mesh, vertices.getInt(i), vertexShares.getFloat(i));
+            accumulate(riggedMeshStruct, vertices.getInt(i), 1f);
 
-        writeTotals(mesh, targetVertex);
+        writeTotals(riggedMeshStruct, targetVertex);
     }
 
-    private void beginTotals(RiggedMeshStruct mesh) {
+    void blend(
+            RiggedMeshStruct riggedMeshStruct,
+            IntArrayList vertices,
+            FloatArrayList vertexShares,
+            int targetVertex) {
 
-        int boneCount = mesh.getRigHandle().getBoneCount();
+        beginTotals(riggedMeshStruct);
+
+        for (int i = 0; i < vertices.size(); i++)
+            accumulate(riggedMeshStruct, vertices.getInt(i), vertexShares.getFloat(i));
+
+        writeTotals(riggedMeshStruct, targetVertex);
+    }
+
+    private void beginTotals(RiggedMeshStruct riggedMeshStruct) {
+
+        int boneCount = riggedMeshStruct.getRigHandle().getBoneCount();
 
         if (boneTotals.length < boneCount)
             this.boneTotals = new float[boneCount];
@@ -932,8 +923,7 @@ class CharacterWeightBranch extends BranchPackage {
         touchedBones.clear();
     }
 
-    // The bone totals written onto a vertex, the heaviest kept where they pass the influence limit, the totals cleared
-    private void writeTotals(RiggedMeshStruct mesh, int targetVertex) {
+    private void writeTotals(RiggedMeshStruct riggedMeshStruct, int targetVertex) {
 
         int count = 0;
 
@@ -957,46 +947,43 @@ class CharacterWeightBranch extends BranchPackage {
             boneTotals[bone] = 0f;
         }
 
-        writeVertex(mesh, targetVertex, count);
+        writeVertex(riggedMeshStruct, targetVertex, count);
     }
 
     // Mirror \\
 
-    // A vertex's weights onto another, each left bone swapped for its right twin and each right for its left
-    void copyMirrored(RiggedMeshStruct mesh, int fromVertex, int toVertex, int[] mirrorBones) {
+    void copyMirrored(RiggedMeshStruct riggedMeshStruct, int fromVertex, int toVertex, int[] mirrorBones) {
 
-        int count = mesh.getInfluenceCount(fromVertex);
+        int count = riggedMeshStruct.getInfluenceCount(fromVertex);
 
         for (int i = 0; i < count; i++) {
-            boneScratch[i] = mirrorBones[mesh.getInfluenceBone(fromVertex, i)];
-            weightScratch[i] = mesh.getInfluenceWeight(fromVertex, i);
+            boneScratch[i] = mirrorBones[riggedMeshStruct.getInfluenceBone(fromVertex, i)];
+            weightScratch[i] = riggedMeshStruct.getInfluenceWeight(fromVertex, i);
         }
 
-        mesh.clearInfluences(toVertex);
+        riggedMeshStruct.clearInfluences(toVertex);
 
         for (int i = 0; i < count; i++)
-            mesh.addInfluence(toVertex, boneScratch[i], weightScratch[i]);
+            riggedMeshStruct.addInfluence(toVertex, boneScratch[i], weightScratch[i]);
     }
 
-    // A vertex on the centre plane given the even blend of its weights and their mirror, so each sided bone shares
-    // its weight with its twin
-    void symmetrizeWeights(RiggedMeshStruct mesh, int vertexIndex, int[] mirrorBones) {
+    void symmetrizeWeights(RiggedMeshStruct riggedMeshStruct, int vertexIndex, int[] mirrorBones) {
 
-        beginTotals(mesh);
+        beginTotals(riggedMeshStruct);
 
-        for (int i = 0; i < mesh.getInfluenceCount(vertexIndex); i++) {
+        for (int i = 0; i < riggedMeshStruct.getInfluenceCount(vertexIndex); i++) {
 
-            int bone = mesh.getInfluenceBone(vertexIndex, i);
-            float half = mesh.getInfluenceWeight(vertexIndex, i) * EditorSetting.CHARACTER_SYMMETRY_HALF;
+            int bone = riggedMeshStruct.getInfluenceBone(vertexIndex, i);
+            float half = riggedMeshStruct.getInfluenceWeight(
+                    vertexIndex, i) * CharacterEditorSetting.CHARACTER_SYMMETRY_HALF;
 
             addTotal(bone, half);
             addTotal(mirrorBones[bone], half);
         }
 
-        writeTotals(mesh, vertexIndex);
+        writeTotals(riggedMeshStruct, vertexIndex);
     }
 
-    // Each bone's twin across the rig's centre by name, or itself
     int[] resolveMirrorBones(RigHandle rigHandle) {
 
         int[] mirrorBones = rig2MirrorBones.get(rigHandle);
@@ -1009,10 +996,12 @@ class CharacterWeightBranch extends BranchPackage {
         for (int i = 0; i < mirrorBones.length; i++) {
 
             String mirrorName = CharacterMeshUtility.toMirrorBoneName(rigHandle.getBone(i).getName());
+
             mirrorBones[i] = rigHandle.hasBone(mirrorName) ? rigHandle.getBoneIndex(mirrorName) : i;
         }
 
         rig2MirrorBones.put(rigHandle, mirrorBones);
+
         return mirrorBones;
     }
 
@@ -1022,44 +1011,45 @@ class CharacterWeightBranch extends BranchPackage {
 
     // Change \\
 
-    private void beginChange(CharacterMeshDocumentInstance document) {
-        characterHistoryBranch.begin(document);
-        resetChanged(document.getMesh());
+    private void beginChange(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
+        resetChanged(characterMeshDocumentInstance.getMesh());
     }
 
-    private void finishChange(CharacterMeshDocumentInstance document) {
+    private void finishChange(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            if (document.isSelected(i))
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            if (characterMeshDocumentInstance.isSelected(i))
                 changedVertices.set(i, true);
 
-        mirrorChanged(document);
-        characterMeshBranch.finishEdit(document);
+        mirrorChanged(characterMeshDocumentInstance);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    private void resetChanged(RiggedMeshStruct mesh) {
+    private void resetChanged(RiggedMeshStruct riggedMeshStruct) {
 
         changedVertices.clear();
-        changedVertices.size(mesh.getVertexCount());
+        changedVertices.size(riggedMeshStruct.getVertexCount());
     }
 
-    // Hands every changed vertex's weights to its mirror, when mirror is on and the mirror did not change itself
-    private void mirrorChanged(CharacterMeshDocumentInstance document) {
+    private void mirrorChanged(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
         if (!characterEditorManager.isMirror())
             return;
 
-        RiggedMeshStruct mesh = document.getMesh();
-        IntArrayList mirrorVertices = characterSelectionBranch.resolveMirror(document);
-        int[] mirrorBones = resolveMirrorBones(mesh.getRigHandle());
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        IntArrayList mirrorVertices = characterSelectionBranch.resolveMirror(characterMeshDocumentInstance);
+        int[] mirrorBones = resolveMirrorBones(riggedMeshStruct.getRigHandle());
 
         for (int i = 0; i < changedVertices.size(); i++) {
 
             int mirror = mirrorVertices.getInt(i);
 
             if (changedVertices.getBoolean(i) && mirror != EngineSetting.INDEX_NOT_FOUND && mirror != i
-                    && !changedVertices.getBoolean(mirror) && characterEditorManager.isInRegion(document, mirror))
-                copyMirrored(mesh, i, mirror, mirrorBones);
+                    && !changedVertices.getBoolean(mirror)
+                    && characterEditorManager.isInRegion(characterMeshDocumentInstance, mirror))
+                copyMirrored(riggedMeshStruct, i, mirror, mirrorBones);
         }
     }
 }

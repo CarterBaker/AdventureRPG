@@ -48,13 +48,13 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
   `CONSTRUCT_DRAFT_BORDER_CELLS` clear round the drawing, growing as it is drawn into, and zooms toward the cursor.
   Structures save as drawn constructs to `assets/constructs/drawn/` in the editor (`InfoManager.writeDocument`,
   `DraftAssetWriter`) and to `Saves/Structures/` in the game. The runtime only shows the sheet and forwards input
-  (`application.runtime.structuretable`, `menus/StructureTable.arpg`), opened by an item whose `station` is
+  (`worldpipeline/constructdraftmanager/StructureTable*System`, `menus/StructureTable.arpg`), opened by an item whose `station` is
   `architect`.
 - **The player is in charge in the game:** nothing the game's table lays is random. Authoring tools
   (`ConstructDraftTool.isAuthoring`, Wear so far) are the editor's alone, in its `Authoring` menu; the game's table
   refuses them; furniture always stands. Randomness belongs only to generation (ruins, castles).
 - **The builder's bench** (`ConstructSiteBranch`, through `ConstructDraftManager`'s Site methods and a
-  `ConstructSiteInstance`; `application.runtime.structurebench`, `menus/StructureBench.arpg`), opened by an item whose
+  `ConstructSiteInstance`; `worldpipeline/constructdraftmanager/StructureBench*System`, `menus/StructureBench.arpg`), opened by an item whose
   `station` is `builder`, is where the player places structures.
   - It surveys the `CONSTRUCT_SITE_BLOCKS` square about the player on the map thread, a texel a block, homed on the
     player's chunk (a globe answers as a torus): ground shaded as the World Map's, water, and every block a settlement,

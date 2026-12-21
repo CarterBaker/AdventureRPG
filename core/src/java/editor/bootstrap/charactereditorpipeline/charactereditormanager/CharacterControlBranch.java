@@ -5,10 +5,10 @@ import java.util.function.Consumer;
 
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.bonecontrolmanager.BoneControlManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -38,10 +38,10 @@ class CharacterControlBranch extends BranchPackage {
     private BoneControlManager boneControlManager;
     private CharacterEditorManager characterEditorManager;
 
-    // Picked — the bone sliders the next control is made from, by name
+    // Picked
     private ObjectArrayList<String> pickedSliders;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,6 +52,7 @@ class CharacterControlBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.boneControlManager = get(BoneControlManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
@@ -59,11 +60,10 @@ class CharacterControlBranch extends BranchPackage {
 
     // Entry \\
 
-    // A change to a rig's controls, made here or in the Info Panel, taken up by the game and shown on the preview
-    void refreshEntry(InfoEntryStruct entry) {
+    void refreshEntry(InfoEntryStruct infoEntryStruct) {
 
         try {
-            boneControlManager.updateBoneControls(entry.getEntryName(), entry.getArpg());
+            boneControlManager.updateBoneControls(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
         } catch (InternalException e) {
             errorLog(e.getMessage());
             characterEditorManager.setStatusMessage(e.getMessage());
@@ -73,7 +73,6 @@ class CharacterControlBranch extends BranchPackage {
         characterEditorManager.rebuildActivePreview();
     }
 
-    // The controls document of the active race's rig, null while the rig has none
     private ArpgObjectStruct getControlsArpg() {
 
         String rigName = characterEditorManager.getActiveRigName();
@@ -81,12 +80,12 @@ class CharacterControlBranch extends BranchPackage {
         if (rigName == null)
             return null;
 
-        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName);
+        InfoEntryStruct infoEntryStruct =
+                infoManager.findEntry(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName);
 
-        return entry != null ? entry.getArpg() : null;
+        return infoEntryStruct != null ? infoEntryStruct.getArpg() : null;
     }
 
-    // The controls array of the rig, made with its document the first time a control is added
     private void editControls(Consumer<ArpgArrayStruct> editor) {
 
         String rigName = characterEditorManager.getActiveRigName();
@@ -99,10 +98,9 @@ class CharacterControlBranch extends BranchPackage {
             });
 
         infoManager.editEntry(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName, root -> editor.accept(
-                CharacterViewUtility.requireArray(root, EditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)));
+                CharacterViewUtility.requireArray(root, CharacterEditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)));
     }
 
-    // One drive of one control, by the control's name and the slider it drives
     private void editDrive(String controlName, String sliderName, Consumer<ArpgObjectStruct> editor) {
         editControls(controls -> {
 
@@ -121,13 +119,14 @@ class CharacterControlBranch extends BranchPackage {
             return null;
 
         ArpgArrayStruct drives = controls.get(controlIndex).getAsObject()
-                .getAsArray(EditorSetting.CHARACTER_CONTROL_FIELD_DRIVES);
+                .getAsArray(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_DRIVES);
 
         for (int i = 0; i < drives.size(); i++) {
 
             ArpgObjectStruct drive = drives.get(i).getAsObject();
 
-            if (ArpgUtility.getString(drive, EditorSetting.CHARACTER_CONTROL_FIELD_SLIDER, "").equals(sliderName))
+            if (ArpgUtility.getString(
+                    drive, CharacterEditorSetting.CHARACTER_CONTROL_FIELD_SLIDER, "").equals(sliderName))
                 return drive;
         }
 
@@ -137,8 +136,9 @@ class CharacterControlBranch extends BranchPackage {
     private int findControl(ArpgArrayStruct controls, String controlName) {
 
         for (int i = 0; i < controls.size(); i++)
-            if (ArpgUtility.getString(controls.get(i).getAsObject(), EditorSetting.CHARACTER_CONTROL_FIELD_NAME, "")
-                    .equals(controlName))
+            if (ArpgUtility.getString(
+                    controls.get(i).getAsObject(), CharacterEditorSetting.CHARACTER_CONTROL_FIELD_NAME,
+                    "").equals(controlName))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -160,11 +160,10 @@ class CharacterControlBranch extends BranchPackage {
 
     // Controls \\
 
-    // A control over every bone slider picked, two at least, named after the first with the next free number
     void addControl(String groupName) {
 
-        if (pickedSliders.size() < EditorSetting.CHARACTER_CONTROL_MIN_SLIDERS) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_CONTROL_MESSAGE_PICK);
+        if (pickedSliders.size() < CharacterEditorSetting.CHARACTER_CONTROL_MIN_SLIDERS) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_CONTROL_MESSAGE_PICK);
             return;
         }
 
@@ -176,31 +175,30 @@ class CharacterControlBranch extends BranchPackage {
 
             ArpgObjectStruct driveArpg = new ArpgObjectStruct();
 
-            driveArpg.addProperty(EditorSetting.CHARACTER_CONTROL_FIELD_SLIDER, pickedSliders.get(i));
+            driveArpg.addProperty(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_SLIDER, pickedSliders.get(i));
             drivesArpg.add(driveArpg);
         }
 
-        controlArpg.addProperty(EditorSetting.CHARACTER_CONTROL_FIELD_NAME, controlName);
-        controlArpg.addProperty(EditorSetting.CHARACTER_CONTROL_FIELD_GROUP, groupName);
-        controlArpg.add(EditorSetting.CHARACTER_CONTROL_FIELD_DRIVES, drivesArpg);
+        controlArpg.addProperty(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_NAME, controlName);
+        controlArpg.addProperty(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_GROUP, groupName);
+        controlArpg.add(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_DRIVES, drivesArpg);
 
         editControls(controls -> controls.add(controlArpg));
         pickedSliders.clear();
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_CONTROL_MESSAGE_ADDED + controlName);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_CONTROL_MESSAGE_ADDED + controlName);
     }
 
-    // The control's name, "control_<n>" with the lowest n no control of the rig holds yet
     private String resolveNewName() {
 
         ArpgObjectStruct controlsArpg = getControlsArpg();
         ArpgArrayStruct controls = controlsArpg != null
-                && ArpgUtility.hasArray(controlsArpg, EditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)
-                        ? controlsArpg.getAsArray(EditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)
+                && ArpgUtility.hasArray(controlsArpg, CharacterEditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)
+                        ? controlsArpg.getAsArray(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)
                         : new ArpgArrayStruct();
 
         for (int n = 1;; n++) {
 
-            String name = EditorSetting.CHARACTER_CONTROL_NEW_NAME + n;
+            String name = CharacterEditorSetting.CHARACTER_CONTROL_NEW_NAME + n;
 
             if (findControl(controls, name) == EngineSetting.INDEX_NOT_FOUND)
                 return name;
@@ -217,56 +215,57 @@ class CharacterControlBranch extends BranchPackage {
                 controls.remove(controlIndex);
         });
 
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_CONTROL_MESSAGE_REMOVED + controlName);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_CONTROL_MESSAGE_REMOVED + controlName);
     }
 
     // Drives \\
 
     void setIncrease(String controlName, String sliderName, boolean increase) {
         editDrive(controlName, sliderName, drive -> drive.addProperty(
-                EditorSetting.CHARACTER_CONTROL_FIELD_INCREASE, increase));
+                CharacterEditorSetting.CHARACTER_CONTROL_FIELD_INCREASE, increase));
     }
 
-    // A key of a drive's curve set where the control stands
     void setKey(String controlName, String sliderName, float place, float share) {
         editDrive(controlName, sliderName, drive -> writeKeys(drive, placeKey(readKeys(drive), place, share)));
     }
 
-    // A drive's keys with one set at a place: the key already there moved, else a new one while the curve holds fewer
-    // than it may, else the nearest replaced; keys stay in ascending order of their places
     float[] placeKey(float[] keys, float place, float share) {
 
-        int keyCount = keys.length / 2;
+        int keyCount = keys.length / CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS;
         int nearest = EngineSetting.INDEX_NOT_FOUND;
 
         for (int k = 0; k < keyCount; k++)
             if (nearest == EngineSetting.INDEX_NOT_FOUND
-                    || Math.abs(keys[k * 2] - place) < Math.abs(keys[nearest * 2] - place))
+                    || Math.abs(keys[k * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS] - place)
+                            < Math.abs(keys[nearest * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS] - place))
                 nearest = k;
 
-        boolean onKey = nearest != EngineSetting.INDEX_NOT_FOUND
-                && Math.abs(keys[nearest * 2] - place) <= EditorSetting.CHARACTER_CONTROL_KEY_REACH;
+        boolean onKey =
+                nearest != EngineSetting.INDEX_NOT_FOUND
+                        && Math.abs(
+                                keys[nearest * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS]
+                                        - place) <= CharacterEditorSetting.CHARACTER_CONTROL_KEY_REACH;
         float[] placed = !onKey && keyCount < EntitySetting.BONE_CONTROL_MAX_KEYS
-                ? Arrays.copyOf(keys, keys.length + 2)
+                ? Arrays.copyOf(keys, keys.length + CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS)
                 : Arrays.copyOf(keys, keys.length);
 
         if (placed.length > keys.length)
             nearest = keyCount;
 
-        placed[nearest * 2] = place;
-        placed[nearest * 2 + 1] = share;
+        placed[nearest * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS] = place;
+        placed[nearest * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS + 1] = share;
 
         return sortKeys(placed);
     }
 
-    // A drive's keys as the curve reads them, place and share pairs
     float[] readKeys(ArpgObjectStruct drive) {
 
-        if (!ArpgUtility.hasArray(drive, EditorSetting.CHARACTER_CONTROL_FIELD_KEYS))
+        if (!ArpgUtility.hasArray(drive, CharacterEditorSetting.CHARACTER_CONTROL_FIELD_KEYS))
             return new float[0];
 
-        ArpgArrayStruct keysArpg = drive.getAsArray(EditorSetting.CHARACTER_CONTROL_FIELD_KEYS);
-        float[] keys = new float[keysArpg.size() - keysArpg.size() % 2];
+        ArpgArrayStruct keysArpg = drive.getAsArray(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_KEYS);
+        float[] keys =
+                new float[keysArpg.size() - keysArpg.size() % CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS];
 
         for (int i = 0; i < keys.length; i++)
             keys[i] = keysArpg.get(i).getAsFloat();
@@ -276,15 +275,19 @@ class CharacterControlBranch extends BranchPackage {
 
     private float[] sortKeys(float[] keys) {
 
-        for (int a = 0; a < keys.length / 2; a++)
-            for (int b = a + 1; b < keys.length / 2; b++)
-                if (keys[b * 2] < keys[a * 2]) {
-                    float place = keys[a * 2];
-                    float share = keys[a * 2 + 1];
-                    keys[a * 2] = keys[b * 2];
-                    keys[a * 2 + 1] = keys[b * 2 + 1];
-                    keys[b * 2] = place;
-                    keys[b * 2 + 1] = share;
+        for (int a = 0; a < keys.length / CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS; a++)
+            for (int b = a + 1; b < keys.length / CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS; b++)
+                if (keys[b * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS]
+                        < keys[a * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS]) {
+                    float place = keys[a * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS];
+                    float share = keys[a * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS + 1];
+
+                    keys[a * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS] =
+                            keys[b * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS];
+                    keys[a * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS + 1] =
+                            keys[b * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS + 1];
+                    keys[b * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS] = place;
+                    keys[b * CharacterEditorSetting.CHARACTER_CONTROL_KEY_FLOATS + 1] = share;
                 }
 
         return keys;
@@ -297,12 +300,11 @@ class CharacterControlBranch extends BranchPackage {
         for (float key : keys)
             keysArpg.add(CharacterViewUtility.round(key));
 
-        drive.add(EditorSetting.CHARACTER_CONTROL_FIELD_KEYS, keysArpg);
+        drive.add(CharacterEditorSetting.CHARACTER_CONTROL_FIELD_KEYS, keysArpg);
     }
 
     // Files \\
 
-    // The rig's controls written with the character; true when there is nothing to write
     boolean save() {
 
         String rigName = characterEditorManager.getActiveRigName();

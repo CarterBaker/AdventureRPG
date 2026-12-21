@@ -1,6 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -28,7 +28,7 @@ class CharacterPosePropertyBranch extends BranchPackage {
     // Scratch
     private Vector3 turnScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,12 +45,11 @@ class CharacterPosePropertyBranch extends BranchPackage {
     // Keys \\
 
     boolean handles(String keyName) {
-        return keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_POSE_TURN);
+        return keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_TURN);
     }
 
     // Rows \\
 
-    // The bone picked, then its turn about each axis
     void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (!hasBone())
@@ -58,13 +57,13 @@ class CharacterPosePropertyBranch extends BranchPackage {
 
         rows.add(CharacterViewRowStruct.header(characterEditorManager.getSelectedBoneName()));
 
-        for (int axis = 0; axis < EditorSetting.CHARACTER_EDITOR_POSE_TURN_LABELS.length; axis++) {
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_EDITOR_POSE_TURN_LABELS.length; axis++) {
 
-            String key = CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_POSE_TURN, axis);
+            String key = CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_TURN, axis);
 
             rows.add(CharacterViewRowStruct.number(
                     key,
-                    EditorSetting.CHARACTER_EDITOR_POSE_TURN_LABELS[axis],
+                    CharacterEditorSetting.CHARACTER_EDITOR_POSE_TURN_LABELS[axis],
                     getValueText(key)));
         }
     }
@@ -80,15 +79,13 @@ class CharacterPosePropertyBranch extends BranchPackage {
     }
 
     void setValue(String key, String text) {
-
         if (isValueValid(key, text))
             writeTurn(key, CharacterViewUtility.parseNumber(text));
     }
 
     void step(String key, int direction) {
-
         if (hasBone())
-            writeTurn(key, getTurn(key) + direction * EditorSetting.CHARACTER_EDITOR_POSE_TURN_STEP);
+            writeTurn(key, getTurn(key) + direction * CharacterEditorSetting.CHARACTER_EDITOR_POSE_TURN_STEP);
     }
 
     // Turn \\
@@ -108,7 +105,6 @@ class CharacterPosePropertyBranch extends BranchPackage {
         };
     }
 
-    // The bone picked turned to the value on one axis, its other axes kept
     private void writeTurn(String key, float value) {
 
         int boneIndex = characterEditorManager.getSelectedBoneIndex();

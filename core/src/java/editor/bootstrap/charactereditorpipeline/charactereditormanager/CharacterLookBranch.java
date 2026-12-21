@@ -3,7 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorColor;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -27,7 +27,7 @@ class CharacterLookBranch extends BranchPackage {
     // Internal
     private CharacterEditorManager characterEditorManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -36,14 +36,14 @@ class CharacterLookBranch extends BranchPackage {
 
     // Look \\
 
-    void apply(AppearanceHandle appearance, AppearanceData appearanceData, boolean neutral, boolean stillFace) {
+    void apply(AppearanceHandle appearanceHandle, AppearanceData appearanceData, boolean neutral, boolean stillFace) {
 
         Vector3 headProportion = characterEditorManager.getHeadProportion();
         short genderID = characterEditorManager.getPreviewGenderID();
         float blink = characterEditorManager.getBlink();
 
-        if (appearance.getGenderID() != genderID)
-            appearance.setGender(genderID);
+        if (appearanceHandle.getGenderID() != genderID)
+            appearanceHandle.setGender(genderID);
 
         for (CharacterEditorColor color : CharacterEditorColor.VALUES) {
 
@@ -52,25 +52,24 @@ class CharacterLookBranch extends BranchPackage {
                     appearanceData.getColor(color.getSkinnedColor()),
                     characterEditorManager.getToneIndex(color));
 
-            appearance.setColor(color.getSkinnedColor(), tone.r, tone.g, tone.b);
+            appearanceHandle.setColor(color.getSkinnedColor(), tone.r, tone.g, tone.b);
         }
 
         for (int i = 0; i < appearanceData.getShapeCount(); i++)
-            appearance.stageShapeValue(i, neutral ? 0f : characterEditorManager.getShapeValue(i));
+            appearanceHandle.stageShapeValue(i, neutral ? 0f : characterEditorManager.getShapeValue(i));
 
-        appearance.setFaceAnimated(!neutral && !stillFace && blink <= 0f);
-        appearance.setBlink(neutral ? 0f : blink);
-        appearance.setWeightRatio(characterEditorManager.getWeightRatio());
-        appearance.setHeadProportion(headProportion.x, headProportion.y, headProportion.z);
+        appearanceHandle.setFaceAnimated(!neutral && !stillFace && blink <= 0f);
+        appearanceHandle.setBlink(neutral ? 0f : blink);
+        appearanceHandle.setWeightRatio(characterEditorManager.getWeightRatio());
+        appearanceHandle.setHeadProportion(headProportion.x, headProportion.y, headProportion.z);
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            appearance.setWornModel(equipmentSlot, characterEditorManager.resolvePreviewWornModel(
+            appearanceHandle.setWornModel(equipmentSlot, characterEditorManager.resolvePreviewWornModel(
                     equipmentSlot, appearanceData.getRigHandle(), genderID));
 
-        appearance.resolveWorn();
+        appearanceHandle.resolveWorn();
     }
 
-    // The tone worn, or the default color while none is or the palette has not caught up with the edit
     private Color resolveTone(Color[] palette, Color defaultColor, int toneIndex) {
         return toneIndex >= 0 && toneIndex < palette.length ? palette[toneIndex] : defaultColor;
     }

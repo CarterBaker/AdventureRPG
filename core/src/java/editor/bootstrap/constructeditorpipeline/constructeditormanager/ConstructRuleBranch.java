@@ -38,7 +38,7 @@ class ConstructRuleBranch extends BranchPackage {
     // Scratch
     private IntArrayList octantBox;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -48,19 +48,18 @@ class ConstructRuleBranch extends BranchPackage {
         this.subVoxelsPerSubBlock = resolution / EngineSetting.SUB_BLOCK_DIVISIONS;
 
         // Scratch
-        this.octantBox = new IntArrayList(EngineSetting.AXIS_COUNT * 2);
+        this.octantBox = new IntArrayList(EngineSetting.BOX_INT_STRIDE);
     }
 
     @Override
     protected void get() {
+
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
         this.constructPaintBranch = get(ConstructPaintBranch.class);
     }
 
     // Build \\
 
-    // The mask a cell takes with the block chosen laid in it, whole or one octant, by the game's one building rule;
-    // MASK_REFUSED where the game refuses it
     int resolvePlacedMask(ArpgObjectStruct entry, ArpgObjectStruct chosen, int octant, boolean subBlock) {
 
         DynamicGeometryType geometry = resolveGeometry(chosen);
@@ -78,8 +77,6 @@ class ConstructRuleBranch extends BranchPackage {
                 subBlock);
     }
 
-    // Whether a block entry stands solid, claiming the space it fills as the game's blocks do: anything but air and
-    // liquid, a name that is no block counted solid
     boolean isSolid(ArpgObjectStruct entry) {
 
         DynamicGeometryType geometry = resolveGeometry(entry);
@@ -96,7 +93,6 @@ class ConstructRuleBranch extends BranchPackage {
 
     // Break \\
 
-    // Whether a blow breaks a cell's block in the game: never an unbreakable one, nor a name that is no block
     boolean isBreakable(ArpgObjectStruct entry) {
 
         BlockHandle blockHandle = constructPaintBranch.resolveBlock(entry);
@@ -106,26 +102,27 @@ class ConstructRuleBranch extends BranchPackage {
 
     // Claims \\
 
-    // The box an item's turned shape fills, its model grid cornered at a sub-voxel, added to a list
     void addItemBox(
-            ItemDefinitionHandle item,
+            ItemDefinitionHandle itemDefinitionHandle,
             int orientation,
             int cornerX,
             int cornerY,
             int cornerZ,
             IntArrayList boxes) {
 
-        ItemShapeStruct shape = item.getShape();
+        ItemShapeStruct itemShapeStruct = itemDefinitionHandle.getShape();
 
-        boxes.add(cornerX + itemRotationBufferSystem.getShapeMin(shape, orientation, EngineSetting.AXIS_X));
-        boxes.add(cornerY + itemRotationBufferSystem.getShapeMin(shape, orientation, EngineSetting.AXIS_Y));
-        boxes.add(cornerZ + itemRotationBufferSystem.getShapeMin(shape, orientation, EngineSetting.AXIS_Z));
-        boxes.add(cornerX + itemRotationBufferSystem.getShapeMax(shape, orientation, EngineSetting.AXIS_X) + 1);
-        boxes.add(cornerY + itemRotationBufferSystem.getShapeMax(shape, orientation, EngineSetting.AXIS_Y) + 1);
-        boxes.add(cornerZ + itemRotationBufferSystem.getShapeMax(shape, orientation, EngineSetting.AXIS_Z) + 1);
+        boxes.add(cornerX + itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, EngineSetting.AXIS_X));
+        boxes.add(cornerY + itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, EngineSetting.AXIS_Y));
+        boxes.add(cornerZ + itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, EngineSetting.AXIS_Z));
+        boxes.add(
+                cornerX + itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, EngineSetting.AXIS_X) + 1);
+        boxes.add(
+                cornerY + itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, EngineSetting.AXIS_Y) + 1);
+        boxes.add(
+                cornerZ + itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, EngineSetting.AXIS_Z) + 1);
     }
 
-    // The box a whole cell, or one octant of it, fills, added to a list
     void addCellBox(int cellX, int cellY, int cellZ, int octant, IntArrayList boxes) {
 
         int size = octant == EngineSetting.INDEX_NOT_FOUND ? resolution : subVoxelsPerSubBlock;
@@ -147,27 +144,23 @@ class ConstructRuleBranch extends BranchPackage {
         boxes.add(minZ + size);
     }
 
-    // Whether the box at an index of one list meets any box of another
     boolean overlapsAny(IntArrayList box, int index, IntArrayList boxes) {
 
-        for (int i = 0; i < boxes.size(); i += EngineSetting.AXIS_COUNT * 2)
+        for (int i = 0; i < boxes.size(); i += EngineSetting.BOX_INT_STRIDE)
             if (overlaps(box, index, boxes, i))
                 return true;
 
         return false;
     }
 
-    // Whether the box at an index meets a solid octant of any cell
     boolean overlapsSolid(IntArrayList box, int index, Long2ObjectOpenHashMap<ArpgObjectStruct> cells) {
 
-        int axisCount = EngineSetting.AXIS_COUNT;
-
-        for (int y = Math.floorDiv(box.getInt(index + 1), resolution);
-                y <= Math.floorDiv(box.getInt(index + axisCount + 1) - 1, resolution); y++)
-            for (int z = Math.floorDiv(box.getInt(index + 2), resolution);
-                    z <= Math.floorDiv(box.getInt(index + axisCount + 2) - 1, resolution); z++)
-                for (int x = Math.floorDiv(box.getInt(index), resolution);
-                        x <= Math.floorDiv(box.getInt(index + axisCount) - 1, resolution); x++)
+        for (int y = Math.floorDiv(box.getInt(index + EngineSetting.BOX_MIN_Y), resolution);
+                y <= Math.floorDiv(box.getInt(index + EngineSetting.BOX_MAX_Y) - 1, resolution); y++)
+            for (int z = Math.floorDiv(box.getInt(index + EngineSetting.BOX_MIN_Z), resolution);
+                    z <= Math.floorDiv(box.getInt(index + EngineSetting.BOX_MAX_Z) - 1, resolution); z++)
+                for (int x = Math.floorDiv(box.getInt(index + EngineSetting.BOX_MIN_X), resolution);
+                        x <= Math.floorDiv(box.getInt(index + EngineSetting.BOX_MAX_X) - 1, resolution); x++)
                     if (x >= 0 && y >= 0 && z >= 0 && overlapsCell(box, index, cells, x, y, z))
                         return true;
 

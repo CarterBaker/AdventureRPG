@@ -2,11 +2,11 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -45,21 +45,20 @@ class CharacterSelectionBranch extends BranchPackage {
     // Stroke
     private CharacterEditorSelection strokeSelection;
 
-    // Scratch — the selection as it stood before a ring was grown or shrunk, a loop's vertices, and every vertex's
-    // faces laid out one run after another
+    // Scratch
     private BooleanArrayList ringScratch;
     private IntArrayList loopScratch;
     private IntArrayList vertexFaceStarts;
     private IntArrayList vertexFaces;
 
-    // Scratch — vertices on one point of the decimal grid chained in index order, each one's place in its chain
+    // Scratch
     private Long2IntOpenHashMap position2Vertex;
     private IntArrayList positionNext;
     private Long2IntOpenHashMap position2Count;
     private Long2IntOpenHashMap cell2Vertex;
     private IntArrayList cellNext;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -85,47 +84,54 @@ class CharacterSelectionBranch extends BranchPackage {
 
     // Picking \\
 
-    void select(CharacterMeshDocumentInstance document, int vertexIndex, CharacterEditorSelection mode) {
+    void select(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int vertexIndex,
+            CharacterEditorSelection mode) {
 
         if (mode == CharacterEditorSelection.REPLACE)
-            setAll(document, false);
+            setAll(characterMeshDocumentInstance, false);
 
         if (vertexIndex != EngineSetting.INDEX_NOT_FOUND) {
-            apply(document, vertexIndex, mode);
-            document.setActiveVertex(vertexIndex);
+            apply(characterMeshDocumentInstance, vertexIndex, mode);
+            characterMeshDocumentInstance.setActiveVertex(vertexIndex);
         }
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
     }
 
-    void select(CharacterMeshDocumentInstance document, IntArrayList vertices, CharacterEditorSelection mode) {
+    void select(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            IntArrayList vertices,
+            CharacterEditorSelection mode) {
 
         if (mode == CharacterEditorSelection.REPLACE)
-            setAll(document, false);
+            setAll(characterMeshDocumentInstance, false);
 
         for (int i = 0; i < vertices.size(); i++)
-            apply(document, vertices.getInt(i), mode);
+            apply(characterMeshDocumentInstance, vertices.getInt(i), mode);
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
     }
 
-    // A picked vertex goes in or out whole
-    private void apply(CharacterMeshDocumentInstance document, int vertexIndex, CharacterEditorSelection mode) {
+    private void apply(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int vertexIndex,
+            CharacterEditorSelection mode) {
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
         selection.set(vertexIndex, switch (mode) {
             case REPLACE, ADD -> true;
             case SUBTRACT -> false;
             case TOGGLE -> !selection.getBoolean(vertexIndex);
         });
-        document.getSelectionWeights().set(vertexIndex, 1f);
+        characterMeshDocumentInstance.getSelectionWeights().set(vertexIndex, 1f);
     }
 
     // Stroke \\
 
-    // A brush stroke combining with the selection as asked, a stroke that replaces it clearing it first
-    void beginStroke(CharacterMeshDocumentInstance document, CharacterEditorSelection mode) {
+    void beginStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance, CharacterEditorSelection mode) {
 
         this.strokeSelection = mode == CharacterEditorSelection.SUBTRACT
                 ? CharacterEditorSelection.SUBTRACT
@@ -134,33 +140,35 @@ class CharacterSelectionBranch extends BranchPackage {
         if (mode != CharacterEditorSelection.REPLACE)
             return;
 
-        setAll(document, false);
-        changed(document);
+        setAll(characterMeshDocumentInstance, false);
+        changed(characterMeshDocumentInstance);
     }
 
-    // One stamp: each vertex under the tip selected as much as it covers it, or left no more than it leaves uncovered
-    void stroke(CharacterMeshDocumentInstance document, IntArrayList vertices, FloatArrayList strengths) {
+    void stroke(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            IntArrayList vertices,
+            FloatArrayList strengths) {
 
-        BooleanArrayList selection = document.getSelection();
-        FloatArrayList weights = document.getSelectionWeights();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
+        FloatArrayList weights = characterMeshDocumentInstance.getSelectionWeights();
         boolean adding = strokeSelection == CharacterEditorSelection.ADD;
 
         for (int i = 0; i < vertices.size(); i++) {
 
             int vertexIndex = vertices.getInt(i);
             float strength = strengths.getFloat(i);
-            float weight = document.getSelectionWeight(vertexIndex);
+            float weight = characterMeshDocumentInstance.getSelectionWeight(vertexIndex);
             float next = adding ? Math.max(weight, strength) : Math.min(weight, 1f - strength);
 
             selection.set(vertexIndex, next > 0f);
             weights.set(vertexIndex, next > 0f ? next : 1f);
         }
 
-        document.markSelectionChanged();
+        characterMeshDocumentInstance.markSelectionChanged();
     }
 
-    // The stroke's selection handed on once it ends, so the panels list it once rather than on every stamp
     void endStroke() {
+
         this.strokeSelection = null;
         characterEditorManager.notifyChanged();
     }
@@ -171,37 +179,36 @@ class CharacterSelectionBranch extends BranchPackage {
 
     // Whole \\
 
-    void selectAll(CharacterMeshDocumentInstance document, boolean selected) {
+    void selectAll(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean selected) {
 
-        setAll(document, selected);
-        changed(document);
+        setAll(characterMeshDocumentInstance, selected);
+        changed(characterMeshDocumentInstance);
     }
 
-    void invert(CharacterMeshDocumentInstance document) {
+    void invert(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
         for (int i = 0; i < selection.size(); i++)
             selection.set(i, !selection.getBoolean(i));
 
-        setWhole(document);
-        changed(document);
+        setWhole(characterMeshDocumentInstance);
+        changed(characterMeshDocumentInstance);
     }
 
-    private void setAll(CharacterMeshDocumentInstance document, boolean selected) {
+    private void setAll(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean selected) {
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
         for (int i = 0; i < selection.size(); i++)
             selection.set(i, selected);
 
-        setWhole(document);
+        setWhole(characterMeshDocumentInstance);
     }
 
-    // Every vertex held whole, the selection keeping only which vertices it holds
-    private void setWhole(CharacterMeshDocumentInstance document) {
+    private void setWhole(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        FloatArrayList weights = document.getSelectionWeights();
+        FloatArrayList weights = characterMeshDocumentInstance.getSelectionWeights();
 
         for (int i = 0; i < weights.size(); i++)
             weights.set(i, 1f);
@@ -209,74 +216,74 @@ class CharacterSelectionBranch extends BranchPackage {
 
     // Grow \\
 
-    // Every vertex joined to the selection through faces, grown face by face until nothing more joins
-    void selectLinked(CharacterMeshDocumentInstance document) {
+    void selectLinked(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        BooleanArrayList selection = document.getSelection();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
         boolean grew = true;
 
         while (grew) {
 
             grew = false;
 
-            for (int f = 0; f < mesh.getFaceCount(); f++)
-                if (touchesSelection(mesh, f, selection))
-                    grew |= selectFace(mesh, f, selection);
+            for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+                if (touchesSelection(riggedMeshStruct, f, selection))
+                    grew |= selectFace(riggedMeshStruct, f, selection);
         }
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
     }
 
-    // One ring of faces about the selection joined to it, or its rim let go, as Blender's Select More and Less
-    void growRing(CharacterMeshDocumentInstance document, boolean grow) {
+    void growRing(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean grow) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        BooleanArrayList selection = document.getSelection();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
         ringScratch.size(selection.size());
 
         for (int i = 0; i < selection.size(); i++)
             ringScratch.set(i, selection.getBoolean(i));
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            if (grow ? !touchesSelection(mesh, f, ringScratch) : !touchesUnselected(mesh, f, ringScratch))
+            if (grow
+                    ? !touchesSelection(riggedMeshStruct, f, ringScratch)
+                    : !touchesUnselected(riggedMeshStruct, f, ringScratch))
                 continue;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                selection.set(mesh.getFaceVertex(f, c), grow);
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                selection.set(riggedMeshStruct.getFaceVertex(f, c), grow);
         }
 
-        setWhole(document);
-        changed(document);
+        setWhole(characterMeshDocumentInstance);
+        changed(characterMeshDocumentInstance);
     }
 
-    private boolean touchesUnselected(RiggedMeshStruct mesh, int faceIndex, BooleanArrayList selection) {
+    private boolean touchesUnselected(RiggedMeshStruct riggedMeshStruct, int faceIndex, BooleanArrayList selection) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (!selection.getBoolean(mesh.getFaceVertex(faceIndex, c)))
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (!selection.getBoolean(riggedMeshStruct.getFaceVertex(faceIndex, c)))
                 return true;
 
         return false;
     }
 
-    private boolean touchesSelection(RiggedMeshStruct mesh, int faceIndex, BooleanArrayList selection) {
+    private boolean touchesSelection(RiggedMeshStruct riggedMeshStruct, int faceIndex, BooleanArrayList selection) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (selection.getBoolean(mesh.getFaceVertex(faceIndex, c)))
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (selection.getBoolean(riggedMeshStruct.getFaceVertex(faceIndex, c)))
                 return true;
 
         return false;
     }
 
-    private boolean selectFace(RiggedMeshStruct mesh, int faceIndex, BooleanArrayList selection) {
+    private boolean selectFace(RiggedMeshStruct riggedMeshStruct, int faceIndex, BooleanArrayList selection) {
 
         boolean grew = false;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int vertexIndex = mesh.getFaceVertex(faceIndex, c);
+            int vertexIndex = riggedMeshStruct.getFaceVertex(faceIndex, c);
 
             if (!selection.getBoolean(vertexIndex)) {
                 selection.set(vertexIndex, true);
@@ -289,29 +296,31 @@ class CharacterSelectionBranch extends BranchPackage {
 
     // Loop \\
 
-    // The edge loop through an edge, walked both ways from it as Blender walks one: across each vertex four quads
-    // meet at, on to the edge sharing no face with the one it came by, until it reaches a pole, the rim or itself
-    void selectLoop(CharacterMeshDocumentInstance document, int vertexA, int vertexB, CharacterEditorSelection mode) {
+    void selectLoop(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int vertexA,
+            int vertexB,
+            CharacterEditorSelection mode) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        indexVertexFaces(mesh);
+        indexVertexFaces(riggedMeshStruct);
         loopScratch.clear();
         loopScratch.add(vertexA);
         loopScratch.add(vertexB);
-        walkLoop(mesh, vertexA, vertexB);
-        walkLoop(mesh, vertexB, vertexA);
-        select(document, loopScratch, mode);
+        walkLoop(riggedMeshStruct, vertexA, vertexB);
+        walkLoop(riggedMeshStruct, vertexB, vertexA);
+        select(characterMeshDocumentInstance, loopScratch, mode);
     }
 
-    private void walkLoop(RiggedMeshStruct mesh, int from, int at) {
+    private void walkLoop(RiggedMeshStruct riggedMeshStruct, int from, int at) {
 
         int previous = from;
         int current = at;
 
         while (true) {
 
-            int next = resolveLoopNext(mesh, previous, current);
+            int next = resolveLoopNext(riggedMeshStruct, previous, current);
 
             if (next == EngineSetting.INDEX_NOT_FOUND || loopScratch.contains(next))
                 return;
@@ -322,13 +331,12 @@ class CharacterSelectionBranch extends BranchPackage {
         }
     }
 
-    // Across a vertex four quads meet at, the one neighbour sharing no face with the vertex it was reached from
-    private int resolveLoopNext(RiggedMeshStruct mesh, int previous, int vertex) {
+    private int resolveLoopNext(RiggedMeshStruct riggedMeshStruct, int previous, int vertex) {
 
         int start = vertexFaceStarts.getInt(vertex);
         int end = vertexFaceStarts.getInt(vertex + 1);
 
-        if (end - start != EditorSetting.CHARACTER_LOOP_VALENCE)
+        if (end - start != CharacterEditorSetting.CHARACTER_LOOP_VALENCE)
             return EngineSetting.INDEX_NOT_FOUND;
 
         int found = EngineSetting.INDEX_NOT_FOUND;
@@ -336,21 +344,21 @@ class CharacterSelectionBranch extends BranchPackage {
         for (int i = start; i < end; i++) {
 
             int face = vertexFaces.getInt(i);
-            int corners = mesh.getFaceCornerCount(face);
+            int corners = riggedMeshStruct.getFaceCornerCount(face);
 
-            if (corners != EditorSetting.CHARACTER_LOOP_VALENCE)
+            if (corners != CharacterEditorSetting.CHARACTER_LOOP_VALENCE)
                 return EngineSetting.INDEX_NOT_FOUND;
 
-            if (holdsVertex(mesh, face, previous))
+            if (holdsVertex(riggedMeshStruct, face, previous))
                 continue;
 
-            int corner = findCorner(mesh, face, vertex);
+            int corner = findCorner(riggedMeshStruct, face, vertex);
 
-            for (int side = -1; side <= 1; side += 2) {
+            for (int side = -1; side <= 1; side += EngineSetting.SIGN_STEP) {
 
-                int neighbour = mesh.getFaceVertex(face, Math.floorMod(corner + side, corners));
+                int neighbour = riggedMeshStruct.getFaceVertex(face, Math.floorMod(corner + side, corners));
 
-                if (!sharesFaceWith(mesh, vertex, neighbour, previous))
+                if (!sharesFaceWith(riggedMeshStruct, vertex, neighbour, previous))
                     found = neighbour;
             }
         }
@@ -358,57 +366,55 @@ class CharacterSelectionBranch extends BranchPackage {
         return found;
     }
 
-    // Whether any face about a vertex holds both of two others
-    private boolean sharesFaceWith(RiggedMeshStruct mesh, int vertex, int a, int b) {
+    private boolean sharesFaceWith(RiggedMeshStruct riggedMeshStruct, int vertex, int a, int b) {
 
         for (int i = vertexFaceStarts.getInt(vertex); i < vertexFaceStarts.getInt(vertex + 1); i++) {
 
             int face = vertexFaces.getInt(i);
 
-            if (holdsVertex(mesh, face, a) && holdsVertex(mesh, face, b))
+            if (holdsVertex(riggedMeshStruct, face, a) && holdsVertex(riggedMeshStruct, face, b))
                 return true;
         }
 
         return false;
     }
 
-    private boolean holdsVertex(RiggedMeshStruct mesh, int faceIndex, int vertexIndex) {
-        return findCorner(mesh, faceIndex, vertexIndex) != EngineSetting.INDEX_NOT_FOUND;
+    private boolean holdsVertex(RiggedMeshStruct riggedMeshStruct, int faceIndex, int vertexIndex) {
+        return findCorner(riggedMeshStruct, faceIndex, vertexIndex) != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private int findCorner(RiggedMeshStruct mesh, int faceIndex, int vertexIndex) {
+    private int findCorner(RiggedMeshStruct riggedMeshStruct, int faceIndex, int vertexIndex) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (mesh.getFaceVertex(faceIndex, c) == vertexIndex)
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (riggedMeshStruct.getFaceVertex(faceIndex, c) == vertexIndex)
                 return c;
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Every vertex's faces, one run per vertex in index order, its run starting where vertexFaceStarts says
-    private void indexVertexFaces(RiggedMeshStruct mesh) {
+    private void indexVertexFaces(RiggedMeshStruct riggedMeshStruct) {
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         vertexFaceStarts.size(vertexCount + 1);
 
         for (int v = 0; v <= vertexCount; v++)
             vertexFaceStarts.set(v, 0);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                vertexFaceStarts.set(mesh.getFaceVertex(f, c) + 1,
-                        vertexFaceStarts.getInt(mesh.getFaceVertex(f, c) + 1) + 1);
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                vertexFaceStarts.set(riggedMeshStruct.getFaceVertex(f, c) + 1,
+                        vertexFaceStarts.getInt(riggedMeshStruct.getFaceVertex(f, c) + 1) + 1);
 
         for (int v = 0; v < vertexCount; v++)
             vertexFaceStarts.set(v + 1, vertexFaceStarts.getInt(v + 1) + vertexFaceStarts.getInt(v));
 
         vertexFaces.size(vertexFaceStarts.getInt(vertexCount));
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int vertex = mesh.getFaceVertex(f, c);
+                int vertex = riggedMeshStruct.getFaceVertex(f, c);
                 int slot = vertexFaceStarts.getInt(vertex);
 
                 vertexFaces.set(slot, f);
@@ -423,18 +429,17 @@ class CharacterSelectionBranch extends BranchPackage {
 
     // Mirror Selection \\
 
-    // Adds each selected vertex's mirror across x
-    void selectMirror(CharacterMeshDocumentInstance document) {
+    void selectMirror(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        extendMirror(document);
-        changed(document);
+        extendMirror(characterMeshDocumentInstance);
+        changed(characterMeshDocumentInstance);
     }
 
-    void extendMirror(CharacterMeshDocumentInstance document) {
+    void extendMirror(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        IntArrayList mirrorVertices = resolveMirror(document);
-        BooleanArrayList selection = document.getSelection();
-        FloatArrayList weights = document.getSelectionWeights();
+        IntArrayList mirrorVertices = resolveMirror(characterMeshDocumentInstance);
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
+        FloatArrayList weights = characterMeshDocumentInstance.getSelectionWeights();
 
         for (int i = 0; i < selection.size(); i++) {
 
@@ -443,83 +448,88 @@ class CharacterSelectionBranch extends BranchPackage {
             if (!selection.getBoolean(i) || mirror == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            weights.set(mirror, Math.max(document.getSelectionWeight(mirror), weights.getFloat(i)));
+            weights.set(
+                    mirror, Math.max(characterMeshDocumentInstance.getSelectionWeight(mirror), weights.getFloat(i)));
             selection.set(mirror, true);
         }
     }
 
-    // Exactly the vertices a bone weighs on at least the selection threshold
-    void selectBone(CharacterMeshDocumentInstance document, int boneIndex) {
+    void selectBone(CharacterMeshDocumentInstance characterMeshDocumentInstance, int boneIndex) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        BooleanArrayList selection = document.getSelection();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
-        for (int i = 0; i < mesh.getVertexCount(); i++)
-            selection.set(i, mesh.getBoneWeight(i, boneIndex) >= EditorSetting.CHARACTER_MESH_BONE_SELECT_WEIGHT);
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++)
+            selection.set(
+                    i,
+                    riggedMeshStruct.getBoneWeight(
+                            i, boneIndex) >= CharacterEditorSetting.CHARACTER_MESH_BONE_SELECT_WEIGHT);
 
-        setWhole(document);
-        changed(document);
+        setWhole(characterMeshDocumentInstance);
+        changed(characterMeshDocumentInstance);
     }
 
-    // A changed selection kept to the region of the tab worked in last, then marked changed
-    // The selection kept to the region and to the vertices shown, then told to every view
-    private void changed(CharacterMeshDocumentInstance document) {
+    private void changed(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
         boolean whole = characterEditorManager.getRegion().isWhole();
 
-        if (!whole || document.hasHidden())
+        if (!whole || characterMeshDocumentInstance.hasHidden())
             for (int i = 0; i < selection.size(); i++)
                 if (selection.getBoolean(i)
-                        && (document.isHidden(i) || !whole && !characterEditorManager.isInRegion(document, i)))
+                        && (
+                                characterMeshDocumentInstance.isHidden(i)
+                                        || !whole
+                                                && !characterEditorManager.isInRegion(
+                                                        characterMeshDocumentInstance, i)))
                     selection.set(i, false);
 
-        document.markSelectionChanged();
+        characterMeshDocumentInstance.markSelectionChanged();
         characterEditorManager.notifyChanged();
     }
 
     // Hide \\
 
-    // Hides every selected vertex, or every unselected one, so long as something stays shown; false, after saying
-    // why, when nothing would be hidden or nothing left
-    boolean hide(CharacterMeshDocumentInstance document, boolean selected) {
+    boolean hide(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean selected) {
 
-        int vertexCount = document.getMesh().getVertexCount();
+        int vertexCount = characterMeshDocumentInstance.getMesh().getVertexCount();
         int hiding = 0;
 
         for (int i = 0; i < vertexCount; i++)
-            if (!document.isHidden(i) && document.isSelected(i) == selected)
+            if (!characterMeshDocumentInstance.isHidden(i) && characterMeshDocumentInstance.isSelected(i) == selected)
                 hiding++;
 
         if (hiding == 0) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_NONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_NONE);
             return false;
         }
 
-        if (document.getHiddenCount() + hiding >= vertexCount) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_ALL);
+        if (characterMeshDocumentInstance.getHiddenCount() + hiding >= vertexCount) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_ALL);
             return false;
         }
 
         for (int i = 0; i < vertexCount; i++)
-            if (!document.isHidden(i) && document.isSelected(i) == selected)
-                document.setHidden(i, true);
+            if (!characterMeshDocumentInstance.isHidden(i) && characterMeshDocumentInstance.isSelected(i) == selected)
+                characterMeshDocumentInstance.setHidden(i, true);
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
+
         return true;
     }
 
-    // Whether a region holds vertices and every one of them is hidden, as its eye in the Layers tab shows it shut
-    boolean isRegionHidden(CharacterMeshDocumentInstance document, CharacterRegionStruct region) {
+    boolean isRegionHidden(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct) {
 
         boolean holds = false;
 
-        for (int i = 0; i < document.getMesh().getVertexCount(); i++) {
+        for (int i = 0; i < characterMeshDocumentInstance.getMesh().getVertexCount(); i++) {
 
-            if (!characterEditorManager.isInRegion(document, region, i))
+            if (!characterEditorManager.isInRegion(characterMeshDocumentInstance, characterRegionStruct, i))
                 continue;
 
-            if (!document.isHidden(i))
+            if (!characterMeshDocumentInstance.isHidden(i))
                 return false;
 
             holds = true;
@@ -528,51 +538,56 @@ class CharacterSelectionBranch extends BranchPackage {
         return holds;
     }
 
-    // A region's vertices hidden all together, or every one shown again, as its eye in the Layers tab turns; never the
-    // last vertices shown. False when nothing changed
-    boolean setRegionHidden(CharacterMeshDocumentInstance document, CharacterRegionStruct region, boolean hidden) {
+    boolean setRegionHidden(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct,
+            boolean hidden) {
 
-        int vertexCount = document.getMesh().getVertexCount();
+        int vertexCount = characterMeshDocumentInstance.getMesh().getVertexCount();
         int changing = 0;
 
         for (int i = 0; i < vertexCount; i++)
-            if (document.isHidden(i) != hidden && characterEditorManager.isInRegion(document, region, i))
+            if (characterMeshDocumentInstance.isHidden(i) != hidden
+                    && characterEditorManager.isInRegion(characterMeshDocumentInstance, characterRegionStruct, i))
                 changing++;
 
         if (changing == 0)
             return false;
 
-        if (hidden && document.getHiddenCount() + changing >= vertexCount) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_ALL);
+        if (hidden && characterMeshDocumentInstance.getHiddenCount() + changing >= vertexCount) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_ALL);
             return false;
         }
 
         for (int i = 0; i < vertexCount; i++)
-            if (document.isHidden(i) != hidden && characterEditorManager.isInRegion(document, region, i))
-                document.setHidden(i, hidden);
+            if (characterMeshDocumentInstance.isHidden(i) != hidden
+                    && characterEditorManager.isInRegion(characterMeshDocumentInstance, characterRegionStruct, i))
+                characterMeshDocumentInstance.setHidden(i, hidden);
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
+
         return true;
     }
 
-    // The vertices a bone or any bone under it carries most hidden or shown as their bones now are, as a bone's eye in
-    // the Properties tab turns; never the last vertices shown. False when nothing changed
-    boolean setCarriedHidden(CharacterMeshDocumentInstance document, RigHandle rigHandle, int boneIndex) {
+    boolean setCarriedHidden(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            RigHandle rigHandle,
+            int boneIndex) {
 
-        int vertexCount = document.getMesh().getVertexCount();
+        int vertexCount = characterMeshDocumentInstance.getMesh().getVertexCount();
         int hiding = 0;
         int changing = 0;
 
         for (int i = 0; i < vertexCount; i++) {
 
-            int carrier = resolveCarrier(document, i);
+            int carrier = resolveCarrier(characterMeshDocumentInstance, i);
 
             if (carrier == EngineSetting.INDEX_NOT_FOUND || !isUnder(rigHandle, carrier, boneIndex))
                 continue;
 
             boolean hidden = characterEditorManager.isBoneHidden(rigHandle, carrier);
 
-            if (document.isHidden(i) != hidden) {
+            if (characterMeshDocumentInstance.isHidden(i) != hidden) {
                 changing++;
                 hiding += hidden ? 1 : -1;
             }
@@ -581,44 +596,43 @@ class CharacterSelectionBranch extends BranchPackage {
         if (changing == 0)
             return false;
 
-        if (document.getHiddenCount() + hiding >= vertexCount) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_ALL);
+        if (characterMeshDocumentInstance.getHiddenCount() + hiding >= vertexCount) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_HIDE_ALL);
             return false;
         }
 
         for (int i = 0; i < vertexCount; i++) {
 
-            int carrier = resolveCarrier(document, i);
+            int carrier = resolveCarrier(characterMeshDocumentInstance, i);
 
             if (carrier != EngineSetting.INDEX_NOT_FOUND && isUnder(rigHandle, carrier, boneIndex))
-                document.setHidden(i, characterEditorManager.isBoneHidden(rigHandle, carrier));
+                characterMeshDocumentInstance.setHidden(i, characterEditorManager.isBoneHidden(rigHandle, carrier));
         }
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
+
         return true;
     }
 
-    // The bone a vertex leans on most, INDEX_NOT_FOUND for one with no influence
-    private int resolveCarrier(CharacterMeshDocumentInstance document, int vertexIndex) {
+    private int resolveCarrier(CharacterMeshDocumentInstance characterMeshDocumentInstance, int vertexIndex) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         int carrier = EngineSetting.INDEX_NOT_FOUND;
         float heaviest = 0f;
 
-        for (int i = 0; i < mesh.getInfluenceCount(vertexIndex); i++) {
+        for (int i = 0; i < riggedMeshStruct.getInfluenceCount(vertexIndex); i++) {
 
-            float weight = mesh.getInfluenceWeight(vertexIndex, i);
+            float weight = riggedMeshStruct.getInfluenceWeight(vertexIndex, i);
 
             if (weight > heaviest) {
                 heaviest = weight;
-                carrier = mesh.getInfluenceBone(vertexIndex, i);
+                carrier = riggedMeshStruct.getInfluenceBone(vertexIndex, i);
             }
         }
 
         return carrier;
     }
 
-    // Whether a bone is the ancestor given or hangs anywhere beneath it
     private boolean isUnder(RigHandle rigHandle, int boneIndex, int ancestorIndex) {
 
         for (int bone = boneIndex; bone != EngineSetting.INDEX_NOT_FOUND;
@@ -629,40 +643,37 @@ class CharacterSelectionBranch extends BranchPackage {
         return false;
     }
 
-    // Shows every hidden vertex again, selected, as it comes back; false when nothing was hidden
-    boolean reveal(CharacterMeshDocumentInstance document) {
+    boolean reveal(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        if (!document.hasHidden())
+        if (!characterMeshDocumentInstance.hasHidden())
             return false;
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
-        setAll(document, false);
+        setAll(characterMeshDocumentInstance, false);
 
         for (int i = 0; i < selection.size(); i++)
-            if (document.isHidden(i)) {
-                document.setHidden(i, false);
+            if (characterMeshDocumentInstance.isHidden(i)) {
+                characterMeshDocumentInstance.setHidden(i, false);
                 selection.set(i, true);
             }
 
-        changed(document);
+        changed(characterMeshDocumentInstance);
+
         return true;
     }
 
     // Mirror \\
 
-    // The vertex each vertex mirrors onto across x, or INDEX_NOT_FOUND when none stands there. Vertices standing on
-    // one point (an extrusion or a copy before it moves) pair in index order with those on the mirrored point, so an
-    // original pairs with the original and a copy with the copy
-    IntArrayList resolveMirror(CharacterMeshDocumentInstance document) {
+    IntArrayList resolveMirror(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        IntArrayList mirrorVertices = document.getMirrorVertices();
+        IntArrayList mirrorVertices = characterMeshDocumentInstance.getMirrorVertices();
 
-        if (!document.isMirrorStale())
+        if (!characterMeshDocumentInstance.isMirrorStale())
             return mirrorVertices;
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int vertexCount = mesh.getVertexCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         position2Vertex.clear();
         position2Count.clear();
@@ -671,15 +682,22 @@ class CharacterSelectionBranch extends BranchPackage {
         mirrorVertices.clear();
 
         for (int i = vertexCount - 1; i >= 0; i--)
-            positionNext.set(i, position2Vertex.put(
-                    CharacterMeshUtility.toPositionKey(mesh.getX(i), mesh.getY(i), mesh.getZ(i)), i));
+            positionNext.set(
+                    i,
+                    position2Vertex.put(
+                            CharacterMeshUtility.toPositionKey(
+                                    riggedMeshStruct.getX(i), riggedMeshStruct.getY(i), riggedMeshStruct.getZ(i)),
+                            i));
 
         for (int i = 0; i < vertexCount; i++) {
 
             int rank = position2Count.addTo(
-                    CharacterMeshUtility.toPositionKey(mesh.getX(i), mesh.getY(i), mesh.getZ(i)), 1);
+                    CharacterMeshUtility.toPositionKey(
+                            riggedMeshStruct.getX(i), riggedMeshStruct.getY(i), riggedMeshStruct.getZ(i)),
+                    1);
             int twin = position2Vertex.get(
-                    CharacterMeshUtility.toPositionKey(-mesh.getX(i), mesh.getY(i), mesh.getZ(i)));
+                    CharacterMeshUtility.toPositionKey(
+                            -riggedMeshStruct.getX(i), riggedMeshStruct.getY(i), riggedMeshStruct.getZ(i)));
 
             for (int r = 0; r < rank && twin != EngineSetting.INDEX_NOT_FOUND; r++)
                 twin = positionNext.getInt(twin);
@@ -687,34 +705,39 @@ class CharacterSelectionBranch extends BranchPackage {
             mirrorVertices.add(twin);
         }
 
-        pairNearest(mesh, mirrorVertices);
-        document.markMirrorResolved();
+        pairNearest(riggedMeshStruct, mirrorVertices);
+        characterMeshDocumentInstance.markMirrorResolved();
+
         return mirrorVertices;
     }
 
-    // Every vertex off the centre plane the exact pass left without a twin paired with the nearest one across x also
-    // left without one, within the mirror reach; vertices are binned by reach-sized cells so each looks only about its
-    // mirrored point, and every pair is made both ways
-    private void pairNearest(RiggedMeshStruct mesh, IntArrayList mirrorVertices) {
+    private void pairNearest(RiggedMeshStruct riggedMeshStruct, IntArrayList mirrorVertices) {
 
-        float reach = EditorSetting.CHARACTER_MESH_MIRROR_REACH;
-        float tolerance = EditorSetting.CHARACTER_MESH_CENTER_TOLERANCE;
+        float reach = CharacterEditorSetting.CHARACTER_MESH_MIRROR_REACH;
+        float tolerance = CharacterEditorSetting.CHARACTER_MESH_CENTER_TOLERANCE;
 
         cell2Vertex.clear();
         cellNext.clear();
-        cellNext.size(mesh.getVertexCount());
+        cellNext.size(riggedMeshStruct.getVertexCount());
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
-            if (mirrorVertices.getInt(v) == EngineSetting.INDEX_NOT_FOUND && mesh.getX(v) < -tolerance)
-                cellNext.set(v, cell2Vertex.put(
-                        CharacterMeshUtility.toCellKey(mesh.getX(v), mesh.getY(v), mesh.getZ(v), reach), v));
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+            if (mirrorVertices.getInt(v) == EngineSetting.INDEX_NOT_FOUND && riggedMeshStruct.getX(v) < -tolerance)
+                cellNext.set(
+                        v,
+                        cell2Vertex.put(
+                                CharacterMeshUtility.toCellKey(
+                                        riggedMeshStruct.getX(v), riggedMeshStruct.getY(v), riggedMeshStruct.getZ(v),
+                                        reach),
+                                v));
 
-        for (int v = 0; v < mesh.getVertexCount(); v++) {
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
 
-            if (mirrorVertices.getInt(v) != EngineSetting.INDEX_NOT_FOUND || mesh.getX(v) <= tolerance)
+            if (mirrorVertices.getInt(v) != EngineSetting.INDEX_NOT_FOUND || riggedMeshStruct.getX(v) <= tolerance)
                 continue;
 
-            int twin = findNearestUnpaired(mesh, mirrorVertices, -mesh.getX(v), mesh.getY(v), mesh.getZ(v), reach);
+            int twin = findNearestUnpaired(
+                    riggedMeshStruct, mirrorVertices, -riggedMeshStruct.getX(v), riggedMeshStruct.getY(v),
+                    riggedMeshStruct.getZ(v), reach);
 
             if (twin == EngineSetting.INDEX_NOT_FOUND)
                 continue;
@@ -723,13 +746,14 @@ class CharacterSelectionBranch extends BranchPackage {
             mirrorVertices.set(twin, v);
         }
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
-            if (mirrorVertices.getInt(v) == EngineSetting.INDEX_NOT_FOUND && Math.abs(mesh.getX(v)) <= tolerance)
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+            if (mirrorVertices.getInt(v) == EngineSetting.INDEX_NOT_FOUND
+                    && Math.abs(riggedMeshStruct.getX(v)) <= tolerance)
                 mirrorVertices.set(v, v);
     }
 
     private int findNearestUnpaired(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             IntArrayList mirrorVertices,
             float x,
             float y,
@@ -752,9 +776,9 @@ class CharacterSelectionBranch extends BranchPackage {
                         if (mirrorVertices.getInt(v) != EngineSetting.INDEX_NOT_FOUND)
                             continue;
 
-                        float ex = mesh.getX(v) - x;
-                        float ey = mesh.getY(v) - y;
-                        float ez = mesh.getZ(v) - z;
+                        float ex = riggedMeshStruct.getX(v) - x;
+                        float ey = riggedMeshStruct.getY(v) - y;
+                        float ez = riggedMeshStruct.getZ(v) - z;
                         float distance = ex * ex + ey * ey + ez * ez;
 
                         if (distance <= nearest) {
@@ -768,9 +792,9 @@ class CharacterSelectionBranch extends BranchPackage {
 
     // Measure \\
 
-    int getSelectedCount(CharacterMeshDocumentInstance document) {
+    int getSelectedCount(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
         int count = 0;
 
         for (int i = 0; i < selection.size(); i++)
@@ -780,23 +804,24 @@ class CharacterSelectionBranch extends BranchPackage {
         return count;
     }
 
-    // The position of the selected vertices averaged by how much of each is selected; false when none is selected
-    boolean resolveCenter(CharacterMeshDocumentInstance document, Vector3 center) {
+    boolean resolveCenter(CharacterMeshDocumentInstance characterMeshDocumentInstance, Vector3 center) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        BooleanArrayList selection = document.getSelection();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
         float total = 0f;
 
         center.set(0f, 0f, 0f);
 
         for (int i = 0; i < selection.size(); i++) {
 
-            float weight = document.getSelectionWeight(i);
+            float weight = characterMeshDocumentInstance.getSelectionWeight(i);
 
             if (weight <= 0f)
                 continue;
 
-            center.add(mesh.getX(i) * weight, mesh.getY(i) * weight, mesh.getZ(i) * weight);
+            center.add(
+                    riggedMeshStruct.getX(i) * weight, riggedMeshStruct.getY(i) * weight,
+                    riggedMeshStruct.getZ(i) * weight);
             total += weight;
         }
 
@@ -804,14 +829,14 @@ class CharacterSelectionBranch extends BranchPackage {
             return false;
 
         center.divide(total);
+
         return true;
     }
 
-    // The box the selected vertices span; false when none is selected
-    boolean resolveBounds(CharacterMeshDocumentInstance document, Vector3 min, Vector3 max) {
+    boolean resolveBounds(CharacterMeshDocumentInstance characterMeshDocumentInstance, Vector3 min, Vector3 max) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        BooleanArrayList selection = document.getSelection();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
         boolean found = false;
 
         for (int i = 0; i < selection.size(); i++) {
@@ -819,9 +844,9 @@ class CharacterSelectionBranch extends BranchPackage {
             if (!selection.getBoolean(i))
                 continue;
 
-            float x = mesh.getX(i);
-            float y = mesh.getY(i);
-            float z = mesh.getZ(i);
+            float x = riggedMeshStruct.getX(i);
+            float y = riggedMeshStruct.getY(i);
+            float z = riggedMeshStruct.getZ(i);
 
             if (!found) {
                 min.set(x, y, z);

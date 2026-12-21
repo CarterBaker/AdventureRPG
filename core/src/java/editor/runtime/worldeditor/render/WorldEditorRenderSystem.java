@@ -12,6 +12,7 @@ import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.mappipeline.map.MapMarkerStruct;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -24,16 +25,15 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.EditorSetting;
 import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.placementicon.PlacementIconSystem;
-import editor.runtime.worldeditor.WorldEditorSetting;
 import editor.runtime.worldeditor.layer.WorldEditorLayerSystem;
 import editor.runtime.worldeditor.tool.WorldEditorToolSystem;
 import editor.runtime.worldeditor.view.WorldEditorViewSystem;
@@ -204,7 +204,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
             renderMarkers(window);
         }
 
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
     }
 
     // Image \\

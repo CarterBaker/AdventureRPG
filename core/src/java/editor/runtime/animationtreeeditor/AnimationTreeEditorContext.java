@@ -1,5 +1,6 @@
 package editor.runtime.animationtreeeditor;
 
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorManager;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;

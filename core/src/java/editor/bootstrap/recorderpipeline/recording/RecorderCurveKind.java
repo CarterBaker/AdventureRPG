@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 
 public enum RecorderCurveKind {
 
@@ -12,11 +12,11 @@ public enum RecorderCurveKind {
      * what was recorded, and the least span of values a graph of it shows.
      */
 
-    DISTANCE(EditorSetting.RECORDER_CURVE_DISTANCE_TOLERANCE, EditorSetting.RECORDER_CURVE_DISTANCE_SPAN),
-    ANGLE(EditorSetting.RECORDER_CURVE_ANGLE_TOLERANCE, EditorSetting.RECORDER_CURVE_ANGLE_SPAN),
-    DEGREES(EditorSetting.RECORDER_CURVE_ANGLE_TOLERANCE, EditorSetting.RECORDER_CURVE_ANGLE_SPAN),
-    SCALAR(EditorSetting.RECORDER_CURVE_SCALAR_TOLERANCE, EditorSetting.RECORDER_CURVE_SCALAR_SPAN),
-    CLOCK(EditorSetting.RECORDER_CURVE_CLOCK_TOLERANCE, EditorSetting.RECORDER_CURVE_CLOCK_SPAN);
+    DISTANCE(RecorderSetting.RECORDER_CURVE_DISTANCE_TOLERANCE, RecorderSetting.RECORDER_CURVE_DISTANCE_SPAN),
+    ANGLE(RecorderSetting.RECORDER_CURVE_ANGLE_TOLERANCE, RecorderSetting.RECORDER_CURVE_ANGLE_SPAN),
+    DEGREES(RecorderSetting.RECORDER_CURVE_ANGLE_TOLERANCE, RecorderSetting.RECORDER_CURVE_ANGLE_SPAN),
+    SCALAR(RecorderSetting.RECORDER_CURVE_SCALAR_TOLERANCE, RecorderSetting.RECORDER_CURVE_SCALAR_SPAN),
+    CLOCK(RecorderSetting.RECORDER_CURVE_CLOCK_TOLERANCE, RecorderSetting.RECORDER_CURVE_CLOCK_SPAN);
 
     // Internal
     private final double tolerance;
@@ -25,6 +25,7 @@ public enum RecorderCurveKind {
     // Constructor \\
 
     RecorderCurveKind(double tolerance, double minimumSpan) {
+
         this.tolerance = tolerance;
         this.minimumSpan = minimumSpan;
     }
@@ -39,7 +40,6 @@ public enum RecorderCurveKind {
         return minimumSpan;
     }
 
-    // True for an angle that turns round, fitted unwrapped and played the short way
     public boolean isWrapping() {
         return this == ANGLE;
     }

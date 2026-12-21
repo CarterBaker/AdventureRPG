@@ -20,7 +20,7 @@ public class CharacterMeshHistoryStruct extends StructPackage {
      */
 
     // Mesh
-    private final RiggedMeshStruct mesh;
+    private final RiggedMeshStruct riggedMeshStruct;
 
     // Selection
     private final BooleanArrayList selection;
@@ -29,15 +29,14 @@ public class CharacterMeshHistoryStruct extends StructPackage {
     // State
     private final boolean dirty;
 
-    // Rig — the rig put back with this side's mesh, and the rig as the other side left it, both null for a step of
-    // the mesh alone
+    // Rig
     private final ArpgObjectStruct rigRestore;
     private final ArpgObjectStruct rigExpected;
 
     // Constructor \\
 
     public CharacterMeshHistoryStruct(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             BooleanArrayList selection,
             FloatArrayList selectionWeights,
             boolean dirty,
@@ -45,7 +44,7 @@ public class CharacterMeshHistoryStruct extends StructPackage {
             ArpgObjectStruct rigExpected) {
 
         // Mesh
-        this.mesh = new RiggedMeshStruct(mesh);
+        this.riggedMeshStruct = new RiggedMeshStruct(riggedMeshStruct);
 
         // Selection
         this.selection = new BooleanArrayList(selection);
@@ -62,7 +61,7 @@ public class CharacterMeshHistoryStruct extends StructPackage {
     // Accessible \\
 
     public RiggedMeshStruct getMesh() {
-        return mesh;
+        return riggedMeshStruct;
     }
 
     public BooleanArrayList getSelection() {
@@ -77,7 +76,6 @@ public class CharacterMeshHistoryStruct extends StructPackage {
         return dirty;
     }
 
-    // Whether the step joined a part, so the rig goes back with the mesh
     public boolean holdsRig() {
         return rigRestore != null;
     }

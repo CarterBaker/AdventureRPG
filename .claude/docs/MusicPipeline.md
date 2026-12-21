@@ -16,9 +16,9 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 | Sampler | `samplermanager/SamplerManager`, `sampler/SamplerNoteStruct` |
 | Songs | `songmanager/` (`SongManager`, `SongLoader`, `SongBuilder`), `song/` (`SongData`, `SongHandle`, `SongClipStruct`, `SongTempoStruct`, `SongLaneStruct`, `SongClipKind`, `SongCursorStruct`, `SongPlaybackInstance`) |
 | Shared logic | `util/NoteUtility` (names, pitch ratios, gains, scales), `song/NoteScale`, `util/NoteEnvelopeUtility` (the one envelope curve), `util/SongArpgUtility` (the tempo, meter, clip and note codec), `util/SongFlattenUtility` (a song laid out flat), `util/SongMidiUtility` (MIDI read and write), `util/SamplerMixUtility` (the one offline sampler render), `sampler/SamplerPcmStruct` (a sample decoded for it) |
-| Recorder music side | `editor/bootstrap/recorderpipeline/`: `recording/RecordingLaneStruct` (a lane's mix), `RecordingSourceKind`, `RecordingClipStruct` (sources, codec clip), `RecordingPlayingStruct`, `RecordingInstance` (tempo, meter, key, lanes, grid, `hasPicture`, `findPlaying`); `recordermanager/RecordingSourceBranch` (binding, child cache, loops, worlds), `RecordingFileBranch` (every media file, version 4), `RecordingMusicBranch` (`toSong`, `writeSong` for export), `RecordingRowBranch` (Properties rows), `RecordingRenderBranch` (Render), `RecordingMixBranch` (video export); `util/FfmpegUtility`; `editor/runtime/dev/recorder/DevRecorderSoundSystem` (live) |
+| Recorder music side | `editor/bootstrap/recorderpipeline/`: `recording/RecordingLaneStruct` (a lane's mix), `RecordingSourceKind`, `RecordingClipInstance` (sources, codec clip; made by `RecordingTimelineBranch`), `RecordingPlayingStruct`, `RecordingInstance` (tempo, meter, key, lanes, grid, `hasPicture`, `findPlaying`); `recordermanager/RecordingSourceBranch` (binding, child cache, loops, worlds), `RecordingFileBranch` (every media file, version 4), `RecordingMusicBranch` (`toSong`, `writeSong` for export), `RecordingRowBranch` (Properties rows), `RecordingRenderBranch` (Render), `RecordingMixBranch` (video export); `util/FfmpegUtility`; `editor/runtime/dev/recorder/DevRecorderSoundSystem` (live) |
 | Note Library | `editor/bootstrap/notelibrarypipeline/` (`NoteLibraryPipeline`, `notelibrarymanager/NoteLibraryManager`); tab `editor/runtime/notelibrary/` (`NoteLibraryContext`, `NoteLibrarySetting`, `panel/NoteLibraryPanelSystem`); `menueventsmanager/menus/NoteLibraryBranch`; menu `assets/menus/editor/NoteLibrary.arpg`; the music row templates live in `assets/menus/editor/Recorder.arpg` |
-| Performance | `performance/PerformanceInstance` (an entity playing its held instrument: keys, octave, velocity, a song part, the PLAY stance); play mode `application/runtime/music/InstrumentSystem`; Songbook `menueventsmanager/menus/music/SongbookBranch`, menu `assets/menus/SongbookMenu.arpg` (Songbook, Playing panel, Notice) |
+| Performance | `performance/PerformanceInstance` (an entity playing its held instrument: keys, octave, velocity, a song part, the PLAY stance); play mode `instrumentmanager/InstrumentSystem`; Songbook `menupipeline/menueventsmanager/menus/music/SongbookBranch`, menu `assets/menus/SongbookMenu.arpg` (Songbook, Playing panel, Notice) |
 | Clips and items | `assets/animations/humanoid/instruments/Humanoid<Pipe/Flute/Harp/Lute/Fiddle/Cradle/Drum><Hold/Play>`, the tree's `perform` layer (`play` action, arms, hands and fingers); items `assets/items/instruments/Instruments.arpg`, meshes `assets/mesh/items/instruments/` |
 | Constants | `MusicSetting` beside `MusicPipeline` (see Settings); `USER_ASSETS_DIRECTORY` and `MEDIA_USER_DIRECTORY` stay in `EngineSetting` (file paths are the engine's) |
 | Content | `assets/notesets/<Instrument>.arpg`, `assets/instruments/<Instrument>.arpg`, samples and companions in `assets/sounds/notes/<Instrument>/`, `assets/songs/<Folder>/<Song>.arpg` (`Test/Scale` proves the pipeline); schemas `NoteSets.arpg`, `Instruments.arpg`, `Songs.arpg` |
@@ -78,7 +78,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
   whether a voice loops while held (`loopsHeld`), after release (`loopsReleased`), and whether note-off fades it
   (`releases`); the sampler only reads those.
 
-- **A recording's clip source:** `RecordingClipStruct` reads its source through `resolveSourceChannelMask`,
+- **A recording's clip source:** `RecordingClipInstance` reads its source through `resolveSourceChannelMask`,
   `resolveSourceDuration` and the lookups `getTake`, `getChild`, `getSong`; nothing else branches on its kind.
   `RecordingSourceBranch.bindClip` is the one place a name is resolved: a nested recording through the child cache
   (`resolveChild`, read once, bound in turn, dropped with every recording reaching it by `forget` when one is saved), a
@@ -122,7 +122,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
   `RecorderManager.beginNoteDrag` (`RecorderDragKind.NOTE`, the pitch as its index, the instrument carried; like
   `beginSoundDrag` and `record` it opens a new media file through `ensureRecording` when none is open); it lands as
   every span does and `placeNote` lays it a beat long from the tick it falls on. `createNoteClip` is the one place a note
-  clip's codec clip is made; `RecordingClipStruct.isNoteClip` (a notes clip holding one note) is the one test, and
+  clip's codec clip is made; `RecordingClipInstance.isNoteClip` (a notes clip holding one note) is the one test, and
   `resolveLabelName` names it with its note.
 - **A note fills its clip:** after every trim (`trimClipTo`, `trimClip`) and cut (`cutClip`, both pieces),
   `RecorderManager.fitNoteClip` sets the clip's span back to 0 and replaces its codec clip with the note running its
@@ -149,7 +149,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 - **Play mode:** `InstrumentSystem` enters on `KeyBindings.PLAY_INSTRUMENT` while the window is in play, holds the
   player through `PlayerManager.setPerformingForWindow` (which `isPlayingForWindow` and `PauseMenuBranch.canPause`
   read), reads `KeyBindings.NOTES` and the other music bindings, and opens `SongbookBranch`. Rebinding conflicts are
-  scoped by `SettingsBinding.sharesScope` (`RuntimeSetting.SETTINGS_SCOPE_*`).
+  scoped by `SettingsBinding.sharesScope` (`MenuSetting.SETTINGS_SCOPE_*`).
 
 ## Converting an instrument (Claude-side)
 

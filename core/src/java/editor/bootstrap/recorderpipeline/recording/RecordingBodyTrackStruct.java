@@ -4,6 +4,7 @@ import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.entitypipeline.entity.EntityActionHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.RecordingSampleUtility;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
@@ -55,7 +56,7 @@ public class RecordingBodyTrackStruct extends RecordingTrackStruct {
     // Capture
     private int lookSignature;
 
-    // Revision — moves whenever an edit changes the samples after the take was recorded
+    // Revision
     private int revision;
 
     // Constructor \\
@@ -94,56 +95,50 @@ public class RecordingBodyTrackStruct extends RecordingTrackStruct {
 
     // Management \\
 
-    public void addSample(float time, EntityInstance entity) {
+    public void addSample(float time, EntityInstance entityInstance) {
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        EntityActionHandle action = entity.getEntityActionHandle();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        EntityActionHandle entityActionHandle = entityInstance.getEntityActionHandle();
 
-        addPlace(time, entity.getWorldPositionStruct().getChunkCoordinate(),
-                entity.getWorldPositionStruct().getPosition());
+        addPlace(time, entityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                entityInstance.getWorldPositionStruct().getPosition());
 
-        states.add(state.getMovementState().ordinal());
-        horizontalSpeeds.add(state.getHorizontalSpeed());
-        verticalSpeeds.add(state.getVerticalSpeed());
-        bodyYaws.add(state.getBodyYaw());
-        bodyYawRates.add(state.getBodyYawRate());
-        lookPitches.add(state.getLookPitch());
-        lookYaws.add(state.getLookYaw());
-        groundOffsets.add(state.getGroundOffset());
-        actions.add(action.getAction().ordinal());
-        clips.add(indexClip(action.getClip()));
-        phases.add(action.getPhase());
-        sequences.add(action.getSequence());
+        states.add(entityStateHandle.getMovementState().ordinal());
+        horizontalSpeeds.add(entityStateHandle.getHorizontalSpeed());
+        verticalSpeeds.add(entityStateHandle.getVerticalSpeed());
+        bodyYaws.add(entityStateHandle.getBodyYaw());
+        bodyYawRates.add(entityStateHandle.getBodyYawRate());
+        lookPitches.add(entityStateHandle.getLookPitch());
+        lookYaws.add(entityStateHandle.getLookYaw());
+        groundOffsets.add(entityStateHandle.getGroundOffset());
+        actions.add(entityActionHandle.getAction().ordinal());
+        clips.add(indexClip(entityActionHandle.getClip()));
+        phases.add(entityActionHandle.getPhase());
+        sequences.add(entityActionHandle.getSequence());
     }
 
     public void addLook(float time, ArpgObjectStruct lookArpg) {
+
         lookTimes.add(time);
         looks.add(lookArpg);
     }
 
-    @Override
-    public void shiftTimes(float seconds) {
-        super.shiftTimes(seconds);
-        RecordingSampleUtility.shiftTimes(lookTimes, seconds);
-    }
+    private int indexClip(AnimationClipHandle animationClipHandle) {
 
-    // The clip's place in this track's clip list, added on first sight, -1 for none
-    private int indexClip(AnimationClipHandle clip) {
-
-        if (clip == null)
+        if (animationClipHandle == null)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        String clipName = clip.getClipName();
+        String clipName = animationClipHandle.getClipName();
 
         for (int i = 0; i < clipNames.size(); i++)
             if (clipNames.get(i).equals(clipName))
                 return i;
 
         clipNames.add(clipName);
+
         return clipNames.size() - 1;
     }
 
-    // The look in effect at the time — the last taken at or before it, the first before any was
     public int findLook(float time) {
 
         int look = 0;
@@ -163,7 +158,7 @@ public class RecordingBodyTrackStruct extends RecordingTrackStruct {
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.BODY;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_BODY;
     }
 
     @Override
@@ -190,7 +185,6 @@ public class RecordingBodyTrackStruct extends RecordingTrackStruct {
         this.lookSignature = lookSignature;
     }
 
-    // An edit to its movements or gestures, after the take was recorded
     public void markEdited() {
         revision++;
     }

@@ -12,11 +12,11 @@ import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundPcmStruct;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import application.bootstrap.soundpipeline.util.SoundDecodeUtility;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingSoundTrackStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -58,7 +58,7 @@ class RecordingMixBranch extends BranchPackage {
     private ObjectArrayList<SongCursorStruct> cursors;
     private ObjectArrayList<String> soundNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -74,6 +74,7 @@ class RecordingMixBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.instrumentManager = get(InstrumentManager.class);
         this.recordingTransitionBranch = get(RecordingTransitionBranch.class);
@@ -81,64 +82,68 @@ class RecordingMixBranch extends BranchPackage {
 
     // Prepare \\
 
-    // Every sound and sample heard between the moments decoded once at the rate, true when any is
-    boolean prepare(RecordingInstance recording, float from, float to, int sampleRate) {
+    boolean prepare(RecordingInstance recordingInstance, float from, float to, int sampleRate) {
 
         clear();
         this.sampleRate = sampleRate;
         soundNames.clear();
-        collectRecording(recording, from, to);
+        collectRecording(recordingInstance, from, to);
 
         for (int i = 0; i < soundNames.size(); i++)
             decode(soundNames.get(i));
 
         soundNames.clear();
+
         return !soundName2Sample.isEmpty();
     }
 
-    // Every sound a clip of the recording sounds between the moments named, nested recordings walked at the moments
-    // mapped into them
-    private void collectRecording(RecordingInstance recording, float from, float to) {
+    private void collectRecording(RecordingInstance recordingInstance, float from, float to) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (!isSounding(clip, from, to))
+            if (!isSounding(recordingClipInstance, from, to))
                 continue;
 
-            float clipFrom = Math.max(from, clip.getStart());
-            float clipTo = Math.min(to, clip.getEnd());
+            float clipFrom = Math.max(from, recordingClipInstance.getStart());
+            float clipTo = Math.min(to, recordingClipInstance.getEnd());
 
-            if (clip.getTake() != null)
-                collectTake(clip, clip.getTake().getSoundTrack(), clipFrom, clipTo);
+            if (recordingClipInstance.getTake() != null)
+                collectTake(recordingClipInstance, recordingClipInstance.getTake().getSoundTrack(), clipFrom, clipTo);
 
-            if (clip.getChild() != null)
-                collectRecording(clip.getChild(), clip.toChildTime(clipFrom), clip.toChildTime(clipTo));
+            if (recordingClipInstance.getChild() != null)
+                collectRecording(
+                        recordingClipInstance.getChild(), recordingClipInstance.toChildTime(clipFrom),
+                        recordingClipInstance.toChildTime(clipTo));
 
-            if (clip.getSong() != null)
-                collectSong(clip);
+            if (recordingClipInstance.getSong() != null)
+                collectSong(recordingClipInstance);
         }
     }
 
-    private void collectTake(RecordingClipStruct clip, RecordingSoundTrackStruct track, float from, float to) {
-        for (int event = 0; event < track.size(); event++)
-            if (clip.toTimelineTime(track.getTime(event)) < to && resolveEnd(clip, track, event) > from)
-                addName(track.getSoundName(event));
+    private void collectTake(
+            RecordingClipInstance recordingClipInstance,
+            RecordingSoundTrackStruct recordingSoundTrackStruct,
+            float from,
+            float to) {
+        for (int event = 0; event < recordingSoundTrackStruct.size(); event++)
+            if (recordingClipInstance.toTimelineTime(recordingSoundTrackStruct.getTime(event)) < to
+                    && resolveEnd(recordingClipInstance, recordingSoundTrackStruct, event) > from)
+                addName(recordingSoundTrackStruct.getSoundName(event));
     }
 
-    // Every sample the song the clip sounds can play, each of its notes clips on its instrument
-    private void collectSong(RecordingClipStruct clip) {
+    private void collectSong(RecordingClipInstance recordingClipInstance) {
 
-        int count = SongFlattenUtility.flatten(clip.getSong(), MusicSetting.SONG_LANE_ALL, cursors);
+        int count = SongFlattenUtility.flatten(recordingClipInstance.getSong(), MusicSetting.SONG_LANE_ALL, cursors);
 
         for (int i = 0; i < count; i++) {
 
-            SongCursorStruct cursor = cursors.get(i);
+            SongCursorStruct songCursorStruct = cursors.get(i);
 
-            SamplerMixUtility.collectSamples(cursor, resolveInstrument(cursor), soundNames);
+            SamplerMixUtility.collectSamples(songCursorStruct, resolveInstrument(songCursorStruct), soundNames);
         }
     }
 
@@ -147,8 +152,6 @@ class RecordingMixBranch extends BranchPackage {
             soundNames.add(soundName);
     }
 
-    // The sound decoded at the mix's rate, loaded first when it has not been yet; left silent when the game has no
-    // such sound
     private void decode(String soundName) {
 
         int soundID = soundManager.findSoundID(soundName);
@@ -161,16 +164,16 @@ class RecordingMixBranch extends BranchPackage {
     }
 
     void clear() {
+
         soundName2Sample.clear();
         this.mixScratch = new float[0];
     }
 
     // Mix \\
 
-    // The frames of sound from the moment, every sound playing across them added together and held within range
-    void mix(RecordingInstance recording, float time, short[] samples, int frameCount) {
+    void mix(RecordingInstance recordingInstance, float time, short[] samples, int frameCount) {
 
-        int sampleCount = frameCount * EditorSetting.RECORDER_AUDIO_CHANNELS;
+        int sampleCount = frameCount * RecorderSetting.RECORDER_AUDIO_CHANNELS;
 
         if (mixScratch.length < sampleCount)
             this.mixScratch = new float[sampleCount];
@@ -178,100 +181,105 @@ class RecordingMixBranch extends BranchPackage {
         for (int i = 0; i < sampleCount; i++)
             mixScratch[i] = 0f;
 
-        mixRecording(recording, time, 1f, 0, frameCount);
+        mixRecording(recordingInstance, time, 1f, 0, frameCount);
 
         for (int i = 0; i < sampleCount; i++)
             samples[i] = SoundDecodeUtility.toSample(mixScratch[i] / SoundSetting.SOUND_SAMPLE_SCALE);
     }
 
-    // Every clip of the recording sounding within the frames given of the stretch beginning at the time — the frames
-    // every nested clip around it leaves open — faded by every transition around it
-    private void mixRecording(RecordingInstance recording, float time, float fade, int firstFrame, int endFrame) {
-
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
-        float from = time + (float) firstFrame / sampleRate;
-        float to = time + (float) endFrame / sampleRate;
-
-        for (int i = 0; i < clips.size(); i++) {
-
-            RecordingClipStruct clip = clips.get(i);
-
-            if (!isSounding(clip, from, to))
-                continue;
-
-            int clipFirst = Math.max(firstFrame, toFrame(clip.getStart() - time));
-            int clipEnd = Math.min(endFrame, toFrame(clip.getEnd() - time));
-
-            if (clipEnd <= clipFirst)
-                continue;
-
-            float childTime = clip.toChildTime(time);
-            float laneFade = fade * recording.resolveLaneGain(clip.getLane());
-            float middleFade = laneFade * recordingTransitionBranch.resolveGain(clip,
-                    time + (float) ((clipFirst + clipEnd) >>> 1) / sampleRate);
-
-            if (clip.getTake() != null)
-                mixTake(clip, clip.getTake().getSoundTrack(), time, laneFade, clipFirst, clipEnd);
-
-            if (clip.getChild() != null)
-                mixRecording(clip.getChild(), childTime, middleFade, clipFirst, clipEnd);
-
-            if (clip.getSong() != null)
-                mixSong(clip, childTime, middleFade, clipFirst, clipEnd);
-        }
-    }
-
-    private void mixTake(
-            RecordingClipStruct clip,
-            RecordingSoundTrackStruct track,
+    private void mixRecording(
+            RecordingInstance recordingInstance,
             float time,
             float fade,
             int firstFrame,
             int endFrame) {
 
-        float takeTo = clip.toChildTime(time + (float) endFrame / sampleRate);
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
+        float from = time + (float) firstFrame / sampleRate;
+        float to = time + (float) endFrame / sampleRate;
 
-        for (int event = track.findFirstSounding(clip.toChildTime(time + (float) firstFrame / sampleRate));
-                event < track.size() && track.getTime(event) < takeTo; event++)
-            mixEvent(clip, track, event, time, fade, firstFrame, endFrame);
+        for (int i = 0; i < clips.size(); i++) {
+
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+
+            if (!isSounding(recordingClipInstance, from, to))
+                continue;
+
+            int clipFirst = Math.max(firstFrame, toFrame(recordingClipInstance.getStart() - time));
+            int clipEnd = Math.min(endFrame, toFrame(recordingClipInstance.getEnd() - time));
+
+            if (clipEnd <= clipFirst)
+                continue;
+
+            float childTime = recordingClipInstance.toChildTime(time);
+            float laneFade = fade * recordingInstance.resolveLaneGain(recordingClipInstance.getLane());
+            float middleFade = laneFade * recordingTransitionBranch.resolveGain(recordingClipInstance,
+                    time + (float) ((clipFirst + clipEnd) >>> 1) / sampleRate);
+
+            if (recordingClipInstance.getTake() != null)
+                mixTake(
+                        recordingClipInstance, recordingClipInstance.getTake().getSoundTrack(), time, laneFade, clipFirst,
+                        clipEnd);
+
+            if (recordingClipInstance.getChild() != null)
+                mixRecording(recordingClipInstance.getChild(), childTime, middleFade, clipFirst, clipEnd);
+
+            if (recordingClipInstance.getSong() != null)
+                mixSong(recordingClipInstance, childTime, middleFade, clipFirst, clipEnd);
+        }
     }
 
-    // One sound added across the part of the frames it is heard in, read between its two nearest samples
+    private void mixTake(
+            RecordingClipInstance recordingClipInstance,
+            RecordingSoundTrackStruct recordingSoundTrackStruct,
+            float time,
+            float fade,
+            int firstFrame,
+            int endFrame) {
+
+        float takeTo = recordingClipInstance.toChildTime(time + (float) endFrame / sampleRate);
+
+        for (int event = recordingSoundTrackStruct.findFirstSounding(
+                recordingClipInstance.toChildTime(time + (float) firstFrame / sampleRate));
+                event < recordingSoundTrackStruct.size() && recordingSoundTrackStruct.getTime(event) < takeTo; event++)
+            mixEvent(recordingClipInstance, recordingSoundTrackStruct, event, time, fade, firstFrame, endFrame);
+    }
+
     private void mixEvent(
-            RecordingClipStruct clip,
-            RecordingSoundTrackStruct track,
+            RecordingClipInstance recordingClipInstance,
+            RecordingSoundTrackStruct recordingSoundTrackStruct,
             int event,
             float time,
             float fade,
             int windowFirst,
             int windowEnd) {
 
-        SamplerPcmStruct sample = soundName2Sample.get(track.getSoundName(event));
+        SamplerPcmStruct sampleSamplerPcmStruct = soundName2Sample.get(recordingSoundTrackStruct.getSoundName(event));
 
-        if (sample == null)
+        if (sampleSamplerPcmStruct == null)
             return;
 
-        SoundPcmStruct pcm = sample.getPcm();
-        float began = clip.toTimelineTime(track.getTime(event));
-        float from = Math.max(Math.max(began, clip.getStart()), time);
-        float until = resolveEnd(clip, track, event);
+        SoundPcmStruct soundPcmStruct = sampleSamplerPcmStruct.getPcm();
+        float began = recordingClipInstance.toTimelineTime(recordingSoundTrackStruct.getTime(event));
+        float from = Math.max(Math.max(began, recordingClipInstance.getStart()), time);
+        float until = resolveEnd(recordingClipInstance, recordingSoundTrackStruct, event);
         int firstFrame = Math.max(windowFirst, toFrame(from - time));
         int endFrame = Math.min(windowEnd, toFrame(until - time));
 
         if (endFrame <= firstFrame)
             return;
 
-        short[] source = pcm.getSamples();
-        int channels = pcm.getChannels();
-        int sourceFrames = pcm.getFrameCount();
-        boolean loop = sample.isLooping();
-        double step = track.getPitch(event) * sample.getPitch();
+        short[] source = soundPcmStruct.getSamples();
+        int channels = soundPcmStruct.getChannels();
+        int sourceFrames = soundPcmStruct.getFrameCount();
+        boolean loop = sampleSamplerPcmStruct.isLooping();
+        double step = recordingSoundTrackStruct.getPitch(event) * sampleSamplerPcmStruct.getPitch();
         double position = ((time - began) * sampleRate + firstFrame) * step;
-        float gain = track.getHeardGain(event) * fade;
-        float pan = track.getHeardPan(event);
+        float gain = recordingSoundTrackStruct.getHeardGain(event) * fade;
+        float pan = recordingSoundTrackStruct.getHeardPan(event);
         float leftGain = resolveLeftGain(channels, gain, pan);
         float rightGain = resolveRightGain(channels, gain, pan);
-        boolean faded = clip.hasTransitions();
+        boolean faded = recordingClipInstance.hasTransitions();
 
         for (int frame = firstFrame; frame < endFrame; frame++, position += step) {
 
@@ -283,14 +291,14 @@ class RecordingMixBranch extends BranchPackage {
             int first = (int) read;
             int second = loop ? (first + 1) % sourceFrames : first + 1;
             float blend = (float) (read - first);
-            int out = frame * EditorSetting.RECORDER_AUDIO_CHANNELS;
+            int out = frame * RecorderSetting.RECORDER_AUDIO_CHANNELS;
             float left = readBlended(source, channels, first, second, 0, blend);
             float right = channels == SoundSetting.SOUND_MONO_CHANNELS
                     ? left
                     : readBlended(source, channels, first, second, 1, blend);
 
             float transitionFade = faded
-                    ? recordingTransitionBranch.resolveGain(clip, time + (float) frame / sampleRate)
+                    ? recordingTransitionBranch.resolveGain(recordingClipInstance, time + (float) frame / sampleRate)
                     : 1f;
 
             mixScratch[out] += left * leftGain * transitionFade;
@@ -298,24 +306,27 @@ class RecordingMixBranch extends BranchPackage {
         }
     }
 
-    // The song the clip sounds laid out flat and every part of it rendered through the offline sampler, heard from
-    // the middle within the frames the clip leaves open
-    private void mixSong(RecordingClipStruct clip, float childTime, float fade, int firstFrame, int endFrame) {
+    private void mixSong(
+            RecordingClipInstance recordingClipInstance,
+            float childTime,
+            float fade,
+            int firstFrame,
+            int endFrame) {
 
-        int count = SongFlattenUtility.flatten(clip.getSong(), MusicSetting.SONG_LANE_ALL, cursors);
+        int count = SongFlattenUtility.flatten(recordingClipInstance.getSong(), MusicSetting.SONG_LANE_ALL, cursors);
         float leftGain = resolveLeftGain(SoundSetting.SOUND_MONO_CHANNELS, fade, 0f);
         float rightGain = resolveRightGain(SoundSetting.SOUND_MONO_CHANNELS, fade, 0f);
 
         for (int i = 0; i < count; i++) {
 
-            SongCursorStruct cursor = cursors.get(i);
+            SongCursorStruct songCursorStruct = cursors.get(i);
 
             SamplerMixUtility.mixCursor(
-                    cursor,
-                    resolveInstrument(cursor),
-                    clip.getSong().getTempo(),
-                    clip.resolveSongTickOffset(),
-                    clip.toSongSeconds(childTime),
+                    songCursorStruct,
+                    resolveInstrument(songCursorStruct),
+                    recordingClipInstance.getSong().getTempo(),
+                    recordingClipInstance.resolveSongTickOffset(),
+                    recordingClipInstance.toSongSeconds(childTime),
                     soundName2Sample,
                     leftGain,
                     rightGain,
@@ -334,40 +345,42 @@ class RecordingMixBranch extends BranchPackage {
         return a + (b - a) * blend;
     }
 
-    // A mono sound spread by equal power, a stereo one balanced toward the side it was heard from
     private float resolveLeftGain(int channels, float gain, float pan) {
         return channels == SoundSetting.SOUND_MONO_CHANNELS
-                ? gain * (float) Math.cos((pan + 1f) * EditorSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN)
+                ? gain * (float) Math.cos((pan + 1f) * RecorderSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN)
                 : gain * Math.min(1f, 1f - pan);
     }
 
     private float resolveRightGain(int channels, float gain, float pan) {
         return channels == SoundSetting.SOUND_MONO_CHANNELS
-                ? gain * (float) Math.sin((pan + 1f) * EditorSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN)
+                ? gain * (float) Math.sin((pan + 1f) * RecorderSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN)
                 : gain * Math.min(1f, 1f + pan);
     }
 
     // Utility \\
 
-    // True when the clip sounds anywhere between the moments
-    private boolean isSounding(RecordingClipStruct clip, float from, float to) {
-        return !clip.isMuted() && clip.holds(RecorderChannel.SOUND) && clip.overlaps(from, to);
+    private boolean isSounding(RecordingClipInstance recordingClipInstance, float from, float to) {
+        return !recordingClipInstance.isMuted() && recordingClipInstance.holds(RecorderChannel.SOUND)
+                && recordingClipInstance.overlaps(from, to);
     }
 
-    // The moment of the timeline the sound stops being heard: when it ends, or its clip does first
-    private float resolveEnd(RecordingClipStruct clip, RecordingSoundTrackStruct track, int event) {
-        return Math.min(clip.toTimelineTime(track.getTime(event) + track.getDuration(event)), clip.getEnd());
+    private float resolveEnd(
+            RecordingClipInstance recordingClipInstance,
+            RecordingSoundTrackStruct recordingSoundTrackStruct,
+            int event) {
+        return Math.min(
+                recordingClipInstance.toTimelineTime(
+                        recordingSoundTrackStruct.getTime(event) + recordingSoundTrackStruct.getDuration(event)),
+                recordingClipInstance.getEnd());
     }
 
-    // The frame of the stretch the seconds into it fall on, rounded up
     private int toFrame(float seconds) {
         return (int) Math.ceil(seconds * sampleRate);
     }
 
-    // The instrument a notes cursor plays on, null for a sound cursor
-    private InstrumentHandle resolveInstrument(SongCursorStruct cursor) {
-        return cursor.getKind() == SongClipKind.NOTES
-                ? instrumentManager.getInstrumentHandleFromInstrumentID(cursor.getInstrumentID())
+    private InstrumentHandle resolveInstrument(SongCursorStruct songCursorStruct) {
+        return songCursorStruct.getKind() == SongClipKind.NOTES
+                ? instrumentManager.getInstrumentHandleFromInstrumentID(songCursorStruct.getInstrumentID())
                 : null;
     }
 }

@@ -14,12 +14,12 @@ public class ItemDocumentInstance extends InstancePackage {
      * rebuild; dirty marks changes not yet saved.
      */
 
-    // Identity — the game item, or the workspace item's name; exactly one is set
-    private ItemEntryStruct entry;
+    // Identity
+    private ItemEntryStruct itemEntryStruct;
     private String workspaceName;
 
     // Model
-    private SubVoxelModelStruct model;
+    private SubVoxelModelStruct subVoxelModelStruct;
 
     // Selection
     private int selectedPartIndex;
@@ -30,32 +30,31 @@ public class ItemDocumentInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(ItemEntryStruct entry, SubVoxelModelStruct model, boolean dirty) {
+    public void constructor(ItemEntryStruct itemEntryStruct, SubVoxelModelStruct subVoxelModelStruct, boolean dirty) {
 
         // Identity
-        this.entry = entry;
+        this.itemEntryStruct = itemEntryStruct;
 
         // Model
-        this.model = model;
+        this.subVoxelModelStruct = subVoxelModelStruct;
 
         // State
         this.dirty = dirty;
     }
 
-    // A workspace item, kept in the workspace's Items folder until it is imported
-    public void constructWorkspace(String workspaceName, SubVoxelModelStruct model) {
+    public void constructWorkspace(String workspaceName, SubVoxelModelStruct subVoxelModelStruct) {
 
         // Identity
         this.workspaceName = workspaceName;
 
         // Model
-        this.model = model;
+        this.subVoxelModelStruct = subVoxelModelStruct;
     }
 
     // Management \\
 
-    public void setEntry(ItemEntryStruct entry) {
-        this.entry = entry;
+    public void setEntry(ItemEntryStruct itemEntryStruct) {
+        this.itemEntryStruct = itemEntryStruct;
     }
 
     public void markEdited() {
@@ -68,16 +67,16 @@ public class ItemDocumentInstance extends InstancePackage {
         this.dirty = false;
     }
 
-    public void replaceModel(SubVoxelModelStruct model) {
+    public void replaceModel(SubVoxelModelStruct subVoxelModelStruct) {
 
-        this.model = model;
-        this.selectedPartIndex = Math.max(0, Math.min(selectedPartIndex, model.getPartCount() - 1));
+        this.subVoxelModelStruct = subVoxelModelStruct;
+        this.selectedPartIndex = Math.max(0, Math.min(selectedPartIndex, subVoxelModelStruct.getPartCount() - 1));
         this.revision++;
     }
 
     public void selectPart(int partIndex) {
 
-        if (!model.hasPart(partIndex))
+        if (!subVoxelModelStruct.hasPart(partIndex))
             throwException("Item '" + getItemName() + "' has no part at index " + partIndex + ".");
 
         this.selectedPartIndex = partIndex;
@@ -86,16 +85,15 @@ public class ItemDocumentInstance extends InstancePackage {
     // Accessible \\
 
     public ItemEntryStruct getEntry() {
-        return entry;
+        return itemEntryStruct;
     }
 
     public String getItemName() {
-        return entry != null ? entry.getItemName() : workspaceName;
+        return itemEntryStruct != null ? itemEntryStruct.getItemName() : workspaceName;
     }
 
-    // The name Delete asks to be typed back: the item's name within its definition, or the workspace item's
     public String getLocalName() {
-        return entry != null ? entry.getLocalName() : workspaceName;
+        return itemEntryStruct != null ? itemEntryStruct.getLocalName() : workspaceName;
     }
 
     public boolean isWorkspace() {
@@ -107,7 +105,7 @@ public class ItemDocumentInstance extends InstancePackage {
     }
 
     public SubVoxelModelStruct getModel() {
-        return model;
+        return subVoxelModelStruct;
     }
 
     public int getSelectedPartIndex() {

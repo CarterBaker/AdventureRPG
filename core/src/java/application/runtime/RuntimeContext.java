@@ -1,154 +1,107 @@
 package application.runtime;
 
-import application.runtime.input.InputSystem;
-import application.runtime.inventory.InventoryRenderSystem;
-import application.runtime.menu.MainMenuSystem;
-import application.runtime.menu.MenuSystem;
-import application.runtime.menueventsmanager.MenuEventsManager;
-import application.runtime.music.InstrumentSystem;
-import application.runtime.npc.NpcSystem;
-import application.runtime.npc.SpeechBubbleSystem;
-import application.runtime.photo.ScreenshotSystem;
-import application.runtime.placement.PlacementPreviewSystem;
-import application.runtime.player.PlayerDiscoverySystem;
-import application.runtime.player.PlayerRenderSystem;
-import application.runtime.player.PlayerSystem;
-import application.runtime.postprocessing.PostProcessingManager;
-import application.runtime.projectile.ProjectileSystem;
-import application.runtime.shipdesign.ShipDesignDialogSystem;
-import application.runtime.shipdesign.ShipDesignRenderSystem;
-import application.runtime.shipdesign.ShipDesignSystem;
-import application.runtime.shipwright.ShipwrightCatalogueSystem;
-import application.runtime.shipwright.ShipwrightDialogSystem;
-import application.runtime.shipwright.ShipwrightRenderSystem;
-import application.runtime.shipwright.ShipwrightSystem;
-import application.runtime.sky.SkySystem;
-import application.runtime.sky.SquintSystem;
-import application.runtime.sound.AmbienceSoundSystem;
-import application.runtime.sound.MusicSoundSystem;
-import application.runtime.sound.SoundListenerSystem;
-import application.runtime.structurebench.StructureBenchRenderSystem;
-import application.runtime.structurebench.StructureBenchSystem;
-import application.runtime.structuretable.StructureTableDialogSystem;
-import application.runtime.structuretable.StructureTableRenderSystem;
-import application.runtime.structuretable.StructureTableSystem;
-import application.runtime.tree.TreeSystem;
-import application.runtime.vehicle.VehicleSystem;
-import application.runtime.vitality.VitalitySystem;
-import application.runtime.water.BubbleSystem;
-import application.runtime.water.WaterSystem;
-import application.runtime.water.WaterfallSpraySystem;
-import application.runtime.weather.FallingLeafSystem;
-import application.runtime.weather.PrecipitationSystem;
-import application.runtime.weather.WeatherSystem;
-import application.runtime.weather.WindLineSystem;
-import application.runtime.world.WorldSystem;
+import application.bootstrap.combatpipeline.projectilemanager.ProjectileSystem;
+import application.bootstrap.entitypipeline.npcmanager.NpcSystem;
+import application.bootstrap.entitypipeline.npcmanager.SpeechBubbleSystem;
+import application.bootstrap.entitypipeline.placementmanager.PlacementPreviewSystem;
+import application.bootstrap.entitypipeline.playermanager.InputSystem;
+import application.bootstrap.entitypipeline.playermanager.PlayerDiscoverySystem;
+import application.bootstrap.entitypipeline.playermanager.PlayerRenderSystem;
+import application.bootstrap.entitypipeline.playermanager.PlayerSystem;
+import application.bootstrap.itempipeline.itemmanager.InventoryRenderSystem;
+import application.bootstrap.menupipeline.menueventsmanager.MenuEventsManager;
+import application.bootstrap.menupipeline.menumanager.MainMenuSystem;
+import application.bootstrap.menupipeline.menumanager.MenuSystem;
+import application.bootstrap.musicpipeline.instrumentmanager.InstrumentSystem;
+import application.bootstrap.musicpipeline.songmanager.MusicSoundSystem;
+import application.bootstrap.progressionpipeline.progressionmanager.VitalitySystem;
+import application.bootstrap.renderpipeline.postprocessingmanager.PostProcessingManager;
+import application.bootstrap.renderpipeline.rendermanager.ScreenshotSystem;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignDialogSystem;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignRenderSystem;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightCatalogueSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightDialogSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightRenderSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightSystem;
+import application.bootstrap.soundpipeline.soundmanager.AmbienceSoundSystem;
+import application.bootstrap.soundpipeline.soundmanager.SoundListenerSystem;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleSystem;
+import application.bootstrap.weatherpipeline.cloudmanager.WeatherSystem;
+import application.bootstrap.weatherpipeline.precipitationmanager.PrecipitationSystem;
+import application.bootstrap.weatherpipeline.skymanager.SkySystem;
+import application.bootstrap.weatherpipeline.skymanager.SquintSystem;
+import application.bootstrap.weatherpipeline.windmanager.FallingLeafSystem;
+import application.bootstrap.weatherpipeline.windmanager.WindLineSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureBenchRenderSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureBenchSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableDialogSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableRenderSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableSystem;
+import application.bootstrap.worldpipeline.gridmanager.WorldSystem;
+import application.bootstrap.worldpipeline.liquidmanager.BubbleSystem;
+import application.bootstrap.worldpipeline.liquidmanager.WaterSystem;
+import application.bootstrap.worldpipeline.liquidmanager.WaterfallSpraySystem;
+import application.bootstrap.worldpipeline.treemanager.TreeSystem;
 import engine.root.ContextPackage;
 
 public class RuntimeContext extends ContextPackage {
 
     /*
-     * Game runtime entry point. Creates and owns all runtime systems.
-     * Paired with a WindowInstance by EnginePackage.createContext() before
-     * any lifecycle phase runs — systems call context.getWindow() to reach
-     * their render target without knowing which window they are targeting.
-     * The editor reuses RuntimeContext unchanged by pairing it with a
-     * different window at creation time.
+     * Runs the game in a window: creates, in order, every per-window system the game runs, each living in its home
+     * pipeline (sky, player, menus, world grid, input, post processing, weather, water, particles, vitality,
+     * screenshots, inventory, projectiles, vehicles, NPCs, trees, placement, the shipwright, drafting tables and
+     * builder's bench, ship designs, sound and music). Paired with its window by EnginePackage.createContext() before
+     * any phase runs; the editor's Preview runs the same context in another window.
      */
-
-    // Runtime
-    private SkySystem skySystem;
-    private PlayerSystem playerSystem;
-    private MenuSystem menuSystem;
-    private MainMenuSystem mainMenuSystem;
-    private MenuEventsManager menuEventsManager;
-    private WorldSystem worldSystem;
-    private InputSystem playerInputSystem;
-    private PostProcessingManager postProcessingManager;
-    private PlayerRenderSystem playerRenderSystem;
-    private WeatherSystem weatherSystem;
-    private WaterSystem waterSystem;
-    private PrecipitationSystem precipitationSystem;
-    private WindLineSystem windLineSystem;
-    private FallingLeafSystem fallingLeafSystem;
-    private BubbleSystem bubbleSystem;
-    private WaterfallSpraySystem waterfallSpraySystem;
-    private SquintSystem squintSystem;
-    private VitalitySystem vitalitySystem;
-    private ScreenshotSystem screenshotSystem;
-    private InventoryRenderSystem inventoryRenderSystem;
-    private ProjectileSystem projectileSystem;
-    private VehicleSystem vehicleSystem;
-    private NpcSystem npcSystem;
-    private SpeechBubbleSystem speechBubbleSystem;
-    private TreeSystem treeSystem;
-    private PlacementPreviewSystem placementPreviewSystem;
-    private PlayerDiscoverySystem playerDiscoverySystem;
-    private ShipwrightSystem shipwrightSystem;
-    private ShipwrightCatalogueSystem shipwrightCatalogueSystem;
-    private ShipwrightDialogSystem shipwrightDialogSystem;
-    private ShipwrightRenderSystem shipwrightRenderSystem;
-    private StructureTableSystem structureTableSystem;
-    private StructureTableDialogSystem structureTableDialogSystem;
-    private StructureTableRenderSystem structureTableRenderSystem;
-    private StructureBenchSystem structureBenchSystem;
-    private StructureBenchRenderSystem structureBenchRenderSystem;
-    private ShipDesignSystem shipDesignSystem;
-    private ShipDesignDialogSystem shipDesignDialogSystem;
-    private ShipDesignRenderSystem shipDesignRenderSystem;
-    private SoundListenerSystem soundListenerSystem;
-    private AmbienceSoundSystem ambienceSoundSystem;
-    private MusicSoundSystem musicSoundSystem;
-    private InstrumentSystem instrumentSystem;
 
     // Internal \\
 
     @Override
     protected void create() {
 
-        // Runtime
-        this.skySystem = create(SkySystem.class);
-        this.playerSystem = create(PlayerSystem.class);
-        this.menuSystem = create(MenuSystem.class);
-        this.mainMenuSystem = create(MainMenuSystem.class);
-        this.menuEventsManager = create(MenuEventsManager.class);
-        this.worldSystem = create(WorldSystem.class);
-        this.playerInputSystem = create(InputSystem.class);
-        this.postProcessingManager = create(PostProcessingManager.class);
-        this.playerRenderSystem = create(PlayerRenderSystem.class);
-        this.weatherSystem = create(WeatherSystem.class);
-        this.waterSystem = create(WaterSystem.class);
-        this.precipitationSystem = create(PrecipitationSystem.class);
-        this.windLineSystem = create(WindLineSystem.class);
-        this.fallingLeafSystem = create(FallingLeafSystem.class);
-        this.bubbleSystem = create(BubbleSystem.class);
-        this.waterfallSpraySystem = create(WaterfallSpraySystem.class);
-        this.squintSystem = create(SquintSystem.class);
-        this.vitalitySystem = create(VitalitySystem.class);
-        this.screenshotSystem = create(ScreenshotSystem.class);
-        this.inventoryRenderSystem = create(InventoryRenderSystem.class);
-        this.projectileSystem = create(ProjectileSystem.class);
-        this.vehicleSystem = create(VehicleSystem.class);
-        this.npcSystem = create(NpcSystem.class);
-        this.speechBubbleSystem = create(SpeechBubbleSystem.class);
-        this.treeSystem = create(TreeSystem.class);
-        this.placementPreviewSystem = create(PlacementPreviewSystem.class);
-        this.playerDiscoverySystem = create(PlayerDiscoverySystem.class);
-        this.shipwrightSystem = create(ShipwrightSystem.class);
-        this.shipwrightCatalogueSystem = create(ShipwrightCatalogueSystem.class);
-        this.shipwrightDialogSystem = create(ShipwrightDialogSystem.class);
-        this.shipwrightRenderSystem = create(ShipwrightRenderSystem.class);
-        this.structureTableSystem = create(StructureTableSystem.class);
-        this.structureTableDialogSystem = create(StructureTableDialogSystem.class);
-        this.structureTableRenderSystem = create(StructureTableRenderSystem.class);
-        this.structureBenchSystem = create(StructureBenchSystem.class);
-        this.structureBenchRenderSystem = create(StructureBenchRenderSystem.class);
-        this.shipDesignSystem = create(ShipDesignSystem.class);
-        this.shipDesignDialogSystem = create(ShipDesignDialogSystem.class);
-        this.shipDesignRenderSystem = create(ShipDesignRenderSystem.class);
-        this.soundListenerSystem = create(SoundListenerSystem.class);
-        this.ambienceSoundSystem = create(AmbienceSoundSystem.class);
-        this.musicSoundSystem = create(MusicSoundSystem.class);
-        this.instrumentSystem = create(InstrumentSystem.class);
+        create(SkySystem.class);
+        create(PlayerSystem.class);
+        create(MenuSystem.class);
+        create(MainMenuSystem.class);
+        create(MenuEventsManager.class);
+        create(WorldSystem.class);
+        create(InputSystem.class);
+        create(PostProcessingManager.class);
+        create(PlayerRenderSystem.class);
+        create(WeatherSystem.class);
+        create(WaterSystem.class);
+        create(PrecipitationSystem.class);
+        create(WindLineSystem.class);
+        create(FallingLeafSystem.class);
+        create(BubbleSystem.class);
+        create(WaterfallSpraySystem.class);
+        create(SquintSystem.class);
+        create(VitalitySystem.class);
+        create(ScreenshotSystem.class);
+        create(InventoryRenderSystem.class);
+        create(ProjectileSystem.class);
+        create(VehicleSystem.class);
+        create(NpcSystem.class);
+        create(SpeechBubbleSystem.class);
+        create(TreeSystem.class);
+        create(PlacementPreviewSystem.class);
+        create(PlayerDiscoverySystem.class);
+        create(ShipwrightSystem.class);
+        create(ShipwrightCatalogueSystem.class);
+        create(ShipwrightDialogSystem.class);
+        create(ShipwrightRenderSystem.class);
+        create(StructureTableSystem.class);
+        create(StructureTableDialogSystem.class);
+        create(StructureTableRenderSystem.class);
+        create(StructureBenchSystem.class);
+        create(StructureBenchRenderSystem.class);
+        create(ShipDesignSystem.class);
+        create(ShipDesignDialogSystem.class);
+        create(ShipDesignRenderSystem.class);
+        create(SoundListenerSystem.class);
+        create(AmbienceSoundSystem.class);
+        create(MusicSoundSystem.class);
+        create(InstrumentSystem.class);
     }
 }

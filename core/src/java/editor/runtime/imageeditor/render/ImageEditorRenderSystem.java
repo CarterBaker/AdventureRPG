@@ -3,6 +3,7 @@ package editor.runtime.imageeditor.render;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -10,7 +11,6 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
@@ -104,6 +104,6 @@ public class ImageEditorRenderSystem extends SystemPackage {
             material.setUniform(ImageEditorSetting.UNIFORM_IMAGE_TEXTURE, texture);
 
         renderManager.pushRenderCall(imageModel, sceneFbo, ImageEditorSetting.DEPTH_IMAGE, window);
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
     }
 }

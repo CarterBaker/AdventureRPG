@@ -1,6 +1,7 @@
 package editor.runtime.characterview.util;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.matrices.Matrix4;
@@ -66,7 +67,7 @@ public class CharacterPoseUtility extends EngineUtility {
 
         float facing = direction.x * normal.x + direction.y * normal.y + direction.z * normal.z;
 
-        if (Math.abs(facing) < EditorSetting.CHARACTER_VIEW_RAY_EPSILON) {
+        if (Math.abs(facing) < CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON) {
             out.set(point);
             return;
         }
@@ -125,7 +126,7 @@ public class CharacterPoseUtility extends EngineUtility {
 
         float length = (float) Math.sqrt(x * x + y * y + z * z);
 
-        return length > EditorSetting.CHARACTER_VIEW_RAY_EPSILON ? length : 1f;
+        return length > CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON ? length : 1f;
     }
 
     // A matrix mirrored across the x plane on both sides, M * matrix * M with M flipping x: a turn stays a turn and a

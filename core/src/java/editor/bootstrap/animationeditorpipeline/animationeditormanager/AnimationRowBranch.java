@@ -1,11 +1,12 @@
 package editor.bootstrap.animationeditorpipeline.animationeditormanager;
 
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
-import editor.bootstrap.animationeditorpipeline.util.AnimationEditorChannel;
+import editor.bootstrap.animationeditorpipeline.animationeditor.AnimationEditorChannel;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -27,53 +28,55 @@ class AnimationRowBranch extends BranchPackage {
     private AnimationEditorManager animationEditorManager;
     private AnimationPropertyBranch animationPropertyBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.animationEditorManager = get(AnimationEditorManager.class);
         this.animationPropertyBranch = get(AnimationPropertyBranch.class);
     }
 
     // Clip \\
 
-    // The clip's settings, as the Properties tab lists them: the character it plays on, the rig it keys, how long it
-    // runs and whether it loops
-    void buildClipRows(AnimationDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildClipRows(
+            AnimationDocumentInstance animationDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_HEADER_CLIP));
-        addChoice(document, rows, EditorSetting.ANIMATION_EDITOR_KEY_CHARACTER,
-                EditorSetting.ANIMATION_EDITOR_LABEL_CHARACTER);
+        rows.add(CharacterViewRowStruct.header(AnimationEditorSetting.ANIMATION_EDITOR_HEADER_CLIP));
+        addChoice(animationDocumentInstance, rows, AnimationEditorSetting.ANIMATION_EDITOR_KEY_CHARACTER,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_CHARACTER);
         rows.add(CharacterViewRowStruct.text(
-                EditorSetting.ANIMATION_EDITOR_KEY_RIG,
-                EditorSetting.ANIMATION_EDITOR_LABEL_RIG,
+                AnimationEditorSetting.ANIMATION_EDITOR_KEY_RIG,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_RIG,
                 rigHandle != null ? rigHandle.getRigName() : EditorSetting.CHARACTER_VIEW_NONE));
-        rows.add(CharacterViewRowStruct.text(
-                EditorSetting.ANIMATION_EDITOR_KEY_LENGTH,
-                EditorSetting.ANIMATION_EDITOR_LABEL_LENGTH,
-                CharacterViewUtility.formatNumber(document.getDuration()) + EditorSetting.ANIMATION_EDITOR_TIME_SUFFIX));
-        addChoice(document, rows, EditorSetting.ANIMATION_EDITOR_KEY_LOOP, EditorSetting.ANIMATION_EDITOR_LABEL_LOOP);
+        rows.add(
+                CharacterViewRowStruct.text(
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_LENGTH,
+                        AnimationEditorSetting.ANIMATION_EDITOR_LABEL_LENGTH,
+                        CharacterViewUtility.formatNumber(animationDocumentInstance.getDuration())
+                                + AnimationEditorSetting.ANIMATION_EDITOR_TIME_SUFFIX));
+        addChoice(
+                animationDocumentInstance, rows, AnimationEditorSetting.ANIMATION_EDITOR_KEY_LOOP,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_LOOP);
     }
 
     // Picks \\
 
-    // Every clip posed on the rig of the character chosen, as the Palette tab lists them: a folding header for each
-    // folder they lie in, then its clips by name, the one open marked; each row's key names the clip's place in the
-    // list handed in
     void buildPickRows(
             ObjectArrayList<String> clipNames,
             String openClipName,
             ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (animationEditorManager.getCharacterRig() == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_PALETTE_NO_CHARACTER));
+            rows.add(CharacterViewRowStruct.header(AnimationEditorSetting.ANIMATION_EDITOR_PALETTE_NO_CHARACTER));
             return;
         }
 
         if (clipNames.isEmpty()) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_PALETTE_NO_ANIMATIONS));
+            rows.add(CharacterViewRowStruct.header(AnimationEditorSetting.ANIMATION_EDITOR_PALETTE_NO_ANIMATIONS));
             return;
         }
 
@@ -85,7 +88,7 @@ class AnimationRowBranch extends BranchPackage {
             int split = clipName.lastIndexOf(EditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR);
             String clipFolder = split >= 0
                     ? clipName.substring(0, split)
-                    : EditorSetting.ANIMATION_EDITOR_HEADER_ROOT_FOLDER;
+                    : AnimationEditorSetting.ANIMATION_EDITOR_HEADER_ROOT_FOLDER;
 
             if (!clipFolder.equals(folder)) {
                 folder = clipFolder;
@@ -93,7 +96,7 @@ class AnimationRowBranch extends BranchPackage {
             }
 
             rows.add(CharacterViewRowStruct.item(
-                    CharacterViewUtility.toKey(EditorSetting.ANIMATION_EDITOR_KEY_CLIP, i),
+                    CharacterViewUtility.toKey(AnimationEditorSetting.ANIMATION_EDITOR_KEY_CLIP, i),
                     clipName.substring(split + 1),
                     clipName.equals(openClipName)));
         }
@@ -101,19 +104,21 @@ class AnimationRowBranch extends BranchPackage {
 
     // Properties \\
 
-    void buildPropertyRows(AnimationDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildPropertyRows(
+            AnimationDocumentInstance animationDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
 
         if (rigHandle == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_STATUS_NO_RIG));
+            rows.add(CharacterViewRowStruct.header(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_RIG));
             return;
         }
 
         int boneIndex = animationEditorManager.getSelectedBoneIndex();
 
         rows.add(CharacterViewRowStruct.header(rigHandle.getBone(boneIndex).getName()));
-        addKeyRows(document, rows, boneIndex);
+        addKeyRows(animationDocumentInstance, rows, boneIndex);
 
         for (AnimationEditorChannel channel : AnimationEditorChannel.VALUES) {
 
@@ -126,7 +131,7 @@ class AnimationRowBranch extends BranchPackage {
                 rows.add(CharacterViewRowStruct.number(
                         key,
                         EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis],
-                        animationPropertyBranch.getValueText(document, key)));
+                        animationPropertyBranch.getValueText(animationDocumentInstance, key)));
             }
         }
 
@@ -134,71 +139,75 @@ class AnimationRowBranch extends BranchPackage {
     }
 
     private void addKeyRows(
-            AnimationDocumentInstance document,
+            AnimationDocumentInstance animationDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             int boneIndex) {
 
-        int keyIndex = animationPropertyBranch.findKeyIndexAt(document, boneIndex);
+        int keyIndex = animationPropertyBranch.findKeyIndexAt(animationDocumentInstance, boneIndex);
         String time = CharacterViewUtility.formatNumber(animationEditorManager.getTime())
-                + EditorSetting.ANIMATION_EDITOR_TIME_SUFFIX;
+                + AnimationEditorSetting.ANIMATION_EDITOR_TIME_SUFFIX;
 
         if (keyIndex == EngineSetting.INDEX_NOT_FOUND) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_HEADER_NO_KEY + time));
+            rows.add(CharacterViewRowStruct.header(AnimationEditorSetting.ANIMATION_EDITOR_HEADER_NO_KEY + time));
             rows.add(CharacterViewRowStruct.action(
-                    EditorSetting.ANIMATION_EDITOR_KEY_ADD_KEY,
-                    EditorSetting.ANIMATION_EDITOR_LABEL_ADD_KEY));
+                    AnimationEditorSetting.ANIMATION_EDITOR_KEY_ADD_KEY,
+                    AnimationEditorSetting.ANIMATION_EDITOR_LABEL_ADD_KEY));
         } else {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_HEADER_KEY + (keyIndex + 1)
-                    + EditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR
-                    + animationPropertyBranch.getKeyCount(document.getRigHandle().getBone(boneIndex).getName())
-                    + EditorSetting.ANIMATION_EDITOR_KEY_AT + time));
+            rows.add(
+                    CharacterViewRowStruct.header(
+                            AnimationEditorSetting.ANIMATION_EDITOR_HEADER_KEY + (keyIndex + 1)
+                                    + EditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR
+                                    + animationPropertyBranch.getKeyCount(
+                                            animationDocumentInstance.getRigHandle().getBone(boneIndex).getName())
+                                    + AnimationEditorSetting.ANIMATION_EDITOR_KEY_AT + time));
             rows.add(CharacterViewRowStruct.action(
-                    EditorSetting.ANIMATION_EDITOR_KEY_DELETE_KEY,
-                    EditorSetting.ANIMATION_EDITOR_LABEL_DELETE_KEY));
+                    AnimationEditorSetting.ANIMATION_EDITOR_KEY_DELETE_KEY,
+                    AnimationEditorSetting.ANIMATION_EDITOR_LABEL_DELETE_KEY));
             rows.add(CharacterViewRowStruct.action(
-                    EditorSetting.ANIMATION_EDITOR_KEY_KEY_EARLIER,
-                    EditorSetting.ANIMATION_EDITOR_LABEL_KEY_EARLIER));
+                    AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_EARLIER,
+                    AnimationEditorSetting.ANIMATION_EDITOR_LABEL_KEY_EARLIER));
             rows.add(CharacterViewRowStruct.action(
-                    EditorSetting.ANIMATION_EDITOR_KEY_KEY_LATER,
-                    EditorSetting.ANIMATION_EDITOR_LABEL_KEY_LATER));
+                    AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_LATER,
+                    AnimationEditorSetting.ANIMATION_EDITOR_LABEL_KEY_LATER));
         }
 
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.ANIMATION_EDITOR_KEY_PREVIOUS_KEY,
-                EditorSetting.ANIMATION_EDITOR_LABEL_PREVIOUS_KEY));
+                AnimationEditorSetting.ANIMATION_EDITOR_KEY_PREVIOUS_KEY,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_PREVIOUS_KEY));
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.ANIMATION_EDITOR_KEY_NEXT_KEY,
-                EditorSetting.ANIMATION_EDITOR_LABEL_NEXT_KEY));
+                AnimationEditorSetting.ANIMATION_EDITOR_KEY_NEXT_KEY,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_NEXT_KEY));
     }
 
     private void addPoseRows(RigHandle rigHandle, ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_HEADER_POSE));
+        rows.add(CharacterViewRowStruct.header(AnimationEditorSetting.ANIMATION_EDITOR_HEADER_POSE));
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.ANIMATION_EDITOR_KEY_KEY_POSE,
-                EditorSetting.ANIMATION_EDITOR_LABEL_KEY_POSE));
+                AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_POSE,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_KEY_POSE));
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.ANIMATION_EDITOR_KEY_COPY_POSE,
-                EditorSetting.ANIMATION_EDITOR_LABEL_COPY_POSE));
+                AnimationEditorSetting.ANIMATION_EDITOR_KEY_COPY_POSE,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_COPY_POSE));
 
         if (animationEditorManager.hasClipboard(rigHandle))
             rows.add(CharacterViewRowStruct.action(
-                    EditorSetting.ANIMATION_EDITOR_KEY_PASTE_POSE,
-                    EditorSetting.ANIMATION_EDITOR_LABEL_PASTE_POSE));
+                    AnimationEditorSetting.ANIMATION_EDITOR_KEY_PASTE_POSE,
+                    AnimationEditorSetting.ANIMATION_EDITOR_LABEL_PASTE_POSE));
 
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.ANIMATION_EDITOR_KEY_MIRROR_POSE,
-                EditorSetting.ANIMATION_EDITOR_LABEL_MIRROR_POSE));
+                AnimationEditorSetting.ANIMATION_EDITOR_KEY_MIRROR_POSE,
+                AnimationEditorSetting.ANIMATION_EDITOR_LABEL_MIRROR_POSE));
     }
 
     // Utility \\
 
     private void addChoice(
-            AnimationDocumentInstance document,
+            AnimationDocumentInstance animationDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             String key,
             String label) {
-
-        rows.add(CharacterViewRowStruct.choice(key, label, animationPropertyBranch.getValueText(document, key)));
+        rows.add(
+                CharacterViewRowStruct.choice(
+                        key, label, animationPropertyBranch.getValueText(animationDocumentInstance, key)));
     }
 }

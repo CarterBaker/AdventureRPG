@@ -9,7 +9,7 @@ import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.runtime.EditorSetting;
 import editor.runtime.input.EditorInputSystem;
-import editor.runtime.constructeditor.ConstructEditorSetting;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.runtime.constructeditor.view.ConstructEditorViewSystem;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.voxelpreview.VoxelPreviewPlacementStruct;

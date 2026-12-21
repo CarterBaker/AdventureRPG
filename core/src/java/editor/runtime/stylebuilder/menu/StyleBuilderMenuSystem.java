@@ -3,12 +3,12 @@ package editor.runtime.stylebuilder.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.stylebuilderpipeline.StyleBuilderSetting;
 import editor.bootstrap.stylebuilderpipeline.stylebuildermanager.StyleBuilderManager;
-import editor.runtime.stylebuilder.StyleBuilderSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -57,7 +57,7 @@ public class StyleBuilderMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.viewerMenu = menuManager.openMenu(StyleBuilderSetting.MENU_VIEWER, window);
     }
 

@@ -1,6 +1,6 @@
 package editor.bootstrap.architecturebuilderpipeline.architecturebuilder;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderSetting;
 
 public enum ArchitectureSlotKind {
 
@@ -12,14 +12,14 @@ public enum ArchitectureSlotKind {
      * by the table's folder.
      */
 
-    BLOCKS(EditorSetting.ARCHITECTURE_BUILDER_LAYER_BLOCKS, "blocks", true),
-    FURNITURE(EditorSetting.ARCHITECTURE_BUILDER_LAYER_FURNITURE, "furniture", false);
+    BLOCKS(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LAYER_BLOCKS, "blocks", true),
+    FURNITURE(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LAYER_FURNITURE, "furniture", false);
 
     // Identity
     public final String label;
     public final String field;
 
-    // Layout — whether a slot is kept under its group's own map rather than by its full name
+    // Layout
     public final boolean nested;
 
     // Constructor \\

@@ -5,9 +5,10 @@ import java.util.Arrays;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.util.CharacterLoopUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
@@ -62,14 +63,13 @@ class CharacterPlacementBranch extends BranchPackage {
     private ToolManager toolManager;
     private MeshManager meshManager;
 
-    // Attach Points — the joints of the bones a part may join near, large enough for the rig's height, and that
-    // height, both found again with the loops or whenever the editor's state moves
+    // Attach Points
     private IntArrayList attachJoints;
     private float rigHeight;
     private int syncedManagerRevision;
 
-    // Loops — the body's open loops as last found, each loop's centre, outward normal, radius and heaviest bone
-    private CharacterMeshDocumentInstance loopDocument;
+    // Loops
+    private CharacterMeshDocumentInstance loopCharacterMeshDocumentInstance;
     private int loopRevision;
     private int loopCount;
     private ObjectArrayList<IntArrayList> loops;
@@ -94,7 +94,7 @@ class CharacterPlacementBranch extends BranchPackage {
     private Matrix4 poseTurn;
     private Matrix4 bindTilt;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -130,6 +130,7 @@ class CharacterPlacementBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterRigBranch = get(CharacterRigBranch.class);
         this.characterFurBranch = get(CharacterFurBranch.class);
@@ -139,25 +140,24 @@ class CharacterPlacementBranch extends BranchPackage {
 
     // Loops \\
 
-    // The body's open loops and the joints a part may join near found again whenever the body was edited or the
-    // editor's state, the rig among it, moved since they were last found
-    void sync(CharacterMeshDocumentInstance document) {
+    void sync(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        if (document == loopDocument && document.getRevision() == loopRevision
+        if (characterMeshDocumentInstance == loopCharacterMeshDocumentInstance
+                && characterMeshDocumentInstance.getRevision() == loopRevision
                 && characterEditorManager.getRevision() == syncedManagerRevision)
             return;
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         this.syncedManagerRevision = characterEditorManager.getRevision();
-        syncJoints(mesh);
+        syncJoints(riggedMeshStruct);
 
-        this.loopDocument = document;
-        this.loopRevision = document.getRevision();
-        this.loopCount = CharacterLoopUtility.collectLoops(mesh, null, directedEdges, loopNext, loops);
+        this.loopCharacterMeshDocumentInstance = characterMeshDocumentInstance;
+        this.loopRevision = characterMeshDocumentInstance.getRevision();
+        this.loopCount = CharacterLoopUtility.collectLoops(riggedMeshStruct, null, directedEdges, loopNext, loops);
 
-        if (boneTotals.length < mesh.getRigHandle().getBoneCount())
-            this.boneTotals = new float[mesh.getRigHandle().getBoneCount()];
+        if (boneTotals.length < riggedMeshStruct.getRigHandle().getBoneCount())
+            this.boneTotals = new float[riggedMeshStruct.getRigHandle().getBoneCount()];
 
         loopCentres.clear();
         loopNormals.clear();
@@ -168,34 +168,32 @@ class CharacterPlacementBranch extends BranchPackage {
 
             IntArrayList loop = loops.get(i);
 
-            CharacterLoopUtility.resolveCentre(mesh, loop, centreScratch);
-            CharacterLoopUtility.resolveNormal(mesh, loop, normalScratch);
+            CharacterLoopUtility.resolveCentre(riggedMeshStruct, loop, centreScratch);
+            CharacterLoopUtility.resolveNormal(riggedMeshStruct, loop, normalScratch);
             loopCentres.add(centreScratch.x);
             loopCentres.add(centreScratch.y);
             loopCentres.add(centreScratch.z);
             loopNormals.add(-normalScratch.x);
             loopNormals.add(-normalScratch.y);
             loopNormals.add(-normalScratch.z);
-            loopRadii.add(CharacterLoopUtility.resolveRadius(mesh, loop, centreScratch));
-            loopBones.add(CharacterLoopUtility.resolveHeaviestBone(mesh, loop, boneTotals));
+            loopRadii.add(CharacterLoopUtility.resolveRadius(riggedMeshStruct, loop, centreScratch));
+            loopBones.add(CharacterLoopUtility.resolveHeaviestBone(riggedMeshStruct, loop, boneTotals));
         }
     }
 
     // Attach Points \\
 
-    // The rig's height, then the joint of every bone that carries some of the body and whose largest side reaches its
-    // share of that height, so neither the fine bones of a face or a hand nor the bones of worn hair crowd the body
-    private void syncJoints(RiggedMeshStruct mesh) {
+    private void syncJoints(RiggedMeshStruct riggedMeshStruct) {
 
         if (boneTotals.length < characterRigBranch.getBoneCount())
             this.boneTotals = new float[characterRigBranch.getBoneCount()];
 
         Arrays.fill(boneTotals, 0f);
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
-            for (int n = 0; n < mesh.getInfluenceCount(v); n++)
-                if (mesh.getInfluenceBone(v, n) < boneTotals.length)
-                    boneTotals[mesh.getInfluenceBone(v, n)] += mesh.getInfluenceWeight(v, n);
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+            for (int n = 0; n < riggedMeshStruct.getInfluenceCount(v); n++)
+                if (riggedMeshStruct.getInfluenceBone(v, n) < boneTotals.length)
+                    boneTotals[riggedMeshStruct.getInfluenceBone(v, n)] += riggedMeshStruct.getInfluenceWeight(v, n);
 
         float low = Float.POSITIVE_INFINITY;
         float high = Float.NEGATIVE_INFINITY;
@@ -215,12 +213,11 @@ class CharacterPlacementBranch extends BranchPackage {
             Vector3 size = characterRigBranch.getSize(i);
             float largest = Math.max(size.x, Math.max(size.y, size.z));
 
-            if (boneTotals[i] > 0f && largest >= rigHeight * EditorSetting.CHARACTER_STAMP_JOINT_SIZE_SHARE)
+            if (boneTotals[i] > 0f && largest >= rigHeight * CharacterEditorSetting.CHARACTER_STAMP_JOINT_SIZE_SHARE)
                 attachJoints.add(i);
         }
     }
 
-    // Every joint a part may join near, then every open loop's centre
     int getAttachPointCount() {
         return attachJoints.size() + loopCount;
     }
@@ -236,12 +233,11 @@ class CharacterPlacementBranch extends BranchPackage {
 
         int loop = (attachPoint - attachJoints.size()) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
-        out.set(loopCentres.getFloat(loop), loopCentres.getFloat(loop + 1), loopCentres.getFloat(loop + 2));
+        out.set(
+                loopCentres.getFloat(loop), loopCentres.getFloat(loop + EngineSetting.AXIS_Y),
+                loopCentres.getFloat(loop + EngineSetting.AXIS_Z));
     }
 
-    // Where an attach point stands as the view poses the body through the skinning matrices, or in the bind pose
-    // without them: a joint carried by its own bone's, a loop's centre the mean of its vertices each carried by its
-    // own blend, as the view skins them
     void getShownAttachPoint(int attachPoint, Matrix4[] skinningMatrices, Vector3 out) {
 
         getAttachPoint(attachPoint, out);
@@ -255,7 +251,7 @@ class CharacterPlacementBranch extends BranchPackage {
             return;
         }
 
-        RiggedMeshStruct mesh = loopDocument.getMesh();
+        RiggedMeshStruct riggedMeshStruct = loopCharacterMeshDocumentInstance.getMesh();
         IntArrayList loop = loops.get(attachPoint - attachJoints.size());
 
         out.set(0f, 0f, 0f);
@@ -264,22 +260,20 @@ class CharacterPlacementBranch extends BranchPackage {
 
             int vertexIndex = loop.getInt(i);
 
-            CharacterMeshUtility.resolveBlend(mesh, vertexIndex, skinningMatrices, blendScratch);
+            CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
             CharacterPoseUtility.transformPoint(
-                    blendScratch, mesh.getX(vertexIndex), mesh.getY(vertexIndex), mesh.getZ(vertexIndex),
-                    jointScratch);
+                    blendScratch, riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
+                    riggedMeshStruct.getZ(vertexIndex), jointScratch);
             out.add(jointScratch);
         }
 
         out.divide(Math.max(1, loop.size()));
     }
 
-    // Whether an attach point is an open loop's centre, which a part snaps to, rather than a joint
     boolean isLoopPoint(int attachPoint) {
         return attachPoint >= attachJoints.size() && attachPoint < getAttachPointCount();
     }
 
-    // The attach point nearest a point, INDEX_NOT_FOUND when there is none
     private int findNearestAttachPoint(Vector3 point) {
 
         int nearest = EngineSetting.INDEX_NOT_FOUND;
@@ -300,7 +294,6 @@ class CharacterPlacementBranch extends BranchPackage {
         return nearest;
     }
 
-    // The open loop whose centre lies nearest a point within a reach, INDEX_NOT_FOUND for none
     private int findLoopNear(Vector3 point, float reach) {
 
         int nearest = EngineSetting.INDEX_NOT_FOUND;
@@ -323,11 +316,8 @@ class CharacterPlacementBranch extends BranchPackage {
 
     // Placement \\
 
-    // A placement at an open loop of the body, taken by its attach point, or at a face of the body where the ray met
-    // it, the point and normal in the bind pose; a root part, which has no plug, is placed at the rig's root whatever
-    // is aimed at. The skinning matrices are the pose the view shows, null in the bind pose
     void resolve(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             StampHandle stampHandle,
             int attachPoint,
             int faceIndex,
@@ -335,23 +325,24 @@ class CharacterPlacementBranch extends BranchPackage {
             Vector3 normal,
             Matrix4 tilt,
             Matrix4[] skinningMatrices,
-            CharacterPartPlacementStruct out) {
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
-        sync(document);
-        out.begin(stampHandle, toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.SCALE));
+        sync(characterMeshDocumentInstance);
+        outCharacterPartPlacementStruct.begin(
+                stampHandle, toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.SCALE));
 
         if (stampHandle.hasFur()) {
-            resolveFur(document.getMesh(), point, normal, out);
+            resolveFur(characterMeshDocumentInstance.getMesh(), point, normal, outCharacterPartPlacementStruct);
             return;
         }
 
         if (!stampHandle.hasPlug()) {
-            resolveRoot(stampHandle, out);
-            resolvePosed(0, skinningMatrices, out);
+            resolveRoot(stampHandle, outCharacterPartPlacementStruct);
+            resolvePosed(0, skinningMatrices, outCharacterPartPlacementStruct);
             return;
         }
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         int hostBone;
 
         if (isLoopPoint(attachPoint)) {
@@ -359,61 +350,66 @@ class CharacterPlacementBranch extends BranchPackage {
             int loop = attachPoint - attachJoints.size();
             int at = loop * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
-            out.setTarget(
+            outCharacterPartPlacementStruct.setTarget(
                     loopCentres.getFloat(at),
-                    loopCentres.getFloat(at + 1),
-                    loopCentres.getFloat(at + 2),
+                    loopCentres.getFloat(at + EngineSetting.AXIS_Y),
+                    loopCentres.getFloat(at + EngineSetting.AXIS_Z),
                     loopNormals.getFloat(at),
-                    loopNormals.getFloat(at + 1),
-                    loopNormals.getFloat(at + 2),
+                    loopNormals.getFloat(at + EngineSetting.AXIS_Y),
+                    loopNormals.getFloat(at + EngineSetting.AXIS_Z),
                     loopRadii.getFloat(loop),
                     true);
             hostBone = loopBones.getInt(loop);
         } else {
-            out.setTarget(
+            outCharacterPartPlacementStruct.setTarget(
                     point.x, point.y, point.z,
                     normal.x, normal.y, normal.z,
-                    stampHandle.getPlug().getRadius() * out.getScale(),
+                    stampHandle.getPlug().getRadius() * outCharacterPartPlacementStruct.getScale(),
                     false);
-            hostBone = resolveFaceBone(mesh, faceIndex);
+            hostBone = resolveFaceBone(riggedMeshStruct, faceIndex);
         }
 
-        int nearest = findNearestAttachPoint(out.getPoint());
+        int nearest = findNearestAttachPoint(outCharacterPartPlacementStruct.getPoint());
 
         if (hostBone == EngineSetting.INDEX_NOT_FOUND)
             hostBone = 0;
 
-        out.setHost(
-                mesh.getRigHandle().getBone(hostBone).getName(),
-                resolveSide(out.getPoint().x),
-                out.isOnLoop() ? attachPoint : nearest);
+        outCharacterPartPlacementStruct.setHost(
+                riggedMeshStruct.getRigHandle().getBone(hostBone).getName(),
+                resolveSide(outCharacterPartPlacementStruct.getPoint().x),
+                outCharacterPartPlacementStruct.isOnLoop() ? attachPoint : nearest);
 
-        float reach = rigHeight * EditorSetting.CHARACTER_STAMP_ATTACH_REACH_SHARE;
+        float reach = rigHeight * CharacterEditorSetting.CHARACTER_STAMP_ATTACH_REACH_SHARE;
 
-        if (!out.isOnLoop() && (nearest == EngineSetting.INDEX_NOT_FOUND
-                || resolveDistance(nearest, out.getPoint()) > reach))
-            out.refuse(EditorSetting.CHARACTER_STAMP_MESSAGE_FAR);
+        if (!outCharacterPartPlacementStruct.isOnLoop() && (nearest == EngineSetting.INDEX_NOT_FOUND
+                || resolveDistance(nearest, outCharacterPartPlacementStruct.getPoint()) > reach))
+            outCharacterPartPlacementStruct.refuse(CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_FAR);
 
-        refuseOverLimit(mesh.getFaceCount() + stampHandle.getMesh().getFaceCount(), out);
+        refuseOverLimit(
+                riggedMeshStruct.getFaceCount() + stampHandle.getMesh().getFaceCount(),
+                outCharacterPartPlacementStruct);
 
         String stampSide = resolveStampSide(stampHandle);
 
-        out.setMirrored(!stampSide.isEmpty() && !out.getSide().isEmpty() && !stampSide.equals(out.getSide()));
-        resolvePosed(hostBone, skinningMatrices, out);
-        compose(stampHandle.getPlug(), toBindTilt(tilt, out.getPosed()), out);
+        outCharacterPartPlacementStruct.setMirrored(
+                !stampSide.isEmpty() && !outCharacterPartPlacementStruct.getSide().isEmpty()
+                        && !stampSide.equals(outCharacterPartPlacementStruct.getSide()));
+        resolvePosed(hostBone, skinningMatrices, outCharacterPartPlacementStruct);
+        compose(
+                stampHandle.getPlug(), toBindTilt(tilt, outCharacterPartPlacementStruct.getPosed()),
+                outCharacterPartPlacementStruct);
     }
 
-    // A root part placed to start a blank model's body, where no body stands to aim at
-    void resolveStart(StampHandle stampHandle, CharacterPartPlacementStruct out) {
+    void resolveStart(StampHandle stampHandle, CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
-        out.begin(stampHandle, toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.SCALE));
-        resolveRoot(stampHandle, out);
+        outCharacterPartPlacementStruct.begin(
+                stampHandle, toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.SCALE));
+        resolveRoot(stampHandle, outCharacterPartPlacementStruct);
     }
 
-    // A root part with its first bone at the rig's root joint, upright and unturned, starting the body over
-    private void resolveRoot(StampHandle stampHandle, CharacterPartPlacementStruct out) {
+    private void resolveRoot(StampHandle stampHandle, CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
-        float scale = out.getScale();
+        float scale = outCharacterPartPlacementStruct.getScale();
         ArpgArrayStruct bones = stampHandle.getBonesArpg();
 
         CharacterPoseUtility.getTranslation(characterRigBranch.getWorldMatrix(0), jointScratch);
@@ -422,172 +418,188 @@ class CharacterPlacementBranch extends BranchPackage {
         if (bones.size() > 0) {
 
             ArpgObjectStruct first = bones.get(0).getAsObject();
-            String key = EditorSetting.CHARACTER_EDITOR_FIELD_POSITION;
+            String key = CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION;
 
             centreScratch.set(
-                    CharacterViewUtility.getComponent(first, key, 0, 0f),
-                    CharacterViewUtility.getComponent(first, key, 1, 0f),
-                    CharacterViewUtility.getComponent(first, key, 2, 0f));
+                    CharacterViewUtility.getComponent(first, key, EngineSetting.AXIS_X, 0f),
+                    CharacterViewUtility.getComponent(first, key, EngineSetting.AXIS_Y, 0f),
+                    CharacterViewUtility.getComponent(first, key, EngineSetting.AXIS_Z, 0f));
         }
 
-        out.setRoot(true);
-        refuseOverLimit(stampHandle.getMesh().getFaceCount(), out);
-        out.setTarget(jointScratch.x, jointScratch.y, jointScratch.z, 0f, 1f, 0f, 0f, false);
-        out.setHost(characterRigBranch.getBoneName(0), "", 0);
-        out.getRotation().set(1f);
+        outCharacterPartPlacementStruct.setRoot(true);
+        refuseOverLimit(stampHandle.getMesh().getFaceCount(), outCharacterPartPlacementStruct);
+        outCharacterPartPlacementStruct.setTarget(
+                jointScratch.x, jointScratch.y, jointScratch.z, 0f, 1f, 0f, 0f, false);
+        outCharacterPartPlacementStruct.setHost(characterRigBranch.getBoneName(0), "", 0);
+        outCharacterPartPlacementStruct.getRotation().set(1f);
 
-        Matrix4 transform = out.getTransform();
+        Matrix4 transform = outCharacterPartPlacementStruct.getTransform();
 
         transform.set(scale);
-        transform.val[15] = 1f;
-        transform.val[12] = jointScratch.x - centreScratch.x * scale;
-        transform.val[13] = jointScratch.y - centreScratch.y * scale;
-        transform.val[14] = jointScratch.z - centreScratch.z * scale;
+        transform.val[EngineSetting.MATRIX4_HOMOGENEOUS_OFFSET] = 1f;
+        transform.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X] =
+                jointScratch.x - centreScratch.x * scale;
+        transform.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y] =
+                jointScratch.y - centreScratch.y * scale;
+        transform.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z] =
+                jointScratch.z - centreScratch.z * scale;
     }
 
-    // The same part placed mirrored across the body: its point, normal and turn reflected in x, its side swapped,
-    // joining the open loop there when one lies within its radius, a hole cut otherwise
     void resolveTwin(
-            CharacterMeshDocumentInstance document,
-            CharacterPartPlacementStruct placement,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
             Matrix4[] skinningMatrices,
-            CharacterPartPlacementStruct out) {
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
-        sync(document);
-        out.set(placement);
+        sync(characterMeshDocumentInstance);
+        outCharacterPartPlacementStruct.set(characterPartPlacementStruct);
 
-        Vector3 point = placement.getPoint();
-        Vector3 normal = placement.getNormal();
-        RiggedMeshStruct mesh = document.getMesh();
-        String hostName = CharacterMeshUtility.toMirrorBoneName(placement.getHostBoneName());
+        Vector3 point = characterPartPlacementStruct.getPoint();
+        Vector3 normal = characterPartPlacementStruct.getNormal();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        String hostName = CharacterMeshUtility.toMirrorBoneName(characterPartPlacementStruct.getHostBoneName());
 
         target.set(-point.x, point.y, point.z);
 
-        int loop = findLoopNear(target, Math.max(placement.getRadius(), EditorSetting.CHARACTER_STAMP_RADIUS_MIN));
+        int loop = findLoopNear(
+                target,
+                Math.max(
+                        characterPartPlacementStruct.getRadius(),
+                        CharacterEditorSetting.CHARACTER_STAMP_RADIUS_MIN));
 
-        out.setTarget(
+        outCharacterPartPlacementStruct.setTarget(
                 target.x,
                 target.y,
                 target.z,
                 -normal.x,
                 normal.y,
                 normal.z,
-                placement.getRadius(),
+                characterPartPlacementStruct.getRadius(),
                 loop != EngineSetting.INDEX_NOT_FOUND);
-        out.setHost(
-                mesh.getRigHandle().hasBone(hostName) ? hostName : placement.getHostBoneName(),
-                CharacterMeshUtility.toMirrorBoneName(placement.getSide()),
-                placement.getAttachPoint());
-        out.setMirrored(!placement.isMirrored());
+        outCharacterPartPlacementStruct.setHost(
+                riggedMeshStruct.getRigHandle().hasBone(hostName)
+                        ? hostName
+                        : characterPartPlacementStruct.getHostBoneName(),
+                CharacterMeshUtility.toMirrorBoneName(characterPartPlacementStruct.getSide()),
+                characterPartPlacementStruct.getAttachPoint());
+        outCharacterPartPlacementStruct.setMirrored(!characterPartPlacementStruct.isMirrored());
 
-        if (placement.getStampHandle().hasFur()) {
-            characterFurBranch.resolveCards(mesh, out);
-            refuseFur(mesh, out, placement.getFurCount());
+        if (characterPartPlacementStruct.getStampHandle().hasFur()) {
+            characterFurBranch.resolveCards(riggedMeshStruct, outCharacterPartPlacementStruct);
+            refuseFur(riggedMeshStruct, outCharacterPartPlacementStruct, characterPartPlacementStruct.getFurCount());
             return;
         }
 
-        refuseOverLimit(mesh.getFaceCount() + placement.getStampHandle().getMesh().getFaceCount() * 2, out);
-        resolvePosed(mesh.getRigHandle().getBoneIndex(out.getHostBoneName()), skinningMatrices, out);
-        CharacterPoseUtility.reflectX(placement.getRotation(), out.getRotation());
+        refuseOverLimit(
+                riggedMeshStruct.getFaceCount() + characterPartPlacementStruct.getStampHandle().getMesh().getFaceCount()
+                        * CharacterEditorSetting.CHARACTER_PLACEMENT_MIRROR_COPIES,
+                outCharacterPartPlacementStruct);
+        resolvePosed(
+                riggedMeshStruct.getRigHandle().getBoneIndex(outCharacterPartPlacementStruct.getHostBoneName()),
+                skinningMatrices, outCharacterPartPlacementStruct);
+        CharacterPoseUtility.reflectX(
+                characterPartPlacementStruct.getRotation(), outCharacterPartPlacementStruct.getRotation());
 
-        float[] m = out.getTransform().val;
+        float[] m = outCharacterPartPlacementStruct.getTransform().val;
 
-        for (int column = 0; column < 4; column++)
-            m[column * 4] = -m[column * 4];
+        for (int column = 0; column < EngineSetting.MATRIX4_COLUMN_COUNT; column++)
+            m[column * EngineSetting.MATRIX4_COLUMN_STRIDE] = -m[column * EngineSetting.MATRIX4_COLUMN_STRIDE];
     }
 
-    // Fur laid over the patch about the point aimed at, its side the point's, no bone hosting it
-    private void resolveFur(RiggedMeshStruct mesh, Vector3 point, Vector3 normal, CharacterPartPlacementStruct out) {
+    private void resolveFur(
+            RiggedMeshStruct riggedMeshStruct,
+            Vector3 point,
+            Vector3 normal,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
-        out.setTarget(
-                point.x,
-                point.y,
-                point.z,
-                normal.x,
-                normal.y,
-                normal.z,
-                out.getStampHandle().getFur().getRadius() * out.getScale(),
+        outCharacterPartPlacementStruct.setTarget(
+                point.x, point.y, point.z, normal.x, normal.y, normal.z,
+                outCharacterPartPlacementStruct.getStampHandle().getFur().getRadius()
+                        * outCharacterPartPlacementStruct.getScale(),
                 false);
-        out.setHost("", resolveSide(point.x), EngineSetting.INDEX_NOT_FOUND);
-        characterFurBranch.resolveCards(mesh, out);
-        refuseFur(mesh, out, 0);
+        outCharacterPartPlacementStruct.setHost("", resolveSide(point.x), EngineSetting.INDEX_NOT_FOUND);
+        characterFurBranch.resolveCards(riggedMeshStruct, outCharacterPartPlacementStruct);
+        refuseFur(riggedMeshStruct, outCharacterPartPlacementStruct, 0);
     }
 
-    // Fur refused where it lays no card, or where its cards, with any its twin lays, would pass the mesh's limit
-    private void refuseFur(RiggedMeshStruct mesh, CharacterPartPlacementStruct out, int twinCards) {
+    private void refuseFur(
+            RiggedMeshStruct riggedMeshStruct,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct,
+            int twinCards) {
 
-        if (out.getFurCount() == 0)
-            out.refuse(EditorSetting.CHARACTER_FUR_MESSAGE_NONE);
+        if (outCharacterPartPlacementStruct.getFurCount() == 0)
+            outCharacterPartPlacementStruct.refuse(CharacterEditorSetting.CHARACTER_FUR_MESSAGE_NONE);
 
-        int cardFaces = out.getStampHandle().getMesh().getFaceCount();
+        int cardFaces = outCharacterPartPlacementStruct.getStampHandle().getMesh().getFaceCount();
 
-        refuseOverLimit(mesh.getFaceCount() + (out.getFurCount() + twinCards) * cardFaces, out);
+        refuseOverLimit(
+                riggedMeshStruct.getFaceCount()
+                        + (outCharacterPartPlacementStruct.getFurCount() + twinCards) * cardFaces,
+                outCharacterPartPlacementStruct);
     }
 
-    // A placement refused when the body would hold more faces than the mesh's limit; the joining itself is held to
-    // the limit exactly, with the hole cut and the bridge laid
-    private void refuseOverLimit(int faces, CharacterPartPlacementStruct out) {
-
+    private void refuseOverLimit(int faces, CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
         if (!meshManager.fitsRiggedMeshLimit(faces))
-            out.refuse(EditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_LIMIT);
+            outCharacterPartPlacementStruct.refuse(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_LIMIT);
     }
 
     // Compose \\
 
-    // The stamp's space carried into the bind pose: mirrored where it is, scaled, its plug turned to face into the
-    // body, twisted about that axis, tilted, and set on the point
-    private void compose(StampSocketStruct plug, Matrix4 tilt, CharacterPartPlacementStruct out) {
+    private void compose(
+            StampSocketStruct plugStampSocketStruct,
+            Matrix4 tilt,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
-        Vector3 normal = out.getNormal();
-        float sign = out.isMirrored() ? -1f : 1f;
+        Vector3 normal = outCharacterPartPlacementStruct.getNormal();
+        float sign = outCharacterPartPlacementStruct.isMirrored() ? -1f : 1f;
 
-        plugNormal.set(plug.getNormal()).multiply(sign, 1f, 1f);
+        plugNormal.set(plugStampSocketStruct.getNormal()).multiply(sign, 1f, 1f);
         target.set(-normal.x, -normal.y, -normal.z);
         resolveAlignment(plugNormal, target, align);
         CharacterPoseUtility.toAxisRotation(target, (float) Math.toRadians(
                 toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.TURN)), twist);
 
-        Matrix4 rotation = out.getRotation();
+        Matrix4 rotation = outCharacterPartPlacementStruct.getRotation();
 
         rotation.set(tilt).multiply(twist).multiply(align);
 
-        float scale = out.getScale();
+        float scale = outCharacterPartPlacementStruct.getScale();
         float[] r = rotation.val;
-        float[] m = out.getTransform().val;
-        Vector3 point = out.getPoint();
+        float[] m = outCharacterPartPlacementStruct.getTransform().val;
+        Vector3 point = outCharacterPartPlacementStruct.getPoint();
 
-        for (int column = 0; column < 3; column++) {
+        for (int column = 0; column < EngineSetting.AXIS_COUNT; column++) {
 
-            float columnScale = scale * (column == 0 ? sign : 1f);
+            float columnScale = scale * (column == EngineSetting.AXIS_X ? sign : 1f);
+            int base = column * EngineSetting.MATRIX4_COLUMN_STRIDE;
 
-            m[column * 4] = r[column * 4] * columnScale;
-            m[column * 4 + 1] = r[column * 4 + 1] * columnScale;
-            m[column * 4 + 2] = r[column * 4 + 2] * columnScale;
-            m[column * 4 + 3] = 0f;
+            m[base + EngineSetting.AXIS_X] = r[base + EngineSetting.AXIS_X] * columnScale;
+            m[base + EngineSetting.AXIS_Y] = r[base + EngineSetting.AXIS_Y] * columnScale;
+            m[base + EngineSetting.AXIS_Z] = r[base + EngineSetting.AXIS_Z] * columnScale;
+            m[base + EngineSetting.AXIS_W] = 0f;
         }
 
-        m[12] = point.x;
-        m[13] = point.y;
-        m[14] = point.z;
-        m[15] = 1f;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X] = point.x;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y] = point.y;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z] = point.z;
+        m[EngineSetting.MATRIX4_HOMOGENEOUS_OFFSET] = 1f;
     }
 
     // Posed \\
 
-    // The matrix carrying a placement's bind pose to where the view poses it: the skinning of the bone it hangs from,
-    // the identity in the bind pose
-    private void resolvePosed(int boneIndex, Matrix4[] skinningMatrices, CharacterPartPlacementStruct out) {
+    private void resolvePosed(
+            int boneIndex,
+            Matrix4[] skinningMatrices,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
         if (skinningMatrices == null) {
-            out.getPosed().set(1f);
+            outCharacterPartPlacementStruct.getPosed().set(1f);
             return;
         }
 
-        out.getPosed().set(skinningMatrices[boneIndex]);
+        outCharacterPartPlacementStruct.getPosed().set(skinningMatrices[boneIndex]);
     }
 
-    // The pointer's turn, made about the view's axes on the posed body, as the same turn in the bind pose: R⁻¹ · tilt
-    // · R, R the turn the pose gives the host bone, so the part turns on screen as the pointer moves whatever the pose
     private Matrix4 toBindTilt(Matrix4 tilt, Matrix4 posed) {
 
         CharacterPoseUtility.extractRotation(posed, poseTurn);
@@ -596,8 +608,6 @@ class CharacterPlacementBranch extends BranchPackage {
         return bindTilt;
     }
 
-    // The shortest turn carrying one unit direction onto another, about the axis square to both; half a turn about
-    // any axis square to the first when they point apart
     private void resolveAlignment(Vector3 from, Vector3 to, Matrix4 out) {
 
         float cosine = Math.max(-1f, Math.min(1f, from.dot(to)));
@@ -607,7 +617,7 @@ class CharacterPlacementBranch extends BranchPackage {
                 from.z * to.x - from.x * to.z,
                 from.x * to.y - from.y * to.x);
 
-        if (axis.length() > EditorSetting.CHARACTER_VIEW_RAY_EPSILON) {
+        if (axis.length() > CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON) {
             CharacterPoseUtility.toAxisRotation(axis.normalize(), (float) Math.acos(cosine), out);
             return;
         }
@@ -617,8 +627,8 @@ class CharacterPlacementBranch extends BranchPackage {
             return;
         }
 
-        axis.set(Math.abs(from.y) < EditorSetting.CHARACTER_STAMP_PARALLEL_COSINE ? 0f : 1f,
-                Math.abs(from.y) < EditorSetting.CHARACTER_STAMP_PARALLEL_COSINE ? 1f : 0f, 0f);
+        axis.set(Math.abs(from.y) < CharacterEditorSetting.CHARACTER_STAMP_PARALLEL_COSINE ? 0f : 1f,
+                Math.abs(from.y) < CharacterEditorSetting.CHARACTER_STAMP_PARALLEL_COSINE ? 1f : 0f, 0f);
         axis.set(
                 from.y * axis.z - from.z * axis.y,
                 from.z * axis.x - from.x * axis.z,
@@ -628,10 +638,9 @@ class CharacterPlacementBranch extends BranchPackage {
 
     // Sides \\
 
-    // The side a point stands on, by its bones' suffix, none within the centre's reach of the mirror plane
     private String resolveSide(float x) {
 
-        if (Math.abs(x) <= rigHeight * EditorSetting.CHARACTER_STAMP_CENTRE_SHARE)
+        if (Math.abs(x) <= rigHeight * CharacterEditorSetting.CHARACTER_STAMP_CENTRE_SHARE)
             return "";
 
         return CharacterEditorSide.LEFT.holdsX(x)
@@ -639,8 +648,6 @@ class CharacterPlacementBranch extends BranchPackage {
                 : CharacterEditorSide.RIGHT.getSuffix();
     }
 
-    // The side a stamp was cut on, its first sided top bone's; none for a part of the centre, whose own twins (a
-    // head's eyes) hang below a top bone of no side
     private String resolveStampSide(StampHandle stampHandle) {
 
         ArpgArrayStruct bones = stampHandle.getBonesArpg();
@@ -651,8 +658,8 @@ class CharacterPlacementBranch extends BranchPackage {
             String side = CharacterMeshUtility.toSideSuffix(
                     ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
 
-            if (!side.isEmpty() && ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_PARENT, "")
-                    .isEmpty())
+            if (!side.isEmpty()
+                    && ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "").isEmpty())
                 return side;
         }
 
@@ -661,28 +668,27 @@ class CharacterPlacementBranch extends BranchPackage {
 
     // Utility \\
 
-    // The bone weighing most over a face's corners
-    private int resolveFaceBone(RiggedMeshStruct mesh, int faceIndex) {
+    private int resolveFaceBone(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         if (faceIndex == EngineSetting.INDEX_NOT_FOUND)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        if (boneTotals.length < mesh.getRigHandle().getBoneCount())
-            this.boneTotals = new float[mesh.getRigHandle().getBoneCount()];
+        if (boneTotals.length < riggedMeshStruct.getRigHandle().getBoneCount())
+            this.boneTotals = new float[riggedMeshStruct.getRigHandle().getBoneCount()];
 
         Arrays.fill(boneTotals, 0f);
 
         int heaviest = EngineSetting.INDEX_NOT_FOUND;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int v = mesh.getFaceVertex(faceIndex, c);
+            int v = riggedMeshStruct.getFaceVertex(faceIndex, c);
 
-            for (int n = 0; n < mesh.getInfluenceCount(v); n++) {
+            for (int n = 0; n < riggedMeshStruct.getInfluenceCount(v); n++) {
 
-                int bone = mesh.getInfluenceBone(v, n);
+                int bone = riggedMeshStruct.getInfluenceBone(v, n);
 
-                boneTotals[bone] += mesh.getInfluenceWeight(v, n);
+                boneTotals[bone] += riggedMeshStruct.getInfluenceWeight(v, n);
 
                 if (heaviest == EngineSetting.INDEX_NOT_FOUND || boneTotals[bone] > boneTotals[heaviest])
                     heaviest = bone;
@@ -693,7 +699,9 @@ class CharacterPlacementBranch extends BranchPackage {
     }
 
     private float resolveDistance(int attachPoint, Vector3 point) {
+
         getAttachPoint(attachPoint, jointScratch);
+
         return (float) Math.sqrt(CharacterMeshUtility.distanceSquared(jointScratch, point));
     }
 }

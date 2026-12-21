@@ -4,8 +4,8 @@ import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerQuestionStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -26,18 +26,18 @@ class DialogueTrainerTagBranch extends BranchPackage {
     private WordManager wordManager;
 
     // Scratch
-    private StringBuilder tokenScratch;
-    private StringBuilder lineScratch;
+    private StringBuilder tokenScratchStringBuilder;
+    private StringBuilder lineScratchStringBuilder;
     private ObjectArrayList<String> tagScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.tokenScratch = new StringBuilder();
-        this.lineScratch = new StringBuilder();
+        this.tokenScratchStringBuilder = new StringBuilder();
+        this.lineScratchStringBuilder = new StringBuilder();
         this.tagScratch = new ObjectArrayList<>();
     }
 
@@ -48,7 +48,6 @@ class DialogueTrainerTagBranch extends BranchPackage {
 
     // Ask \\
 
-    // Every word of the line that may be swapped for a tag, in the order it lies
     void ask(String line, ObjectArrayList<DialogueTrainerQuestionStruct> questions) {
 
         questions.clear();
@@ -64,7 +63,6 @@ class DialogueTrainerTagBranch extends BranchPackage {
         }
     }
 
-    // True for a word written in braces, a tag already
     private boolean isTagged(String line, int start, int end) {
         return start > 0 && line.charAt(start - 1) == DialogueSetting.DIALOGUE_HEARD_TAG_OPEN
                 && end < line.length() && line.charAt(end) == DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE;
@@ -76,12 +74,12 @@ class DialogueTrainerTagBranch extends BranchPackage {
             int end,
             ObjectArrayList<DialogueTrainerQuestionStruct> questions) {
 
-        tokenScratch.setLength(0);
+        tokenScratchStringBuilder.setLength(0);
 
         for (int i = start; i < end; i++)
-            tokenScratch.append(Character.toLowerCase(line.charAt(i)));
+            tokenScratchStringBuilder.append(Character.toLowerCase(line.charAt(i)));
 
-        int wordID = wordManager.findWordID(tokenScratch.toString());
+        int wordID = wordManager.findWordID(tokenScratchStringBuilder.toString());
 
         if (wordID == EngineSetting.REGISTRY_RESERVED_ID)
             return;
@@ -106,11 +104,10 @@ class DialogueTrainerTagBranch extends BranchPackage {
                     start, end, line.substring(start, end), tagScratch.toArray(new String[0])));
     }
 
-    // A word carrying a tag never offered is never asked about at all: the little words every sentence holds
     private boolean isNeverOffered(String tagName) {
 
-        for (int i = 0; i < EditorSetting.DIALOGUE_TRAINER_UNOFFERED_TAGS.length; i++)
-            if (EditorSetting.DIALOGUE_TRAINER_UNOFFERED_TAGS[i].equals(tagName))
+        for (int i = 0; i < DialogueTrainerSetting.DIALOGUE_TRAINER_UNOFFERED_TAGS.length; i++)
+            if (DialogueTrainerSetting.DIALOGUE_TRAINER_UNOFFERED_TAGS[i].equals(tagName))
                 return true;
 
         return false;
@@ -118,33 +115,32 @@ class DialogueTrainerTagBranch extends BranchPackage {
 
     // Compose \\
 
-    // The line with every word whose tag was chosen written as that tag in braces
     String compose(String line, ObjectArrayList<DialogueTrainerQuestionStruct> questions) {
 
         int from = 0;
 
-        lineScratch.setLength(0);
+        lineScratchStringBuilder.setLength(0);
 
         for (int i = 0; i < questions.size(); i++) {
 
-            DialogueTrainerQuestionStruct question = questions.get(i);
+            DialogueTrainerQuestionStruct dialogueTrainerQuestionStruct = questions.get(i);
 
-            if (!question.isSwapped())
+            if (!dialogueTrainerQuestionStruct.isSwapped())
                 continue;
 
-            lineScratch.append(line, from, question.getStart());
-            lineScratch.append(DialogueSetting.DIALOGUE_HEARD_TAG_OPEN);
-            lineScratch.append(question.getTagNames()[question.getChosen()]);
-            lineScratch.append(DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE);
-            from = question.getEnd();
+            lineScratchStringBuilder.append(line, from, dialogueTrainerQuestionStruct.getStart());
+            lineScratchStringBuilder.append(DialogueSetting.DIALOGUE_HEARD_TAG_OPEN);
+            lineScratchStringBuilder.append(
+                    dialogueTrainerQuestionStruct.getTagNames()[dialogueTrainerQuestionStruct.getChosen()]);
+            lineScratchStringBuilder.append(DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE);
+            from = dialogueTrainerQuestionStruct.getEnd();
         }
 
-        lineScratch.append(line, from, line.length());
+        lineScratchStringBuilder.append(line, from, line.length());
 
-        return lineScratch.toString();
+        return lineScratchStringBuilder.toString();
     }
 
-    // A tag as it is written into a line
     String writeTag(String tagName) {
         return DialogueSetting.DIALOGUE_HEARD_TAG_OPEN + tagName + DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE;
     }

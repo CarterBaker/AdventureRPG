@@ -11,6 +11,7 @@ import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.race.RaceHandle;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -241,7 +242,7 @@ class RaceBuilder extends BuilderPackage {
 
     private SkinnedOverlayStruct[] parseOverlays(ArpgObjectStruct genderArpg, String genderName, String raceName) {
 
-        SkinnedOverlayStruct[] overlays = new SkinnedOverlayStruct[SkinnedOverlay.VALUES.length];
+        SkinnedOverlayStruct[] overlays = new SkinnedOverlayStruct[GeometrySetting.SKINNED_OVERLAY_COUNT];
 
         if (!ArpgUtility.hasObject(genderArpg, EntitySetting.RACE_KEY_OVERLAYS))
             return overlays;
@@ -253,7 +254,7 @@ class RaceBuilder extends BuilderPackage {
             SkinnedOverlay skinnedOverlay = ArpgUtility.toEnum(key, SkinnedOverlay.class);
             ArpgObjectStruct overlayArpg = overlaysArpg.getAsObject(key);
 
-            overlays[skinnedOverlay.ordinal()] = new SkinnedOverlayStruct(
+            overlays[skinnedOverlay.getIndex()] = new SkinnedOverlayStruct(
                     SkinnedVariantUtility.parse(overlayArpg, EntitySetting.RACE_KEY_STYLES, textureManager, genderName
                     + " " + key,
                             raceName),

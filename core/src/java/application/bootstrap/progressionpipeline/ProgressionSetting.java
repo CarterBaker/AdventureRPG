@@ -5,7 +5,7 @@ public class ProgressionSetting {
     /*
      * Every constant the progression pipeline owns: the content keys of genders, stats, attributes, tiers, damage
      * types, skills, deeds, trades and professions, levels and experience, power, proficiency, conduct, gear and
-     * vitality.
+     * vitality and the vitality pass.
      */
 
     // Gender Loader
@@ -284,4 +284,18 @@ public class ProgressionSetting {
     public static final String SOUND_CUE_LEVEL_UP = "progression/LevelUp";
     public static final String SOUND_CUE_SKILL = "progression/Skill";
     public static final String SOUND_CUE_PROFESSION = "progression/Profession";
+
+    // Vitality System
+    public static final String UNIFORM_VITALITY = "u_vitality";
+    public static final String UNIFORM_VITALITY_GLOW_COLOR = "u_glowColor";
+    public static final float VITALITY_BLEED_RATE = 3f;
+    public static final float VITALITY_BREATH_DARKNESS_MAX = 0.6f;
+    public static final float VITALITY_BREATH_DARKNESS_START = 0.35f;
+    public static final float VITALITY_DARKNESS_EASE = 1.25f;
+    public static final float VITALITY_DARKNESS_RATE = 4f;
+    public static final float VITALITY_DARKNESS_START = 0.7f;
+    public static final float VITALITY_GLOW_SECONDS = 2.2f;
+    public static final float VITALITY_TIME_PERIOD = 1000f;
+    public static final float VITALITY_VISIBLE_THRESHOLD = 0.005f;
+    public static final String SOUND_CUE_HEARTBEAT = "vitality/Heartbeat";
 }

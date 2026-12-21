@@ -6,8 +6,8 @@ import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
+import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryBranch;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.menueventsmanager.menus.inventory.InventoryBranch;
 import editor.runtime.EditorSetting;
 import engine.root.SystemPackage;
 

@@ -24,6 +24,7 @@ per frame), `WeatherPatternManager` (each grid's window of weather cells), `Wind
 | `precipitation/`, `precipitationmanager/` | `PrecipitationInstance`; manager, `PrecipitationBufferSystem`, `PrecipitationOcclusionBranch` |
 | `temperature/` | `TemperatureInstance` |
 | `skymanager/` | `SkyManager`, `SkyPaletteBranch`, `SkyColorSystem` (the single source of sky and cloud colour) |
+| Per window (`RuntimeContext` creates them) | `skymanager/SkySystem` (the sky pass with sun, moon and stars) and `SquintSystem` (glare), `cloudmanager/WeatherSystem` (the raymarched clouds), `precipitationmanager/PrecipitationSystem`, `windmanager/WindLineSystem` and `FallingLeafSystem` |
 | `util/` | `CloudNoiseUtility`, `SkyColorUtility`, `WeatherFlowUtility`, `WeatherNoiseUtility`, `WeatherScaleUtility` |
 
 ## Who owns each operation

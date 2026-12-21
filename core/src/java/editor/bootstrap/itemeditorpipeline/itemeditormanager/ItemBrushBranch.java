@@ -9,11 +9,11 @@ import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -44,8 +44,7 @@ class ItemBrushBranch extends BranchPackage {
     private ToolManager toolManager;
     private BrushManager brushManager;
 
-    // Stroke — whether one is held, whether it has become a drag, whether it builds or digs, the axis its plane faces
-    // along and which way, the layer of cells it is held to and where on that layer the last stamp was laid
+    // Stroke
     private boolean stroking;
     private boolean dragging;
     private boolean strokeAdding;
@@ -55,8 +54,7 @@ class ItemBrushBranch extends BranchPackage {
     private int lastU;
     private int lastV;
 
-    // Scratch — the stamp's centre cell, the axis and way the face struck faces, the cells a stamp or fill reaches,
-    // a ray's components and the cells a fill has met
+    // Scratch
     private int[] center;
     private int[] cell;
     private int faceAxis;
@@ -66,7 +64,7 @@ class ItemBrushBranch extends BranchPackage {
     private float[] rayDirection;
     private BitSet visited;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -82,6 +80,7 @@ class ItemBrushBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.itemEditBranch = get(ItemEditBranch.class);
         this.toolManager = get(ToolManager.class);
         this.brushManager = get(BrushManager.class);
@@ -89,10 +88,9 @@ class ItemBrushBranch extends BranchPackage {
 
     // Stroke \\
 
-    // A stroke begun on the face struck, held to its layer, its first stamp laid there
-    void beginStroke(ItemDocumentInstance document, boolean adding, SubVoxelHitStruct hit) {
+    void beginStroke(ItemDocumentInstance itemDocumentInstance, boolean adding, SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (!resolveCenter(adding, hit))
+        if (!resolveCenter(adding, subVoxelHitStruct))
             return;
 
         this.stroking = true;
@@ -104,12 +102,10 @@ class ItemBrushBranch extends BranchPackage {
         this.lastU = center[toUAxis(faceAxis)];
         this.lastV = center[toVAxis(faceAxis)];
 
-        stamp(document);
+        stamp(itemDocumentInstance);
     }
 
-    // The pointer's ray met with the stroke's layer, a stamp laid every Spacing from the last one toward it once the
-    // press has become a drag
-    void strokeTo(ItemDocumentInstance document, Vector3 origin, Vector3 direction) {
+    void strokeTo(ItemDocumentInstance itemDocumentInstance, Vector3 origin, Vector3 direction) {
 
         if (!stroking || !projectOnLayer(origin, direction))
             return;
@@ -120,7 +116,7 @@ class ItemBrushBranch extends BranchPackage {
         float dv = cell[vAxis] - lastV;
         float distance = (float) Math.sqrt(du * du + dv * dv);
 
-        if (!dragging && distance < EditorSetting.TOOL_ITEM_DRAG_THRESHOLD)
+        if (!dragging && distance < ItemEditorSetting.TOOL_ITEM_DRAG_THRESHOLD)
             return;
 
         this.dragging = true;
@@ -146,7 +142,7 @@ class ItemBrushBranch extends BranchPackage {
             center[strokeAxis] = strokeLayer;
             center[uAxis] = startU + Math.round(du * share);
             center[vAxis] = startV + Math.round(dv * share);
-            stamp(document);
+            stamp(itemDocumentInstance);
         }
 
         this.lastU = center[uAxis];
@@ -157,16 +153,15 @@ class ItemBrushBranch extends BranchPackage {
         this.stroking = false;
     }
 
-    private void stamp(ItemDocumentInstance document) {
+    private void stamp(ItemDocumentInstance itemDocumentInstance) {
 
-        collectStamp(document.getModel(), strokeAdding);
+        collectStamp(itemDocumentInstance.getModel(), strokeAdding);
         itemEditBranch.editCells(
-                document,
+                itemDocumentInstance,
                 reachedCells,
-                strokeAdding ? document.getSelectedPartIndex() : EngineSetting.INDEX_NOT_FOUND);
+                strokeAdding ? itemDocumentInstance.getSelectedPartIndex() : EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // The cell of the stroke's layer the ray crosses, in cell; false when the ray runs along the layer or away from it
     private boolean projectOnLayer(Vector3 origin, Vector3 direction) {
 
         toArray(origin, rayOrigin);
@@ -175,10 +170,10 @@ class ItemBrushBranch extends BranchPackage {
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
         float along = rayDirection[strokeAxis];
 
-        if (Math.abs(along) < EditorSetting.ITEM_EDITOR_STROKE_PARALLEL_EPSILON)
+        if (Math.abs(along) < ItemEditorSetting.ITEM_EDITOR_STROKE_PARALLEL_EPSILON)
             return false;
 
-        float distance = ((strokeLayer + EditorSetting.ITEM_EDITOR_CELL_MIDDLE) / resolution
+        float distance = ((strokeLayer + ItemEditorSetting.ITEM_EDITOR_CELL_MIDDLE) / resolution
                 - rayOrigin[strokeAxis]) / along;
 
         if (distance < 0f)
@@ -188,71 +183,69 @@ class ItemBrushBranch extends BranchPackage {
             cell[axis] = (int) Math.floor((rayOrigin[axis] + rayDirection[axis] * distance) * resolution);
 
         cell[strokeAxis] = strokeLayer;
+
         return true;
     }
 
     // Preview \\
 
-    // The cells the tool's stamp would reach where the pointer is, laid into the preview as cubes of its one part;
-    // false when it would reach none
     boolean buildPreview(
-            ItemDocumentInstance document,
+            ItemDocumentInstance itemDocumentInstance,
             boolean adding,
-            SubVoxelHitStruct hit,
-            SubVoxelModelStruct preview) {
+            SubVoxelHitStruct subVoxelHitStruct,
+            SubVoxelModelStruct previewSubVoxelModelStruct) {
 
-        preview.clear();
+        previewSubVoxelModelStruct.clear();
 
-        if (!resolveCenter(adding, hit))
+        if (!resolveCenter(adding, subVoxelHitStruct))
             return false;
 
-        collectStamp(document.getModel(), adding);
+        collectStamp(itemDocumentInstance.getModel(), adding);
 
         for (int i = 0; i < reachedCells.size(); i++)
-            preview.setCellPartAt(reachedCells.getInt(i), 0);
+            previewSubVoxelModelStruct.setCellPartAt(reachedCells.getInt(i), 0);
 
         return !reachedCells.isEmpty();
     }
 
     // Stamp \\
 
-    // The stamp's centre and the face it lies on: the empty cell before the face struck for Brush, the cube struck for
-    // Erase; a ray that only met the floor builds up from it
-    private boolean resolveCenter(boolean adding, SubVoxelHitStruct hit) {
+    private boolean resolveCenter(boolean adding, SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (adding ? !hit.hasPlacement() : !hit.hasTarget() || hit.isTargetWall())
+        if (adding
+                ? !subVoxelHitStruct.hasPlacement()
+                : !subVoxelHitStruct.hasTarget() || subVoxelHitStruct.isTargetWall())
             return false;
 
-        resolveFace(hit);
+        resolveFace(subVoxelHitStruct);
 
         if (adding) {
-            center[0] = hit.getPlaceX();
-            center[1] = hit.getPlaceY();
-            center[2] = hit.getPlaceZ();
+            center[EngineSetting.AXIS_X] = subVoxelHitStruct.getPlaceX();
+            center[EngineSetting.AXIS_Y] = subVoxelHitStruct.getPlaceY();
+            center[EngineSetting.AXIS_Z] = subVoxelHitStruct.getPlaceZ();
         } else {
-            center[0] = hit.getTargetX();
-            center[1] = hit.getTargetY();
-            center[2] = hit.getTargetZ();
+            center[EngineSetting.AXIS_X] = subVoxelHitStruct.getTargetX();
+            center[EngineSetting.AXIS_Y] = subVoxelHitStruct.getTargetY();
+            center[EngineSetting.AXIS_Z] = subVoxelHitStruct.getTargetZ();
         }
 
         return true;
     }
 
-    // The axis the face struck faces along and which way it faces, out of what was struck toward the pointer
-    private void resolveFace(SubVoxelHitStruct hit) {
+    private void resolveFace(SubVoxelHitStruct subVoxelHitStruct) {
 
         this.faceAxis = EngineSetting.AXIS_Y;
         this.faceSign = 1;
 
-        if (!hit.hasTarget() || !hit.hasPlacement())
+        if (!subVoxelHitStruct.hasTarget() || !subVoxelHitStruct.hasPlacement())
             return;
 
-        cell[0] = hit.getPlaceX() - hit.getTargetX();
-        cell[1] = hit.getPlaceY() - hit.getTargetY();
-        cell[2] = hit.getPlaceZ() - hit.getTargetZ();
+        cell[EngineSetting.AXIS_X] = subVoxelHitStruct.getPlaceX() - subVoxelHitStruct.getTargetX();
+        cell[EngineSetting.AXIS_Y] = subVoxelHitStruct.getPlaceY() - subVoxelHitStruct.getTargetY();
+        cell[EngineSetting.AXIS_Z] = subVoxelHitStruct.getPlaceZ() - subVoxelHitStruct.getTargetZ();
 
-        if (hit.isTargetWall()) {
-            this.faceAxis = hit.getTargetAxis();
+        if (subVoxelHitStruct.isTargetWall()) {
+            this.faceAxis = subVoxelHitStruct.getTargetAxis();
             this.faceSign = cell[faceAxis] >= 0 ? 1 : -1;
             return;
         }
@@ -265,16 +258,14 @@ class ItemBrushBranch extends BranchPackage {
             }
     }
 
-    // Every cell the tip reaches about the centre on the face: each column as deep as its coverage times Strength of
-    // the Depth reaches, built outward into empty cells or dug inward through filled ones
-    private void collectStamp(SubVoxelModelStruct model, boolean adding) {
+    private void collectStamp(SubVoxelModelStruct subVoxelModelStruct, boolean adding) {
 
         reachedCells.clear();
 
-        BrushHandle brush = brushManager.getActiveBrush();
+        BrushHandle brushHandle = brushManager.getActiveBrush();
         float radius = getRadius();
         float strength = toolManager.getOption(ToolCanvas.ITEM, ToolOption.STRENGTH);
-        float density = brush.getValue(BrushField.DENSITY);
+        float density = brushHandle.getValue(BrushField.DENSITY);
         int reach = (int) Math.ceil(radius);
         int deepest = Math.max(1, Math.round(toolManager.getOption(ToolCanvas.ITEM, ToolOption.DEPTH)));
         int uAxis = toUAxis(faceAxis);
@@ -284,7 +275,7 @@ class ItemBrushBranch extends BranchPackage {
         for (int dv = -reach; dv <= reach; dv++) {
             for (int du = -reach; du <= reach; du++) {
 
-                float coverage = BrushUtility.resolveCoverage(brush, du, dv, radius) * strength;
+                float coverage = BrushUtility.resolveCoverage(brushHandle, du, dv, radius) * strength;
 
                 if (coverage <= 0f)
                     continue;
@@ -294,16 +285,24 @@ class ItemBrushBranch extends BranchPackage {
                 cell[vAxis] = center[vAxis] + dv;
 
                 if (density < 1f && TerrainCarveUtility.rollCell(
-                        EditorSetting.ITEM_EDITOR_DENSITY_SEED, EditorSetting.ITEM_EDITOR_DENSITY_SALT,
-                        cell[0], cell[1], cell[2]) >= density)
+                        ItemEditorSetting.ITEM_EDITOR_DENSITY_SEED, ItemEditorSetting.ITEM_EDITOR_DENSITY_SALT,
+                        cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y], cell[EngineSetting.AXIS_Z]) >= density)
                     continue;
 
                 int depth = Math.max(1, (int) Math.ceil(coverage * deepest));
 
-                for (int layer = 0; layer < depth && model.isInside(cell[0], cell[1], cell[2]); layer++) {
+                for (int layer = 0; layer < depth
+                        && subVoxelModelStruct.isInside(
+                                cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                                cell[EngineSetting.AXIS_Z]); layer++) {
 
-                    if (model.isFilled(cell[0], cell[1], cell[2]) != adding)
-                        reachedCells.add(model.toCellIndex(cell[0], cell[1], cell[2]));
+                    if (subVoxelModelStruct.isFilled(
+                            cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                            cell[EngineSetting.AXIS_Z]) != adding)
+                        reachedCells.add(
+                                subVoxelModelStruct.toCellIndex(
+                                        cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                                        cell[EngineSetting.AXIS_Z]));
 
                     cell[faceAxis] += step;
                 }
@@ -313,36 +312,38 @@ class ItemBrushBranch extends BranchPackage {
 
     // Fill \\
 
-    // Every cube of the struck cube's part joined to it face to face moved into the selected part; a struck wall alone
-    void fill(ItemDocumentInstance document, SubVoxelHitStruct hit) {
+    void fill(ItemDocumentInstance itemDocumentInstance, SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (!hit.hasTarget())
+        if (!subVoxelHitStruct.hasTarget())
             return;
 
-        if (hit.isTargetWall()) {
+        if (subVoxelHitStruct.isTargetWall()) {
             itemEditBranch.editWall(
-                    document, hit.getTargetAxis(), hit.getTargetX(), hit.getTargetY(), hit.getTargetZ(),
-                    document.getSelectedPartIndex());
+                    itemDocumentInstance, subVoxelHitStruct.getTargetAxis(), subVoxelHitStruct.getTargetX(),
+                    subVoxelHitStruct.getTargetY(), subVoxelHitStruct.getTargetZ(),
+                    itemDocumentInstance.getSelectedPartIndex());
             return;
         }
 
-        SubVoxelModelStruct model = document.getModel();
-        int part = model.getCellPart(hit.getTargetX(), hit.getTargetY(), hit.getTargetZ());
+        SubVoxelModelStruct subVoxelModelStruct = itemDocumentInstance.getModel();
+        int part = subVoxelModelStruct.getCellPart(
+                subVoxelHitStruct.getTargetX(), subVoxelHitStruct.getTargetY(), subVoxelHitStruct.getTargetZ());
 
-        if (part == document.getSelectedPartIndex())
+        if (part == itemDocumentInstance.getSelectedPartIndex())
             return;
 
-        collectRun(model, part, hit.getTargetX(), hit.getTargetY(), hit.getTargetZ());
-        itemEditBranch.editCells(document, reachedCells, document.getSelectedPartIndex());
+        collectRun(
+                subVoxelModelStruct, part, subVoxelHitStruct.getTargetX(), subVoxelHitStruct.getTargetY(),
+                subVoxelHitStruct.getTargetZ());
+        itemEditBranch.editCells(itemDocumentInstance, reachedCells, itemDocumentInstance.getSelectedPartIndex());
     }
 
-    // The run of the part's cubes joined face to face from the cell, walked breadth first through reachedCells
-    private void collectRun(SubVoxelModelStruct model, int part, int x, int y, int z) {
+    private void collectRun(SubVoxelModelStruct subVoxelModelStruct, int part, int x, int y, int z) {
 
         reachedCells.clear();
         visited.clear();
 
-        int first = model.toCellIndex(x, y, z);
+        int first = subVoxelModelStruct.toCellIndex(x, y, z);
 
         visited.set(first);
         reachedCells.add(first);
@@ -351,28 +352,30 @@ class ItemBrushBranch extends BranchPackage {
 
             int index = reachedCells.getInt(i);
 
-            cell[0] = index % model.getSizeX();
-            cell[1] = index / model.getSizeX() % model.getSizeY();
-            cell[2] = index / (model.getSizeX() * model.getSizeY());
+            cell[EngineSetting.AXIS_X] = index % subVoxelModelStruct.getSizeX();
+            cell[EngineSetting.AXIS_Y] = index / subVoxelModelStruct.getSizeX() % subVoxelModelStruct.getSizeY();
+            cell[EngineSetting.AXIS_Z] = index / (subVoxelModelStruct.getSizeX() * subVoxelModelStruct.getSizeY());
 
             for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
-                for (int side = -1; side <= 1; side += 2) {
+                for (int side = -1; side <= 1; side += EngineSetting.SIGN_STEP) {
 
                     cell[axis] += side;
-                    addToRun(model, part);
+                    addToRun(subVoxelModelStruct, part);
                     cell[axis] -= side;
                 }
         }
     }
 
-    private void addToRun(SubVoxelModelStruct model, int part) {
+    private void addToRun(SubVoxelModelStruct subVoxelModelStruct, int part) {
 
-        if (!model.isInside(cell[0], cell[1], cell[2]))
+        if (!subVoxelModelStruct.isInside(
+                cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y], cell[EngineSetting.AXIS_Z]))
             return;
 
-        int index = model.toCellIndex(cell[0], cell[1], cell[2]);
+        int index = subVoxelModelStruct.toCellIndex(
+                cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y], cell[EngineSetting.AXIS_Z]);
 
-        if (visited.get(index) || model.getCellPartAt(index) != part)
+        if (visited.get(index) || subVoxelModelStruct.getCellPartAt(index) != part)
             return;
 
         visited.set(index);
@@ -386,16 +389,17 @@ class ItemBrushBranch extends BranchPackage {
     }
 
     private static int toUAxis(int axis) {
-        return (axis + 1) % EngineSetting.AXIS_COUNT;
+        return (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
     }
 
     private static int toVAxis(int axis) {
-        return (axis + 2) % EngineSetting.AXIS_COUNT;
+        return (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
     }
 
     private static void toArray(Vector3 vector, float[] components) {
-        components[0] = vector.x;
-        components[1] = vector.y;
-        components[2] = vector.z;
+
+        components[EngineSetting.AXIS_X] = vector.x;
+        components[EngineSetting.AXIS_Y] = vector.y;
+        components[EngineSetting.AXIS_Z] = vector.z;
     }
 }

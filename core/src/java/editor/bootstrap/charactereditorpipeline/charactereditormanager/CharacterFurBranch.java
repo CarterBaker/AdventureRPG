@@ -5,6 +5,7 @@ import java.util.Arrays;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterLoopUtility;
@@ -13,7 +14,6 @@ import editor.bootstrap.stamppipeline.stamp.StampFurStruct;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -52,7 +52,7 @@ class CharacterFurBranch extends BranchPackage {
     private CharacterWeightBranch characterWeightBranch;
     private ToolManager toolManager;
 
-    // Root — the face's corners a card roots between and the share each holds of it
+    // Root
     private IntArrayList rootCorners;
     private FloatArrayList rootShares;
 
@@ -65,7 +65,7 @@ class CharacterFurBranch extends BranchPackage {
     private Vector3 pointScratch;
     private Matrix4 blendScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -86,6 +86,7 @@ class CharacterFurBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
@@ -95,25 +96,24 @@ class CharacterFurBranch extends BranchPackage {
 
     // Cards \\
 
-    // Every card a fur placement lays, each with its frame in the bind pose and the place on its face it roots at
-    void resolveCards(RiggedMeshStruct mesh, CharacterPartPlacementStruct placement) {
+    void resolveCards(RiggedMeshStruct riggedMeshStruct, CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        StampFurStruct fur = placement.getStampHandle().getFur();
-        float scale = placement.getScale();
-        float radius = fur.getRadius() * scale;
-        float spacing = fur.getSpacing() * scale;
-        Vector3 point = placement.getPoint();
+        StampFurStruct stampFurStruct = characterPartPlacementStruct.getStampHandle().getFur();
+        float scale = characterPartPlacementStruct.getScale();
+        float radius = stampFurStruct.getRadius() * scale;
+        float spacing = stampFurStruct.getSpacing() * scale;
+        Vector3 point = characterPartPlacementStruct.getPoint();
 
-        placement.clearFur();
+        characterPartPlacementStruct.clearFur();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            if (!CharacterLoopUtility.isSurface(mesh, f))
+            if (!CharacterLoopUtility.isSurface(riggedMeshStruct, f))
                 continue;
 
-            float area = measureFace(mesh, f);
+            float area = measureFace(riggedMeshStruct, f);
 
-            if (area <= 0f || normalScratch.dot(placement.getNormal()) <= 0f
+            if (area <= 0f || normalScratch.dot(characterPartPlacementStruct.getNormal()) <= 0f
                     || CharacterMeshUtility.distanceSquared(centreScratch, point) > radius * radius)
                 continue;
 
@@ -121,51 +121,52 @@ class CharacterFurBranch extends BranchPackage {
             int count = (int) expected + (hash(f, EngineSetting.INDEX_NOT_FOUND) < expected - (int) expected ? 1 : 0);
 
             for (int k = 0; k < count; k++)
-                addCard(mesh, f, k, fur, placement, radius);
+                addCard(riggedMeshStruct, f, k, stampFurStruct, characterPartPlacementStruct, radius);
         }
     }
 
-    // One card rooted at its hashed place on a face, kept only where it lies within the patch
     private void addCard(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int faceIndex,
             int card,
-            StampFurStruct fur,
-            CharacterPartPlacementStruct placement,
+            StampFurStruct stampFurStruct,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
             float radius) {
 
-        int channel = card * EditorSetting.CHARACTER_FUR_HASH_CHANNELS;
-        float u = hash(faceIndex, channel + EditorSetting.CHARACTER_FUR_CHANNEL_U);
-        float v = hash(faceIndex, channel + EditorSetting.CHARACTER_FUR_CHANNEL_V);
+        int channel = card * CharacterEditorSetting.CHARACTER_FUR_HASH_CHANNELS;
+        float u = hash(faceIndex, channel + CharacterEditorSetting.CHARACTER_FUR_CHANNEL_U);
+        float v = hash(faceIndex, channel + CharacterEditorSetting.CHARACTER_FUR_CHANNEL_V);
 
-        resolveRoot(mesh, faceIndex, u, v, rootScratch);
+        resolveRoot(riggedMeshStruct, faceIndex, u, v, rootScratch);
 
-        if (CharacterMeshUtility.distanceSquared(rootScratch, placement.getPoint()) > radius * radius)
+        if (CharacterMeshUtility.distanceSquared(
+                rootScratch, characterPartPlacementStruct.getPoint()) > radius * radius)
             return;
 
-        float jitter = fur.getJitter();
-        float size = placement.getScale()
-                * (1f + jitter * (hash(faceIndex, channel + EditorSetting.CHARACTER_FUR_CHANNEL_LENGTH) * 2f - 1f));
-        float turn = (float) Math.toRadians(
-                toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.TURN)
-                        + EditorSetting.CHARACTER_FUR_TURN_JITTER_DEGREES * jitter
-                                * (hash(faceIndex, channel + EditorSetting.CHARACTER_FUR_CHANNEL_TURN) * 2f - 1f));
+        float jitter = stampFurStruct.getJitter();
+        float lengthHash = hash(faceIndex, channel + CharacterEditorSetting.CHARACTER_FUR_CHANNEL_LENGTH);
+        float size = characterPartPlacementStruct.getScale()
+                * (1f + jitter * (lengthHash * EngineSetting.SIGNED_UNIT_SPAN - 1f));
+        float turnHash = hash(faceIndex, channel + CharacterEditorSetting.CHARACTER_FUR_CHANNEL_TURN);
+        float turn = (float) Math.toRadians(toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.TURN)
+                + CharacterEditorSetting.CHARACTER_FUR_TURN_JITTER_DEGREES * jitter
+                        * (turnHash * EngineSetting.SIGNED_UNIT_SPAN - 1f));
 
-        writeFrame(placement.addFurCard(faceIndex, u, v), placement.isMirrored() ? -turn : turn, size);
+        writeFrame(
+                characterPartPlacementStruct.addFurCard(faceIndex, u, v),
+                characterPartPlacementStruct.isMirrored() ? -turn : turn, size);
     }
 
-    // A card's frame: it stands along the face's normal, combs along the surface toward the comb turned about the
-    // normal, crosses the two, and sits on its root
     private void writeFrame(Matrix4 frame, float turn, float size) {
 
-        float[] comb = EditorSetting.CHARACTER_FUR_COMB;
+        float[] comb = CharacterEditorSetting.CHARACTER_FUR_COMB;
         float sign = toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.COMB)
-                == EditorSetting.CHARACTER_FUR_COMB_FLIPPED ? -1f : 1f;
+                == CharacterEditorSetting.CHARACTER_FUR_COMB_FLIPPED ? -1f : 1f;
 
         projectComb(comb, sign);
 
-        if (combScratch.length() <= EditorSetting.CHARACTER_VIEW_RAY_EPSILON)
-            projectComb(EditorSetting.CHARACTER_FUR_COMB_FALLBACK, sign);
+        if (combScratch.length() <= CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON)
+            projectComb(CharacterEditorSetting.CHARACTER_FUR_COMB_FALLBACK, sign);
 
         combScratch.normalize();
         sideScratch.set(
@@ -192,10 +193,11 @@ class CharacterFurBranch extends BranchPackage {
                 0f, 0f, 0f, 1f);
     }
 
-    // The comb, flipped by the sign given, with the part along the face's normal taken out
     private void projectComb(float[] comb, float sign) {
 
-        combScratch.set(comb[0] * sign, comb[1] * sign, comb[2] * sign);
+        combScratch.set(
+                comb[EngineSetting.AXIS_X] * sign, comb[EngineSetting.AXIS_Y] * sign,
+                comb[EngineSetting.AXIS_Z] * sign);
 
         float along = combScratch.dot(normalScratch);
 
@@ -204,73 +206,73 @@ class CharacterFurBranch extends BranchPackage {
 
     // Lay \\
 
-    // The cards of a fur placement, and its twin's when one is given, laid on the body as one edit; false, with the
-    // status saying why, when none could be
     boolean lay(
-            CharacterMeshDocumentInstance document,
-            CharacterPartPlacementStruct placement,
-            CharacterPartPlacementStruct twin) {
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            CharacterPartPlacementStruct twinCharacterPartPlacementStruct) {
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
 
-        int laid = appendCards(document.getMesh(), placement);
+        int laid = appendCards(characterMeshDocumentInstance.getMesh(), characterPartPlacementStruct);
 
-        if (twin != null)
-            laid += appendCards(document.getMesh(), twin);
+        if (twinCharacterPartPlacementStruct != null)
+            laid += appendCards(characterMeshDocumentInstance.getMesh(), twinCharacterPartPlacementStruct);
 
         if (laid == 0) {
-            characterHistoryBranch.cancel(document);
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_FUR_MESSAGE_NONE);
+            characterHistoryBranch.cancel(characterMeshDocumentInstance);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_FUR_MESSAGE_NONE);
             return false;
         }
 
-        if (!characterMeshBranch.finishEdit(document))
+        if (!characterMeshBranch.finishEdit(characterMeshDocumentInstance))
             return false;
 
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_FUR_MESSAGE_LAID + laid);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_FUR_MESSAGE_LAID + laid);
 
         return true;
     }
 
-    // Every card of a placement brought into the body: the stamp's card carried by its frame, weighed and shaped as
-    // its root is, its faces as the card's
-    private int appendCards(RiggedMeshStruct mesh, CharacterPartPlacementStruct placement) {
+    private int appendCards(
+            RiggedMeshStruct riggedMeshStruct,
+            CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        RiggedMeshStruct card = placement.getStampHandle().getMesh();
+        RiggedMeshStruct cardRiggedMeshStruct = characterPartPlacementStruct.getStampHandle().getMesh();
 
-        for (int c = 0; c < placement.getFurCount(); c++) {
+        for (int c = 0; c < characterPartPlacementStruct.getFurCount(); c++) {
 
-            int vertexBase = mesh.getVertexCount();
+            int vertexBase = riggedMeshStruct.getVertexCount();
 
-            for (int v = 0; v < card.getVertexCount(); v++) {
+            for (int v = 0; v < cardRiggedMeshStruct.getVertexCount(); v++) {
 
                 CharacterPoseUtility.transformPoint(
-                        placement.getFurFrame(c), card.getX(v), card.getY(v), card.getZ(v), pointScratch);
+                        characterPartPlacementStruct.getFurFrame(c), cardRiggedMeshStruct.getX(v),
+                        cardRiggedMeshStruct.getY(v), cardRiggedMeshStruct.getZ(v), pointScratch);
 
-                int copy = mesh.addVertex(0f, 0f, 0f);
+                int copy = riggedMeshStruct.addVertex(0f, 0f, 0f);
 
-                CharacterMeshUtility.setRoundedPosition(mesh, copy, pointScratch.x, pointScratch.y, pointScratch.z);
+                CharacterMeshUtility.setRoundedPosition(
+                        riggedMeshStruct, copy, pointScratch.x, pointScratch.y, pointScratch.z);
             }
 
-            resolveShares(mesh, placement.getFurFace(c), placement.getFurU(c), placement.getFurV(c));
-            characterWeightBranch.blend(mesh, rootCorners, rootShares, vertexBase);
+            resolveShares(
+                    riggedMeshStruct, characterPartPlacementStruct.getFurFace(c),
+                    characterPartPlacementStruct.getFurU(c), characterPartPlacementStruct.getFurV(c));
+            characterWeightBranch.blend(riggedMeshStruct, rootCorners, rootShares, vertexBase);
 
-            for (int v = 1; v < card.getVertexCount(); v++)
-                mesh.copyInfluences(vertexBase, vertexBase + v);
+            for (int v = 1; v < cardRiggedMeshStruct.getVertexCount(); v++)
+                riggedMeshStruct.copyInfluences(vertexBase, vertexBase + v);
 
-            followMorphs(mesh, vertexBase, card.getVertexCount());
+            followMorphs(riggedMeshStruct, vertexBase, cardRiggedMeshStruct.getVertexCount());
 
-            for (int f = 0; f < card.getFaceCount(); f++)
-                appendFace(mesh, card, f, vertexBase);
+            for (int f = 0; f < cardRiggedMeshStruct.getFaceCount(); f++)
+                appendFace(riggedMeshStruct, cardRiggedMeshStruct, f, vertexBase);
         }
 
-        return placement.getFurCount();
+        return characterPartPlacementStruct.getFurCount();
     }
 
-    // Every shape key moves a card as far as it moves the card's root, so the fur rides a reshaped body
-    private void followMorphs(RiggedMeshStruct mesh, int vertexBase, int vertexCount) {
-
-        for (int m = 0; m < mesh.getMorphCount(); m++) {
+    private void followMorphs(RiggedMeshStruct riggedMeshStruct, int vertexBase, int vertexCount) {
+        for (int m = 0; m < riggedMeshStruct.getMorphCount(); m++) {
 
             float dx = 0f;
             float dy = 0f;
@@ -278,16 +280,16 @@ class CharacterFurBranch extends BranchPackage {
 
             for (int i = 0; i < rootCorners.size(); i++) {
 
-                int entry = mesh.findMorphEntry(m, rootCorners.getInt(i));
+                int entry = riggedMeshStruct.findMorphEntry(m, rootCorners.getInt(i));
 
                 if (entry == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
                 float share = rootShares.getFloat(i);
 
-                dx += mesh.getMorphDelta(m, entry, 0) * share;
-                dy += mesh.getMorphDelta(m, entry, 1) * share;
-                dz += mesh.getMorphDelta(m, entry, 2) * share;
+                dx += riggedMeshStruct.getMorphDelta(m, entry, 0) * share;
+                dy += riggedMeshStruct.getMorphDelta(m, entry, 1) * share;
+                dz += riggedMeshStruct.getMorphDelta(m, entry, EngineSetting.AXIS_Z) * share;
             }
 
             if (Math.abs(dx) <= GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
@@ -296,35 +298,40 @@ class CharacterFurBranch extends BranchPackage {
                 continue;
 
             for (int v = 0; v < vertexCount; v++)
-                mesh.setMorphDelta(m, vertexBase + v, dx, dy, dz);
+                riggedMeshStruct.setMorphDelta(m, vertexBase + v, dx, dy, dz);
         }
     }
 
-    private void appendFace(RiggedMeshStruct mesh, RiggedMeshStruct card, int faceIndex, int vertexBase) {
+    private void appendFace(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshStruct cardRiggedMeshStruct,
+            int faceIndex,
+            int vertexBase) {
 
-        int copy = mesh.addFace(
-                vertexBase + card.getFaceVertex(faceIndex, 0),
-                vertexBase + card.getFaceVertex(faceIndex, 1),
-                vertexBase + card.getFaceVertex(faceIndex, 2),
-                vertexBase + card.getFaceVertex(faceIndex, 3),
-                mesh.resolveTexture(card.getTextureName(card.getFaceTexture(faceIndex))));
+        int copy = riggedMeshStruct.addFace(
+                vertexBase + cardRiggedMeshStruct.getFaceVertex(faceIndex, 0),
+                vertexBase + cardRiggedMeshStruct.getFaceVertex(faceIndex, 1),
+                vertexBase + cardRiggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD),
+                vertexBase + cardRiggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH),
+                riggedMeshStruct.resolveTexture(
+                        cardRiggedMeshStruct.getTextureName(cardRiggedMeshStruct.getFaceTexture(faceIndex))));
 
-        mesh.setFaceZone(copy, card.getFaceZone(faceIndex));
-        mesh.setFacePins(copy, card.getFacePins(faceIndex));
+        riggedMeshStruct.setFaceZone(copy, cardRiggedMeshStruct.getFaceZone(faceIndex));
+        riggedMeshStruct.setFacePins(copy, cardRiggedMeshStruct.getFacePins(faceIndex));
 
-        if (!card.hasAuthoredUVs(faceIndex))
+        if (!cardRiggedMeshStruct.hasAuthoredUVs(faceIndex))
             return;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(copy); c++)
-            mesh.setFaceUV(copy, c, card.getFaceU(faceIndex, c), card.getFaceV(faceIndex, c));
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(copy); c++)
+            riggedMeshStruct.setFaceUV(
+                    copy, c, cardRiggedMeshStruct.getFaceU(faceIndex, c), cardRiggedMeshStruct.getFaceV(faceIndex, c));
     }
 
     // Root \\
 
-    // A place on a face, bilinear across its corners in their order
-    private void resolveRoot(RiggedMeshStruct mesh, int faceIndex, float u, float v, Vector3 out) {
+    private void resolveRoot(RiggedMeshStruct riggedMeshStruct, int faceIndex, float u, float v, Vector3 out) {
 
-        resolveShares(mesh, faceIndex, u, v);
+        resolveShares(riggedMeshStruct, faceIndex, u, v);
         out.set(0f, 0f, 0f);
 
         for (int i = 0; i < rootCorners.size(); i++) {
@@ -332,34 +339,36 @@ class CharacterFurBranch extends BranchPackage {
             int corner = rootCorners.getInt(i);
             float share = rootShares.getFloat(i);
 
-            out.add(mesh.getX(corner) * share, mesh.getY(corner) * share, mesh.getZ(corner) * share);
+            out.add(
+                    riggedMeshStruct.getX(corner) * share, riggedMeshStruct.getY(corner) * share,
+                    riggedMeshStruct.getZ(corner) * share);
         }
     }
 
-    // A card's frame carried to where the view poses it: the skinning matrices of its root's corners blended by the
-    // share each holds of the root, as its weights are blended once laid, times its frame in the bind pose
     void resolveShownFrame(
-            RiggedMeshStruct mesh,
-            CharacterPartPlacementStruct placement,
+            RiggedMeshStruct riggedMeshStruct,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
             int card,
             Matrix4[] skinningMatrices,
             Matrix4 out) {
 
-        Matrix4 frame = placement.getFurFrame(card);
+        Matrix4 frame = characterPartPlacementStruct.getFurFrame(card);
 
         if (skinningMatrices == null) {
             out.set(frame);
             return;
         }
 
-        resolveShares(mesh, placement.getFurFace(card), placement.getFurU(card), placement.getFurV(card));
+        resolveShares(
+                riggedMeshStruct, characterPartPlacementStruct.getFurFace(card),
+                characterPartPlacementStruct.getFurU(card), characterPartPlacementStruct.getFurV(card));
         Arrays.fill(out.val, 0f);
 
         for (int i = 0; i < rootCorners.size(); i++) {
 
             float share = rootShares.getFloat(i);
 
-            CharacterMeshUtility.resolveBlend(mesh, rootCorners.getInt(i), skinningMatrices, blendScratch);
+            CharacterMeshUtility.resolveBlend(riggedMeshStruct, rootCorners.getInt(i), skinningMatrices, blendScratch);
 
             for (int k = 0; k < out.val.length; k++)
                 out.val[k] += blendScratch.val[k] * share;
@@ -368,41 +377,37 @@ class CharacterFurBranch extends BranchPackage {
         out.multiply(frame);
     }
 
-    // The share each of a face's corners holds of a place on it: (1 - u)(1 - v), u(1 - v), uv and (1 - u)v
-    private void resolveShares(RiggedMeshStruct mesh, int faceIndex, float u, float v) {
+    private void resolveShares(RiggedMeshStruct riggedMeshStruct, int faceIndex, float u, float v) {
 
         rootCorners.clear();
         rootShares.clear();
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            float alongU = c == 1 || c == 2 ? u : 1f - u;
-            float alongV = c >= 2 ? v : 1f - v;
+            float alongU =
+                    c == GeometrySetting.QUAD_CORNER_SECOND || c == GeometrySetting.QUAD_CORNER_THIRD ? u : 1f - u;
+            float alongV = c >= GeometrySetting.QUAD_CORNER_THIRD ? v : 1f - v;
 
-            rootCorners.add(mesh.getFaceVertex(faceIndex, c));
+            rootCorners.add(riggedMeshStruct.getFaceVertex(faceIndex, c));
             rootShares.add(alongU * alongV);
         }
     }
 
-    // A face's area, its centre and its unit Newell normal left in the scratch
-    private float measureFace(RiggedMeshStruct mesh, int faceIndex) {
+    private float measureFace(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         centreScratch.set(0f, 0f, 0f);
         normalScratch.set(0f, 0f, 0f);
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int a = mesh.getFaceVertex(faceIndex, c);
-            int b = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, c));
+            int a = riggedMeshStruct.getFaceVertex(faceIndex, c);
+            int b = riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, c));
 
-            centreScratch.add(mesh.getX(a), mesh.getY(a), mesh.getZ(a));
-            normalScratch.add(
-                    (mesh.getY(a) - mesh.getY(b)) * (mesh.getZ(a) + mesh.getZ(b)),
-                    (mesh.getZ(a) - mesh.getZ(b)) * (mesh.getX(a) + mesh.getX(b)),
-                    (mesh.getX(a) - mesh.getX(b)) * (mesh.getY(a) + mesh.getY(b)));
+            centreScratch.add(riggedMeshStruct.getX(a), riggedMeshStruct.getY(a), riggedMeshStruct.getZ(a));
+            CharacterMeshUtility.addNewellEdge(riggedMeshStruct, a, b, normalScratch);
         }
 
-        centreScratch.divide(mesh.getFaceCornerCount(faceIndex));
+        centreScratch.divide(riggedMeshStruct.getFaceCornerCount(faceIndex));
 
         float length = normalScratch.length();
 
@@ -411,14 +416,13 @@ class CharacterFurBranch extends BranchPackage {
 
         normalScratch.divide(length);
 
-        return length * 0.5f;
+        return length * EngineSetting.HALF;
     }
 
     // Utility \\
 
-    // A number from 0 to 1 drawn from a face and a channel, the same every time
     private static float hash(int faceIndex, int channel) {
         return BiomeFieldUtility.hash01(
-                BiomeFieldUtility.hashCell(EditorSetting.CHARACTER_FUR_SALT, faceIndex, channel));
+                BiomeFieldUtility.hashCell(CharacterEditorSetting.CHARACTER_FUR_SALT, faceIndex, channel));
     }
 }

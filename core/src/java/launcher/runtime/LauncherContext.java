@@ -1,6 +1,6 @@
 package launcher.runtime;
 
-import application.runtime.menu.MenuSystem;
+import application.bootstrap.menupipeline.menumanager.MenuSystem;
 import engine.root.ContextPackage;
 import launcher.runtime.menu.LauncherMenuSystem;
 import launcher.runtime.menueventsmanager.LauncherMenuEventsManager;

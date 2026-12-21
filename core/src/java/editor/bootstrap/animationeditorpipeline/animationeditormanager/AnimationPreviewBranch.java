@@ -3,8 +3,8 @@ package editor.bootstrap.animationeditorpipeline.animationeditormanager;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgObjectStruct;
@@ -24,32 +24,33 @@ class AnimationPreviewBranch extends BranchPackage {
     private RigManager rigManager;
     private AnimationManager animationManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.rigManager = get(RigManager.class);
         this.animationManager = get(AnimationManager.class);
     }
 
     // Preview \\
 
-    void rebuild(AnimationDocumentInstance document, ArpgObjectStruct clipArpg) {
+    void rebuild(AnimationDocumentInstance animationDocumentInstance, ArpgObjectStruct clipArpg) {
 
         RigHandle rigHandle = resolveRig(clipArpg);
 
         try {
-            document.setPreview(rigHandle, animationManager.buildPreviewClip(document.getClipName(), clipArpg));
+            animationDocumentInstance.setPreview(
+                    rigHandle, animationManager.buildPreviewClip(animationDocumentInstance.getClipName(), clipArpg));
         } catch (InternalException e) {
-            document.refusePreview(rigHandle, e.getMessage());
+            animationDocumentInstance.refusePreview(rigHandle, e.getMessage());
         }
     }
 
     private RigHandle resolveRig(ArpgObjectStruct clipArpg) {
-
         try {
             return rigManager.getRigHandleFromRigName(
-                    ArpgUtility.getString(clipArpg, EditorSetting.ANIMATION_EDITOR_FIELD_RIG, ""));
+                    ArpgUtility.getString(clipArpg, AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG, ""));
         } catch (InternalException e) {
             return null;
         }

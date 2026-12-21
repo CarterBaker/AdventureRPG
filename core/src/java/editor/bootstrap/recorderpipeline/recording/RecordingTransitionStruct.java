@@ -19,9 +19,9 @@ public class RecordingTransitionStruct extends StructPackage {
 
     // Transition
     private boolean active;
-    private RecordingClipStruct clip;
+    private RecordingClipInstance recordingClipInstance;
     private RecorderClipEdge edge;
-    private RecordingClipStruct carried;
+    private RecordingClipInstance carriedRecordingClipInstance;
     private TransitionHandle transitionHandle;
     private float mix;
     private boolean withoutShown;
@@ -32,28 +32,29 @@ public class RecordingTransitionStruct extends StructPackage {
     // Management \\
 
     public void set(
-            RecordingClipStruct clip,
+            RecordingClipInstance recordingClipInstance,
             RecorderClipEdge edge,
-            RecordingClipStruct carried,
+            RecordingClipInstance carriedRecordingClipInstance,
             TransitionHandle transitionHandle,
             float mix,
             boolean withoutShown) {
 
         // Transition
         this.active = true;
-        this.clip = clip;
+        this.recordingClipInstance = recordingClipInstance;
         this.edge = edge;
-        this.carried = carried;
+        this.carriedRecordingClipInstance = carriedRecordingClipInstance;
         this.transitionHandle = transitionHandle;
         this.mix = mix;
         this.withoutShown = withoutShown;
     }
 
     public void clear() {
+
         this.active = false;
-        this.clip = null;
+        this.recordingClipInstance = null;
         this.edge = null;
-        this.carried = null;
+        this.carriedRecordingClipInstance = null;
         this.transitionHandle = null;
         this.mix = 0f;
         this.withoutShown = false;
@@ -65,16 +66,16 @@ public class RecordingTransitionStruct extends StructPackage {
         return active;
     }
 
-    public RecordingClipStruct getClip() {
-        return clip;
+    public RecordingClipInstance getClip() {
+        return recordingClipInstance;
     }
 
     public RecorderClipEdge getEdge() {
         return edge;
     }
 
-    public RecordingClipStruct getCarried() {
-        return carried;
+    public RecordingClipInstance getCarried() {
+        return carriedRecordingClipInstance;
     }
 
     public TransitionHandle getTransitionHandle() {
@@ -85,18 +86,14 @@ public class RecordingTransitionStruct extends StructPackage {
         return mix;
     }
 
-    // True when the timeline shows a picture with the clip set aside, so both sides must be rendered
     public boolean isWithoutShown() {
         return withoutShown;
     }
 
-    // True when the side the picture comes from is the timeline without the clip
     public boolean isFromWithout() {
         return edge == RecorderClipEdge.START;
     }
 
-    // True when this frame plays the timeline without the clip; the side asked for is kept from frame to frame,
-    // and only ever played while a transition shows a picture there
     public boolean isWithoutPlayed() {
         return active && withoutShown && withoutPlayed;
     }

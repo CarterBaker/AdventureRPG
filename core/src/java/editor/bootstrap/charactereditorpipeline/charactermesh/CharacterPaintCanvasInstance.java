@@ -22,19 +22,17 @@ public class CharacterPaintCanvasInstance extends ImageLayerStackInstance {
     private int mapIndex;
     private File file;
 
-    // Tile — the tile painted, the alias the map is, and what the map holds where nothing paints it
+    // Tile
     private int tileID;
-    private AliasStruct alias;
+    private AliasStruct aliasStruct;
     private int defaultColor;
-
-    // Constructor \
 
     public void constructor(
             String textureName,
             int mapIndex,
             File file,
             int tileID,
-            AliasStruct alias,
+            AliasStruct aliasStruct,
             int width,
             int height,
             int defaultColor) {
@@ -48,11 +46,9 @@ public class CharacterPaintCanvasInstance extends ImageLayerStackInstance {
 
         // Tile
         this.tileID = tileID;
-        this.alias = alias;
+        this.aliasStruct = aliasStruct;
         this.defaultColor = defaultColor;
     }
-
-    // Accessible \
 
     public String getTextureName() {
         return textureName;
@@ -71,10 +67,9 @@ public class CharacterPaintCanvasInstance extends ImageLayerStackInstance {
     }
 
     public AliasStruct getAlias() {
-        return alias;
+        return aliasStruct;
     }
 
-    // What the map holds where nothing paints it, RGBA8888
     public int getDefaultColor() {
         return defaultColor;
     }

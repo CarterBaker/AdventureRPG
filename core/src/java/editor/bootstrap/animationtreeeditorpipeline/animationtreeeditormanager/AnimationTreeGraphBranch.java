@@ -1,6 +1,7 @@
 package editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager;
 
-import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
+import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditor.AnimationTreeEditorView;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.nodegraph.NodeGraphStruct;
@@ -28,17 +29,18 @@ class AnimationTreeGraphBranch extends BranchPackage {
     private AnimationTreeEditorManager animationTreeEditorManager;
     private AnimationTreePropertyBranch animationTreePropertyBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.animationTreeEditorManager = get(AnimationTreeEditorManager.class);
         this.animationTreePropertyBranch = get(AnimationTreePropertyBranch.class);
     }
 
     // Graph \\
 
-    void buildGraph(NodeGraphStruct graph) {
+    void buildGraph(NodeGraphStruct nodeGraphStruct) {
 
         ArpgObjectStruct layer = animationTreePropertyBranch.getLayerArpg();
 
@@ -48,122 +50,137 @@ class AnimationTreeGraphBranch extends BranchPackage {
         AnimationTreeEditorView view = animationTreeEditorManager.getView();
         ObjectArrayList<String> nodeNames = animationTreePropertyBranch.getNodeNames();
 
-        int entry = graph.addNode(
-                EditorSetting.ANIMATION_TREE_GRAPH_KEY_ENTRY,
-                EditorSetting.ANIMATION_TREE_GRAPH_TITLE_ENTRY,
+        int entry = nodeGraphStruct.addNode(
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_ENTRY,
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_TITLE_ENTRY,
                 view == AnimationTreeEditorView.STATES);
-        graph.markFraming(entry);
-        addEntryLines(graph, layer);
+
+        nodeGraphStruct.markFraming(entry);
+        addEntryLines(nodeGraphStruct, layer);
 
         for (int i = 0; i < nodeNames.size(); i++)
-            addAnimationNode(graph, layer, nodeNames.get(i), view);
+            addAnimationNode(nodeGraphStruct, layer, nodeNames.get(i), view);
 
-        addTransitionsNode(graph, layer, view);
+        addTransitionsNode(nodeGraphStruct, layer, view);
 
-        int output = graph.addNode(
-                EditorSetting.ANIMATION_TREE_GRAPH_KEY_OUTPUT,
+        int output = nodeGraphStruct.addNode(
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_OUTPUT,
                 animationTreeEditorManager.getSelectedLayerName(),
                 view == AnimationTreeEditorView.LAYER);
-        graph.markFraming(output);
-        graph.markTrailing(output);
-        addOutputLines(graph, layer);
 
-        int mask = graph.addNode(
-                EditorSetting.ANIMATION_TREE_GRAPH_KEY_MASK,
-                EditorSetting.ANIMATION_TREE_GRAPH_TITLE_MASK,
+        nodeGraphStruct.markFraming(output);
+        nodeGraphStruct.markTrailing(output);
+        addOutputLines(nodeGraphStruct, layer);
+
+        int mask = nodeGraphStruct.addNode(
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_MASK,
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_TITLE_MASK,
                 view == AnimationTreeEditorView.MASK);
-        graph.markTrailing(mask);
-        addMaskLines(graph, layer);
 
-        linkEntry(graph, layer, entry);
-        linkTransitions(graph, layer);
+        nodeGraphStruct.markTrailing(mask);
+        addMaskLines(nodeGraphStruct, layer);
+
+        linkEntry(nodeGraphStruct, layer, entry);
+        linkTransitions(nodeGraphStruct, layer);
 
         for (int i = 0; i < nodeNames.size(); i++)
-            graph.addLink(graph.findNode(toNodeKey(nodeNames.get(i))), output);
+            nodeGraphStruct.addLink(nodeGraphStruct.findNode(toNodeKey(nodeNames.get(i))), output);
 
-        graph.addLink(mask, output);
+        nodeGraphStruct.addLink(mask, output);
     }
 
     private void addAnimationNode(
-            NodeGraphStruct graph,
+            NodeGraphStruct nodeGraphStruct,
             ArpgObjectStruct layer,
             String nodeName,
             AnimationTreeEditorView view) {
 
-        graph.addNode(
+        nodeGraphStruct.addNode(
                 toNodeKey(nodeName),
                 nodeName,
                 view == AnimationTreeEditorView.NODE
                         && nodeName.equals(animationTreeEditorManager.getSelectedNodeName()));
 
         ArpgObjectStruct node = layer
-                .getAsObject(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES)
+                .getAsObject(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES)
                 .getAsObject(nodeName);
 
-        if (!ArpgUtility.hasArray(node, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS)) {
-            graph.addLine(ArpgUtility.getString(node, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
-                    EditorSetting.CHARACTER_VIEW_NONE));
+        if (!ArpgUtility.hasArray(node, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS)) {
+            nodeGraphStruct.addLine(
+                    ArpgUtility.getString(
+                            node, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
+                            EditorSetting.CHARACTER_VIEW_NONE));
             return;
         }
 
-        graph.addLine(EditorSetting.ANIMATION_TREE_EDITOR_KIND_BLEND_SPACE
-                + EditorSetting.ANIMATION_TREE_GRAPH_LINE_OPEN
-                + ArpgUtility.getString(node, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_PARAMETER, "")
-                + EditorSetting.ANIMATION_TREE_GRAPH_LINE_CLOSE);
+        nodeGraphStruct.addLine(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KIND_BLEND_SPACE
+                + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_OPEN
+                + ArpgUtility.getString(node, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_PARAMETER, "")
+                + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_CLOSE);
 
-        ArpgArrayStruct clips = node.getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS);
+        ArpgArrayStruct clips = node.getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS);
 
         for (int i = 0; i < clips.size(); i++) {
 
             ArpgObjectStruct clip = clips.get(i).getAsObject();
-            graph.addLine(ArpgUtility.getString(clip, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
-                    EditorSetting.CHARACTER_VIEW_NONE)
-                    + EditorSetting.ANIMATION_TREE_GRAPH_LINE_AT
-                    + ArpgUtility.getFloat(clip, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f));
+
+            nodeGraphStruct.addLine(
+                    ArpgUtility.getString(
+                            clip, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
+                            EditorSetting.CHARACTER_VIEW_NONE)
+                            + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_AT
+                            + ArpgUtility.getFloat(
+                                    clip, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f));
         }
     }
 
-    private void addTransitionsNode(NodeGraphStruct graph, ArpgObjectStruct layer, AnimationTreeEditorView view) {
+    private void addTransitionsNode(
+            NodeGraphStruct nodeGraphStruct,
+            ArpgObjectStruct layer,
+            AnimationTreeEditorView view) {
 
-        int transitions = graph.addNode(
-                EditorSetting.ANIMATION_TREE_GRAPH_KEY_TRANSITIONS,
-                EditorSetting.ANIMATION_TREE_GRAPH_TITLE_TRANSITIONS,
+        int transitions = nodeGraphStruct.addNode(
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_TRANSITIONS,
+                AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_TITLE_TRANSITIONS,
                 view == AnimationTreeEditorView.TRANSITIONS);
-        graph.markFraming(transitions);
+
+        nodeGraphStruct.markFraming(transitions);
 
         int count = animationTreePropertyBranch.getTransitionCount();
 
         if (count == 0) {
-            graph.addLine(EditorSetting.CHARACTER_VIEW_NONE);
+            nodeGraphStruct.addLine(EditorSetting.CHARACTER_VIEW_NONE);
             return;
         }
 
-        ArpgArrayStruct list = layer.getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS);
+        ArpgArrayStruct list = layer.getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS);
 
         for (int i = 0; i < count; i++) {
 
             ArpgObjectStruct transition = list.get(i).getAsObject();
-            graph.addLine(ArpgUtility.getString(transition, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM, "")
-                    + EditorSetting.ANIMATION_TREE_GRAPH_LINE_ARROW
-                    + ArpgUtility.getString(transition, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO, ""));
+
+            nodeGraphStruct.addLine(
+                    ArpgUtility.getString(transition, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM, "")
+                            + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_ARROW
+                            + ArpgUtility.getString(
+                                    transition, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO, ""));
         }
     }
 
     // Lines \\
 
-    // The node each state and action enters, then the one played when none does
-    private void addEntryLines(NodeGraphStruct graph, ArpgObjectStruct layer) {
+    private void addEntryLines(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer) {
 
-        addMapLines(graph, layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES);
-        addMapLines(graph, layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS);
+        addMapLines(nodeGraphStruct, layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES);
+        addMapLines(nodeGraphStruct, layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS);
 
-        if (ArpgUtility.hasString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT))
-            graph.addLine(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT
-                    + EditorSetting.ANIMATION_TREE_GRAPH_LINE_ARROW
-                    + layer.get(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT).getAsString());
+        if (ArpgUtility.hasString(layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT))
+            nodeGraphStruct.addLine(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT
+                    + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_ARROW
+                    + layer.get(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT).getAsString());
     }
 
-    private void addMapLines(NodeGraphStruct graph, ArpgObjectStruct layer, String mapField) {
+    private void addMapLines(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer, String mapField) {
 
         ArpgObjectStruct map = CharacterViewUtility.findObject(layer, mapField);
 
@@ -172,50 +189,57 @@ class AnimationTreeGraphBranch extends BranchPackage {
 
         for (String key : map.keySet())
             if (ArpgUtility.hasString(map, key))
-                graph.addLine(key + EditorSetting.ANIMATION_TREE_GRAPH_LINE_ARROW + map.get(key).getAsString());
+                nodeGraphStruct.addLine(
+                        key + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_ARROW + map.get(key).getAsString());
     }
 
-    private void addOutputLines(NodeGraphStruct graph, ArpgObjectStruct layer) {
+    private void addOutputLines(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer) {
 
         boolean base = animationTreeEditorManager.getSelectedLayerIndex() == 0;
 
-        graph.addLine(base
-                ? EditorSetting.ANIMATION_TREE_EDITOR_LABEL_BASE
-                : ArpgUtility.getString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MODE,
-                        EditorSetting.ANIMATION_TREE_EDITOR_LABEL_OVERRIDE));
+        nodeGraphStruct.addLine(base
+                ? AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_LABEL_BASE
+                : ArpgUtility.getString(layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_MODE,
+                        AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_LABEL_OVERRIDE));
 
         if (!base)
-            graph.addLine(EditorSetting.ANIMATION_TREE_EDITOR_LABEL_WEIGHT
-                    + EditorSetting.ANIMATION_TREE_GRAPH_LINE_VALUE
-                    + animationTreePropertyBranch.getValueText(EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT));
+            nodeGraphStruct.addLine(
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_LABEL_WEIGHT
+                            + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_VALUE
+                            + animationTreePropertyBranch.getValueText(
+                                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT));
 
-        graph.addLine(EditorSetting.ANIMATION_TREE_EDITOR_LABEL_BLEND
-                + EditorSetting.ANIMATION_TREE_GRAPH_LINE_VALUE
-                + animationTreePropertyBranch.getValueText(EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND));
+        nodeGraphStruct.addLine(
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_LABEL_BLEND
+                        + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_LINE_VALUE
+                        + animationTreePropertyBranch.getValueText(
+                                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND));
     }
 
-    private void addMaskLines(NodeGraphStruct graph, ArpgObjectStruct layer) {
+    private void addMaskLines(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer) {
 
-        ArpgObjectStruct mask = CharacterViewUtility.findObject(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MASK);
+        ArpgObjectStruct mask =
+                CharacterViewUtility.findObject(layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_MASK);
 
-        graph.addLine(mask == null
-                ? EditorSetting.ANIMATION_TREE_GRAPH_MASK_WHOLE_BODY
-                : mask.size() + EditorSetting.ANIMATION_TREE_GRAPH_MASK_BONES);
+        nodeGraphStruct.addLine(mask == null
+                ? AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_MASK_WHOLE_BODY
+                : mask.size() + AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_MASK_BONES);
     }
 
     // Links \\
 
-    // From the Entry to every node a state, an action or the default enters, once each
-    private void linkEntry(NodeGraphStruct graph, ArpgObjectStruct layer, int entry) {
+    private void linkEntry(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer, int entry) {
 
-        linkMap(graph, layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES, entry);
-        linkMap(graph, layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS, entry);
+        linkMap(nodeGraphStruct, layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES, entry);
+        linkMap(nodeGraphStruct, layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS, entry);
 
-        if (ArpgUtility.hasString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT))
-            linkOnce(graph, entry, layer.get(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT).getAsString());
+        if (ArpgUtility.hasString(layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT))
+            linkOnce(
+                    nodeGraphStruct, entry,
+                    layer.get(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT).getAsString());
     }
 
-    private void linkMap(NodeGraphStruct graph, ArpgObjectStruct layer, String mapField, int entry) {
+    private void linkMap(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer, String mapField, int entry) {
 
         ArpgObjectStruct map = CharacterViewUtility.findObject(layer, mapField);
 
@@ -224,52 +248,54 @@ class AnimationTreeGraphBranch extends BranchPackage {
 
         for (String key : map.keySet())
             if (ArpgUtility.hasString(map, key))
-                linkOnce(graph, entry, map.get(key).getAsString());
+                linkOnce(nodeGraphStruct, entry, map.get(key).getAsString());
     }
 
-    // Every cross-fade as a link from the node it leaves to the node it enters
-    private void linkTransitions(NodeGraphStruct graph, ArpgObjectStruct layer) {
+    private void linkTransitions(NodeGraphStruct nodeGraphStruct, ArpgObjectStruct layer) {
 
         int count = animationTreePropertyBranch.getTransitionCount();
 
         if (count == 0)
             return;
 
-        ArpgArrayStruct list = layer.getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS);
+        ArpgArrayStruct list = layer.getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS);
 
         for (int i = 0; i < count; i++) {
 
             ArpgObjectStruct transition = list.get(i).getAsObject();
-            int from = graph.findNode(toNodeKey(
-                    ArpgUtility.getString(transition, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM, "")));
+            int from = nodeGraphStruct.findNode(
+                    toNodeKey(
+                            ArpgUtility.getString(
+                                    transition, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM,
+                                    "")));
 
             if (from != EngineSetting.INDEX_NOT_FOUND)
-                linkOnce(graph, from,
-                        ArpgUtility.getString(transition, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO, ""));
+                linkOnce(
+                        nodeGraphStruct, from,
+                        ArpgUtility.getString(
+                                transition, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO, ""));
         }
     }
 
-    private void linkOnce(NodeGraphStruct graph, int from, String nodeName) {
+    private void linkOnce(NodeGraphStruct nodeGraphStruct, int from, String nodeName) {
 
-        int to = graph.findNode(toNodeKey(nodeName));
+        int to = nodeGraphStruct.findNode(toNodeKey(nodeName));
 
-        if (to != EngineSetting.INDEX_NOT_FOUND && !graph.hasLink(from, to))
-            graph.addLink(from, to);
+        if (to != EngineSetting.INDEX_NOT_FOUND && !nodeGraphStruct.hasLink(from, to))
+            nodeGraphStruct.addLink(from, to);
     }
 
     // Picks \\
 
-    // A card clicked opens what it stands for in the Properties tab
     void pickNode(String nodeKey) {
-
         switch (nodeKey) {
-            case EditorSetting.ANIMATION_TREE_GRAPH_KEY_ENTRY ->
+            case AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_ENTRY ->
                     animationTreeEditorManager.setView(AnimationTreeEditorView.STATES);
-            case EditorSetting.ANIMATION_TREE_GRAPH_KEY_TRANSITIONS ->
+            case AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_TRANSITIONS ->
                     animationTreeEditorManager.setView(AnimationTreeEditorView.TRANSITIONS);
-            case EditorSetting.ANIMATION_TREE_GRAPH_KEY_OUTPUT ->
+            case AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_OUTPUT ->
                     animationTreeEditorManager.setView(AnimationTreeEditorView.LAYER);
-            case EditorSetting.ANIMATION_TREE_GRAPH_KEY_MASK ->
+            case AnimationTreeEditorSetting.ANIMATION_TREE_GRAPH_KEY_MASK ->
                     animationTreeEditorManager.setView(AnimationTreeEditorView.MASK);
             default -> animationTreePropertyBranch.select(nodeKey);
         }
@@ -278,6 +304,6 @@ class AnimationTreeGraphBranch extends BranchPackage {
     // Utility \\
 
     private String toNodeKey(String nodeName) {
-        return CharacterViewUtility.toKey(EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE, nodeName);
+        return CharacterViewUtility.toKey(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE, nodeName);
     }
 }

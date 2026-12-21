@@ -5,8 +5,8 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.UtilityPackage.InternalException;
 
@@ -29,10 +29,11 @@ class SettlementLiveBranch extends BranchPackage {
     private WorldEditorManager worldEditorManager;
     private SettlementPlannerManager settlementPlannerManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
@@ -61,14 +62,14 @@ class SettlementLiveBranch extends BranchPackage {
 
     // Live Edit \\
 
-    private void rebuildLayout(InfoEntryStruct entry) {
+    private void rebuildLayout(InfoEntryStruct infoEntryStruct) {
 
         try {
-            settlementManager.rebuildLayout(entry.getEntryName(), entry.getArpg());
+            settlementManager.rebuildLayout(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
         } catch (InternalException e) {
             errorLog(e.getMessage());
             settlementPlannerManager.setStatusMessage(
-                    EditorSetting.SETTLEMENT_PLANNER_MESSAGE_TYPE_REFUSED + e.getMessage());
+                    SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_TYPE_REFUSED + e.getMessage());
             return;
         }
 
@@ -77,6 +78,6 @@ class SettlementLiveBranch extends BranchPackage {
 
         settlementPlannerManager.refreshCatalogue();
         settlementPlannerManager.setStatusMessage(
-                EditorSetting.SETTLEMENT_PLANNER_MESSAGE_TYPE_LIVE + entry.getEntryName());
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_TYPE_LIVE + infoEntryStruct.getEntryName());
     }
 }

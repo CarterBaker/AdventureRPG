@@ -11,13 +11,13 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuilder.ArchitectureSlotKind;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.label.LabelUtility;
@@ -56,7 +56,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private String architectureName;
     private String layerKey;
 
-    // Catalogue — every slot of each kind, by name in order, and what slots may be filled with
+    // Catalogue
     private ObjectArrayList<String> blockSlotNames;
     private ObjectArrayList<String> furnitureSlotNames;
     private ObjectArrayList<BlockHandle> blockCandidates;
@@ -68,7 +68,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -92,6 +92,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.architectureManager = get(ArchitectureManager.class);
         this.furnishingManager = get(FurnishingManager.class);
@@ -111,7 +112,6 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Selection \\
 
-    // An architecture picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectArchitecture(String selectedName) {
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, selectedName, selectedName);
@@ -127,22 +127,20 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         notifyChanged();
     }
 
-    private void applyChange(InfoEntryStruct entry) {
-
-        if (entry.getEntryName().equals(architectureName))
+    private void applyChange(InfoEntryStruct infoEntryStruct) {
+        if (infoEntryStruct.getEntryName().equals(architectureName))
             notifyChanged();
     }
 
-    private void applyDelete(InfoEntryStruct entry) {
+    private void applyDelete(InfoEntryStruct infoEntryStruct) {
 
-        if (!entry.getEntryName().equals(architectureName))
+        if (!infoEntryStruct.getEntryName().equals(architectureName))
             return;
 
         this.architectureName = null;
         notifyChanged();
     }
 
-    // The slot, group or kind picked in the Layers tab
     public void selectLayer(String selectedKey) {
 
         if (selectedKey.equals(layerKey))
@@ -153,28 +151,27 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The architecture opened in the Hierarchy so the Info Panel's own New and Duplicate act on it — false with none
     public boolean focusArchitecture() {
 
         if (architectureName == null) {
-            setStatusMessage(EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_NONE);
+            setStatusMessage(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_MESSAGE_NONE);
             return false;
         }
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName);
+
         return true;
     }
 
     // Palette \\
 
-    // Every architecture, then what the slot picked may be filled with
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.ARCHITECTURE_BUILDER_PALETTE_ARCHITECTURES));
+        rows.add(CharacterViewRowStruct.header(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_PALETTE_ARCHITECTURES));
 
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, InfoSetting.INFO_SCHEMA_ARCHITECTURES,
-                EditorSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE, architectureName);
+                ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE, architectureName);
 
         if (architectureName == null || !isSlot(layerKey))
             return;
@@ -187,7 +184,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
         rows.add(CharacterViewRowStruct.header(toSlotLabel(kind, slotName)));
         rows.add(CharacterViewRowStruct.item(
-                EditorSetting.ARCHITECTURE_BUILDER_ROW_EMPTY, toEmptyLabel(kind), filled == null));
+                ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_EMPTY, toEmptyLabel(kind), filled == null));
 
         if (kind.nested)
             addBlockRows(rows, filled);
@@ -196,36 +193,34 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     }
 
     private void addBlockRows(ObjectArrayList<CharacterViewRowStruct> rows, String filled) {
-
         for (int i = 0; i < blockCandidates.size(); i++) {
 
             String name = blockCandidates.get(i).getBlockName();
 
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.ARCHITECTURE_BUILDER_ROW_FILL + name,
+                    ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_FILL + name,
                     blockCandidates.get(i).getLocalName(),
                     name.equals(filled)));
         }
     }
 
     private void addFurnitureRows(ObjectArrayList<CharacterViewRowStruct> rows, String filled) {
-
         for (int i = 0; i < furnitureCandidates.size(); i++) {
 
             String name = furnitureCandidates.get(i).getItemName();
 
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.ARCHITECTURE_BUILDER_ROW_FILL + name,
+                    ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_FILL + name,
                     furnitureCandidates.get(i).getDisplayName(),
                     name.equals(filled)));
         }
     }
 
-    // A Palette row chosen: an architecture to work on, or what the slot picked is filled with or left as
     public void choosePaletteRow(String rowKey) {
 
-        if (rowKey.startsWith(EditorSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE)) {
-            selectArchitecture(rowKey.substring(EditorSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE.length()));
+        if (rowKey.startsWith(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE)) {
+            selectArchitecture(
+                    rowKey.substring(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE.length()));
             return;
         }
 
@@ -235,14 +230,13 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         ArchitectureSlotKind kind = toKind(layerKey);
         String slotName = toSlotName(layerKey);
 
-        if (rowKey.startsWith(EditorSetting.ARCHITECTURE_BUILDER_ROW_FILL))
+        if (rowKey.startsWith(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_FILL))
             architectureSlotBranch.fill(architectureName, kind, slotName,
-                    rowKey.substring(EditorSetting.ARCHITECTURE_BUILDER_ROW_FILL.length()));
+                    rowKey.substring(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_ROW_FILL.length()));
         else
             architectureSlotBranch.empty(architectureName, kind, slotName);
     }
 
-    // Every whole block that breaks into a piece and every piece of furniture, gathered the first time one is listed
     private void gatherCandidates() {
 
         if (candidatesGathered)
@@ -269,7 +263,6 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Layers \\
 
-    // Blocks over Furniture, each holding its groups and each group its slots, labelled with what fills them
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
         roots.add(buildKindLayer(ArchitectureSlotKind.BLOCKS, blockSlotNames));
@@ -279,11 +272,11 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private LayerNodeStruct buildKindLayer(ArchitectureSlotKind kind, ObjectArrayList<String> slotNames) {
 
         String kindKey = kind.name();
-        LayerNodeStruct kindLayer = new LayerNodeStruct(kindKey, kind.label, holds(kindKey));
-        LayerNodeStruct groupLayer = null;
+        LayerNodeStruct kindLayerNodeStruct = new LayerNodeStruct(kindKey, kind.label, holds(kindKey));
+        LayerNodeStruct groupLayerNodeStruct = null;
         String group = null;
 
-        markChosen(kindLayer, kindKey);
+        markChosen(kindLayerNodeStruct, kindKey);
 
         for (int i = 0; i < slotNames.size(); i++) {
 
@@ -293,40 +286,38 @@ public class ArchitectureBuilderManager extends ManagerPackage {
             if (!slotGroup.equals(group)) {
 
                 group = slotGroup;
+
                 String groupKey = toLayerKey(kind, group);
-                groupLayer = new LayerNodeStruct(groupKey, LabelUtility.toWords(group), holds(groupKey));
-                markChosen(groupLayer, groupKey);
-                kindLayer.addChild(groupLayer);
+
+                groupLayerNodeStruct = new LayerNodeStruct(groupKey, LabelUtility.toWords(group), holds(groupKey));
+                markChosen(groupLayerNodeStruct, groupKey);
+                kindLayerNodeStruct.addChild(groupLayerNodeStruct);
             }
 
             String slotKey = toLayerKey(kind, slotName);
 
-            groupLayer.addChild(new LayerNodeStruct(slotKey, toLayerLabel(kind, slotName), holds(slotKey)));
+            groupLayerNodeStruct.addChild(new LayerNodeStruct(slotKey, toLayerLabel(kind, slotName), holds(slotKey)));
         }
 
-        return kindLayer;
+        return kindLayerNodeStruct;
     }
 
-    private void markChosen(LayerNodeStruct layer, String key) {
-
+    private void markChosen(LayerNodeStruct layerNodeStruct, String key) {
         if (key.equals(layerKey))
-            layer.markChosen();
+            layerNodeStruct.markChosen();
     }
 
-    // Whether a layer is the one picked or holds it
     private boolean holds(String key) {
         return layerKey.equals(key)
-                || layerKey.startsWith(key + EditorSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR)
+                || layerKey.startsWith(key + ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR)
                 || layerKey.startsWith(key + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR);
     }
 
-    // A slot's name in the Layers tab, then what the architecture fills it with
     private String toLayerLabel(ArchitectureSlotKind kind, String slotName) {
-        return toPlaceLabel(kind, slotName) + EditorSetting.ARCHITECTURE_BUILDER_LABEL_SEPARATOR
+        return toPlaceLabel(kind, slotName) + ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LABEL_SEPARATOR
                 + toFillLabel(kind, slotName);
     }
 
-    // What the architecture fills a slot with, read as its name, or that it leaves the slot as authored
     private String toFillLabel(ArchitectureSlotKind kind, String slotName) {
 
         String filled = architectureSlotBranch.read(architectureName, kind, slotName);
@@ -336,7 +327,6 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Catalogue \\
 
-    // Every slot of each kind, those constructs name and those the architecture fills, sorted so groups lie together
     private void gatherSlots() {
 
         scratchNames.clear();
@@ -368,7 +358,6 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Preview \\
 
-    // Every slot the layer picked takes in: the slot itself, or every slot of its group or its kind
     public void collectPreviewSlots(ObjectArrayList<String> out) {
 
         ArchitectureSlotKind kind = toKind(layerKey);
@@ -385,8 +374,6 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         }
     }
 
-    // What a slot shows as: the piece of the block filling it, or the furniture filling it or else first drawn from
-    // its table; null for a block slot left as authored or a name that is not content yet
     public ItemDefinitionHandle resolvePreviewItem(String slotKey) {
 
         ArchitectureSlotKind kind = toKind(slotKey);
@@ -426,8 +413,8 @@ public class ArchitectureBuilderManager extends ManagerPackage {
             return;
 
         String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName)
-                ? EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_SAVED
-                : EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_SAVE_FAILED;
+                ? ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_MESSAGE_SAVED
+                : ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_MESSAGE_SAVE_FAILED;
 
         setStatusMessage(message + architectureName);
     }
@@ -438,22 +425,21 @@ public class ArchitectureBuilderManager extends ManagerPackage {
             return;
 
         infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName);
-        setStatusMessage(EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_REVERTED + architectureName);
+        setStatusMessage(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_MESSAGE_REVERTED + architectureName);
     }
 
     // Keys \\
 
     private ArchitectureSlotKind toKind(String key) {
 
-        int separator = key.indexOf(EditorSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR);
+        int separator = key.indexOf(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR);
 
         return ArchitectureSlotKind.valueOf(separator < 0 ? key : key.substring(0, separator));
     }
 
-    // The slot or group a layer key names, empty for a kind
     private String toSlotName(String key) {
 
-        int separator = key.indexOf(EditorSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR);
+        int separator = key.indexOf(ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR);
 
         return separator < 0 ? "" : key.substring(separator + 1);
     }
@@ -463,7 +449,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     }
 
     private String toLayerKey(ArchitectureSlotKind kind, String path) {
-        return kind.name() + EditorSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR + path;
+        return kind.name() + ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR + path;
     }
 
     private String toGroup(String slotName) {
@@ -472,13 +458,13 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Labels \\
 
-    // A slot named as people say it: "siding/wall" is Siding Wall, "beds/KidsBunk" is Beds Kids Bunk
     private String toSlotLabel(ArchitectureSlotKind kind, String slotName) {
         return LabelUtility.toWords(toGroup(slotName)) + InfoSetting.INFO_LABEL_WORD_SEPARATOR
                 + toPlaceLabel(kind, slotName);
     }
 
     private String toPlaceLabel(ArchitectureSlotKind kind, String slotName) {
+
         if (!kind.nested)
             return CharacterViewUtility.toResourceLabel(slotName);
 
@@ -500,8 +486,8 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     private String toEmptyLabel(ArchitectureSlotKind kind) {
         return kind.nested
-                ? EditorSetting.ARCHITECTURE_BUILDER_EMPTY_BLOCK
-                : EditorSetting.ARCHITECTURE_BUILDER_EMPTY_FURNITURE;
+                ? ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_EMPTY_BLOCK
+                : ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_EMPTY_FURNITURE;
     }
 
     // Status \\
@@ -520,16 +506,10 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Accessible \\
 
-    // The architecture worked on, null before one is chosen
     public String getArchitectureName() {
         return architectureName;
     }
 
-    public String getLayerKey() {
-        return layerKey;
-    }
-
-    // The layer picked read as words: a slot with what fills it, or the group or kind it is
     public String describeLayer() {
 
         ArchitectureSlotKind kind = toKind(layerKey);
@@ -541,7 +521,8 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         if (!isSlot(layerKey))
             return LabelUtility.toWords(path);
 
-        return toSlotLabel(kind, path) + EditorSetting.ARCHITECTURE_BUILDER_LABEL_SEPARATOR + toFillLabel(kind, path);
+        return toSlotLabel(kind, path) + ArchitectureBuilderSetting.ARCHITECTURE_BUILDER_LABEL_SEPARATOR
+                + toFillLabel(kind, path);
     }
 
     public String getStatusMessage() {

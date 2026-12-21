@@ -18,7 +18,7 @@ class CharacterPreviewBranch extends BranchPackage {
     // Internal
     private RaceManager raceManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -27,13 +27,13 @@ class CharacterPreviewBranch extends BranchPackage {
 
     // Preview \\
 
-    void rebuild(CharacterDocumentInstance document, ArpgObjectStruct raceArpg) {
-
+    void rebuild(CharacterDocumentInstance characterDocumentInstance, ArpgObjectStruct raceArpg) {
         try {
-            document.setPreview(raceManager.buildPreviewRace(document.getRaceName(), raceArpg));
+            characterDocumentInstance.setPreview(
+                    raceManager.buildPreviewRace(characterDocumentInstance.getRaceName(), raceArpg));
         } catch (InternalException e) {
             errorLog(e.getMessage());
-            document.refusePreview(e.getMessage());
+            characterDocumentInstance.refusePreview(e.getMessage());
         }
     }
 }

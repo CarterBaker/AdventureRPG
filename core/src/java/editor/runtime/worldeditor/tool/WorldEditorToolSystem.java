@@ -1,18 +1,18 @@
 package editor.runtime.worldeditor.tool;
 
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
-import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.input.EditorInputSystem;
-import editor.runtime.worldeditor.WorldEditorSetting;
 import editor.runtime.worldeditor.layer.WorldEditorLayerSystem;
 import editor.runtime.worldeditor.view.WorldEditorViewSystem;
 import engine.root.SystemPackage;

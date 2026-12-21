@@ -8,10 +8,10 @@ import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongData;
 import application.bootstrap.musicpipeline.song.SongLaneStruct;
 import application.bootstrap.musicpipeline.songmanager.SongManager;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -44,13 +44,13 @@ class RecordingSourceBranch extends BranchPackage {
     // Directory
     private File recordingDirectory;
 
-    // Children — every nested recording read so far, by name
+    // Children
     private Object2ObjectOpenHashMap<String, RecordingInstance> recordingName2Child;
 
-    // Chain — the recordings being bound, each nesting the next
+    // Chain
     private ObjectArrayList<String> bindingNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -64,131 +64,123 @@ class RecordingSourceBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.recordingFileBranch = get(RecordingFileBranch.class);
         this.songManager = get(SongManager.class);
         this.instrumentManager = get(InstrumentManager.class);
     }
 
-    // The directory nested recordings are read from, the one the recorder saves to
     void setRecordingDirectory(File recordingDirectory) {
         this.recordingDirectory = recordingDirectory;
     }
 
     // Bind \\
 
-    // Every clip of the recording bound to what it names, nested recordings bound in turn
-    void bind(RecordingInstance recording) {
+    void bind(RecordingInstance recordingInstance) {
 
         bindingNames.clear();
-        bindingNames.add(recording.getRecordingName());
-        bindClips(recording);
+        bindingNames.add(recordingInstance.getRecordingName());
+        bindClips(recordingInstance);
         bindingNames.clear();
     }
 
-    private void bindClips(RecordingInstance recording) {
-        for (int i = 0; i < recording.getClips().size(); i++)
-            bindClip(recording, recording.getClips().get(i));
+    private void bindClips(RecordingInstance recordingInstance) {
+        for (int i = 0; i < recordingInstance.getClips().size(); i++)
+            bindClip(recordingInstance, recordingInstance.getClips().get(i));
     }
 
-    // The one place a clip's name is resolved to what it plays
-    void bindClip(RecordingInstance recording, RecordingClipStruct clip) {
-        switch (clip.getSourceKind()) {
-            case RECORDING -> clip.bindChild(resolveChild(clip.getSourceName()));
-            case SONG -> clip.bindSong(resolveSong(clip.getSourceName()));
-            case NOTES -> clip.bindSong(layNotes(recording, clip.getSongClip()));
+    void bindClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance) {
+        switch (recordingClipInstance.getSourceKind()) {
+            case RECORDING -> recordingClipInstance.bindChild(resolveChild(recordingClipInstance.getSourceName()));
+            case SONG -> recordingClipInstance.bindSong(resolveSong(recordingClipInstance.getSourceName()));
+            case NOTES -> recordingClipInstance.bindSong(layNotes(recordingInstance, recordingClipInstance.getSongClip()));
             case TAKE -> {
             }
         }
     }
 
-    // The nested recording of the name, read and bound the first time it is asked for; null when it cannot be read
-    // or reaches back to a recording being bound
     private RecordingInstance resolveChild(String recordingName) {
 
         if (bindingNames.contains(recordingName)) {
-            errorLog(EditorSetting.RECORDER_MESSAGE_NESTED_LOOP + describeChain(recordingName));
+            errorLog(RecorderSetting.RECORDER_MESSAGE_NESTED_LOOP + describeChain(recordingName));
             return null;
         }
 
-        RecordingInstance child = recordingName2Child.get(recordingName);
+        RecordingInstance childRecordingInstance = recordingName2Child.get(recordingName);
 
-        if (child != null)
-            return child;
+        if (childRecordingInstance != null)
+            return childRecordingInstance;
 
         File file = ArpgUtility.resolveFile(recordingDirectory, recordingName);
-        child = file.isFile() ? recordingFileBranch.read(file, recordingName) : null;
 
-        if (child == null) {
-            errorLog(EditorSetting.RECORDER_MESSAGE_NESTED_MISSING + recordingName);
+        childRecordingInstance = file.isFile() ? recordingFileBranch.read(file, recordingName) : null;
+
+        if (childRecordingInstance == null) {
+            errorLog(RecorderSetting.RECORDER_MESSAGE_NESTED_MISSING + recordingName);
             return null;
         }
 
         bindingNames.add(recordingName);
-        bindClips(child);
+        bindClips(childRecordingInstance);
         bindingNames.pop();
-        recordingName2Child.put(recordingName, child);
-        return child;
+        recordingName2Child.put(recordingName, childRecordingInstance);
+
+        return childRecordingInstance;
     }
 
     private String describeChain(String recordingName) {
 
-        StringBuilder chain = new StringBuilder();
+        StringBuilder chainStringBuilder = new StringBuilder();
 
         for (int i = bindingNames.indexOf(recordingName); i < bindingNames.size(); i++)
-            chain.append(bindingNames.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
+            chainStringBuilder.append(bindingNames.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
 
-        return chain.append(recordingName).toString();
+        return chainStringBuilder.append(recordingName).toString();
     }
 
-    // The project's song of the name, loaded on demand; null when the game cannot load it
     private SongData resolveSong(String songName) {
-
         try {
             return songManager.getSongHandleFromSongName(songName).getSongData();
         } catch (InternalException e) {
-            errorLog(EditorSetting.RECORDER_MESSAGE_SONG_MISSING + songName, e);
+            errorLog(RecorderSetting.RECORDER_MESSAGE_SONG_MISSING + songName, e);
             return null;
         }
     }
 
-    // A notes clip's notes as a song of one lane on its instrument, timed by its recording's tempo map; null when the
-    // instrument cannot be loaded
-    private SongData layNotes(RecordingInstance recording, SongClipStruct notes) {
+    private SongData layNotes(RecordingInstance recordingInstance, SongClipStruct notesSongClipStruct) {
 
         try {
-            notes.resolveInstrument(instrumentManager.getInstrumentIDFromInstrumentName(notes.getInstrumentName()));
+            notesSongClipStruct.resolveInstrument(
+                    instrumentManager.getInstrumentIDFromInstrumentName(notesSongClipStruct.getInstrumentName()));
         } catch (InternalException e) {
-            errorLog(EditorSetting.RECORDER_MESSAGE_INSTRUMENT_MISSING + notes.getInstrumentName(), e);
+            errorLog(RecorderSetting.RECORDER_MESSAGE_INSTRUMENT_MISSING + notesSongClipStruct.getInstrumentName(), e);
             return null;
         }
 
-        return layAlone(recording, notes);
+        return layAlone(recordingInstance, notesSongClipStruct);
     }
 
-    // One clip on a song's only lane, timed by the recording's tempo map and meter, in its key
-    private SongData layAlone(RecordingInstance recording, SongClipStruct clip) {
+    private SongData layAlone(RecordingInstance recordingInstance, SongClipStruct songClipStruct) {
         return new SongData(
-                recording.getRecordingName(),
+                recordingInstance.getRecordingName(),
                 MusicSetting.SONG_NONE,
-                recording.getRecordingName(),
-                recording.getTempo(),
-                recording.getBeatsPerBar(),
-                recording.getBeatUnit(),
-                recording.getKeyRoot(),
-                recording.getKeyScale(),
+                recordingInstance.getRecordingName(),
+                recordingInstance.getTempo(),
+                recordingInstance.getBeatsPerBar(),
+                recordingInstance.getBeatUnit(),
+                recordingInstance.getKeyRoot(),
+                recordingInstance.getKeyScale(),
                 new SongLaneStruct[] { new SongLaneStruct(
                         MusicSetting.SONG_LANE_NAME_NONE,
                         MusicSetting.DEFAULT_SONG_LANE_VOLUME,
                         MusicSetting.DEFAULT_SONG_LANE_PAN,
                         MusicSetting.DEFAULT_SONG_LANE_MUTED,
                         MusicSetting.DEFAULT_SONG_LANE_SOLO) },
-                new SongClipStruct[] { clip });
+                new SongClipStruct[] { songClipStruct });
     }
 
     // Refresh \\
 
-    // The recording saved under the name is read again the next time it is asked for, with every kept recording that
-    // reaches it, so each nests it as it now stands
     void forget(String recordingName) {
 
         ObjectArrayList<String> stale = new ObjectArrayList<>();
@@ -201,21 +193,20 @@ class RecordingSourceBranch extends BranchPackage {
             recordingName2Child.remove(stale.get(i));
     }
 
-    // True when the recording nests the one of the name, at any depth
-    private boolean reaches(RecordingInstance recording, String recordingName) {
+    private boolean reaches(RecordingInstance recordingInstance, String recordingName) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            String nestedName = clip.getNestedName();
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            String nestedName = recordingClipInstance.getNestedName();
 
             if (nestedName == null)
                 continue;
 
             if (nestedName.equals(recordingName)
-                    || clip.getChild() != null && reaches(clip.getChild(), recordingName))
+                    || recordingClipInstance.getChild() != null && reaches(recordingClipInstance.getChild(), recordingName))
                 return true;
         }
 
@@ -224,53 +215,49 @@ class RecordingSourceBranch extends BranchPackage {
 
     // Checks \\
 
-    // The nested recording of the name, read and bound, for a clip about to lay it; null when it cannot be read
     RecordingInstance requireChild(String recordingName) {
 
         bindingNames.clear();
 
-        RecordingInstance child = resolveChild(recordingName);
+        RecordingInstance childRecordingInstance = resolveChild(recordingName);
 
         bindingNames.clear();
-        return child;
+
+        return childRecordingInstance;
     }
 
-    // The loop laying the nested recording inside the recording would make — the recording itself, or one reaching
-    // it through its own nested recordings — named from the recording round to itself; null when it makes none
-    String findLoopLaying(RecordingInstance recording, RecordingInstance child) {
+    String findLoopLaying(RecordingInstance recordingInstance, RecordingInstance childRecordingInstance) {
 
-        String recordingName = recording.getRecordingName();
+        String recordingName = recordingInstance.getRecordingName();
 
-        if (child.getRecordingName().equals(recordingName))
+        if (childRecordingInstance.getRecordingName().equals(recordingName))
             return recordingName + MusicSetting.SONG_LOOP_SEPARATOR + recordingName;
 
         ObjectArrayList<String> path = new ObjectArrayList<>();
 
         path.add(recordingName);
-        path.add(child.getRecordingName());
+        path.add(childRecordingInstance.getRecordingName());
 
-        return findLoop(child, recordingName, path);
+        return findLoop(childRecordingInstance, recordingName, path);
     }
 
-    // The loop the recording's nested recordings make back to it, named from it round to itself; null for none
-    String findLoopIn(RecordingInstance recording) {
+    String findLoopIn(RecordingInstance recordingInstance) {
 
         ObjectArrayList<String> path = new ObjectArrayList<>();
 
-        path.add(recording.getRecordingName());
-        return findLoop(recording, recording.getRecordingName(), path);
+        path.add(recordingInstance.getRecordingName());
+
+        return findLoop(recordingInstance, recordingInstance.getRecordingName(), path);
     }
 
-    // Walks every nested recording by the name its clip gives, so a clip left unbound for closing a loop is still
-    // followed by name
-    private String findLoop(RecordingInstance recording, String rootName, ObjectArrayList<String> path) {
+    private String findLoop(RecordingInstance recordingInstance, String rootName, ObjectArrayList<String> path) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            String childName = clip.getNestedName();
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            String childName = recordingClipInstance.getNestedName();
 
             if (childName == null)
                 continue;
@@ -278,14 +265,17 @@ class RecordingSourceBranch extends BranchPackage {
             if (childName.equals(rootName))
                 return describePath(path, childName);
 
-            RecordingInstance child = clip.getChild() != null ? clip.getChild() : recordingName2Child.get(childName);
+            RecordingInstance childRecordingInstance =
+                    recordingClipInstance.getChild() != null
+                            ? recordingClipInstance.getChild()
+                            : recordingName2Child.get(childName);
 
-            if (child == null || path.contains(childName))
+            if (childRecordingInstance == null || path.contains(childName))
                 continue;
 
             path.add(childName);
 
-            String loop = findLoop(child, rootName, path);
+            String loop = findLoop(childRecordingInstance, rootName, path);
 
             path.pop();
 
@@ -298,17 +288,16 @@ class RecordingSourceBranch extends BranchPackage {
 
     private String describePath(ObjectArrayList<String> path, String last) {
 
-        StringBuilder loop = new StringBuilder();
+        StringBuilder loopStringBuilder = new StringBuilder();
 
         for (int i = 0; i < path.size(); i++)
-            loop.append(path.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
+            loopStringBuilder.append(path.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
 
-        return loop.append(last).toString();
+        return loopStringBuilder.append(last).toString();
     }
 
-    // True when the nested recording may be laid inside the recording: made in its world, or showing no picture
-    boolean isWorldShared(RecordingInstance recording, RecordingInstance child) {
-        return child.getWorldName().equals(recording.getWorldName())
-                || (child.resolveChannelMask() & RecorderChannel.PICTURE) == 0;
+    boolean isWorldShared(RecordingInstance recordingInstance, RecordingInstance childRecordingInstance) {
+        return childRecordingInstance.getWorldName().equals(recordingInstance.getWorldName())
+                || (childRecordingInstance.resolveChannelMask() & RecorderSetting.RECORDER_CHANNEL_MASK_PICTURE) == 0;
     }
 }

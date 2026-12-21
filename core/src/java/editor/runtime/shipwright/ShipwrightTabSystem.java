@@ -4,13 +4,13 @@ import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightDialogSystem;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import application.runtime.shipwright.ShipwrightDialogSystem;
-import application.runtime.shipwright.ShipwrightSystem;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.shipviewerpipeline.shipviewermanager.ShipViewerManager;
@@ -75,7 +75,7 @@ public class ShipwrightTabSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         shipwrightManager.setAssetWriter(assetWriter);
         shipwrightDialogSystem.setCloseAction(() -> tabManager.closeTabOf(window));
         tabManager.setCloseGuard(window, shipwrightDialogSystem::allowClose);

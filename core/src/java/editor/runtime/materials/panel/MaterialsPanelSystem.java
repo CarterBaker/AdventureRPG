@@ -1,15 +1,15 @@
 package editor.runtime.materials.panel;
 
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.element.DimensionValueStruct;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.util.StripLayoutUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
@@ -84,7 +84,7 @@ public class MaterialsPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.materialsMenu = menuManager.openMenu(MaterialsSetting.MENU_MATERIALS, window);
 
         this.statusLabel = requireEntryPoint(MaterialsSetting.ENTRY_STATUS);

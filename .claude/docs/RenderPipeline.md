@@ -17,9 +17,10 @@ creates them after the window pipeline, cameras before the render manager.
 | Folder | Holds |
 |---|---|
 | `cameramanager/` | `CameraManager` (makes perspective and orthographic cameras for a window, `pushCamera`), `CameraBufferSystem` (writes the camera and ortho UBOs once per draw pass) |
-| `fbomanager/`, `fbo/` | `FBOManager` (registry, canonical instances, per-window clones, resize), `FBOLoader` (scans `application/fbos`), `FBOBuilder` (data from the file, GL objects on first use), `FBOGLSLUtility`; `FBOData`, `FBOInstance`, `AttachmentStruct`, `FBOSizingStrategy`, `FBODestinationStruct`, `FBOStandInStruct` |
+| `fbomanager/`, `fbo/` | `FBOManager` (registry, canonical instances, per-window clones, resize), `FBOLoader` (scans `application/fbos`), `FBOBuilder` (data from the file, GL objects on first use), `FBOGLSLUtility`; `FBOData`, `FBOInstance`, `AttachmentStruct`, `FBOSizingStrategy`, `FBODestinationStruct`, `FBOStandInInstance` |
 | `pbomanager/`, `pbo/` | `PBOManager` (asynchronous readback), `PBOGLSLUtility`; `PBOInstance` (two slots, alternated) |
 | `rendermanager/` | `RenderManager` (the draw phase across windows), `RenderSystem` (one window's queue: depth-sorted batches, screen passes, skinned characters), `CompositeRenderSystem` (instanced composite buffers), `FBORenderSystem` (FBOs onto screens), their GL utilities |
+| Per window (`RuntimeContext` creates them) | `postprocessingmanager/PostProcessingManager` with `LightingSystem` (deferred lighting), `SSAOSystem`, `PostEffectsSystem` (prefilter, blur, composite) and `AutoFocusSystem`; `rendermanager/ScreenshotSystem`. The passes, targets and composite layers every window and editor tab names are `RenderSetting`'s (Full Screen Passes, FBO Targets, Composite Layers, Pass Uniforms) |
 | `render/` | `RenderQueueHandle` (a window's frame queue, pools and retained targets), `RetainedCallInstance` (one static draw), `RenderCallStruct`, `RenderBatchStruct`, `RetainedTargetStruct`, `CompositeBatchStruct`, `SkinnedBatchStruct`, `MaskStruct` |
 | `photofiltermanager/`, `photofilter/` | `PhotoFilterManager`, `PhotoFilterLoader`, `PhotoFilterBuilder`; `PhotoFilterData`, `PhotoFilterHandle` |
 

@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.geometrypipeline.rig.RigColliderShape;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
@@ -38,7 +39,7 @@ class CharacterColliderBranch extends BranchPackage {
     private CharacterEditorManager characterEditorManager;
     private CharacterRigBranch characterRigBranch;
 
-    // Draft — one entry per collider of the rig as it stands in its entry, storage only ever growing
+    // Draft
     private ObjectArrayList<String> colliderNames;
     private IntArrayList colliderBones;
     private BooleanArrayList colliderCapsules;
@@ -51,7 +52,7 @@ class CharacterColliderBranch extends BranchPackage {
     // Scratch
     private Vector3 pointScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -71,18 +72,18 @@ class CharacterColliderBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterRigBranch = get(CharacterRigBranch.class);
     }
 
     // Draft \\
 
-    // Every collider of the rig's entry read into the draft, the selection kept on the selected bone
     void reload(ArpgObjectStruct rigArpg) {
 
         ArpgArrayStruct colliders = rigArpg != null
-                && ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
-                        ? rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
+                && ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
+                        ? rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
                         : null;
 
         this.colliderCount = colliders != null ? colliders.size() : 0;
@@ -112,36 +113,35 @@ class CharacterColliderBranch extends BranchPackage {
         colliderNames.set(colliderIndex,
                 ArpgUtility.getString(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
         colliderBones.set(colliderIndex, characterRigBranch.findBoneIndex(
-                ArpgUtility.getString(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_BONE, "")));
+                ArpgUtility.getString(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_BONE, "")));
         colliderCapsules.set(colliderIndex, capsule);
         colliderRadii.set(colliderIndex, ArpgUtility.getFloat(
                 colliderArpg,
-                EditorSetting.CHARACTER_RIG_FIELD_RADIUS,
-                EditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN));
-        readPoint(colliderArpg, capsule ? EditorSetting.CHARACTER_RIG_FIELD_START
-                : EditorSetting.CHARACTER_RIG_FIELD_OFFSET, colliderStarts.get(colliderIndex));
-        readPoint(colliderArpg, capsule ? EditorSetting.CHARACTER_RIG_FIELD_END
-                : EditorSetting.CHARACTER_RIG_FIELD_OFFSET, colliderEnds.get(colliderIndex));
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_RADIUS,
+                CharacterEditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN));
+        readPoint(colliderArpg, capsule ? CharacterEditorSetting.CHARACTER_RIG_FIELD_START
+                : CharacterEditorSetting.CHARACTER_RIG_FIELD_OFFSET, colliderStarts.get(colliderIndex));
+        readPoint(colliderArpg, capsule ? CharacterEditorSetting.CHARACTER_RIG_FIELD_END
+                : CharacterEditorSetting.CHARACTER_RIG_FIELD_OFFSET, colliderEnds.get(colliderIndex));
     }
 
     private void readPoint(ArpgObjectStruct colliderArpg, String key, Vector3 out) {
         out.set(
                 CharacterViewUtility.getComponent(colliderArpg, key, 0, 0f),
                 CharacterViewUtility.getComponent(colliderArpg, key, 1, 0f),
-                CharacterViewUtility.getComponent(colliderArpg, key, 2, 0f));
+                CharacterViewUtility.getComponent(colliderArpg, key, EngineSetting.AXIS_Z, 0f));
     }
 
     private boolean isCapsule(ArpgObjectStruct colliderArpg) {
         return ArpgUtility.getEnum(
                 colliderArpg,
-                EditorSetting.CHARACTER_RIG_FIELD_SHAPE,
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_SHAPE,
                 RigColliderShape.class,
                 RigColliderShape.SPHERE) == RigColliderShape.CAPSULE;
     }
 
     // Structure \\
 
-    // A sphere on a bone and, while mirroring, one on its twin across the body; every spring chain rests on them
     void addCollider(int boneIndex) {
 
         if (boneIndex == EngineSetting.INDEX_NOT_FOUND)
@@ -159,7 +159,7 @@ class CharacterColliderBranch extends BranchPackage {
             added.add(buildCollider(twinName, twin));
 
         if (colliderCount + added.size() > AnimationSetting.RIG_COLLIDER_MAX) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_FULL);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_FULL);
             return;
         }
 
@@ -168,9 +168,9 @@ class CharacterColliderBranch extends BranchPackage {
         characterRigBranch.editRig(rig -> {
 
             ArpgArrayStruct colliders = CharacterViewUtility.requireArray(
-                    rig, EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
-            ArpgArrayStruct chains = ArpgUtility.hasArray(rig, EditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
-                    ? rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
+                    rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+            ArpgArrayStruct chains = ArpgUtility.hasArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
+                    ? rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
                     : null;
 
             for (int i = 0; i < added.size(); i++) {
@@ -179,19 +179,18 @@ class CharacterColliderBranch extends BranchPackage {
 
                 for (int c = 0; chains != null && c < chains.size(); c++)
                     CharacterViewUtility.requireArray(
-                            chains.get(c).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
+                            chains.get(c).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS)
                             .add(ArpgUtility.getString(added.get(i), EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
             }
         });
         selectCollider(selected);
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_ADDED + name);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_ADDED + name);
     }
 
-    // The selected collider and, while mirroring, its twin removed, and every spring chain let go of them
     void removeCollider() {
 
         if (selectedCollider == EngineSetting.INDEX_NOT_FOUND) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_NONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_NONE);
             return;
         }
 
@@ -201,25 +200,25 @@ class CharacterColliderBranch extends BranchPackage {
 
         characterRigBranch.editRig(rig -> {
 
-            ArpgArrayStruct colliders = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+            ArpgArrayStruct colliders = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
 
             for (int i = colliders.size() - 1; i >= 0; i--)
                 if (namesCollider(colliders.get(i).getAsObject(), name, twinName))
                     colliders.remove(i);
 
-            if (!ArpgUtility.hasArray(rig, EditorSetting.CHARACTER_RIG_FIELD_SPRINGS))
+            if (!ArpgUtility.hasArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS))
                 return;
 
-            ArpgArrayStruct chains = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
+            ArpgArrayStruct chains = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
 
             for (int c = 0; c < chains.size(); c++) {
 
                 ArpgObjectStruct chainArpg = chains.get(c).getAsObject();
 
-                if (!ArpgUtility.hasArray(chainArpg, EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS))
+                if (!ArpgUtility.hasArray(chainArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS))
                     continue;
 
-                ArpgArrayStruct named = chainArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+                ArpgArrayStruct named = chainArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
 
                 for (int i = named.size() - 1; i >= 0; i--)
                     if (named.get(i).getAsString().equals(name) || named.get(i).getAsString().equals(twinName))
@@ -227,16 +226,16 @@ class CharacterColliderBranch extends BranchPackage {
             }
         });
         this.selectedCollider = findFirstCollider(characterRigBranch.getSelectedBone());
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_REMOVED + name);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_REMOVED + name);
     }
 
     private boolean namesCollider(ArpgObjectStruct colliderArpg, String name, String twinName) {
 
         String colliderName = ArpgUtility.getString(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, "");
+
         return colliderName.equals(name) || colliderName.equals(twinName);
     }
 
-    // A sphere halfway from a bone's joint to its first child, as wide as half the bone's thinner side
     private ArpgObjectStruct buildCollider(String name, int boneIndex) {
 
         ArpgObjectStruct colliderArpg = new ArpgObjectStruct();
@@ -245,30 +244,29 @@ class CharacterColliderBranch extends BranchPackage {
 
         if (child != EngineSetting.INDEX_NOT_FOUND)
             pointScratch.set(characterRigBranch.getPosition(child))
-                    .multiply(EditorSetting.CHARACTER_RIG_COLLIDER_CENTRE_SHARE);
+                    .multiply(CharacterEditorSetting.CHARACTER_RIG_COLLIDER_CENTRE_SHARE);
         else
             pointScratch.set(0f, 0f, 0f);
 
         colliderArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, name);
-        colliderArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_BONE, characterRigBranch.getBoneName(boneIndex));
         colliderArpg.addProperty(
-                EditorSetting.CHARACTER_RIG_FIELD_SHAPE, ArpgUtility.toEnumName(RigColliderShape.SPHERE));
-        colliderArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_RADIUS, CharacterViewUtility.round(Math.max(
-                EditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN,
-                Math.min(size.x, size.z) * EditorSetting.CHARACTER_RIG_COLLIDER_WIDTH_SHARE)));
-        writePoint(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_OFFSET, pointScratch, false);
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_BONE, characterRigBranch.getBoneName(boneIndex));
+        colliderArpg.addProperty(
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_SHAPE, ArpgUtility.toEnumName(RigColliderShape.SPHERE));
+        colliderArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_RADIUS, CharacterViewUtility.round(Math.max(
+                CharacterEditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN,
+                Math.min(size.x, size.z) * CharacterEditorSetting.CHARACTER_RIG_COLLIDER_WIDTH_SHARE)));
+        writePoint(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_OFFSET, pointScratch, false);
 
         return colliderArpg;
     }
 
-    // The first free name of a collider on a bone: the bone's name without its side, the suffix, a number from two
-    // when taken, then the side, so a collider and its twin's names mirror as their bones' do
     private String resolveColliderName(int boneIndex) {
 
         String boneName = characterRigBranch.getBoneName(boneIndex);
         String side = CharacterMeshUtility.toSideSuffix(boneName);
         String stem = boneName.substring(0, boneName.length() - side.length())
-                + EditorSetting.CHARACTER_RIG_COLLIDER_SUFFIX;
+                + CharacterEditorSetting.CHARACTER_RIG_COLLIDER_SUFFIX;
 
         for (int number = 1;; number++) {
 
@@ -281,13 +279,12 @@ class CharacterColliderBranch extends BranchPackage {
 
     // Values \\
 
-    // One value of a collider by its place in the collider's rows: the radius, then each end's three axes
     float getValue(int colliderIndex, int field) {
 
-        if (field == EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS)
+        if (field == CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS)
             return colliderRadii.getFloat(colliderIndex);
 
-        Vector3 point = field < EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_END
+        Vector3 point = field < CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_END
                 ? colliderStarts.get(colliderIndex)
                 : colliderEnds.get(colliderIndex);
         int axis = toAxis(field);
@@ -295,19 +292,18 @@ class CharacterColliderBranch extends BranchPackage {
         return axis == 0 ? point.x : axis == 1 ? point.y : point.z;
     }
 
-    // One value of a collider written, a radius held to its range, and its twin's mirrored while mirroring
     void setValue(int colliderIndex, int field, float value) {
 
-        float written = field == EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS
+        float written = field == CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS
                 ? CharacterViewUtility.round(CharacterViewUtility.clamp(
-                        value, EditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN,
+                        value, CharacterEditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN,
                         AnimationSetting.RIG_COLLIDER_RADIUS_MAX))
                 : value;
         int twin = findTwinCollider(colliderIndex);
 
         characterRigBranch.editRig(rig -> {
 
-            ArpgArrayStruct colliders = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+            ArpgArrayStruct colliders = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
 
             writeValue(colliders.get(colliderIndex).getAsObject(), field, written, false);
 
@@ -318,33 +314,34 @@ class CharacterColliderBranch extends BranchPackage {
 
     private void writeValue(ArpgObjectStruct colliderArpg, int field, float value, boolean mirrored) {
 
-        if (field == EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS) {
-            colliderArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_RADIUS, value);
+        if (field == CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS) {
+            colliderArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_RADIUS, value);
             return;
         }
 
         int axis = toAxis(field);
-        String key = !isCapsule(colliderArpg) ? EditorSetting.CHARACTER_RIG_FIELD_OFFSET
-                : field < EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_END ? EditorSetting.CHARACTER_RIG_FIELD_START
-                        : EditorSetting.CHARACTER_RIG_FIELD_END;
+        String key =
+                !isCapsule(colliderArpg)
+                        ? CharacterEditorSetting.CHARACTER_RIG_FIELD_OFFSET
+                        : field < CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_END
+                        ? CharacterEditorSetting.CHARACTER_RIG_FIELD_START
+                        : CharacterEditorSetting.CHARACTER_RIG_FIELD_END;
 
         CharacterViewUtility.setObjectComponent(colliderArpg, key, axis, mirrored && axis == 0 ? -value : value, 0f);
     }
 
     private int toAxis(int field) {
-        return (field - EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_START)
+        return (field - CharacterEditorSetting.CHARACTER_RIG_COLLIDER_FIELD_START)
                 % EditorSetting.CHARACTER_VIEW_AXIS_NAMES.length;
     }
 
-    // A collider turned from a sphere into a capsule, its bone's joint out past the centre as far again, or back
-    // into a sphere at the capsule's middle; its twin turned with it
     void cycleShape(int colliderIndex) {
 
         int twin = findTwinCollider(colliderIndex);
 
         characterRigBranch.editRig(rig -> {
 
-            ArpgArrayStruct colliders = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+            ArpgArrayStruct colliders = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
 
             toggleShape(colliders.get(colliderIndex).getAsObject(), colliderIndex);
 
@@ -359,32 +356,34 @@ class CharacterColliderBranch extends BranchPackage {
         Vector3 end = colliderEnds.get(colliderIndex);
 
         if (colliderCapsules.getBoolean(colliderIndex)) {
-            pointScratch.set(start).add(end).multiply(EditorSetting.CHARACTER_RIG_COLLIDER_CENTRE_SHARE);
-            colliderArpg.remove(EditorSetting.CHARACTER_RIG_FIELD_START);
-            colliderArpg.remove(EditorSetting.CHARACTER_RIG_FIELD_END);
+            pointScratch.set(start).add(end).multiply(CharacterEditorSetting.CHARACTER_RIG_COLLIDER_CENTRE_SHARE);
+            colliderArpg.remove(CharacterEditorSetting.CHARACTER_RIG_FIELD_START);
+            colliderArpg.remove(CharacterEditorSetting.CHARACTER_RIG_FIELD_END);
             colliderArpg.addProperty(
-                    EditorSetting.CHARACTER_RIG_FIELD_SHAPE, ArpgUtility.toEnumName(RigColliderShape.SPHERE));
-            writePoint(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_OFFSET, pointScratch, false);
+                    CharacterEditorSetting.CHARACTER_RIG_FIELD_SHAPE, ArpgUtility.toEnumName(RigColliderShape.SPHERE));
+            writePoint(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_OFFSET, pointScratch, false);
             return;
         }
 
-        colliderArpg.remove(EditorSetting.CHARACTER_RIG_FIELD_OFFSET);
+        colliderArpg.remove(CharacterEditorSetting.CHARACTER_RIG_FIELD_OFFSET);
         colliderArpg.addProperty(
-                EditorSetting.CHARACTER_RIG_FIELD_SHAPE, ArpgUtility.toEnumName(RigColliderShape.CAPSULE));
-        writePoint(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_START, pointScratch.set(0f, 0f, 0f), false);
-        writePoint(colliderArpg, EditorSetting.CHARACTER_RIG_FIELD_END,
-                pointScratch.set(start).multiply(1f / EditorSetting.CHARACTER_RIG_COLLIDER_CENTRE_SHARE), false);
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_SHAPE, ArpgUtility.toEnumName(RigColliderShape.CAPSULE));
+        writePoint(colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_START, pointScratch.set(0f, 0f, 0f), false);
+        writePoint(
+                colliderArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_END,
+                pointScratch.set(start).multiply(1f / CharacterEditorSetting.CHARACTER_RIG_COLLIDER_CENTRE_SHARE),
+                false);
     }
 
     private void writePoint(ArpgObjectStruct colliderArpg, String key, Vector3 point, boolean mirrored) {
+
         CharacterViewUtility.setObjectComponent(colliderArpg, key, 0, mirrored ? -point.x : point.x, 0f);
         CharacterViewUtility.setObjectComponent(colliderArpg, key, 1, point.y, 0f);
-        CharacterViewUtility.setObjectComponent(colliderArpg, key, 2, point.z, 0f);
+        CharacterViewUtility.setObjectComponent(colliderArpg, key, EngineSetting.AXIS_Z, point.z, 0f);
     }
 
     // Chains \\
 
-    // How many of the rig's spring chains rest against a collider
     int countChains(int colliderIndex) {
 
         ArpgArrayStruct chains = characterRigBranch.getSpringsArpg();
@@ -400,10 +399,10 @@ class CharacterColliderBranch extends BranchPackage {
     int countAllChains() {
 
         ArpgArrayStruct chains = characterRigBranch.getSpringsArpg();
+
         return chains != null ? chains.size() : 0;
     }
 
-    // Every spring chain made to rest against a collider and its twin, or none
     void setChains(int colliderIndex, boolean all) {
 
         int twin = findTwinCollider(colliderIndex);
@@ -412,10 +411,10 @@ class CharacterColliderBranch extends BranchPackage {
 
         characterRigBranch.editRig(rig -> {
 
-            if (!ArpgUtility.hasArray(rig, EditorSetting.CHARACTER_RIG_FIELD_SPRINGS))
+            if (!ArpgUtility.hasArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS))
                 return;
 
-            ArpgArrayStruct chains = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
+            ArpgArrayStruct chains = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
 
             for (int c = 0; c < chains.size(); c++) {
                 writeChainCollider(chains.get(c).getAsObject(), name, all);
@@ -432,24 +431,23 @@ class CharacterColliderBranch extends BranchPackage {
                 && isChainCollider(chains.get(chainIndex).getAsObject(), colliderNames.get(colliderIndex));
     }
 
-    // A spring chain made to rest against a collider, or let go of it
     void toggleSpringCollider(int chainIndex, int colliderIndex) {
 
         boolean rests = !isSpringCollider(chainIndex, colliderIndex);
         String name = colliderNames.get(colliderIndex);
 
         characterRigBranch.editRig(rig -> writeChainCollider(
-                rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS).get(chainIndex).getAsObject(),
+                rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS).get(chainIndex).getAsObject(),
                 name,
                 rests));
     }
 
     private boolean isChainCollider(ArpgObjectStruct chainArpg, String name) {
 
-        if (!ArpgUtility.hasArray(chainArpg, EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS))
+        if (!ArpgUtility.hasArray(chainArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS))
             return false;
 
-        ArpgArrayStruct named = chainArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+        ArpgArrayStruct named = chainArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
 
         for (int i = 0; i < named.size(); i++)
             if (named.get(i).getAsString().equals(name))
@@ -464,7 +462,7 @@ class CharacterColliderBranch extends BranchPackage {
             return;
 
         ArpgArrayStruct named = CharacterViewUtility.requireArray(
-                chainArpg, EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
+                chainArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS);
 
         if (rests) {
             named.add(name);
@@ -476,7 +474,6 @@ class CharacterColliderBranch extends BranchPackage {
                 named.remove(i);
     }
 
-    // Every collider the rig carries, named so a new spring chain rests against them all
     ArpgArrayStruct buildColliderNames() {
 
         ArpgArrayStruct names = new ArpgArrayStruct();
@@ -490,11 +487,11 @@ class CharacterColliderBranch extends BranchPackage {
     // Selection \\
 
     void selectCollider(int colliderIndex) {
+
         this.selectedCollider = colliderIndex;
         characterEditorManager.notifyChanged();
     }
 
-    // The selected bone's first collider, the selection a newly picked bone starts with
     void followBone(int boneIndex) {
         this.selectedCollider = findFirstCollider(boneIndex);
     }
@@ -517,7 +514,6 @@ class CharacterColliderBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // A collider's twin on the twin bone, named as its mirror, found only while mirroring
     private int findTwinCollider(int colliderIndex) {
 
         if (!characterEditorManager.isMirror())
@@ -535,7 +531,6 @@ class CharacterColliderBranch extends BranchPackage {
 
     // Measure \\
 
-    // One end of a collider where the rig as edited places it: a sphere's centre, or a capsule's start or end
     void resolvePoint(int colliderIndex, boolean end, Vector3 out) {
 
         Vector3 local = end ? colliderEnds.get(colliderIndex) : colliderStarts.get(colliderIndex);

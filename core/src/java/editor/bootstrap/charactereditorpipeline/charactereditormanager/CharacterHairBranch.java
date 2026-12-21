@@ -7,9 +7,9 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
 import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -37,12 +37,12 @@ class CharacterHairBranch extends BranchPackage {
      * frame.
      */
 
-    // Search — main thread only
+    // Search
     private int[] parent;
     private Vector3 sampleScratch;
     private Vector3 chainScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -54,31 +54,30 @@ class CharacterHairBranch extends BranchPackage {
 
     // Cards \\
 
-    // Every card of a hair mesh: its hair faces joined where they share a corner, kept where their v spans root to tip
-    void detectCards(RiggedMeshStruct mesh, ObjectArrayList<CharacterHairCardStruct> cards) {
+    void detectCards(RiggedMeshStruct riggedMeshStruct, ObjectArrayList<CharacterHairCardStruct> cards) {
 
         cards.clear();
-        this.parent = new int[mesh.getVertexCount()];
+        this.parent = new int[riggedMeshStruct.getVertexCount()];
 
         for (int v = 0; v < parent.length; v++)
             parent[v] = v;
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            if (isCardFace(mesh, f))
-                for (int c = 1; c < mesh.getFaceCornerCount(f); c++)
-                    union(mesh.getFaceVertex(f, 0), mesh.getFaceVertex(f, c));
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            if (isCardFace(riggedMeshStruct, f))
+                for (int c = 1; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                    union(riggedMeshStruct.getFaceVertex(f, 0), riggedMeshStruct.getFaceVertex(f, c));
 
         int[] group2Card = new int[parent.length];
         ObjectArrayList<IntArrayList> groups = new ObjectArrayList<>();
 
         Arrays.fill(group2Card, EngineSetting.INDEX_NOT_FOUND);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            if (!isCardFace(mesh, f))
+            if (!isCardFace(riggedMeshStruct, f))
                 continue;
 
-            int root = find(mesh.getFaceVertex(f, 0));
+            int root = find(riggedMeshStruct.getFaceVertex(f, 0));
 
             if (group2Card[root] == EngineSetting.INDEX_NOT_FOUND) {
                 group2Card[root] = groups.size();
@@ -90,22 +89,20 @@ class CharacterHairBranch extends BranchPackage {
 
         for (int g = 0; g < groups.size(); g++) {
 
-            CharacterHairCardStruct card = buildCard(mesh, groups.get(g));
+            CharacterHairCardStruct characterHairCardStruct = buildCard(riggedMeshStruct, groups.get(g));
 
-            if (card != null)
-                cards.add(card);
+            if (characterHairCardStruct != null)
+                cards.add(characterHairCardStruct);
         }
 
         this.parent = null;
     }
 
-    private boolean isCardFace(RiggedMeshStruct mesh, int faceIndex) {
-        return mesh.getFaceZone(faceIndex) == MeshZone.HAIR && mesh.hasAuthoredUVs(faceIndex);
+    private boolean isCardFace(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
+        return riggedMeshStruct.getFaceZone(faceIndex) == MeshZone.HAIR && riggedMeshStruct.hasAuthoredUVs(faceIndex);
     }
 
-    // A card's rows root to tip, each the middle of its vertices, and every vertex with the v it stands at; null for a
-    // run of faces whose v never spans root to tip, a scalp cap
-    private CharacterHairCardStruct buildCard(RiggedMeshStruct mesh, IntArrayList faces) {
+    private CharacterHairCardStruct buildCard(RiggedMeshStruct riggedMeshStruct, IntArrayList faces) {
 
         int cornerCount = faces.size() * RenderSetting.QUAD_VERTEX_COUNT;
         int[] cornerVertices = new int[cornerCount];
@@ -114,17 +111,17 @@ class CharacterHairBranch extends BranchPackage {
         float high = -Float.MAX_VALUE;
 
         for (int i = 0; i < faces.size(); i++)
-            for (int c = 0; c < mesh.getFaceCornerCount(faces.getInt(i)); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faces.getInt(i)); c++) {
 
                 int corner = i * RenderSetting.QUAD_VERTEX_COUNT + c;
 
-                cornerVertices[corner] = mesh.getFaceVertex(faces.getInt(i), c);
-                cornerVs[corner] = mesh.getFaceStrand(faces.getInt(i), c);
+                cornerVertices[corner] = riggedMeshStruct.getFaceVertex(faces.getInt(i), c);
+                cornerVs[corner] = riggedMeshStruct.getFaceStrand(faces.getInt(i), c);
                 low = Math.min(low, cornerVs[corner]);
                 high = Math.max(high, cornerVs[corner]);
             }
 
-        if (high - low < EditorSetting.CHARACTER_HAIR_CARD_MIN_SPAN)
+        if (high - low < CharacterEditorSetting.CHARACTER_HAIR_CARD_MIN_SPAN)
             return null;
 
         int[] order = new int[cornerCount];
@@ -143,9 +140,9 @@ class CharacterHairBranch extends BranchPackage {
 
         for (int i = 0; i <= cornerCount; i++) {
 
-            if (i == cornerCount || cornerVs[order[i]] - rowV > EditorSetting.CHARACTER_HAIR_ROW_GAP) {
+            if (i == cornerCount || cornerVs[order[i]] - rowV > CharacterEditorSetting.CHARACTER_HAIR_ROW_GAP) {
 
-                points.add(centroid(mesh, row));
+                points.add(centroid(riggedMeshStruct, row));
                 rowVs.add(rowV);
                 row.clear();
 
@@ -173,13 +170,14 @@ class CharacterHairBranch extends BranchPackage {
         return new CharacterHairCardStruct(points, rowVs, vertices, vertexVs);
     }
 
-    private Vector3 centroid(RiggedMeshStruct mesh, IntArrayList members) {
+    private Vector3 centroid(RiggedMeshStruct riggedMeshStruct, IntArrayList members) {
 
         Vector3 centre = new Vector3();
 
         for (int i = 0; i < members.size(); i++) {
             int v = members.getInt(i);
-            centre.add(mesh.getX(v), mesh.getY(v), mesh.getZ(v));
+
+            centre.add(riggedMeshStruct.getX(v), riggedMeshStruct.getY(v), riggedMeshStruct.getZ(v));
         }
 
         return centre.divide(members.size());
@@ -198,6 +196,7 @@ class CharacterHairBranch extends BranchPackage {
 
         while (parent[vertex] != root) {
             int next = parent[vertex];
+
             parent[vertex] = root;
             vertex = next;
         }
@@ -207,9 +206,7 @@ class CharacterHairBranch extends BranchPackage {
 
     // Locks \\
 
-    // The locks of long hair in a hair mesh, longest first: cards long enough joined to the lock whose first card
-    // they lie nearest point for point, within the lock radius
-    void detectLocks(RiggedMeshStruct mesh, ObjectArrayList<CharacterHairLockStruct> locks) {
+    void detectLocks(RiggedMeshStruct riggedMeshStruct, ObjectArrayList<CharacterHairLockStruct> locks) {
 
         locks.clear();
 
@@ -217,19 +214,19 @@ class CharacterHairBranch extends BranchPackage {
         ObjectArrayList<CharacterHairCardStruct> seeds = new ObjectArrayList<>();
         ObjectArrayList<ObjectArrayList<CharacterHairCardStruct>> groups = new ObjectArrayList<>();
 
-        detectCards(mesh, cards);
-        cards.removeIf(card -> card.getLength() < EditorSetting.CHARACTER_HAIR_LOCK_MIN_LENGTH);
+        detectCards(riggedMeshStruct, cards);
+        cards.removeIf(card -> card.getLength() < CharacterEditorSetting.CHARACTER_HAIR_LOCK_MIN_LENGTH);
         cards.sort((a, b) -> Float.compare(b.getLength(), a.getLength()));
 
         for (int c = 0; c < cards.size(); c++) {
 
-            CharacterHairCardStruct card = cards.get(c);
+            CharacterHairCardStruct characterHairCardStruct = cards.get(c);
             int nearest = EngineSetting.INDEX_NOT_FOUND;
-            float best = EditorSetting.CHARACTER_HAIR_LOCK_RADIUS;
+            float best = CharacterEditorSetting.CHARACTER_HAIR_LOCK_RADIUS;
 
             for (int g = 0; g < seeds.size(); g++) {
 
-                float gap = measureGap(card, seeds.get(g));
+                float gap = measureGap(characterHairCardStruct, seeds.get(g));
 
                 if (gap <= best) {
                     best = gap;
@@ -238,37 +235,37 @@ class CharacterHairBranch extends BranchPackage {
             }
 
             if (nearest == EngineSetting.INDEX_NOT_FOUND) {
-                seeds.add(card);
+                seeds.add(characterHairCardStruct);
                 groups.add(new ObjectArrayList<>());
                 nearest = groups.size() - 1;
             }
 
-            groups.get(nearest).add(card);
+            groups.get(nearest).add(characterHairCardStruct);
         }
 
         for (int g = 0; g < groups.size(); g++)
             locks.add(buildLock(groups.get(g)));
     }
 
-    // How far apart two cards hang on average, matched at the same share of their lengths
-    private float measureGap(CharacterHairCardStruct a, CharacterHairCardStruct b) {
+    private float measureGap(
+            CharacterHairCardStruct aCharacterHairCardStruct,
+            CharacterHairCardStruct bCharacterHairCardStruct) {
 
-        int samples = EditorSetting.CHARACTER_HAIR_LOCK_SAMPLES;
+        int samples = CharacterEditorSetting.CHARACTER_HAIR_LOCK_SAMPLES;
         float gap = 0f;
 
         for (int s = 0; s < samples; s++) {
 
             float share = s / (samples - 1f);
 
-            a.sampleAt(a.getLength() * share, sampleScratch);
-            b.sampleAt(b.getLength() * share, chainScratch);
+            aCharacterHairCardStruct.sampleAt(aCharacterHairCardStruct.getLength() * share, sampleScratch);
+            bCharacterHairCardStruct.sampleAt(bCharacterHairCardStruct.getLength() * share, chainScratch);
             gap += distance(sampleScratch, chainScratch);
         }
 
         return gap / samples;
     }
 
-    // A lock's joints along the line its cards share, one per segment of its length and its tip, and its thickness
     private CharacterHairLockStruct buildLock(ObjectArrayList<CharacterHairCardStruct> cards) {
 
         float length = 0f;
@@ -279,9 +276,9 @@ class CharacterHairBranch extends BranchPackage {
         length /= cards.size();
 
         int segments = Math.clamp(
-                Math.round(length / EditorSetting.CHARACTER_HAIR_LOCK_SEGMENT),
-                EditorSetting.CHARACTER_HAIR_LOCK_MIN_SEGMENTS,
-                EditorSetting.CHARACTER_HAIR_LOCK_MAX_SEGMENTS);
+                Math.round(length / CharacterEditorSetting.CHARACTER_HAIR_LOCK_SEGMENT),
+                CharacterEditorSetting.CHARACTER_HAIR_LOCK_MIN_SEGMENTS,
+                CharacterEditorSetting.CHARACTER_HAIR_LOCK_MAX_SEGMENTS);
         ObjectArrayList<Vector3> joints = new ObjectArrayList<>();
         float spread = 0f;
 
@@ -299,32 +296,34 @@ class CharacterHairBranch extends BranchPackage {
                 spread += distance(cards.get(i).sampleAt(cards.get(i).getLength() * share, sampleScratch), joint);
         }
 
-        float thickness = spread / (cards.size() * (segments + 1)) * EditorSetting.CHARACTER_HAIR_LOCK_THICKNESS_SHARE;
+        float thickness =
+                spread / (cards.size() * (segments + 1)) * CharacterEditorSetting.CHARACTER_HAIR_LOCK_THICKNESS_SHARE;
 
-        return new CharacterHairLockStruct(joints, Math.max(thickness, EditorSetting.CHARACTER_RIG_SIZE_MIN));
+        return new CharacterHairLockStruct(joints, Math.max(thickness, CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN));
     }
 
     // Anchor \\
 
-    // The bone a hair mesh grows on: the one the roots of its cards weigh most onto, INDEX_NOT_FOUND without cards
-    int resolveAnchor(RiggedMeshStruct mesh, ObjectArrayList<CharacterHairCardStruct> cards) {
+    int resolveAnchor(RiggedMeshStruct riggedMeshStruct, ObjectArrayList<CharacterHairCardStruct> cards) {
 
-        float[] totals = new float[mesh.getRigHandle().getBoneCount()];
+        float[] totals = new float[riggedMeshStruct.getRigHandle().getBoneCount()];
         int anchor = EngineSetting.INDEX_NOT_FOUND;
 
         for (int c = 0; c < cards.size(); c++) {
 
-            CharacterHairCardStruct card = cards.get(c);
+            CharacterHairCardStruct characterHairCardStruct = cards.get(c);
 
-            for (int i = 0; i < card.getVertices().size(); i++) {
+            for (int i = 0; i < characterHairCardStruct.getVertices().size(); i++) {
 
-                if (card.reachAt(card.getVertexV(i)) > EditorSetting.CHARACTER_HAIR_WEIGHT_ROOT)
+                if (characterHairCardStruct.reachAt(
+                        characterHairCardStruct.getVertexV(i)) > CharacterEditorSetting.CHARACTER_HAIR_WEIGHT_ROOT)
                     continue;
 
-                int vertex = card.getVertex(i);
+                int vertex = characterHairCardStruct.getVertex(i);
 
-                for (int k = 0; k < mesh.getInfluenceCount(vertex); k++)
-                    totals[mesh.getInfluenceBone(vertex, k)] += mesh.getInfluenceWeight(vertex, k);
+                for (int k = 0; k < riggedMeshStruct.getInfluenceCount(vertex); k++)
+                    totals[riggedMeshStruct.getInfluenceBone(vertex, k)] += riggedMeshStruct.getInfluenceWeight(
+                            vertex, k);
             }
         }
 
@@ -337,27 +336,27 @@ class CharacterHairBranch extends BranchPackage {
 
     // Chains \\
 
-    // The hair chain of a loaded rig whose joints lie nearest a card's line, both read by distance from their roots
-    // over the length they share; INDEX_NOT_FOUND when no chain's root lies within the weight reach of the card's
-    int findChain(RigHandle rigHandle, CharacterHairCardStruct card, FloatArrayList reaches) {
+    int findChain(RigHandle rigHandle, CharacterHairCardStruct characterHairCardStruct, FloatArrayList reaches) {
 
         int nearest = EngineSetting.INDEX_NOT_FOUND;
         float best = Float.MAX_VALUE;
 
         for (int c = 0; c < rigHandle.getSpringChainCount(); c++) {
 
-            RigSpringChainStruct chain = rigHandle.getSpringChain(c);
+            RigSpringChainStruct rigSpringChainStruct = rigHandle.getSpringChain(c);
 
-            if (!isHairChain(rigHandle, chain))
+            if (!isHairChain(rigHandle, rigSpringChainStruct))
                 continue;
 
-            resolveReaches(rigHandle, chain, reaches);
-            sampleChain(rigHandle, chain, reaches, 0f, chainScratch);
+            resolveReaches(rigHandle, rigSpringChainStruct, reaches);
+            sampleChain(rigHandle, rigSpringChainStruct, reaches, 0f, chainScratch);
 
-            if (distance(card.getRoot(), chainScratch) > EditorSetting.CHARACTER_HAIR_WEIGHT_REACH)
+            if (distance(
+                    characterHairCardStruct.getRoot(),
+                    chainScratch) > CharacterEditorSetting.CHARACTER_HAIR_WEIGHT_REACH)
                 continue;
 
-            float gap = measureChainGap(rigHandle, chain, reaches, card);
+            float gap = measureChainGap(rigHandle, rigSpringChainStruct, reaches, characterHairCardStruct);
 
             if (gap < best) {
                 best = gap;
@@ -368,42 +367,44 @@ class CharacterHairBranch extends BranchPackage {
         return nearest;
     }
 
-    private boolean isHairChain(RigHandle rigHandle, RigSpringChainStruct chain) {
-        return rigHandle.getBone(chain.getBone(0)).getName().startsWith(EditorSetting.CHARACTER_HAIR_LOCK_PREFIX);
+    private boolean isHairChain(RigHandle rigHandle, RigSpringChainStruct rigSpringChainStruct) {
+        return rigHandle.getBone(
+                rigSpringChainStruct.getBone(
+                        0)).getName().startsWith(CharacterEditorSetting.CHARACTER_HAIR_LOCK_PREFIX);
     }
 
     private float measureChainGap(
             RigHandle rigHandle,
-            RigSpringChainStruct chain,
+            RigSpringChainStruct rigSpringChainStruct,
             FloatArrayList reaches,
-            CharacterHairCardStruct card) {
+            CharacterHairCardStruct characterHairCardStruct) {
 
-        int samples = EditorSetting.CHARACTER_HAIR_LOCK_SAMPLES;
-        float shared = Math.min(card.getLength(), reaches.getFloat(reaches.size() - 1));
+        int samples = CharacterEditorSetting.CHARACTER_HAIR_LOCK_SAMPLES;
+        float shared = Math.min(characterHairCardStruct.getLength(), reaches.getFloat(reaches.size() - 1));
         float gap = 0f;
 
         for (int s = 0; s < samples; s++) {
 
             float reach = shared * s / (samples - 1f);
 
-            card.sampleAt(reach, sampleScratch);
-            sampleChain(rigHandle, chain, reaches, reach, chainScratch);
+            characterHairCardStruct.sampleAt(reach, sampleScratch);
+            sampleChain(rigHandle, rigSpringChainStruct, reaches, reach, chainScratch);
             gap += distance(sampleScratch, chainScratch);
         }
 
         return gap / samples;
     }
 
-    // How far along a chain each of its joints stands from its root in the bind pose
-    void resolveReaches(RigHandle rigHandle, RigSpringChainStruct chain, FloatArrayList reaches) {
+    void resolveReaches(RigHandle rigHandle, RigSpringChainStruct rigSpringChainStruct, FloatArrayList reaches) {
 
         reaches.clear();
 
         float reach = 0f;
 
-        for (int j = 0; j < chain.getBoneCount(); j++) {
+        for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++) {
 
-            CharacterPoseUtility.getTranslation(rigHandle.getBindWorldMatrix(chain.getBone(j)), sampleScratch);
+            CharacterPoseUtility.getTranslation(
+                    rigHandle.getBindWorldMatrix(rigSpringChainStruct.getBone(j)), sampleScratch);
 
             if (j > 0)
                 reach += distance(sampleScratch, chainScratch);
@@ -413,15 +414,14 @@ class CharacterHairBranch extends BranchPackage {
         }
     }
 
-    // The point a distance along a chain's joints in the bind pose, held to its ends
     private Vector3 sampleChain(
             RigHandle rigHandle,
-            RigSpringChainStruct chain,
+            RigSpringChainStruct rigSpringChainStruct,
             FloatArrayList reaches,
             float reach,
             Vector3 out) {
 
-        int last = chain.getBoneCount() - 1;
+        int last = rigSpringChainStruct.getBoneCount() - 1;
         int segment = 0;
 
         while (segment < last - 1 && reach > reaches.getFloat(segment + 1))
@@ -429,12 +429,24 @@ class CharacterHairBranch extends BranchPackage {
 
         float span = reaches.getFloat(segment + 1) - reaches.getFloat(segment);
         float t = span > 0f ? Math.clamp((reach - reaches.getFloat(segment)) / span, 0f, 1f) : 0f;
-        float ax = rigHandle.getBindWorldMatrix(chain.getBone(segment)).val[12];
-        float ay = rigHandle.getBindWorldMatrix(chain.getBone(segment)).val[13];
-        float az = rigHandle.getBindWorldMatrix(chain.getBone(segment)).val[14];
-        float bx = rigHandle.getBindWorldMatrix(chain.getBone(segment + 1)).val[12];
-        float by = rigHandle.getBindWorldMatrix(chain.getBone(segment + 1)).val[13];
-        float bz = rigHandle.getBindWorldMatrix(chain.getBone(segment + 1)).val[14];
+        float ax = rigHandle.getBindWorldMatrix(
+                rigSpringChainStruct.getBone(segment)).val[EngineSetting.MATRIX4_TRANSLATION_OFFSET
+                        + EngineSetting.AXIS_X];
+        float ay = rigHandle.getBindWorldMatrix(
+                rigSpringChainStruct.getBone(segment)).val[EngineSetting.MATRIX4_TRANSLATION_OFFSET
+                        + EngineSetting.AXIS_Y];
+        float az = rigHandle.getBindWorldMatrix(
+                rigSpringChainStruct.getBone(segment)).val[EngineSetting.MATRIX4_TRANSLATION_OFFSET
+                        + EngineSetting.AXIS_Z];
+        float bx = rigHandle.getBindWorldMatrix(
+                rigSpringChainStruct.getBone(segment + 1)).val[EngineSetting.MATRIX4_TRANSLATION_OFFSET
+                        + EngineSetting.AXIS_X];
+        float by = rigHandle.getBindWorldMatrix(
+                rigSpringChainStruct.getBone(segment + 1)).val[EngineSetting.MATRIX4_TRANSLATION_OFFSET
+                        + EngineSetting.AXIS_Y];
+        float bz = rigHandle.getBindWorldMatrix(
+                rigSpringChainStruct.getBone(segment + 1)).val[EngineSetting.MATRIX4_TRANSLATION_OFFSET
+                        + EngineSetting.AXIS_Z];
 
         return out.set(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t);
     }

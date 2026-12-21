@@ -6,7 +6,7 @@ import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorManager;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
-import editor.runtime.itemeditor.ItemEditorSetting;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import engine.root.SystemPackage;

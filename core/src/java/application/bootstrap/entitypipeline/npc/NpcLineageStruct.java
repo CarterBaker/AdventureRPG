@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.npc;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.StructPackage;
@@ -65,7 +66,7 @@ public class NpcLineageStruct extends StructPackage {
     public NpcLineageStruct() {
 
         // Looks
-        this.colorIndices = new int[SkinnedColor.VALUES.length];
+        this.colorIndices = new int[GeometrySetting.SKINNED_COLOR_COUNT];
         this.shapeOffsets = new float[0];
 
         // Nature

@@ -3,8 +3,8 @@ package application.bootstrap.musicpipeline;
 public class MusicSetting {
 
     /*
-     * Every constant the music pipeline owns: notes, scales, note sets, instruments, the sampler, songs, MIDI and
-     * performance.
+     * Every constant the music pipeline owns: notes, scales, note sets, instruments, the sampler, songs, MIDI,
+     * performance, the songbook menus, playing and the music played in the world.
      */
 
     // Note Set Manager
@@ -241,4 +241,47 @@ public class MusicSetting {
     // Song Playback Instance
     public static final int SONG_PLAYBACK_HELD_NOTE_COUNT = SAMPLER_NOTE_COUNT;
     public static final int SONG_PLAYBACK_START_TICK = -1;
+
+    // Songbook Menus
+    public static final String MENU_SONGBOOK = "SongbookMenu/Songbook";
+    public static final String MENU_SONGBOOK_SONG_ROW = "SongbookMenu/song_row";
+    public static final String MENU_SONGBOOK_PART_ROW = "SongbookMenu/part_row";
+    public static final String MENU_SONGBOOK_SECTION = "SongbookMenu/song_section";
+    public static final String MENU_SONGBOOK_EMPTY_NOTICE = "SongbookMenu/song_list_empty";
+    public static final String MENU_PLAYING = "SongbookMenu/Playing";
+    public static final String MENU_PLAYING_NOTICE = "SongbookMenu/Notice";
+    public static final String ELEMENT_SONGBOOK_SONG_ROW_LABEL = "song_row_label";
+    public static final String ELEMENT_SONGBOOK_PART_ROW_LABEL = "part_row_label";
+    public static final int ENTRY_SONGBOOK_LIST = 0;
+    public static final int ENTRY_SONGBOOK_TITLE = 1;
+    public static final int ENTRY_PLAYING_TITLE = 0;
+    public static final int ENTRY_PLAYING_DETAIL = 1;
+    public static final int ENTRY_PLAYING_HINT = 2;
+    public static final int ENTRY_PLAYING_NOTICE = 0;
+
+    // Songbook Text
+    public static final String SONGBOOK_TITLE = "Songbook";
+    public static final String SONGBOOK_SECTION_SONGS = "Songs";
+    public static final String SONGBOOK_SECTION_USER_SONGS = "My Songs";
+    public static final String SONGBOOK_SECTION_PARTS = "Parts";
+    public static final String SONGBOOK_EMPTY_SONGS = "No songs";
+    public static final String SONGBOOK_EMPTY_USER_SONGS = "Put .mid files in My Games/AdventureRPG/Songs";
+    public static final String SONGBOOK_EMPTY_PARTS = "This song has no parts to play";
+    public static final String SONGBOOK_PART_FORMAT = "Part %d";
+
+    // Instrument System
+    public static final String PLAYING_DETAIL_FORMAT = "%s to %s, loudness %d";
+    public static final String PLAYING_HINT_FORMAT = "%s Songbook   %s Leave";
+    public static final String PLAYING_SONG_FORMAT = "%s Songbook   %s Leave   (playing a song)";
+    public static final String PLAYING_NOTICE_RACE = "Your race can't play this.";
+    public static final float PLAYING_NOTICE_SECONDS = 2.5f;
+
+    // Music Sound System
+    public static final long SOUND_MUSIC_RANDOM_SEED = 0x4D555349L;
+    public static final float SOUND_MUSIC_GAP_SECONDS_MIN = 45f;
+    public static final float SOUND_MUSIC_GAP_SECONDS_MAX = 150f;
+    public static final float SOUND_MUSIC_FIRST_GAP_SECONDS = 8f;
+    public static final String SOUND_CUE_MUSIC_MENU = "music/MainMenu";
+    public static final String SOUND_CUE_MUSIC_DAY = "music/Day";
+    public static final String SOUND_CUE_MUSIC_NIGHT = "music/Night";
 }

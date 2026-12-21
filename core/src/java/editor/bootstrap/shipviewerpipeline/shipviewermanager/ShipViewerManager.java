@@ -29,13 +29,14 @@ public class ShipViewerManager extends ManagerPackage {
 
     // Choice
     private String vehicleName;
-    private ShipwrightSessionInstance session;
+    private ShipwrightSessionInstance shipwrightSessionInstance;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.shipStyleManager = get(ShipStyleManager.class);
         this.shipwrightManager = get(ShipwrightManager.class);
@@ -43,64 +44,59 @@ public class ShipViewerManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_VEHICLES, entry -> choose(entry.getEntryName()));
         infoManager.addSaveListener(InfoSetting.INFO_SCHEMA_SHIP_STYLES, this::applyStyle);
     }
 
-    // A ship style as it was saved applied to the game, the ship on the table dressed in it again
-    private void applyStyle(InfoEntryStruct entry) {
+    private void applyStyle(InfoEntryStruct infoEntryStruct) {
 
-        shipStyleManager.applyStyle(entry.getEntryName(), entry.getArpg());
+        shipStyleManager.applyStyle(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
 
-        if (session != null)
-            shipwrightManager.redress(session);
+        if (shipwrightSessionInstance != null)
+            shipwrightManager.redress(shipwrightSessionInstance);
 
         this.revision++;
     }
 
     // Management \\
 
-    // The vehicle every Ship Viewer shows from now on
     public void choose(String chosenName) {
 
-        if (session == null && chosenName.equals(vehicleName))
+        if (shipwrightSessionInstance == null && chosenName.equals(vehicleName))
             return;
 
         this.vehicleName = chosenName;
-        this.session = null;
+        this.shipwrightSessionInstance = null;
         this.revision++;
     }
 
-    // The ship on a drafting table every Ship Viewer shows from now on, as it is drawn
-    public void chooseSession(ShipwrightSessionInstance chosenSession) {
+    public void chooseSession(ShipwrightSessionInstance chosenShipwrightSessionInstance) {
 
-        if (chosenSession == session)
+        if (chosenShipwrightSessionInstance == shipwrightSessionInstance)
             return;
 
-        this.session = chosenSession;
+        this.shipwrightSessionInstance = chosenShipwrightSessionInstance;
         this.revision++;
     }
 
-    // A drafting table closing takes its ship off every Ship Viewer that shows it
-    public void releaseSession(ShipwrightSessionInstance releasedSession) {
+    public void releaseSession(ShipwrightSessionInstance releasedShipwrightSessionInstance) {
 
-        if (releasedSession == null || releasedSession != session)
+        if (releasedShipwrightSessionInstance == null || releasedShipwrightSessionInstance != shipwrightSessionInstance)
             return;
 
-        this.session = null;
+        this.shipwrightSessionInstance = null;
         this.revision++;
     }
 
     // Accessible \\
 
-    // The chosen vehicle's name, null before any is chosen
     public String getVehicleName() {
         return vehicleName;
     }
 
-    // The drafting table chosen, null while a vehicle is
     public ShipwrightSessionInstance getSession() {
-        return session;
+        return shipwrightSessionInstance;
     }
 
     public int getRevision() {

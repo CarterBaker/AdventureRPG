@@ -1,12 +1,16 @@
 package editor.bootstrap.toolpipeline.util;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
+import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
 import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionGroupStruct;
 import editor.bootstrap.toolpipeline.tool.ToolActionStruct;
 import editor.bootstrap.toolpipeline.tool.ToolOptionStruct;
 import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
-import editor.runtime.EditorSetting;
 
 public enum ToolCanvas {
 
@@ -280,50 +284,50 @@ public enum ToolCanvas {
     private static ToolActionGroupStruct meshTransform() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, EditorSetting.CHARACTER_EDITOR_KEY_GRAB),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, EditorSetting.CHARACTER_EDITOR_KEY_ROTATE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, EditorSetting.CHARACTER_EDITOR_KEY_SCALE));
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, CharacterEditorSetting.CHARACTER_EDITOR_KEY_GRAB),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ROTATE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SCALE));
     }
 
     private static ToolActionGroupStruct meshGeometry() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_GEOMETRY,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_EXTRUDE, EditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, EditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_EXTRUDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_VERTICES,
-                        EditorSetting.CHARACTER_EDITOR_KEY_DELETE_VERTICES),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_VERTICES),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_FACES,
-                        EditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SYMMETRIZE_POSITIVE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SYMMETRIZE_POSITIVE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SYMMETRIZE_POSITIVE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SYMMETRIZE_NEGATIVE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SYMMETRIZE_NEGATIVE));
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SYMMETRIZE_NEGATIVE));
     }
 
     private static ToolActionGroupStruct topologyFaces() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_TOPOLOGY_HEADER_FACES,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, EditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_MERGE, EditorSetting.CHARACTER_EDITOR_KEY_MERGE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_MERGE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_MERGE_DISTANCE,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_SUBDIVIDE, EditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE),
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SUBDIVIDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE),
                 action(ToolSetting.CHARACTER_TOPOLOGY_LABEL_FLIP_FACES,
-                EditorSetting.CHARACTER_TOPOLOGY_KEY_FLIP_FACES),
+                CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_FLIP_FACES),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_TRIANGULATE,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_TRIANGULATE),
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_TRIANGULATE),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_JOIN_TRIANGLES,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_JOIN_TRIANGLES),
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_JOIN_TRIANGLES),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_FACES,
-                        EditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES));
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES));
     }
 
     private static ToolActionGroupStruct topologyCleanUp() {
@@ -331,25 +335,25 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_TOPOLOGY_HEADER_CLEAN_UP,
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_DELETE_DEGENERATE,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_DELETE_DEGENERATE),
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_DELETE_DEGENERATE),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_POLES,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_POLES),
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_POLES),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_TRIANGLES,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_TRIANGLES),
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_TRIANGLES),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_NON_MANIFOLD,
-                        EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_NON_MANIFOLD));
+                        CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_NON_MANIFOLD));
     }
 
     private static ToolActionGroupStruct hairStrands() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_HAIR_HEADER_STRANDS,
-                action(ToolSetting.CHARACTER_HAIR_LABEL_FROM_WORN, EditorSetting.CHARACTER_HAIR_KEY_FROM_WORN),
-                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, EditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
-                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, EditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
-                action(ToolSetting.CHARACTER_HAIR_LABEL_DELETE, EditorSetting.CHARACTER_HAIR_KEY_DELETE));
+                action(ToolSetting.CHARACTER_HAIR_LABEL_FROM_WORN, CharacterEditorSetting.CHARACTER_HAIR_KEY_FROM_WORN),
+                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
+                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
+                action(ToolSetting.CHARACTER_HAIR_LABEL_DELETE, CharacterEditorSetting.CHARACTER_HAIR_KEY_DELETE));
     }
 
     private static ToolActionGroupStruct meshWeights() {
@@ -357,107 +361,107 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_EDITOR_HEADER_WEIGHTS,
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ASSIGN,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ASSIGN),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ADD, EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ADD),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ASSIGN),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ADD, CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ADD),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SUBTRACT,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SUBTRACT),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SUBTRACT),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_REMOVE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_REMOVE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_REMOVE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_NORMALIZE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_NORMALIZE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_NORMALIZE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SMOOTH,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SMOOTH),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SMOOTH),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_MIRROR_POSITIVE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_MIRROR_POSITIVE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_MIRROR_POSITIVE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_MIRROR_NEGATIVE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_MIRROR_NEGATIVE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_MIRROR_NEGATIVE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_DIGITS,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_DIGITS),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_DIGITS),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_LOCKS,
-                        EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_LOCKS),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_LOCKS),
                 action(
                         ToolSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
-                        EditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));
+                        CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));
     }
 
     private static ToolActionGroupStruct meshSelection() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_EDITOR_HEADER_SELECTION,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_ALL, EditorSetting.CHARACTER_EDITOR_KEY_SELECT_ALL),
+                CharacterEditorSetting.CHARACTER_EDITOR_HEADER_SELECTION,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_ALL),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_NONE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_NONE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_NONE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_INVERT,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_INVERT),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_INVERT),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_LINKED,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_LINKED),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_LINKED),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_MORE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_MORE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_MORE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_LESS,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_LESS),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_LESS),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_MIRROR,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_MIRROR),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_MIRROR),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_BONE,
-                        EditorSetting.CHARACTER_EDITOR_KEY_SELECT_BONE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_HIDE, EditorSetting.CHARACTER_EDITOR_KEY_HIDE),
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_BONE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_HIDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_HIDE),
                 action(
                         ToolSetting.CHARACTER_EDITOR_LABEL_HIDE_UNSELECTED,
-                        EditorSetting.CHARACTER_EDITOR_KEY_HIDE_UNSELECTED),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_REVEAL, EditorSetting.CHARACTER_EDITOR_KEY_REVEAL));
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_HIDE_UNSELECTED),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_REVEAL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_REVEAL));
     }
 
     private static ToolActionGroupStruct meshPose() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_POSE,
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, EditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
     }
 
     private static ToolActionGroupStruct rigActions() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_RIG_HEADER_ACTIONS,
-                action(EditorSetting.CHARACTER_RIG_LABEL_ADD_BONE, EditorSetting.CHARACTER_RIG_KEY_ADD_BONE),
-                action(EditorSetting.CHARACTER_RIG_LABEL_REMOVE_BONE, EditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE),
-                action(ToolSetting.CHARACTER_RIG_LABEL_RIG_NEW, EditorSetting.CHARACTER_RIG_KEY_RIG_NEW),
-                action(ToolSetting.CHARACTER_RIG_LABEL_RIG_OWN, EditorSetting.CHARACTER_RIG_KEY_RIG_OWN),
-                action(ToolSetting.CHARACTER_RIG_LABEL_DIGITS, EditorSetting.CHARACTER_RIG_KEY_DIGITS),
-                action(ToolSetting.CHARACTER_RIG_LABEL_IK_ADD, EditorSetting.CHARACTER_RIG_KEY_IK_ADD),
-                action(ToolSetting.CHARACTER_RIG_LABEL_IK_REMOVE, EditorSetting.CHARACTER_RIG_KEY_IK_REMOVE));
+                action(CharacterEditorSetting.CHARACTER_RIG_LABEL_ADD_BONE, CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE),
+                action(CharacterEditorSetting.CHARACTER_RIG_LABEL_REMOVE_BONE, CharacterEditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE),
+                action(ToolSetting.CHARACTER_RIG_LABEL_RIG_NEW, CharacterEditorSetting.CHARACTER_RIG_KEY_RIG_NEW),
+                action(ToolSetting.CHARACTER_RIG_LABEL_RIG_OWN, CharacterEditorSetting.CHARACTER_RIG_KEY_RIG_OWN),
+                action(ToolSetting.CHARACTER_RIG_LABEL_DIGITS, CharacterEditorSetting.CHARACTER_RIG_KEY_DIGITS),
+                action(ToolSetting.CHARACTER_RIG_LABEL_IK_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_IK_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_IK_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_IK_REMOVE));
     }
 
     private static ToolActionGroupStruct rigLayers() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_RIG_HEADER_LAYERS,
-                action(ToolSetting.CHARACTER_RIG_LABEL_PART_ADD, EditorSetting.CHARACTER_RIG_KEY_PART_ADD),
-                action(ToolSetting.CHARACTER_RIG_LABEL_PART_REMOVE, EditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
+                action(ToolSetting.CHARACTER_RIG_LABEL_PART_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_PART_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_PART_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
     }
 
     private static ToolActionGroupStruct layoutPreview() {
         return new ToolActionGroupStruct(
                 ToolSetting.LAYOUT_PLANNER_HEADER_PREVIEW,
-                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_LAYOUT, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT),
-                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_SITE, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_SITE));
+                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_LAYOUT, LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT),
+                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_SITE, LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_SITE));
     }
 
     private static ToolActionGroupStruct connectors() {
         return new ToolActionGroupStruct(
                 ToolSetting.CONNECTIONS_HEADER_CONNECTORS,
-                action(ToolSetting.CONNECTIONS_LABEL_ADD_ENTRANCE, EditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE),
-                action(ToolSetting.CONNECTIONS_LABEL_ADD_EXIT, EditorSetting.CONNECTIONS_KEY_ADD_EXIT),
-                action(ToolSetting.CONNECTIONS_LABEL_NEXT_JOIN, EditorSetting.CONNECTIONS_KEY_NEXT_JOIN));
+                action(ToolSetting.CONNECTIONS_LABEL_ADD_ENTRANCE, ConstructEditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE),
+                action(ToolSetting.CONNECTIONS_LABEL_ADD_EXIT, ConstructEditorSetting.CONNECTIONS_KEY_ADD_EXIT),
+                action(ToolSetting.CONNECTIONS_LABEL_NEXT_JOIN, ConstructEditorSetting.CONNECTIONS_KEY_NEXT_JOIN));
     }
 
     private static ToolActionGroupStruct treePreview() {
@@ -471,144 +475,144 @@ public enum ToolCanvas {
     private static ToolActionGroupStruct itemPaint() {
         return new ToolActionGroupStruct(
                 ToolSetting.ITEM_EDITOR_HEADER_PAINT,
-                action(ToolSetting.ITEM_EDITOR_LABEL_PAINT, EditorSetting.ITEM_EDITOR_KEY_PAINT));
+                action(ToolSetting.ITEM_EDITOR_LABEL_PAINT, ItemEditorSetting.ITEM_EDITOR_KEY_PAINT));
     }
 
     private static ToolActionGroupStruct uvSeams() {
         return new ToolActionGroupStruct(
                 ToolSetting.UV_HEADER_SEAMS,
-                action(ToolSetting.UV_LABEL_MARK_SEAM, EditorSetting.UV_KEY_MARK_SEAM),
-                action(ToolSetting.UV_LABEL_CLEAR_SEAM, EditorSetting.UV_KEY_CLEAR_SEAM),
-                action(ToolSetting.UV_LABEL_SEAMS_FROM_ISLANDS, EditorSetting.UV_KEY_SEAMS_FROM_ISLANDS));
+                action(ToolSetting.UV_LABEL_MARK_SEAM, CharacterEditorSetting.UV_KEY_MARK_SEAM),
+                action(ToolSetting.UV_LABEL_CLEAR_SEAM, CharacterEditorSetting.UV_KEY_CLEAR_SEAM),
+                action(ToolSetting.UV_LABEL_SEAMS_FROM_ISLANDS, CharacterEditorSetting.UV_KEY_SEAMS_FROM_ISLANDS));
     }
 
     private static ToolActionGroupStruct uvUnwrap() {
         return new ToolActionGroupStruct(
                 ToolSetting.UV_HEADER_UNWRAP,
-                action(ToolSetting.UV_LABEL_UNWRAP, EditorSetting.UV_KEY_UNWRAP));
+                action(ToolSetting.UV_LABEL_UNWRAP, CharacterEditorSetting.UV_KEY_UNWRAP));
     }
 
     private static ToolActionGroupStruct uvIslands() {
         return new ToolActionGroupStruct(
                 ToolSetting.UV_HEADER_ISLANDS,
-                action(ToolSetting.UV_LABEL_PACK, EditorSetting.UV_KEY_PACK),
-                action(ToolSetting.UV_LABEL_AVERAGE_SCALE, EditorSetting.UV_KEY_AVERAGE_SCALE),
-                action(ToolSetting.UV_LABEL_STITCH, EditorSetting.UV_KEY_STITCH),
-                action(ToolSetting.UV_LABEL_PIN, EditorSetting.UV_KEY_PIN),
-                action(ToolSetting.UV_LABEL_UNPIN, EditorSetting.UV_KEY_UNPIN),
-                action(ToolSetting.UV_LABEL_FLIP_U, EditorSetting.UV_KEY_FLIP_U),
-                action(ToolSetting.UV_LABEL_FLIP_V, EditorSetting.UV_KEY_FLIP_V));
+                action(ToolSetting.UV_LABEL_PACK, CharacterEditorSetting.UV_KEY_PACK),
+                action(ToolSetting.UV_LABEL_AVERAGE_SCALE, CharacterEditorSetting.UV_KEY_AVERAGE_SCALE),
+                action(ToolSetting.UV_LABEL_STITCH, CharacterEditorSetting.UV_KEY_STITCH),
+                action(ToolSetting.UV_LABEL_PIN, CharacterEditorSetting.UV_KEY_PIN),
+                action(ToolSetting.UV_LABEL_UNPIN, CharacterEditorSetting.UV_KEY_UNPIN),
+                action(ToolSetting.UV_LABEL_FLIP_U, CharacterEditorSetting.UV_KEY_FLIP_U),
+                action(ToolSetting.UV_LABEL_FLIP_V, CharacterEditorSetting.UV_KEY_FLIP_V));
     }
 
     private static ToolActionGroupStruct uvSelection() {
         return new ToolActionGroupStruct(
                 ToolSetting.UV_HEADER_SELECTION,
-                action(ToolSetting.UV_LABEL_SELECT_ALL, EditorSetting.UV_KEY_SELECT_ALL),
-                action(ToolSetting.UV_LABEL_SELECT_LINKED, EditorSetting.UV_KEY_SELECT_LINKED));
+                action(ToolSetting.UV_LABEL_SELECT_ALL, CharacterEditorSetting.UV_KEY_SELECT_ALL),
+                action(ToolSetting.UV_LABEL_SELECT_LINKED, CharacterEditorSetting.UV_KEY_SELECT_LINKED));
     }
 
     private static ToolActionGroupStruct colliderActions() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_RIG_HEADER_COLLIDERS,
-                action(ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_ADD, EditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD),
+                CharacterEditorSetting.CHARACTER_RIG_HEADER_COLLIDERS,
+                action(ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD),
                 action(
                         ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_REMOVE,
-                        EditorSetting.CHARACTER_RIG_KEY_COLLIDER_REMOVE));
+                        CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_REMOVE));
     }
 
     private static ToolActionGroupStruct hairActions() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_RIG_HEADER_HAIR,
-                action(ToolSetting.CHARACTER_RIG_LABEL_HAIR, EditorSetting.CHARACTER_RIG_KEY_HAIR),
-                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_ADD, EditorSetting.CHARACTER_RIG_KEY_SPRING_ADD),
-                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_REMOVE, EditorSetting.CHARACTER_RIG_KEY_SPRING_REMOVE),
+                action(ToolSetting.CHARACTER_RIG_LABEL_HAIR, CharacterEditorSetting.CHARACTER_RIG_KEY_HAIR),
+                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_ADD, CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_REMOVE, CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_REMOVE),
                 action(
                         ToolSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
-                        EditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));
+                        CharacterEditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));
     }
 
     private static ToolActionGroupStruct timelineNesting() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_NESTING,
-                action(ToolSetting.TOOL_ACTION_LABEL_NEST_SELECTION, ToolSetting.RECORDER_KEY_CLIP_NEST),
-                action(ToolSetting.TOOL_ACTION_LABEL_OPEN_NESTED, ToolSetting.RECORDER_KEY_CLIP_OPEN));
+                action(ToolSetting.TOOL_ACTION_LABEL_NEST_SELECTION, RecorderSetting.RECORDER_KEY_CLIP_NEST),
+                action(ToolSetting.TOOL_ACTION_LABEL_OPEN_NESTED, RecorderSetting.RECORDER_KEY_CLIP_OPEN));
     }
 
     private static ToolActionGroupStruct timelineExport() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_EXPORT,
-                action(ToolSetting.TOOL_ACTION_LABEL_EXPORT_MIDI, ToolSetting.RECORDER_KEY_EXPORT_MIDI));
+                action(ToolSetting.TOOL_ACTION_LABEL_EXPORT_MIDI, RecorderSetting.RECORDER_KEY_EXPORT_MIDI));
     }
 
     private static ToolActionGroupStruct recorderTakes() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_TAKES,
-                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_PLACE, ToolSetting.RECORDER_KEY_TAKE_PLACE),
-                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_RENAME, ToolSetting.RECORDER_KEY_TAKE_RENAME),
-                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_DELETE, ToolSetting.RECORDER_KEY_TAKE_DELETE));
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_PLACE, RecorderSetting.RECORDER_KEY_TAKE_PLACE),
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_RENAME, RecorderSetting.RECORDER_KEY_TAKE_RENAME),
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_DELETE, RecorderSetting.RECORDER_KEY_TAKE_DELETE));
     }
 
     private static ToolActionGroupStruct recorderClip() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_CLIP,
-                action(ToolSetting.TOOL_ACTION_LABEL_TRIM_START, ToolSetting.RECORDER_KEY_CLIP_TRIM_START),
-                action(ToolSetting.TOOL_ACTION_LABEL_TRIM_END, ToolSetting.RECORDER_KEY_CLIP_TRIM_END),
-                action(ToolSetting.TOOL_ACTION_LABEL_SPLIT, ToolSetting.RECORDER_KEY_CLIP_SPLIT),
-                action(ToolSetting.TOOL_ACTION_LABEL_STAMP, ToolSetting.RECORDER_KEY_CLIP_STAMP),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRIM_START, RecorderSetting.RECORDER_KEY_CLIP_TRIM_START),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRIM_END, RecorderSetting.RECORDER_KEY_CLIP_TRIM_END),
+                action(ToolSetting.TOOL_ACTION_LABEL_SPLIT, RecorderSetting.RECORDER_KEY_CLIP_SPLIT),
+                action(ToolSetting.TOOL_ACTION_LABEL_STAMP, RecorderSetting.RECORDER_KEY_CLIP_STAMP),
                 action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_IN,
-                        ToolSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.START.getKey()),
+                        RecorderSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.START.getKey()),
                 action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_OUT,
-                        ToolSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.END.getKey()),
-                action(ToolSetting.TOOL_ACTION_LABEL_FILTER_APPLY, ToolSetting.RECORDER_KEY_FILTER_APPLY),
-                action(ToolSetting.TOOL_ACTION_LABEL_FILTER_REMOVE, ToolSetting.RECORDER_KEY_FILTER_REMOVE),
-                action(ToolSetting.TOOL_ACTION_LABEL_REMOVE_CLIP, ToolSetting.RECORDER_KEY_CLIP_REMOVE));
+                        RecorderSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.END.getKey()),
+                action(ToolSetting.TOOL_ACTION_LABEL_FILTER_APPLY, RecorderSetting.RECORDER_KEY_FILTER_APPLY),
+                action(ToolSetting.TOOL_ACTION_LABEL_FILTER_REMOVE, RecorderSetting.RECORDER_KEY_FILTER_REMOVE),
+                action(ToolSetting.TOOL_ACTION_LABEL_REMOVE_CLIP, RecorderSetting.RECORDER_KEY_CLIP_REMOVE));
     }
 
     private static ToolActionGroupStruct recorderKeys() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_KEYS,
-                action(ToolSetting.TOOL_ACTION_LABEL_KEY_ADD, ToolSetting.RECORDER_KEY_KEY_ADD),
-                action(ToolSetting.TOOL_ACTION_LABEL_KEY_DELETE, ToolSetting.RECORDER_KEY_KEY_DELETE),
-                action(ToolSetting.TOOL_ACTION_LABEL_KEY_COPY, ToolSetting.RECORDER_KEY_KEY_COPY),
-                action(ToolSetting.TOOL_ACTION_LABEL_KEY_PASTE, ToolSetting.RECORDER_KEY_KEY_PASTE),
-                action(ToolSetting.TOOL_ACTION_LABEL_KEY_MODE, ToolSetting.RECORDER_KEY_KEY_MODE),
-                action(ToolSetting.TOOL_ACTION_LABEL_KEY_VALUE, ToolSetting.RECORDER_KEY_KEY_VALUE),
-                action(ToolSetting.TOOL_ACTION_LABEL_FRAME_KEYS, ToolSetting.RECORDER_KEY_FRAME_KEYS),
-                action(ToolSetting.TOOL_ACTION_LABEL_CURVE_REFIT, ToolSetting.RECORDER_KEY_CURVE_REFIT),
-                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_REFIT, ToolSetting.RECORDER_KEY_TAKE_REFIT));
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_ADD, RecorderSetting.RECORDER_KEY_KEY_ADD),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_DELETE, RecorderSetting.RECORDER_KEY_KEY_DELETE),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_COPY, RecorderSetting.RECORDER_KEY_KEY_COPY),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_PASTE, RecorderSetting.RECORDER_KEY_KEY_PASTE),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_MODE, RecorderSetting.RECORDER_KEY_KEY_MODE),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_VALUE, RecorderSetting.RECORDER_KEY_KEY_VALUE),
+                action(ToolSetting.TOOL_ACTION_LABEL_FRAME_KEYS, RecorderSetting.RECORDER_KEY_FRAME_KEYS),
+                action(ToolSetting.TOOL_ACTION_LABEL_CURVE_REFIT, RecorderSetting.RECORDER_KEY_CURVE_REFIT),
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_REFIT, RecorderSetting.RECORDER_KEY_TAKE_REFIT));
     }
 
     private static ToolActionGroupStruct recorderSounds() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_SOUNDS,
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_ADD, ToolSetting.RECORDER_KEY_SOUND_ADD),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_VOLUME, ToolSetting.RECORDER_KEY_SOUND_VOLUME),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_PITCH, ToolSetting.RECORDER_KEY_SOUND_PITCH),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_LENGTH, ToolSetting.RECORDER_KEY_SOUND_LENGTH),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_SEEK, ToolSetting.RECORDER_KEY_SOUND_SEEK),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_COPY, ToolSetting.RECORDER_KEY_SOUND_COPY),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REPLACE, ToolSetting.RECORDER_KEY_SOUND_REPLACE),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REMOVE, ToolSetting.RECORDER_KEY_SOUND_REMOVE),
-                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REMOVE_ALL, ToolSetting.RECORDER_KEY_SOUND_REMOVE_ALL));
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_ADD, RecorderSetting.RECORDER_KEY_SOUND_ADD),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_VOLUME, RecorderSetting.RECORDER_KEY_SOUND_VOLUME),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_PITCH, RecorderSetting.RECORDER_KEY_SOUND_PITCH),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_LENGTH, RecorderSetting.RECORDER_KEY_SOUND_LENGTH),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_SEEK, RecorderSetting.RECORDER_KEY_SOUND_SEEK),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_COPY, RecorderSetting.RECORDER_KEY_SOUND_COPY),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REPLACE, RecorderSetting.RECORDER_KEY_SOUND_REPLACE),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REMOVE, RecorderSetting.RECORDER_KEY_SOUND_REMOVE),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REMOVE_ALL, RecorderSetting.RECORDER_KEY_SOUND_REMOVE_ALL));
     }
 
     private static ToolActionGroupStruct recorderTransition() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_TRANSITION,
                 action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_LENGTH,
-                        ToolSetting.RECORDER_KEY_TRANSITION_LENGTH),
+                        RecorderSetting.RECORDER_KEY_TRANSITION_LENGTH),
                 action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_REPLACE,
-                        ToolSetting.RECORDER_KEY_TRANSITION_REPLACE),
+                        RecorderSetting.RECORDER_KEY_TRANSITION_REPLACE),
                 action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_REMOVE,
-                        ToolSetting.RECORDER_KEY_TRANSITION_REMOVE));
+                        RecorderSetting.RECORDER_KEY_TRANSITION_REMOVE));
     }
 
     private static ToolActionGroupStruct recorderNode() {
         return new ToolActionGroupStruct(
                 ToolSetting.TOOL_ACTION_HEADER_NODE,
-                action(ToolSetting.TOOL_ACTION_LABEL_NODE_PREVIOUS, ToolSetting.RECORDER_KEY_NODE_PREVIOUS),
-                action(ToolSetting.TOOL_ACTION_LABEL_NODE_NEXT, ToolSetting.RECORDER_KEY_NODE_NEXT),
-                action(ToolSetting.TOOL_ACTION_LABEL_NODE_REMOVE, ToolSetting.RECORDER_KEY_NODE_REMOVE));
+                action(ToolSetting.TOOL_ACTION_LABEL_NODE_PREVIOUS, RecorderSetting.RECORDER_KEY_NODE_PREVIOUS),
+                action(ToolSetting.TOOL_ACTION_LABEL_NODE_NEXT, RecorderSetting.RECORDER_KEY_NODE_NEXT),
+                action(ToolSetting.TOOL_ACTION_LABEL_NODE_REMOVE, RecorderSetting.RECORDER_KEY_NODE_REMOVE));
     }
 
     private static ToolActionStruct action(String label, String key) {

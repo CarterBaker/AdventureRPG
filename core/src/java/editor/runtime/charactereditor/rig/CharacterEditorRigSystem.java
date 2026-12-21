@@ -1,13 +1,13 @@
 package editor.runtime.charactereditor.rig;
 
 import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.CharacterEditorSetting;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
 import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
 import editor.runtime.characterview.gizmo.CharacterGizmoSource;
@@ -201,8 +201,8 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
 
         if (tool == EditorTool.COLLIDER) {
             characterEditorManager.act(shortcutManager.isHeld(eraseColliderShortcutID, context.getWindow())
-                    ? EditorSetting.CHARACTER_RIG_KEY_COLLIDER_REMOVE
-                    : EditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD);
+                    ? CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_REMOVE
+                    : CharacterEditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD);
             return;
         }
 

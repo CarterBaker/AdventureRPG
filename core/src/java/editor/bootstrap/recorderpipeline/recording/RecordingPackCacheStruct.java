@@ -22,7 +22,7 @@ public class RecordingPackCacheStruct extends StructPackage {
     private final Reference2ObjectOpenHashMap<Object, ArpgElementStruct> blocks;
     private final Reference2IntOpenHashMap<Object> revisions;
 
-    // Next — the blocks the write under way has used
+    // Next
     private final Reference2ObjectOpenHashMap<Object, ArpgElementStruct> nextBlocks;
     private final Reference2IntOpenHashMap<Object> nextRevisions;
 
@@ -41,7 +41,6 @@ public class RecordingPackCacheStruct extends StructPackage {
 
     // Write \\
 
-    // The block kept for the source at its revision, used by the write under way; null when it must be packed
     public ArpgElementStruct find(Object source, int revision) {
 
         ArpgElementStruct block = blocks.get(source);
@@ -54,13 +53,12 @@ public class RecordingPackCacheStruct extends StructPackage {
         return block;
     }
 
-    // The block the write under way packed for the source
     public void keep(Object source, int revision, ArpgElementStruct block) {
+
         nextBlocks.put(source, block);
         nextRevisions.put(source, revision);
     }
 
-    // The write done: the blocks it used are the ones kept, every other let go
     public void finish() {
 
         blocks.clear();
@@ -73,8 +71,8 @@ public class RecordingPackCacheStruct extends StructPackage {
 
     // Read \\
 
-    // The block a read unpacked into the source, at the revision the source stands at once read
     public void remember(Object source, int revision, ArpgElementStruct block) {
+
         blocks.put(source, block);
         revisions.put(source, revision);
     }

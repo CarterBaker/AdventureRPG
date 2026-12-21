@@ -54,10 +54,10 @@ from delivery 217.
 | 10a | Dead code (owner's rule, after batch 10) | Batches 1 to 10 re-audited: every folder they cover, with `DeadCode.py` | small | Done (225) |
 | 11 | Editor core | `editor/bootstrap/`: `tab`, `tool`, `shortcut`, `filemenu`, `layers`, `properties`, `info`, `command`, `stamp`, `transition`, `notelibrary`, `soundlibrary`, `sceneassets`, `materials`, `imageeditor`, `treeviewer`, `treeimpostor` pipelines | 25k | Done (225) |
 | 11a | Performance pass (owner's order, after batch 11) | Batches 1 to 11 profiled and sped up: garbage, repeated work and growth on every generation, meshing, loading and frame path the benchmark and a game run show | small | Done (225) |
-| 12 | Editor tools | `editor/bootstrap/`: `worldeditor`, `settlementplanner`, `layoutplanner`, `constructeditor`, `architecturebuilder`, `biomeplanner`, `cameraplanner`, `stylebuilder`, `shipviewer`, `itemeditor`, `dialoguetrainer`, `animationeditor`, `animationtreeeditor` pipelines; first, the frame-time benchmark and the launcher's startup (Open findings) | 19k | Not started |
-| 13 | Character editor | `editor/bootstrap/charactereditorpipeline` | 34k | Not started |
-| 14 | Recorder | `editor/bootstrap/recorderpipeline` | 19k | Not started |
-| 15 | Game runtime | `application/runtime/` (all, the `benchmark/` and `trainer/` contexts included) | 23k | Not started |
+| 12 | Editor tools | `editor/bootstrap/`: `worldeditor`, `settlementplanner`, `layoutplanner`, `constructeditor`, `architecturebuilder`, `biomeplanner`, `cameraplanner`, `stylebuilder`, `shipviewer`, `itemeditor`, `dialoguetrainer`, `animationeditor`, `animationtreeeditor` pipelines; first, the frame-time benchmark and the launcher's startup (Open findings) | 19k | Done (226) |
+| 13 | Character editor | `editor/bootstrap/charactereditorpipeline` | 34k | Done (226) |
+| 14 | Recorder | `editor/bootstrap/recorderpipeline` | 19k | Done (226) |
+| 15 | Game runtime | `application/runtime/` (all, the `benchmark/` and `trainer/` contexts included) | 23k | Done (226) |
 | 16 | Editor runtime A | `editor/runtime/` top level (`EditorSetting`, the window contexts), `menueventsmanager`, `dev`, `charactereditor`, `characterview` | 28k | Not started |
 | 17 | Editor runtime B | every other folder under `editor/runtime/` | 22k | Not started |
 
@@ -134,22 +134,27 @@ into its pipeline.
 
 ## Open findings
 
-- **Frame-time benchmark (batch 12, owner's decision).** The benchmark times generation and meshing only. Add a
-  fixed camera flight through a busy area, timed per frame, so every batch has before and after numbers for
-  rendering, entities and the frame loop.
 - **Generation pass (owner's decision, after batch 11a; its own batch, after 17 unless the owner moves it).**
   Bake every generation noise that decides placement rather than shape (coverage, scatter, veins, the biome border
   warp where it only blends), and bring terrain shape to current techniques while making it faster.
-- **Launcher geometry (batch 12, owner's decision).** The launcher cannot start: the geometry pipeline's sub-cell sampler reads the
-  world's air block, and the launcher has no world pipeline (`SubCellSampleBranch.start`). Batch 11a removed the
-  first layer (texture streaming read the player); the sampler should take its block handles only when a world is
-  present, or the launcher should not build world geometry. Found in batch 11a, present since November.
 - **Hot spots left (each batch named).** The batch 11a profile's largest CPU costs after its fixes, all exact and
   untouched because each is already lean or bound by memory: generation's biome border warp and globe warp noise
   (`BiomeFieldUtility`, batch 5 folders, a bake candidate once its output may change), the tree stand check
   (`TreeSiteBranch.stands`, a spatial hash), the sub-cell and vertex colour reads in meshing (`isBlockSimple`,
   `resolveVertColor`, about 8 lookups a vertex; a per-build vertex colour cache would trade them for a lattice).
   Load-time garbage left: ARPG file reads, image decoding, river network arrays, the block storage pool's first fills.
+
+- **Layout planner row tables (owner's call).** `LayoutPlannerNode`, `LayoutPlannerParameter` and
+  `LayoutPlannerRole` are enums listing the layout format's editable fields with their labels, steps and bounds. They
+  name format fields, not content kinds, so batch 12 kept them (keys now name `WorldSetting`); a schema file read by
+  the planner would let a new layout field appear without code.
+- **Editor tool windows (batches 16, 17).** The runtime systems of the batch 12 windows (`editor/runtime/worldeditor`,
+  `animationtreeeditor` and the rest) still carry their old findings (explanatory comments, `// Base \\`, names);
+  batch 12 changed only their imports and constant owners.
+- **Flight benchmark start (owner's call).** The flight starts on the first corpus chunk of the starting world
+  (`BENCHMARK_FLIGHT_START_*`), which has no settlements yet; once the world has a busy town, point the start there.
+  First numbers (cloud container, software rendering, so only allocation and collections compare across machines):
+  median 308 ms, 95th 560 ms, 99th 653 ms, longest 765 ms, 21,012 bytes a frame on the main thread, no collections.
 
 - **Dead code outside the batches done (each batch).** `DeadCode.py --wide core/src/java/editor
   core/src/java/application/runtime` listed about 420 candidates at the re-audit (batch 10a); each batch removes its own (batch 11
@@ -163,29 +168,37 @@ into its pipeline.
   4D noise. The branch logic behind the progression ones stays (kills still award experience). A feature that needs one
   back adds it with its first caller.
 - **Editor keys read by the Tools tab (batches 12 to 14).** `ToolCanvas` lists every editor's actions, so the action
-  keys a window also reads itself (`CHARACTER_EDITOR_KEY_*`, `CHARACTER_RIG_KEY_*`, `UV_KEY_*`, `RECORDER_KEY_*`,
+  keys a window also reads itself (`CHARACTER_EDITOR_KEY_*`, `CHARACTER_RIG_KEY_*`, `UV_KEY_*`,
   `LAYOUT_PLANNER_KEY_*`, `CONNECTIONS_KEY_*`, `ITEM_EDITOR_KEY_PAINT`) stay in `EditorSetting` until their window's
-  batch moves them to its pipeline's Setting; `ToolCanvas` then names that class. The labels only the Tools tab reads
+  batch moves them to its pipeline's Setting; `ToolCanvas` then names that class. Batch 14 moved the 38
+  `RECORDER_KEY_*` actions from `ToolSetting` to `RecorderSetting`. The labels only the Tools tab reads
   are already `ToolSetting`'s.
+- **Recorder runtime (batches 16, 17).** The Dev window's capture, playback, overlay, sound, transition and export
+  systems (`editor/runtime/dev/recorder/`, batch 16) sample the world and write video, and the Recorder tabs' panel
+  systems (`editor/runtime/recorder/panel/`, batch 17) build the timeline, keys and graph marks: features that move
+  into `recorderpipeline` as bridges or branches. Their constants still in `EditorSetting` (`RECORDER_SAMPLE_INTERVAL`,
+  `RECORDER_EXPORT_*`, `RECORDER_TRANSITION_*`, the menus and entry points) move with them; the tabs' own constants
+  already sit in `RecorderSetting` under one label per runtime system.
 - **Unused assets and asset keys (each batch).** `DeadCode.py` checks code, not data: a content file nothing loads, or
   a key a builder never reads, is found by reading. Batch 10a did not check them; each batch checks its own assets.
 
 Found at delivery 217, before any batch, and updated by each batch since. Each goes to the batch named.
 
-- **Settings left in `EngineSetting` (each batch named).** Unmoved sections still name moved constants and so import
-  pipeline Setting classes into `engine/root`: only World `STARTING_WORLD` under Benchmark is left (batch 15); the
-  `WorldSetting` import goes when it moves out.
-- **Constants read by later pipelines (each batch named).** Some moved constants are read only outside their new
-  home: post-processing uniforms by `settingspipeline`, SSAO sizes by `application/runtime`
-  (batch 15). Each batch decides whether its code moves home or the
-  constant moves to it.
+- **Settings left in `EngineSetting` (done).** Batch 15 moved the benchmark systems' constants (the world named from
+  `STARTING_WORLD` included) into `WorldSetting`; `EngineSetting` keeps only what the launchers read (window size,
+  title, exit codes, the identical and different lines) and imports no pipeline Setting.
+- **Constants read by later pipelines (done).** The SSAO sizes went home with `SSAOSystem` (batch 15). The
+  post-processing uniform names stay `RenderSetting`'s: they name fields of the render pipeline's post-process UBO,
+  and `settingspipeline` writes the player's choices into it naming the owner's class.
 - **Batch 1 lines over 120 columns.** `engine/assets/atlas/AtlasUtility.java` (7) and
   `engine/root/SyncContainerPackage.java` (1) predate the column rule; the next pass through `engine/` wraps them.
 - **Streaming (sounds on request since batch 10).** Only textures stream (`TextureStreamBranch`). Batch 10 stopped
   queueing sounds at bootstrap: every sound loads when a cue first asks for it, the 87 MB of instrument notes when
   their note set plays, and the editor's Sound Library asks for all of them (`SoundPipeline.md`). Distance tiers,
-  budgets and eviction for sounds (the `TextureStreamBranch` pattern lifted into a shared path) are not built; the
-  sound and recorder batches (14) decide whether placed ambience needs them. Batch 5 assessed the tree impostors (16 MB): each species' impostor (about
+  budgets and eviction for sounds (the `TextureStreamBranch` pattern lifted into a shared path) are not built, and
+  batch 14 decided nothing needs them yet: ambience is a fixed set of looped layers at the listener
+  (`AmbienceSoundSystem`), not sounds placed in the world, and a recording replays the sounds a take heard through the
+  same on-request loads. The first sound placed in the world at a distance brings the tiers in. Batch 5 assessed the tree impostors (16 MB): each species' impostor (about
   0.7 MB) loads with its species on request and is the far stage of every tree of it, needed across the whole macro
   range, so it has no distance tier to drop; it now frees its CPU copy once uploaded instead. Batch 3 measured the authored meshes at 6.7 MB, loaded on request, and the world's generated geometry already
   streams with its chunks, so meshes had nothing to gain from it yet.
@@ -196,31 +209,31 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
   characters (batch 7: none, every body moves and is pushed per frame through `EntityRenderSystem`), gameplay
   (batch 8: none, its one drawer is `ProjectileRenderSystem` and projectiles move), vehicles (batch 9: none, every
   vehicle afloat floats and sways each fixed step and its cloth and cables are pooled rig meshes), editor previews that hold still (11 to
-  14), the runtime systems' fixed passes (15 to 17). Moving things (entities, projectiles, falling trees, menus) stay
+  14), the runtime systems' fixed passes (15: none, its passes are full-screen and its particles move; 16, 17). Moving things (entities, projectiles, falling trees, menus) stay
   on the per-frame path. `TreeImpostorRenderSystem` draws instanced composite buffers and needs none.
-- **Benchmark and trainer features (batch 15).** Batch 5a moved the two contexts under `application/runtime/` as they
-  were. Their systems are features, not wiring: `StreamBenchmarkSystem` (times generation and meshing over a fixed
-  corpus) and `TrainerTalkSystem` (console practice talks, beside the editor's dialogue trainer pipeline) move into
-  pipelines when batch 15 cuts the runtime down, the talk logic into `dialoguepipeline`.
+- **Benchmark and trainer features (done).** Batch 15 moved `StreamBenchmarkSystem` and `FlightBenchmarkSystem` into
+  `worldpipeline/worldstreammanager/` and `TrainerTalkSystem` into `dialoguepipeline/dialoguemanager/`; the contexts
+  stay under `application/runtime/` and only create, wire and forward (the trainer's context hands its system the
+  console). `TrainerSetting` merged into `DialogueSetting` (`TRAINER_*`).
 - **Editor mesh builders (batches 16 and 17).** The editor's runtime systems build their own preview meshes
   (`UVEditorRenderSystem`, `MaterialViewerRenderSystem`, `ItemEditorRenderSystem`, `CharacterEditorOverlaySystem`,
   `VoxelPreviewSystem`); each moves its mesh building into the geometry pipeline as a branch, keeping only its draw.
-- **Rigged mesh normals (batch 13).** 32 of the 40 rigged meshes carry no baked `normals` and compute them at load;
-  the character editor batch resaves them so every one loads without the work.
+- **Rigged mesh normals (done).** Batch 13 resaved the 32 worn meshes without baked `normals`; all 40 now load
+  without computing them.
 - **Variables not named for their type:** 5,778 at delivery 217 (`EntityInstance player`, `WindowInstance window`,
   `RiggedMeshStruct mesh`, ...). Each batch renames its own.
 - **Constants in logic:** 5,624 numbers and 3,418 name, key or path strings at delivery 217. Each batch moves its own.
-- **GLSL mirrors of Java enums (batch 13).** `CharacterAppearance.glsl` numbers its colors, details and mask
-  modes in the order of the Java enums `SkinnedColor`, `SkinnedDetail` and `SkinnedMaskMode`, and its
-  `CHARACTER_OVERLAY_COUNT` (12) counts their overlays. `ENGINE_` tokens read only `EngineSetting` fields, so when
-  the character pipeline is cleaned its counts and ordinals become `EngineSetting` ints the enums and the GLSL both
-  read. Batch 7 left them: the enums live in `geometrypipeline/skinnedbuffer` and the character editor is their
-  heaviest user.
+- **GLSL mirrors of Java enums (done).** Batch 13 made the color, detail, mask mode and overlay indices and counts
+  `GeometrySetting.SKINNED_*` settings; the four enums take their index from them (`getIndex()`) and the character
+  shaders read them as `ENGINE_SKINNED_*` tokens.
+- **Appearance kinds as enums (owner's call).** `SkinnedColor`, `SkinnedDetail`, `SkinnedOverlay` and
+  `SkinnedMaskMode` are kinds of things held as enums, against "kinds are data". Making them data means a schema for
+  the palette row's layout and shaders that loop over it instead of naming each slot; a design change, not a cleanup.
 - **Packers' literals (done).** The GLSL unpacks every packed vertex and UBO through `ENGINE_` tokens, and the Java
   packers write through the same settings: batch 8 did `ItemRotationBufferSystem`, batch 9 found the vehicle and tree
   mesh packers (`VehicleMeshBranch`, `TreeGeometryBranch`, `TreeShapeMeshBranch`) already on them.
-- **Unused debug shaders (batch 15).** `debug/DebugSurfaceShader` and `debug/DebugSurfaceUVShader` are named only by
-  their materials, which nothing loads; the runtime batch decides whether a debug view uses them or they go.
+- **Unused debug shaders (done).** Batch 15 removed `debug/DebugSurfaceShader`, `debug/DebugSurfaceUVShader` and
+  their two materials: nothing loaded them.
 - **Parameters (every batch).** `SyntaxLint`'s N02 checks fields and locals only; the rule covers parameters too.
   Batch 2 renamed its own (348), batch 6 its own (424), batch 7 its own (446), batch 8 its own (380), batches 9 and
   10 their own; batch 1's folders still hold about 150 (`WindowInstance window` in 96 places). Each
@@ -237,25 +250,28 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
   and `Menu Render`, Item `Item Rotation Buffer`, Physics `Facing` and `Flight`, Internal `User Settings` and `Natural
   Noise`). Each batch took its own along when it moved its section out; batch 8 took Calendar, Weather, Item and
   Physics, batch 10 the menu's Font and Menu Render labels.
-- **Constants still under rendering headers (batches 15, 16).** Used outside any one pipeline, so left where they
+- **Constants still under rendering headers (batch 16).** Batch 15 left no game runtime reader. Used outside any one pipeline, so left where they
   are (batch 8 moved the brush tips into `BrushSetting`): the post-processing uniforms under Render (15, `settingspipeline`), and the camera limits and a few shared
   values (`CAMERA_NEAR_PLANE`, `CAMERA_FAR_PLANE`, `CAMERA_*_FOV_DEGREES`, `TRIANGLE_INDEX_COUNT`,
   `DEGREES_PER_FULL_ROTATION`, `MESH_VERT_LIMIT`, `UNIFORM_TEXTURE_ANISOTROPY`, `IMAGE_LAYER_BACKGROUND`) used by
   runtime or editor code: the runtime batches move each to the context Setting that alone uses it, or keep it in
   `EngineSetting` when shared. `TEXTURE_SINGLE_SAMPLER_COUNT` is used by nothing but another constant.
 - **Shared math (each batch).** `CurveUtility.smoothstep` and `RandomUtility.xorshift` are the engine's one
-  smoothstep and one xorshift. Private copies remain in `RecordingSampleUtility` (batch 14) and in
+  smoothstep and one xorshift. A private copy remains in
   `SeamlessAxisNoiseUtility`'s inline blends (batch 1's folder: whichever batch next edits `engine/`); batch 8 routed
   `SkyColorUtility` (its callers in the map, shader bake and runtime included), the brush, ledge, calendar, weather
   and precipitation copies, and `BrushThumbnailBranch`'s xorshift through them. Batch 5 added `CurveUtility.smoothstepClamped`
   and `cubicBSplineWeight`, `RandomUtility.mix64` and `toUnitFloat`, and `PackedColorUtility.parseHexColor`. Batch 7
   added `CurveUtility.hermite` and `TransformUtility.transformPoint`, `transformDirection` and `getTranslation`; other
   code that reads `Matrix4.val` slots by number moves onto them as its batch comes up. Batch 8 added
-  `CurveUtility.smoothstepClamped(double)` and moved `ProjectileLandingBranch` onto `transformDirection`.
+  `CurveUtility.smoothstepClamped(double)` and moved `ProjectileLandingBranch` onto `transformDirection`. Batch 14
+  routed the recorder's smoothstep through `CurveUtility.smoothstepClamped` and added `CurveUtility.toHandleOffset`,
+  the four `hermite*Weight` functions and `Quaternion.getYawDegrees`, `getPitchDegrees` and `getRollDegrees`.
 - **Structs (batch 2 review).** Rendering's Structs are frame pools, thread hand-offs, bootstrap parse records or the
   uniform family, which the chain cannot hold (`RenderCallStruct`, `RenderBatchStruct`, `TextureLoadStruct`,
   `ShaderSourceStruct`, ...), so they stay. Two hold data a manager hands out and are worth a look when their users
-  are cleaned: `FBOStandInStruct` (batch 15, the recorder and photo mode set stand-ins), a candidate Instance.
+  are cleaned: `FBOStandInStruct` became `FBOStandInInstance` in batch 15 (one per window that a recorder or photo
+  mode stands in for, made with `create`).
   `ImageLayerStackStruct` became `ImageLayerStackInstance` in batch 11 (with `CharacterPaintCanvasInstance`, which
   extends it).
 - **Sub-block format.** The sub-block masks and octant shifts stay in `GeometrySetting` and `EngineSetting`: the
@@ -274,7 +290,8 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
   `constructor()` (sky colour, weather map buffer, weather pattern, clock and wind instances); batch 10 moved the font
   label's and sound cue handle's. Other folders still hold some; each batch moves its own.
 
-- **Runtime constants in `ShipwrightSetting` (batch 15, 17).** The runtime's shipwright, ship design, structure
+- **Runtime constants in `ShipwrightSetting` (batch 17).** Batch 15 moved the game's shipwright, ship design,
+  structure table and bench systems into their pipelines, so their constants are home; the editor's remain. The runtime's shipwright, ship design, structure
   table and bench systems and the editor's shipwright, ship viewer and style builder read the last labels of
   `ShipwrightSetting` (Ship Design Dialog to Shipwright System). When their batch cuts them down, each constant only a
   context reads moves to that context's Setting.
@@ -284,6 +301,11 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
   may hold the same, so each batch checks its own by reading.
 - **Drafting constants (done).** The shared drafting core's `DRAFTING_*` values sat under Shipwright; batch 9 moved
   them to `CraftingSetting` beside `DraftSessionInstance`, their reader.
+- **Menu events by package (batches 16, 17).** Menu files and `EditorSetting`'s `FILE_MENU_*` tables name callback
+  branches by their full class name, so moving a branch means re-encoding every menu that names it through the ARPG
+  tool (decode, rewrite the class, encode, verify) in the same delivery. Batch 15 moved the game's branches to
+  `menupipeline/menueventsmanager/` and re-encoded 14 menus; the editor's `editor/runtime/menueventsmanager` (batch 16)
+  follows the same path when its branches move.
 
 ## Lint baseline
 
@@ -298,7 +320,8 @@ heaviest areas: `worldpipeline` 4,176, `charactereditorpipeline` 2,398, `engine/
 
 Batches 5b to 8 were built as four deliveries and shipped together as one, delivery 224 (the four rows
 marked 224 below). Batches 9, 10, 10a, 11 and 11a were built the same way as five deliveries and shipped together as
-one, delivery 225 (the five rows marked 225 below); the next delivery is 226.
+one, delivery 225 (the five rows marked 225 below). Batches 12, 13, 14 and 15 were built as four deliveries and shipped
+together as one, delivery 226 (the four rows marked 226 below); the next delivery is 227.
 
 | Delivery | Batch | Notes |
 |---|---|---|
@@ -319,3 +342,7 @@ one, delivery 225 (the five rows marked 225 below); the next delivery is 226.
 | 225 | Dead code re-audit | Batch 10a, after the owner's no dead code rule: every folder of batches 1 to 10 (`engine/`, `application/kernel/`, `application/bootstrap/`, `launcher/`, `lwjgl3/src/java/`) re-audited with the new `.claude/tools/DeadCode.py`, which counts a name as used anywhere in code, strings, shaders (`ENGINE_` tokens), assets and build files, and with `--wide` also finds methods kept alive only by a same-named method elsewhere, each wide removal proved by compiling. Removed about 430 methods, 34 fields, 11 constants, 6 GL wrapper methods (renderbuffers, cull face, front face, error query) and 2 classes (`SubVoxelPartUtility`, `MouseContextStruct`), 2,502 lines, repeated until nothing new was dead; fields that only held what `create(...)` returned keep the call. Enum values all live (each is iterated or named). Kept by the utility exception: the math library's matrix element getters and setters. The rule is in `CLAUDE.md` (Non-negotiables, Cleanup step 1) and this file (Decisions, step 3); the guides that named removed methods were corrected. |
 | 225 | Editor core | Batch 11: the `tab`, `tool`, `shortcut`, `filemenu`, `layers`, `properties`, `info`, `command`, `stamp`, `transition`, `notelibrary`, `soundlibrary`, `sceneassets`, `materials`, `imageeditor`, `treeviewer` and `treeimpostor` pipelines (162 files) at zero lint findings, every line within 120 columns, every field, local and parameter named for its type (about 345, doubled words collapsed: `osWindowInstance`, not `osWindowWindowInstance`). 858 constants moved out of `EditorSetting` into sixteen new `<Pipeline>Setting` files beside the pipelines (Layers has none), one label per class in creation order; every info schema name is `InfoSetting`'s; the seven runtime context Settings with a pipeline's name (Materials, Sound Library, Note Library, Scene Assets, Properties, Image Editor, Tree Viewer) merged into those files and deleted; 13 constants nothing read removed. Every layout, schema, shortcut, command, stamp rig and transition key (98) is a `<CLASS>_KEY_*` setting; every number is named (rect slots and the new `RECT_COMPONENT_COUNT`, RGBA and the new `BGRA_*_OFFSET`, halves and texel centres, quad corners); stamp vectors read `EngineSetting.AXIS_KEYS` instead of the character view's axis names; schema diagnostics go through `describeSchema` and `describeField`. Dead code: 14 methods and 1 field removed, wide removals proved by compiling, and the engine and game pipelines rechecked clean. Structs: `ImageLayerStackStruct`, `CharacterPaintCanvasStruct` and `MaterialDocumentStruct` became Instances (`ImageLayerStackInstance`, `CharacterPaintCanvasInstance`, `MaterialDocumentInstance`); the rest are schema parse records, dock tree nodes, rows and drag records, kept. Field initializers moved into a constructor (`DockNodeStruct`); sections in the master order (nine classes reordered, the dock system's headers renamed). About 620 explanatory comments removed. Guides: new `EditorCorePipeline.md` (in the `CLAUDE.md` map), `ImageEditorPipeline.md`, `ImagePipeline.md`, `CharacterEditorPipeline.md`, `Editor.md`, `MusicPipeline.md` updated; owner's guide `docs/EditorCore.docx`. |
 | 225 | Performance pass | Batch 11a, the owner's speed sweep over batches 1 to 11, measured with the benchmark and flight recordings of it and of a game run. Garbage: world generation fell from 83,207 to 251 bytes a chunk; sub-voxel wall lookups no longer build an array per call (871 MB over a benchmark run), settlement gathering keeps its layouts in two sorted lists instead of a tree map (89 MB), vehicle meshing reuses one scratch grid, item models and pockets build without temporary arrays and reserve their exact vertex count, shader tokens resolve from one index built at boot instead of a reflective lookup that threw per miss (260 MB of exceptions at startup), and each shader file is read once instead of once per shader that includes it. Repeated work: the vein lattice point is found once per block instead of once per vein, a globe sample reuses the face tangent of the last row and column, each settlement cell is folded once per gather instead of four times, a tree site's claim and felled checks share one gather, and the Shipwright's cargo check claims cells in the solid grid it already builds instead of a hash set. Output is exact: both benchmark checksums are unchanged. Times are within run-to-run noise (generation 38.5 ms a chunk before, 36.3 to 40.7 after; meshing 13.9 to 18.5 before, 14.0 to 15.9 after). Broken startups fixed: the game (wind used before it was made), the editor (a shader setting removed in delivery 223), worker jobs (the sync lock field the dead code re-audit removed), and the launcher's texture streaming, which now takes its viewer from the player each frame instead of reading the player itself. The shortcut claim feature nothing set any more was removed with its schema field. `DeadCode.py` counts a field named in a string as used (reflection). Performance joined every batch's steps (Decisions, Performance). Guides: `ShaderPipeline.md`, `GeometryPipeline.md`, `WorldPipeline.md`, `EntityPipeline.md`, `VehiclePipeline.md`, `Build.md`, `Shortcut.md`, `EditorCorePipeline.md`; owner's guide `docs/PerformancePass.docx`. |
+| 226 | Editor tools | Batch 12: the `worldeditor`, `settlementplanner`, `layoutplanner`, `constructeditor`, `architecturebuilder`, `biomeplanner`, `cameraplanner`, `stylebuilder`, `shipviewer`, `itemeditor`, `dialoguetrainer`, `animationeditor` and `animationtreeeditor` pipelines at zero lint findings, every line within 120 columns, every field, local and parameter named for its type (489). First the two findings it carried: the launcher starts again (the geometry pipeline caches the air block's geometry type when a world binds its blocks, so an engine without a world reads none), and the benchmark gains a fixed camera flight over the starting world, timed per frame (median, 95th, 99th, longest, main-thread bytes a frame, collections; `Build.md`, Benchmark). 586 constants moved out of `EditorSetting` into thirteen new `<Pipeline>Setting` files beside the pipelines, one label per class in creation order; the thirteen runtime context Settings with a pipeline's name merged into them and deleted. Construct, architecture, layout and furnishing file keys name `WorldSetting` and `FurnishingSetting`; every number is named (axes, box slots, halves, range ends, cell centres, quad corners, the IK chain's posed links, a transition's node minimum). Dead code: 10 methods removed, the wide list over `application/bootstrap` proved live by compiling. Structs: `ConstructEditorPartStruct` became `ConstructEditorPartInstance`; the rest are palette rows, history steps, preview pieces and the Dialogue Trainer's list rows, kept. The enums in three `util/` folders moved to `worldeditor/`, `animationeditor/`, `animationtreeeditor/`. Field initializers moved into `create()`; about 615 explanatory comments removed, sections in the master order. Performance: the editor tools are off the game's frame path; status lines rebuild only when their revision moves and reuse one builder each, construct undo no longer copies the popped step twice, and the cell fill loop computes its bounds once. Guides: new `EditorToolsPipeline.md` (in the `CLAUDE.md` map), `Build.md`, `EngineCore.md`, `GeometryPipeline.md`, `DialoguePipeline.md`; owner's guide `docs/EditorTools.docx`. |
+| 226 | Character editor | Batch 13: `charactereditorpipeline` at zero lint findings, every line within 120 columns, every field, local and parameter named for its type (about 1,075). 878 constants moved into a new `CharacterEditorSetting` beside the pipeline (the runtime context's `CharacterEditorSetting` merged in and deleted), one label per class in creation order after two shared labels (`Mesh Topology`, `UV Layout`); every glTF key and attribute name is a setting, and every number is named (new `EngineSetting` matrix slots `MATRIX4_TRANSLATION_OFFSET`, `MATRIX4_HOMOGENEOUS_OFFSET`, `MATRIX4_COLUMN_COUNT`, `MATRIX4_COLUMN_STRIDE`). The nine enums and `CharacterRegionStruct` moved from `util/` to `charactereditor/`, the two glTF Structs to `gltf/`. `CharacterGroomStruct` became `CharacterGroomInstance`; the static `CharacterRegionStruct.WHOLE` became a region `CharacterRegionBranch` builds (`CharacterEditorManager.getWholeRegion()`); the other Structs are records, scratch and hand-offs, kept. Shared code: `CharacterMeshUtility.addNewellEdge` replaces six face-normal copies, glTF node transforms use `Matrix4` and `Quaternion`, the private smoothsteps route to `CurveUtility`. Dead code: 14 methods and 7 fields removed. Its two findings: the skinned color, detail, mask mode and overlay indices are `GeometrySetting` settings the enums and the character shaders both read, and the 32 worn meshes were resaved with baked normals. About 1,340 explanatory comments removed, sections in the master order. Performance: the editor is off the game's frame path; the paint preview reads unpainted source images once until Save and reuses its bake lists. Guides: `CharacterEditorPipeline.md` (new Layout section, rewrapped to 120 columns), `GLTF.md`, `GeometryPipeline.md`; owner's guide `docs/CharacterEditorPipeline.docx`. |
+| 226 | Recorder | Batch 14: `recorderpipeline` at zero lint findings, every line within 120 columns, every field, local and parameter named for its type (about 630). 531 constants moved out of `EditorSetting` into a new `RecorderSetting` beside the pipeline and the runtime context's `RecorderSetting` (128) merged in and deleted, one label per class in creation order (its tabs' constants under one label per runtime system), every constant after those it names; every recording file key is a `RECORDER_FILE_KEY_*` setting, the channel masks and the curve property lists moved out of the enums into settings, the Tools tab's 38 `RECORDER_KEY_*` actions moved from `ToolSetting` (`ToolCanvas` names `RecorderSetting`), and every number is named (YUV planes and shifts, overlay packing growth, clock text, lanes shown past the highest). Compatibility removed: a recording file must be version 4 with every part present (an unknown movement state, action or key mode fails the read instead of turning into the first), the first version's layers, the upgrade-and-resave on open and every `shiftTimes` that only it used are gone. `RecordingClipStruct` became `RecordingClipInstance`, made only by `RecordingTimelineBranch`; the takes and tracks are packed records, kept. Shared code: the recorder's smoothstep, Bezier handle thirds, Hermite weights and Euler angle formulas route to `CurveUtility` and `Quaternion`. Dead code: 7 methods removed. About 870 explanatory comments removed, sections in the master order, the music render named `renderToFile`. Performance: the recorder is off the game's frame path; its frame update reads the timeline span, the duration and the played channels once each and lays curves from the end of its queue. Its finding: sound streaming tiers decided not needed yet. Guides: new `RecorderPipeline.md` (in the `CLAUDE.md` map), `MusicPipeline.md`; owner's guide `docs/RecorderPipeline.docx`. |
+| 226 | Game runtime | Batch 15: `application/runtime/` cut down to its three contexts (`RuntimeContext`, `BenchmarkContext` and `FlightBenchmarkContext`, `TrainerContext`), which only create, wire and forward. Its 105 feature classes moved into their home pipelines: player, input, NPC, speech bubble and placement preview systems into `entitypipeline`; the sky, squint, clouds, precipitation, wind lines and falling leaves into `weatherpipeline`; the grid, water, bubbles, waterfall spray, falling trees, structure table and bench, particles and both benchmark systems into `worldpipeline`; post processing (`postprocessingmanager/`) and screenshots into `renderpipeline`; the menu systems and the whole `menueventsmanager` (the game menus' branches) into `menupipeline`; inventory render into `itempipeline`; instrument and music into `musicpipeline`; ambience and listener into `soundpipeline`; shipwright and ship design into `shipwrightpipeline`; vitality into `progressionpipeline`; projectiles into `combatpipeline`; vehicles into `vehiclepipeline`; the trainer's talk into `dialoguepipeline` (its context forwards it the console). The 14 game menus naming their branches were re-encoded through the ARPG tool and verified. `RuntimeSetting` (939 constants) and `TrainerSetting` (38, now `TRAINER_*`) were split into ten pipeline Setting files, one label per class or feature after each pipeline's own, and deleted; 27 benchmark constants moved from `EngineSetting` to `WorldSetting`, so `EngineSetting` imports no pipeline Setting. A sound cue name both `SoundSetting` and `CombatSetting` held is `SOUND_CUE_DEFEAT_MENU`. Structs: the four menu sessions (`InventorySessionInstance`, `CharacterSessionInstance`, `CreatorSessionInstance`, `SettingsSessionInstance`) and `FBOStandInInstance` became Instances; the views, held items and particle pools are records and scratch, kept. Shared code: `TransformUtility.resolveClipW`, `resolveClipDirectionW` and `transformProjected` replace private projections; every number is named. Dead code: 5 methods, 6 constants and the debug surface shaders with their materials removed; the wide list is menu callbacks, live. About 480 explanatory comments removed, about 1,100 names brought to their types, field initializers moved into `create()`, sections in the master order, every line within 120 columns, zero lint findings. Performance: the frame systems allocate nothing on their frame paths and rebuild labels only on a revision change; benchmark checksums unchanged (`9cf3073ac9d93eb8`, `aec36587a00b2299`), flight median 295.7 ms after against 380.9 ms before (software rendering, the before run shared the machine; no slowdown). Guides: `MenuPipeline.md`, `RenderPipeline.md`, `WeatherPipeline.md`, `WorldPipeline.md`, `EntityPipeline.md`, `ItemPipeline.md`, `CombatPipeline.md`, `VehiclePipeline.md`, `SoundPipeline.md`, `MusicPipeline.md`, `DialoguePipeline.md`, `ProgressionPipeline.md`, `Build.md`, `EngineCore.md`; owner's guide `docs/GameRuntime.docx`. |

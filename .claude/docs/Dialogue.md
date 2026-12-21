@@ -2,7 +2,7 @@
 
 How a being is talked to: what the player types, how it is understood, how a reply is chosen and worded, how the
 models learn, and where the data lives. The code guide is `.claude/docs/DialoguePipeline.md`. Every constant is in
-`DialogueSetting`, the talk menu's in `RuntimeSetting` and the trainer's in `TrainerSetting`. `.claude/CLAUDE.md`
+`DialogueSetting`, the talk menu's in `MenuSetting` and the trainer's in `DialogueSetting`. `.claude/CLAUDE.md`
 still applies in full.
 
 ---

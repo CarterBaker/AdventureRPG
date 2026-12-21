@@ -15,17 +15,17 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStrandStruct;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.CharacterEditorSetting;
 import editor.runtime.charactereditor.edge.CharacterEditorEdgeSystem;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
 import editor.runtime.charactereditor.sculpt.CharacterEditorSculptSystem;
@@ -133,7 +133,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private int builtStampRevision;
     private int builtStampManagerRevision;
     private int builtStampDocumentRevision;
-    private CharacterGroomStruct builtGroom;
+    private CharacterGroomInstance builtGroom;
     private int builtGroomRevision;
     private int builtGroomManagerRevision;
 
@@ -315,7 +315,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     // a pose plays, each strand drawn where the view poses it
     private void syncGroomOverlay() {
 
-        CharacterGroomStruct groom = characterEditorManager.getGroom();
+        CharacterGroomInstance groom = characterEditorManager.getGroom();
 
         if (groom == builtGroom && characterEditorManager.getGroomRevision() == builtGroomRevision
                 && characterEditorManager.getRevision() == builtGroomManagerRevision
@@ -358,7 +358,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private void appendStrand(CharacterStrandStruct strand, Matrix4 skinning) {
 
         int rowFloats = CharacterStrandUtility.getRowFloats();
-        int last = (EditorSetting.CHARACTER_HAIR_CARD_U.length - 1) * 3;
+        int last = (CharacterEditorSetting.CHARACTER_HAIR_CARD_U.length - 1) * 3;
 
         setColor(strand.isSelected() ? CharacterEditorSetting.COLOR_SELECTED : CharacterEditorSetting.COLOR_STRAND);
         CharacterStrandUtility.resolveShownPoint(strand, 0, skinning, pointA);

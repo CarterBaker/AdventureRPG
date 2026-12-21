@@ -12,13 +12,13 @@ import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.constructeditorpipeline.connections.ConnectionsDropProvider;
 import editor.bootstrap.constructeditorpipeline.connections.ConnectionsPieceStruct;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layersmanager.LayersManager;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.ContextPackage;
 import engine.root.EngineSetting;
@@ -63,12 +63,12 @@ public class ConnectionsManager extends ManagerPackage {
     private int nextSerial;
     private String layerKey;
 
-    // Drag — the piece carried, and whether its drag was reported since the last update
+    // Drag
     private String draggedConstruct;
     private boolean dragReported;
 
     // Scratch
-    private ConstructJoinStruct joinScratch;
+    private ConstructJoinStruct scratchConstructJoinStruct;
     private IntOpenHashSet serialScratch;
 
     // Status
@@ -76,7 +76,7 @@ public class ConnectionsManager extends ManagerPackage {
     private int revision;
     private int settledConstructRevision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -85,7 +85,7 @@ public class ConnectionsManager extends ManagerPackage {
         this.pieces = new ObjectArrayList<>();
 
         // Scratch
-        this.joinScratch = new ConstructJoinStruct();
+        this.scratchConstructJoinStruct = new ConstructJoinStruct();
         this.serialScratch = new IntOpenHashSet();
 
         // Status
@@ -95,6 +95,7 @@ public class ConnectionsManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.constructManager = get(ConstructManager.class);
         this.layersManager = get(LayersManager.class);
@@ -122,23 +123,24 @@ public class ConnectionsManager extends ManagerPackage {
         }
 
         String constructName = draggedConstruct;
+
         draggedConstruct = null;
         drop(constructName);
     }
 
     // Drag \\
 
-    // Reported every frame a piece's Palette row is held, from the press until it is let go
     public void dragPiece(String constructName) {
+
         this.draggedConstruct = constructName;
         this.dragReported = true;
     }
 
-    // Let go over the tab, the piece joins at the layer picked; over the Layers tab listing it, at the row there
     private void drop(String constructName) {
 
-        WindowInstance window = windowManager.getHoveredWindow();
-        ContextPackage context = window != null && window.hasContext() ? window.getContext() : null;
+        WindowInstance windowInstance = windowManager.getHoveredWindow();
+        ContextPackage context =
+                windowInstance != null && windowInstance.hasContext() ? windowInstance.getContext() : null;
 
         if (context instanceof ConnectionsDropProvider provider) {
             provider.dropPiece(constructName, null);
@@ -156,13 +158,11 @@ public class ConnectionsManager extends ManagerPackage {
 
     // Join \\
 
-    // A piece joined at a layer, the one picked when none is named: the first piece stands alone, an exit takes it
-    // by an entrance its socket joins, and a piece takes it at its first free exit that does
     public boolean attach(String constructName, String targetKey) {
 
-        ConstructHandle handle = resolveHandle(constructName);
+        ConstructHandle constructHandle = resolveHandle(constructName);
 
-        if (handle == null)
+        if (constructHandle == null)
             return false;
 
         if (pieces.isEmpty()) {
@@ -172,103 +172,114 @@ public class ConnectionsManager extends ManagerPackage {
         }
 
         String key = targetKey != null ? targetKey : layerKey;
-        ConnectionsPieceStruct parent = findPiece(key);
+        ConnectionsPieceStruct parentConnectionsPieceStruct = findPiece(key);
 
-        if (parent == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
+        if (parentConnectionsPieceStruct == null) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
             return false;
         }
 
-        ConstructHandle parentHandle = resolveHandle(parent.getConstructName());
+        ConstructHandle parentConstructHandle = resolveHandle(parentConnectionsPieceStruct.getConstructName());
         String connectorName = findConnectorName(key);
 
         if (connectorName != null)
-            return attachAtExit(parent, findConnector(parentHandle, connectorName), handle);
+            return attachAtExit(
+                    parentConnectionsPieceStruct, findConnector(parentConstructHandle, connectorName), constructHandle);
 
-        ConstructConnectorStruct[] connectors = parentHandle.getConnectors();
+        ConstructConnectorStruct[] connectors = parentConstructHandle.getConnectors();
 
         for (int i = 0; i < connectors.length; i++)
             if (connectors[i].getRole() == ConstructConnectorRole.EXIT
-                    && !isOccupied(parent, connectors[i].getName())
-                    && findEntrance(connectors[i], handle, null) != null)
-                return attachAtExit(parent, connectors[i], handle);
+                    && !isOccupied(parentConnectionsPieceStruct, connectors[i].getName())
+                    && findEntrance(connectors[i], constructHandle, null) != null)
+                return attachAtExit(parentConnectionsPieceStruct, connectors[i], constructHandle);
 
-        setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_FREE_EXIT + constructName);
+        setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_FREE_EXIT + constructName);
+
         return false;
     }
 
-    private boolean attachAtExit(ConnectionsPieceStruct parent, ConstructConnectorStruct exit, ConstructHandle handle) {
+    private boolean attachAtExit(
+            ConnectionsPieceStruct parentConnectionsPieceStruct,
+            ConstructConnectorStruct exitConstructConnectorStruct,
+            ConstructHandle constructHandle) {
 
-        if (exit == null || exit.getRole() != ConstructConnectorRole.EXIT) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NOT_EXIT);
+        if (exitConstructConnectorStruct == null
+                || exitConstructConnectorStruct.getRole() != ConstructConnectorRole.EXIT) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NOT_EXIT);
             return false;
         }
 
-        if (isOccupied(parent, exit.getName())) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_IN_USE);
+        if (isOccupied(parentConnectionsPieceStruct, exitConstructConnectorStruct.getName())) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_IN_USE);
             return false;
         }
 
-        ConstructConnectorStruct entrance = findEntrance(exit, handle, null);
+        ConstructConnectorStruct entranceConstructConnectorStruct =
+                findEntrance(exitConstructConnectorStruct, constructHandle, null);
 
-        if (entrance == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_FREE_EXIT + handle.getConstructName());
+        if (entranceConstructConnectorStruct == null) {
+            setStatusMessage(
+                    ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_FREE_EXIT + constructHandle.getConstructName());
             return false;
         }
 
-        add(new ConnectionsPieceStruct(
-                nextSerial++, handle.getConstructName(), parent.getSerial(), exit.getName(), entrance.getName()));
+        add(
+                new ConnectionsPieceStruct(
+                        nextSerial++, constructHandle.getConstructName(), parentConnectionsPieceStruct.getSerial(),
+                        exitConstructConnectorStruct.getName(), entranceConstructConnectorStruct.getName()));
 
         return true;
     }
 
-    private void add(ConnectionsPieceStruct piece) {
+    private void add(ConnectionsPieceStruct connectionsPieceStruct) {
 
-        pieces.add(piece);
+        pieces.add(connectionsPieceStruct);
         settle();
-        pickPiece(piece);
-        setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_JOINED + piece.getConstructName());
+        pickPiece(connectionsPieceStruct);
+        setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_JOINED + connectionsPieceStruct.getConstructName());
     }
 
-    // The piece picked joined by the next of its entrances its exit joins, round to the first
     public void nextJoin() {
 
-        ConnectionsPieceStruct piece = findPiece(layerKey);
-        ConnectionsPieceStruct parent = piece != null ? findPiece(piece.getParentSerial()) : null;
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(layerKey);
+        ConnectionsPieceStruct parentConnectionsPieceStruct =
+                connectionsPieceStruct != null ? findPiece(connectionsPieceStruct.getParentSerial()) : null;
 
-        if (parent == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
+        if (parentConnectionsPieceStruct == null) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
             return;
         }
 
-        ConstructConnectorStruct exit = findConnector(
-                resolveHandle(parent.getConstructName()), piece.getParentExit());
-        ConstructConnectorStruct entrance = findEntrance(
-                exit, resolveHandle(piece.getConstructName()), piece.getEntrance());
+        ConstructConnectorStruct exitConstructConnectorStruct = findConnector(
+                resolveHandle(parentConnectionsPieceStruct.getConstructName()), connectionsPieceStruct.getParentExit());
+        ConstructConnectorStruct entranceConstructConnectorStruct = findEntrance(
+                exitConstructConnectorStruct, resolveHandle(connectionsPieceStruct.getConstructName()),
+                connectionsPieceStruct.getEntrance());
 
-        if (entrance == null || entrance.getName().equals(piece.getEntrance())) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_OTHER_JOIN);
+        if (entranceConstructConnectorStruct == null
+                || entranceConstructConnectorStruct.getName().equals(connectionsPieceStruct.getEntrance())) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_OTHER_JOIN);
             return;
         }
 
-        piece.setEntrance(entrance.getName());
+        connectionsPieceStruct.setEntrance(entranceConstructConnectorStruct.getName());
         settle();
-        setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_JOINED + piece.getConstructName());
+        setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_JOINED + connectionsPieceStruct.getConstructName());
     }
 
-    // Every piece stood where its connectors put it, in the order joined so a piece follows the one it joins; one
-    // whose construct or connectors are gone is taken away with everything joined beyond it
     private void settle() {
 
         serialScratch.clear();
+
         int before = pieces.size();
 
         for (int i = 0; i < pieces.size(); i++) {
 
-            ConnectionsPieceStruct piece = pieces.get(i);
+            ConnectionsPieceStruct connectionsPieceStruct = pieces.get(i);
 
-            if (!place(piece)) {
-                serialScratch.add(piece.getSerial());
+            if (!place(connectionsPieceStruct)) {
+                serialScratch.add(connectionsPieceStruct.getSerial());
                 pieces.remove(i--);
             }
         }
@@ -278,89 +289,102 @@ public class ConnectionsManager extends ManagerPackage {
             if (findPiece(layerKey) == null)
                 this.layerKey = null;
 
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_LOOSE);
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_LOOSE);
         }
 
         serialScratch.clear();
         notifyChanged();
     }
 
-    private boolean place(ConnectionsPieceStruct piece) {
+    private boolean place(ConnectionsPieceStruct connectionsPieceStruct) {
 
-        ConstructHandle handle = resolveHandle(piece.getConstructName());
+        ConstructHandle constructHandle = resolveHandle(connectionsPieceStruct.getConstructName());
 
-        if (handle == null)
+        if (constructHandle == null)
             return false;
 
-        if (piece.getParentSerial() == EngineSetting.INDEX_NOT_FOUND) {
-            piece.place(0L, 0, 0L, 0);
+        if (connectionsPieceStruct.getParentSerial() == EngineSetting.INDEX_NOT_FOUND) {
+            connectionsPieceStruct.place(0L, 0, 0L, 0);
             return true;
         }
 
-        ConnectionsPieceStruct parent = findPiece(piece.getParentSerial());
+        ConnectionsPieceStruct parentConnectionsPieceStruct = findPiece(connectionsPieceStruct.getParentSerial());
 
-        if (parent == null || serialScratch.contains(piece.getParentSerial()))
+        if (parentConnectionsPieceStruct == null || serialScratch.contains(connectionsPieceStruct.getParentSerial()))
             return false;
 
-        ConstructConnectorStruct exit = findConnector(
-                resolveHandle(parent.getConstructName()), piece.getParentExit());
-        ConstructConnectorStruct entrance = findConnector(handle, piece.getEntrance());
+        ConstructConnectorStruct exitConstructConnectorStruct = findConnector(
+                resolveHandle(parentConnectionsPieceStruct.getConstructName()), connectionsPieceStruct.getParentExit());
+        ConstructConnectorStruct entranceConstructConnectorStruct =
+                findConnector(constructHandle, connectionsPieceStruct.getEntrance());
 
-        if (exit == null || entrance == null || !exit.joins(entrance))
+        if (exitConstructConnectorStruct == null || entranceConstructConnectorStruct == null
+                || !exitConstructConnectorStruct.joins(entranceConstructConnectorStruct))
             return false;
 
         ConstructPlacementUtility.resolveJoin(
-                parent.getX(), parent.getY(), parent.getZ(), parent.getQuarterTurns(), exit, entrance, joinScratch);
-        piece.place(joinScratch.getX(), joinScratch.getY(), joinScratch.getZ(), joinScratch.getQuarterTurns());
+                parentConnectionsPieceStruct.getX(), parentConnectionsPieceStruct.getY(),
+                parentConnectionsPieceStruct.getZ(), parentConnectionsPieceStruct.getQuarterTurns(),
+                exitConstructConnectorStruct, entranceConstructConnectorStruct, scratchConstructJoinStruct);
+        connectionsPieceStruct.place(
+                scratchConstructJoinStruct.getX(), scratchConstructJoinStruct.getY(), scratchConstructJoinStruct.getZ(),
+                scratchConstructJoinStruct.getQuarterTurns());
 
         return true;
     }
 
     // Layers \\
 
-    // The first piece, holding its connectors, each exit holding the piece joined at it, and so on outward
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
         if (!pieces.isEmpty())
             roots.add(buildPieceNode(pieces.get(0)));
     }
 
-    private LayerNodeStruct buildPieceNode(ConnectionsPieceStruct piece) {
+    private LayerNodeStruct buildPieceNode(ConnectionsPieceStruct connectionsPieceStruct) {
 
-        String pieceKey = toPieceKey(piece);
+        String pieceKey = toPieceKey(connectionsPieceStruct);
         ObjectArrayList<LayerNodeStruct> children = new ObjectArrayList<>();
-        ConstructConnectorStruct[] connectors = resolveHandle(piece.getConstructName()).getConnectors();
+        ConstructConnectorStruct[] connectors =
+                resolveHandle(connectionsPieceStruct.getConstructName()).getConnectors();
 
         for (int i = 0; i < connectors.length; i++)
-            children.add(buildConnectorNode(piece, connectors[i]));
+            children.add(buildConnectorNode(connectionsPieceStruct, connectors[i]));
 
-        LayerNodeStruct node = new LayerNodeStruct(pieceKey, toPieceLabel(piece), holds(pieceKey, children));
+        LayerNodeStruct layerNodeStruct =
+                new LayerNodeStruct(pieceKey, toPieceLabel(connectionsPieceStruct), holds(pieceKey, children));
 
         if (pieceKey.equals(layerKey))
-            node.markChosen();
+            layerNodeStruct.markChosen();
 
         for (int i = 0; i < children.size(); i++)
-            node.addChild(children.get(i));
+            layerNodeStruct.addChild(children.get(i));
 
-        return node;
+        return layerNodeStruct;
     }
 
-    private LayerNodeStruct buildConnectorNode(ConnectionsPieceStruct piece, ConstructConnectorStruct connector) {
+    private LayerNodeStruct buildConnectorNode(
+            ConnectionsPieceStruct connectionsPieceStruct,
+            ConstructConnectorStruct constructConnectorStruct) {
 
-        String connectorKey = toConnectorKey(piece, connector.getName());
-        ConnectionsPieceStruct joined = findJoined(piece, connector.getName());
-        LayerNodeStruct joinedNode = joined != null ? buildPieceNode(joined) : null;
-        boolean active = connectorKey.equals(layerKey) || joinedNode != null && joinedNode.isActive();
-        LayerNodeStruct node = new LayerNodeStruct(connectorKey, toConnectorLabel(connector), active);
+        String connectorKey = toConnectorKey(connectionsPieceStruct, constructConnectorStruct.getName());
+        ConnectionsPieceStruct joinedConnectionsPieceStruct =
+                findJoined(connectionsPieceStruct, constructConnectorStruct.getName());
+        LayerNodeStruct joinedLayerNodeStruct =
+                joinedConnectionsPieceStruct != null ? buildPieceNode(joinedConnectionsPieceStruct) : null;
+        boolean active =
+                connectorKey.equals(layerKey) || joinedLayerNodeStruct != null && joinedLayerNodeStruct.isActive();
+        LayerNodeStruct layerNodeStruct =
+                new LayerNodeStruct(connectorKey, toConnectorLabel(constructConnectorStruct), active);
 
-        if (joinedNode == null)
-            return node;
+        if (joinedLayerNodeStruct == null)
+            return layerNodeStruct;
 
         if (connectorKey.equals(layerKey))
-            node.markChosen();
+            layerNodeStruct.markChosen();
 
-        node.addChild(joinedNode);
+        layerNodeStruct.addChild(joinedLayerNodeStruct);
 
-        return node;
+        return layerNodeStruct;
     }
 
     private boolean holds(String key, ObjectArrayList<LayerNodeStruct> children) {
@@ -375,45 +399,44 @@ public class ConnectionsManager extends ManagerPackage {
         return false;
     }
 
-    // A piece or a connector picked, the piece's construct opened in the Hierarchy and the Properties tab
     public void selectLayer(String selectedKey) {
 
         this.layerKey = selectedKey;
         this.statusMessage = "";
 
-        ConnectionsPieceStruct piece = findPiece(selectedKey);
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(selectedKey);
 
-        if (piece != null)
+        if (connectionsPieceStruct != null)
             infoManager.selectEntry(
-                    InfoSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName(), piece.getConstructName());
+                    InfoSetting.INFO_SCHEMA_CONSTRUCTS, connectionsPieceStruct.getConstructName(),
+                    connectionsPieceStruct.getConstructName());
 
         notifyChanged();
     }
 
-    private void pickPiece(ConnectionsPieceStruct piece) {
-        selectLayer(toPieceKey(piece));
+    private void pickPiece(ConnectionsPieceStruct connectionsPieceStruct) {
+        selectLayer(toPieceKey(connectionsPieceStruct));
     }
 
-    // The piece picked taken away with everything joined beyond it, or the connector picked taken off its construct
     public void deleteLayer() {
 
-        ConnectionsPieceStruct piece = findPiece(layerKey);
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(layerKey);
 
-        if (piece == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
+        if (connectionsPieceStruct == null) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
             return;
         }
 
         String connectorName = findConnectorName(layerKey);
 
         if (connectorName != null) {
-            editConnectors(piece.getConstructName(), connectorsArpg -> {
+            editConnectors(connectionsPieceStruct.getConstructName(), connectorsArpg -> {
                 for (int i = 0; i < connectorsArpg.size(); i++)
                     if (connectorName.equals(ArpgUtility.getString(
-                            connectorsArpg.get(i).getAsObject(), EditorSetting.CONNECTIONS_FIELD_NAME, "")))
+                            connectorsArpg.get(i).getAsObject(), ConstructEditorSetting.CONNECTIONS_FIELD_NAME, "")))
                         connectorsArpg.remove(i--);
             });
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_REMOVED + connectorName);
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_REMOVED + connectorName);
             return;
         }
 
@@ -421,36 +444,36 @@ public class ConnectionsManager extends ManagerPackage {
 
         for (int i = 0; i < pieces.size(); i++) {
 
-            ConnectionsPieceStruct candidate = pieces.get(i);
+            ConnectionsPieceStruct candidateConnectionsPieceStruct = pieces.get(i);
 
-            if (candidate == piece || serialScratch.contains(candidate.getParentSerial())) {
-                serialScratch.add(candidate.getSerial());
+            if (candidateConnectionsPieceStruct == connectionsPieceStruct
+                    || serialScratch.contains(candidateConnectionsPieceStruct.getParentSerial())) {
+                serialScratch.add(candidateConnectionsPieceStruct.getSerial());
                 pieces.remove(i--);
             }
         }
 
         serialScratch.clear();
         this.layerKey = null;
-        setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_REMOVED + piece.getConstructName());
+        setStatusMessage(
+                ConstructEditorSetting.CONNECTIONS_MESSAGE_REMOVED + connectionsPieceStruct.getConstructName());
     }
 
     // Connectors \\
 
-    // A new entrance on the near side of the piece picked, or a new exit on its far side, facing out, its socket the
-    // piece's first, all edited after in the Properties tab
     public void addConnector(ConstructConnectorRole role) {
 
-        ConnectionsPieceStruct piece = findPiece(layerKey);
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(layerKey);
 
-        if (piece == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
+        if (connectionsPieceStruct == null) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
             return;
         }
 
-        ConstructHandle handle = resolveHandle(piece.getConstructName());
-        ConstructConnectorStruct[] connectors = handle.getConnectors();
+        ConstructHandle constructHandle = resolveHandle(connectionsPieceStruct.getConstructName());
+        ConstructConnectorStruct[] connectors = constructHandle.getConnectors();
         boolean exit = role == ConstructConnectorRole.EXIT;
-        String prefix = ArpgUtility.toEnumName(role) + EditorSetting.CONNECTIONS_NAME_SEPARATOR;
+        String prefix = ArpgUtility.toEnumName(role) + ConstructEditorSetting.CONNECTIONS_NAME_SEPARATOR;
         String name = resolveFreeName(connectors, prefix);
         String socket = connectors.length > 0
                 ? connectors[0].getSocket()
@@ -458,22 +481,25 @@ public class ConnectionsManager extends ManagerPackage {
         ArpgObjectStruct connectorArpg = new ArpgObjectStruct();
         ArpgArrayStruct offsetArpg = new ArpgArrayStruct();
 
-        offsetArpg.add((long) ((handle.getMinOffsetX() + handle.getMaxOffsetX()) / 2));
-        offsetArpg.add((long) handle.getMinOffsetY());
-        offsetArpg.add((long) (exit ? handle.getMaxOffsetZ() : handle.getMinOffsetZ()));
-        connectorArpg.addProperty(EditorSetting.CONNECTIONS_FIELD_NAME, name);
-        connectorArpg.addProperty(EditorSetting.CONNECTIONS_FIELD_ROLE, ArpgUtility.toEnumName(role));
-        connectorArpg.addProperty(EditorSetting.CONNECTIONS_FIELD_SOCKET, socket);
-        connectorArpg.add(EditorSetting.CONNECTIONS_FIELD_OFFSET, offsetArpg);
-        connectorArpg.addProperty(EditorSetting.CONNECTIONS_FIELD_FACING,
+        offsetArpg.add(
+                (
+                        long) ((
+                                constructHandle.getMinOffsetX()
+                                        + constructHandle.getMaxOffsetX()) / EngineSetting.HALVES_PER_WHOLE));
+        offsetArpg.add((long) constructHandle.getMinOffsetY());
+        offsetArpg.add((long) (exit ? constructHandle.getMaxOffsetZ() : constructHandle.getMinOffsetZ()));
+        connectorArpg.addProperty(ConstructEditorSetting.CONNECTIONS_FIELD_NAME, name);
+        connectorArpg.addProperty(ConstructEditorSetting.CONNECTIONS_FIELD_ROLE, ArpgUtility.toEnumName(role));
+        connectorArpg.addProperty(ConstructEditorSetting.CONNECTIONS_FIELD_SOCKET, socket);
+        connectorArpg.add(ConstructEditorSetting.CONNECTIONS_FIELD_OFFSET, offsetArpg);
+        connectorArpg.addProperty(ConstructEditorSetting.CONNECTIONS_FIELD_FACING,
                 ArpgUtility.toEnumName(exit ? Direction3Vector.NORTH : Direction3Vector.SOUTH));
 
-        editConnectors(piece.getConstructName(), connectorsArpg -> connectorsArpg.add(connectorArpg));
-        setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_ADDED + name);
+        editConnectors(connectionsPieceStruct.getConstructName(), connectorsArpg -> connectorsArpg.add(connectorArpg));
+        setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_ADDED + name);
     }
 
     private static String resolveFreeName(ConstructConnectorStruct[] connectors, String prefix) {
-
         for (int number = 1; ; number++) {
 
             String name = prefix + number;
@@ -483,70 +509,67 @@ public class ConnectionsManager extends ManagerPackage {
         }
     }
 
-    // A construct's connectors changed through the Info Panel's own edit, rebuilt live by the Layout Planner's
-    // listener and settled here once its revision moves
     private void editConnectors(String constructName, Consumer<ArpgArrayStruct> editor) {
-
         infoManager.editEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName, constructArpg -> {
 
-            if (!ArpgUtility.hasArray(constructArpg, EditorSetting.CONNECTIONS_FIELD_CONNECTORS))
-                constructArpg.add(EditorSetting.CONNECTIONS_FIELD_CONNECTORS, new ArpgArrayStruct());
+            if (!ArpgUtility.hasArray(constructArpg, ConstructEditorSetting.CONNECTIONS_FIELD_CONNECTORS))
+                constructArpg.add(ConstructEditorSetting.CONNECTIONS_FIELD_CONNECTORS, new ArpgArrayStruct());
 
-            ArpgArrayStruct connectorsArpg = constructArpg.getAsArray(EditorSetting.CONNECTIONS_FIELD_CONNECTORS);
+            ArpgArrayStruct connectorsArpg =
+                    constructArpg.getAsArray(ConstructEditorSetting.CONNECTIONS_FIELD_CONNECTORS);
 
             editor.accept(connectorsArpg);
 
             if (connectorsArpg.size() == 0)
-                constructArpg.remove(EditorSetting.CONNECTIONS_FIELD_CONNECTORS);
+                constructArpg.remove(ConstructEditorSetting.CONNECTIONS_FIELD_CONNECTORS);
         });
     }
 
     // Tools \\
 
-    // A Tools tab action: a new entrance or exit on the piece picked, or its next join
     public void act(String actionKey) {
-
-        if (actionKey.equals(EditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE))
+        if (actionKey.equals(ConstructEditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE))
             addConnector(ConstructConnectorRole.ENTRANCE);
-        else if (actionKey.equals(EditorSetting.CONNECTIONS_KEY_ADD_EXIT))
+        else if (actionKey.equals(ConstructEditorSetting.CONNECTIONS_KEY_ADD_EXIT))
             addConnector(ConstructConnectorRole.EXIT);
-        else if (actionKey.equals(EditorSetting.CONNECTIONS_KEY_NEXT_JOIN))
+        else if (actionKey.equals(ConstructEditorSetting.CONNECTIONS_KEY_NEXT_JOIN))
             nextJoin();
     }
 
     // Palette \\
 
-    // Every partial construct the game has, the one picked selected and those that join it told apart
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONNECTIONS_PALETTE_PIECES));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONNECTIONS_PALETTE_PIECES));
 
-        ConnectionsPieceStruct picked = findPiece(layerKey);
-        ConstructHandle pickedHandle = picked != null ? resolveHandle(picked.getConstructName()) : null;
+        ConnectionsPieceStruct pickedConnectionsPieceStruct = findPiece(layerKey);
+        ConstructHandle pickedConstructHandle =
+                pickedConnectionsPieceStruct != null
+                        ? resolveHandle(pickedConnectionsPieceStruct.getConstructName())
+                        : null;
         ConstructHandle[] handles = constructManager.getConstructHandles();
 
         for (int i = 0; i < handles.length; i++) {
 
-            ConstructHandle handle = handles[i];
+            ConstructHandle constructHandle = handles[i];
 
-            if (handle.getType() != ConstructType.PARTIAL)
+            if (constructHandle.getType() != ConstructType.PARTIAL)
                 continue;
 
-            String label = pickedHandle != null && connects(pickedHandle, handle)
-                    ? handle.getConstructName() + EditorSetting.CONNECTIONS_LABEL_CONNECTS
-                    : handle.getConstructName();
+            String label = pickedConstructHandle != null && connects(pickedConstructHandle, constructHandle)
+                    ? constructHandle.getConstructName() + ConstructEditorSetting.CONNECTIONS_LABEL_CONNECTS
+                    : constructHandle.getConstructName();
 
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.CONNECTIONS_ROW_PIECE + handle.getConstructName(),
+                    ConstructEditorSetting.CONNECTIONS_ROW_PIECE + constructHandle.getConstructName(),
                     label,
-                    pickedHandle == handle));
+                    pickedConstructHandle == constructHandle));
         }
     }
 
-    // The construct a Palette row stands for, null for any other row
     public String findPaletteRow(String rowKey) {
-        return rowKey.startsWith(EditorSetting.CONNECTIONS_ROW_PIECE)
-                ? rowKey.substring(EditorSetting.CONNECTIONS_ROW_PIECE.length())
+        return rowKey.startsWith(ConstructEditorSetting.CONNECTIONS_ROW_PIECE)
+                ? rowKey.substring(ConstructEditorSetting.CONNECTIONS_ROW_PIECE.length())
                 : null;
     }
 
@@ -554,70 +577,69 @@ public class ConnectionsManager extends ManagerPackage {
 
     public void save() {
 
-        ConnectionsPieceStruct piece = findPiece(layerKey);
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(layerKey);
 
-        if (piece == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
+        if (connectionsPieceStruct == null) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
             return;
         }
 
-        String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName())
-                ? EditorSetting.CONNECTIONS_MESSAGE_SAVED
-                : EditorSetting.CONNECTIONS_MESSAGE_SAVE_FAILED;
+        String message =
+                infoManager.saveDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, connectionsPieceStruct.getConstructName())
+                        ? ConstructEditorSetting.CONNECTIONS_MESSAGE_SAVED
+                        : ConstructEditorSetting.CONNECTIONS_MESSAGE_SAVE_FAILED;
 
-        setStatusMessage(message + piece.getConstructName());
+        setStatusMessage(message + connectionsPieceStruct.getConstructName());
     }
 
     public void revert() {
 
-        ConnectionsPieceStruct piece = findPiece(layerKey);
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(layerKey);
 
-        if (piece == null) {
-            setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
+        if (connectionsPieceStruct == null) {
+            setStatusMessage(ConstructEditorSetting.CONNECTIONS_MESSAGE_NO_PIECE);
             return;
         }
 
-        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName());
-        setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_REVERTED + piece.getConstructName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, connectionsPieceStruct.getConstructName());
+        setStatusMessage(
+                ConstructEditorSetting.CONNECTIONS_MESSAGE_REVERTED + connectionsPieceStruct.getConstructName());
     }
 
     // Lookup \\
 
-    // A loaded partial construct, null for any other
     public ConstructHandle resolveHandle(String constructName) {
 
         if (constructName == null || !constructManager.hasConstruct(constructName))
             return null;
 
-        ConstructHandle handle = constructManager.getConstructHandleFromConstructName(constructName);
+        ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(constructName);
 
-        return handle.getType() == ConstructType.PARTIAL ? handle : null;
+        return constructHandle.getType() == ConstructType.PARTIAL ? constructHandle : null;
     }
 
-    // Whether either construct has an exit joining an entrance of the other
-    public static boolean connects(ConstructHandle first, ConstructHandle second) {
-        return leadsInto(first, second) || leadsInto(second, first);
+    public static boolean connects(ConstructHandle firstConstructHandle, ConstructHandle secondConstructHandle) {
+        return leadsInto(firstConstructHandle, secondConstructHandle)
+                || leadsInto(secondConstructHandle, firstConstructHandle);
     }
 
-    private static boolean leadsInto(ConstructHandle from, ConstructHandle into) {
+    private static boolean leadsInto(ConstructHandle fromConstructHandle, ConstructHandle intoConstructHandle) {
 
-        ConstructConnectorStruct[] exits = from.getConnectors();
+        ConstructConnectorStruct[] exits = fromConstructHandle.getConnectors();
 
         for (int i = 0; i < exits.length; i++)
-            if (findEntrance(exits[i], into, null) != null)
+            if (findEntrance(exits[i], intoConstructHandle, null) != null)
                 return true;
 
         return false;
     }
 
-    // The entrance of a construct an exit joins, the one after a named entrance when one is named, round to the
-    // first; null when none joins
     private static ConstructConnectorStruct findEntrance(
-            ConstructConnectorStruct exit,
-            ConstructHandle handle,
+            ConstructConnectorStruct exitConstructConnectorStruct,
+            ConstructHandle constructHandle,
             String after) {
 
-        ConstructConnectorStruct[] connectors = handle.getConnectors();
+        ConstructConnectorStruct[] connectors = constructHandle.getConnectors();
         int start = 0;
 
         for (int i = 0; i < connectors.length; i++)
@@ -626,17 +648,17 @@ public class ConnectionsManager extends ManagerPackage {
 
         for (int step = 0; step < connectors.length; step++) {
 
-            ConstructConnectorStruct entrance = connectors[(start + step) % connectors.length];
+            ConstructConnectorStruct entranceConstructConnectorStruct = connectors[(start + step) % connectors.length];
 
-            if (exit.joins(entrance))
-                return entrance;
+            if (exitConstructConnectorStruct.joins(entranceConstructConnectorStruct))
+                return entranceConstructConnectorStruct;
         }
 
         return null;
     }
 
-    private static ConstructConnectorStruct findConnector(ConstructHandle handle, String connectorName) {
-        return handle != null ? findConnector(handle.getConnectors(), connectorName) : null;
+    private static ConstructConnectorStruct findConnector(ConstructHandle constructHandle, String connectorName) {
+        return constructHandle != null ? findConnector(constructHandle.getConnectors(), connectorName) : null;
     }
 
     private static ConstructConnectorStruct findConnector(ConstructConnectorStruct[] connectors, String name) {
@@ -648,25 +670,24 @@ public class ConnectionsManager extends ManagerPackage {
         return null;
     }
 
-    // The piece joined at a piece's exit, null while the exit is free
-    private ConnectionsPieceStruct findJoined(ConnectionsPieceStruct parent, String exitName) {
+    private ConnectionsPieceStruct findJoined(ConnectionsPieceStruct parentConnectionsPieceStruct, String exitName) {
 
         for (int i = 0; i < pieces.size(); i++) {
 
-            ConnectionsPieceStruct piece = pieces.get(i);
+            ConnectionsPieceStruct connectionsPieceStruct = pieces.get(i);
 
-            if (piece.getParentSerial() == parent.getSerial() && exitName.equals(piece.getParentExit()))
-                return piece;
+            if (connectionsPieceStruct.getParentSerial() == parentConnectionsPieceStruct.getSerial()
+                    && exitName.equals(connectionsPieceStruct.getParentExit()))
+                return connectionsPieceStruct;
         }
 
         return null;
     }
 
-    private boolean isOccupied(ConnectionsPieceStruct parent, String exitName) {
-        return findJoined(parent, exitName) != null;
+    private boolean isOccupied(ConnectionsPieceStruct parentConnectionsPieceStruct, String exitName) {
+        return findJoined(parentConnectionsPieceStruct, exitName) != null;
     }
 
-    // The piece a layer key names, itself or through one of its connectors; null for none
     private ConnectionsPieceStruct findPiece(String key) {
 
         if (key == null)
@@ -674,12 +695,12 @@ public class ConnectionsManager extends ManagerPackage {
 
         String body;
 
-        if (key.startsWith(EditorSetting.CONNECTIONS_LAYER_PIECE))
-            body = key.substring(EditorSetting.CONNECTIONS_LAYER_PIECE.length());
-        else if (key.startsWith(EditorSetting.CONNECTIONS_LAYER_CONNECTOR))
-            body = key.substring(EditorSetting.CONNECTIONS_LAYER_CONNECTOR.length(),
-                    key.indexOf(EditorSetting.CONNECTIONS_LAYER_SEPARATOR,
-                            EditorSetting.CONNECTIONS_LAYER_CONNECTOR.length()));
+        if (key.startsWith(ConstructEditorSetting.CONNECTIONS_LAYER_PIECE))
+            body = key.substring(ConstructEditorSetting.CONNECTIONS_LAYER_PIECE.length());
+        else if (key.startsWith(ConstructEditorSetting.CONNECTIONS_LAYER_CONNECTOR))
+            body = key.substring(ConstructEditorSetting.CONNECTIONS_LAYER_CONNECTOR.length(),
+                    key.indexOf(ConstructEditorSetting.CONNECTIONS_LAYER_SEPARATOR,
+                            ConstructEditorSetting.CONNECTIONS_LAYER_CONNECTOR.length()));
         else
             return null;
 
@@ -695,49 +716,51 @@ public class ConnectionsManager extends ManagerPackage {
         return null;
     }
 
-    // The connector a layer key names, null for a piece's own key
     private static String findConnectorName(String key) {
 
-        if (key == null || !key.startsWith(EditorSetting.CONNECTIONS_LAYER_CONNECTOR))
+        if (key == null || !key.startsWith(ConstructEditorSetting.CONNECTIONS_LAYER_CONNECTOR))
             return null;
 
-        return key.substring(key.indexOf(
-                EditorSetting.CONNECTIONS_LAYER_SEPARATOR, EditorSetting.CONNECTIONS_LAYER_CONNECTOR.length()) + 1);
+        return key.substring(
+                key.indexOf(
+                        ConstructEditorSetting.CONNECTIONS_LAYER_SEPARATOR,
+                        ConstructEditorSetting.CONNECTIONS_LAYER_CONNECTOR.length())
+                        + 1);
     }
 
     // Labels \\
 
-    private static String toPieceKey(ConnectionsPieceStruct piece) {
-        return EditorSetting.CONNECTIONS_LAYER_PIECE + piece.getSerial();
+    private static String toPieceKey(ConnectionsPieceStruct connectionsPieceStruct) {
+        return ConstructEditorSetting.CONNECTIONS_LAYER_PIECE + connectionsPieceStruct.getSerial();
     }
 
-    private static String toConnectorKey(ConnectionsPieceStruct piece, String connectorName) {
-        return EditorSetting.CONNECTIONS_LAYER_CONNECTOR + piece.getSerial()
-                + EditorSetting.CONNECTIONS_LAYER_SEPARATOR + connectorName;
+    private static String toConnectorKey(ConnectionsPieceStruct connectionsPieceStruct, String connectorName) {
+        return ConstructEditorSetting.CONNECTIONS_LAYER_CONNECTOR + connectionsPieceStruct.getSerial()
+                + ConstructEditorSetting.CONNECTIONS_LAYER_SEPARATOR + connectorName;
     }
 
-    // A piece read as its construct, where it stands and how far it is turned
-    private static String toPieceLabel(ConnectionsPieceStruct piece) {
-        return piece.getConstructName() + EditorSetting.CONNECTIONS_LABEL_SEPARATOR
-                + piece.getX() + ", " + piece.getY() + ", " + piece.getZ()
-                + EditorSetting.CONNECTIONS_LABEL_SEPARATOR
-                + piece.getQuarterTurns() * EditorSetting.CONNECTIONS_DEGREES_PER_TURN
-                + EditorSetting.CONNECTIONS_LABEL_TURNS;
+    private static String toPieceLabel(ConnectionsPieceStruct connectionsPieceStruct) {
+        return connectionsPieceStruct.getConstructName() + ConstructEditorSetting.CONNECTIONS_LABEL_SEPARATOR
+                + connectionsPieceStruct.getX() + ", " + connectionsPieceStruct.getY() + ", "
+                + connectionsPieceStruct.getZ() + ConstructEditorSetting.CONNECTIONS_LABEL_SEPARATOR
+                + connectionsPieceStruct.getQuarterTurns() * ConstructEditorSetting.CONNECTIONS_DEGREES_PER_TURN
+                + ConstructEditorSetting.CONNECTIONS_LABEL_TURNS;
     }
 
-    // A connector read as its role, its name and its socket
-    private static String toConnectorLabel(ConstructConnectorStruct connector) {
+    private static String toConnectorLabel(ConstructConnectorStruct constructConnectorStruct) {
 
-        String role = connector.getRole() == ConstructConnectorRole.EXIT
-                ? EditorSetting.CONNECTIONS_LABEL_EXIT
-                : EditorSetting.CONNECTIONS_LABEL_ENTRANCE;
+        String role = constructConnectorStruct.getRole() == ConstructConnectorRole.EXIT
+                ? ConstructEditorSetting.CONNECTIONS_LABEL_EXIT
+                : ConstructEditorSetting.CONNECTIONS_LABEL_ENTRANCE;
 
-        return role + connector.getName() + EditorSetting.CONNECTIONS_LABEL_SEPARATOR + connector.getSocket();
+        return role + constructConnectorStruct.getName() + ConstructEditorSetting.CONNECTIONS_LABEL_SEPARATOR
+                + constructConnectorStruct.getSocket();
     }
 
     // Status \\
 
     public void setStatusMessage(String message) {
+
         this.statusMessage = message;
         this.revision++;
     }
@@ -752,17 +775,15 @@ public class ConnectionsManager extends ManagerPackage {
         return pieces;
     }
 
-    // The piece picked, itself or through one of its connectors; null with none
     public ConnectionsPieceStruct getPickedPiece() {
         return findPiece(layerKey);
     }
 
-    // The piece picked read as its label, empty with none
     public String describePicked() {
 
-        ConnectionsPieceStruct piece = findPiece(layerKey);
+        ConnectionsPieceStruct connectionsPieceStruct = findPiece(layerKey);
 
-        return piece != null ? toPieceLabel(piece) : "";
+        return connectionsPieceStruct != null ? toPieceLabel(connectionsPieceStruct) : "";
     }
 
     public String getStatusMessage() {

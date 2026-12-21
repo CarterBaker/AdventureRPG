@@ -3,11 +3,11 @@ package editor.runtime.constructeditor.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.constructeditorpipeline.constructeditormanager.ConstructEditorManager;
-import editor.runtime.constructeditor.ConstructEditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -53,7 +53,7 @@ public class ConstructEditorMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.viewerMenu = menuManager.openMenu(ConstructEditorSetting.MENU_VIEWER, window);
     }
 

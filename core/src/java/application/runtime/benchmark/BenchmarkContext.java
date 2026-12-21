@@ -1,6 +1,6 @@
 package application.runtime.benchmark;
 
-import application.runtime.benchmark.stream.StreamBenchmarkSystem;
+import application.bootstrap.worldpipeline.worldstreammanager.StreamBenchmarkSystem;
 import engine.root.ContextPackage;
 
 public class BenchmarkContext extends ContextPackage {
@@ -12,7 +12,7 @@ public class BenchmarkContext extends ContextPackage {
      * beside the measured calls.
      */
 
-    // Runtime
+    // Benchmark
     private StreamBenchmarkSystem streamBenchmarkSystem;
 
     // Internal \\
@@ -20,7 +20,7 @@ public class BenchmarkContext extends ContextPackage {
     @Override
     protected void create() {
 
-        // Runtime
+        // Benchmark
         this.streamBenchmarkSystem = create(StreamBenchmarkSystem.class);
     }
 

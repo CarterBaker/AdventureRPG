@@ -7,6 +7,7 @@ import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
@@ -435,7 +436,7 @@ public class RecorderBranch extends BranchPackage {
 
         if (row >= 0)
             recorderManager.selectCurve(resolveKeyTrack(rowKey), row);
-        else if (row == EditorSetting.RECORDER_KEY_ROW_SUMMARY)
+        else if (row == RecorderSetting.RECORDER_KEY_ROW_SUMMARY)
             recorderManager.selectKeyLayer(resolveKeyTrack(rowKey));
     }
 
@@ -1005,49 +1006,49 @@ public class RecorderBranch extends BranchPackage {
 
     public void actSetting(String settingKey, WindowInstance window) {
 
-        if (settingKey.startsWith(ToolSetting.RECORDER_KEY_TRANSITION_PREFIX)) {
+        if (settingKey.startsWith(RecorderSetting.RECORDER_KEY_TRANSITION_PREFIX)) {
             recorderManager.applyTransition(resolveEdge(settingKey));
             return;
         }
 
         switch (settingKey) {
-            case ToolSetting.RECORDER_KEY_TAKE_PLACE -> placeTake();
-            case ToolSetting.RECORDER_KEY_TAKE_RENAME -> renameTake(window);
-            case ToolSetting.RECORDER_KEY_TAKE_DELETE -> deleteTake(window);
-            case ToolSetting.RECORDER_KEY_CLIP_TRIM_START -> recorderManager.trimClipStart();
-            case ToolSetting.RECORDER_KEY_CLIP_TRIM_END -> recorderManager.trimClipEnd();
-            case ToolSetting.RECORDER_KEY_CLIP_SPLIT -> recorderManager.splitClip();
-            case ToolSetting.RECORDER_KEY_CLIP_STAMP -> recorderManager.stampClip();
-            case ToolSetting.RECORDER_KEY_CLIP_REMOVE -> recorderManager.removeClip();
-            case ToolSetting.RECORDER_KEY_CLIP_NEST -> openNestSelection(window);
-            case ToolSetting.RECORDER_KEY_CLIP_OPEN -> recorderManager.openNested(recorderManager.getSelectedClip());
-            case ToolSetting.RECORDER_KEY_NODE_NEXT -> recorderManager.nextNodeState();
-            case ToolSetting.RECORDER_KEY_NODE_PREVIOUS -> recorderManager.previousNodeState();
-            case ToolSetting.RECORDER_KEY_NODE_REMOVE -> recorderManager.removeNode();
-            case ToolSetting.RECORDER_KEY_KEY_ADD -> recorderManager.addKeyAtPlayhead();
-            case ToolSetting.RECORDER_KEY_KEY_DELETE -> recorderManager.deleteKeys();
-            case ToolSetting.RECORDER_KEY_KEY_COPY -> recorderManager.copyKeys();
-            case ToolSetting.RECORDER_KEY_KEY_PASTE -> recorderManager.pasteKeys();
-            case ToolSetting.RECORDER_KEY_KEY_MODE -> recorderManager.cycleKeyMode();
-            case ToolSetting.RECORDER_KEY_KEY_VALUE -> openKeyValue(window);
-            case ToolSetting.RECORDER_KEY_FRAME_KEYS -> recorderManager.frameKeys();
-            case ToolSetting.RECORDER_KEY_CURVE_REFIT -> recorderManager.refitCurve();
-            case ToolSetting.RECORDER_KEY_TAKE_REFIT -> recorderManager.refitTake();
-            case ToolSetting.RECORDER_KEY_SOUND_VOLUME -> openSoundVolume(window);
-            case ToolSetting.RECORDER_KEY_SOUND_PITCH -> openSoundPitch(window);
-            case ToolSetting.RECORDER_KEY_SOUND_LENGTH -> openSoundLength(window);
-            case ToolSetting.RECORDER_KEY_SOUND_REPLACE -> replaceSound();
-            case ToolSetting.RECORDER_KEY_SOUND_COPY -> recorderManager.copySoundToPlayhead();
-            case ToolSetting.RECORDER_KEY_SOUND_ADD -> addSound();
-            case ToolSetting.RECORDER_KEY_SOUND_SEEK -> recorderManager.seekSound();
-            case ToolSetting.RECORDER_KEY_SOUND_REMOVE -> recorderManager.removeSound();
-            case ToolSetting.RECORDER_KEY_SOUND_REMOVE_ALL -> recorderManager.removeEverySound();
-            case ToolSetting.RECORDER_KEY_TRANSITION_LENGTH -> openTransitionLength(window);
-            case ToolSetting.RECORDER_KEY_TRANSITION_REPLACE -> recorderManager.replaceTransition();
-            case ToolSetting.RECORDER_KEY_TRANSITION_REMOVE -> recorderManager.removeTransition();
-            case ToolSetting.RECORDER_KEY_FILTER_APPLY -> recorderManager.applyFilter();
-            case ToolSetting.RECORDER_KEY_FILTER_REMOVE -> recorderManager.removeFilter();
-            case ToolSetting.RECORDER_KEY_EXPORT_MIDI -> recorderManager.exportMidi();
+            case RecorderSetting.RECORDER_KEY_TAKE_PLACE -> placeTake();
+            case RecorderSetting.RECORDER_KEY_TAKE_RENAME -> renameTake(window);
+            case RecorderSetting.RECORDER_KEY_TAKE_DELETE -> deleteTake(window);
+            case RecorderSetting.RECORDER_KEY_CLIP_TRIM_START -> recorderManager.trimClipStart();
+            case RecorderSetting.RECORDER_KEY_CLIP_TRIM_END -> recorderManager.trimClipEnd();
+            case RecorderSetting.RECORDER_KEY_CLIP_SPLIT -> recorderManager.splitClip();
+            case RecorderSetting.RECORDER_KEY_CLIP_STAMP -> recorderManager.stampClip();
+            case RecorderSetting.RECORDER_KEY_CLIP_REMOVE -> recorderManager.removeClip();
+            case RecorderSetting.RECORDER_KEY_CLIP_NEST -> openNestSelection(window);
+            case RecorderSetting.RECORDER_KEY_CLIP_OPEN -> recorderManager.openNested(recorderManager.getSelectedClip());
+            case RecorderSetting.RECORDER_KEY_NODE_NEXT -> recorderManager.nextNodeState();
+            case RecorderSetting.RECORDER_KEY_NODE_PREVIOUS -> recorderManager.previousNodeState();
+            case RecorderSetting.RECORDER_KEY_NODE_REMOVE -> recorderManager.removeNode();
+            case RecorderSetting.RECORDER_KEY_KEY_ADD -> recorderManager.addKeyAtPlayhead();
+            case RecorderSetting.RECORDER_KEY_KEY_DELETE -> recorderManager.deleteKeys();
+            case RecorderSetting.RECORDER_KEY_KEY_COPY -> recorderManager.copyKeys();
+            case RecorderSetting.RECORDER_KEY_KEY_PASTE -> recorderManager.pasteKeys();
+            case RecorderSetting.RECORDER_KEY_KEY_MODE -> recorderManager.cycleKeyMode();
+            case RecorderSetting.RECORDER_KEY_KEY_VALUE -> openKeyValue(window);
+            case RecorderSetting.RECORDER_KEY_FRAME_KEYS -> recorderManager.frameKeys();
+            case RecorderSetting.RECORDER_KEY_CURVE_REFIT -> recorderManager.refitCurve();
+            case RecorderSetting.RECORDER_KEY_TAKE_REFIT -> recorderManager.refitTake();
+            case RecorderSetting.RECORDER_KEY_SOUND_VOLUME -> openSoundVolume(window);
+            case RecorderSetting.RECORDER_KEY_SOUND_PITCH -> openSoundPitch(window);
+            case RecorderSetting.RECORDER_KEY_SOUND_LENGTH -> openSoundLength(window);
+            case RecorderSetting.RECORDER_KEY_SOUND_REPLACE -> replaceSound();
+            case RecorderSetting.RECORDER_KEY_SOUND_COPY -> recorderManager.copySoundToPlayhead();
+            case RecorderSetting.RECORDER_KEY_SOUND_ADD -> addSound();
+            case RecorderSetting.RECORDER_KEY_SOUND_SEEK -> recorderManager.seekSound();
+            case RecorderSetting.RECORDER_KEY_SOUND_REMOVE -> recorderManager.removeSound();
+            case RecorderSetting.RECORDER_KEY_SOUND_REMOVE_ALL -> recorderManager.removeEverySound();
+            case RecorderSetting.RECORDER_KEY_TRANSITION_LENGTH -> openTransitionLength(window);
+            case RecorderSetting.RECORDER_KEY_TRANSITION_REPLACE -> recorderManager.replaceTransition();
+            case RecorderSetting.RECORDER_KEY_TRANSITION_REMOVE -> recorderManager.removeTransition();
+            case RecorderSetting.RECORDER_KEY_FILTER_APPLY -> recorderManager.applyFilter();
+            case RecorderSetting.RECORDER_KEY_FILTER_REMOVE -> recorderManager.removeFilter();
+            case RecorderSetting.RECORDER_KEY_EXPORT_MIDI -> recorderManager.exportMidi();
             default -> throwException("Unknown recorder setting: " + settingKey);
         }
     }
@@ -1055,7 +1056,7 @@ public class RecorderBranch extends BranchPackage {
     private RecorderClipEdge resolveEdge(String settingKey) {
 
         RecorderClipEdge edge = RecorderClipEdge.findByKey(
-                settingKey.substring(ToolSetting.RECORDER_KEY_TRANSITION_PREFIX.length()));
+                settingKey.substring(RecorderSetting.RECORDER_KEY_TRANSITION_PREFIX.length()));
 
         if (edge == null)
             throwException("Unknown recorder clip edge: " + settingKey);

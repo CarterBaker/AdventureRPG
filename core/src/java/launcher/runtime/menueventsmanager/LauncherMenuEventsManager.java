@@ -1,8 +1,8 @@
 package launcher.runtime.menueventsmanager;
 
-import application.runtime.menueventsmanager.menus.settings.SettingsBindingBranch;
-import application.runtime.menueventsmanager.menus.settings.SettingsMenuBranch;
-import application.runtime.menueventsmanager.menus.settings.SettingsOptionBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsBindingBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsMenuBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsOptionBranch;
 import engine.root.ManagerPackage;
 import launcher.runtime.menueventsmanager.menus.LauncherMenuBranch;
 

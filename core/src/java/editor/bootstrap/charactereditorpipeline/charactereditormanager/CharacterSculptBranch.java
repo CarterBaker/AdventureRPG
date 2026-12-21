@@ -4,11 +4,11 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorShape;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorShape;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -48,7 +48,7 @@ class CharacterSculptBranch extends BranchPackage {
     private CharacterWeightBranch characterWeightBranch;
 
     // Transform
-    private CharacterMeshDocumentInstance transformDocument;
+    private CharacterMeshDocumentInstance transformCharacterMeshDocumentInstance;
     private int transformSelectedCount;
     private IntArrayList transformVertices;
     private FloatArrayList transformStarts;
@@ -60,8 +60,7 @@ class CharacterSculptBranch extends BranchPackage {
     private FloatArrayList transformInverses;
     private Matrix4[] transformSkinning;
 
-    // Proportional — every vertex's bind position as the transform found it, and each unselected vertex's distance
-    // to the nearest selected one
+    // Proportional
     private FloatArrayList transformOrigins;
     private FloatArrayList vertex2Distance;
 
@@ -82,7 +81,7 @@ class CharacterSculptBranch extends BranchPackage {
     private float[] cornerScratch;
     private Matrix4 blendScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -122,6 +121,7 @@ class CharacterSculptBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
@@ -131,26 +131,24 @@ class CharacterSculptBranch extends BranchPackage {
 
     // Transform \\
 
-    // The selection's weighted centre on the cage the skinning matrices pose when given and in the bind pose
-    // otherwise, where the transform gizmo stands; false when nothing is selected
     boolean resolveSelectionCenter(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             Matrix4[] skinningMatrices,
             Vector3 center) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         float total = 0f;
 
         center.set(0f, 0f, 0f);
 
-        for (int i = 0; i < mesh.getVertexCount(); i++) {
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++) {
 
-            float weight = document.getSelectionWeight(i);
+            float weight = characterMeshDocumentInstance.getSelectionWeight(i);
 
             if (weight <= 0f)
                 continue;
 
-            resolvePoint(mesh, i, skinningMatrices, pointScratch);
+            resolvePoint(riggedMeshStruct, i, skinningMatrices, pointScratch);
             center.add(pointScratch.x * weight, pointScratch.y * weight, pointScratch.z * weight);
             total += weight;
         }
@@ -159,21 +157,21 @@ class CharacterSculptBranch extends BranchPackage {
             return false;
 
         center.divide(total);
+
         return true;
     }
 
-    // Holds the selection's start for a transform, on the cage the skinning matrices pose when given and in the bind
-    // pose otherwise; false when nothing is selected or a transform is already held
-    boolean beginTransform(CharacterMeshDocumentInstance document, Matrix4[] skinningMatrices) {
+    boolean beginTransform(CharacterMeshDocumentInstance characterMeshDocumentInstance, Matrix4[] skinningMatrices) {
 
-        if (transformDocument != null || !characterSelectionBranch.resolveCenter(document, transformPivot))
+        if (transformCharacterMeshDocumentInstance != null
+                || !characterSelectionBranch.resolveCenter(characterMeshDocumentInstance, transformPivot))
             return false;
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int vertexCount = mesh.getVertexCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         this.transformSkinning = skinningMatrices;
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
         transformVertices.clear();
         transformStarts.clear();
         transformFactors.clear();
@@ -183,8 +181,8 @@ class CharacterSculptBranch extends BranchPackage {
         fill(vertex2Slot, vertexCount, EngineSetting.INDEX_NOT_FOUND);
 
         for (int i = 0; i < vertexCount; i++)
-            if (document.isSelected(i))
-                holdVertex(mesh, i, document.getSelectionWeight(i));
+            if (characterMeshDocumentInstance.isSelected(i))
+                holdVertex(riggedMeshStruct, i, characterMeshDocumentInstance.getSelectionWeight(i));
 
         this.transformSelectedCount = transformVertices.size();
 
@@ -192,35 +190,34 @@ class CharacterSculptBranch extends BranchPackage {
             resolvePosedPivot();
 
         if (characterEditorManager.isProportional()) {
-            holdOrigins(mesh);
-            resolveProportionalDistances(document);
-            holdProportional(document);
+            holdOrigins(riggedMeshStruct);
+            resolveProportionalDistances(characterMeshDocumentInstance);
+            holdProportional(characterMeshDocumentInstance);
         }
 
-        resolveTransformMirrors(document);
-        this.transformDocument = document;
+        resolveTransformMirrors(characterMeshDocumentInstance);
+        this.transformCharacterMeshDocumentInstance = characterMeshDocumentInstance;
 
         return true;
     }
 
-    // A vertex held where it starts, posed by its blended skinning matrix when the transform works on the posed cage,
-    // its inverse kept to write the moved point back to the bind pose
-    private void holdVertex(RiggedMeshStruct mesh, int vertexIndex, float factor) {
+    private void holdVertex(RiggedMeshStruct riggedMeshStruct, int vertexIndex, float factor) {
 
         vertex2Slot.set(vertexIndex, transformVertices.size());
         transformVertices.add(vertexIndex);
         transformFactors.add(factor);
 
         if (transformSkinning == null) {
-            transformStarts.add(mesh.getX(vertexIndex));
-            transformStarts.add(mesh.getY(vertexIndex));
-            transformStarts.add(mesh.getZ(vertexIndex));
+            transformStarts.add(riggedMeshStruct.getX(vertexIndex));
+            transformStarts.add(riggedMeshStruct.getY(vertexIndex));
+            transformStarts.add(riggedMeshStruct.getZ(vertexIndex));
             return;
         }
 
-        CharacterMeshUtility.resolveBlend(mesh, vertexIndex, transformSkinning, blendScratch);
+        CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, transformSkinning, blendScratch);
         CharacterPoseUtility.transformPoint(
-                blendScratch, mesh.getX(vertexIndex), mesh.getY(vertexIndex), mesh.getZ(vertexIndex), pointScratch);
+                blendScratch, riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
+                riggedMeshStruct.getZ(vertexIndex), pointScratch);
         transformStarts.add(pointScratch.x);
         transformStarts.add(pointScratch.y);
         transformStarts.add(pointScratch.z);
@@ -230,7 +227,6 @@ class CharacterSculptBranch extends BranchPackage {
             transformInverses.add(blendScratch.val[i]);
     }
 
-    // The pivot the posed selection turns and scales about: its weighted centre on the posed cage
     private void resolvePosedPivot() {
 
         float total = 0f;
@@ -244,8 +240,8 @@ class CharacterSculptBranch extends BranchPackage {
 
             transformPivot.add(
                     transformStarts.getFloat(base) * weight,
-                    transformStarts.getFloat(base + 1) * weight,
-                    transformStarts.getFloat(base + 2) * weight);
+                    transformStarts.getFloat(base + EngineSetting.AXIS_Y) * weight,
+                    transformStarts.getFloat(base + EngineSetting.AXIS_Z) * weight);
             total += weight;
         }
 
@@ -253,59 +249,61 @@ class CharacterSculptBranch extends BranchPackage {
             transformPivot.divide(total);
     }
 
-    // Where a vertex stands on the cage the transform works on
-    private void resolveStart(RiggedMeshStruct mesh, int vertexIndex, Vector3 out) {
-        resolvePoint(mesh, vertexIndex, transformSkinning, out);
+    private void resolveStart(RiggedMeshStruct riggedMeshStruct, int vertexIndex, Vector3 out) {
+        resolvePoint(riggedMeshStruct, vertexIndex, transformSkinning, out);
     }
 
-    // Where a vertex stands on the cage the skinning matrices pose, or in the bind pose without them
-    private void resolvePoint(RiggedMeshStruct mesh, int vertexIndex, Matrix4[] skinningMatrices, Vector3 out) {
+    private void resolvePoint(
+            RiggedMeshStruct riggedMeshStruct,
+            int vertexIndex,
+            Matrix4[] skinningMatrices,
+            Vector3 out) {
 
         if (skinningMatrices == null) {
-            out.set(mesh.getX(vertexIndex), mesh.getY(vertexIndex), mesh.getZ(vertexIndex));
+            out.set(
+                    riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
+                    riggedMeshStruct.getZ(vertexIndex));
             return;
         }
 
-        CharacterMeshUtility.resolveBlend(mesh, vertexIndex, skinningMatrices, blendScratch);
+        CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
         CharacterPoseUtility.transformPoint(
-                blendScratch, mesh.getX(vertexIndex), mesh.getY(vertexIndex), mesh.getZ(vertexIndex), out);
+                blendScratch, riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
+                riggedMeshStruct.getZ(vertexIndex), out);
     }
 
-    // Every vertex's bind position as the transform finds it, to put back what a resized radius lets go
-    private void holdOrigins(RiggedMeshStruct mesh) {
+    private void holdOrigins(RiggedMeshStruct riggedMeshStruct) {
 
         transformOrigins.clear();
 
-        for (int i = 0; i < mesh.getVertexCount(); i++) {
-            transformOrigins.add(mesh.getX(i));
-            transformOrigins.add(mesh.getY(i));
-            transformOrigins.add(mesh.getZ(i));
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++) {
+            transformOrigins.add(riggedMeshStruct.getX(i));
+            transformOrigins.add(riggedMeshStruct.getY(i));
+            transformOrigins.add(riggedMeshStruct.getZ(i));
         }
     }
 
-    // Each unselected vertex's distance on the cage to the nearest selected one, measured once a transform so a
-    // resized radius holds its vertices again without measuring
-    private void resolveProportionalDistances(CharacterMeshDocumentInstance document) {
+    private void resolveProportionalDistances(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        vertex2Distance.size(mesh.getVertexCount());
+        vertex2Distance.size(riggedMeshStruct.getVertexCount());
 
-        for (int i = 0; i < mesh.getVertexCount(); i++) {
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++) {
 
-            if (document.isSelected(i))
+            if (characterMeshDocumentInstance.isSelected(i))
                 continue;
 
             float nearest = Float.MAX_VALUE;
 
-            resolveStart(mesh, i, normalScratch);
+            resolveStart(riggedMeshStruct, i, normalScratch);
 
             for (int s = 0; s < transformSelectedCount; s++) {
 
                 int base = s * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
                 float dx = normalScratch.x - transformStarts.getFloat(base);
-                float dy = normalScratch.y - transformStarts.getFloat(base + 1);
-                float dz = normalScratch.z - transformStarts.getFloat(base + 2);
+                float dy = normalScratch.y - transformStarts.getFloat(base + EngineSetting.AXIS_Y);
+                float dz = normalScratch.z - transformStarts.getFloat(base + EngineSetting.AXIS_Z);
 
                 nearest = Math.min(nearest, dx * dx + dy * dy + dz * dz);
             }
@@ -314,44 +312,42 @@ class CharacterSculptBranch extends BranchPackage {
         }
     }
 
-    // Unselected vertices within the radius of the nearest selected one, eased by their distance to it
-    private void holdProportional(CharacterMeshDocumentInstance document) {
+    private void holdProportional(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         float radius = characterEditorManager.getProportionalRadius();
 
-        for (int i = 0; i < mesh.getVertexCount(); i++) {
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++) {
 
-            if (document.isSelected(i))
+            if (characterMeshDocumentInstance.isSelected(i))
                 continue;
 
             float factor = CharacterMeshUtility.falloff(vertex2Distance.getFloat(i), radius)
-                    * characterEditorManager.getRegionShare(document, characterEditorManager.getRegion(), i);
+                    * characterEditorManager.getRegionShare(
+                            characterMeshDocumentInstance, characterEditorManager.getRegion(), i);
 
             if (factor > 0f)
-                holdVertex(mesh, i, factor);
+                holdVertex(riggedMeshStruct, i, factor);
         }
     }
 
-    // Takes a new proportional radius while a transform is held: every vertex it moved goes back where it found it,
-    // and the vertices within the new radius are held in place of the last ones, for the next update to carry
     void resizeProportional() {
 
-        CharacterMeshDocumentInstance document = transformDocument;
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = transformCharacterMeshDocumentInstance;
 
-        if (document == null || !characterEditorManager.isProportional())
+        if (characterMeshDocumentInstance == null || !characterEditorManager.isProportional())
             return;
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         for (int s = 0; s < transformVertices.size(); s++) {
 
             int mirror = transformMirrors.getInt(s);
 
-            restoreOrigin(mesh, transformVertices.getInt(s));
+            restoreOrigin(riggedMeshStruct, transformVertices.getInt(s));
 
             if (mirror != EngineSetting.INDEX_NOT_FOUND)
-                restoreOrigin(mesh, mirror);
+                restoreOrigin(riggedMeshStruct, mirror);
         }
 
         for (int s = transformSelectedCount; s < transformVertices.size(); s++)
@@ -366,27 +362,26 @@ class CharacterSculptBranch extends BranchPackage {
 
         transformMirrors.clear();
         transformFollowers.clear();
-        holdProportional(document);
-        resolveTransformMirrors(document);
+        holdProportional(characterMeshDocumentInstance);
+        resolveTransformMirrors(characterMeshDocumentInstance);
     }
 
-    private void restoreOrigin(RiggedMeshStruct mesh, int vertexIndex) {
+    private void restoreOrigin(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
         int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
-        mesh.setPosition(
+        riggedMeshStruct.setPosition(
                 vertexIndex,
                 transformOrigins.getFloat(base),
-                transformOrigins.getFloat(base + 1),
-                transformOrigins.getFloat(base + 2));
+                transformOrigins.getFloat(base + EngineSetting.AXIS_Y),
+                transformOrigins.getFloat(base + EngineSetting.AXIS_Z));
     }
 
-    // A held vertex on the negative side whose mirror is held too follows it rather than moving itself
-    private void resolveTransformMirrors(CharacterMeshDocumentInstance document) {
+    private void resolveTransformMirrors(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         IntArrayList mirrorVertices = characterEditorManager.isMirror()
-                ? characterSelectionBranch.resolveMirror(document)
+                ? characterSelectionBranch.resolveMirror(characterMeshDocumentInstance)
                 : null;
 
         for (int s = 0; s < transformVertices.size(); s++) {
@@ -398,31 +393,29 @@ class CharacterSculptBranch extends BranchPackage {
             transformFollowers.add(mirror != EngineSetting.INDEX_NOT_FOUND
                     && mirror != vertexIndex
                     && vertex2Slot.getInt(mirror) != EngineSetting.INDEX_NOT_FOUND
-                    && mesh.getX(vertexIndex) < 0f);
+                    && riggedMeshStruct.getX(vertexIndex) < 0f);
         }
     }
 
-    // Moves every held vertex from its start: Grab by the vector, Rotate about the vector as an axis by the amount in
-    // radians, Scale by the vector's factors on each axis
     void updateTransform(CharacterEditorTransform transform, Vector3 vector, float amount) {
 
-        if (transformDocument == null)
+        if (transformCharacterMeshDocumentInstance == null)
             return;
 
-        RiggedMeshStruct mesh = transformDocument.getMesh();
+        RiggedMeshStruct riggedMeshStruct = transformCharacterMeshDocumentInstance.getMesh();
 
         for (int s = 0; s < transformVertices.size(); s++)
             if (!transformFollowers.getBoolean(s))
-                placeHeldVertex(mesh, s, transform, vector, amount);
+                placeHeldVertex(riggedMeshStruct, s, transform, vector, amount);
 
         for (int s = 0; s < transformVertices.size(); s++)
-            placeMirror(mesh, s);
+            placeMirror(riggedMeshStruct, s);
 
-        characterMeshBranch.preview(transformDocument);
+        characterMeshBranch.preview(transformCharacterMeshDocumentInstance);
     }
 
     private void placeHeldVertex(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int slot,
             CharacterEditorTransform transform,
             Vector3 vector,
@@ -430,8 +423,8 @@ class CharacterSculptBranch extends BranchPackage {
 
         int base = slot * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float x = transformStarts.getFloat(base);
-        float y = transformStarts.getFloat(base + 1);
-        float z = transformStarts.getFloat(base + 2);
+        float y = transformStarts.getFloat(base + EngineSetting.AXIS_Y);
+        float z = transformStarts.getFloat(base + EngineSetting.AXIS_Z);
 
         switch (transform) {
             case GRAB -> pointScratch.set(x + vector.x, y + vector.y, z + vector.z);
@@ -453,10 +446,9 @@ class CharacterSculptBranch extends BranchPackage {
             toBindPose(slot, pointScratch);
 
         CharacterMeshUtility.setRoundedPosition(
-                mesh, transformVertices.getInt(slot), pointScratch.x, pointScratch.y, pointScratch.z);
+                riggedMeshStruct, transformVertices.getInt(slot), pointScratch.x, pointScratch.y, pointScratch.z);
     }
 
-    // A point on the posed cage carried back to the bind pose through its vertex's inverse blended matrix
     private void toBindPose(int slot, Vector3 point) {
 
         int base = slot * blendScratch.val.length;
@@ -467,8 +459,7 @@ class CharacterSculptBranch extends BranchPackage {
         CharacterPoseUtility.transformPoint(blendScratch, point.x, point.y, point.z, point);
     }
 
-    // Keeps a held vertex's mirror opposite it, and a vertex on the centre plane on it
-    private void placeMirror(RiggedMeshStruct mesh, int slot) {
+    private void placeMirror(RiggedMeshStruct riggedMeshStruct, int slot) {
 
         int vertexIndex = transformVertices.getInt(slot);
         int mirror = transformMirrors.getInt(slot);
@@ -477,42 +468,47 @@ class CharacterSculptBranch extends BranchPackage {
             return;
 
         if (mirror == vertexIndex) {
-            mesh.setPosition(vertexIndex, 0f, mesh.getY(vertexIndex), mesh.getZ(vertexIndex));
+            riggedMeshStruct.setPosition(
+                    vertexIndex, 0f, riggedMeshStruct.getY(vertexIndex), riggedMeshStruct.getZ(vertexIndex));
             return;
         }
 
         if (transformFollowers.getBoolean(slot))
-            mesh.setPosition(vertexIndex, -mesh.getX(mirror), mesh.getY(mirror), mesh.getZ(mirror));
+            riggedMeshStruct.setPosition(
+                    vertexIndex, -riggedMeshStruct.getX(mirror), riggedMeshStruct.getY(mirror),
+                    riggedMeshStruct.getZ(mirror));
         else if (vertex2Slot.getInt(mirror) == EngineSetting.INDEX_NOT_FOUND)
-            mesh.setPosition(mirror, -mesh.getX(vertexIndex), mesh.getY(vertexIndex), mesh.getZ(vertexIndex));
+            riggedMeshStruct.setPosition(
+                    mirror, -riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
+                    riggedMeshStruct.getZ(vertexIndex));
     }
 
     void confirmTransform() {
 
-        CharacterMeshDocumentInstance document = transformDocument;
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = transformCharacterMeshDocumentInstance;
 
-        if (document == null)
+        if (characterMeshDocumentInstance == null)
             return;
 
-        this.transformDocument = null;
-        characterMeshBranch.finishEdit(document);
+        this.transformCharacterMeshDocumentInstance = null;
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
     void cancelTransform() {
 
-        CharacterMeshDocumentInstance document = transformDocument;
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = transformCharacterMeshDocumentInstance;
 
-        if (document == null)
+        if (characterMeshDocumentInstance == null)
             return;
 
-        this.transformDocument = null;
-        characterHistoryBranch.cancel(document);
-        characterMeshBranch.upload(document);
+        this.transformCharacterMeshDocumentInstance = null;
+        characterHistoryBranch.cancel(characterMeshDocumentInstance);
+        characterMeshBranch.upload(characterMeshDocumentInstance);
         characterEditorManager.notifyChanged();
     }
 
     boolean isTransforming() {
-        return transformDocument != null;
+        return transformCharacterMeshDocumentInstance != null;
     }
 
     Vector3 getTransformPivot() {
@@ -521,50 +517,56 @@ class CharacterSculptBranch extends BranchPackage {
 
     // Numeric \\
 
-    // Moves the selection so its centre stands at a value on one axis
-    void moveSelection(CharacterMeshDocumentInstance document, int axis, float value) {
+    void moveSelection(CharacterMeshDocumentInstance characterMeshDocumentInstance, int axis, float value) {
 
-        if (!characterSelectionBranch.resolveCenter(document, pointScratch))
+        if (!characterSelectionBranch.resolveCenter(characterMeshDocumentInstance, pointScratch))
             return;
 
         float delta = value - getAxis(pointScratch, axis);
 
-        normalScratch.set(axis == 0 ? delta : 0f, axis == 1 ? delta : 0f, axis == 2 ? delta : 0f);
-        runTransform(document, CharacterEditorTransform.GRAB, normalScratch, 0f);
+        normalScratch.set(
+                axis == EngineSetting.AXIS_X ? delta : 0f, axis == EngineSetting.AXIS_Y ? delta : 0f,
+                axis == EngineSetting.AXIS_Z ? delta : 0f);
+        runTransform(characterMeshDocumentInstance, CharacterEditorTransform.GRAB, normalScratch, 0f);
     }
 
-    // Scales the selection about its centre so it spans a size on one axis
-    void resizeSelection(CharacterMeshDocumentInstance document, int axis, float size) {
+    void resizeSelection(CharacterMeshDocumentInstance characterMeshDocumentInstance, int axis, float size) {
 
-        if (!characterSelectionBranch.resolveBounds(document, minScratch, maxScratch))
+        if (!characterSelectionBranch.resolveBounds(characterMeshDocumentInstance, minScratch, maxScratch))
             return;
 
         float span = getAxis(maxScratch, axis) - getAxis(minScratch, axis);
 
-        if (span <= EditorSetting.CHARACTER_MESH_SPAN_EPSILON || size <= 0f) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_FLAT_SELECTION);
+        if (span <= CharacterEditorSetting.CHARACTER_MESH_SPAN_EPSILON || size <= 0f) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_FLAT_SELECTION);
             return;
         }
 
         float factor = size / span;
 
-        normalScratch.set(axis == 0 ? factor : 1f, axis == 1 ? factor : 1f, axis == 2 ? factor : 1f);
-        runTransform(document, CharacterEditorTransform.SCALE, normalScratch, 0f);
+        normalScratch.set(
+                axis == EngineSetting.AXIS_X ? factor : 1f, axis == EngineSetting.AXIS_Y ? factor : 1f,
+                axis == EngineSetting.AXIS_Z ? factor : 1f);
+        runTransform(characterMeshDocumentInstance, CharacterEditorTransform.SCALE, normalScratch, 0f);
     }
 
-    void rotateSelection(CharacterMeshDocumentInstance document, int axis, float degrees) {
+    void rotateSelection(CharacterMeshDocumentInstance characterMeshDocumentInstance, int axis, float degrees) {
 
-        normalScratch.set(axis == 0 ? 1f : 0f, axis == 1 ? 1f : 0f, axis == 2 ? 1f : 0f);
-        runTransform(document, CharacterEditorTransform.ROTATE, normalScratch, (float) Math.toRadians(degrees));
+        normalScratch.set(
+                axis == EngineSetting.AXIS_X ? 1f : 0f, axis == EngineSetting.AXIS_Y ? 1f : 0f,
+                axis == EngineSetting.AXIS_Z ? 1f : 0f);
+        runTransform(
+                characterMeshDocumentInstance, CharacterEditorTransform.ROTATE, normalScratch,
+                (float) Math.toRadians(degrees));
     }
 
     private void runTransform(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             CharacterEditorTransform transform,
             Vector3 vector,
             float amount) {
 
-        if (!beginTransform(document, null))
+        if (!beginTransform(characterMeshDocumentInstance, null))
             return;
 
         updateTransform(transform, vector, amount);
@@ -573,75 +575,74 @@ class CharacterSculptBranch extends BranchPackage {
 
     // Extrude \\
 
-    // Extrudes the selected faces as a region, or the selected edges when no face is wholly selected, selecting what
-    // was pulled out; the normal receives the region's average facing, zero for edges. False when nothing extrudes.
-    boolean extrude(CharacterMeshDocumentInstance document, Vector3 normal) {
+    boolean extrude(CharacterMeshDocumentInstance characterMeshDocumentInstance, Vector3 normal) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         if (characterEditorManager.isMirror())
-            characterSelectionBranch.extendMirror(document);
+            characterSelectionBranch.extendMirror(characterMeshDocumentInstance);
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
         normal.set(0f, 0f, 0f);
-        fill(vertexRemap, mesh.getVertexCount(), EngineSetting.INDEX_NOT_FOUND);
+        fill(vertexRemap, riggedMeshStruct.getVertexCount(), EngineSetting.INDEX_NOT_FOUND);
 
-        boolean extruded = flagSelectedFaces(document) > 0
-                ? extrudeFaces(document, normal)
-                : extrudeEdges(document);
+        boolean extruded = flagSelectedFaces(characterMeshDocumentInstance) > 0
+                ? extrudeFaces(characterMeshDocumentInstance, normal)
+                : extrudeEdges(characterMeshDocumentInstance);
 
         if (!extruded) {
-            characterHistoryBranch.cancel(document);
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_NOTHING_TO_EXTRUDE);
+            characterHistoryBranch.cancel(characterMeshDocumentInstance);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_NOTHING_TO_EXTRUDE);
             return false;
         }
 
-        selectRemapped(document);
-        removeOrphans(document);
+        selectRemapped(characterMeshDocumentInstance);
+        removeOrphans(characterMeshDocumentInstance);
 
-        return characterMeshBranch.finishEdit(document);
+        return characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    private boolean extrudeFaces(CharacterMeshDocumentInstance document, Vector3 normal) {
+    private boolean extrudeFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance, Vector3 normal) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int faceCount = mesh.getFaceCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int faceCount = riggedMeshStruct.getFaceCount();
 
         edge2Value.clear();
 
         for (int f = 0; f < faceCount; f++)
             if (faceFlags.getBoolean(f))
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                    int a = mesh.getFaceVertex(f, c);
-                    int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                    int a = riggedMeshStruct.getFaceVertex(f, c);
+                    int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                     if (a != b)
                         countEdge(toEdgeKey(a, b));
 
                     if (vertexRemap.getInt(a) == EngineSetting.INDEX_NOT_FOUND)
-                        vertexRemap.set(a, mesh.duplicateVertex(a));
+                        vertexRemap.set(a, riggedMeshStruct.duplicateVertex(a));
                 }
 
         for (int f = 0; f < faceCount; f++)
             if (faceFlags.getBoolean(f)) {
 
-                addFaceNormal(mesh, f, normal);
+                addFaceNormal(riggedMeshStruct, f, normal);
 
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                    int a = mesh.getFaceVertex(f, c);
-                    int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                    int a = riggedMeshStruct.getFaceVertex(f, c);
+                    int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                     if (a != b && edge2Value.get(toEdgeKey(a, b)) == 1)
-                        mesh.addFace(a, b, vertexRemap.getInt(b), vertexRemap.getInt(a), mesh.getFaceTexture(f));
+                        riggedMeshStruct.addFace(
+                                a, b, vertexRemap.getInt(b), vertexRemap.getInt(a), riggedMeshStruct.getFaceTexture(f));
                 }
 
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                    mesh.setFaceVertex(f, c, vertexRemap.getInt(mesh.getFaceVertex(f, c)));
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                    riggedMeshStruct.setFaceVertex(f, c, vertexRemap.getInt(riggedMeshStruct.getFaceVertex(f, c)));
             }
 
-        if (characterEditorManager.isMirror() && touchesCentre(mesh, faceCount))
+        if (characterEditorManager.isMirror() && touchesCentre(riggedMeshStruct, faceCount))
             normal.x = 0f;
 
         float length = normal.length();
@@ -652,198 +653,200 @@ class CharacterSculptBranch extends BranchPackage {
         return true;
     }
 
-    // Each edge whose two ends are selected, pulled out once into a new quad
-    private boolean extrudeEdges(CharacterMeshDocumentInstance document) {
+    private boolean extrudeEdges(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int faceCount = mesh.getFaceCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int faceCount = riggedMeshStruct.getFaceCount();
         boolean extruded = false;
 
         edge2Value.clear();
 
         for (int f = 0; f < faceCount; f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int a = mesh.getFaceVertex(f, c);
-                int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                int a = riggedMeshStruct.getFaceVertex(f, c);
+                int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
                 long edgeKey = toEdgeKey(a, b);
 
-                if (a == b || !document.isSelected(a) || !document.isSelected(b) || edge2Value.containsKey(edgeKey))
+                if (a == b || !characterMeshDocumentInstance.isSelected(a)
+                        || !characterMeshDocumentInstance.isSelected(b) || edge2Value.containsKey(edgeKey))
                     continue;
 
                 edge2Value.put(edgeKey, f);
-                remapDuplicate(mesh, a);
-                remapDuplicate(mesh, b);
-                mesh.addFace(a, b, vertexRemap.getInt(b), vertexRemap.getInt(a), mesh.getFaceTexture(f));
+                remapDuplicate(riggedMeshStruct, a);
+                remapDuplicate(riggedMeshStruct, b);
+                riggedMeshStruct.addFace(
+                        a, b, vertexRemap.getInt(b), vertexRemap.getInt(a), riggedMeshStruct.getFaceTexture(f));
                 extruded = true;
             }
 
         return extruded;
     }
 
-    // One key for an edge whichever way round its ends are named
     private long toEdgeKey(int a, int b) {
         return (long) Math.min(a, b) << Integer.SIZE | Math.max(a, b);
     }
 
-    // How many selected faces hold an edge; one that only a single face holds borders the region
     private void countEdge(long edgeKey) {
 
         int count = edge2Value.get(edgeKey);
+
         edge2Value.put(edgeKey, count == EngineSetting.INDEX_NOT_FOUND ? 1 : count + 1);
     }
 
-    // Whether a flagged face reaches the centre plane, so the region and its mirror are one region facing along it
-    private boolean touchesCentre(RiggedMeshStruct mesh, int faceCount) {
+    private boolean touchesCentre(RiggedMeshStruct riggedMeshStruct, int faceCount) {
 
         for (int f = 0; f < faceCount; f++)
             if (faceFlags.getBoolean(f))
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                    if (Math.abs(mesh.getX(mesh.getFaceVertex(f, c))) <= EditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                    if (Math.abs(
+                            riggedMeshStruct.getX(
+                                    riggedMeshStruct.getFaceVertex(
+                                            f, c))) <= CharacterEditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
                         return true;
 
         return false;
     }
 
-    private void addFaceNormal(RiggedMeshStruct mesh, int faceIndex, Vector3 normal) {
+    private void addFaceNormal(RiggedMeshStruct riggedMeshStruct, int faceIndex, Vector3 normal) {
 
-        if (characterEditorManager.isMirror() && resolveFaceCenterX(mesh, faceIndex) < 0f)
+        if (characterEditorManager.isMirror() && resolveFaceCenterX(riggedMeshStruct, faceIndex) < 0f)
             return;
 
-        resolveFaceNormal(mesh, faceIndex, pointScratch);
+        resolveFaceNormal(riggedMeshStruct, faceIndex, pointScratch);
         normal.add(pointScratch);
     }
 
     // Duplicate \\
 
-    // Copies the selected faces onto new vertices of their own, selecting the copy
-    boolean duplicate(CharacterMeshDocumentInstance document) {
+    boolean duplicate(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         if (characterEditorManager.isMirror())
-            characterSelectionBranch.extendMirror(document);
+            characterSelectionBranch.extendMirror(characterMeshDocumentInstance);
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
 
-        if (flagSelectedFaces(document) == 0) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
+        if (flagSelectedFaces(characterMeshDocumentInstance) == 0) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
             return false;
         }
 
-        characterHistoryBranch.begin(document);
-        fill(vertexRemap, mesh.getVertexCount(), EngineSetting.INDEX_NOT_FOUND);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
+        fill(vertexRemap, riggedMeshStruct.getVertexCount(), EngineSetting.INDEX_NOT_FOUND);
 
         for (int f = 0; f < faceCount; f++) {
 
             if (!faceFlags.getBoolean(f))
                 continue;
 
-            int copy = mesh.duplicateFace(f);
+            int copy = riggedMeshStruct.duplicateFace(f);
 
-            for (int c = 0; c < mesh.getFaceCornerCount(copy); c++)
-                mesh.setFaceVertex(copy, c, remapDuplicate(mesh, mesh.getFaceVertex(f, c)));
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(copy); c++)
+                riggedMeshStruct.setFaceVertex(
+                        copy, c, remapDuplicate(riggedMeshStruct, riggedMeshStruct.getFaceVertex(f, c)));
         }
 
-        selectRemapped(document);
-        return characterMeshBranch.finishEdit(document);
+        selectRemapped(characterMeshDocumentInstance);
+
+        return characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    private int remapDuplicate(RiggedMeshStruct mesh, int vertexIndex) {
+    private int remapDuplicate(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
         if (vertexRemap.getInt(vertexIndex) == EngineSetting.INDEX_NOT_FOUND)
-            vertexRemap.set(vertexIndex, mesh.duplicateVertex(vertexIndex));
+            vertexRemap.set(vertexIndex, riggedMeshStruct.duplicateVertex(vertexIndex));
 
         return vertexRemap.getInt(vertexIndex);
     }
 
     // Delete \\
 
-    // Removes the selected vertices and every face standing on any of them
-    void deleteVertices(CharacterMeshDocumentInstance document) {
+    void deleteVertices(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (characterSelectionBranch.getSelectedCount(document) == 0)
+        if (characterSelectionBranch.getSelectedCount(characterMeshDocumentInstance) == 0)
             return;
 
         if (characterEditorManager.isMirror())
-            characterSelectionBranch.extendMirror(document);
+            characterSelectionBranch.extendMirror(characterMeshDocumentInstance);
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
         faceFlags.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            faceFlags.add(touchesSelection(document, f));
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            faceFlags.add(touchesSelection(characterMeshDocumentInstance, f));
 
-        mesh.removeFaces(faceFlags);
-        removeOrphans(document);
-        characterMeshBranch.finishEdit(document);
+        riggedMeshStruct.removeFaces(faceFlags);
+        removeOrphans(characterMeshDocumentInstance);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    // Removes the wholly selected faces and any vertex they leave standing on nothing
-    void deleteFaces(CharacterMeshDocumentInstance document) {
+    void deleteFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
         if (characterEditorManager.isMirror())
-            characterSelectionBranch.extendMirror(document);
+            characterSelectionBranch.extendMirror(characterMeshDocumentInstance);
 
-        if (flagSelectedFaces(document) == 0) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
+        if (flagSelectedFaces(characterMeshDocumentInstance) == 0) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
             return;
         }
 
-        characterHistoryBranch.begin(document);
-        document.getMesh().removeFaces(faceFlags);
-        removeOrphans(document);
-        characterMeshBranch.finishEdit(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
+        characterMeshDocumentInstance.getMesh().removeFaces(faceFlags);
+        removeOrphans(characterMeshDocumentInstance);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
     // Make Face \\
 
-    // A quad over four selected vertices, or a triangle over three, its corners ordered around their centre; with
-    // mirror on, the twin over their twins as well, wound back (a quad's corners 0, 3, 2, 1, a triangle's 0, 2, 1, 1)
-    void makeFace(CharacterMeshDocumentInstance document) {
+    void makeFace(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        collectSelected(document, vertexList);
+        collectSelected(characterMeshDocumentInstance, vertexList);
 
         if (vertexList.size() < RenderSetting.QUAD_VERTEX_COUNT - 1
                 || vertexList.size() > RenderSetting.QUAD_VERTEX_COUNT) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_FACE_VERTICES);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_FACE_VERTICES);
             return;
         }
 
-        if (!resolvePolygonNormal(mesh, vertexList, normalScratch)) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_FACE_FLAT);
+        if (!resolvePolygonNormal(riggedMeshStruct, vertexList, normalScratch)) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_FACE_FLAT);
             return;
         }
 
-        characterSelectionBranch.resolveCenter(document, pointScratch);
-        orderAround(mesh, vertexList, pointScratch, normalScratch);
-        characterHistoryBranch.begin(document);
+        characterSelectionBranch.resolveCenter(characterMeshDocumentInstance, pointScratch);
+        orderAround(riggedMeshStruct, vertexList, pointScratch, normalScratch);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
 
         int last = vertexList.getInt(vertexList.size() - 1);
-        int texture = resolveNeighbourTexture(mesh, vertexList);
+        int texture = resolveNeighbourTexture(riggedMeshStruct, vertexList);
 
-        mesh.addFace(vertexList.getInt(0), vertexList.getInt(1), vertexList.getInt(2), last, texture);
+        riggedMeshStruct.addFace(
+                vertexList.getInt(GeometrySetting.QUAD_CORNER_FIRST),
+                vertexList.getInt(GeometrySetting.QUAD_CORNER_SECOND),
+                vertexList.getInt(GeometrySetting.QUAD_CORNER_THIRD),
+                last,
+                texture);
 
-        if (characterEditorManager.isMirror() && collectTwins(document, vertexList) == 0)
-            mesh.addFace(
+        if (characterEditorManager.isMirror() && collectTwins(characterMeshDocumentInstance, vertexList) == 0)
+            riggedMeshStruct.addFace(
                     twinList.getInt(0),
                     twinList.getInt(twinList.size() - 1),
-                    twinList.getInt(twinList.size() - 2),
+                    twinList.getInt(twinList.size() - CharacterEditorSetting.CHARACTER_FACE_SECOND_FROM_END),
                     twinList.getInt(1),
                     texture);
 
-        characterMeshBranch.finishEdit(document);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    // The twin of every vertex listed, in order, into the twin list; how many of the twins are among the vertices
-    // listed (zero for a set apart from its mirror), or INDEX_NOT_FOUND when one has no twin
-    private int collectTwins(CharacterMeshDocumentInstance document, IntArrayList vertices) {
+    private int collectTwins(CharacterMeshDocumentInstance characterMeshDocumentInstance, IntArrayList vertices) {
 
-        IntArrayList mirrorVertices = characterSelectionBranch.resolveMirror(document);
+        IntArrayList mirrorVertices = characterSelectionBranch.resolveMirror(characterMeshDocumentInstance);
         int shared = 0;
 
         twinList.clear();
@@ -864,8 +867,7 @@ class CharacterSculptBranch extends BranchPackage {
         return shared;
     }
 
-    // The largest cross of the corners' spokes from the first; false when they lie on one line
-    private boolean resolvePolygonNormal(RiggedMeshStruct mesh, IntArrayList vertices, Vector3 normal) {
+    private boolean resolvePolygonNormal(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices, Vector3 normal) {
 
         int origin = vertices.getInt(0);
         float best = 0f;
@@ -875,12 +877,12 @@ class CharacterSculptBranch extends BranchPackage {
 
                 int va = vertices.getInt(a);
                 int vb = vertices.getInt(b);
-                float ax = mesh.getX(va) - mesh.getX(origin);
-                float ay = mesh.getY(va) - mesh.getY(origin);
-                float az = mesh.getZ(va) - mesh.getZ(origin);
-                float bx = mesh.getX(vb) - mesh.getX(origin);
-                float by = mesh.getY(vb) - mesh.getY(origin);
-                float bz = mesh.getZ(vb) - mesh.getZ(origin);
+                float ax = riggedMeshStruct.getX(va) - riggedMeshStruct.getX(origin);
+                float ay = riggedMeshStruct.getY(va) - riggedMeshStruct.getY(origin);
+                float az = riggedMeshStruct.getZ(va) - riggedMeshStruct.getZ(origin);
+                float bx = riggedMeshStruct.getX(vb) - riggedMeshStruct.getX(origin);
+                float by = riggedMeshStruct.getY(vb) - riggedMeshStruct.getY(origin);
+                float bz = riggedMeshStruct.getZ(vb) - riggedMeshStruct.getZ(origin);
                 float nx = ay * bz - az * by;
                 float ny = az * bx - ax * bz;
                 float nz = ax * by - ay * bx;
@@ -892,36 +894,39 @@ class CharacterSculptBranch extends BranchPackage {
                 }
             }
 
-        if (best <= EditorSetting.CHARACTER_MESH_SPAN_EPSILON * EditorSetting.CHARACTER_MESH_SPAN_EPSILON)
+        float epsilon = CharacterEditorSetting.CHARACTER_MESH_SPAN_EPSILON;
+
+        if (best <= epsilon * epsilon)
             return false;
 
         normal.normalize();
+
         return true;
     }
 
-    // Sorts the vertices by their angle about the normal around the centre
-    private void orderAround(RiggedMeshStruct mesh, IntArrayList vertices, Vector3 center, Vector3 normal) {
+    private void orderAround(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices, Vector3 center, Vector3 normal) {
 
         int first = vertices.getInt(0);
-        float ux = mesh.getX(first) - center.x;
-        float uy = mesh.getY(first) - center.y;
-        float uz = mesh.getZ(first) - center.z;
+        float ux = riggedMeshStruct.getX(first) - center.x;
+        float uy = riggedMeshStruct.getY(first) - center.y;
+        float uz = riggedMeshStruct.getZ(first) - center.z;
         float wx = normal.y * uz - normal.z * uy;
         float wy = normal.z * ux - normal.x * uz;
         float wz = normal.x * uy - normal.y * ux;
 
         for (int i = 1; i < vertices.size(); i++)
-            for (int j = i; j > 0 && resolveAngle(mesh, vertices.getInt(j), center, ux, uy, uz, wx, wy, wz)
-                    < resolveAngle(mesh, vertices.getInt(j - 1), center, ux, uy, uz, wx, wy, wz); j--) {
+            for (int j = i; j > 0 && resolveAngle(riggedMeshStruct, vertices.getInt(j), center, ux, uy, uz, wx, wy, wz)
+                    < resolveAngle(riggedMeshStruct, vertices.getInt(j - 1), center, ux, uy, uz, wx, wy, wz); j--) {
 
                 int swap = vertices.getInt(j);
+
                 vertices.set(j, vertices.getInt(j - 1));
                 vertices.set(j - 1, swap);
             }
     }
 
     private float resolveAngle(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int vertexIndex,
             Vector3 center,
             float ux,
@@ -931,49 +936,45 @@ class CharacterSculptBranch extends BranchPackage {
             float wy,
             float wz) {
 
-        float dx = mesh.getX(vertexIndex) - center.x;
-        float dy = mesh.getY(vertexIndex) - center.y;
-        float dz = mesh.getZ(vertexIndex) - center.z;
+        float dx = riggedMeshStruct.getX(vertexIndex) - center.x;
+        float dy = riggedMeshStruct.getY(vertexIndex) - center.y;
+        float dz = riggedMeshStruct.getZ(vertexIndex) - center.z;
 
         return (float) Math.atan2(dx * wx + dy * wy + dz * wz, dx * ux + dy * uy + dz * uz);
     }
 
-    // The texture of a face already standing on any of the vertices, or the mesh's first
-    private int resolveNeighbourTexture(RiggedMeshStruct mesh, IntArrayList vertices) {
+    private int resolveNeighbourTexture(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices) {
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             for (int i = 0; i < vertices.size(); i++)
-                if (mesh.usesVertex(f, vertices.getInt(i)))
-                    return mesh.getFaceTexture(f);
+                if (riggedMeshStruct.usesVertex(f, vertices.getInt(i)))
+                    return riggedMeshStruct.getFaceTexture(f);
 
         return 0;
     }
 
     // Merge \\
 
-    // Joins the selected vertices into one at their centre carrying their averaged weights; faces left with fewer
-    // than three corners go. With mirror on, their twins join at the mirrored point with the mirrored weights, or,
-    // where the two sets meet, both join as one on the centre plane
-    void merge(CharacterMeshDocumentInstance document) {
+    void merge(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        collectSelected(document, vertexList);
+        collectSelected(characterMeshDocumentInstance, vertexList);
 
-        if (vertexList.size() < 2) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_MERGE_VERTICES);
+        if (vertexList.size() < CharacterEditorSetting.CHARACTER_MERGE_MIN_VERTICES) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_MERGE_VERTICES);
             return;
         }
 
         int target = vertexList.getInt(0);
         int shared = characterEditorManager.isMirror()
-                ? collectTwins(document, vertexList)
+                ? collectTwins(characterMeshDocumentInstance, vertexList)
                 : EngineSetting.INDEX_NOT_FOUND;
-        int[] mirrorBones = characterWeightBranch.resolveMirrorBones(mesh.getRigHandle());
+        int[] mirrorBones = characterWeightBranch.resolveMirrorBones(riggedMeshStruct.getRigHandle());
 
-        characterHistoryBranch.begin(document);
-        characterSelectionBranch.resolveCenter(document, pointScratch);
-        fill(vertexRemap, mesh.getVertexCount(), EngineSetting.INDEX_NOT_FOUND);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
+        characterSelectionBranch.resolveCenter(characterMeshDocumentInstance, pointScratch);
+        fill(vertexRemap, riggedMeshStruct.getVertexCount(), EngineSetting.INDEX_NOT_FOUND);
 
         if (shared > 0) {
 
@@ -981,68 +982,76 @@ class CharacterSculptBranch extends BranchPackage {
                 if (!vertexList.contains(twinList.getInt(i)))
                     vertexList.add(twinList.getInt(i));
 
-            mergeInto(mesh, vertexList, target, 0f, pointScratch.y, pointScratch.z);
-            characterWeightBranch.symmetrizeWeights(mesh, target, mirrorBones);
+            mergeInto(riggedMeshStruct, vertexList, target, 0f, pointScratch.y, pointScratch.z);
+            characterWeightBranch.symmetrizeWeights(riggedMeshStruct, target, mirrorBones);
         } else {
 
-            mergeInto(mesh, vertexList, target, pointScratch.x, pointScratch.y, pointScratch.z);
+            mergeInto(riggedMeshStruct, vertexList, target, pointScratch.x, pointScratch.y, pointScratch.z);
 
             if (shared == 0) {
-                mergeInto(mesh, twinList, twinList.getInt(0), -pointScratch.x, pointScratch.y, pointScratch.z);
-                characterWeightBranch.copyMirrored(mesh, target, twinList.getInt(0), mirrorBones);
+                mergeInto(
+                        riggedMeshStruct, twinList, twinList.getInt(0), -pointScratch.x, pointScratch.y,
+                        pointScratch.z);
+                characterWeightBranch.copyMirrored(riggedMeshStruct, target, twinList.getInt(0), mirrorBones);
             }
         }
 
         faceFlags.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int merged = vertexRemap.getInt(mesh.getFaceVertex(f, c));
+                int merged = vertexRemap.getInt(riggedMeshStruct.getFaceVertex(f, c));
 
                 if (merged != EngineSetting.INDEX_NOT_FOUND)
-                    mesh.setFaceVertex(f, c, merged);
+                    riggedMeshStruct.setFaceVertex(f, c, merged);
             }
 
-            faceFlags.add(countDistinctCorners(mesh, f) < RenderSetting.QUAD_VERTEX_COUNT - 1);
+            faceFlags.add(countDistinctCorners(riggedMeshStruct, f) < RenderSetting.QUAD_VERTEX_COUNT - 1);
         }
 
-        mesh.removeFaces(faceFlags);
+        riggedMeshStruct.removeFaces(faceFlags);
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            document.getSelection().set(i, vertexRemap.getInt(i) == i);
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            characterMeshDocumentInstance.getSelection().set(i, vertexRemap.getInt(i) == i);
 
-        document.getSelectionWeights().set(target, 1f);
+        characterMeshDocumentInstance.getSelectionWeights().set(target, 1f);
 
         if (shared == 0)
-            document.getSelectionWeights().set(twinList.getInt(0), 1f);
+            characterMeshDocumentInstance.getSelectionWeights().set(twinList.getInt(0), 1f);
 
-        document.setActiveVertex(target);
-        removeOrphans(document);
-        characterMeshBranch.finishEdit(document);
+        characterMeshDocumentInstance.setActiveVertex(target);
+        removeOrphans(characterMeshDocumentInstance);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    // The vertices listed merged into one at a point, with their averaged weights; each vertex is mapped to it
-    private void mergeInto(RiggedMeshStruct mesh, IntArrayList vertices, int target, float x, float y, float z) {
+    private void mergeInto(
+            RiggedMeshStruct riggedMeshStruct,
+            IntArrayList vertices,
+            int target,
+            float x,
+            float y,
+            float z) {
 
-        characterWeightBranch.average(mesh, vertices, target);
-        CharacterMeshUtility.setRoundedPosition(mesh, target, x, y, z);
+        characterWeightBranch.average(riggedMeshStruct, vertices, target);
+        CharacterMeshUtility.setRoundedPosition(riggedMeshStruct, target, x, y, z);
 
         for (int i = 0; i < vertices.size(); i++)
             vertexRemap.set(vertices.getInt(i), target);
     }
 
-    private int countDistinctCorners(RiggedMeshStruct mesh, int faceIndex) {
+    private int countDistinctCorners(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         int distinct = 0;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
             boolean repeated = false;
 
             for (int p = 0; p < c; p++)
-                repeated |= mesh.getFaceVertex(faceIndex, p) == mesh.getFaceVertex(faceIndex, c);
+                repeated |= riggedMeshStruct.getFaceVertex(
+                        faceIndex, p) == riggedMeshStruct.getFaceVertex(faceIndex, c);
 
             if (!repeated)
                 distinct++;
@@ -1053,75 +1062,95 @@ class CharacterSculptBranch extends BranchPackage {
 
     // Subdivide \\
 
-    // Splits each selected face into four through its edges' midpoints and its centre, sharing every midpoint with the
-    // selected face across the edge; new vertices carry averaged weights and the faces their UVs interpolated
-    void subdivide(CharacterMeshDocumentInstance document) {
+    void subdivide(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         if (characterEditorManager.isMirror())
-            characterSelectionBranch.extendMirror(document);
+            characterSelectionBranch.extendMirror(characterMeshDocumentInstance);
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
 
-        if (flagSelectedFaces(document) == 0) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
+        if (flagSelectedFaces(characterMeshDocumentInstance) == 0) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
             return;
         }
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
         edge2Value.clear();
 
         for (int f = 0; f < faceCount; f++)
             if (faceFlags.getBoolean(f))
-                subdivideFace(mesh, f);
+                subdivideFace(riggedMeshStruct, f);
 
-        document.syncSelection();
+        characterMeshDocumentInstance.syncSelection();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             if (f >= faceCount || faceFlags.getBoolean(f))
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                    document.getSelection().set(mesh.getFaceVertex(f, c), true);
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                    characterMeshDocumentInstance.getSelection().set(riggedMeshStruct.getFaceVertex(f, c), true);
 
-        characterMeshBranch.finishEdit(document);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    private void subdivideFace(RiggedMeshStruct mesh, int faceIndex) {
+    private void subdivideFace(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
-        int v0 = mesh.getFaceVertex(faceIndex, 0);
-        int v1 = mesh.getFaceVertex(faceIndex, 1);
-        int v2 = mesh.getFaceVertex(faceIndex, 2);
-        int v3 = mesh.getFaceVertex(faceIndex, 3);
-        int m01 = resolveMidpoint(mesh, v0, v1);
-        int m12 = resolveMidpoint(mesh, v1, v2);
-        int m23 = resolveMidpoint(mesh, v2, v3);
-        int m30 = resolveMidpoint(mesh, v3, v0);
-        int center = resolveCenterVertex(mesh, faceIndex);
-        int texture = mesh.getFaceTexture(faceIndex);
+        int v0 = riggedMeshStruct.getFaceVertex(faceIndex, 0);
+        int v1 = riggedMeshStruct.getFaceVertex(faceIndex, 1);
+        int v2 = riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD);
+        int v3 = riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH);
+        int m01 = resolveMidpoint(riggedMeshStruct, v0, v1);
+        int m12 = resolveMidpoint(riggedMeshStruct, v1, v2);
+        int m23 = resolveMidpoint(riggedMeshStruct, v2, v3);
+        int m30 = resolveMidpoint(riggedMeshStruct, v3, v0);
+        int center = resolveCenterVertex(riggedMeshStruct, faceIndex);
+        int texture = riggedMeshStruct.getFaceTexture(faceIndex);
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
-            cornerScratch[c * 2] = mesh.getFaceU(faceIndex, c);
-            cornerScratch[c * 2 + 1] = mesh.getFaceV(faceIndex, c);
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
+            cornerScratch[c * EngineSetting.VECTOR2_COMPONENT_COUNT] = riggedMeshStruct.getFaceU(faceIndex, c);
+            cornerScratch[c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1] = riggedMeshStruct.getFaceV(faceIndex, c);
         }
 
-        int f1 = mesh.addFace(m01, v1, m12, center, texture);
-        int f2 = mesh.addFace(center, m12, v2, m23, texture);
-        int f3 = mesh.addFace(m30, center, m23, v3, texture);
+        int f1 = riggedMeshStruct.addFace(m01, v1, m12, center, texture);
+        int f2 = riggedMeshStruct.addFace(center, m12, v2, m23, texture);
+        int f3 = riggedMeshStruct.addFace(m30, center, m23, v3, texture);
 
-        mesh.setFaceVertex(faceIndex, 1, m01);
-        mesh.setFaceVertex(faceIndex, 2, center);
-        mesh.setFaceVertex(faceIndex, 3, m30);
+        riggedMeshStruct.setFaceVertex(faceIndex, 1, m01);
+        riggedMeshStruct.setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD, center);
+        riggedMeshStruct.setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, m30);
 
-        writeSubUVs(mesh, faceIndex, 0f, 0f, 0.5f, 0f, 0.5f, 0.5f, 0f, 0.5f);
-        writeSubUVs(mesh, f1, 0.5f, 0f, 1f, 0f, 1f, 0.5f, 0.5f, 0.5f);
-        writeSubUVs(mesh, f2, 0.5f, 0.5f, 1f, 0.5f, 1f, 1f, 0.5f, 1f);
-        writeSubUVs(mesh, f3, 0f, 0.5f, 0.5f, 0.5f, 0.5f, 1f, 0f, 1f);
+        writeSubUVs(
+                riggedMeshStruct,
+                faceIndex,
+                0f, 0f,
+                EngineSetting.HALF, 0f,
+                EngineSetting.HALF, EngineSetting.HALF,
+                0f, EngineSetting.HALF);
+        writeSubUVs(
+                riggedMeshStruct,
+                f1,
+                EngineSetting.HALF, 0f,
+                1f, 0f,
+                1f, EngineSetting.HALF,
+                EngineSetting.HALF, EngineSetting.HALF);
+        writeSubUVs(
+                riggedMeshStruct,
+                f2,
+                EngineSetting.HALF, EngineSetting.HALF,
+                1f, EngineSetting.HALF,
+                1f, 1f,
+                EngineSetting.HALF, 1f);
+        writeSubUVs(
+                riggedMeshStruct,
+                f3,
+                0f, EngineSetting.HALF,
+                EngineSetting.HALF, EngineSetting.HALF,
+                EngineSetting.HALF, 1f,
+                0f, 1f);
     }
 
-    // A sub-face's corner UVs, each interpolated across the parent's corners at a place given in the parent's own
-    // corner space — from corner 0 along corner 1, and from there toward corners 3 and 2
     private void writeSubUVs(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int faceIndex,
             float s0,
             float t0,
@@ -1132,23 +1161,26 @@ class CharacterSculptBranch extends BranchPackage {
             float s3,
             float t3) {
 
-        writeSubUV(mesh, faceIndex, 0, s0, t0);
-        writeSubUV(mesh, faceIndex, 1, s1, t1);
-        writeSubUV(mesh, faceIndex, 2, s2, t2);
-        writeSubUV(mesh, faceIndex, 3, s3, t3);
+        writeSubUV(riggedMeshStruct, faceIndex, GeometrySetting.QUAD_CORNER_FIRST, s0, t0);
+        writeSubUV(riggedMeshStruct, faceIndex, GeometrySetting.QUAD_CORNER_SECOND, s1, t1);
+        writeSubUV(riggedMeshStruct, faceIndex, GeometrySetting.QUAD_CORNER_THIRD, s2, t2);
+        writeSubUV(riggedMeshStruct, faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, s3, t3);
     }
 
-    private void writeSubUV(RiggedMeshStruct mesh, int faceIndex, int corner, float s, float t) {
+    private void writeSubUV(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner, float s, float t) {
 
-        float u = (cornerScratch[0] * (1f - s) + cornerScratch[2] * s) * (1f - t)
-                + (cornerScratch[6] * (1f - s) + cornerScratch[4] * s) * t;
-        float v = (cornerScratch[1] * (1f - s) + cornerScratch[3] * s) * (1f - t)
-                + (cornerScratch[7] * (1f - s) + cornerScratch[5] * s) * t;
+        int secondUV = GeometrySetting.QUAD_CORNER_SECOND * EngineSetting.VECTOR2_COMPONENT_COUNT;
+        int thirdUV = GeometrySetting.QUAD_CORNER_THIRD * EngineSetting.VECTOR2_COMPONENT_COUNT;
+        int fourthUV = GeometrySetting.QUAD_CORNER_FOURTH * EngineSetting.VECTOR2_COMPONENT_COUNT;
+        float u = (cornerScratch[0] * (1f - s) + cornerScratch[secondUV] * s) * (1f - t)
+                + (cornerScratch[fourthUV] * (1f - s) + cornerScratch[thirdUV] * s) * t;
+        float v = (cornerScratch[1] * (1f - s) + cornerScratch[secondUV + 1] * s) * (1f - t)
+                + (cornerScratch[fourthUV + 1] * (1f - s) + cornerScratch[thirdUV + 1] * s) * t;
 
-        mesh.setFaceUV(faceIndex, corner, CharacterViewUtility.round(u), CharacterViewUtility.round(v));
+        riggedMeshStruct.setFaceUV(faceIndex, corner, CharacterViewUtility.round(u), CharacterViewUtility.round(v));
     }
 
-    private int resolveMidpoint(RiggedMeshStruct mesh, int a, int b) {
+    private int resolveMidpoint(RiggedMeshStruct riggedMeshStruct, int a, int b) {
 
         if (a == b)
             return a;
@@ -1159,153 +1191,149 @@ class CharacterSculptBranch extends BranchPackage {
         if (midpoint != EngineSetting.INDEX_NOT_FOUND)
             return midpoint;
 
-        midpoint = mesh.addVertex(0f, 0f, 0f);
+        midpoint = riggedMeshStruct.addVertex(0f, 0f, 0f);
         CharacterMeshUtility.setRoundedPosition(
-                mesh,
+                riggedMeshStruct,
                 midpoint,
-                (mesh.getX(a) + mesh.getX(b)) * 0.5f,
-                (mesh.getY(a) + mesh.getY(b)) * 0.5f,
-                (mesh.getZ(a) + mesh.getZ(b)) * 0.5f);
+                (riggedMeshStruct.getX(a) + riggedMeshStruct.getX(b)) * EngineSetting.HALF,
+                (riggedMeshStruct.getY(a) + riggedMeshStruct.getY(b)) * EngineSetting.HALF,
+                (riggedMeshStruct.getZ(a) + riggedMeshStruct.getZ(b)) * EngineSetting.HALF);
 
         vertexList.clear();
         vertexList.add(a);
         vertexList.add(b);
-        characterWeightBranch.average(mesh, vertexList, midpoint);
+        characterWeightBranch.average(riggedMeshStruct, vertexList, midpoint);
         edge2Value.put(edgeKey, midpoint);
 
         return midpoint;
     }
 
-    // A new vertex at a face's centre, summed in double so a face and its mirror (corners the other way round) find
-    // the same point, with the corners' averaged weights
-    private int resolveCenterVertex(RiggedMeshStruct mesh, int faceIndex) {
+    private int resolveCenterVertex(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
-        int center = mesh.addVertex(0f, 0f, 0f);
+        int center = riggedMeshStruct.addVertex(0f, 0f, 0f);
         double x = 0.0;
         double y = 0.0;
         double z = 0.0;
 
         vertexList.clear();
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int corner = mesh.getFaceVertex(faceIndex, c);
+            int corner = riggedMeshStruct.getFaceVertex(faceIndex, c);
 
-            x += mesh.getX(corner);
-            y += mesh.getY(corner);
-            z += mesh.getZ(corner);
+            x += riggedMeshStruct.getX(corner);
+            y += riggedMeshStruct.getY(corner);
+            z += riggedMeshStruct.getZ(corner);
             vertexList.add(corner);
         }
 
-        double share = 1.0 / mesh.getFaceCornerCount(faceIndex);
+        double share = 1.0 / riggedMeshStruct.getFaceCornerCount(faceIndex);
 
         CharacterMeshUtility.setRoundedPosition(
-                mesh,
+                riggedMeshStruct,
                 center,
                 (float) (x * share),
                 (float) (y * share),
                 (float) (z * share));
-        characterWeightBranch.average(mesh, vertexList, center);
+        characterWeightBranch.average(riggedMeshStruct, vertexList, center);
 
         return center;
     }
 
     // Parts \\
 
-    // A new shape at a bone's joint in the bind pose, weighted wholly to it, and with mirror on its twin at the
-    // mirrored bone's; the new vertices become the selection
     void addShape(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             CharacterEditorShape shape,
             float size,
             int boneIndex,
             String textureName) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        RigHandle rigHandle = mesh.getRigHandle();
-        int firstVertex = mesh.getVertexCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        RigHandle rigHandle = riggedMeshStruct.getRigHandle();
+        int firstVertex = riggedMeshStruct.getVertexCount();
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
 
-        int textureIndex = mesh.resolveTexture(textureName);
-        addShapeAtJoint(mesh, shape, size, boneIndex, textureIndex);
+        int textureIndex = riggedMeshStruct.resolveTexture(textureName);
+
+        addShapeAtJoint(riggedMeshStruct, shape, size, boneIndex, textureIndex);
 
         int mirrorBone = characterWeightBranch.resolveMirrorBone(rigHandle, boneIndex);
 
         if (characterEditorManager.isMirror() && mirrorBone != boneIndex)
-            addShapeAtJoint(mesh, shape, size, mirrorBone, textureIndex);
+            addShapeAtJoint(riggedMeshStruct, shape, size, mirrorBone, textureIndex);
 
-        document.syncSelection();
+        characterMeshDocumentInstance.syncSelection();
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            document.getSelection().set(i, i >= firstVertex);
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            characterMeshDocumentInstance.getSelection().set(i, i >= firstVertex);
 
-        characterMeshBranch.finishEdit(document);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
     private void addShapeAtJoint(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             CharacterEditorShape shape,
             float size,
             int boneIndex,
             int textureIndex) {
 
-        Matrix4 joint = mesh.getRigHandle().getBindWorldMatrix(boneIndex);
+        Matrix4 joint = riggedMeshStruct.getRigHandle().getBindWorldMatrix(boneIndex);
 
         pointScratch.set(joint.getM03(), joint.getM13(), joint.getM23());
-        CharacterMeshUtility.addShape(mesh, shape, pointScratch, size, boneIndex, textureIndex);
+        CharacterMeshUtility.addShape(riggedMeshStruct, shape, pointScratch, size, boneIndex, textureIndex);
     }
 
     // Textures \\
 
-    void setFaceTexture(CharacterMeshDocumentInstance document, String textureName) {
+    void setFaceTexture(CharacterMeshDocumentInstance characterMeshDocumentInstance, String textureName) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         if (characterEditorManager.isMirror())
-            characterSelectionBranch.extendMirror(document);
+            characterSelectionBranch.extendMirror(characterMeshDocumentInstance);
 
-        if (flagSelectedFaces(document) == 0) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
+        if (flagSelectedFaces(characterMeshDocumentInstance) == 0) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_NO_FACES);
             return;
         }
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
 
-        int textureIndex = mesh.resolveTexture(textureName);
+        int textureIndex = riggedMeshStruct.resolveTexture(textureName);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             if (faceFlags.getBoolean(f))
-                mesh.setFaceTexture(f, textureIndex);
+                riggedMeshStruct.setFaceTexture(f, textureIndex);
 
-        characterMeshBranch.finishEdit(document);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
-    // The texture of the first wholly selected face, or null when none is
-    String findSelectedFaceTexture(CharacterMeshDocumentInstance document) {
+    String findSelectedFaceTexture(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            if (CharacterMeshUtility.isFaceSelected(mesh, f, document.getSelection()))
-                return mesh.getTextureName(mesh.getFaceTexture(f));
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            if (CharacterMeshUtility.isFaceSelected(riggedMeshStruct, f, characterMeshDocumentInstance.getSelection()))
+                return riggedMeshStruct.getTextureName(riggedMeshStruct.getFaceTexture(f));
 
         return null;
     }
 
     // Faces \\
 
-    // Flags each face whose every corner is selected, returning how many are
-    private int flagSelectedFaces(CharacterMeshDocumentInstance document) {
+    private int flagSelectedFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         int count = 0;
 
         faceFlags.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            boolean selected = CharacterMeshUtility.isFaceSelected(mesh, f, document.getSelection());
+            boolean selected = CharacterMeshUtility.isFaceSelected(
+                    riggedMeshStruct, f, characterMeshDocumentInstance.getSelection());
 
             faceFlags.add(selected);
 
@@ -1316,52 +1344,50 @@ class CharacterSculptBranch extends BranchPackage {
         return count;
     }
 
-    private boolean touchesSelection(CharacterMeshDocumentInstance document, int faceIndex) {
+    private boolean touchesSelection(CharacterMeshDocumentInstance characterMeshDocumentInstance, int faceIndex) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (document.isSelected(mesh.getFaceVertex(faceIndex, c)))
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (characterMeshDocumentInstance.isSelected(riggedMeshStruct.getFaceVertex(faceIndex, c)))
                 return true;
 
         return false;
     }
 
-    // Each face's diagonals crossed
-    private void resolveFaceNormal(RiggedMeshStruct mesh, int faceIndex, Vector3 normal) {
+    private void resolveFaceNormal(RiggedMeshStruct riggedMeshStruct, int faceIndex, Vector3 normal) {
 
-        int c0 = mesh.getFaceVertex(faceIndex, 0);
-        int c1 = mesh.getFaceVertex(faceIndex, 1);
-        int c2 = mesh.getFaceVertex(faceIndex, 2);
-        int c3 = mesh.getFaceVertex(faceIndex, 3);
-        float ax = mesh.getX(c2) - mesh.getX(c0);
-        float ay = mesh.getY(c2) - mesh.getY(c0);
-        float az = mesh.getZ(c2) - mesh.getZ(c0);
-        float bx = mesh.getX(c3) - mesh.getX(c1);
-        float by = mesh.getY(c3) - mesh.getY(c1);
-        float bz = mesh.getZ(c3) - mesh.getZ(c1);
+        int c0 = riggedMeshStruct.getFaceVertex(faceIndex, 0);
+        int c1 = riggedMeshStruct.getFaceVertex(faceIndex, 1);
+        int c2 = riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD);
+        int c3 = riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH);
+        float ax = riggedMeshStruct.getX(c2) - riggedMeshStruct.getX(c0);
+        float ay = riggedMeshStruct.getY(c2) - riggedMeshStruct.getY(c0);
+        float az = riggedMeshStruct.getZ(c2) - riggedMeshStruct.getZ(c0);
+        float bx = riggedMeshStruct.getX(c3) - riggedMeshStruct.getX(c1);
+        float by = riggedMeshStruct.getY(c3) - riggedMeshStruct.getY(c1);
+        float bz = riggedMeshStruct.getZ(c3) - riggedMeshStruct.getZ(c1);
 
         normal.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
     }
 
-    private float resolveFaceCenterX(RiggedMeshStruct mesh, int faceIndex) {
+    private float resolveFaceCenterX(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         float x = 0f;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            x += mesh.getX(mesh.getFaceVertex(faceIndex, c));
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            x += riggedMeshStruct.getX(riggedMeshStruct.getFaceVertex(faceIndex, c));
 
         return x;
     }
 
     // Vertices \\
 
-    // Every vertex the remap gave a new copy of becomes the selection, and nothing else
-    private void selectRemapped(CharacterMeshDocumentInstance document) {
+    private void selectRemapped(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        BooleanArrayList selection = document.getSelection();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
 
-        document.syncSelection();
+        characterMeshDocumentInstance.syncSelection();
 
         for (int i = 0; i < selection.size(); i++)
             selection.set(i, false);
@@ -1371,15 +1397,13 @@ class CharacterSculptBranch extends BranchPackage {
                 selection.set(vertexRemap.getInt(i), true);
     }
 
-    // Removes every vertex no face stands on, carrying the selection, its weights and the active vertex over to the
-    // new numbering
-    void removeOrphans(CharacterMeshDocumentInstance document) {
+    void removeOrphans(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        BooleanArrayList selection = document.getSelection();
-        FloatArrayList weights = document.getSelectionWeights();
-        BooleanArrayList hidden = document.getHidden();
-        int vertexCount = mesh.getVertexCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
+        FloatArrayList weights = characterMeshDocumentInstance.getSelectionWeights();
+        BooleanArrayList hidden = characterMeshDocumentInstance.getHidden();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         vertexFlags.clear();
         vertexFlags.size(vertexCount);
@@ -1387,18 +1411,18 @@ class CharacterSculptBranch extends BranchPackage {
         for (int i = 0; i < vertexCount; i++)
             vertexFlags.set(i, true);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                vertexFlags.set(mesh.getFaceVertex(f, c), false);
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                vertexFlags.set(riggedMeshStruct.getFaceVertex(f, c), false);
 
-        document.syncSelection();
-        mesh.removeVertices(vertexFlags, vertexRemap);
+        characterMeshDocumentInstance.syncSelection();
+        riggedMeshStruct.removeVertices(vertexFlags, vertexRemap);
         selectionScratch.clear();
-        selectionScratch.size(mesh.getVertexCount());
+        selectionScratch.size(riggedMeshStruct.getVertexCount());
         selectionWeightScratch.clear();
-        selectionWeightScratch.size(mesh.getVertexCount());
+        selectionWeightScratch.size(riggedMeshStruct.getVertexCount());
         hiddenScratch.clear();
-        hiddenScratch.size(mesh.getVertexCount());
+        hiddenScratch.size(riggedMeshStruct.getVertexCount());
 
         for (int i = 0; i < vertexCount; i++)
             if (vertexRemap.getInt(i) != EngineSetting.INDEX_NOT_FOUND) {
@@ -1407,9 +1431,9 @@ class CharacterSculptBranch extends BranchPackage {
                 hiddenScratch.set(vertexRemap.getInt(i), hidden.getBoolean(i));
             }
 
-        int activeVertex = document.getActiveVertex();
+        int activeVertex = characterMeshDocumentInstance.getActiveVertex();
 
-        document.setActiveVertex(activeVertex != EngineSetting.INDEX_NOT_FOUND
+        characterMeshDocumentInstance.setActiveVertex(activeVertex != EngineSetting.INDEX_NOT_FOUND
                 ? vertexRemap.getInt(activeVertex)
                 : EngineSetting.INDEX_NOT_FOUND);
         selection.clear();
@@ -1418,15 +1442,15 @@ class CharacterSculptBranch extends BranchPackage {
         weights.addAll(selectionWeightScratch);
         hidden.clear();
         hidden.addAll(hiddenScratch);
-        document.markHiddenRemapped();
+        characterMeshDocumentInstance.markHiddenRemapped();
     }
 
-    private void collectSelected(CharacterMeshDocumentInstance document, IntArrayList vertices) {
+    private void collectSelected(CharacterMeshDocumentInstance characterMeshDocumentInstance, IntArrayList vertices) {
 
         vertices.clear();
 
-        for (int i = 0; i < document.getSelection().size(); i++)
-            if (document.isSelected(i))
+        for (int i = 0; i < characterMeshDocumentInstance.getSelection().size(); i++)
+            if (characterMeshDocumentInstance.isSelected(i))
                 vertices.add(i);
     }
 
@@ -1442,6 +1466,6 @@ class CharacterSculptBranch extends BranchPackage {
     }
 
     private float getAxis(Vector3 vector, int axis) {
-        return axis == 0 ? vector.x : axis == 1 ? vector.y : vector.z;
+        return axis == EngineSetting.AXIS_X ? vector.x : axis == EngineSetting.AXIS_Y ? vector.y : vector.z;
     }
 }

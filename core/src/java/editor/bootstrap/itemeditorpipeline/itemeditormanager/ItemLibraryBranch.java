@@ -26,7 +26,7 @@ class ItemLibraryBranch extends BranchPackage {
     // Directory
     private File meshRoot;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -42,37 +42,39 @@ class ItemLibraryBranch extends BranchPackage {
 
     // Load \\
 
-    SubVoxelModelStruct loadModel(ItemEntryStruct entry) {
+    SubVoxelModelStruct loadModel(ItemEntryStruct itemEntryStruct) {
 
-        SubVoxelModelStruct model = subVoxelManager.resolveModel(loadMeshArpg(entry));
+        SubVoxelModelStruct subVoxelModelStruct = subVoxelManager.resolveModel(loadMeshArpg(itemEntryStruct));
 
-        if (model == null)
-            return throwException("Item '" + entry.getItemName() + "' uses mesh '" + entry.getMeshName()
-                    + "', which holds no sub-voxels.");
+        if (subVoxelModelStruct == null)
+            return throwException(
+                    "Item '" + itemEntryStruct.getItemName() + "' uses mesh '" + itemEntryStruct.getMeshName()
+                            + "', which holds no sub-voxels.");
 
-        if (model.getPartCount() == 0)
-            throwException("Item '" + entry.getItemName() + "' declares no parts in mesh '"
-                    + entry.getMeshName() + "'.");
+        if (subVoxelModelStruct.getPartCount() == 0)
+            throwException("Item '" + itemEntryStruct.getItemName() + "' declares no parts in mesh '"
+                    + itemEntryStruct.getMeshName() + "'.");
 
-        return model;
+        return subVoxelModelStruct;
     }
 
-    private ArpgObjectStruct loadMeshArpg(ItemEntryStruct entry) {
+    private ArpgObjectStruct loadMeshArpg(ItemEntryStruct itemEntryStruct) {
 
-        File meshFile = getMeshFile(entry.getMeshName());
+        File meshFile = getMeshFile(itemEntryStruct.getMeshName());
 
         if (!meshFile.isFile())
-            throwException("Item '" + entry.getItemName() + "' has no mesh file: " + meshFile.getAbsolutePath());
+            throwException(
+                    "Item '" + itemEntryStruct.getItemName() + "' has no mesh file: " + meshFile.getAbsolutePath());
 
         return ArpgUtility.loadObject(meshFile);
     }
 
     // Save \\
 
-    void save(ItemDocumentInstance document) {
+    void save(ItemDocumentInstance itemDocumentInstance) {
         ArpgUtility.writeObject(
-                getMeshFile(document.getEntry().getMeshName()),
-                subVoxelManager.toMeshArpg(document.getModel()));
+                getMeshFile(itemDocumentInstance.getEntry().getMeshName()),
+                subVoxelManager.toMeshArpg(itemDocumentInstance.getModel()));
     }
 
     // Delete \\

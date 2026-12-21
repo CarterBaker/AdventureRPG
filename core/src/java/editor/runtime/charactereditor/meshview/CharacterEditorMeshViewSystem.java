@@ -4,12 +4,11 @@ import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushUtility;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
-import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.CharacterEditorSetting;
 import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
 import editor.runtime.characterview.pose.CharacterViewPoseSystem;
 import editor.runtime.characterview.util.CharacterPoseUtility;
@@ -477,7 +476,7 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
                     (p[a] - p[b]) * (p[a + 1] + p[b + 1]));
         }
 
-        if (out.length() > EditorSetting.CHARACTER_VIEW_RAY_EPSILON)
+        if (out.length() > CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON)
             out.normalize();
     }
 

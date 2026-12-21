@@ -1,6 +1,6 @@
 package editor.runtime.worldeditor;
 
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
 
 public interface WorldEditorLayerProvider {
 

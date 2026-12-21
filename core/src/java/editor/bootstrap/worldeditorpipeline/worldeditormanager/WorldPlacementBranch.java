@@ -9,8 +9,8 @@ import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -42,12 +42,20 @@ class WorldPlacementBranch extends BranchPackage {
     private WorldEditorManager worldEditorManager;
 
     // Point
-    private final WorldImagePointStruct imagePoint = new WorldImagePointStruct();
+    private WorldImagePointStruct worldImagePointStruct;
 
-    // Base \\
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Point
+        this.worldImagePointStruct = new WorldImagePointStruct();
+    }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.worldManager = get(WorldManager.class);
         this.settlementManager = get(SettlementManager.class);
@@ -56,101 +64,104 @@ class WorldPlacementBranch extends BranchPackage {
 
     // Placement \\
 
-    // The placing mode's design stood on the block column under an image position, and edited from then on
     void place(WorldHandle worldHandle, double imageX, double imageY) {
 
-        imagePoint.locateBlock(worldHandle, imageX, imageY);
+        worldImagePointStruct.locateBlock(worldHandle, imageX, imageY);
 
-        WorldPlacementStruct placement = worldEditorManager.createDesign(
-                imagePoint.getBlockX(), imagePoint.getBlockZ());
+        WorldPlacementStruct worldPlacementStruct = worldEditorManager.createDesign(
+                worldImagePointStruct.getBlockX(), worldImagePointStruct.getBlockZ());
 
-        if (placement == null) {
-            worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_STATUS_NO_PLACEABLE);
+        if (worldPlacementStruct == null) {
+            worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_STATUS_NO_PLACEABLE);
             return;
         }
 
-        String refusal = findRefusal(worldHandle, placement, null);
+        String refusal = findRefusal(worldHandle, worldPlacementStruct, null);
 
         if (refusal != null) {
             worldEditorManager.setStatusMessage(refusal);
             return;
         }
 
-        worldManager.addPlacement(worldHandle, placement);
-        restream(worldHandle, placement);
-        worldEditorManager.editPlacement(placement);
-        worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_PLACED + placement.getName());
+        worldManager.addPlacement(worldHandle, worldPlacementStruct);
+        restream(worldHandle, worldPlacementStruct);
+        worldEditorManager.editPlacement(worldPlacementStruct);
+        worldEditorManager.setStatusMessage(
+                WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACED + worldPlacementStruct.getName());
     }
 
-    // The hand placement of the mode's kinds nearest an image position taken away
     void clear(WorldHandle worldHandle, double imageX, double imageY) {
 
-        WorldPlacementStruct nearest = worldEditorManager.findPlacementNear(
+        WorldPlacementStruct nearestWorldPlacementStruct = worldEditorManager.findPlacementNear(
                 imageX, imageY,
-                EditorSetting.WORLD_EDITOR_CLEAR_RADIUS_BLOCKS / WorldImagePointStruct.resolvePixelBlocks());
+                WorldEditorSetting.WORLD_EDITOR_CLEAR_RADIUS_BLOCKS / WorldImagePointStruct.resolvePixelBlocks());
 
-        if (nearest == null) {
-            worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_NEAR);
+        if (nearestWorldPlacementStruct == null) {
+            worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_NEAR);
             return;
         }
 
-        remove(worldHandle, nearest);
+        remove(worldHandle, nearestWorldPlacementStruct);
     }
 
-    // One exact placement taken away, returning why it was not, or null once it is gone
-    String remove(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    String remove(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        if (!worldManager.removePlacement(worldHandle, placement))
-            return EditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENT_GONE;
+        if (!worldManager.removePlacement(worldHandle, worldPlacementStruct))
+            return WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENT_GONE;
 
-        restream(worldHandle, placement);
-        worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_CLEARED + placement.getName());
+        restream(worldHandle, worldPlacementStruct);
+        worldEditorManager.setStatusMessage(
+                WorldEditorSetting.WORLD_EDITOR_MESSAGE_CLEARED + worldPlacementStruct.getName());
 
         return null;
     }
 
-    // One placement swapped for another, returning why it was refused, or null once it stands
-    String replace(WorldHandle worldHandle, WorldPlacementStruct previous, WorldPlacementStruct replacement) {
+    String replace(
+            WorldHandle worldHandle,
+            WorldPlacementStruct previousWorldPlacementStruct,
+            WorldPlacementStruct replacementWorldPlacementStruct) {
 
-        String refusal = findRefusal(worldHandle, replacement, previous);
+        String refusal = findRefusal(worldHandle, replacementWorldPlacementStruct, previousWorldPlacementStruct);
 
         if (refusal != null)
             return refusal;
 
-        if (!worldManager.replacePlacement(worldHandle, previous, replacement))
-            return EditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENT_GONE;
+        if (!worldManager.replacePlacement(worldHandle, previousWorldPlacementStruct, replacementWorldPlacementStruct))
+            return WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENT_GONE;
 
-        restream(worldHandle, previous);
+        restream(worldHandle, previousWorldPlacementStruct);
 
-        if (previous.getWorldX() != replacement.getWorldX() || previous.getWorldZ() != replacement.getWorldZ())
-            restream(worldHandle, replacement);
+        if (previousWorldPlacementStruct.getWorldX() != replacementWorldPlacementStruct.getWorldX()
+                || previousWorldPlacementStruct.getWorldZ() != replacementWorldPlacementStruct.getWorldZ())
+            restream(worldHandle, replacementWorldPlacementStruct);
 
         return null;
     }
 
-    // A settlement refused where another hand-placed settlement already holds its cell
-    private String findRefusal(WorldHandle worldHandle, WorldPlacementStruct placement, WorldPlacementStruct ignored) {
+    private String findRefusal(
+            WorldHandle worldHandle,
+            WorldPlacementStruct worldPlacementStruct,
+            WorldPlacementStruct ignoredWorldPlacementStruct) {
 
-        if (placement.getKind() != WorldPlacementKind.SETTLEMENT)
+        if (worldPlacementStruct.getKind() != WorldPlacementKind.SETTLEMENT)
             return null;
 
-        WorldPlacementStruct holder = settlementManager.findPlacedSettlement(
-                worldHandle, placement.getWorldX(), placement.getWorldZ());
+        WorldPlacementStruct holderWorldPlacementStruct = settlementManager.findPlacedSettlement(
+                worldHandle, worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ());
 
-        return holder == null || holder == ignored
+        return holderWorldPlacementStruct == null || holderWorldPlacementStruct == ignoredWorldPlacementStruct
                 ? null
-                : EditorSetting.WORLD_EDITOR_MESSAGE_CELL_HELD + holder.getName();
+                : WorldEditorSetting.WORLD_EDITOR_MESSAGE_CELL_HELD + holderWorldPlacementStruct.getName();
     }
 
-    // Every map tile and preview chunk a placement's settlement and roads can reach regenerated
-    private void restream(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    private void restream(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        if (!placement.getKind().isGenerated())
+        if (!worldPlacementStruct.getKind().isGenerated())
             return;
 
-        int reach = EditorSetting.WORLD_EDITOR_PLACEMENT_REACH_PIXELS;
-        int pixelX = toPixelX(worldHandle, placement);
-        int pixelY = toPixelY(worldHandle, placement);
+        int reach = WorldEditorSetting.WORLD_EDITOR_PLACEMENT_REACH_PIXELS;
+        int pixelX = toPixelX(worldHandle, worldPlacementStruct);
+        int pixelY = toPixelY(worldHandle, worldPlacementStruct);
 
         worldEditorManager.restreamPixels(
                 worldHandle, pixelX - reach, pixelY - reach, pixelX + reach, pixelY + reach);
@@ -176,38 +187,38 @@ class WorldPlacementBranch extends BranchPackage {
                 output.add(placements[i]);
     }
 
-    int toPixelX(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    int toPixelX(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        imagePoint.locateImage(worldHandle, placement.getWorldX(), placement.getWorldZ());
+        worldImagePointStruct.locateImage(
+                worldHandle, worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ());
 
-        return (int) Math.floor(imagePoint.getImageX());
+        return (int) Math.floor(worldImagePointStruct.getImageX());
     }
 
-    int toPixelY(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    int toPixelY(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        imagePoint.locateImage(worldHandle, placement.getWorldX(), placement.getWorldZ());
+        worldImagePointStruct.locateImage(
+                worldHandle, worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ());
 
-        return (int) Math.floor(imagePoint.getImageY());
+        return (int) Math.floor(worldImagePointStruct.getImageY());
     }
 
-    // The block column under an image position, in image pixels with fractions kept
     long toBlockX(WorldHandle worldHandle, double imageX, double imageY) {
 
-        imagePoint.locateBlock(worldHandle, imageX, imageY);
+        worldImagePointStruct.locateBlock(worldHandle, imageX, imageY);
 
-        return imagePoint.getBlockX();
+        return worldImagePointStruct.getBlockX();
     }
 
     long toBlockZ(WorldHandle worldHandle, double imageX, double imageY) {
 
-        imagePoint.locateBlock(worldHandle, imageX, imageY);
+        worldImagePointStruct.locateBlock(worldHandle, imageX, imageY);
 
-        return imagePoint.getBlockZ();
+        return worldImagePointStruct.getBlockZ();
     }
 
     // Disk \\
 
-    // The placements written into the world's content, every other field of it kept, and saved with it
     boolean save(WorldHandle worldHandle) {
 
         WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
@@ -225,7 +236,6 @@ class WorldPlacementBranch extends BranchPackage {
         return infoManager.getRefusal();
     }
 
-    // The placements read back from disk, every map tile and preview chunk of the world regenerated
     boolean reload(WorldHandle worldHandle) {
 
         infoManager.revertDocument(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());

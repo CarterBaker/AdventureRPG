@@ -7,18 +7,18 @@ import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
 import editor.bootstrap.recorderpipeline.recording.RecorderDragKind;
 import editor.bootstrap.recorderpipeline.recording.RecorderNodeKind;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingDragStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingNodeStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingViewStruct;
-import editor.runtime.recorder.RecorderSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -164,7 +164,7 @@ public class RecorderTimelineSystem extends SystemPackage {
         this.edgeGhostSize = new DimensionVector2Struct(
                 DimensionValueStruct.ofAbsolute(RecorderSetting.EDGE_GHOST_WIDTH_PIXELS),
                 DimensionValueStruct.ofAbsolute(RecorderSetting.CLIP_BAR_PIXELS));
-        this.ghostLength = EditorSetting.RECORDER_TIME_UNSET;
+        this.ghostLength = RecorderSetting.RECORDER_TIME_UNSET;
         this.ghostStep = EngineSetting.INDEX_NOT_FOUND;
 
         // State
@@ -217,7 +217,7 @@ public class RecorderTimelineSystem extends SystemPackage {
         clipLanes.setPositionOverride(new DimensionVector2Struct(
                 DimensionValueStruct.ofAbsolute(RecorderSetting.TIMELINE_INSET_PIXELS + mixer),
                 DimensionValueStruct.ofAbsolute(RecorderSetting.LANES_TOP_PIXELS)));
-        applyLaneCount(EditorSetting.RECORDER_SHOWN_LANES);
+        applyLaneCount(RecorderSetting.RECORDER_SHOWN_LANES);
     }
 
     // The lanes and their strips as tall as the lanes shown, set again only when that count moves
@@ -332,7 +332,7 @@ public class RecorderTimelineSystem extends SystemPackage {
             return;
         }
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recording.getClips();
 
         injectMixerRows(recording);
 
@@ -494,7 +494,7 @@ public class RecorderTimelineSystem extends SystemPackage {
 
     // One bar per clip across the part of it in view, on its own lane, named after its source; a clip only heard is
     // drawn in its own shade
-    private void injectClipBar(RecordingClipStruct clip, int clipIndex, RecordingViewStruct view) {
+    private void injectClipBar(RecordingClipInstance clip, int clipIndex, RecordingViewStruct view) {
 
         if (!clip.overlaps(view.getStart(), view.getEnd()))
             return;
@@ -526,7 +526,7 @@ public class RecorderTimelineSystem extends SystemPackage {
 
     // A mark across each transition laid on the clip, over the part of it in view, named after the transition; too
     // narrow to see, it is left out until the view is zoomed in on it
-    private void injectTransitionMarks(RecordingClipStruct clip, RecordingViewStruct view) {
+    private void injectTransitionMarks(RecordingClipInstance clip, RecordingViewStruct view) {
 
         for (int e = 0; e < RecorderClipEdge.VALUES.length; e++) {
 
@@ -574,7 +574,7 @@ public class RecorderTimelineSystem extends SystemPackage {
             RecordingViewStruct view,
             float lanesWidth) {
 
-        RecordingClipStruct clip = recording.getClips().get(node.getClipIndex());
+        RecordingClipInstance clip = recording.getClips().get(node.getClipIndex());
 
         if (clip.getTake() == null || node.getTrack() != clip.getTake().getPlayerTrack()
                 || node.getEnd() <= view.getStart() || node.getStart() >= view.getEnd())
@@ -672,7 +672,7 @@ public class RecorderTimelineSystem extends SystemPackage {
         }
 
         boolean spanShown = dragShown && kind.isSpan();
-        float length = spanShown ? recorderManager.resolveDragLength() : EditorSetting.RECORDER_TIME_UNSET;
+        float length = spanShown ? recorderManager.resolveDragLength() : RecorderSetting.RECORDER_TIME_UNSET;
         float span = recorderManager.getView().getSpan();
 
         if (!ghostShown || length != ghostLength || span != ghostSpan) {

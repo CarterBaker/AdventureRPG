@@ -9,11 +9,11 @@ import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.infopipeline.InfoSetting;
+import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerArchitectureStruct;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerEntryStruct;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -54,7 +54,7 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     // World
     private WorldHandle worldHandle;
-    private WorldPlacementStruct editedPlacement;
+    private WorldPlacementStruct editedWorldPlacementStruct;
     private int shownPlacementRevision;
 
     // Here
@@ -65,7 +65,7 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     // Drag
     private boolean dragging;
-    private WindowInstance dragWindow;
+    private WindowInstance dragWindowInstance;
     private boolean dropShown;
     private int dropPixelX;
     private int dropPixelY;
@@ -75,7 +75,10 @@ public class SettlementPlannerManager extends ManagerPackage {
     private int revision;
     private int rowRevision;
 
-    // Base \\
+    // Scratch
+    private StringBuilder statusStringBuilder;
+
+    // Internal \\
 
     @Override
     protected void create() {
@@ -86,17 +89,21 @@ public class SettlementPlannerManager extends ManagerPackage {
         this.settlementLiveBranch = create(SettlementLiveBranch.class);
 
         // Design
-        this.layout = EditorSetting.SETTLEMENT_PLANNER_LAYOUT_DEFAULT;
+        this.layout = SettlementPlannerSetting.SETTLEMENT_PLANNER_LAYOUT_DEFAULT;
 
         // World
         this.shownPlacementRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Here
         this.placementsHere = new ObjectArrayList<>();
+
+        // Scratch
+        this.statusStringBuilder = new StringBuilder();
     }
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
     }
@@ -110,16 +117,15 @@ public class SettlementPlannerManager extends ManagerPackage {
         syncPlacements();
     }
 
-    // The planner designs for the active world, nothing of another world kept
     private void syncWorld() {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld == worldHandle)
+        if (activeWorldHandle == worldHandle)
             return;
 
-        this.worldHandle = activeWorld;
-        this.editedPlacement = null;
+        this.worldHandle = activeWorldHandle;
+        this.editedWorldPlacementStruct = null;
         this.hasHere = false;
         placementsHere.clear();
         settlementCatalogueBranch.gatherArchitectures(getSelectedEntry());
@@ -127,7 +133,6 @@ public class SettlementPlannerManager extends ManagerPackage {
         requestSummary();
     }
 
-    // A placement reloaded or cleared away from under the planner is let go, and the pixel's list gathered again
     private void syncPlacements() {
 
         int placementRevision = worldManager.getPlacementRevision();
@@ -137,18 +142,18 @@ public class SettlementPlannerManager extends ManagerPackage {
 
         this.shownPlacementRevision = placementRevision;
 
-        if (editedPlacement != null && !stands(editedPlacement))
+        if (editedWorldPlacementStruct != null && !stands(editedWorldPlacementStruct))
             detach();
 
         refreshHere();
     }
 
-    private boolean stands(WorldPlacementStruct placement) {
+    private boolean stands(WorldPlacementStruct worldPlacementStruct) {
 
         WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
 
         for (int i = 0; i < placements.length; i++)
-            if (placements[i] == placement)
+            if (placements[i] == worldPlacementStruct)
                 return true;
 
         return false;
@@ -173,12 +178,12 @@ public class SettlementPlannerManager extends ManagerPackage {
 
         if (!settlementCatalogueBranch.isBuildable(entries.get(index)))
             setStatusMessage(
-                    EditorSetting.SETTLEMENT_PLANNER_MESSAGE_UNBUILDABLE + entries.get(index).getDisplayName());
+                    SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_UNBUILDABLE
+                            + entries.get(index).getDisplayName());
 
         requestSummary();
     }
 
-    // A village layout or construct selected in the Hierarchy: the World Editor places, and a new one is designed
     void selectEntryByName(WorldPlacementKind kind, String name) {
 
         int index = settlementCatalogueBranch.indexOfEntry(kind, name);
@@ -197,7 +202,6 @@ public class SettlementPlannerManager extends ManagerPackage {
             selectEntry(Math.floorMod(entryIndex + step, size));
     }
 
-    // The catalogue gathered again after a live edit, the design kept and planned anew
     void refreshCatalogue() {
 
         settlementCatalogueBranch.refreshEntries();
@@ -223,7 +227,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         int size = settlementCatalogueBranch.getArchitectures().size();
 
         if (size == 0) {
-            setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NO_ARCHITECTURE);
+            setStatusMessage(SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NO_ARCHITECTURE);
             return;
         }
 
@@ -235,7 +239,7 @@ public class SettlementPlannerManager extends ManagerPackage {
     public void stepLayout(int step) {
 
         if (!isDesigningSettlement()) {
-            setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NO_LAYOUT);
+            setStatusMessage(SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NO_LAYOUT);
             return;
         }
 
@@ -248,7 +252,7 @@ public class SettlementPlannerManager extends ManagerPackage {
     public void randomLayout() {
 
         if (!isDesigningSettlement()) {
-            setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NO_LAYOUT);
+            setStatusMessage(SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NO_LAYOUT);
             return;
         }
 
@@ -259,10 +263,10 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     public void turn() {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        if (entry == null || entry.isSettlement()) {
-            setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NO_TURN);
+        if (settlementPlannerEntryStruct == null || settlementPlannerEntryStruct.isSettlement()) {
+            setStatusMessage(SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NO_TURN);
             return;
         }
 
@@ -272,19 +276,20 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     public void editType() {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        if (entry == null)
+        if (settlementPlannerEntryStruct == null)
             return;
 
         settlementLiveBranch.selectInHierarchy(
-                entry.isSettlement() ? InfoSetting.INFO_SCHEMA_LAYOUTS : InfoSetting.INFO_SCHEMA_CONSTRUCTS,
-                entry.getName());
+                settlementPlannerEntryStruct.isSettlement()
+                        ? InfoSetting.INFO_SCHEMA_LAYOUTS
+                        : InfoSetting.INFO_SCHEMA_CONSTRUCTS,
+                settlementPlannerEntryStruct.getName());
     }
 
     // Selection \\
 
-    // The placement being edited let go; the design stays as it was
     public void detach() {
         if (letGo())
             requestSummary();
@@ -292,35 +297,36 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     private boolean letGo() {
 
-        if (editedPlacement == null)
+        if (editedWorldPlacementStruct == null)
             return false;
 
-        this.editedPlacement = null;
+        this.editedWorldPlacementStruct = null;
         rowRevision++;
-        setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_RELEASED);
+        setStatusMessage(SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_RELEASED);
 
         return true;
     }
 
-    // A standing placement brought into the planner, every later change to the design applied to it live
-    public void editPlacement(WorldPlacementStruct placement) {
+    public void editPlacement(WorldPlacementStruct worldPlacementStruct) {
 
-        if (!loadDesign(placement)) {
-            setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_UNKNOWN + placement.getName());
+        if (!loadDesign(worldPlacementStruct)) {
+            setStatusMessage(
+                    SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_UNKNOWN + worldPlacementStruct.getName());
             return;
         }
 
-        this.editedPlacement = placement;
+        this.editedWorldPlacementStruct = worldPlacementStruct;
         this.hasHere = true;
         refreshHere();
-        setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_EDITING + getSelectedEntry().getDisplayName());
+        setStatusMessage(
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_EDITING + getSelectedEntry().getDisplayName());
         requestSummary();
     }
 
-    // The design taken from a placement, false when the catalogue has nothing by its name
-    private boolean loadDesign(WorldPlacementStruct placement) {
+    private boolean loadDesign(WorldPlacementStruct worldPlacementStruct) {
 
-        int index = settlementCatalogueBranch.indexOfEntry(placement.getKind(), placement.getName());
+        int index =
+                settlementCatalogueBranch.indexOfEntry(worldPlacementStruct.getKind(), worldPlacementStruct.getName());
 
         if (index == EngineSetting.INDEX_NOT_FOUND)
             return false;
@@ -328,9 +334,9 @@ public class SettlementPlannerManager extends ManagerPackage {
         this.entryIndex = index;
         settlementCatalogueBranch.gatherArchitectures(getSelectedEntry());
         this.architectureIndex = Math.max(0, settlementCatalogueBranch.indexOfArchitecture(
-                placement.getArchitectureName()));
-        this.layout = placement.getLayout();
-        this.quarterTurns = placement.getQuarterTurns();
+                worldPlacementStruct.getArchitectureName()));
+        this.layout = worldPlacementStruct.getLayout();
+        this.quarterTurns = worldPlacementStruct.getQuarterTurns();
         rowRevision++;
 
         return true;
@@ -341,15 +347,14 @@ public class SettlementPlannerManager extends ManagerPackage {
             editPlacement(placementsHere.get(index));
     }
 
-    // The list follows the edited placement's own pixel, or else stays on the pixel last selected
     private void refreshHere() {
 
         if (!hasHere)
             return;
 
-        if (editedPlacement != null) {
-            this.herePixelX = worldEditorManager.toPixelX(editedPlacement);
-            this.herePixelY = worldEditorManager.toPixelY(editedPlacement);
+        if (editedWorldPlacementStruct != null) {
+            this.herePixelX = worldEditorManager.toPixelX(editedWorldPlacementStruct);
+            this.herePixelY = worldEditorManager.toPixelY(editedWorldPlacementStruct);
         }
 
         worldEditorManager.collectPlacementsInPixel(
@@ -359,18 +364,17 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     // Placement \\
 
-    // The edited placement stood on another block column, returning why it was refused or null once it stands
     public String moveEditedPlacement(long worldX, long worldZ) {
 
-        if (editedPlacement == null)
-            return EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NOTHING_EDITED;
+        if (editedWorldPlacementStruct == null)
+            return SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NOTHING_EDITED;
 
         return applyDesignAt(worldX, worldZ);
     }
 
     public boolean isCoordinateValid(String text) {
 
-        if (editedPlacement == null)
+        if (editedWorldPlacementStruct == null)
             return false;
 
         try {
@@ -383,25 +387,24 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     public void setEditedX(String text) {
         if (isCoordinateValid(text))
-            reportMove(moveEditedPlacement(Long.parseLong(text.trim()), editedPlacement.getWorldZ()));
+            reportMove(moveEditedPlacement(Long.parseLong(text.trim()), editedWorldPlacementStruct.getWorldZ()));
     }
 
     public void setEditedZ(String text) {
         if (isCoordinateValid(text))
-            reportMove(moveEditedPlacement(editedPlacement.getWorldX(), Long.parseLong(text.trim())));
+            reportMove(moveEditedPlacement(editedWorldPlacementStruct.getWorldX(), Long.parseLong(text.trim())));
     }
 
     private void reportMove(String refusal) {
-        setStatusMessage(refusal != null ? refusal : EditorSetting.SETTLEMENT_PLANNER_MESSAGE_MOVED);
+        setStatusMessage(refusal != null ? refusal : SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_MOVED);
     }
 
-    // The edited placement's coordinates written so the coordinate dialog can start from them
     public String formatEditedX() {
-        return editedPlacement != null ? Long.toString(editedPlacement.getWorldX()) : "";
+        return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldX()) : "";
     }
 
     public String formatEditedZ() {
-        return editedPlacement != null ? Long.toString(editedPlacement.getWorldZ()) : "";
+        return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldZ()) : "";
     }
 
     public void removeEditedPlacement() {
@@ -409,34 +412,33 @@ public class SettlementPlannerManager extends ManagerPackage {
         if (!requireEditedPlacement())
             return;
 
-        WorldPlacementStruct removed = editedPlacement;
-        String refusal = worldEditorManager.removePlacement(removed);
+        WorldPlacementStruct removedWorldPlacementStruct = editedWorldPlacementStruct;
+        String refusal = worldEditorManager.removePlacement(removedWorldPlacementStruct);
 
         if (refusal != null) {
             setStatusMessage(refusal);
             return;
         }
 
-        this.editedPlacement = null;
-        setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_REMOVED + removed.getName());
+        this.editedWorldPlacementStruct = null;
+        setStatusMessage(
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_REMOVED + removedWorldPlacementStruct.getName());
         requestSummary();
     }
 
-    // True while a placement is edited; otherwise says so in the status line
     public boolean requireEditedPlacement() {
 
-        if (editedPlacement != null)
+        if (editedWorldPlacementStruct != null)
             return true;
 
-        setStatusMessage(EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NOTHING_EDITED);
+        setStatusMessage(SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NOTHING_EDITED);
 
         return false;
     }
 
     // Drag \\
 
-    // An entry taken hold of in the catalogue becomes the design and is carried until let go
-    public void beginDrag(int index, WindowInstance window) {
+    public void beginDrag(int index, WindowInstance windowInstance) {
 
         if (dragging)
             return;
@@ -444,35 +446,33 @@ public class SettlementPlannerManager extends ManagerPackage {
         selectEntry(index);
 
         this.dragging = true;
-        this.dragWindow = window;
+        this.dragWindowInstance = windowInstance;
         this.dropShown = false;
     }
 
-    // The carried design previewed on every map at the column under the pointer, planned again per pixel crossed
     public void hoverDrop(int pixelX, int pixelY, long worldX, long worldZ) {
 
         if (!dragging || worldHandle == null || dropShown && pixelX == dropPixelX && pixelY == dropPixelY)
             return;
 
-        WorldPlacementStruct design = createPlacement(worldX, worldZ);
+        WorldPlacementStruct designWorldPlacementStruct = createPlacement(worldX, worldZ);
 
-        if (design == null)
+        if (designWorldPlacementStruct == null)
             return;
 
         this.dropShown = true;
         this.dropPixelX = pixelX;
         this.dropPixelY = pixelY;
-        settlementPreviewBranch.request(worldHandle, design, true);
+        settlementPreviewBranch.request(worldHandle, designWorldPlacementStruct, true);
     }
 
-    // The carry let go, its preview taken off the maps
     public void endDrag() {
 
         if (!dragging)
             return;
 
         this.dragging = false;
-        this.dragWindow = null;
+        this.dragWindowInstance = null;
 
         if (!dropShown)
             return;
@@ -486,24 +486,24 @@ public class SettlementPlannerManager extends ManagerPackage {
     }
 
     public WindowInstance getDragWindow() {
-        return dragWindow;
+        return dragWindowInstance;
     }
 
     // Design \\
 
-    // The design standing at a world column, null when nothing buildable is chosen
     public WorldPlacementStruct createPlacement(long worldX, long worldZ) {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        if (entry == null || !settlementCatalogueBranch.isBuildable(entry))
+        if (settlementPlannerEntryStruct == null
+                || !settlementCatalogueBranch.isBuildable(settlementPlannerEntryStruct))
             return null;
 
-        boolean settlement = entry.isSettlement();
+        boolean settlement = settlementPlannerEntryStruct.isSettlement();
 
         return new WorldPlacementStruct(
-                entry.getKind(),
-                entry.getName(),
+                settlementPlannerEntryStruct.getKind(),
+                settlementPlannerEntryStruct.getName(),
                 settlement ? settlementCatalogueBranch.getArchitectures().get(architectureIndex).getArchitectureName()
                         : "",
                 settlement ? layout : WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
@@ -512,40 +512,37 @@ public class SettlementPlannerManager extends ManagerPackage {
                 settlement ? 0 : quarterTurns);
     }
 
-    // A changed design applied to the placement being edited; refused, the design goes back to what stands
     private void applyDesign() {
 
-        if (editedPlacement == null) {
+        if (editedWorldPlacementStruct == null) {
             notifyChanged();
             return;
         }
 
-        String refusal = applyDesignAt(editedPlacement.getWorldX(), editedPlacement.getWorldZ());
+        String refusal = applyDesignAt(editedWorldPlacementStruct.getWorldX(), editedWorldPlacementStruct.getWorldZ());
 
         if (refusal == null)
             return;
 
-        loadDesign(editedPlacement);
+        loadDesign(editedWorldPlacementStruct);
         setStatusMessage(refusal);
     }
 
-    // The design swapped in for the edited placement at a block column, returning why it was refused or null
     private String applyDesignAt(long worldX, long worldZ) {
 
-        WorldPlacementStruct design = createPlacement(worldX, worldZ);
-        String refusal = design != null
-                ? worldEditorManager.replacePlacement(editedPlacement, design)
-                : EditorSetting.SETTLEMENT_PLANNER_MESSAGE_NOT_APPLIED;
+        WorldPlacementStruct designWorldPlacementStruct = createPlacement(worldX, worldZ);
+        String refusal = designWorldPlacementStruct != null
+                ? worldEditorManager.replacePlacement(editedWorldPlacementStruct, designWorldPlacementStruct)
+                : SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_NOT_APPLIED;
 
         if (refusal == null)
-            this.editedPlacement = design;
+            this.editedWorldPlacementStruct = designWorldPlacementStruct;
 
         requestSummary();
 
         return refusal;
     }
 
-    // The edited placement planned for its summary, nothing previewed when none is edited
     private void requestSummary() {
 
         notifyChanged();
@@ -553,12 +550,12 @@ public class SettlementPlannerManager extends ManagerPackage {
         if (worldHandle == null)
             return;
 
-        if (editedPlacement == null) {
+        if (editedWorldPlacementStruct == null) {
             settlementPreviewBranch.clear();
             return;
         }
 
-        settlementPreviewBranch.request(worldHandle, editedPlacement, false);
+        settlementPreviewBranch.request(worldHandle, editedWorldPlacementStruct, false);
     }
 
     // Status \\
@@ -575,86 +572,89 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     public String getStatusText() {
 
-        StringBuilder status = new StringBuilder(describeDesign());
+        statusStringBuilder.setLength(0);
+        statusStringBuilder.append(describeDesign());
 
         if (statusMessage != null)
-            status.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(
+                    SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR).append(statusMessage);
 
-        return status.toString();
+        return statusStringBuilder.toString();
     }
 
-    // What the design stands up, in what and how, for the planner's and the World Editor's status lines
     public String describeDesign() {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        if (entry == null)
-            return EditorSetting.SETTLEMENT_PLANNER_STATUS_NOTHING;
+        if (settlementPlannerEntryStruct == null)
+            return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NOTHING;
 
-        return entry.getDisplayName() + EditorSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR + describeValues();
+        return settlementPlannerEntryStruct.getDisplayName()
+                + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR + describeValues();
     }
 
-    // The design's own values: a settlement's architecture and layout, a construct's turns
     public String describeValues() {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        if (entry == null)
-            return EditorSetting.SETTLEMENT_PLANNER_STATUS_NOTHING;
+        if (settlementPlannerEntryStruct == null)
+            return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NOTHING;
 
-        if (!entry.isSettlement())
-            return EditorSetting.SETTLEMENT_PLANNER_STATUS_TURNS + quarterTurns;
+        if (!settlementPlannerEntryStruct.isSettlement())
+            return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_TURNS + quarterTurns;
 
         ObjectArrayList<SettlementPlannerArchitectureStruct> architectures = settlementCatalogueBranch
                 .getArchitectures();
-        StringBuilder values = new StringBuilder(architectureIndex < architectures.size()
+        StringBuilder valuesStringBuilder = new StringBuilder(architectureIndex < architectures.size()
                 ? architectures.get(architectureIndex).getDisplayName()
-                : EditorSetting.SETTLEMENT_PLANNER_STATUS_NO_ARCHITECTURE)
-                .append(EditorSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
+                : SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NO_ARCHITECTURE)
+                .append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
 
         return layout == WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL
-                ? values.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_CELL_LAYOUT).toString()
-                : values.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_LAYOUT).append(layout).toString();
+                ? valuesStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_CELL_LAYOUT).toString()
+                : valuesStringBuilder.append(
+                        SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_LAYOUT).append(layout).toString();
     }
 
-    // The edited placement, where it stands and what it plans to, or how to have one
     public String describeEdited() {
 
-        if (editedPlacement == null)
-            return EditorSetting.SETTLEMENT_PLANNER_STATUS_NOTHING_EDITED;
+        if (editedWorldPlacementStruct == null)
+            return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NOTHING_EDITED;
 
-        StringBuilder description = new StringBuilder(describePlacement(editedPlacement))
-                .append(EditorSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
+        StringBuilder descriptionStringBuilder = new StringBuilder(describePlacement(editedWorldPlacementStruct))
+                .append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
 
-        appendSummary(description);
+        appendSummary(descriptionStringBuilder);
 
-        return description.toString();
+        return descriptionStringBuilder.toString();
     }
 
-    // A placement's shown name and exact block column
-    public String describePlacement(WorldPlacementStruct placement) {
+    public String describePlacement(WorldPlacementStruct worldPlacementStruct) {
 
-        int index = settlementCatalogueBranch.indexOfEntry(placement.getKind(), placement.getName());
+        int index =
+                settlementCatalogueBranch.indexOfEntry(worldPlacementStruct.getKind(), worldPlacementStruct.getName());
         String name = index != EngineSetting.INDEX_NOT_FOUND
                 ? settlementCatalogueBranch.getEntries().get(index).getDisplayName()
-                : placement.getName();
+                : worldPlacementStruct.getName();
 
-        return name + EditorSetting.SETTLEMENT_PLANNER_STATUS_COLUMN_X + placement.getWorldX()
-                + EditorSetting.SETTLEMENT_PLANNER_STATUS_Z + placement.getWorldZ();
+        return name + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_COLUMN_X + worldPlacementStruct.getWorldX()
+                + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_Z + worldPlacementStruct.getWorldZ();
     }
 
-    private void appendSummary(StringBuilder status) {
+    private void appendSummary(StringBuilder statusStringBuilder) {
 
         if (settlementPreviewBranch.isPlanning() || !settlementPreviewBranch.isSummarized()) {
-            status.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_PLANNING);
+            statusStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_PLANNING);
             return;
         }
 
-        status.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_BUILDINGS).append(settlementPreviewBranch.getLotCount())
-                .append(EditorSetting.SETTLEMENT_PLANNER_STATUS_ROADS).append(settlementPreviewBranch.getPathCount());
+        statusStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_BUILDINGS)
+                .append(settlementPreviewBranch.getLotCount())
+                .append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_ROADS)
+                .append(settlementPreviewBranch.getPathCount());
 
         if (settlementPreviewBranch.isWalled())
-            status.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_WALLED);
+            statusStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_WALLED);
     }
 
     // Accessible \\
@@ -688,25 +688,22 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     public boolean isDesigningSettlement() {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        return entry != null && entry.isSettlement();
+        return settlementPlannerEntryStruct != null && settlementPlannerEntryStruct.isSettlement();
     }
 
-    // How far the design stands out from its column, 0 when nothing is chosen
     public int getFootprintRadiusBlocks() {
 
-        SettlementPlannerEntryStruct entry = getSelectedEntry();
+        SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
-        return entry != null ? settlementCatalogueBranch.resolveRadiusBlocks(entry) : 0;
+        return settlementPlannerEntryStruct != null
+                ? settlementCatalogueBranch.resolveRadiusBlocks(settlementPlannerEntryStruct)
+                : 0;
     }
 
-    public boolean isEdited(WorldPlacementStruct placement) {
-        return placement == editedPlacement;
-    }
-
-    public boolean hasEditedPlacement() {
-        return editedPlacement != null;
+    public boolean isEdited(WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementStruct == editedWorldPlacementStruct;
     }
 
     public WorldHandle getWorldHandle() {

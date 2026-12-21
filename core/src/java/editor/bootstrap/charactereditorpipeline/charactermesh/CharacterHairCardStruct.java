@@ -17,7 +17,7 @@ public class CharacterHairCardStruct extends StructPackage {
      * vertex grows, can be read back.
      */
 
-    // Line — root to tip
+    // Line
     private final ObjectArrayList<Vector3> points;
     private final FloatArrayList rowVs;
     private final FloatArrayList reaches;
@@ -56,7 +56,6 @@ public class CharacterHairCardStruct extends StructPackage {
 
     // Line \\
 
-    // The point the given distance along the line from its root, held to the line's ends
     public Vector3 sampleAt(float reach, Vector3 out) {
 
         int last = points.size() - 1;
@@ -78,7 +77,6 @@ public class CharacterHairCardStruct extends StructPackage {
         return out.set(points.get(last));
     }
 
-    // How far along the line the row at a strand place lies, read between the rows about it
     public float reachAt(float v) {
 
         int last = rowVs.size() - 1;

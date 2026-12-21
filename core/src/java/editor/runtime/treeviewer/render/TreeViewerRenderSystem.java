@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -12,7 +13,6 @@ import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePreviewLayerStruct;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
@@ -106,7 +106,7 @@ public class TreeViewerRenderSystem extends SystemPackage {
             pushMeshes(layer.getLeafMeshes(), leafMaterialID, window);
         }
 
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
     }
 
     // The impostor's quad at the sphere an instance names, its frame chosen by the camera as the world's are

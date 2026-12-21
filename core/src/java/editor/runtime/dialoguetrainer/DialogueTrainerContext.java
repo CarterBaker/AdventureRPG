@@ -1,5 +1,6 @@
 package editor.runtime.dialoguetrainer;
 
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DialogueTrainerManager;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;

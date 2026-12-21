@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -14,7 +15,6 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.ToolSetting;
@@ -147,7 +147,7 @@ public class MaterialViewerRenderSystem extends SystemPackage {
         pushUniforms(model.getMaterial());
 
         renderManager.pushRenderCall(model, sceneFbo, MaterialViewerSetting.DEPTH_SHAPE, window);
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
     }
 
     // The model drawn with the mesh of the shape the Shape option names

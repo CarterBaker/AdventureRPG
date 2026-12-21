@@ -2,6 +2,7 @@ package editor.bootstrap.recorderpipeline.video;
 
 import java.nio.ByteBuffer;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import org.jcodec.codecs.prores.ProresEncoder;
 import org.jcodec.common.Codec;
 import org.jcodec.common.VideoEncoder.EncodedFrame;
@@ -10,7 +11,6 @@ import org.jcodec.common.model.Picture;
 import org.jcodec.containers.mp4.Brand;
 
 import editor.bootstrap.recorderpipeline.util.VideoFrameUtility;
-import editor.runtime.EditorSetting;
 
 public class ProresVideoEncoderInstance extends QuickTimeVideoEncoderInstance {
 
@@ -58,9 +58,9 @@ public class ProresVideoEncoderInstance extends QuickTimeVideoEncoderInstance {
         ByteBuffer data = encoded.getData();
         int start = data.position();
 
-        data.put(start + EditorSetting.RECORDER_PRORES_PRIMARIES_BYTE, (byte) EditorSetting.RECORDER_COLOR_BT709);
-        data.put(start + EditorSetting.RECORDER_PRORES_TRANSFER_BYTE, (byte) EditorSetting.RECORDER_COLOR_BT709);
-        data.put(start + EditorSetting.RECORDER_PRORES_MATRIX_BYTE, (byte) EditorSetting.RECORDER_COLOR_BT709);
+        data.put(start + RecorderSetting.RECORDER_PRORES_PRIMARIES_BYTE, (byte) RecorderSetting.RECORDER_COLOR_BT709);
+        data.put(start + RecorderSetting.RECORDER_PRORES_TRANSFER_BYTE, (byte) RecorderSetting.RECORDER_COLOR_BT709);
+        data.put(start + RecorderSetting.RECORDER_PRORES_MATRIX_BYTE, (byte) RecorderSetting.RECORDER_COLOR_BT709);
 
         return encoded;
     }

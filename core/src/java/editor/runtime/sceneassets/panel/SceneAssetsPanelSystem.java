@@ -3,9 +3,9 @@ package editor.runtime.sceneassets.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetRowStruct;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetSectionStruct;
@@ -59,7 +59,7 @@ public class SceneAssetsPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.assetsMenu = menuManager.openMenu(EditorSetting.SCENE_ASSETS_MENU, window);
         this.titleLabel = requireEntryPoint(SceneAssetsSetting.ENTRY_TITLE);
 

@@ -1,0 +1,147 @@
+# Editor Tools Pipelines
+
+Code guide for the thirteen tool pipelines under `core/src/java/editor/bootstrap/`: the World Editor and its planners
+(settlement, layout, camera, biome), the construct tools (Construct Editor, Connections, Architecture Builder, Style
+Builder, Ship Viewer), the Item Editor, the Dialogue Trainer and the two animation editors. What each tool does for
+the owner is in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; the shared editor rules are in `Editor.md`
+and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCorePipeline.md`.
+
+---
+
+## Shape every tool shares
+
+- **One pipeline, one manager.** `<Tool>Pipeline` creates `<Tool>Manager`, which owns the tool's state, its revision
+  counters and its status line, and creates its branches (one route each: reading the document, editing, the Properties
+  rows, the preview). The window's runtime context under `editor/runtime/<tool>/` only creates its systems, wires them
+  to the manager and forwards input; it never edits.
+- **Revisions, not polling.** Every manager bumps `revision` (status and view) and, where it has a list, `rowRevision`
+  (palette and Properties rows). Runtime menu systems keep the revision they last showed and rebuild text and rows only
+  when it moves, so a still window does no string work. Each manager's status line is built in one scratch
+  `StringBuilder` it keeps (`statusStringBuilder`).
+- **Documents are Instances.** An open file is an Instance the manager makes with `create(...)`:
+  `AnimationDocumentInstance`, `TreeDocumentInstance`, `ItemDocumentInstance`, and each of a construct's layers,
+  `ConstructEditorPartInstance`. The live ARPG tree of every document is `InfoManager`'s (Save, Revert, dirty marks,
+  change listeners); a tool reads and writes through it and never holds a second copy.
+- **Settings.** Each pipeline's constants are in `<Tool>Setting` beside its pipeline file, one label per class in
+  creation order, and then its runtime context's under their own labels (Menus, Rows, Layers, Text, ...): the context
+  Settings that shared the pipeline's name were merged in and deleted. What several editor pipelines read stays in
+  `EditorSetting` (the character view's shared row, status and palette text, `CHARACTER_VIEW_*`). File keys are the
+  owning game pipeline's: construct, architecture and layout keys are `WorldSetting.CONSTRUCT_KEY_*`,
+  `ARCHITECTURE_KEY_*` and `LAYOUT_KEY_*`, furnishing keys `FurnishingSetting.FURNISHING_KEY_*`.
+
+## World Editor (`worldeditorpipeline`)
+
+| Where | What |
+|---|---|
+| `worldeditormanager/WorldEditorManager` | The world being edited, its layers and modes, the tool table, history routing, the status line |
+| `WorldBiomeBranch` | The biome palette from the world's entry; replacing a deleted biome repaints its colour on the image |
+| `WorldHeightBranch`, `WorldTreeBranch` | Height brush values and live tree edits |
+| `WorldPlacementBranch`, `WorldSelectionBranch` | Hand placements (settlements, constructs, cameras) on the image; picking, box select, moving |
+| `WorldCubeBranch` | A globe's block cube, turned like a trackball and written as `cube_rotation` degrees |
+| `worldeditor/WorldEditorLayer`, `WorldEditorMode` | The layers and placing modes, each carrying its flags |
+| `worldbiome/WorldBiomeEntryStruct` | One palette row |
+
+- **The tool table.** What each tool strokes onto each layer, and what it strokes inverted (Ctrl), is one table indexed
+  by the layer's and the tool's ordinals: the height layer's Brush raises and, inverted, lowers; the biome layer's
+  paints the chosen biome; Erase lays the neutral level; Flatten keeps the value where the stroke began. Only the biome
+  brush and fill need a biome chosen.
+- **Images.** World image pixels are RGBA8888 and always opaque; map colours are `0xRRGGBB` (-1 for a biome the image
+  cannot paint). A globe's layers are its cube map faces side by side, each as tall as the image, so an edit runs across
+  face seams. Every edit regenerates the map tiles and preview chunks it can reach and drains the world again so rivers
+  follow it.
+- **Modes.** `WorldEditorManager.show(WorldEditorMode)` is the one place a mode changes: it ends the stroke under way,
+  and a selection belongs to the mode it was made in. Placing settlements and constructs is asked for by the Hierarchy
+  and the Settlement Planner, placing cameras by the Camera Planner; a placement handed to a planner is edited there.
+- **History.** The cube layer steps through its turns (three floats a turn); every other layer through its image's
+  strokes (`ImagePipeline.md`).
+
+## Planners
+
+- **Settlement Planner** (`settlementplannerpipeline`): designs for the active world only. `SettlementCatalogueBranch`
+  gathers entries (village layouts and constructs) from the live palettes in their order, with the biome's own choice
+  first and every architecture that builds the entry; a settlement no architecture builds is never planned.
+  `SettlementLiveBranch` applies every change to a placement being edited live; `SettlementPreviewBranch` plans the
+  preview (lot and path counts for the status line). A placement reloaded away from under the planner is let go.
+- **Layout Planner** (`layoutplannerpipeline`): `LayoutPlannerNode` (the stages a layout is laid out in),
+  `LayoutPlannerParameter` and `LayoutPlannerRole` are the planner's fixed row tables, each row naming the file group
+  and key it edits (`WorldSetting.LAYOUT_KEY_*`, the road rows `CONSTRUCT_KEY_*`). They describe the layout format's
+  fields, not kinds of content; a new field in the format is a new row.
+- **Camera Planner** and **Biome Planner**: a design (name, height, yaw, pitch) placed through the World Editor's camera
+  mode; the biome planner edits a world's biome list beside the World Editor's palette.
+
+## Construct tools
+
+`constructeditorpipeline`, `architecturebuilderpipeline`, `stylebuilderpipeline`, `shipviewerpipeline`.
+
+
+- **Construct Editor.** A construct is a stack of layers, each a `ConstructEditorPartInstance`: its name, its cells
+  keyed by `Coordinate3Long` from the construct's corner, its furnishings and its spawns, each held as the entry the
+  file holds (entries are never changed in place, so history copies share them), and whether it is shown (never
+  written). `ConstructDocumentBranch` reads the construct's own `layers`, `blocks`, `furnishings` and `spawns` as its
+  first layer, then each of its `parts`. `ConstructPaintBranch` paints cells, `ConstructPlaceBranch` places furnishings
+  (corner in sub-voxels of the item's model grid, spin in quarter turns, the loot a container is filled with) and spawns
+  (an NPC and an offset), `ConstructRuleBranch` holds the game's building rules (octants, solid overlap, the furniture
+  claim boxes). Ctrl inverts the Brush as everywhere.
+- **History.** `ConstructEditorStepStruct` is one step: a copy of every layer (made by the manager with
+  `ConstructEditorPartInstance.copy`), the origin and the selected layer, so undoing a stroke that shifted the construct
+  off its corner puts everything back. Undo takes the popped step's layers as they are, without a second copy. History
+  is capped at `CONSTRUCT_EDITOR_HISTORY_STEPS`.
+- **Connections** (`connectionsmanager`): lays dungeon pieces connector to connector from the origin into a preview;
+  `ConnectionsPieceStruct` is one placed piece.
+- **Architecture Builder**: an architecture's slots (`ArchitectureSlotKind`) and the block each fills; **Style Builder**
+  and **Ship Viewer** preview styles and ships (the Ship Viewer's constants are its context's).
+
+## Item Editor (`itemeditorpipeline`)
+
+- `ItemEditorManager` holds the item list (game items by definition file, workspace items by name in the workspace's
+  Items folder) and the open `ItemDocumentInstance` (the model and the selected part); `ItemLibraryBranch` reads the
+  game's items, `ItemWorkspaceBranch` the workspace, `ItemEditBranch` and `ItemBrushBranch` edit the sub-voxel model
+  (the Brush builds, inverted it digs), `ItemBakeBranch` bakes the painted model into its texture.
+- **Bake.** Faces are packed onto shelves, tallest first, each padded by repeating its edge texels so filtering never
+  reads a neighbour; corners take their U and V axes from `ITEM_BAKE_FACE_U_AXIS` and `ITEM_BAKE_FACE_V_AXIS`.
+- Item and definition names go through the item pipeline's own rule (`ItemRegistryUtility`), never a copy of it.
+
+## Dialogue Trainer (`dialoguetrainerpipeline`)
+
+- `DialogueTrainerManager` lists trained talks for the panel and runs a live session;
+  `DialogueTrainerConversationBranch` files the dialogue pipeline's lessons into talks, turns and answers;
+  `DialogueTrainerTagBranch` marks the words of a line that may be swapped for tags before it is said.
+- Each answer waits for a verdict. A rejecting verdict bars the reply and has the being answer the line again; every
+  verdict is kept as a lesson through `DialogueManager.judge`, which teaches it at once, and the lessons are written
+  when a talk ends or on Save (`DialoguePipeline.md`). A live session runs on the Preview's talk board through
+  `DevDialogueTrainerSystem`.
+- The four Structs are the panel's list rows, gathered again from the lessons whenever their count moves, so they stay
+  Structs.
+
+## Animation Editor and Animation Tree Editor
+
+- **Animation Editor** (`animationeditorpipeline`): `AnimationEditorManager` owns the open clips by name, the character
+  posed and the pose being dragged; `AnimationEditBranch` writes keys, loop and tracks into the clip's ARPG,
+  `AnimationPreviewBranch` rebuilds the preview clip after each edit, `AnimationPropertyBranch` and `AnimationRowBranch`
+  are the Properties rows, `animationeditor/AnimationEditorChannel` the keyable channels with their steps. Keys stay
+  with the joined part; spring bones are simulated, never keyed; an IK chain poses `ANIMATION_EDITOR_CHAIN_POSED_LINKS`
+  bones (root and middle). Recording is the Recorder's (`EditorMedia.md`).
+- **Animation Tree Editor** (`animationtreeeditorpipeline`): `AnimationTreeEditorManager` owns the open trees, the
+  selected layer and node and the simulated state and action; `AnimationTreeEditBranch` renames nodes (every state,
+  action, default and transition reference follows) and edits layers, masks and blend spaces; `AnimationTreeGraphBranch`
+  lays the graph (entry to every node a state, action or the default enters, each cross-fade a link),
+  `AnimationTreePropertyBranch` and `AnimationTreeRowBranch` the Properties rows. A layer with no mask touches every
+  bone fully, so the first weight set starts every bone at full; a single clip becomes a blend space's first entry; a
+  transition needs `ANIMATION_TREE_TRANSITION_MIN_NODES` nodes. The look parameters stay within the angles a body can
+  look.
+
+## Structs kept
+
+`WorldBiomeEntryStruct`, `SettlementPlannerEntryStruct`, `SettlementPlannerArchitectureStruct`, `ItemEntryStruct`
+(palette rows), `ConstructEditorStepStruct` (a history step), `ConnectionsPieceStruct` (a preview piece), and the
+Dialogue Trainer's `DialogueTrainerConversationStruct`, `DialogueTrainerTurnStruct`, `DialogueTrainerAnswerStruct` and
+`DialogueTrainerQuestionStruct` (list rows rebuilt from lessons). `ConstructEditorPartStruct` became
+`ConstructEditorPartInstance` (batch 12): the manager owns a construct's layers and hands them out.
+
+## Traps
+
+- The tool pipelines run only in the editor: nothing in them is on the game's frame path. Their per-frame work is the
+  runtime systems' revision checks; keep string and row building behind a revision.
+- A class comment describes a file format in words (`"layers"`, `"spin"`); the code names the key's setting.
+- Each window's runtime context still holds menu and view systems with features in them (batches 16 and 17 cut them
+  down); move a feature found there into its tool pipeline.

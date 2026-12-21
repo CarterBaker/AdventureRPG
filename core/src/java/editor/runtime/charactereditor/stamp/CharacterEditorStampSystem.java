@@ -1,6 +1,7 @@
 package editor.runtime.charactereditor.stamp;
 
 import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
@@ -249,7 +250,7 @@ public class CharacterEditorStampSystem extends SystemPackage {
                 direction.z * up.x - direction.x * up.z,
                 direction.x * up.y - direction.y * up.x);
 
-        if (sideScratch.length() > EditorSetting.CHARACTER_VIEW_RAY_EPSILON)
+        if (sideScratch.length() > CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON)
             sideScratch.normalize();
 
         attachScratch.set(up).normalize();

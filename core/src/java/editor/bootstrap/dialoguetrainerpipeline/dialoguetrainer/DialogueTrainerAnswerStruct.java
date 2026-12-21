@@ -25,7 +25,7 @@ public class DialogueTrainerAnswerStruct extends StructPackage {
     // Verdict
     private final String verdictName;
     private final boolean rejected;
-    private final LessonStruct lesson;
+    private final LessonStruct lessonStruct;
 
     // Constructor \\
 
@@ -36,7 +36,7 @@ public class DialogueTrainerAnswerStruct extends StructPackage {
             String intentName,
             String verdictName,
             boolean rejected,
-            LessonStruct lesson) {
+            LessonStruct lessonStruct) {
 
         // Identity
         this.key = key;
@@ -49,7 +49,7 @@ public class DialogueTrainerAnswerStruct extends StructPackage {
         // Verdict
         this.verdictName = verdictName;
         this.rejected = rejected;
-        this.lesson = lesson;
+        this.lessonStruct = lessonStruct;
     }
 
     // Accessible \\
@@ -79,10 +79,10 @@ public class DialogueTrainerAnswerStruct extends StructPackage {
     }
 
     public boolean isAwaiting() {
-        return lesson == null;
+        return lessonStruct == null;
     }
 
     public LessonStruct getLesson() {
-        return lesson;
+        return lessonStruct;
     }
 }

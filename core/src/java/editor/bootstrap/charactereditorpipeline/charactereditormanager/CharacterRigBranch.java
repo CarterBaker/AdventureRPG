@@ -8,11 +8,12 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -79,9 +80,9 @@ class CharacterRigBranch extends BranchPackage {
     private RigHandle rigHandle;
     private boolean structureChanged;
     private String refusal;
-    private CharacterViewHistoryStruct history;
+    private CharacterViewHistoryStruct characterViewHistoryStruct;
 
-    // Draft — one entry per bone of the rig as it stands in its entry, storage only ever growing
+    // Draft
     private ObjectArrayList<String> boneNames;
     private IntArrayList parents;
     private ObjectArrayList<Vector3> positions;
@@ -91,7 +92,7 @@ class CharacterRigBranch extends BranchPackage {
     private int boneCount;
     private int selectedBone;
 
-    // Sliders — every bone's slider channels folded together as the race was last previewed with them
+    // Sliders
     private long sliderSignature;
 
     // Gesture
@@ -113,13 +114,13 @@ class CharacterRigBranch extends BranchPackage {
     private ObjectArrayList<String> previousNames;
     private IntArrayList previousParents;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Rig
-        this.history = new CharacterViewHistoryStruct();
+        this.characterViewHistoryStruct = new CharacterViewHistoryStruct();
 
         // Draft
         this.boneNames = new ObjectArrayList<>();
@@ -152,6 +153,7 @@ class CharacterRigBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.rigManager = get(RigManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
@@ -164,30 +166,27 @@ class CharacterRigBranch extends BranchPackage {
 
     // Rig \\
 
-    // Follows the rig the active character is built on, reading it afresh whenever that rig changes
-    void sync(RigHandle activeRig) {
+    void sync(RigHandle activeRigHandle) {
 
-        if (activeRig == rigHandle)
+        if (activeRigHandle == rigHandle)
             return;
 
-        this.rigHandle = activeRig;
-        this.selectedBone = activeRig != null ? 0 : EngineSetting.INDEX_NOT_FOUND;
-        this.sliderSignature = activeRig != null ? resolveSliderSignature() : 0L;
+        this.rigHandle = activeRigHandle;
+        this.selectedBone = activeRigHandle != null ? 0 : EngineSetting.INDEX_NOT_FOUND;
+        this.sliderSignature = activeRigHandle != null ? resolveSliderSignature() : 0L;
         this.structureChanged = false;
         this.refusal = null;
-        history.clear();
+        characterViewHistoryStruct.clear();
         reload();
     }
 
-    // A change to a rig entry, made here or in the Info Panel: the draft read again and the bind pose applied, the race
-    // previewed again when a bone's slider channels changed, so they show at once
-    void refreshEntry(InfoEntryStruct entry) {
+    void refreshEntry(InfoEntryStruct infoEntryStruct) {
 
-        if (rigHandle == null || !entry.getEntryName().equals(rigHandle.getRigName()))
+        if (rigHandle == null || !infoEntryStruct.getEntryName().equals(rigHandle.getRigName()))
             return;
 
         reload();
-        apply(entry.getArpg());
+        apply(infoEntryStruct.getArpg());
 
         long sliderSignature = resolveSliderSignature();
 
@@ -199,20 +198,17 @@ class CharacterRigBranch extends BranchPackage {
         characterEditorManager.notifyChanged();
     }
 
-    // Every bone's slider channels folded into one number, so a change to them is told from a joint dragged
     private long resolveSliderSignature() {
 
         long signature = 0L;
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++)
-            signature = signature * EditorSetting.CHARACTER_RIG_SLIDER_SIGNATURE_PRIME
+            signature = signature * CharacterEditorSetting.CHARACTER_RIG_SLIDER_SIGNATURE_PRIME
                     + rigHandle.getBone(i).getSliderChannels() + 1;
 
         return signature;
     }
 
-    // The rig applied live; bones added since the start change in place, the open meshes' weights following their
-    // bones by name and the race previewed again, while a change to a bone loaded at the start waits for the next
     private void apply(ArpgObjectStruct rigArpg) {
 
         int revision = rigHandle.getStructureRevision();
@@ -246,8 +242,6 @@ class CharacterRigBranch extends BranchPackage {
         }
     }
 
-    // Where each bone the rig held before stands now, by name; a bone gone hands its place to its nearest ancestor
-    // still there
     private int[] resolveBoneRemap() {
 
         int[] remap = new int[previousNames.size()];
@@ -270,12 +264,12 @@ class CharacterRigBranch extends BranchPackage {
         if (rigHandle == null)
             return null;
 
-        InfoEntryStruct entry = infoManager.findEntry(
+        InfoEntryStruct infoEntryStruct = infoManager.findEntry(
                 InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getRigName(),
                 rigHandle.getRigName());
 
-        return entry != null ? entry.getArpg() : null;
+        return infoEntryStruct != null ? infoEntryStruct.getArpg() : null;
     }
 
     private ArpgArrayStruct getBonesArpg() {
@@ -289,7 +283,6 @@ class CharacterRigBranch extends BranchPackage {
 
     // Draft \\
 
-    // Every bone of the entry read into the draft, each joint placed by its parent's, the selection kept in range
     private void reload() {
 
         ArpgArrayStruct bones = getBonesArpg();
@@ -318,11 +311,11 @@ class CharacterRigBranch extends BranchPackage {
 
         boneNames.set(boneIndex, ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
         parents.set(boneIndex, findBefore(
-                ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_PARENT, ""),
+                ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, ""),
                 boneIndex));
-        readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, 0f, positions.get(boneIndex));
-        readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, 0f, rotations.get(boneIndex));
-        readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, GeometrySetting.DEFAULT_BONE_SIZE,
+        readVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, 0f, positions.get(boneIndex));
+        readVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, 0f, rotations.get(boneIndex));
+        readVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, GeometrySetting.DEFAULT_BONE_SIZE,
                 sizes.get(boneIndex));
 
         TransformUtility.composeLocal(
@@ -346,10 +339,9 @@ class CharacterRigBranch extends BranchPackage {
         out.set(
                 CharacterViewUtility.getComponent(boneArpg, key, 0, defaultValue),
                 CharacterViewUtility.getComponent(boneArpg, key, 1, defaultValue),
-                CharacterViewUtility.getComponent(boneArpg, key, 2, defaultValue));
+                CharacterViewUtility.getComponent(boneArpg, key, EngineSetting.AXIS_Z, defaultValue));
     }
 
-    // A bone named before another in the draft, as a parent must be
     private int findBefore(String boneName, int limit) {
 
         for (int i = 0; i < limit; i++)
@@ -363,12 +355,10 @@ class CharacterRigBranch extends BranchPackage {
         return findBefore(boneName, boneCount);
     }
 
-    // A bone of the draft by name, INDEX_NOT_FOUND when the rig holds none of it
     int findBoneIndex(String boneName) {
         return findBone(boneName);
     }
 
-    // A bone's first child in the draft, or none
     int findFirstChild(int boneIndex) {
 
         for (int i = boneIndex + 1; i < boneCount; i++)
@@ -380,12 +370,10 @@ class CharacterRigBranch extends BranchPackage {
 
     // Edits \\
 
-    // One change to the rig's bones, recorded for undo first unless a gesture already holds the rig as it stood
     private void edit(Consumer<ArpgArrayStruct> editor) {
         editRig(rig -> editor.accept(rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES)));
     }
 
-    // One change to the rig as a whole, recorded for undo first
     void editRig(Consumer<ArpgObjectStruct> editor) {
 
         ArpgObjectStruct rigArpg = getRigArpg();
@@ -393,7 +381,7 @@ class CharacterRigBranch extends BranchPackage {
         if (rigArpg == null || refuseShared())
             return;
 
-        history.record(rigArpg);
+        characterViewHistoryStruct.record(rigArpg);
         infoManager.editEntry(
                 InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getRigName(),
@@ -401,22 +389,21 @@ class CharacterRigBranch extends BranchPackage {
                 editor.andThen(this::keepLeaderBones));
     }
 
-    // In a rig following the character's, every bone they share written back as the character's rig holds it, its
-    // sliders left to the character
     private void keepLeaderBones(ArpgObjectStruct rigArpg) {
 
         if (!rigHandle.isFollower())
             return;
 
-        InfoEntryStruct leaderEntry = infoManager.findEntry(
+        InfoEntryStruct leaderInfoEntryStruct = infoManager.findEntry(
                 InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getLeaderRig().getRigName(),
                 rigHandle.getLeaderRig().getRigName());
 
-        if (leaderEntry == null)
+        if (leaderInfoEntryStruct == null)
             return;
 
-        ArpgArrayStruct leaderBones = leaderEntry.getArpg().getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+        ArpgArrayStruct leaderBones =
+                leaderInfoEntryStruct.getArpg().getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
         ArpgArrayStruct bones = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
         int shared = Math.min(rigHandle.getSharedBoneCount(), Math.min(leaderBones.size(), bones.size()));
 
@@ -424,7 +411,7 @@ class CharacterRigBranch extends BranchPackage {
 
             ArpgObjectStruct bone = leaderBones.get(i).getAsObject().deepCopy();
 
-            bone.remove(EditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
+            bone.remove(CharacterEditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
             bones.set(i, bone);
         }
     }
@@ -437,17 +424,16 @@ class CharacterRigBranch extends BranchPackage {
                 rig -> CharacterViewUtility.replaceObject(rig, snapshot));
     }
 
-    // One axis of a bone's position, rotation or size
     void setComponent(int boneIndex, String field, int axis, float value) {
 
         if (refuseLeaderBone(boneIndex))
             return;
 
-        float defaultValue = field.equals(EditorSetting.CHARACTER_EDITOR_FIELD_SIZE)
+        float defaultValue = field.equals(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE)
                 ? GeometrySetting.DEFAULT_BONE_SIZE
                 : 0f;
-        float written = field.equals(EditorSetting.CHARACTER_EDITOR_FIELD_SIZE)
-                ? Math.max(EditorSetting.CHARACTER_RIG_SIZE_MIN, value)
+        float written = field.equals(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE)
+                ? Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, value)
                 : value;
 
         edit(bones -> CharacterViewUtility.setObjectComponent(
@@ -461,7 +447,6 @@ class CharacterRigBranch extends BranchPackage {
 
     // Gestures \\
 
-    // Opens one undo step for a drag on the selected bone, holding where it started
     boolean beginGesture() {
 
         ArpgObjectStruct rigArpg = getRigArpg();
@@ -470,7 +455,7 @@ class CharacterRigBranch extends BranchPackage {
                 || refuseLeaderBone(selectedBone))
             return false;
 
-        history.begin(rigArpg);
+        characterViewHistoryStruct.begin(rigArpg);
         gesturePosition.set(positions.get(selectedBone));
         gestureRotation.set(rotations.get(selectedBone));
         gestureSize.set(sizes.get(selectedBone));
@@ -480,7 +465,6 @@ class CharacterRigBranch extends BranchPackage {
         return true;
     }
 
-    // The selected joint carried by a move in the world from where the drag began, children following
     void moveGesture(Vector3 worldMove) {
 
         int boneIndex = selectedBone;
@@ -488,12 +472,12 @@ class CharacterRigBranch extends BranchPackage {
         CharacterPoseUtility.transformDirection(gestureParentInverse, worldMove.x, worldMove.y, worldMove.z,
                 vectorScratch);
         vectorScratch.add(gesturePosition);
-        edit(bones -> writeVector(bones.get(boneIndex).getAsObject(), EditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
-                vectorScratch));
+        edit(
+                bones -> writeVector(
+                        bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                        vectorScratch));
     }
 
-    // The selected bone's bind rotation turned in the world about its joint from where the drag began, its children
-    // carried with it; the twin across the body turned the mirrored way while mirroring
     void rotateGesture(Matrix4 worldTurn, boolean mirror) {
 
         int boneIndex = selectedBone;
@@ -505,26 +489,27 @@ class CharacterRigBranch extends BranchPackage {
         CharacterPoseUtility.toEuler(matrixScratchA, gestureRotation, vectorScratch);
         edit(bones -> {
 
-            writeVector(bones.get(boneIndex).getAsObject(), EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION,
+            writeVector(bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION,
                     vectorScratch);
 
             if (twin != EngineSetting.INDEX_NOT_FOUND && twin != boneIndex)
-                writeVector(bones.get(twin).getAsObject(), EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION,
+                writeVector(bones.get(twin).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION,
                         vectorScratch.set(vectorScratch.x, -vectorScratch.y, -vectorScratch.z));
         });
     }
 
-    // The selected bone's size grown or shrunk from what it was when the drag began
     void scaleGesture(float factorX, float factorY, float factorZ) {
 
         int boneIndex = selectedBone;
 
         vectorScratch.set(
-                Math.max(EditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.x * factorX),
-                Math.max(EditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.y * factorY),
-                Math.max(EditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.z * factorZ));
-        edit(bones -> writeVector(bones.get(boneIndex).getAsObject(), EditorSetting.CHARACTER_EDITOR_FIELD_SIZE,
-                vectorScratch));
+                Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.x * factorX),
+                Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.y * factorY),
+                Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.z * factorZ));
+        edit(
+                bones -> writeVector(
+                        bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE,
+                        vectorScratch));
     }
 
     void endGesture() {
@@ -532,24 +517,23 @@ class CharacterRigBranch extends BranchPackage {
         ArpgObjectStruct rigArpg = getRigArpg();
 
         if (rigArpg != null)
-            history.commit(rigArpg);
+            characterViewHistoryStruct.commit(rigArpg);
     }
 
     void cancelGesture() {
 
-        ArpgObjectStruct snapshot = history.cancel();
+        ArpgObjectStruct snapshot = characterViewHistoryStruct.cancel();
 
         if (snapshot != null && rigHandle != null)
             replace(snapshot);
     }
 
     boolean isGesturing() {
-        return history.isOpen();
+        return characterViewHistoryStruct.isOpen();
     }
 
     // Structure \\
 
-    // A new child of the selected bone at a point in the world, or a step above it, named after the parent
     void addBone(Vector3 worldPoint) {
 
         if (selectedBone == EngineSetting.INDEX_NOT_FOUND)
@@ -557,8 +541,8 @@ class CharacterRigBranch extends BranchPackage {
 
         int parent = selectedBone;
         String boneName = resolveNewName(boneNames.get(parent));
-        Vector3 position = new Vector3(0f, EditorSetting.CHARACTER_RIG_NEW_BONE_OFFSET, 0f);
-        float size = EditorSetting.CHARACTER_RIG_NEW_BONE_SIZE;
+        Vector3 position = new Vector3(0f, CharacterEditorSetting.CHARACTER_RIG_NEW_BONE_OFFSET, 0f);
+        float size = CharacterEditorSetting.CHARACTER_RIG_NEW_BONE_SIZE;
 
         if (worldPoint != null) {
             matrixScratchA.set(worldMatrices.get(parent)).inverse();
@@ -568,23 +552,21 @@ class CharacterRigBranch extends BranchPackage {
         ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
         boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
-        boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_PARENT, boneNames.get(parent));
-        writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
-        writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(size, size, size));
+        boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, boneNames.get(parent));
+        writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
+        writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(size, size, size));
 
         edit(bones -> bones.add(boneArpg));
         pickBone(findBone(boneName));
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_ADDED + boneName);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_ADDED + boneName);
     }
 
-    // Bones a model brought with it, each a child of the parent named for it at its point in the world, all in one
-    // edit. A parent the rig lacks and the list does not add before its child gives way to the rig's first bone
     void addBones(ObjectArrayList<String> names, ObjectArrayList<String> parents, float[] worldPoints) {
 
         ObjectArrayList<ArpgObjectStruct> added = new ObjectArrayList<>(names.size());
         ObjectArrayList<Vector3> anchorPoints = new ObjectArrayList<>(names.size());
         int[] anchors = new int[names.size()];
-        float size = EditorSetting.CHARACTER_RIG_NEW_BONE_SIZE;
+        float size = CharacterEditorSetting.CHARACTER_RIG_NEW_BONE_SIZE;
 
         for (int i = 0; i < names.size(); i++) {
 
@@ -597,7 +579,9 @@ class CharacterRigBranch extends BranchPackage {
 
             matrixScratchA.set(worldMatrices.get(anchor)).inverse();
             CharacterPoseUtility.transformPoint(
-                    matrixScratchA, worldPoints[i * 3], worldPoints[i * 3 + 1], worldPoints[i * 3 + 2], anchorPoint);
+                    matrixScratchA, worldPoints[i * EngineSetting.AXIS_COUNT],
+                    worldPoints[i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y],
+                    worldPoints[i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z], anchorPoint);
             position.set(anchorPoint);
 
             if (underAdded)
@@ -610,9 +594,11 @@ class CharacterRigBranch extends BranchPackage {
             anchorPoints.add(anchorPoint);
             boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, names.get(i));
             boneArpg.addProperty(
-                    EditorSetting.CHARACTER_RIG_FIELD_PARENT, underAdded ? parents.get(i) : boneNames.get(anchor));
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(size, size, size));
+                    CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT,
+                    underAdded ? parents.get(i) : boneNames.get(anchor));
+            writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
+            writeVector(
+                    boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(size, size, size));
             added.add(boneArpg);
         }
 
@@ -622,24 +608,22 @@ class CharacterRigBranch extends BranchPackage {
         });
     }
 
-    // A chain of bones on every digit found below each of a region's bones in a body mesh, the digits already rigged
-    // left as they are, all in one edit
-    void addDigits(RiggedMeshStruct mesh, CharacterRegionStruct region) {
+    void addDigits(RiggedMeshStruct riggedMeshStruct, CharacterRegionStruct characterRegionStruct) {
 
         ObjectArrayList<ArpgObjectStruct> added = new ObjectArrayList<>();
         ObjectArrayList<CharacterDigitStruct> digits = new ObjectArrayList<>();
 
-        int[] partBones = region.getPartBones();
+        int[] partBones = characterRegionStruct.getPartBones();
 
         for (int p = 0; p < partBones.length; p++) {
 
-            String rootName = mesh.getRigHandle().getBone(partBones[p]).getName();
+            String rootName = riggedMeshStruct.getRigHandle().getBone(partBones[p]).getName();
             int root = findBone(rootName);
 
             if (root == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            characterDigitBranch.detect(mesh, partBones[p], digits);
+            characterDigitBranch.detect(riggedMeshStruct, partBones[p], digits);
             matrixScratchA.set(worldMatrices.get(root)).inverse();
 
             String side = CharacterMeshUtility.toSideSuffix(rootName);
@@ -649,7 +633,7 @@ class CharacterRigBranch extends BranchPackage {
         }
 
         if (added.isEmpty()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_NO_DIGITS);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_NO_DIGITS);
             return;
         }
 
@@ -657,32 +641,31 @@ class CharacterRigBranch extends BranchPackage {
             for (int i = 0; i < added.size(); i++)
                 bones.add(added.get(i));
         });
-        characterEditorManager.setStatusMessage(added.size() + EditorSetting.CHARACTER_RIG_MESSAGE_DIGITS);
+        characterEditorManager.setStatusMessage(added.size() + CharacterEditorSetting.CHARACTER_RIG_MESSAGE_DIGITS);
     }
 
-    // One digit's bones, each placed from the last in the root's frame, sized to the segment it covers
     private void layChain(
-            CharacterDigitStruct digit,
+            CharacterDigitStruct characterDigitStruct,
             String rootName,
             String side,
             ObjectArrayList<ArpgObjectStruct> added) {
 
-        int jointCount = digit.getJointCount();
+        int jointCount = characterDigitStruct.getJointCount();
 
-        if (findBone(CharacterMeshUtility.toDigitBoneName(digit.getName(), 0, jointCount, side))
+        if (findBone(CharacterMeshUtility.toDigitBoneName(characterDigitStruct.getName(), 0, jointCount, side))
                 != EngineSetting.INDEX_NOT_FOUND)
             return;
 
         Vector3 previous = new Vector3();
         Vector3 local = new Vector3();
         String parentName = rootName;
-        float thickness = Math.max(digit.getThickness(), EditorSetting.CHARACTER_RIG_SIZE_MIN);
+        float thickness = Math.max(characterDigitStruct.getThickness(), CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN);
 
         for (int j = 0; j < jointCount; j++) {
 
-            Vector3 joint = digit.getJoint(j);
-            Vector3 end = digit.getSegmentEnd(j);
-            String boneName = CharacterMeshUtility.toDigitBoneName(digit.getName(), j, jointCount, side);
+            Vector3 joint = characterDigitStruct.getJoint(j);
+            Vector3 end = characterDigitStruct.getSegmentEnd(j);
+            String boneName = CharacterMeshUtility.toDigitBoneName(characterDigitStruct.getName(), j, jointCount, side);
             float length = new Vector3(end).subtract(joint).length();
 
             CharacterPoseUtility.transformPoint(matrixScratchA, joint.x, joint.y, joint.z, local);
@@ -690,10 +673,12 @@ class CharacterRigBranch extends BranchPackage {
             ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
             boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
-            boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, new Vector3(local).subtract(previous));
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(
-                    thickness, Math.max(length, EditorSetting.CHARACTER_RIG_SIZE_MIN), thickness));
+            boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
+            writeVector(
+                    boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                    new Vector3(local).subtract(previous));
+            writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(
+                    thickness, Math.max(length, CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN), thickness));
             added.add(boneArpg);
 
             previous.set(local);
@@ -703,23 +688,21 @@ class CharacterRigBranch extends BranchPackage {
 
     // Hair \\
 
-    // A spring chain on every lock of long hair found in a hair mesh's cards, hung from the bone the hair grows on;
-    // a lock rooted within the lock radius of a hair chain already rigged takes that chain and is left as it is
-    void addHairLocks(RiggedMeshStruct mesh) {
+    void addHairLocks(RiggedMeshStruct riggedMeshStruct) {
 
         ObjectArrayList<CharacterHairCardStruct> cards = new ObjectArrayList<>();
         ObjectArrayList<CharacterHairLockStruct> locks = new ObjectArrayList<>();
 
-        characterHairBranch.detectCards(mesh, cards);
-        characterHairBranch.detectLocks(mesh, locks);
+        characterHairBranch.detectCards(riggedMeshStruct, cards);
+        characterHairBranch.detectLocks(riggedMeshStruct, locks);
 
-        int anchorIndex = characterHairBranch.resolveAnchor(mesh, cards);
+        int anchorIndex = characterHairBranch.resolveAnchor(riggedMeshStruct, cards);
         int anchor = anchorIndex != EngineSetting.INDEX_NOT_FOUND
-                ? findBone(mesh.getRigHandle().getBone(anchorIndex).getName())
+                ? findBone(riggedMeshStruct.getRigHandle().getBone(anchorIndex).getName())
                 : EngineSetting.INDEX_NOT_FOUND;
 
         if (anchor == EngineSetting.INDEX_NOT_FOUND || locks.isEmpty()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_NO_HAIR);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_NO_HAIR);
             return;
         }
 
@@ -733,25 +716,26 @@ class CharacterRigBranch extends BranchPackage {
 
         for (int l = 0; l < locks.size(); l++) {
 
-            CharacterHairLockStruct lock = locks.get(l);
+            CharacterHairLockStruct characterHairLockStruct = locks.get(l);
 
-            if (isNearAny(lock.getRoot(), roots))
+            if (isNearAny(characterHairLockStruct.getRoot(), roots))
                 continue;
 
             number = resolveLockNumber(number, addedBones);
-            layLock(lock, number, boneNames.get(anchor), addedBones, addedChains);
-            roots.add(lock.getRoot());
+            layLock(characterHairLockStruct, number, boneNames.get(anchor), addedBones, addedChains);
+            roots.add(characterHairLockStruct.getRoot());
         }
 
         if (addedChains.isEmpty()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_NO_HAIR);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_NO_HAIR);
             return;
         }
 
         editRig(rig -> {
 
             ArpgArrayStruct bones = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
-            ArpgArrayStruct chains = CharacterViewUtility.requireArray(rig, EditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
+            ArpgArrayStruct chains =
+                    CharacterViewUtility.requireArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
 
             for (int i = 0; i < addedBones.size(); i++)
                 bones.add(addedBones.get(i));
@@ -759,10 +743,9 @@ class CharacterRigBranch extends BranchPackage {
             for (int i = 0; i < addedChains.size(); i++)
                 chains.add(addedChains.get(i));
         });
-        characterEditorManager.setStatusMessage(addedChains.size() + EditorSetting.CHARACTER_RIG_MESSAGE_HAIR);
+        characterEditorManager.setStatusMessage(addedChains.size() + CharacterEditorSetting.CHARACTER_RIG_MESSAGE_HAIR);
     }
 
-    // Where every hair chain already rigged takes root, its first joint in the draft
     private void collectHairRoots(ObjectArrayList<Vector3> roots) {
 
         ArpgArrayStruct chains = getSpringsArpg();
@@ -772,7 +755,7 @@ class CharacterRigBranch extends BranchPackage {
             int root = findBone(readSpringBone(chains.get(c).getAsObject(), 0));
 
             if (root == EngineSetting.INDEX_NOT_FOUND
-                    || !boneNames.get(root).startsWith(EditorSetting.CHARACTER_HAIR_LOCK_PREFIX))
+                    || !boneNames.get(root).startsWith(CharacterEditorSetting.CHARACTER_HAIR_LOCK_PREFIX))
                 continue;
 
             Vector3 point = new Vector3();
@@ -785,15 +768,13 @@ class CharacterRigBranch extends BranchPackage {
     private boolean isNearAny(Vector3 point, ObjectArrayList<Vector3> roots) {
 
         for (int i = 0; i < roots.size(); i++)
-            if (new Vector3(point).subtract(roots.get(i)).length() <= EditorSetting.CHARACTER_HAIR_LOCK_RADIUS)
+            if (new Vector3(point).subtract(roots.get(i)).length() <= CharacterEditorSetting.CHARACTER_HAIR_LOCK_RADIUS)
                 return true;
 
         return false;
     }
 
-    // The first lock number from the one given whose first bone neither the rig nor this edit names yet
     private int resolveLockNumber(int from, ObjectArrayList<ArpgObjectStruct> addedBones) {
-
         for (int number = from;; number++) {
 
             String boneName = toLockBoneName(number, 0);
@@ -804,11 +785,11 @@ class CharacterRigBranch extends BranchPackage {
     }
 
     private String toLockBoneName(int number, int joint) {
-        return toLockName(number) + EditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR + (joint + 1);
+        return toLockName(number) + CharacterEditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR + (joint + 1);
     }
 
     private String toLockName(int number) {
-        return EditorSetting.CHARACTER_HAIR_LOCK_PREFIX + number;
+        return CharacterEditorSetting.CHARACTER_HAIR_LOCK_PREFIX + number;
     }
 
     private ArpgObjectStruct findBoneArpg(ObjectArrayList<ArpgObjectStruct> bones, String boneName) {
@@ -820,10 +801,8 @@ class CharacterRigBranch extends BranchPackage {
         return null;
     }
 
-    // One lock's bones, each placed from the last in the anchor's frame and sized to the segment it covers, and the
-    // spring chain they make with the settings a new chain starts with
     private void layLock(
-            CharacterHairLockStruct lock,
+            CharacterHairLockStruct characterHairLockStruct,
             int number,
             String anchorName,
             ObjectArrayList<ArpgObjectStruct> addedBones,
@@ -833,14 +812,14 @@ class CharacterRigBranch extends BranchPackage {
         Vector3 local = new Vector3();
         ArpgArrayStruct chainBones = new ArpgArrayStruct();
         String parentName = anchorName;
-        float thickness = lock.getThickness();
+        float thickness = characterHairLockStruct.getThickness();
 
-        for (int j = 0; j < lock.getJointCount(); j++) {
+        for (int j = 0; j < characterHairLockStruct.getJointCount(); j++) {
 
-            Vector3 joint = lock.getJoint(j);
+            Vector3 joint = characterHairLockStruct.getJoint(j);
             String boneName = toLockBoneName(number, j);
-            float length = j + 1 < lock.getJointCount()
-                    ? new Vector3(lock.getJoint(j + 1)).subtract(joint).length()
+            float length = j + 1 < characterHairLockStruct.getJointCount()
+                    ? new Vector3(characterHairLockStruct.getJoint(j + 1)).subtract(joint).length()
                     : thickness;
 
             CharacterPoseUtility.transformPoint(matrixScratchA, joint.x, joint.y, joint.z, local);
@@ -848,10 +827,12 @@ class CharacterRigBranch extends BranchPackage {
             ArpgObjectStruct boneArpg = new ArpgObjectStruct();
 
             boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
-            boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, new Vector3(local).subtract(previous));
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(
-                    thickness, Math.max(length, EditorSetting.CHARACTER_RIG_SIZE_MIN), thickness));
+            boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
+            writeVector(
+                    boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                    new Vector3(local).subtract(previous));
+            writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, vectorScratch.set(
+                    thickness, Math.max(length, CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN), thickness));
             addedBones.add(boneArpg);
             chainBones.add(boneName);
 
@@ -864,8 +845,6 @@ class CharacterRigBranch extends BranchPackage {
 
     // Springs \\
 
-    // A spring chain from a bone down the single children below it, and one from its twin across the body; none
-    // where the bone has no child, is the root or already belongs to a chain or an IK handle
     void addSpringChain(int boneIndex) {
 
         ObjectArrayList<ArpgObjectStruct> added = new ObjectArrayList<>();
@@ -874,29 +853,29 @@ class CharacterRigBranch extends BranchPackage {
         laySpringChain(findTwin(boneIndex), added);
 
         if (added.isEmpty()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_SPRING_NONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SPRING_NONE);
             return;
         }
 
         editRig(rig -> {
 
-            ArpgArrayStruct chains = CharacterViewUtility.requireArray(rig, EditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
+            ArpgArrayStruct chains =
+                    CharacterViewUtility.requireArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
 
             for (int i = 0; i < added.size(); i++)
                 chains.add(added.get(i));
         });
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_SPRING_ADDED
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SPRING_ADDED
                 + ArpgUtility.getString(added.get(0), EditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
     }
 
-    // The spring chains holding a bone and its twin removed, their bones kept
     void removeSpringChain(int boneIndex) {
 
         int chain = findSpringChain(boneIndex);
         int twinChain = findSpringChain(findTwin(boneIndex));
 
         if (chain == EngineSetting.INDEX_NOT_FOUND && twinChain == EngineSetting.INDEX_NOT_FOUND) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_SPRING_FREE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SPRING_FREE);
             return;
         }
 
@@ -904,13 +883,13 @@ class CharacterRigBranch extends BranchPackage {
 
         editRig(rig -> {
 
-            ArpgArrayStruct chains = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
+            ArpgArrayStruct chains = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS);
 
             for (int i = chains.size() - 1; i >= 0; i--)
                 if (i == chain || i == twinChain)
                     chains.remove(i);
         });
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_SPRING_REMOVED + name);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SPRING_REMOVED + name);
     }
 
     private void laySpringChain(int boneIndex, ObjectArrayList<ArpgObjectStruct> added) {
@@ -931,10 +910,11 @@ class CharacterRigBranch extends BranchPackage {
         if (chainBones.size() < AnimationSetting.RIG_SPRING_MIN_BONES)
             return;
 
-        added.add(buildSpringChain(boneNames.get(boneIndex) + EditorSetting.CHARACTER_RIG_SPRING_SUFFIX, chainBones));
+        added.add(
+                buildSpringChain(
+                        boneNames.get(boneIndex) + CharacterEditorSetting.CHARACTER_RIG_SPRING_SUFFIX, chainBones));
     }
 
-    // Whether a bone already belongs to a spring chain, one about to be added, or an IK handle
     private boolean isChained(int boneIndex, ObjectArrayList<ArpgObjectStruct> added) {
 
         if (findSpringChain(boneIndex) != EngineSetting.INDEX_NOT_FOUND || isIkBone(boneIndex))
@@ -951,10 +931,10 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct rigArpg = getRigArpg();
 
-        if (rigArpg == null || !ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_IK))
+        if (rigArpg == null || !ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_IK))
             return false;
 
-        ArpgArrayStruct chains = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_IK);
+        ArpgArrayStruct chains = rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_IK);
 
         for (int i = 0; i < chains.size(); i++)
             if (namesBone(chains.get(i).getAsObject(), boneNames.get(boneIndex)))
@@ -963,7 +943,6 @@ class CharacterRigBranch extends BranchPackage {
         return false;
     }
 
-    // A bone's one child, or none when it has none or several
     private int findOnlyChild(int boneIndex) {
 
         int child = EngineSetting.INDEX_NOT_FOUND;
@@ -987,17 +966,17 @@ class CharacterRigBranch extends BranchPackage {
         chainArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, name);
         chainArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, chainBones);
 
-        for (int i = 0; i < EditorSetting.CHARACTER_RIG_SPRING_FIELDS.length; i++)
+        for (int i = 0; i < CharacterEditorSetting.CHARACTER_RIG_SPRING_FIELDS.length; i++)
             chainArpg.addProperty(
-                    EditorSetting.CHARACTER_RIG_SPRING_FIELDS[i],
-                    EditorSetting.CHARACTER_RIG_SPRING_DEFAULTS[i]);
+                    CharacterEditorSetting.CHARACTER_RIG_SPRING_FIELDS[i],
+                    CharacterEditorSetting.CHARACTER_RIG_SPRING_DEFAULTS[i]);
 
-        chainArpg.add(EditorSetting.CHARACTER_RIG_FIELD_COLLIDERS, characterColliderBranch.buildColliderNames());
+        chainArpg.add(
+                CharacterEditorSetting.CHARACTER_RIG_FIELD_COLLIDERS, characterColliderBranch.buildColliderNames());
 
         return chainArpg;
     }
 
-    // The spring chain whose bones name a bone, by its place in the rig's springs; INDEX_NOT_FOUND when none does
     int findSpringChain(int boneIndex) {
 
         ArpgArrayStruct chains = getSpringsArpg();
@@ -1031,8 +1010,8 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct rigArpg = getRigArpg();
 
-        return rigArpg != null && ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
-                ? rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
+        return rigArpg != null && ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
+                ? rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS)
                 : null;
     }
 
@@ -1041,28 +1020,24 @@ class CharacterRigBranch extends BranchPackage {
                 getSpringsArpg().get(chainIndex).getAsObject(), EditorSetting.CHARACTER_RIG_FIELD_NAME, "");
     }
 
-    // One setting of a spring chain, by its place in CHARACTER_RIG_SPRING_FIELDS
     float getSpringValue(int chainIndex, int field) {
         return ArpgUtility.getFloat(
                 getSpringsArpg().get(chainIndex).getAsObject(),
-                EditorSetting.CHARACTER_RIG_SPRING_FIELDS[field],
-                EditorSetting.CHARACTER_RIG_SPRING_DEFAULTS[field]);
+                CharacterEditorSetting.CHARACTER_RIG_SPRING_FIELDS[field],
+                CharacterEditorSetting.CHARACTER_RIG_SPRING_DEFAULTS[field]);
     }
 
-    // One setting of a spring chain written, held to its range, and simulated so at once
     void setSpringValue(int chainIndex, int field, float value) {
 
         float written = CharacterViewUtility.round(
-                CharacterViewUtility.clamp(value, 0f, EditorSetting.CHARACTER_RIG_SPRING_MAXIMA[field]));
+                CharacterViewUtility.clamp(value, 0f, CharacterEditorSetting.CHARACTER_RIG_SPRING_MAXIMA[field]));
 
-        editRig(rig -> rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SPRINGS).get(chainIndex).getAsObject()
-                .addProperty(EditorSetting.CHARACTER_RIG_SPRING_FIELDS[field], written));
+        editRig(rig -> rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SPRINGS).get(chainIndex).getAsObject()
+                .addProperty(CharacterEditorSetting.CHARACTER_RIG_SPRING_FIELDS[field], written));
     }
 
     // IK \\
 
-    // An IK handle ending at a bone, its root two bones up, and one ending at its twin across the body; none where
-    // a bone already ends one or has no two bones above it
     void addIkChain(int boneIndex) {
 
         ObjectArrayList<ArpgObjectStruct> added = new ObjectArrayList<>();
@@ -1071,27 +1046,27 @@ class CharacterRigBranch extends BranchPackage {
         layIkChain(findTwin(boneIndex), added);
 
         if (added.isEmpty()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_IK_NONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_IK_NONE);
             return;
         }
 
         editRig(rig -> {
 
-            ArpgArrayStruct chains = CharacterViewUtility.requireArray(rig, EditorSetting.CHARACTER_RIG_FIELD_IK);
+            ArpgArrayStruct chains =
+                    CharacterViewUtility.requireArray(rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_IK);
 
             for (int i = 0; i < added.size(); i++)
                 chains.add(added.get(i));
         });
-        characterEditorManager.setStatusMessage(added.size() + EditorSetting.CHARACTER_RIG_MESSAGE_IK_ADDED);
+        characterEditorManager.setStatusMessage(added.size() + CharacterEditorSetting.CHARACTER_RIG_MESSAGE_IK_ADDED);
     }
 
-    // The IK handles ending at a bone and at its twin removed
     void removeIkChain(int boneIndex) {
 
         int found = countIkChains(boneIndex) + countIkChains(findTwin(boneIndex));
 
         if (found == 0) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_IK_NONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_IK_NONE);
             return;
         }
 
@@ -1101,7 +1076,7 @@ class CharacterRigBranch extends BranchPackage {
 
         editRig(rig -> {
 
-            ArpgArrayStruct chains = rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_IK);
+            ArpgArrayStruct chains = rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_IK);
 
             for (int i = chains.size() - 1; i >= 0; i--) {
 
@@ -1111,20 +1086,18 @@ class CharacterRigBranch extends BranchPackage {
                     chains.remove(i);
             }
         });
-        characterEditorManager.setStatusMessage(found + EditorSetting.CHARACTER_RIG_MESSAGE_IK_REMOVED);
+        characterEditorManager.setStatusMessage(found + CharacterEditorSetting.CHARACTER_RIG_MESSAGE_IK_REMOVED);
     }
 
     // Layers \\
 
-    // A part of the rig named after a bone, its side left off, holding it and its twin across the body, so the
-    // Character Editor lists it as a layer; none where a part already holds the bone or bears the name
     void addPart(int boneIndex) {
 
         String boneName = boneNames.get(boneIndex);
         String heldBy = findPartName(boneName);
 
         if (heldBy != null) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_PART_HELD + heldBy);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_PART_HELD + heldBy);
             return;
         }
 
@@ -1134,7 +1107,7 @@ class CharacterRigBranch extends BranchPackage {
         if (partName.equals(AnimationSetting.RIG_PART_RESERVED_WHOLE)
                 || partName.equals(AnimationSetting.RIG_PART_RESERVED_HAIR)
                 || findPartIndex(partName) != EngineSetting.INDEX_NOT_FOUND) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_PART_NAMED + partName);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_PART_NAMED + partName);
             return;
         }
 
@@ -1149,27 +1122,27 @@ class CharacterRigBranch extends BranchPackage {
 
         partArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, partName);
         partArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
-        editRig(rig -> CharacterViewUtility.requireArray(rig, EditorSetting.CHARACTER_RIG_FIELD_PARTS).add(partArpg));
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_PART_ADDED + partName);
+        editRig(
+                rig -> CharacterViewUtility.requireArray(
+                        rig, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS).add(partArpg));
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_PART_ADDED + partName);
     }
 
-    // The part holding a bone removed, so its layer leaves the Character Editor
     void removePart(int boneIndex) {
 
         String partName = findPartName(boneNames.get(boneIndex));
 
         if (partName == null) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_PART_NONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_PART_NONE);
             return;
         }
 
         int partIndex = findPartIndex(partName);
 
-        editRig(rig -> rig.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_PARTS).remove(partIndex));
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_PART_REMOVED + partName);
+        editRig(rig -> rig.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS).remove(partIndex));
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_PART_REMOVED + partName);
     }
 
-    // The name of the part holding a bone by its name, null when none does
     private String findPartName(String boneName) {
 
         ArpgArrayStruct parts = getPartsArpg();
@@ -1203,8 +1176,8 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct rigArpg = getRigArpg();
 
-        return rigArpg != null && ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_PARTS)
-                ? rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_PARTS)
+        return rigArpg != null && ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS)
+                ? rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS)
                 : null;
     }
 
@@ -1226,23 +1199,21 @@ class CharacterRigBranch extends BranchPackage {
         ArpgObjectStruct chainArpg = new ArpgObjectStruct();
         ArpgArrayStruct bones = new ArpgArrayStruct();
         Vector3 pole = resolvePole(root, middle, end);
-        float scale = EditorSetting.CHARACTER_RIG_IK_POLE_SCALE;
+        float scale = CharacterEditorSetting.CHARACTER_RIG_IK_POLE_SCALE;
 
         bones.add(boneNames.get(root));
         bones.add(boneNames.get(middle));
         bones.add(boneNames.get(end));
         chainArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME,
-                boneNames.get(end) + EditorSetting.CHARACTER_RIG_IK_SUFFIX);
+                boneNames.get(end) + CharacterEditorSetting.CHARACTER_RIG_IK_SUFFIX);
         chainArpg.add(EditorSetting.CHARACTER_RIG_FIELD_BONES, bones);
-        writeVector(chainArpg, EditorSetting.CHARACTER_RIG_FIELD_POLE, pole.set(
+        writeVector(chainArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_POLE, pole.set(
                 Math.round(pole.x * scale) / scale,
                 Math.round(pole.y * scale) / scale,
                 Math.round(pole.z * scale) / scale));
         added.add(chainArpg);
     }
 
-    // The way a chain's middle joint stands off the line from its root to its end, or where it stands straight, out
-    // across the chain from the front, a finger's knuckle away from the palm, mirrored on the right
     private Vector3 resolvePole(int root, int middle, int end) {
 
         Vector3 a = new Vector3();
@@ -1258,7 +1229,7 @@ class CharacterRigBranch extends BranchPackage {
         float along = lengthSquared > 0f ? new Vector3(b).subtract(a).dot(line) / lengthSquared : 0f;
         Vector3 off = new Vector3(b).subtract(new Vector3(line).multiply(along).add(a));
 
-        if (off.length() >= EditorSetting.CHARACTER_RIG_IK_POLE_MIN)
+        if (off.length() >= CharacterEditorSetting.CHARACTER_RIG_IK_POLE_MIN)
             return off.divide(off.length());
 
         Vector3 axis = lengthSquared > 0f ? line.divide((float) Math.sqrt(lengthSquared)) : line.set(0f, -1f, 0f);
@@ -1266,10 +1237,11 @@ class CharacterRigBranch extends BranchPackage {
 
         String side = CharacterMeshUtility.toSideSuffix(boneNames.get(end));
 
-        if (side.equals(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
+        if (side.equals(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
             pole.x = -pole.x;
 
         float length = pole.length();
+
         return length > 0f ? pole.divide(length) : pole.set(0f, 0f, 1f);
     }
 
@@ -1278,10 +1250,10 @@ class CharacterRigBranch extends BranchPackage {
         ArpgObjectStruct rigArpg = getRigArpg();
 
         if (end == EngineSetting.INDEX_NOT_FOUND || rigArpg == null
-                || !ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_IK))
+                || !ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_IK))
             return 0;
 
-        ArpgArrayStruct chains = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_IK);
+        ArpgArrayStruct chains = rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_IK);
         int count = 0;
 
         for (int i = 0; i < chains.size(); i++)
@@ -1294,17 +1266,16 @@ class CharacterRigBranch extends BranchPackage {
     private String readIkEnd(ArpgObjectStruct chainArpg) {
 
         ArpgArrayStruct bones = chainArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
+
         return bones.get(bones.size() - 1).getAsString();
     }
 
-    // A bone's twin across the body, INDEX_NOT_FOUND for a bone with no side
     int findTwinBone(int boneIndex) {
         return findTwin(boneIndex);
     }
 
     // Sliders \\
 
-    // Whether a bone of the draft offers a channel as a character slider
     boolean offersSlider(int boneIndex, BoneSliderChannel channel) {
 
         ArpgArrayStruct bones = getBonesArpg();
@@ -1314,10 +1285,10 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct boneArpg = bones.get(boneIndex).getAsObject();
 
-        if (!ArpgUtility.hasArray(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_SLIDERS))
+        if (!ArpgUtility.hasArray(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_SLIDERS))
             return false;
 
-        ArpgArrayStruct sliders = boneArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
+        ArpgArrayStruct sliders = boneArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
         String channelName = ArpgUtility.toEnumName(channel);
 
         for (int i = 0; i < sliders.size(); i++)
@@ -1327,8 +1298,6 @@ class CharacterRigBranch extends BranchPackage {
         return false;
     }
 
-    // A channel offered as a slider or no longer, on a bone and on its twin across the body, since a pair offers one
-    // slider between them; the channels kept in their order
     void toggleSlider(int boneIndex, BoneSliderChannel channel) {
 
         boolean offer = !offersSlider(boneIndex, channel);
@@ -1352,9 +1321,9 @@ class CharacterRigBranch extends BranchPackage {
                 sliders.add(ArpgUtility.toEnumName(channel));
 
         if (sliders.size() == 0)
-            boneArpg.remove(EditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
+            boneArpg.remove(CharacterEditorSetting.CHARACTER_RIG_FIELD_SLIDERS);
         else
-            boneArpg.add(EditorSetting.CHARACTER_RIG_FIELD_SLIDERS, sliders);
+            boneArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_SLIDERS, sliders);
     }
 
     private int findTwin(int boneIndex) {
@@ -1363,16 +1332,18 @@ class CharacterRigBranch extends BranchPackage {
             return EngineSetting.INDEX_NOT_FOUND;
 
         int twin = findBone(CharacterMeshUtility.toMirrorBoneName(boneNames.get(boneIndex)));
+
         return twin != boneIndex ? twin : EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The first free name of the editor's new bones, named as the region worked in names its own, carrying the
-    // parent's side so the bone mirrors with it
     private String resolveNewName(String parentName) {
 
         String side = resolveSide(parentName);
-        CharacterRegionStruct region = characterEditorManager.getRegion();
-        String stem = region.hasBonePrefix() ? region.getBonePrefix() : EditorSetting.CHARACTER_RIG_NEW_BONE_NAME;
+        CharacterRegionStruct characterRegionStruct = characterEditorManager.getRegion();
+        String stem =
+                characterRegionStruct.hasBonePrefix()
+                        ? characterRegionStruct.getBonePrefix()
+                        : CharacterEditorSetting.CHARACTER_RIG_NEW_BONE_NAME;
 
         for (int number = 1;; number++) {
 
@@ -1385,20 +1356,19 @@ class CharacterRigBranch extends BranchPackage {
 
     private String resolveSide(String boneName) {
 
-        if (boneName.endsWith(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
-            return EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT;
+        if (boneName.endsWith(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
+            return CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT;
 
-        if (boneName.endsWith(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
-            return EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
+        if (boneName.endsWith(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
+            return CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
 
         return "";
     }
 
-    // A bone added since the editor started and every bone below it removed
     void removeBone(int boneIndex) {
 
         if (!canRename(boneIndex)) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_LOADED_BONE);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_LOADED_BONE);
             return;
         }
 
@@ -1420,7 +1390,7 @@ class CharacterRigBranch extends BranchPackage {
             }
         });
         pickBone(parent);
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_REMOVED + boneName);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_REMOVED + boneName);
     }
 
     boolean isBoneNameValid(int boneIndex, String boneName) {
@@ -1429,7 +1399,6 @@ class CharacterRigBranch extends BranchPackage {
                 && (boneName.equals(boneNames.get(boneIndex)) || findBone(boneName) == EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // A bone added since the editor started given a new name, its children following it
     void renameBone(int boneIndex, String boneName) {
 
         if (!isBoneNameValid(boneIndex, boneName))
@@ -1449,14 +1418,14 @@ class CharacterRigBranch extends BranchPackage {
 
                 if (i == boneIndex)
                     boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, boneName);
-                else if (oldName.equals(ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_PARENT, "")))
-                    boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_PARENT, boneName);
+                else if (
+                        oldName.equals(
+                                ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "")))
+                    boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, boneName);
             }
         });
     }
 
-    // Every record of the bones a joined part brought follows a bone renamed, or lets it go when it is removed; a
-    // record left holding no bone goes with it
     private static void followStampBone(ArpgObjectStruct rigArpg, String boneName, String newName) {
 
         if (!ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_STAMPS))
@@ -1485,8 +1454,6 @@ class CharacterRigBranch extends BranchPackage {
         }
     }
 
-    // Only a bone nothing loaded can name yet — one added since the start — takes a new name or goes; the root
-    // never does
     boolean canRename(int boneIndex) {
 
         if (boneIndex <= 0 || boneIndex >= boneCount || rigHandle == null)
@@ -1499,7 +1466,6 @@ class CharacterRigBranch extends BranchPackage {
 
     // Parent \\
 
-    // The bone moved under the next or previous bone that is neither itself nor below it, its joint kept in place
     void cycleParent(int boneIndex, int direction) {
 
         if (boneIndex <= 0 || boneIndex >= boneCount)
@@ -1537,11 +1503,11 @@ class CharacterRigBranch extends BranchPackage {
 
             ArpgObjectStruct boneArpg = bones.get(boneIndex).getAsObject();
 
-            boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
-            writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
+            boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
+            writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, position);
 
-            if (boneArpg.has(EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION) || rotation.lengthSquared() > 0f)
-                writeVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, rotation);
+            if (boneArpg.has(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION) || rotation.lengthSquared() > 0f)
+                writeVector(boneArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, rotation);
 
             reorder(bones);
         });
@@ -1549,8 +1515,6 @@ class CharacterRigBranch extends BranchPackage {
         pickBone(findBone(boneName));
     }
 
-    // The bones laid out again parent before child, each keeping its place among those free to stand there; a bone
-    // naming a parent the rig lacks keeps its turn at the end, for the builder to refuse with its reason
     private void reorder(ArpgArrayStruct bones) {
 
         ObjectArrayList<ArpgObjectStruct> ordered = new ObjectArrayList<>();
@@ -1571,7 +1535,6 @@ class CharacterRigBranch extends BranchPackage {
             bones.set(i, ordered.get(i));
     }
 
-    // One pass placing every bone whose parent is already placed; false when the pass placed none
     private boolean placeFree(
             ArpgArrayStruct bones,
             ObjectArrayList<ArpgObjectStruct> ordered,
@@ -1582,7 +1545,7 @@ class CharacterRigBranch extends BranchPackage {
         for (int i = 0; i < bones.size(); i++) {
 
             ArpgObjectStruct boneArpg = bones.get(i).getAsObject();
-            String parent = ArpgUtility.getString(boneArpg, EditorSetting.CHARACTER_RIG_FIELD_PARENT, "");
+            String parent = ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "");
 
             if (!orderScratch.contains(i) && (parent.isEmpty() || placed.contains(parent))) {
                 orderScratch.add(i);
@@ -1597,7 +1560,6 @@ class CharacterRigBranch extends BranchPackage {
 
     // Mirror \\
 
-    // The selected bone and every bone below it given a twin across the body, made where none exists yet
     void mirrorBone(int boneIndex) {
 
         if (boneIndex <= 0 || boneIndex >= boneCount)
@@ -1607,7 +1569,7 @@ class CharacterRigBranch extends BranchPackage {
 
         for (int i = 0; i < boneCount; i++)
             if (subtree.getBoolean(i) && resolveSide(boneNames.get(i)).isEmpty()) {
-                characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_NO_SIDE);
+                characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_NO_SIDE);
                 return;
             }
 
@@ -1617,12 +1579,10 @@ class CharacterRigBranch extends BranchPackage {
                     mirrorInto(bones, i);
         });
         characterEditorManager.setStatusMessage(
-                EditorSetting.CHARACTER_RIG_MESSAGE_MIRRORED + boneNames.get(boneIndex));
+                CharacterEditorSetting.CHARACTER_RIG_MESSAGE_MIRRORED + boneNames.get(boneIndex));
     }
 
-    // Every bone on one side handed to its existing twin on the other, mirrored across the body
     void symmetrize(String fromSide) {
-
         edit(bones -> {
             for (int i = 0; i < boneCount; i++)
                 if (boneNames.get(i).endsWith(fromSide)
@@ -1632,7 +1592,6 @@ class CharacterRigBranch extends BranchPackage {
         });
     }
 
-    // A bone's bind pose written onto its twin across x, the twin made under the parent's twin where it is missing
     private void mirrorInto(ArpgArrayStruct bones, int boneIndex) {
 
         String twinName = CharacterMeshUtility.toMirrorBoneName(boneNames.get(boneIndex));
@@ -1646,7 +1605,7 @@ class CharacterRigBranch extends BranchPackage {
             twin = new ArpgObjectStruct();
             twin.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, twinName);
             twin.addProperty(
-                    EditorSetting.CHARACTER_RIG_FIELD_PARENT,
+                    CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT,
                     findBoneArpg(bones, twinParent) != null ? twinParent : parentName);
             bones.add(twin);
         }
@@ -1654,14 +1613,15 @@ class CharacterRigBranch extends BranchPackage {
         Vector3 position = positions.get(boneIndex);
         Vector3 rotation = rotations.get(boneIndex);
 
-        writeVector(twin, EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, vectorScratch.set(-position.x, position.y,
-                position.z));
+        writeVector(
+                twin, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                vectorScratch.set(-position.x, position.y, position.z));
 
-        if (rotation.lengthSquared() > 0f || twin.has(EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION))
-            writeVector(twin, EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, vectorScratch.set(rotation.x,
+        if (rotation.lengthSquared() > 0f || twin.has(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION))
+            writeVector(twin, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, vectorScratch.set(rotation.x,
                     -rotation.y, -rotation.z));
 
-        writeVector(twin, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, sizes.get(boneIndex));
+        writeVector(twin, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, sizes.get(boneIndex));
     }
 
     private ArpgObjectStruct findBoneArpg(ArpgArrayStruct bones, String boneName) {
@@ -1677,7 +1637,6 @@ class CharacterRigBranch extends BranchPackage {
         return null;
     }
 
-    // Marks a bone and every bone below it, which in parent-before-child order all come after it
     private void markSubtree(int boneIndex) {
 
         subtree.clear();
@@ -1699,14 +1658,14 @@ class CharacterRigBranch extends BranchPackage {
 
         ArpgObjectStruct rigArpg = getRigArpg();
 
-        return rigArpg != null && restore(history.undo(rigArpg));
+        return rigArpg != null && restore(characterViewHistoryStruct.undo(rigArpg));
     }
 
     boolean redo() {
 
         ArpgObjectStruct rigArpg = getRigArpg();
 
-        return rigArpg != null && restore(history.redo(rigArpg));
+        return rigArpg != null && restore(characterViewHistoryStruct.redo(rigArpg));
     }
 
     private boolean restore(ArpgObjectStruct snapshot) {
@@ -1715,12 +1674,12 @@ class CharacterRigBranch extends BranchPackage {
             return false;
 
         replace(snapshot);
+
         return true;
     }
 
     // Whole Rig \\
 
-    // A copy of the rig's whole entry as it stands, null without a rig
     ArpgObjectStruct copyRig() {
 
         ArpgObjectStruct rigArpg = getRigArpg();
@@ -1728,7 +1687,6 @@ class CharacterRigBranch extends BranchPackage {
         return rigArpg != null ? rigArpg.deepCopy() : null;
     }
 
-    // Whether the rig's entry stands exactly as a copy of it holds
     boolean matchesRig(ArpgObjectStruct snapshot) {
 
         ArpgObjectStruct rigArpg = getRigArpg();
@@ -1736,15 +1694,11 @@ class CharacterRigBranch extends BranchPackage {
         return rigArpg != null && rigArpg.equals(snapshot);
     }
 
-    // The rig's entry set to a copy of a whole entry and applied live, outside the rig's own history: a part joined
-    // to the body, or that joining undone with the body's mesh
     void replaceRig(ArpgObjectStruct snapshot) {
-
         if (getRigArpg() != null)
             replace(snapshot.deepCopy());
     }
 
-    // Why the rig as it stands could not be applied, null when it was
     String getRefusal() {
         return refusal;
     }
@@ -1756,7 +1710,6 @@ class CharacterRigBranch extends BranchPackage {
                 && infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName());
     }
 
-    // The rig written when it holds unsaved changes; false, with the refusal said, when it could not be
     boolean save() {
 
         if (!isDirty())
@@ -1766,6 +1719,7 @@ class CharacterRigBranch extends BranchPackage {
             return true;
 
         characterEditorManager.setStatusMessage(infoManager.getRefusal());
+
         return false;
     }
 
@@ -1774,14 +1728,13 @@ class CharacterRigBranch extends BranchPackage {
         if (!isDirty())
             return;
 
-        history.clear();
+        characterViewHistoryStruct.clear();
         infoManager.revertDocument(InfoSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName());
     }
 
     // Selection \\
 
     void selectBone(int boneIndex) {
-
         if (boneIndex >= 0 && boneIndex < boneCount) {
             pickBone(boneIndex);
             characterColliderBranch.followBone(boneIndex);
@@ -1789,7 +1742,6 @@ class CharacterRigBranch extends BranchPackage {
         }
     }
 
-    // The bone selected, handed to the editor so the weights work on the same bone
     private void pickBone(int boneIndex) {
 
         this.selectedBone = boneIndex;
@@ -1798,7 +1750,6 @@ class CharacterRigBranch extends BranchPackage {
             characterEditorManager.followRigBone(boneNames.get(boneIndex));
     }
 
-    // The bone the weights picked, selected here too while the draft holds it
     void followBone(String boneName) {
 
         int boneIndex = findBone(boneName);
@@ -1811,7 +1762,6 @@ class CharacterRigBranch extends BranchPackage {
 
     // Measure \\
 
-    // A bone's parent's turn in the world, or none for the root
     private void resolveParentRotation(int boneIndex, Matrix4 out) {
 
         int parent = parents.getInt(boneIndex);
@@ -1828,45 +1778,45 @@ class CharacterRigBranch extends BranchPackage {
 
     // Status \\
 
-    void appendStatus(StringBuilder status) {
+    void appendStatus(StringBuilder statusStringBuilder) {
 
         if (rigHandle == null)
             return;
 
-        status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(rigHandle.getRigName());
+        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(rigHandle.getRigName());
 
         if (isDirty())
-            status.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
         if (refusal != null)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.CHARACTER_RIG_MESSAGE_REFUSED)
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_REFUSED)
                     .append(refusal);
         else if (structureChanged)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.CHARACTER_RIG_MESSAGE_RESTART);
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_RESTART);
     }
 
     // Accessible \\
 
-    // True, saying why, when the bone is one a rig following the character's shares with it
     private boolean refuseLeaderBone(int boneIndex) {
 
         if (rigHandle == null || !rigHandle.isFollower() || boneIndex >= rigHandle.getSharedBoneCount())
             return false;
 
         characterEditorManager.setStatusMessage(
-                EditorSetting.CHARACTER_RIG_MESSAGE_LEADER_BONE + rigHandle.getLeaderRig().getRigName());
+                CharacterEditorSetting.CHARACTER_RIG_MESSAGE_LEADER_BONE + rigHandle.getLeaderRig().getRigName());
+
         return true;
     }
 
-    // True, saying why, while the rig is the one every item shares, whose bones no model may change
     boolean refuseShared() {
 
         if (rigHandle == null || !rigHandle.getRigName().equals(EditorSetting.ITEM_BAKE_RIG))
             return false;
 
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_SHARED);
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_SHARED);
+
         return true;
     }
 
@@ -1886,7 +1836,6 @@ class CharacterRigBranch extends BranchPackage {
         return selectedBone;
     }
 
-    // The loaded rig the draft is edited from, null before a character is opened
     RigHandle getRigHandle() {
         return rigHandle;
     }
@@ -1915,7 +1864,6 @@ class CharacterRigBranch extends BranchPackage {
         return worldMatrices.get(boneIndex);
     }
 
-    // True for a bone the loaded content is laid out by, false for one added since the editor started
     boolean isLoaded(int boneIndex) {
         return rigHandle != null && rigHandle.hasBone(boneNames.get(boneIndex));
     }

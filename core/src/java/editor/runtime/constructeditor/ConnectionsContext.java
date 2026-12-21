@@ -1,6 +1,7 @@
 package editor.runtime.constructeditor;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.constructeditorpipeline.connections.ConnectionsDropProvider;
 import editor.bootstrap.constructeditorpipeline.connectionsmanager.ConnectionsManager;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;

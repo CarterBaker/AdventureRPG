@@ -1,6 +1,6 @@
 package editor.runtime.worldmap.layer;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.runtime.worldmap.WorldMapSetting;
 
 public enum WorldMapLayer {
@@ -16,12 +16,12 @@ public enum WorldMapLayer {
      * listed only on a globe.
      */
 
-    STARS(EditorSetting.GLOBE_SPACE_LAYER_STARS, true, true),
-    SUN(EditorSetting.GLOBE_SPACE_LAYER_SUN, true, true),
-    MOON(EditorSetting.GLOBE_SPACE_LAYER_MOON, true, true),
+    STARS(WorldEditorSetting.GLOBE_SPACE_LAYER_STARS, true, true),
+    SUN(WorldEditorSetting.GLOBE_SPACE_LAYER_SUN, true, true),
+    MOON(WorldEditorSetting.GLOBE_SPACE_LAYER_MOON, true, true),
     DAY_NIGHT(WorldMapSetting.LAYER_DAY_NIGHT, false, false),
     WEATHER(WorldMapSetting.LAYER_WEATHER, false, false),
-    ATMOSPHERE(EditorSetting.GLOBE_SPACE_LAYER_ATMOSPHERE, true, true),
+    ATMOSPHERE(WorldEditorSetting.GLOBE_SPACE_LAYER_ATMOSPHERE, true, true),
     PLAYER(WorldMapSetting.LAYER_PLAYER, true, false);
 
     // Values

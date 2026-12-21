@@ -3,11 +3,11 @@ package editor.runtime.architecturebuilder.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderManager;
-import editor.runtime.architecturebuilder.ArchitectureBuilderSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -53,7 +53,7 @@ public class ArchitectureBuilderMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.viewerMenu = menuManager.openMenu(ArchitectureBuilderSetting.MENU_VIEWER, window);
     }
 

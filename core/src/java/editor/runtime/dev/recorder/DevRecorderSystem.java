@@ -26,6 +26,7 @@ import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionMa
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
+import application.bootstrap.renderpipeline.postprocessingmanager.PostEffectsSystem;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -34,18 +35,18 @@ import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRenderSystem;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
+import application.bootstrap.worldpipeline.gridmanager.WorldSystem;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
-import application.runtime.postprocessing.PostEffectsSystem;
-import application.runtime.world.WorldSystem;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveProperty;
 import editor.bootstrap.recorderpipeline.recording.RecordingBodyTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCameraTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingPlayingStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingProjectileTrackStruct;
@@ -407,9 +408,9 @@ public class DevRecorderSystem extends SystemPackage {
     private void beginTake() {
 
         this.seenTakeCount = recorderManager.getTakeCount();
-        this.lastSampleTime = EditorSetting.RECORDER_TIME_UNSET;
-        this.lastWorldSampleTime = EditorSetting.RECORDER_TIME_UNSET;
-        this.lastWeatherSampleTime = EditorSetting.RECORDER_TIME_UNSET;
+        this.lastSampleTime = RecorderSetting.RECORDER_TIME_UNSET;
+        this.lastWorldSampleTime = RecorderSetting.RECORDER_TIME_UNSET;
+        this.lastWeatherSampleTime = RecorderSetting.RECORDER_TIME_UNSET;
         resident2Track.clear();
         projectile2Track.clear();
         vehicle2Track.clear();
@@ -502,7 +503,7 @@ public class DevRecorderSystem extends SystemPackage {
     // or the neutral look again once no clip holds one
     private void playFilter(RecordingPlayingStruct found) {
 
-        RecordingClipStruct filtered = found != null ? found.getFilterClip() : null;
+        RecordingClipInstance filtered = found != null ? found.getFilterClip() : null;
         PhotoFilterHandle filter = filtered != null
                 ? recorderManager.resolveFilterHandle(filtered.getFilterName())
                 : null;
@@ -652,7 +653,7 @@ public class DevRecorderSystem extends SystemPackage {
             long expected = heldElapsedMillis + (internal.getTime() - heldAtTime);
             long moved = clockManager.getElapsedMillis() - expected;
 
-            if (Math.abs(moved) >= EditorSetting.RECORDER_CLOCK_JUMP_MILLIS)
+            if (Math.abs(moved) >= RecorderSetting.RECORDER_CLOCK_JUMP_MILLIS)
                 liveClockOffsetMillis += moved;
         }
 
@@ -711,7 +712,7 @@ public class DevRecorderSystem extends SystemPackage {
 
         puppet.updateAnimation(
                 EntityAction.VALUES[track.getActions().getInt(sample)],
-                clip == EditorSetting.RECORDER_NO_CLIP ? null : track2Clips.get(track).get(clip),
+                clip == RecorderSetting.RECORDER_NO_CLIP ? null : track2Clips.get(track).get(clip),
                 sameAction
                         ? RecordingSampleUtility.blend(track.getPhases(), sample, blend)
                         : track.getPhases().getFloat(sample),

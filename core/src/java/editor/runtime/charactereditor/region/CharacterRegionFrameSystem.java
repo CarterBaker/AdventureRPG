@@ -2,9 +2,10 @@ package editor.runtime.charactereditor.region;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.runtime.EditorSetting;
 import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
 import editor.runtime.characterview.pose.CharacterViewPoseSystem;
@@ -143,7 +144,7 @@ public class CharacterRegionFrameSystem extends SystemPackage implements ViewCam
                 if (chainBones.getBoolean(mesh.getInfluenceBone(v, i)))
                     share += mesh.getInfluenceWeight(v, i);
 
-            if (share < EditorSetting.CHARACTER_REGION_PICK_SHARE)
+            if (share < CharacterEditorSetting.CHARACTER_REGION_PICK_SHARE)
                 continue;
 
             low.set(Math.min(low.x, mesh.getX(v)), Math.min(low.y, mesh.getY(v)), Math.min(low.z, mesh.getZ(v)));

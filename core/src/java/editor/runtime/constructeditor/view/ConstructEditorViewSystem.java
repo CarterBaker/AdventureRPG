@@ -4,9 +4,9 @@ import java.util.Objects;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.worldpipeline.WorldSetting;
-import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
+import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartInstance;
 import editor.bootstrap.constructeditorpipeline.constructeditormanager.ConstructEditorManager;
-import editor.runtime.constructeditor.ConstructEditorSetting;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.runtime.constructeditor.tool.ConstructEditorHitStruct;
 import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import engine.root.EngineSetting;
@@ -96,7 +96,7 @@ public class ConstructEditorViewSystem extends SystemPackage {
                     constructEditorManager.resolveCellTile(cell.getValue()),
                     constructEditorManager.resolveCellMask(cell.getValue()));
 
-        ObjectArrayList<ConstructEditorPartStruct> parts = constructEditorManager.getParts();
+        ObjectArrayList<ConstructEditorPartInstance> parts = constructEditorManager.getParts();
 
         for (int i = 0; i < parts.size(); i++)
             if (parts.get(i).isShown())
@@ -110,7 +110,7 @@ public class ConstructEditorViewSystem extends SystemPackage {
     }
 
     // Every NPC of a layer as a marker post in its cell, every piece of its furniture by its corner and turn
-    private void layPlaced(ConstructEditorPartStruct part) {
+    private void layPlaced(ConstructEditorPartInstance part) {
 
         int markerTile = constructEditorManager.resolveSpawnTile();
         ObjectArrayList<ArpgObjectStruct> spawns = part.getSpawns();

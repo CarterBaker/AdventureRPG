@@ -1,12 +1,12 @@
 package editor.runtime.structuretable;
 
+import application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
-import application.runtime.menueventsmanager.menus.structuretable.StructureTableBranch;
-import application.runtime.structuretable.StructureTableDialogSystem;
-import application.runtime.structuretable.StructureTableRenderSystem;
-import application.runtime.structuretable.StructureTableSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableDialogSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableRenderSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;

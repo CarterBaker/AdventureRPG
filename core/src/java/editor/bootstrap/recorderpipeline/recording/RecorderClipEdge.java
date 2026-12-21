@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 
 public enum RecorderClipEdge {
 
@@ -12,8 +12,8 @@ public enum RecorderClipEdge {
      * back.
      */
 
-    START(EditorSetting.RECORDER_EDGE_LABEL_START),
-    END(EditorSetting.RECORDER_EDGE_LABEL_END);
+    START(RecorderSetting.RECORDER_EDGE_LABEL_START),
+    END(RecorderSetting.RECORDER_EDGE_LABEL_END);
 
     // Values
     public static final RecorderClipEdge[] VALUES = values();
@@ -25,6 +25,7 @@ public enum RecorderClipEdge {
     // Constructor \\
 
     RecorderClipEdge(String label) {
+
         this.label = label;
         this.key = name().toLowerCase();
     }
@@ -39,7 +40,6 @@ public enum RecorderClipEdge {
         return key;
     }
 
-    // The edge a key names, null for none
     public static RecorderClipEdge findByKey(String key) {
 
         for (int i = 0; i < VALUES.length; i++)

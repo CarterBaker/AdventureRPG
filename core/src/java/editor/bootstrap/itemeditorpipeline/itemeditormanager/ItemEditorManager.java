@@ -14,6 +14,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditormanager.Character
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
 import editor.bootstrap.itemeditorpipeline.itementry.ItemEntryStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -84,13 +85,12 @@ public class ItemEditorManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, ItemDocumentInstance> workspaceName2ItemDocument;
 
     // Active
-    private ItemDocumentInstance activeDocument;
+    private ItemDocumentInstance activeItemDocumentInstance;
 
-    // Tool — whether Brush digs instead of building
+    // Tool
     private boolean inverted;
 
-    // Mesh Tabs — the active window revision last looked at, and whether the Item Editor was worked in since a
-    // modelling tab last was, so the next one shows its item
+    // Mesh Tabs
     private int seenWindowRevision;
     private boolean meshTabsPending;
 
@@ -98,7 +98,10 @@ public class ItemEditorManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Scratch
+    private StringBuilder statusStringBuilder;
+
+    // Internal \\
 
     @Override
     protected void create() {
@@ -113,10 +116,14 @@ public class ItemEditorManager extends ManagerPackage {
         // Palette
         this.meshName2ItemDocument = new Object2ObjectOpenHashMap<>();
         this.workspaceName2ItemDocument = new Object2ObjectOpenHashMap<>();
+
+        // Scratch
+        this.statusStringBuilder = new StringBuilder();
     }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.toolManager = get(ToolManager.class);
         this.materialsManager = get(MaterialsManager.class);
@@ -132,47 +139,46 @@ public class ItemEditorManager extends ManagerPackage {
 
     // Game Items \\
 
-    // The item an entry picked in any Hierarchy tab stands for opened; an entry standing for none changes nothing
-    private void openEntry(InfoEntryStruct entry) {
+    private void openEntry(InfoEntryStruct infoEntryStruct) {
 
-        InfoEntryStruct itemEntry = resolveItemEntry(entry);
+        InfoEntryStruct itemInfoEntryStruct = resolveItemEntry(infoEntryStruct);
 
-        if (itemEntry == null)
+        if (itemInfoEntryStruct == null)
             return;
 
-        String meshName = toMeshName(itemEntry);
+        String meshName = toMeshName(itemInfoEntryStruct);
 
         if (meshName.isEmpty()) {
             activate(null);
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NO_MESH);
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NO_MESH);
             return;
         }
 
-        openItem(new ItemEntryStruct(itemEntry.getDefinitionName(), itemEntry.getEntryName(), meshName));
+        openItem(
+                new ItemEntryStruct(
+                        itemInfoEntryStruct.getDefinitionName(), itemInfoEntryStruct.getEntryName(), meshName));
     }
 
-    // An item itself, the first item a schema naming items names in the entry, or the first item naming the entry
-    private InfoEntryStruct resolveItemEntry(InfoEntryStruct entry) {
+    private InfoEntryStruct resolveItemEntry(InfoEntryStruct infoEntryStruct) {
 
-        String schemaName = entry.getSchemaName();
+        String schemaName = infoEntryStruct.getSchemaName();
 
         if (schemaName.equals(InfoSetting.INFO_SCHEMA_ITEMS))
-            return entry;
+            return infoEntryStruct;
 
         if (infoManager.referencesSchema(schemaName, InfoSetting.INFO_SCHEMA_ITEMS)) {
 
-            InfoEntryStruct named = findNamedItem(entry.getArpg());
+            InfoEntryStruct namedInfoEntryStruct = findNamedItem(infoEntryStruct.getArpg());
 
-            if (named != null)
-                return named;
+            if (namedInfoEntryStruct != null)
+                return namedInfoEntryStruct;
         }
 
         return infoManager.referencesSchema(InfoSetting.INFO_SCHEMA_ITEMS, schemaName)
-                ? findNamingItem(entry.getEntryName())
+                ? findNamingItem(infoEntryStruct.getEntryName())
                 : null;
     }
 
-    // The first item a string anywhere in the tree names by its full name
     private InfoEntryStruct findNamedItem(ArpgElementStruct element) {
 
         String itemName = findString(element, this::isItemName);
@@ -180,7 +186,6 @@ public class ItemEditorManager extends ManagerPackage {
         return itemName != null ? findItem(itemName) : null;
     }
 
-    // The first item holding the name anywhere in its fields
     private InfoEntryStruct findNamingItem(String entryName) {
 
         ObjectArrayList<InfoEntryStruct> items = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ITEMS);
@@ -203,7 +208,6 @@ public class ItemEditorManager extends ManagerPackage {
                 itemName.substring(itemName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1));
     }
 
-    // The first string value anywhere in the tree the test takes, depth first in key order; null for none
     private static String findString(ArpgElementStruct element, Predicate<String> test) {
 
         if (element.isBuffer())
@@ -244,73 +248,75 @@ public class ItemEditorManager extends ManagerPackage {
                 : null;
     }
 
-    private void openItem(ItemEntryStruct entry) {
+    private void openItem(ItemEntryStruct itemEntryStruct) {
 
-        ItemDocumentInstance document = meshName2ItemDocument.get(entry.getMeshName());
+        ItemDocumentInstance itemDocumentInstance = meshName2ItemDocument.get(itemEntryStruct.getMeshName());
 
-        if (document != null) {
-            document.setEntry(entry);
-            activate(document);
+        if (itemDocumentInstance != null) {
+            itemDocumentInstance.setEntry(itemEntryStruct);
+            activate(itemDocumentInstance);
             return;
         }
 
-        if (!itemLibraryBranch.hasMesh(entry.getMeshName())) {
-            activate(createDocument(entry, createStarterModel(), true));
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NEW_MESH);
+        if (!itemLibraryBranch.hasMesh(itemEntryStruct.getMeshName())) {
+            activate(createDocument(itemEntryStruct, createStarterModel(), true));
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NEW_MESH);
             return;
         }
 
-        activate(createDocument(entry, itemLibraryBranch.loadModel(entry), false));
+        activate(createDocument(itemEntryStruct, itemLibraryBranch.loadModel(itemEntryStruct), false));
     }
 
-    private ItemDocumentInstance createDocument(ItemEntryStruct entry, SubVoxelModelStruct model, boolean dirty) {
+    private ItemDocumentInstance createDocument(
+            ItemEntryStruct itemEntryStruct,
+            SubVoxelModelStruct subVoxelModelStruct,
+            boolean dirty) {
 
-        ItemDocumentInstance document = create(ItemDocumentInstance.class);
-        document.constructor(entry, model, dirty);
-        meshName2ItemDocument.put(entry.getMeshName(), document);
-        return document;
+        ItemDocumentInstance itemDocumentInstance = create(ItemDocumentInstance.class);
+
+        itemDocumentInstance.constructor(itemEntryStruct, subVoxelModelStruct, dirty);
+        meshName2ItemDocument.put(itemEntryStruct.getMeshName(), itemDocumentInstance);
+
+        return itemDocumentInstance;
     }
 
-    private boolean hasItemDefinition(ItemEntryStruct entry) {
-        return infoManager.hasEntry(InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName(), entry.getLocalName());
+    private boolean hasItemDefinition(ItemEntryStruct itemEntryStruct) {
+        return infoManager.hasEntry(
+                InfoSetting.INFO_SCHEMA_ITEMS, itemEntryStruct.getDefinitionName(), itemEntryStruct.getLocalName());
     }
 
-    // True while any content, an item or anything else, live or on disk, names the mesh
     private boolean isMeshReferenced(String meshName) {
         return infoManager.isResourceNamed(EngineSetting.MESH_PATH, meshName);
     }
 
-    private String toMeshName(InfoEntryStruct itemEntry) {
-
-        return ArpgUtility.hasString(itemEntry.getArpg(), InfoSetting.INFO_ITEM_MESH_FIELD)
-                ? itemEntry.getArpg().get(InfoSetting.INFO_ITEM_MESH_FIELD).getAsString()
+    private String toMeshName(InfoEntryStruct itemInfoEntryStruct) {
+        return ArpgUtility.hasString(itemInfoEntryStruct.getArpg(), InfoSetting.INFO_ITEM_MESH_FIELD)
+                ? itemInfoEntryStruct.getArpg().get(InfoSetting.INFO_ITEM_MESH_FIELD).getAsString()
                 : "";
     }
 
     // Workspace Items \\
 
-    // A new workspace item, one cube of one part in the material chosen, written at once and opened
     public void createItem(String itemName) {
 
         if (!isItemNameAvailable(itemName))
             throwException("Cannot create an item named '" + itemName + "'.");
 
-        SubVoxelModelStruct model = createStarterModel();
+        SubVoxelModelStruct subVoxelModelStruct = createStarterModel();
 
-        if (!itemWorkspaceBranch.write(itemName, model)) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_WRITTEN + itemName);
+        if (!itemWorkspaceBranch.write(itemName, subVoxelModelStruct)) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NOT_WRITTEN + itemName);
             return;
         }
 
-        activate(createWorkspaceDocument(itemName, model));
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_CREATED + itemName);
+        activate(createWorkspaceDocument(itemName, subVoxelModelStruct));
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_CREATED + itemName);
     }
 
     public boolean isItemNameAvailable(String itemName) {
         return itemWorkspaceBranch.isNameAvailable(itemName) && !workspaceName2ItemDocument.containsKey(itemName);
     }
 
-    // A workspace item picked in the system's open dialog; a file outside the Items folder is refused
     public void openItemFile(File file) {
 
         String itemName = itemWorkspaceBranch.toItemName(file);
@@ -320,44 +326,45 @@ public class ItemEditorManager extends ManagerPackage {
             return;
         }
 
-        ItemDocumentInstance document = workspaceName2ItemDocument.get(itemName);
+        ItemDocumentInstance itemDocumentInstance = workspaceName2ItemDocument.get(itemName);
 
-        if (document != null) {
-            activate(document);
+        if (itemDocumentInstance != null) {
+            activate(itemDocumentInstance);
             return;
         }
 
-        SubVoxelModelStruct model = itemWorkspaceBranch.read(itemName);
+        SubVoxelModelStruct subVoxelModelStruct = itemWorkspaceBranch.read(itemName);
 
-        if (model == null) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_READ + itemName);
+        if (subVoxelModelStruct == null) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NOT_READ + itemName);
             return;
         }
 
-        activate(createWorkspaceDocument(itemName, model));
+        activate(createWorkspaceDocument(itemName, subVoxelModelStruct));
     }
 
-    private ItemDocumentInstance createWorkspaceDocument(String itemName, SubVoxelModelStruct model) {
+    private ItemDocumentInstance createWorkspaceDocument(String itemName, SubVoxelModelStruct subVoxelModelStruct) {
 
-        ItemDocumentInstance document = create(ItemDocumentInstance.class);
-        document.constructWorkspace(itemName, model);
-        workspaceName2ItemDocument.put(itemName, document);
-        return document;
+        ItemDocumentInstance itemDocumentInstance = create(ItemDocumentInstance.class);
+
+        itemDocumentInstance.constructWorkspace(itemName, subVoxelModelStruct);
+        workspaceName2ItemDocument.put(itemName, itemDocumentInstance);
+
+        return itemDocumentInstance;
     }
 
-    // Whether the open workspace item may go into the game, saying why not when it may not
     public boolean canImport() {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return false;
 
-        if (!activeDocument.isWorkspace()) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_IMPORT_WORKSPACE);
+        if (!activeItemDocumentInstance.isWorkspace()) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_IMPORT_WORKSPACE);
             return false;
         }
 
-        if (activeDocument.getModel().isEmpty()) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_EMPTY);
+        if (activeItemDocumentInstance.getModel().isEmpty()) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_EMPTY);
             return false;
         }
 
@@ -365,50 +372,49 @@ public class ItemEditorManager extends ManagerPackage {
     }
 
     public boolean isImportDefinition(String definitionName) {
-        return activeDocument != null && activeDocument.isWorkspace()
-                && itemWorkspaceBranch.isImportDefinition(activeDocument.getWorkspaceName(), definitionName);
+        return activeItemDocumentInstance != null && activeItemDocumentInstance.isWorkspace()
+                && itemWorkspaceBranch.isImportDefinition(
+                        activeItemDocumentInstance.getWorkspaceName(), definitionName);
     }
 
-    // The open workspace item saved, then brought into the game; the item made for it opens once it is
     public void importActiveItem(String definitionName) {
 
         if (!canImport())
             return;
 
-        ItemDocumentInstance document = activeDocument;
-        String itemName = document.getWorkspaceName();
+        ItemDocumentInstance itemDocumentInstance = activeItemDocumentInstance;
+        String itemName = itemDocumentInstance.getWorkspaceName();
 
         saveActiveItem();
         meshName2ItemDocument.remove(itemWorkspaceBranch.toMeshName(itemName));
 
-        String refusal = itemWorkspaceBranch.importItem(itemName, document.getModel(), definitionName);
+        String refusal = itemWorkspaceBranch.importItem(itemName, itemDocumentInstance.getModel(), definitionName);
 
-        setStatusMessage(refusal != null ? refusal : EditorSetting.ITEM_EDITOR_MESSAGE_IMPORTED + itemName);
+        setStatusMessage(refusal != null ? refusal : ItemEditorSetting.ITEM_EDITOR_MESSAGE_IMPORTED + itemName);
     }
 
     public File getItemFolder() {
         return itemWorkspaceBranch.getFolder();
     }
 
-    // The item baked for the mesh tools: its maps into a texture of the bake pack and its mesh opened in the
-    // character tabs as a workspace model on the item rig, both under the item's own name
-    // The item baked for the mesh tools and opened in their tabs; false when there was none or it could not be baked
     public boolean exportActiveItem() {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return false;
 
-        String stem = FileUtility.getFileName(activeDocument.getLocalName());
-        RiggedMeshStruct mesh = itemBakeBranch.bake(
-                activeDocument.getModel(), TextureBakeUtility.toTileName(EditorSetting.ITEM_BAKE_PACK, stem));
+        String stem = FileUtility.getFileName(activeItemDocumentInstance.getLocalName());
+        RiggedMeshStruct riggedMeshStruct = itemBakeBranch.bake(
+                activeItemDocumentInstance.getModel(),
+                TextureBakeUtility.toTileName(ItemEditorSetting.ITEM_BAKE_PACK, stem));
 
-        if (mesh == null) {
+        if (riggedMeshStruct == null) {
             setStatusMessage(itemBakeBranch.getRefusal());
             return false;
         }
 
-        characterEditorManager.openBakedModel(EditorSetting.ITEM_BAKE_MODEL_FOLDER + stem, mesh);
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_EXPORTED + stem);
+        characterEditorManager.openBakedModel(EditorSetting.ITEM_BAKE_MODEL_FOLDER + stem, riggedMeshStruct);
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_EXPORTED + stem);
+
         return true;
     }
 
@@ -424,17 +430,17 @@ public class ItemEditorManager extends ManagerPackage {
 
         this.seenWindowRevision = windowRevision;
 
-        WindowInstance active = activeWindowManager.getActiveWindow();
+        WindowInstance activeWindowInstance = activeWindowManager.getActiveWindow();
 
-        if (active == null)
+        if (activeWindowInstance == null)
             return;
 
-        if (active.getContext() instanceof ItemEditorContext) {
+        if (activeWindowInstance.getContext() instanceof ItemEditorContext) {
             this.meshTabsPending = true;
             return;
         }
 
-        if (!(active.getContext() instanceof CharacterToolContext tool)
+        if (!(activeWindowInstance.getContext() instanceof CharacterToolContext tool)
                 || !tool.getMode().sharesView()
                 || tool.getMode().groomsHair())
             return;
@@ -445,14 +451,12 @@ public class ItemEditorManager extends ManagerPackage {
         this.meshTabsPending = false;
     }
 
-    // The item worked in the Item Editor shown in the modelling tabs: its last export when it has one, so paint laid on
-    // that never gets baked over, otherwise baked for them once now
     private void showActiveItemInMeshTabs() {
 
-        if (activeDocument == null || activeDocument.getModel().isEmpty())
+        if (activeItemDocumentInstance == null || activeItemDocumentInstance.getModel().isEmpty())
             return;
 
-        String stem = FileUtility.getFileName(activeDocument.getLocalName());
+        String stem = FileUtility.getFileName(activeItemDocumentInstance.getLocalName());
 
         if (!characterEditorManager.showWorkspaceModel(EditorSetting.ITEM_BAKE_MODEL_FOLDER + stem))
             exportActiveItem();
@@ -462,150 +466,156 @@ public class ItemEditorManager extends ManagerPackage {
 
     public void saveActiveItem() {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return;
 
-        if (activeDocument.getModel().isEmpty()) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_EMPTY);
+        if (activeItemDocumentInstance.getModel().isEmpty()) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_EMPTY);
             return;
         }
 
-        if (activeDocument.isWorkspace()) {
+        if (activeItemDocumentInstance.isWorkspace()) {
             saveWorkspaceItem();
             return;
         }
 
-        ItemEntryStruct entry = activeDocument.getEntry();
+        ItemEntryStruct itemEntryStruct = activeItemDocumentInstance.getEntry();
 
-        itemLibraryBranch.save(activeDocument);
+        itemLibraryBranch.save(activeItemDocumentInstance);
         infoManager.notifyResourcesChanged();
-        activeDocument.markClean();
+        activeItemDocumentInstance.markClean();
 
-        if (hasItemDefinition(entry)
-                && !infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName())) {
+        if (hasItemDefinition(itemEntryStruct)
+                && !infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, itemEntryStruct.getDefinitionName())) {
             setStatusMessage(infoManager.getRefusal());
             return;
         }
 
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_SAVED + activeDocument.getItemName());
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_SAVED + activeItemDocumentInstance.getItemName());
     }
 
     private void saveWorkspaceItem() {
 
-        if (!itemWorkspaceBranch.write(activeDocument.getWorkspaceName(), activeDocument.getModel())) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_WRITTEN + activeDocument.getItemName());
+        if (!itemWorkspaceBranch.write(
+                activeItemDocumentInstance.getWorkspaceName(), activeItemDocumentInstance.getModel())) {
+            setStatusMessage(
+                    ItemEditorSetting.ITEM_EDITOR_MESSAGE_NOT_WRITTEN + activeItemDocumentInstance.getItemName());
             return;
         }
 
-        activeDocument.markClean();
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_SAVED + activeDocument.getItemName());
+        activeItemDocumentInstance.markClean();
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_SAVED + activeItemDocumentInstance.getItemName());
     }
 
     public void reloadActiveItem() {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return;
 
-        if (activeDocument.isWorkspace()) {
+        if (activeItemDocumentInstance.isWorkspace()) {
             reloadWorkspaceItem();
             return;
         }
 
-        ItemEntryStruct entry = activeDocument.getEntry();
+        ItemEntryStruct itemEntryStruct = activeItemDocumentInstance.getEntry();
 
-        if (!itemLibraryBranch.hasMesh(entry.getMeshName())) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_SAVED);
+        if (!itemLibraryBranch.hasMesh(itemEntryStruct.getMeshName())) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NOT_SAVED);
             return;
         }
 
-        activeDocument.replaceModel(itemLibraryBranch.loadModel(entry));
-        activeDocument.markClean();
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_RELOADED + entry.getItemName());
+        activeItemDocumentInstance.replaceModel(itemLibraryBranch.loadModel(itemEntryStruct));
+        activeItemDocumentInstance.markClean();
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_RELOADED + itemEntryStruct.getItemName());
     }
 
     private void reloadWorkspaceItem() {
 
-        SubVoxelModelStruct model = itemWorkspaceBranch.read(activeDocument.getWorkspaceName());
+        SubVoxelModelStruct subVoxelModelStruct =
+                itemWorkspaceBranch.read(activeItemDocumentInstance.getWorkspaceName());
 
-        if (model == null) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_READ + activeDocument.getItemName());
+        if (subVoxelModelStruct == null) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NOT_READ + activeItemDocumentInstance.getItemName());
             return;
         }
 
-        activeDocument.replaceModel(model);
-        activeDocument.markClean();
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_RELOADED + activeDocument.getItemName());
+        activeItemDocumentInstance.replaceModel(subVoxelModelStruct);
+        activeItemDocumentInstance.markClean();
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_RELOADED + activeItemDocumentInstance.getItemName());
     }
 
     public void deleteActiveItem() {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return;
 
-        if (activeDocument.isWorkspace()) {
+        if (activeItemDocumentInstance.isWorkspace()) {
             deleteWorkspaceItem();
             return;
         }
 
-        ItemEntryStruct entry = activeDocument.getEntry();
+        ItemEntryStruct itemEntryStruct = activeItemDocumentInstance.getEntry();
         boolean definitionSaved = true;
 
-        if (hasItemDefinition(entry)) {
+        if (hasItemDefinition(itemEntryStruct)) {
 
             if (!infoManager.deleteEntry(
-                    InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName(), entry.getLocalName())) {
+                    InfoSetting.INFO_SCHEMA_ITEMS, itemEntryStruct.getDefinitionName(),
+                    itemEntryStruct.getLocalName())) {
                 setStatusMessage(infoManager.getRefusal());
                 return;
             }
 
-            definitionSaved = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName());
+            definitionSaved =
+                    infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, itemEntryStruct.getDefinitionName());
         }
 
-        if (definitionSaved && !isMeshReferenced(entry.getMeshName())) {
-            itemLibraryBranch.deleteMesh(entry.getMeshName());
+        if (definitionSaved && !isMeshReferenced(itemEntryStruct.getMeshName())) {
+            itemLibraryBranch.deleteMesh(itemEntryStruct.getMeshName());
             infoManager.notifyResourcesChanged();
         }
 
-        meshName2ItemDocument.remove(entry.getMeshName());
+        meshName2ItemDocument.remove(itemEntryStruct.getMeshName());
         activate(null);
         setStatusMessage(definitionSaved
-                ? EditorSetting.ITEM_EDITOR_MESSAGE_DELETED + entry.getItemName()
+                ? ItemEditorSetting.ITEM_EDITOR_MESSAGE_DELETED + itemEntryStruct.getItemName()
                 : infoManager.getRefusal());
     }
 
     private void deleteWorkspaceItem() {
 
-        String itemName = activeDocument.getWorkspaceName();
+        String itemName = activeItemDocumentInstance.getWorkspaceName();
 
         if (!itemWorkspaceBranch.delete(itemName)) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_DELETED + itemName);
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_NOT_DELETED + itemName);
             return;
         }
 
         workspaceName2ItemDocument.remove(itemName);
         activate(null);
-        setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_DELETED + itemName);
+        setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_DELETED + itemName);
     }
 
     public boolean isActiveItemName(String localName) {
-        return activeDocument != null && activeDocument.getLocalName().equals(localName);
+        return activeItemDocumentInstance != null && activeItemDocumentInstance.getLocalName().equals(localName);
     }
 
     private SubVoxelModelStruct createStarterModel() {
 
-        int center = EngineSetting.SUB_VOXEL_RESOLUTION / 2;
-        SubVoxelModelStruct model = new SubVoxelModelStruct();
-        int partIndex = model.addPart(new SubVoxelPartStruct(
-                EditorSetting.ITEM_EDITOR_DEFAULT_PART_NAME, materialsManager.getSelectedMaterial()));
+        int center = EngineSetting.SUB_VOXEL_RESOLUTION / EngineSetting.HALVES_PER_WHOLE;
+        SubVoxelModelStruct subVoxelModelStruct = new SubVoxelModelStruct();
+        int partIndex = subVoxelModelStruct.addPart(new SubVoxelPartStruct(
+                ItemEditorSetting.ITEM_EDITOR_DEFAULT_PART_NAME, materialsManager.getSelectedMaterial()));
 
-        model.setCell(center, 0, center, partIndex);
-        return model;
+        subVoxelModelStruct.setCell(center, 0, center, partIndex);
+
+        return subVoxelModelStruct;
     }
 
-    private void activate(ItemDocumentInstance document) {
+    private void activate(ItemDocumentInstance itemDocumentInstance) {
 
         itemBrushBranch.endStroke();
-        this.activeDocument = document;
+        this.activeItemDocumentInstance = itemDocumentInstance;
         this.statusMessage = null;
         notifyChanged();
     }
@@ -614,114 +624,110 @@ public class ItemEditorManager extends ManagerPackage {
 
     public void selectPart(int partIndex) {
 
-        if (activeDocument == null || !activeDocument.getModel().hasPart(partIndex))
+        if (activeItemDocumentInstance == null || !activeItemDocumentInstance.getModel().hasPart(partIndex))
             return;
 
-        activeDocument.selectPart(partIndex);
+        activeItemDocumentInstance.selectPart(partIndex);
         notifyChanged();
     }
 
-    // A new part of the material chosen in the Materials tab, picked
     public void addPart() {
-
-        if (activeDocument != null)
-            itemEditBranch.addPart(activeDocument, materialsManager.getSelectedMaterial());
+        if (activeItemDocumentInstance != null)
+            itemEditBranch.addPart(activeItemDocumentInstance, materialsManager.getSelectedMaterial());
     }
 
     public void removeSelectedPart() {
-
-        if (activeDocument != null)
-            itemEditBranch.removeSelectedPart(activeDocument);
+        if (activeItemDocumentInstance != null)
+            itemEditBranch.removeSelectedPart(activeItemDocumentInstance);
     }
 
     public void renameSelectedPart(String partName) {
-
-        if (activeDocument != null)
-            itemEditBranch.renameSelectedPart(activeDocument, partName);
+        if (activeItemDocumentInstance != null)
+            itemEditBranch.renameSelectedPart(activeItemDocumentInstance, partName);
     }
 
     public boolean isPartNameAvailable(String partName) {
-        return activeDocument != null
+        return activeItemDocumentInstance != null
                 && FileUtility.isValidFileName(partName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !ItemEditBranch.hasPartNamed(activeDocument.getModel(), partName);
+                && !ItemEditBranch.hasPartNamed(activeItemDocumentInstance.getModel(), partName);
     }
 
     // Layers \\
 
-    // Every part of the item a layer, by its name, with the material it is drawn in; the selected part active
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return;
 
-        SubVoxelModelStruct model = activeDocument.getModel();
+        SubVoxelModelStruct subVoxelModelStruct = activeItemDocumentInstance.getModel();
 
-        for (int i = 0; i < model.getPartCount(); i++) {
+        for (int i = 0; i < subVoxelModelStruct.getPartCount(); i++) {
 
-            SubVoxelPartStruct part = model.getPart(i);
+            SubVoxelPartStruct subVoxelPartStruct = subVoxelModelStruct.getPart(i);
 
             roots.add(new LayerNodeStruct(
-                    part.getPartName(),
-                    part.getPartName() + EditorSetting.ITEM_EDITOR_TEXTURE_SEPARATOR
-                            + CharacterViewUtility.toResourceLabel(part.getTextureName()),
-                    i == activeDocument.getSelectedPartIndex()));
+                    subVoxelPartStruct.getPartName(),
+                    subVoxelPartStruct.getPartName() + ItemEditorSetting.ITEM_EDITOR_TEXTURE_SEPARATOR
+                            + CharacterViewUtility.toResourceLabel(subVoxelPartStruct.getTextureName()),
+                    i == activeItemDocumentInstance.getSelectedPartIndex()));
         }
     }
 
     public void selectLayer(String layerKey) {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return;
 
-        SubVoxelModelStruct model = activeDocument.getModel();
+        SubVoxelModelStruct subVoxelModelStruct = activeItemDocumentInstance.getModel();
 
-        for (int i = 0; i < model.getPartCount(); i++)
-            if (model.getPart(i).getPartName().equals(layerKey)) {
+        for (int i = 0; i < subVoxelModelStruct.getPartCount(); i++)
+            if (subVoxelModelStruct.getPart(i).getPartName().equals(layerKey)) {
                 selectPart(i);
                 return;
             }
     }
 
-    // The tab's actions, run exactly as the Tools tab runs them
-    public void act(String actionKey, WindowInstance osWindow) {
-        if (activeDocument != null && actionKey.equals(EditorSetting.ITEM_EDITOR_KEY_PAINT))
-            paintActiveItem(osWindow);
+    public void act(String actionKey, WindowInstance osWindowInstance) {
+        if (activeItemDocumentInstance != null && actionKey.equals(ItemEditorSetting.ITEM_EDITOR_KEY_PAINT))
+            paintActiveItem(osWindowInstance);
     }
 
-    // The item baked for the mesh tools and opened in the Paint tab with the Brush chosen, one step from modelling to
-    // texturing; it lays the material chosen while the Materials tab was worked in after the Color Wheel
-    private void paintActiveItem(WindowInstance osWindow) {
+    private void paintActiveItem(WindowInstance osWindowInstance) {
 
         if (!exportActiveItem())
             return;
 
-        tabManager.showCharacterPaint(osWindow);
+        tabManager.showCharacterPaint(osWindowInstance);
         toolManager.selectTool(ToolCanvas.CHARACTER_PAINT, EditorTool.BRUSH);
     }
 
     // Materials \\
 
-    // The material dropped on the part the pointer struck, that part then selected; false when it struck nothing
-    public boolean dropMaterial(SubVoxelHitStruct hit, String materialName) {
+    public boolean dropMaterial(SubVoxelHitStruct subVoxelHitStruct, String materialName) {
 
-        if (activeDocument == null || !hit.hasTarget()) {
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_DROP_MISSED);
+        if (activeItemDocumentInstance == null || !subVoxelHitStruct.hasTarget()) {
+            setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_DROP_MISSED);
             return false;
         }
 
-        SubVoxelModelStruct model = activeDocument.getModel();
-        int partIndex = hit.isTargetWall()
-                ? model.getWallPart(hit.getTargetAxis(), hit.getTargetX(), hit.getTargetY(), hit.getTargetZ())
-                : model.getCellPart(hit.getTargetX(), hit.getTargetY(), hit.getTargetZ());
+        SubVoxelModelStruct subVoxelModelStruct = activeItemDocumentInstance.getModel();
+        int partIndex =
+                subVoxelHitStruct.isTargetWall()
+                        ? subVoxelModelStruct.getWallPart(
+                                subVoxelHitStruct.getTargetAxis(), subVoxelHitStruct.getTargetX(),
+                                subVoxelHitStruct.getTargetY(), subVoxelHitStruct.getTargetZ())
+                        : subVoxelModelStruct.getCellPart(
+                                subVoxelHitStruct.getTargetX(), subVoxelHitStruct.getTargetY(),
+                                subVoxelHitStruct.getTargetZ());
 
-        activeDocument.selectPart(partIndex);
-        itemEditBranch.setPartMaterial(activeDocument, partIndex, materialName);
+        activeItemDocumentInstance.selectPart(partIndex);
+        itemEditBranch.setPartMaterial(activeItemDocumentInstance, partIndex, materialName);
+
         return true;
     }
 
     // Tools \\
 
-    // Whether Brush digs instead of building — Ctrl held over the item, read by its tool system each frame
     public void setInverted(boolean inverted) {
         this.inverted = inverted;
     }
@@ -730,57 +736,53 @@ public class ItemEditorManager extends ManagerPackage {
         return getTool() == EditorTool.BRUSH && inverted;
     }
 
-    // Whether the tool chosen acts on the item at all — the Hand only looks, leaving every press to the camera
     public boolean isActingTool() {
         return getTool() != EditorTool.HAND;
     }
 
-    // A press of the tool chosen for the item: Brush begins a stroke, building or, inverted, digging; the rest act once
-    public void pressTool(SubVoxelHitStruct hit) {
+    public void pressTool(SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (activeDocument == null)
+        if (activeItemDocumentInstance == null)
             return;
 
         switch (getTool()) {
-            case BRUSH -> brushAt(hit);
-            case FILL -> itemBrushBranch.fill(activeDocument, hit);
-            case WALL -> itemEditBranch.placeWall(activeDocument, hit);
-            case PICK -> itemEditBranch.pick(activeDocument, hit);
+            case BRUSH -> brushAt(subVoxelHitStruct);
+            case FILL -> itemBrushBranch.fill(activeItemDocumentInstance, subVoxelHitStruct);
+            case WALL -> itemEditBranch.placeWall(activeItemDocumentInstance, subVoxelHitStruct);
+            case PICK -> itemEditBranch.pick(activeItemDocumentInstance, subVoxelHitStruct);
             default -> {
             }
         }
     }
 
-    // Built by a stroke; inverted, a struck wall is taken away alone and cubes are dug by a stroke
-    private void brushAt(SubVoxelHitStruct hit) {
-
+    private void brushAt(SubVoxelHitStruct subVoxelHitStruct) {
         if (!inverted)
-            itemBrushBranch.beginStroke(activeDocument, true, hit);
-        else if (hit.hasTarget() && hit.isTargetWall())
-            itemEditBranch.eraseWall(activeDocument, hit);
+            itemBrushBranch.beginStroke(activeItemDocumentInstance, true, subVoxelHitStruct);
+        else if (subVoxelHitStruct.hasTarget() && subVoxelHitStruct.isTargetWall())
+            itemEditBranch.eraseWall(activeItemDocumentInstance, subVoxelHitStruct);
         else
-            itemBrushBranch.beginStroke(activeDocument, false, hit);
+            itemBrushBranch.beginStroke(activeItemDocumentInstance, false, subVoxelHitStruct);
     }
 
     public void dragTool(Vector3 rayOrigin, Vector3 rayDirection) {
-
-        if (activeDocument != null)
-            itemBrushBranch.strokeTo(activeDocument, rayOrigin, rayDirection);
+        if (activeItemDocumentInstance != null)
+            itemBrushBranch.strokeTo(activeItemDocumentInstance, rayOrigin, rayDirection);
     }
 
     public void releaseTool() {
         itemBrushBranch.endStroke();
     }
 
-    // Whether the tool chosen stamps with the brush, built or dug, rather than marking one cube or wall
     public boolean isStampTool() {
         return getTool() == EditorTool.BRUSH;
     }
 
-    // The cubes the tool's stamp would reach where the pointer is, laid into the preview; false when none
-    public boolean buildStampPreview(SubVoxelHitStruct hit, SubVoxelModelStruct preview) {
-        return activeDocument != null && isStampTool()
-                && itemBrushBranch.buildPreview(activeDocument, !isErasing(), hit, preview);
+    public boolean buildStampPreview(
+            SubVoxelHitStruct subVoxelHitStruct,
+            SubVoxelModelStruct previewSubVoxelModelStruct) {
+        return activeItemDocumentInstance != null && isStampTool()
+                && itemBrushBranch.buildPreview(
+                        activeItemDocumentInstance, !isErasing(), subVoxelHitStruct, previewSubVoxelModelStruct);
     }
 
     // Status \\
@@ -798,11 +800,11 @@ public class ItemEditorManager extends ManagerPackage {
     // Accessible \\
 
     public ItemDocumentInstance getActiveDocument() {
-        return activeDocument;
+        return activeItemDocumentInstance;
     }
 
     public boolean hasActiveDocument() {
-        return activeDocument != null;
+        return activeItemDocumentInstance != null;
     }
 
     public EditorTool getTool() {
@@ -815,30 +817,33 @@ public class ItemEditorManager extends ManagerPackage {
 
     public String getStatusText() {
 
-        StringBuilder status = new StringBuilder();
+        statusStringBuilder.setLength(0);
 
-        if (activeDocument == null)
-            status.append(EditorSetting.ITEM_EDITOR_STATUS_NO_ITEM);
+        if (activeItemDocumentInstance == null)
+            statusStringBuilder.append(ItemEditorSetting.ITEM_EDITOR_STATUS_NO_ITEM);
         else
-            appendDocumentStatus(status);
+            appendDocumentStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            status.append(EditorSetting.ITEM_EDITOR_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(ItemEditorSetting.ITEM_EDITOR_STATUS_SEPARATOR).append(statusMessage);
 
-        return status.toString();
+        return statusStringBuilder.toString();
     }
 
-    private void appendDocumentStatus(StringBuilder status) {
+    private void appendDocumentStatus(StringBuilder statusStringBuilder) {
 
-        SubVoxelPartStruct part = activeDocument.getModel().getPart(activeDocument.getSelectedPartIndex());
-        status.append(activeDocument.getItemName());
+        SubVoxelPartStruct subVoxelPartStruct =
+                activeItemDocumentInstance.getModel().getPart(activeItemDocumentInstance.getSelectedPartIndex());
 
-        if (activeDocument.isDirty())
-            status.append(EditorSetting.ITEM_EDITOR_DIRTY_MARKER);
+        statusStringBuilder.append(activeItemDocumentInstance.getItemName());
 
-        status.append(EditorSetting.ITEM_EDITOR_STATUS_SEPARATOR).append(part.getPartName());
-        status.append(EditorSetting.ITEM_EDITOR_STATUS_SEPARATOR)
-                .append(CharacterViewUtility.toResourceLabel(part.getTextureName()));
-        status.append(EditorSetting.ITEM_EDITOR_STATUS_SEPARATOR).append(getTool().getLabel());
+        if (activeItemDocumentInstance.isDirty())
+            statusStringBuilder.append(ItemEditorSetting.ITEM_EDITOR_DIRTY_MARKER);
+
+        statusStringBuilder.append(
+                ItemEditorSetting.ITEM_EDITOR_STATUS_SEPARATOR).append(subVoxelPartStruct.getPartName());
+        statusStringBuilder.append(ItemEditorSetting.ITEM_EDITOR_STATUS_SEPARATOR)
+                .append(CharacterViewUtility.toResourceLabel(subVoxelPartStruct.getTextureName()));
+        statusStringBuilder.append(ItemEditorSetting.ITEM_EDITOR_STATUS_SEPARATOR).append(getTool().getLabel());
     }
 }

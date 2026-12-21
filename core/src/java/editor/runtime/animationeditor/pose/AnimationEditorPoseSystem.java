@@ -6,13 +6,13 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigIkChainStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
+import editor.bootstrap.animationeditorpipeline.animationeditor.AnimationEditorChannel;
 import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorManager;
-import editor.bootstrap.animationeditorpipeline.util.AnimationEditorChannel;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
-import editor.runtime.animationeditor.AnimationEditorSetting;
 import editor.runtime.characterview.gizmo.CharacterGizmoSource;
 import editor.runtime.characterview.gizmo.CharacterGizmoSystem;
 import editor.runtime.characterview.pose.CharacterViewPoseSystem;
@@ -456,7 +456,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
             float scaled = axisLock == EngineSetting.INDEX_NOT_FOUND || axisLock == i ? start[index] * factor
                     : start[index];
 
-            pose[index] = Math.max(EditorSetting.ANIMATION_EDITOR_SCALE_MIN, scaled);
+            pose[index] = Math.max(AnimationEditorSetting.ANIMATION_EDITOR_SCALE_MIN, scaled);
         }
     }
 
@@ -634,7 +634,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     private float snapPosition(float value, boolean snap) {
 
-        float step = EditorSetting.ANIMATION_EDITOR_POSITION_STEP;
+        float step = AnimationEditorSetting.ANIMATION_EDITOR_POSITION_STEP;
 
         return snap ? Math.round(value / step) * step : value;
     }

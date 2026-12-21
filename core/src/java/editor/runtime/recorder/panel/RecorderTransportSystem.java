@@ -5,7 +5,7 @@ import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
-import editor.runtime.recorder.RecorderSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 

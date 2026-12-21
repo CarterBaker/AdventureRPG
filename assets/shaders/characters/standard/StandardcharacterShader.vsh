@@ -72,7 +72,7 @@ vec3 applyMorphs(vec3 position) {
 }
 
 float resolveMaskWeight() {
-    if (fetchMaskMode(gl_InstanceID) == CHARACTER_MASK_NONE)
+    if (fetchMaskMode(gl_InstanceID) == ENGINE_SKINNED_MASK_NONE)
         return 0.0;
 
     float weight = 0.0;

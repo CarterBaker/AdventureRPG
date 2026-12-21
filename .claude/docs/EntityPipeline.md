@@ -33,6 +33,7 @@ names.
 | `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
 | `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine, wander, steer, perception, combat, speech, chat, repair), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| Per window (`RuntimeContext` creates them) | `playermanager/InputSystem`, `PlayerSystem`, `PlayerRenderSystem`, `PlayerDiscoverySystem`; `npcmanager/NpcSystem`, `SpeechBubbleSystem`; `placementmanager/PlacementPreviewSystem` |
 | `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats) |
 | `util/` | `BoneControlCurveUtility` (a control's monotone curve) |
 

@@ -4,12 +4,12 @@ import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableDialogSystem;
+import application.bootstrap.worldpipeline.constructdraftmanager.StructureTableSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import application.runtime.structuretable.StructureTableDialogSystem;
-import application.runtime.structuretable.StructureTableSystem;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
@@ -63,7 +63,7 @@ public class StructureTableTabSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         constructDraftManager.setAssetWriter(assetWriter);
         structureTableDialogSystem.setCloseAction(() -> tabManager.closeTabOf(window));
         tabManager.setCloseGuard(window, structureTableDialogSystem::allowClose);

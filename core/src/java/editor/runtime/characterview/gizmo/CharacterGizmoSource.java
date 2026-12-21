@@ -1,6 +1,6 @@
 package editor.runtime.characterview.gizmo;
 
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import engine.util.mathematics.vectors.Vector3;
 
 public interface CharacterGizmoSource {

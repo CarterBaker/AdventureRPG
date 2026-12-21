@@ -3,7 +3,8 @@ package application.bootstrap.soundpipeline;
 public class SoundSetting {
 
     /*
-     * Every constant the sound pipeline owns: voices, sound defaults, cues, surfaces and decoding.
+     * Every constant the sound pipeline owns: voices, sound defaults, cues, surfaces, decoding and the ambience a
+     * window hears.
      */
 
     // Sound Manager
@@ -86,4 +87,36 @@ public class SoundSetting {
     // Item Branch
     public static final String SOUND_CUE_PICK_UP = "items/PickUp";
     public static final String SOUND_CUE_SET_DOWN = "items/SetDown";
+
+    // Ambience Layer
+    public static final String SOUND_CUE_WIND = "ambience/Wind";
+    public static final String SOUND_CUE_WIND_STRONG = "ambience/WindStrong";
+    public static final String SOUND_CUE_TREES_CALM = "ambience/TreesCalm";
+    public static final String SOUND_CUE_TREES_WINDY = "ambience/TreesWindy";
+    public static final String SOUND_CUE_TREES_STORMY = "ambience/TreesStormy";
+    public static final String SOUND_CUE_RAIN = "ambience/Rain";
+    public static final String SOUND_CUE_RAIN_HEAVY = "ambience/RainHeavy";
+    public static final String SOUND_CUE_OCEAN = "ambience/Ocean";
+    public static final String SOUND_CUE_SHORE = "ambience/Shore";
+    public static final String SOUND_CUE_BIRDS = "ambience/Birds";
+    public static final String SOUND_CUE_CRICKETS = "ambience/Crickets";
+    public static final String SOUND_CUE_UNDERWATER = "ambience/Underwater";
+    public static final String SOUND_CUE_THUNDER = "ambience/Thunder";
+    public static final String SOUND_CUE_GUST = "ambience/Gust";
+
+    // Ambience Sound System
+    public static final long SOUND_AMBIENCE_RANDOM_SEED = 0x414D4249L;
+    public static final float SOUND_WIND_SPEED_FULL = 12f;
+    public static final float SOUND_WIND_STRONG_START = 0.55f;
+    public static final float SOUND_RAIN_HEAVY_START = 0.6f;
+    public static final float SOUND_OCEAN_HEARD_HEIGHT = 24f;
+    public static final float SOUND_DAY_TWILIGHT = 0.15f;
+    public static final float SOUND_TREES_WIND_BANDS = 2f;
+    public static final float SOUND_BIRDS_OPEN_SHARE = 0.35f;
+    public static final float SOUND_THUNDER_START = 0.7f;
+    public static final float SOUND_THUNDER_SECONDS_MIN = 9f;
+    public static final float SOUND_THUNDER_SECONDS_MAX = 40f;
+    public static final float SOUND_GUST_START = 0.6f;
+    public static final float SOUND_GUST_SECONDS_MIN = 6f;
+    public static final float SOUND_GUST_SECONDS_MAX = 22f;
 }

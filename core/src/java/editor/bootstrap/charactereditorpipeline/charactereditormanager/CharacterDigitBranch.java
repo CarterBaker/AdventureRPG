@@ -2,8 +2,8 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -32,8 +32,8 @@ class CharacterDigitBranch extends BranchPackage {
      * asked, never per frame.
      */
 
-    // Search — main thread only
-    private RiggedMeshStruct mesh;
+    // Search
+    private RiggedMeshStruct riggedMeshStruct;
     private boolean[] held;
     private float[] depth;
     private int[] parent;
@@ -46,16 +46,17 @@ class CharacterDigitBranch extends BranchPackage {
 
     // Detect \\
 
-    // The digits below a bone of a body mesh, found among its own chain's vertices
-    void detect(RiggedMeshStruct mesh, int rootBone, ObjectArrayList<CharacterDigitStruct> digits) {
+    void detect(RiggedMeshStruct riggedMeshStruct, int rootBone, ObjectArrayList<CharacterDigitStruct> digits) {
 
-        this.mesh = mesh;
+        this.riggedMeshStruct = riggedMeshStruct;
         digits.clear();
 
         Vector3 joint = new Vector3();
-        CharacterPoseUtility.getTranslation(mesh.getRigHandle().getBindWorldMatrix(rootBone), joint);
 
-        resolveHeld(mesh.getRigHandle(), rootBone);
+        CharacterPoseUtility.getTranslation(riggedMeshStruct.getRigHandle().getBindWorldMatrix(rootBone), joint);
+
+        resolveHeld(riggedMeshStruct.getRigHandle(), rootBone);
+
         Vector3 axis = resolveAxis(joint);
 
         if (axis == null) {
@@ -74,7 +75,6 @@ class CharacterDigitBranch extends BranchPackage {
         forget();
     }
 
-    // The vertices the bone and every bone below it carry at least the pick share of
     private void resolveHeld(RigHandle rigHandle, int rootBone) {
 
         boolean[] chain = new boolean[rigHandle.getBoneCount()];
@@ -82,24 +82,24 @@ class CharacterDigitBranch extends BranchPackage {
         for (int i = 0; i < chain.length; i++) {
 
             int boneParent = rigHandle.getBone(i).getParentIndex();
+
             chain[i] = i == rootBone || (boneParent != EngineSetting.INDEX_NOT_FOUND && chain[boneParent]);
         }
 
-        this.held = new boolean[mesh.getVertexCount()];
+        this.held = new boolean[riggedMeshStruct.getVertexCount()];
 
         for (int v = 0; v < held.length; v++) {
 
             float share = 0f;
 
-            for (int i = 0; i < mesh.getInfluenceCount(v); i++)
-                if (chain[mesh.getInfluenceBone(v, i)])
-                    share += mesh.getInfluenceWeight(v, i);
+            for (int i = 0; i < riggedMeshStruct.getInfluenceCount(v); i++)
+                if (chain[riggedMeshStruct.getInfluenceBone(v, i)])
+                    share += riggedMeshStruct.getInfluenceWeight(v, i);
 
-            held[v] = share >= EditorSetting.CHARACTER_REGION_PICK_SHARE;
+            held[v] = share >= CharacterEditorSetting.CHARACTER_REGION_PICK_SHARE;
         }
     }
 
-    // From the joint toward the middle of the held vertices, null when it holds none
     private Vector3 resolveAxis(Vector3 joint) {
 
         Vector3 centre = new Vector3();
@@ -107,7 +107,7 @@ class CharacterDigitBranch extends BranchPackage {
 
         for (int v = 0; v < held.length; v++)
             if (held[v]) {
-                centre.add(mesh.getX(v), mesh.getY(v), mesh.getZ(v));
+                centre.add(riggedMeshStruct.getX(v), riggedMeshStruct.getY(v), riggedMeshStruct.getZ(v));
                 count++;
             }
 
@@ -115,6 +115,7 @@ class CharacterDigitBranch extends BranchPackage {
             return null;
 
         centre.divide(count).subtract(joint);
+
         float length = centre.length();
 
         return length > 0f ? centre.divide(length) : null;
@@ -125,14 +126,13 @@ class CharacterDigitBranch extends BranchPackage {
         this.depth = new float[held.length];
 
         for (int v = 0; v < held.length; v++)
-            depth[v] = (mesh.getX(v) - joint.x) * axis.x
-                    + (mesh.getY(v) - joint.y) * axis.y
-                    + (mesh.getZ(v) - joint.z) * axis.z;
+            depth[v] = (riggedMeshStruct.getX(v) - joint.x) * axis.x
+                    + (riggedMeshStruct.getY(v) - joint.y) * axis.y
+                    + (riggedMeshStruct.getZ(v) - joint.z) * axis.z;
     }
 
     // Sweep \\
 
-    // Every held vertex reached from the farthest in, joined to those reached beside it, branches recorded as they end
     private void sweep() {
 
         buildNeighbours();
@@ -145,6 +145,7 @@ class CharacterDigitBranch extends BranchPackage {
                 order.add(v);
 
         int[] sorted = order.toIntArray();
+
         IntArrays.quickSort(sorted, (a, b) -> Float.compare(depth[b], depth[a]));
 
         this.parent = new int[vertexCount];
@@ -169,7 +170,6 @@ class CharacterDigitBranch extends BranchPackage {
         this.foundBaseDepths = baseDepths.toFloatArray();
     }
 
-    // Two branches meeting: the younger ends, and when both are long enough both are digits and the elder is palm
     private void join(int a, int b, float meeting, FloatArrayList baseDepths) {
 
         if (a == b)
@@ -177,8 +177,8 @@ class CharacterDigitBranch extends BranchPackage {
 
         int elder = birth[a] >= birth[b] ? a : b;
         int younger = elder == a ? b : a;
-        boolean youngerLong = birth[younger] - meeting >= EditorSetting.CHARACTER_RIG_DIGIT_MIN_LENGTH;
-        boolean elderLong = birth[elder] - meeting >= EditorSetting.CHARACTER_RIG_DIGIT_MIN_LENGTH;
+        boolean youngerLong = birth[younger] - meeting >= CharacterEditorSetting.CHARACTER_RIG_DIGIT_MIN_LENGTH;
+        boolean elderLong = birth[elder] - meeting >= CharacterEditorSetting.CHARACTER_RIG_DIGIT_MIN_LENGTH;
 
         if (youngerLong && !palm[younger])
             record(younger, meeting, baseDepths);
@@ -211,6 +211,7 @@ class CharacterDigitBranch extends BranchPackage {
 
         while (parent[vertex] != root) {
             int next = parent[vertex];
+
             parent[vertex] = root;
             vertex = next;
         }
@@ -218,20 +219,19 @@ class CharacterDigitBranch extends BranchPackage {
         return root;
     }
 
-    // Each held vertex's neighbours across the faces whose corners are all held
     private void buildNeighbours() {
 
         IntArrayList[] lists = new IntArrayList[held.length];
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
             if (!isHeldFace(f))
                 continue;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int a = mesh.getFaceVertex(f, c);
-                int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                int a = riggedMeshStruct.getFaceVertex(f, c);
+                int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                 if (a == b)
                     continue;
@@ -249,8 +249,8 @@ class CharacterDigitBranch extends BranchPackage {
 
     private boolean isHeldFace(int faceIndex) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (!held[mesh.getFaceVertex(faceIndex, c)])
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (!held[riggedMeshStruct.getFaceVertex(faceIndex, c)])
                 return false;
 
         return true;
@@ -281,18 +281,17 @@ class CharacterDigitBranch extends BranchPackage {
 
         for (int rank = 0; rank < order.length; rank++) {
 
-            CharacterDigitStruct digit = laid.get(order[rank]);
+            CharacterDigitStruct characterDigitStruct = laid.get(order[rank]);
 
             digits.add(new CharacterDigitStruct(
                     resolveDigitName(rank, order.length),
-                    digit.getJoints(),
-                    digit.getTip(),
-                    digit.getThickness(),
-                    digit.getVertices()));
+                    characterDigitStruct.getJoints(),
+                    characterDigitStruct.getTip(),
+                    characterDigitStruct.getThickness(),
+                    characterDigitStruct.getVertices()));
         }
     }
 
-    // A digit's chain from a little past its web to its tip along the line its vertices lie on
     private CharacterDigitStruct layDigit(IntArrayList members, float baseDepth, Vector3 rootAxis) {
 
         Vector3 centre = centroid(members);
@@ -313,12 +312,13 @@ class CharacterDigitBranch extends BranchPackage {
             far = Math.max(far, along);
         }
 
-        Vector3 root = new Vector3(line).multiply(near - EditorSetting.CHARACTER_RIG_DIGIT_ROOT_REACH).add(centre);
+        Vector3 root =
+                new Vector3(line).multiply(near - CharacterEditorSetting.CHARACTER_RIG_DIGIT_ROOT_REACH).add(centre);
         Vector3 tip = new Vector3(line).multiply(far).add(centre);
-        float length = far - near + EditorSetting.CHARACTER_RIG_DIGIT_ROOT_REACH;
+        float length = far - near + CharacterEditorSetting.CHARACTER_RIG_DIGIT_ROOT_REACH;
         ObjectArrayList<Vector3> joints = new ObjectArrayList<>();
 
-        for (float share : EditorSetting.CHARACTER_RIG_DIGIT_SHARES)
+        for (float share : CharacterEditorSetting.CHARACTER_RIG_DIGIT_SHARES)
             joints.add(new Vector3(line).multiply(length * share).add(root));
 
         for (int i = 0; i < members.size(); i++)
@@ -328,11 +328,10 @@ class CharacterDigitBranch extends BranchPackage {
                 null,
                 joints,
                 tip,
-                spread / members.size() * EditorSetting.CHARACTER_RIG_DIGIT_THICKNESS_SHARE,
+                spread / members.size() * CharacterEditorSetting.CHARACTER_RIG_DIGIT_THICKNESS_SHARE,
                 members);
     }
 
-    // Five digits run thumb first, the one meeting the palm nearest the joint, then by distance from it
     private int[] nameOrder(ObjectArrayList<CharacterDigitStruct> laid, float[] baseDepths) {
 
         int count = laid.size();
@@ -352,21 +351,21 @@ class CharacterDigitBranch extends BranchPackage {
         }
 
         IntArrays.quickSort(order, (a, b) -> Float.compare(distance[a], distance[b]));
+
         return order;
     }
 
     private String resolveDigitName(int rank, int count) {
 
-        String[] names = EditorSetting.CHARACTER_RIG_DIGIT_NAMES;
+        String[] names = CharacterEditorSetting.CHARACTER_RIG_DIGIT_NAMES;
 
         return count == names.length
                 ? names[rank]
-                : EditorSetting.CHARACTER_RIG_DIGIT_GENERIC + (rank + 1);
+                : CharacterEditorSetting.CHARACTER_RIG_DIGIT_GENERIC + (rank + 1);
     }
 
     // Ball \\
 
-    // One toe at the ball: the share of the way along the region's length, centred in its cross-section there
     private void addBall(Vector3 joint, ObjectArrayList<CharacterDigitStruct> digits) {
 
         IntArrayList members = new IntArrayList();
@@ -392,7 +391,7 @@ class CharacterDigitBranch extends BranchPackage {
             front = Math.max(front, along);
         }
 
-        float ball = back + (front - back) * EditorSetting.CHARACTER_RIG_BALL_SHARE;
+        float ball = back + (front - back) * CharacterEditorSetting.CHARACTER_RIG_BALL_SHARE;
         Vector3 ballCentre = new Vector3();
         IntArrayList past = new IntArrayList();
         int slab = 0;
@@ -406,8 +405,8 @@ class CharacterDigitBranch extends BranchPackage {
             if (along > ball)
                 past.add(v);
 
-            if (Math.abs(along - ball) <= EditorSetting.CHARACTER_RIG_BALL_SLAB) {
-                ballCentre.add(mesh.getX(v), mesh.getY(v), mesh.getZ(v));
+            if (Math.abs(along - ball) <= CharacterEditorSetting.CHARACTER_RIG_BALL_SLAB) {
+                ballCentre.add(riggedMeshStruct.getX(v), riggedMeshStruct.getY(v), riggedMeshStruct.getZ(v));
                 slab++;
             }
         }
@@ -421,13 +420,14 @@ class CharacterDigitBranch extends BranchPackage {
             spread += distanceFromLine(past.getInt(i), ballCentre, line);
 
         ObjectArrayList<Vector3> joints = new ObjectArrayList<>();
+
         joints.add(ballCentre);
 
         digits.add(new CharacterDigitStruct(
-                EditorSetting.CHARACTER_RIG_TOE_NAME,
+                CharacterEditorSetting.CHARACTER_RIG_TOE_NAME,
                 joints,
                 new Vector3(line).multiply(front - ball).add(ballCentre),
-                past.isEmpty() ? 0f : spread / past.size() * EditorSetting.CHARACTER_RIG_DIGIT_THICKNESS_SHARE,
+                past.isEmpty() ? 0f : spread / past.size() * CharacterEditorSetting.CHARACTER_RIG_DIGIT_THICKNESS_SHARE,
                 past));
     }
 
@@ -439,13 +439,13 @@ class CharacterDigitBranch extends BranchPackage {
 
         for (int i = 0; i < members.size(); i++) {
             int v = members.getInt(i);
-            centre.add(mesh.getX(v), mesh.getY(v), mesh.getZ(v));
+
+            centre.add(riggedMeshStruct.getX(v), riggedMeshStruct.getY(v), riggedMeshStruct.getZ(v));
         }
 
         return centre.divide(members.size());
     }
 
-    // The line the vertices spread farthest along, by power iteration on their covariance
     private Vector3 principalAxis(IntArrayList members, Vector3 centre) {
 
         float xx = 0f;
@@ -458,9 +458,9 @@ class CharacterDigitBranch extends BranchPackage {
         for (int i = 0; i < members.size(); i++) {
 
             int v = members.getInt(i);
-            float x = mesh.getX(v) - centre.x;
-            float y = mesh.getY(v) - centre.y;
-            float z = mesh.getZ(v) - centre.z;
+            float x = riggedMeshStruct.getX(v) - centre.x;
+            float y = riggedMeshStruct.getY(v) - centre.y;
+            float z = riggedMeshStruct.getZ(v) - centre.z;
 
             xx += x * x;
             xy += x * y;
@@ -472,7 +472,7 @@ class CharacterDigitBranch extends BranchPackage {
 
         Vector3 axis = new Vector3(1f, 1f, 1f);
 
-        for (int i = 0; i < EditorSetting.CHARACTER_RIG_AXIS_ITERATIONS; i++) {
+        for (int i = 0; i < CharacterEditorSetting.CHARACTER_RIG_AXIS_ITERATIONS; i++) {
 
             float x = xx * axis.x + xy * axis.y + xz * axis.z;
             float y = xy * axis.x + yy * axis.y + yz * axis.z;
@@ -489,23 +489,24 @@ class CharacterDigitBranch extends BranchPackage {
     }
 
     private float project(int vertexIndex, Vector3 centre, Vector3 line) {
-        return (mesh.getX(vertexIndex) - centre.x) * line.x
-                + (mesh.getY(vertexIndex) - centre.y) * line.y
-                + (mesh.getZ(vertexIndex) - centre.z) * line.z;
+        return (riggedMeshStruct.getX(vertexIndex) - centre.x) * line.x
+                + (riggedMeshStruct.getY(vertexIndex) - centre.y) * line.y
+                + (riggedMeshStruct.getZ(vertexIndex) - centre.z) * line.z;
     }
 
     private float distanceFromLine(int vertexIndex, Vector3 centre, Vector3 line) {
 
         float along = project(vertexIndex, centre, line);
-        float x = mesh.getX(vertexIndex) - centre.x - line.x * along;
-        float y = mesh.getY(vertexIndex) - centre.y - line.y * along;
-        float z = mesh.getZ(vertexIndex) - centre.z - line.z * along;
+        float x = riggedMeshStruct.getX(vertexIndex) - centre.x - line.x * along;
+        float y = riggedMeshStruct.getY(vertexIndex) - centre.y - line.y * along;
+        float z = riggedMeshStruct.getZ(vertexIndex) - centre.z - line.z * along;
 
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
     private void forget() {
-        this.mesh = null;
+
+        this.riggedMeshStruct = null;
         this.held = null;
         this.depth = null;
         this.parent = null;

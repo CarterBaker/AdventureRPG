@@ -7,7 +7,7 @@ import application.kernel.inputpipeline.input.RawInputHandle;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
 import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
 import editor.runtime.characterview.pose.CharacterViewPoseSystem;

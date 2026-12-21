@@ -1,16 +1,16 @@
 package editor.runtime.recorder.panel;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderDragKind;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingDragStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingKeySelectionStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingViewStruct;
 import editor.runtime.EditorSetting;
-import editor.runtime.recorder.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.curves.CurveKeyMode;
@@ -154,7 +154,7 @@ public class RecorderKeyGraphSystem extends SystemPackage {
         this.shownGraphHeight = keyGraph.getComputedH();
         playhead.forget();
 
-        RecordingClipStruct clip = recorderManager.getKeyClip();
+        RecordingClipInstance clip = recorderManager.getKeyClip();
 
         refreshTitle();
         refreshLabels(clip);
@@ -181,7 +181,7 @@ public class RecorderKeyGraphSystem extends SystemPackage {
     }
 
     // The greatest and least values framed, or how to begin when no curve is selected
-    private void refreshLabels(RecordingClipStruct clip) {
+    private void refreshLabels(RecordingClipInstance clip) {
 
         RecordingCurveStruct curve = recorderManager.getSelectedCurve();
 
@@ -200,7 +200,7 @@ public class RecorderKeyGraphSystem extends SystemPackage {
     // The value at the playhead and the key count, with the key shown: its moment, value and mode
     private void refreshDetail() {
 
-        RecordingClipStruct clip = recorderManager.getKeyClip();
+        RecordingClipInstance clip = recorderManager.getKeyClip();
         RecordingCurveStruct curve = recorderManager.getSelectedCurve();
 
         if (clip == null || curve == null) {
@@ -224,12 +224,12 @@ public class RecorderKeyGraphSystem extends SystemPackage {
                 curve.size(),
                 recorderRowSystem.formatTime(clip.toTimelineTime(curve.getTime(key))),
                 recorderManager.formatValue(curve.getProperty().getKind(), curve.getValue(key)),
-                EditorSetting.RECORDER_KEY_MODE_LABELS[curve.getMode(key).ordinal()]));
+                RecorderSetting.RECORDER_KEY_MODE_LABELS[curve.getMode(key).ordinal()]));
     }
 
     // Marks \\
 
-    private void placeMarks(RecordingClipStruct clip) {
+    private void placeMarks(RecordingClipInstance clip) {
 
         for (int i = 0; i < pools.length; i++)
             pools[i].begin();
@@ -250,7 +250,7 @@ public class RecorderKeyGraphSystem extends SystemPackage {
     // The selected curve across the view as a line through its keys, every key in view drawn whether or not the clip
     // plays that far, a key too close to the last drawn left out unless selected, and the handles of the selected
     // key drawn out
-    private void placeCurve(RecordingClipStruct clip, RecordingCurveStruct curve, float width, float height) {
+    private void placeCurve(RecordingClipInstance clip, RecordingCurveStruct curve, float width, float height) {
 
         placeCurveLine(clip, curve, width, height);
 
@@ -316,7 +316,7 @@ public class RecorderKeyGraphSystem extends SystemPackage {
 
     // The curve sampled every few pixels across the part in view of all it reaches — the whole of its take, and any
     // key lying past it — each stretch a turned line, so every key that shapes what the clip plays is seen
-    private void placeCurveLine(RecordingClipStruct clip, RecordingCurveStruct curve, float width, float height) {
+    private void placeCurveLine(RecordingClipInstance clip, RecordingCurveStruct curve, float width, float height) {
 
         if (curve.isEmpty())
             return;

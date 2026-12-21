@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
@@ -17,8 +18,9 @@ import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorLayer;
-import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
+import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartInstance;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorStepStruct;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
@@ -29,7 +31,6 @@ import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.label.LabelUtility;
 import editor.runtime.voxelpreview.VoxelPreviewPlacementStruct;
@@ -95,14 +96,14 @@ public class ConstructEditorManager extends ManagerPackage {
     private ConstructPlaceBranch constructPlaceBranch;
     private ConstructRuleBranch constructRuleBranch;
 
-    // Document — every layer, lowest first, the one picked, and the origin
+    // Document
     private String constructName;
-    private ObjectArrayList<ConstructEditorPartStruct> parts;
+    private ObjectArrayList<ConstructEditorPartInstance> parts;
     private int partIndex;
     private int[] origin;
     private boolean committing;
 
-    // Shown — every shown layer's cells, a higher layer's winning, made again whenever the revision moves
+    // Shown
     private Long2ObjectOpenHashMap<ArpgObjectStruct> shownCells;
     private int shownRevision;
 
@@ -119,11 +120,10 @@ public class ConstructEditorManager extends ManagerPackage {
     private int chosenSpin;
     private String chosenNpc;
 
-    // Palette — the construct's own block entries as last listed, which their rows name by index
+    // Palette
     private ObjectArrayList<ArpgObjectStruct> listedEntries;
 
-    // Stroke — whether Ctrl turns the next stroke to taking away, the grid it works in (places to a block) and the
-    // plane a stroke that lays or takes away is held to, its axis INDEX_NOT_FOUND until the first stamp
+    // Stroke
     private boolean stroking;
     private boolean strokeChanged;
     private boolean inverted;
@@ -135,9 +135,7 @@ public class ConstructEditorManager extends ManagerPackage {
     private LongArrayList fillQueue;
     private LongOpenHashSet fillSeen;
 
-    // Rule — what Place does at the place struck by the game's rules: the cell it works and the octant where it works
-    // one, what it does there and whether the game takes it, the mask a block cell is left with and the entry laid,
-    // the item a furnishing stands as and its turn, and the boxes furniture claims, in sub-voxels
+    // Rule
     private PlacementPreviewKind ruleKind;
     private boolean ruleValid;
     private int ruleX;
@@ -146,12 +144,12 @@ public class ConstructEditorManager extends ManagerPackage {
     private int ruleOctant;
     private int ruleMask;
     private ArpgObjectStruct ruleBase;
-    private ItemDefinitionHandle ruleItem;
+    private ItemDefinitionHandle ruleItemDefinitionHandle;
     private int ruleOrientation;
     private IntArrayList claimBoxes;
     private IntArrayList targetBox;
 
-    // History — everything before each step, and the steps undone
+    // History
     private ObjectArrayList<ConstructEditorStepStruct> undoSteps;
     private ObjectArrayList<ConstructEditorStepStruct> redoSteps;
 
@@ -160,7 +158,7 @@ public class ConstructEditorManager extends ManagerPackage {
     private int revision;
     private int listRevision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -200,7 +198,7 @@ public class ConstructEditorManager extends ManagerPackage {
         // Rule
         this.ruleKind = PlacementPreviewKind.NONE;
         this.claimBoxes = new IntArrayList();
-        this.targetBox = new IntArrayList(EngineSetting.AXIS_COUNT * 2);
+        this.targetBox = new IntArrayList(EngineSetting.BOX_INT_STRIDE);
 
         // History
         this.undoSteps = new ObjectArrayList<>();
@@ -212,6 +210,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.toolManager = get(ToolManager.class);
         this.blockManager = get(BlockManager.class);
@@ -233,18 +232,15 @@ public class ConstructEditorManager extends ManagerPackage {
 
     // Selection \\
 
-    // A construct picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectConstruct(String selectedName) {
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, selectedName, selectedName);
         chooseConstruct(selectedName);
     }
 
-    // A construct picked in the Hierarchy opened only when it lays blocks
-    private void applySelection(InfoEntryStruct entry) {
-
-        if (laysBlocks(entry))
-            chooseConstruct(entry.getEntryName());
+    private void applySelection(InfoEntryStruct infoEntryStruct) {
+        if (laysBlocks(infoEntryStruct))
+            chooseConstruct(infoEntryStruct.getEntryName());
     }
 
     private void chooseConstruct(String selectedName) {
@@ -259,10 +255,9 @@ public class ConstructEditorManager extends ManagerPackage {
         readParts();
     }
 
-    // The entry changed from anywhere but this editor read again, its history let go
-    private void applyChange(InfoEntryStruct entry) {
+    private void applyChange(InfoEntryStruct infoEntryStruct) {
 
-        if (committing || !entry.getEntryName().equals(constructName))
+        if (committing || !infoEntryStruct.getEntryName().equals(constructName))
             return;
 
         undoSteps.clear();
@@ -270,9 +265,9 @@ public class ConstructEditorManager extends ManagerPackage {
         readParts();
     }
 
-    private void applyDelete(InfoEntryStruct entry) {
+    private void applyDelete(InfoEntryStruct infoEntryStruct) {
 
-        if (!entry.getEntryName().equals(constructName))
+        if (!infoEntryStruct.getEntryName().equals(constructName))
             return;
 
         this.constructName = null;
@@ -280,22 +275,20 @@ public class ConstructEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    private void applyArchitectureChange(InfoEntryStruct entry) {
-
-        if (entry.getEntryName().equals(architectureName))
+    private void applyArchitectureChange(InfoEntryStruct infoEntryStruct) {
+        if (infoEntryStruct.getEntryName().equals(architectureName))
             chooseArchitecture(architectureName);
     }
 
-    // Every layer read from the entry, the same one picked by name where it still stands, the top one otherwise
     private void readParts() {
 
         String pickedName = parts.isEmpty() ? null : part().getName();
-        InfoEntryStruct entry = findEntry();
+        InfoEntryStruct infoEntryStruct = findEntry();
 
         parts.clear();
 
-        if (entry != null)
-            constructDocumentBranch.read(entry.getArpg(), parts, origin);
+        if (infoEntryStruct != null)
+            constructDocumentBranch.read(infoEntryStruct.getArpg(), parts, origin);
 
         this.partIndex = Math.max(0, parts.size() - 1);
 
@@ -306,43 +299,44 @@ public class ConstructEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The construct opened in the Hierarchy so the Info Panel's own New and Duplicate act on it — false with none
     public boolean focusConstruct() {
 
         if (constructName == null) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_NONE);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_NONE);
             return false;
         }
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
+
         return true;
     }
 
     // Layers \\
 
-    // Every layer, top first, each a group holding its fixed jobs, its eye showing or hiding all it lays
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
         ConstructEditorLayer[] jobs = ConstructEditorLayer.values();
 
         for (int i = parts.size() - 1; i >= 0; i--) {
 
-            ConstructEditorPartStruct part = parts.get(i);
-            LayerNodeStruct group = new LayerNodeStruct(
-                    part.getName(), part.getName(), i == partIndex, true, part.isShown());
+            ConstructEditorPartInstance constructEditorPartInstance = parts.get(i);
+            LayerNodeStruct groupLayerNodeStruct = new LayerNodeStruct(
+                    constructEditorPartInstance.getName(), constructEditorPartInstance.getName(), i == partIndex,
+                    true, constructEditorPartInstance.isShown());
 
             for (int j = 0; j < jobs.length; j++)
-                group.addChild(new LayerNodeStruct(
-                        toLayerKey(part, jobs[j]), jobs[j].label, i == partIndex && jobs[j] == layer));
+                groupLayerNodeStruct.addChild(
+                        new LayerNodeStruct(
+                                toLayerKey(constructEditorPartInstance, jobs[j]), jobs[j].label,
+                                i == partIndex && jobs[j] == layer));
 
-            roots.add(group);
+            roots.add(groupLayerNodeStruct);
         }
     }
 
-    // A layer picked keeps the job picked; a job picked is picked in its layer
     public void selectLayer(String layerKey) {
 
-        int separator = layerKey.lastIndexOf(EditorSetting.CONSTRUCT_EDITOR_LAYER_SEPARATOR);
+        int separator = layerKey.lastIndexOf(ConstructEditorSetting.CONSTRUCT_EDITOR_LAYER_SEPARATOR);
         int picked = findPart(separator < 0 ? layerKey : layerKey.substring(0, separator));
 
         if (picked == EngineSetting.INDEX_NOT_FOUND)
@@ -357,7 +351,6 @@ public class ConstructEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // A layer's eye: shown or hidden in the editor only, never in the game
     public void toggleLayerShown(String layerKey) {
 
         int picked = findPart(layerKey);
@@ -369,24 +362,25 @@ public class ConstructEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // A new empty layer standing just above the one picked, and picked
     public void addLayer() {
 
         if (constructName == null)
             return;
 
+        ConstructEditorPartInstance addedConstructEditorPartInstance = create(ConstructEditorPartInstance.class);
+
+        addedConstructEditorPartInstance.constructor(resolveFreeName());
         beginStep();
-        parts.add(partIndex + 1, new ConstructEditorPartStruct(resolveFreeName()));
+        parts.add(partIndex + 1, addedConstructEditorPartInstance);
         this.partIndex++;
         this.strokeChanged = true;
         endStroke();
     }
 
-    // The layer picked taken away with all it lays, the last layer always kept
     public void removeLayer() {
 
         if (constructName == null || parts.size() <= 1) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_LAST_LAYER);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_LAST_LAYER);
             return;
         }
 
@@ -397,7 +391,6 @@ public class ConstructEditorManager extends ManagerPackage {
         endStroke();
     }
 
-    // The layer picked moved one place up or down the stack, staying picked
     public void moveLayer(int direction) {
 
         int target = partIndex + direction;
@@ -412,9 +405,8 @@ public class ConstructEditorManager extends ManagerPackage {
         endStroke();
     }
 
-    // Whether a name may be given to the layer picked: not empty, not another layer's, never holding the separator
     public boolean isLayerNameAvailable(String name) {
-        return !name.isBlank() && name.indexOf(EditorSetting.CONSTRUCT_EDITOR_LAYER_SEPARATOR) < 0
+        return !name.isBlank() && name.indexOf(ConstructEditorSetting.CONSTRUCT_EDITOR_LAYER_SEPARATOR) < 0
                 && (findPart(name) == EngineSetting.INDEX_NOT_FOUND || findPart(name) == partIndex);
     }
 
@@ -437,11 +429,11 @@ public class ConstructEditorManager extends ManagerPackage {
 
         int number = parts.size() + 1;
 
-        while (findPart(EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + InfoSetting.INFO_LABEL_WORD_SEPARATOR
+        while (findPart(ConstructEditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + InfoSetting.INFO_LABEL_WORD_SEPARATOR
                 + number) != EngineSetting.INDEX_NOT_FOUND)
             number++;
 
-        return EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + InfoSetting.INFO_LABEL_WORD_SEPARATOR + number;
+        return ConstructEditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + InfoSetting.INFO_LABEL_WORD_SEPARATOR + number;
     }
 
     private int findPart(String name) {
@@ -453,107 +445,121 @@ public class ConstructEditorManager extends ManagerPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private String toLayerKey(ConstructEditorPartStruct part, ConstructEditorLayer job) {
-        return part.getName() + EditorSetting.CONSTRUCT_EDITOR_LAYER_SEPARATOR + job.name();
+    private String toLayerKey(ConstructEditorPartInstance constructEditorPartInstance, ConstructEditorLayer job) {
+        return constructEditorPartInstance.getName() + ConstructEditorSetting.CONSTRUCT_EDITOR_LAYER_SEPARATOR
+                + job.name();
     }
 
-    private ConstructEditorPartStruct part() {
+    private ConstructEditorPartInstance part() {
         return parts.get(partIndex);
     }
 
     // Palette \\
 
-    // Every construct, then what the job picked paints with
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_CONSTRUCTS));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_CONSTRUCTS));
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, InfoSetting.INFO_SCHEMA_CONSTRUCTS,
-                EditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT, constructName, ConstructEditorManager::laysBlocks);
+                ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT, constructName,
+                ConstructEditorManager::laysBlocks);
 
         if (constructName == null)
             return;
 
         switch (layer) {
             case BLOCKS -> addBlockRows(rows);
-            case COVERAGE -> addChoiceRows(rows, EditorSetting.CONSTRUCT_EDITOR_ROW_COVERING, chosenCovering);
-            case CONTENTS -> addChoiceRows(rows, EditorSetting.CONSTRUCT_EDITOR_ROW_CONTENT, chosenContent);
+            case COVERAGE -> addChoiceRows(rows, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_COVERING, chosenCovering);
+            case CONTENTS -> addChoiceRows(rows, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_CONTENT, chosenContent);
             case FURNITURE -> addFurnitureRows(rows);
-            case ENTITIES -> addChoiceRows(rows, EditorSetting.CONSTRUCT_EDITOR_ROW_NPC, chosenNpc);
+            case ENTITIES -> addChoiceRows(rows, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_NPC, chosenNpc);
         }
     }
 
-    // None, then every entry of the job's schema
     private void addChoiceRows(ObjectArrayList<CharacterViewRowStruct> rows, String prefix, String chosen) {
 
         rows.add(CharacterViewRowStruct.header(layer.label));
-        rows.add(CharacterViewRowStruct.item(prefix, EditorSetting.CONSTRUCT_EDITOR_LABEL_NONE, chosen.isEmpty()));
+        rows.add(
+                CharacterViewRowStruct.item(
+                        prefix, ConstructEditorSetting.CONSTRUCT_EDITOR_LABEL_NONE, chosen.isEmpty()));
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, layer.schemaName, prefix, chosen);
     }
 
-    // Every furnishing table, then the loot its containers are filled with, then the turn it stands at
     private void addFurnitureRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
         rows.add(CharacterViewRowStruct.header(layer.label));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, layer.schemaName, EditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING, chosenFurnishing);
+                infoManager, rows, layer.schemaName, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING,
+                chosenFurnishing);
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_LOOT));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_LOOT));
         rows.add(CharacterViewRowStruct.item(
-                EditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, EditorSetting.CONSTRUCT_EDITOR_LABEL_NONE,
+                ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, ConstructEditorSetting.CONSTRUCT_EDITOR_LABEL_NONE,
                 chosenLoot.isEmpty()));
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, InfoSetting.INFO_SCHEMA_LOOT_TABLES,
-                EditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, chosenLoot);
+                ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, chosenLoot);
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_TURN));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_TURN));
 
         for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.CONSTRUCT_EDITOR_ROW_TURN + spin,
-                    EditorSetting.CONSTRUCT_EDITOR_TURN_LABELS[spin],
+                    ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_TURN + spin,
+                    ConstructEditorSetting.CONSTRUCT_EDITOR_TURN_LABELS[spin],
                     spin == chosenSpin));
     }
 
-    // The architectures it may be shown built in, the slots the one chosen fills, its own entries and every block
     private void addBlockRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_ARCHITECTURES));
-        rows.add(CharacterViewRowStruct.item(
-                EditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE, EditorSetting.CONSTRUCT_EDITOR_LABEL_AS_AUTHORED,
-                architectureName.isEmpty()));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_ARCHITECTURES));
+        rows.add(
+                CharacterViewRowStruct.item(
+                        ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE,
+                        ConstructEditorSetting.CONSTRUCT_EDITOR_LABEL_AS_AUTHORED, architectureName.isEmpty()));
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, InfoSetting.INFO_SCHEMA_ARCHITECTURES,
-                EditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE, architectureName);
+                ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE, architectureName);
 
         if (!slot2Block.isEmpty()) {
 
-            rows.add(CharacterViewRowStruct.header(architectureName + EditorSetting.CONSTRUCT_EDITOR_PALETTE_SLOTS));
+            rows.add(
+                    CharacterViewRowStruct.header(
+                            architectureName + ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_SLOTS));
 
             ObjectArrayList<String> slots = new ObjectArrayList<>(slot2Block.keySet());
+
             slots.sort(null);
 
-            for (int i = 0; i < slots.size(); i++)
+            String chosenSlot = chosenEntry != null
+                    ? ArpgUtility.getString(chosenEntry, WorldSetting.CONSTRUCT_KEY_SLOT, "")
+                    : null;
+
+            for (int i = 0; i < slots.size(); i++) {
+
+                String slot = slots.get(i);
+                String slotWords = slot.replace(
+                        WorldSetting.ARCHITECTURE_SLOT_SEPARATOR,
+                        InfoSetting.INFO_KEY_WORD_SEPARATOR);
+
                 rows.add(CharacterViewRowStruct.item(
-                        EditorSetting.CONSTRUCT_EDITOR_ROW_SLOT + slots.get(i),
-                        LabelUtility.toWords(slots.get(i).replace(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR,
-                                InfoSetting.INFO_KEY_WORD_SEPARATOR))
-                                + EditorSetting.CONSTRUCT_EDITOR_LABEL_SEPARATOR
-                                + toBlockLabel(slot2Block.get(slots.get(i))),
-                        chosenEntry != null && slots.get(i).equals(ArpgUtility.getString(chosenEntry, "slot", ""))));
+                        ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_SLOT + slot,
+                        LabelUtility.toWords(slotWords) + ConstructEditorSetting.CONSTRUCT_EDITOR_LABEL_SEPARATOR
+                                + toBlockLabel(slot2Block.get(slot)),
+                        slot.equals(chosenSlot)));
+            }
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_ENTRIES));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_ENTRIES));
         gatherListedEntries();
 
         for (int i = 0; i < listedEntries.size(); i++)
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.CONSTRUCT_EDITOR_ROW_ENTRY + i,
+                    ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ENTRY + i,
                     describeEntry(listedEntries.get(i)),
                     isChosen(listedEntries.get(i))));
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_BLOCKS));
+        rows.add(CharacterViewRowStruct.header(ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_BLOCKS));
 
         int blockIDCount = blockManager.getBlockIDCount();
 
@@ -563,13 +569,12 @@ public class ConstructEditorManager extends ManagerPackage {
             String name = blockHandle.getBlockName();
 
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.CONSTRUCT_EDITOR_ROW_BLOCK + name, blockHandle.getLocalName(),
+                    ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_BLOCK + name, blockHandle.getLocalName(),
                     chosenEntry != null && chosenEntry.size() == 1
-                            && name.equals(ArpgUtility.getString(chosenEntry, "block", ""))));
+                            && name.equals(ArpgUtility.getString(chosenEntry, WorldSetting.CONSTRUCT_KEY_BLOCK, ""))));
         }
     }
 
-    // Every distinct block entry any layer lays, in the order first met
     private void gatherListedEntries() {
 
         listedEntries.clear();
@@ -593,31 +598,32 @@ public class ConstructEditorManager extends ManagerPackage {
                 && ArpgUtility.formatCompactText(chosenEntry).equals(ArpgUtility.formatCompactText(entry));
     }
 
-    // A Palette row chosen: a construct, an architecture to show it in, or what the job paints with
     public void choosePaletteRow(String rowKey) {
 
-        if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT))
-            selectConstruct(after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT));
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE))
-            chooseArchitecture(after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE));
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_SLOT))
-            chooseSlot(after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_SLOT));
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_ENTRY))
-            chooseEntry(listedEntries.get(Integer.parseInt(after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_ENTRY))));
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_BLOCK))
-            chooseBlock(after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_BLOCK));
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_COVERING))
-            this.chosenCovering = after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_COVERING);
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_CONTENT))
-            this.chosenContent = after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_CONTENT);
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING))
-            this.chosenFurnishing = after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING);
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_LOOT))
-            this.chosenLoot = after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_LOOT);
-        else if (rowKey.startsWith(EditorSetting.CONSTRUCT_EDITOR_ROW_TURN))
-            this.chosenSpin = Integer.parseInt(after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_TURN));
+        if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT))
+            selectConstruct(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT));
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE))
+            chooseArchitecture(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE));
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_SLOT))
+            chooseSlot(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_SLOT));
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ENTRY))
+            chooseEntry(
+                    listedEntries.get(
+                            Integer.parseInt(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_ENTRY))));
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_BLOCK))
+            chooseBlock(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_BLOCK));
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_COVERING))
+            this.chosenCovering = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_COVERING);
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_CONTENT))
+            this.chosenContent = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_CONTENT);
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING))
+            this.chosenFurnishing = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_FURNISHING);
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT))
+            this.chosenLoot = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_LOOT);
+        else if (rowKey.startsWith(ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_TURN))
+            this.chosenSpin = Integer.parseInt(after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_TURN));
         else
-            this.chosenNpc = after(rowKey, EditorSetting.CONSTRUCT_EDITOR_ROW_NPC);
+            this.chosenNpc = after(rowKey, ConstructEditorSetting.CONSTRUCT_EDITOR_ROW_NPC);
 
         notifyChanged();
     }
@@ -626,20 +632,20 @@ public class ConstructEditorManager extends ManagerPackage {
         return rowKey.substring(prefix.length());
     }
 
-    // The architecture the construct is shown built in, empty to show it as authored: its block and furniture slots
     private void chooseArchitecture(String chosenName) {
 
         this.architectureName = chosenName;
         slot2Block.clear();
         furnishing2Item.clear();
 
-        InfoEntryStruct entry = chosenName.isEmpty()
+        InfoEntryStruct infoEntryStruct = chosenName.isEmpty()
                 ? null
                 : infoManager.findEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, chosenName, chosenName);
 
-        if (entry != null && ArpgUtility.hasObject(entry.getArpg(), "blocks")) {
+        if (infoEntryStruct != null
+                && ArpgUtility.hasObject(infoEntryStruct.getArpg(), WorldSetting.ARCHITECTURE_KEY_BLOCKS)) {
 
-            ArpgObjectStruct blocksArpg = entry.getArpg().getAsObject("blocks");
+            ArpgObjectStruct blocksArpg = infoEntryStruct.getArpg().getAsObject(WorldSetting.ARCHITECTURE_KEY_BLOCKS);
 
             for (String group : blocksArpg.keySet())
                 if (ArpgUtility.hasObject(blocksArpg, group))
@@ -649,9 +655,11 @@ public class ConstructEditorManager extends ManagerPackage {
                                 blocksArpg.getAsObject(group).get(place).getAsString());
         }
 
-        if (entry != null && ArpgUtility.hasObject(entry.getArpg(), "furniture")) {
+        if (infoEntryStruct != null
+                && ArpgUtility.hasObject(infoEntryStruct.getArpg(), WorldSetting.ARCHITECTURE_KEY_FURNITURE)) {
 
-            ArpgObjectStruct furnitureArpg = entry.getArpg().getAsObject("furniture");
+            ArpgObjectStruct furnitureArpg =
+                    infoEntryStruct.getArpg().getAsObject(WorldSetting.ARCHITECTURE_KEY_FURNITURE);
 
             for (String table : furnitureArpg.keySet())
                 furnishing2Item.put(table, furnitureArpg.get(table).getAsString());
@@ -660,19 +668,20 @@ public class ConstructEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // A slot laid with the block the architecture fills it with, so the construct is authored in that look
     private void chooseSlot(String slotName) {
 
         ArpgObjectStruct entry = new ArpgObjectStruct();
-        entry.addProperty("block", slot2Block.get(slotName));
-        entry.addProperty("slot", slotName);
+
+        entry.addProperty(WorldSetting.CONSTRUCT_KEY_BLOCK, slot2Block.get(slotName));
+        entry.addProperty(WorldSetting.CONSTRUCT_KEY_SLOT, slotName);
         chooseEntry(entry);
     }
 
     private void chooseBlock(String blockName) {
 
         ArpgObjectStruct entry = new ArpgObjectStruct();
-        entry.addProperty("block", blockName);
+
+        entry.addProperty(WorldSetting.CONSTRUCT_KEY_BLOCK, blockName);
         chooseEntry(entry);
     }
 
@@ -682,13 +691,10 @@ public class ConstructEditorManager extends ManagerPackage {
 
     // Tools \\
 
-    // Whether Ctrl is held, turning the next Brush or Fill stroke to taking away
     public void setInverted(boolean inverted) {
         this.inverted = inverted;
     }
 
-    // The places to a block the pointer's ray is cast through on the Blocks job: two, each an octant, while partial
-    // blocks are laid or Place breaks, as a blow breaks a subdivided cell octant by octant; one otherwise
     public int getCastResolution() {
 
         if (layer != ConstructEditorLayer.BLOCKS)
@@ -696,13 +702,11 @@ public class ConstructEditorManager extends ManagerPackage {
 
         boolean breaking = inverted && toolManager.getTool(ToolCanvas.CONSTRUCT) == EditorTool.PLACE;
         boolean partial = Math.round(toolManager.getOption(ToolCanvas.CONSTRUCT, ToolOption.PIECE))
-                == EditorSetting.TOOL_PIECE_PARTIAL;
+                == ConstructEditorSetting.TOOL_PIECE_PARTIAL;
 
         return breaking || partial ? EngineSetting.SUB_BLOCK_DIVISIONS : 1;
     }
 
-    // A press on the place struck, in the grid the ray was cast through, or on the ground below the construct where
-    // nothing is struck
     public void pressTool(int placeX, int placeY, int placeZ, Direction3Vector face) {
 
         EditorTool tool = toolManager.getTool(ToolCanvas.CONSTRUCT);
@@ -711,7 +715,7 @@ public class ConstructEditorManager extends ManagerPackage {
             return;
 
         if (!part().isShown()) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_HIDDEN);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_HIDDEN);
             return;
         }
 
@@ -747,7 +751,6 @@ public class ConstructEditorManager extends ManagerPackage {
         dragTool(placeX, placeY, placeZ, face);
     }
 
-    // The stroke carried on to the place the pointer now strikes, each stamped once as the pointer reaches it
     public void dragTool(int placeX, int placeY, int placeZ, Direction3Vector face) {
 
         if (!stroking)
@@ -766,8 +769,6 @@ public class ConstructEditorManager extends ManagerPackage {
         stamp(centerX, centerY, centerZ);
     }
 
-    // Whether a stamp lies on the plane the stroke began on, the first fixing it; a stroke that only paints the
-    // cells it passes over, a covering or a content, goes anywhere
     private boolean holdsPlane(int centerX, int centerY, int centerZ, Direction3Vector face) {
 
         if (face == null || layer == ConstructEditorLayer.COVERAGE || layer == ConstructEditorLayer.CONTENTS)
@@ -788,15 +789,12 @@ public class ConstructEditorManager extends ManagerPackage {
         endStroke();
     }
 
-    // Whether the tool puts something new against the face struck: the Brush laying blocks, furniture or NPCs
     private boolean isBuilding() {
         return toolManager.getTool(ToolCanvas.CONSTRUCT) == EditorTool.BRUSH && !strokeErasing
                 && (layer == ConstructEditorLayer.BLOCKS || layer == ConstructEditorLayer.FURNITURE
                         || layer == ConstructEditorLayer.ENTITIES);
     }
 
-    // Every place of the stroke's grid within the Brush's Size of a centre given the tool's work, furniture and NPCs
-    // one cell alone; the construct shifted up first, by whole cells, where the tool builds past its low edge
     private void stamp(int centerX, int centerY, int centerZ) {
 
         boolean single = layer == ConstructEditorLayer.FURNITURE || layer == ConstructEditorLayer.ENTITIES;
@@ -823,7 +821,6 @@ public class ConstructEditorManager extends ManagerPackage {
                         applyPlace(x, y, z);
     }
 
-    // One place of the stroke's grid given the tool's work: a whole cell, or one octant of it
     private void applyPlace(int placeX, int placeY, int placeZ) {
 
         long cell = Coordinate3Long.pack(
@@ -838,7 +835,6 @@ public class ConstructEditorManager extends ManagerPackage {
                 placeX % strokeResolution, placeY % strokeResolution, placeZ % strokeResolution));
     }
 
-    // Every layer's cells and the origin moved up together, so furniture and NPCs, placed from the origin, hold
     private void shift(int shiftX, int shiftY, int shiftZ) {
 
         if (shiftX == 0 && shiftY == 0 && shiftZ == 0)
@@ -859,9 +855,9 @@ public class ConstructEditorManager extends ManagerPackage {
             cells.putAll(shifted);
         }
 
-        origin[0] += shiftX;
-        origin[1] += shiftY;
-        origin[2] += shiftZ;
+        origin[EngineSetting.AXIS_X] += shiftX;
+        origin[EngineSetting.AXIS_Y] += shiftY;
+        origin[EngineSetting.AXIS_Z] += shiftZ;
 
         if (strokeAxis != EngineSetting.INDEX_NOT_FOUND)
             this.strokePlane += strokeResolution * (strokeAxis == EngineSetting.AXIS_X
@@ -872,7 +868,6 @@ public class ConstructEditorManager extends ManagerPackage {
         this.strokeChanged = true;
     }
 
-    // Every cell of the layer joined face to face to the one struck and laid alike given the tool's work
     private void fill(long start) {
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
@@ -911,7 +906,6 @@ public class ConstructEditorManager extends ManagerPackage {
             apply(cell);
     }
 
-    // One cell given the tool's work on the job picked, in the layer picked
     private void apply(long cell) {
 
         EditorTool tool = toolManager.getTool(ToolCanvas.CONSTRUCT);
@@ -924,8 +918,6 @@ public class ConstructEditorManager extends ManagerPackage {
         }
     }
 
-    // The Brush lays the block chosen in empty cells, Fill lays it over the cells filled, either takes blocks away
-    // with Ctrl
     private void applyBlock(long cell, EditorTool tool) {
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
@@ -942,7 +934,7 @@ public class ConstructEditorManager extends ManagerPackage {
         }
 
         if (chosenEntry == null) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
             return;
         }
 
@@ -954,8 +946,6 @@ public class ConstructEditorManager extends ManagerPackage {
         markChanged();
     }
 
-    // One octant of a cell laid with the block chosen, or taken away with Ctrl; a cell keeps one block, so an octant
-    // joins a cell only where it lays that block alike, and a cell left with no octant is emptied
     private void applyPiece(long cell, int octant) {
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
@@ -978,12 +968,12 @@ public class ConstructEditorManager extends ManagerPackage {
         }
 
         if (chosenEntry == null) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
             return;
         }
 
         if (!constructPaintBranch.takesOctants(chosenEntry)) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_NOT_PARTIAL);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_NOT_PARTIAL);
             return;
         }
 
@@ -1004,7 +994,6 @@ public class ConstructEditorManager extends ManagerPackage {
         markChanged();
     }
 
-    // A covering or a content painted on, or taken from, a cell the layer lays
     private void applyPaint(long cell, EditorTool tool) {
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
@@ -1026,7 +1015,6 @@ public class ConstructEditorManager extends ManagerPackage {
         markChanged();
     }
 
-    // The furniture chosen stood in the cell, any standing there before replaced; Ctrl takes it away
     private void applyFurniture(long cell) {
 
         ObjectArrayList<ArpgObjectStruct> furnishings = part().getFurnishings();
@@ -1035,7 +1023,7 @@ public class ConstructEditorManager extends ManagerPackage {
         if (!strokeErasing) {
 
             if (chosenFurnishing.isEmpty()) {
-                setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
+                setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
                 return;
             }
 
@@ -1048,7 +1036,6 @@ public class ConstructEditorManager extends ManagerPackage {
             markChanged();
     }
 
-    // The NPC chosen placed in the cell, any living there before replaced; Ctrl takes them away
     private void applySpawn(long cell) {
 
         ObjectArrayList<ArpgObjectStruct> spawns = part().getSpawns();
@@ -1057,7 +1044,7 @@ public class ConstructEditorManager extends ManagerPackage {
         if (!strokeErasing) {
 
             if (chosenNpc.isEmpty()) {
-                setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
+                setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE);
                 return;
             }
 
@@ -1069,24 +1056,23 @@ public class ConstructEditorManager extends ManagerPackage {
             markChanged();
     }
 
-    // What the cell struck holds in the layer taken up as the job's choice
     private void pick(long cell) {
 
-        ConstructEditorPartStruct part = part();
+        ConstructEditorPartInstance constructEditorPartInstance = part();
 
         switch (layer) {
-            case BLOCKS -> pickEntry(part.getCells().get(cell));
-            case COVERAGE -> pickValue(part.getCells().get(cell), true);
-            case CONTENTS -> pickValue(part.getCells().get(cell), false);
-            case FURNITURE -> pickFurnishing(constructPlaceBranch.find(part.getFurnishings(), cell, origin));
-            case ENTITIES -> pickNpc(constructPlaceBranch.find(part.getSpawns(), cell, origin));
+            case BLOCKS -> pickEntry(constructEditorPartInstance.getCells().get(cell));
+            case COVERAGE -> pickValue(constructEditorPartInstance.getCells().get(cell), true);
+            case CONTENTS -> pickValue(constructEditorPartInstance.getCells().get(cell), false);
+            case FURNITURE -> pickFurnishing(
+                    constructPlaceBranch.find(constructEditorPartInstance.getFurnishings(), cell, origin));
+            case ENTITIES -> pickNpc(constructPlaceBranch.find(constructEditorPartInstance.getSpawns(), cell, origin));
         }
 
         notifyChanged();
     }
 
     private void pickEntry(ArpgObjectStruct entry) {
-
         if (entry != null)
             chooseEntry(entry);
     }
@@ -1107,18 +1093,16 @@ public class ConstructEditorManager extends ManagerPackage {
         if (entry == null)
             return;
 
-        this.chosenFurnishing = ArpgUtility.getString(entry, "furnishing", "");
-        this.chosenLoot = ArpgUtility.getString(entry, "loot", "");
-        this.chosenSpin = ArpgUtility.getInt(entry, "spin", 0);
+        this.chosenFurnishing = ArpgUtility.getString(entry, FurnishingSetting.FURNISHING_KEY_FURNISHING, "");
+        this.chosenLoot = ArpgUtility.getString(entry, FurnishingSetting.FURNISHING_KEY_LOOT, "");
+        this.chosenSpin = ArpgUtility.getInt(entry, FurnishingSetting.FURNISHING_KEY_SPIN, 0);
     }
 
     private void pickNpc(ArpgObjectStruct entry) {
-
         if (entry != null)
-            this.chosenNpc = ArpgUtility.getString(entry, "npc", "");
+            this.chosenNpc = ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_NPC, "");
     }
 
-    // The covering's level the Brush's Strength gives, never under one
     private int resolveCoverageLevel() {
         return Math.max(1, Math.round(
                 toolManager.getOption(ToolCanvas.CONSTRUCT, ToolOption.STRENGTH) * WorldSetting.COVERAGE_LEVEL_MAX));
@@ -1142,15 +1126,14 @@ public class ConstructEditorManager extends ManagerPackage {
 
     // Place \\
 
-    // What Place would do at the place struck, by the game's rules, as the frame or ghost shown over it
     public void previewPlace(
             int placeX,
             int placeY,
             int placeZ,
             Direction3Vector face,
-            VoxelPreviewPlacementStruct out) {
+            VoxelPreviewPlacementStruct outVoxelPreviewPlacementStruct) {
 
-        out.clear();
+        outVoxelPreviewPlacementStruct.clear();
 
         if (constructName == null || parts.isEmpty() || !part().isShown())
             return;
@@ -1161,14 +1144,15 @@ public class ConstructEditorManager extends ManagerPackage {
             return;
 
         if (ruleKind == PlacementPreviewKind.ITEM) {
-            out.setItem(ruleValid, ruleItem, ruleX, ruleY, ruleZ, ruleOrientation);
+            outVoxelPreviewPlacementStruct.setItem(
+                    ruleValid, ruleItemDefinitionHandle, ruleX, ruleY, ruleZ, ruleOrientation);
             return;
         }
 
         boolean octant = ruleOctant != EngineSetting.INDEX_NOT_FOUND;
         float size = octant ? GeometrySetting.SUB_BLOCK_SIZE : EngineSetting.BLOCK_SIZE;
 
-        out.setFrame(
+        outVoxelPreviewPlacementStruct.setFrame(
                 ruleKind,
                 ruleValid,
                 ruleX + (octant ? SubBlockUtility.getOctantX(ruleOctant) * size : 0f),
@@ -1177,7 +1161,6 @@ public class ConstructEditorManager extends ManagerPackage {
                 size);
     }
 
-    // One piece laid, broken, painted or stood as a player would, and only where the game takes it, as one step
     private void place(int placeX, int placeY, int placeZ, Direction3Vector face) {
 
         resolveRule(placeX, placeY, placeZ, face, strokeResolution, strokeErasing);
@@ -1186,7 +1169,7 @@ public class ConstructEditorManager extends ManagerPackage {
             return;
 
         if (!ruleValid) {
-            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_REFUSED);
+            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_REFUSED);
             return;
         }
 
@@ -1207,7 +1190,6 @@ public class ConstructEditorManager extends ManagerPackage {
         endStroke();
     }
 
-    // The construct shifted up by whole cells where the rule's cell lies below its corner, the cell following it
     private void holdRuleCell() {
 
         int shiftX = Math.max(0, -ruleX);
@@ -1221,7 +1203,6 @@ public class ConstructEditorManager extends ManagerPackage {
         this.ruleZ += shiftZ;
     }
 
-    // The rule's block cell laid with the mask the game gives it, or broken down to it, an empty cell taken away
     private void placeBlock(long cell) {
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
@@ -1234,9 +1215,6 @@ public class ConstructEditorManager extends ManagerPackage {
         markChanged();
     }
 
-    // What Place does at the place struck by the game's rules, written to the rule's fields: building and setting
-    // down work the cell against the face struck, breaking and painting the one struck; on a grid of octants the
-    // octant is kept
     private void resolveRule(
             int placeX,
             int placeY,
@@ -1280,8 +1258,6 @@ public class ConstructEditorManager extends ManagerPackage {
         }
     }
 
-    // A block or one octant of it laid by the game's building rule, never into space furniture claims nor past the
-    // blocks a construct holds; or broken where the game breaks it, a subdivided cell octant by octant
     private void resolveBlockRule(ArpgObjectStruct shown, ArpgObjectStruct own, boolean breaking, boolean subBlock) {
 
         if (breaking) {
@@ -1320,8 +1296,6 @@ public class ConstructEditorManager extends ManagerPackage {
                 || !constructRuleBranch.overlapsAny(targetBox, 0, claimBoxes);
     }
 
-    // A covering or a content painted on the cell struck where the game lets its block take it, or cleared from one
-    // that holds it
     private void resolvePaintRule(ArpgObjectStruct own, boolean breaking) {
 
         if (own == null) {
@@ -1336,8 +1310,6 @@ public class ConstructEditorManager extends ManagerPackage {
                 : !choice.isEmpty() && constructPaintBranch.canTake(layer, own, choice);
     }
 
-    // The furniture chosen stood in the cell against the face struck only where its turned shape meets no solid
-    // octant and no other furniture, as a world item's must; or furniture taken from the cell struck
     private void resolveFurnitureRule(boolean breaking) {
 
         if (breaking) {
@@ -1345,9 +1317,9 @@ public class ConstructEditorManager extends ManagerPackage {
             return;
         }
 
-        this.ruleItem = chosenFurnishing.isEmpty() ? null : resolveTableItem(chosenFurnishing);
+        this.ruleItemDefinitionHandle = chosenFurnishing.isEmpty() ? null : resolveTableItem(chosenFurnishing);
 
-        if (ruleItem == null)
+        if (ruleItemDefinitionHandle == null)
             return;
 
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -1358,15 +1330,14 @@ public class ConstructEditorManager extends ManagerPackage {
 
         targetBox.clear();
         constructRuleBranch.addItemBox(
-                ruleItem, ruleOrientation, ruleX * resolution, ruleY * resolution, ruleZ * resolution, targetBox);
+                ruleItemDefinitionHandle, ruleOrientation, ruleX * resolution, ruleY * resolution, ruleZ * resolution,
+                targetBox);
         gatherClaims();
 
         this.ruleValid = !constructRuleBranch.overlapsSolid(targetBox, 0, getShownCells())
                 && !constructRuleBranch.overlapsAny(targetBox, 0, claimBoxes);
     }
 
-    // The NPC chosen stood in an open cell against the face struck that none lives in yet; or one taken from the
-    // cell struck
     private void resolveSpawnRule(ArpgObjectStruct shown, boolean breaking) {
 
         ObjectArrayList<ArpgObjectStruct> spawns = part().getSpawns();
@@ -1382,7 +1353,6 @@ public class ConstructEditorManager extends ManagerPackage {
         this.ruleValid = !chosenNpc.isEmpty() && !taken && (shown == null || !constructRuleBranch.isSolid(shown));
     }
 
-    // Something the layer places taken from the cell struck, framed only where something stands there
     private void resolveTakeRule(ObjectArrayList<ArpgObjectStruct> entries) {
 
         this.ruleValid = ruleX >= 0 && ruleY >= 0 && ruleZ >= 0
@@ -1392,12 +1362,10 @@ public class ConstructEditorManager extends ManagerPackage {
             this.ruleKind = PlacementPreviewKind.NONE;
     }
 
-    // The entry a list of cells holds at the rule's cell, null below the corner
     private ArpgObjectStruct findCell(Long2ObjectOpenHashMap<ArpgObjectStruct> cells) {
         return ruleX < 0 || ruleY < 0 || ruleZ < 0 ? null : cells.get(Coordinate3Long.pack(ruleX, ruleY, ruleZ));
     }
 
-    // The box every piece of furniture of every shown layer claims, in sub-voxels from the corner
     private void gatherClaims() {
 
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -1414,22 +1382,26 @@ public class ConstructEditorManager extends ManagerPackage {
             for (int f = 0; f < furnishings.size(); f++) {
 
                 ArpgObjectStruct entry = furnishings.get(f);
-                ItemDefinitionHandle item = resolveFurnitureItem(entry);
+                ItemDefinitionHandle itemDefinitionHandle = resolveFurnitureItem(entry);
 
-                if (item == null || resolvePlacedCell(entry) == Long.MIN_VALUE)
+                if (itemDefinitionHandle == null || resolvePlacedCell(entry) == Long.MIN_VALUE)
                     continue;
 
                 constructRuleBranch.addItemBox(
-                        item,
+                        itemDefinitionHandle,
                         WorldSetting.DEFAULT_BLOCK_ORIENTATION
-                                + Math.floorMod(ArpgUtility.getInt(entry, "spin", 0),
+                                + Math.floorMod(
+                                        ArpgUtility.getInt(entry, FurnishingSetting.FURNISHING_KEY_SPIN, 0),
                                         WorldSetting.ENCODED_FACE_SPIN_COUNT),
                         origin[EngineSetting.AXIS_X] * resolution
-                                + entry.getAsArray("corner").get(EngineSetting.AXIS_X).getAsInt(),
+                                + entry.getAsArray(
+                                        FurnishingSetting.FURNISHING_KEY_CORNER).get(EngineSetting.AXIS_X).getAsInt(),
                         origin[EngineSetting.AXIS_Y] * resolution
-                                + entry.getAsArray("corner").get(EngineSetting.AXIS_Y).getAsInt(),
+                                + entry.getAsArray(
+                                        FurnishingSetting.FURNISHING_KEY_CORNER).get(EngineSetting.AXIS_Y).getAsInt(),
                         origin[EngineSetting.AXIS_Z] * resolution
-                                + entry.getAsArray("corner").get(EngineSetting.AXIS_Z).getAsInt(),
+                                + entry.getAsArray(
+                                        FurnishingSetting.FURNISHING_KEY_CORNER).get(EngineSetting.AXIS_Z).getAsInt(),
                         claimBoxes);
             }
         }
@@ -1439,16 +1411,15 @@ public class ConstructEditorManager extends ManagerPackage {
 
     private void beginStep() {
 
-        undoSteps.add(new ConstructEditorStepStruct(parts, origin, partIndex));
+        undoSteps.add(new ConstructEditorStepStruct(copyParts(), origin, partIndex));
         redoSteps.clear();
 
-        if (undoSteps.size() > EditorSetting.CONSTRUCT_EDITOR_HISTORY_STEPS)
+        if (undoSteps.size() > ConstructEditorSetting.CONSTRUCT_EDITOR_HISTORY_STEPS)
             undoSteps.remove(0);
 
         this.strokeChanged = false;
     }
 
-    // The step ended and written into the entry, or forgotten when it changed nothing
     private void endStroke() {
 
         boolean ended = stroking || strokeChanged;
@@ -1469,11 +1440,11 @@ public class ConstructEditorManager extends ManagerPackage {
     }
 
     public void undo() {
-        step(undoSteps, redoSteps, EditorSetting.CONSTRUCT_EDITOR_MESSAGE_UNDONE);
+        step(undoSteps, redoSteps, ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_UNDONE);
     }
 
     public void redo() {
-        step(redoSteps, undoSteps, EditorSetting.CONSTRUCT_EDITOR_MESSAGE_REDONE);
+        step(redoSteps, undoSteps, ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_REDONE);
     }
 
     private void step(
@@ -1486,22 +1457,29 @@ public class ConstructEditorManager extends ManagerPackage {
         if (constructName == null || from.isEmpty())
             return;
 
-        to.add(new ConstructEditorStepStruct(parts, origin, partIndex));
+        to.add(new ConstructEditorStepStruct(copyParts(), origin, partIndex));
 
-        ConstructEditorStepStruct step = from.remove(from.size() - 1);
+        ConstructEditorStepStruct constructEditorStepStruct = from.remove(from.size() - 1);
 
         parts.clear();
+        parts.addAll(constructEditorStepStruct.getParts());
 
-        for (int i = 0; i < step.getParts().size(); i++)
-            parts.add(new ConstructEditorPartStruct(step.getParts().get(i)));
-
-        System.arraycopy(step.getOrigin(), 0, origin, 0, EngineSetting.AXIS_COUNT);
-        this.partIndex = Math.min(step.getPartIndex(), parts.size() - 1);
+        System.arraycopy(constructEditorStepStruct.getOrigin(), 0, origin, 0, EngineSetting.AXIS_COUNT);
+        this.partIndex = Math.min(constructEditorStepStruct.getPartIndex(), parts.size() - 1);
         commit();
         setStatusMessage(message);
     }
 
-    // Every layer written into the construct's entry, the file marked changed and every window told
+    private ObjectArrayList<ConstructEditorPartInstance> copyParts() {
+
+        ObjectArrayList<ConstructEditorPartInstance> copiedParts = new ObjectArrayList<>(parts.size());
+
+        for (int i = 0; i < parts.size(); i++)
+            copiedParts.add(parts.get(i).copy());
+
+        return copiedParts;
+    }
+
     private void commit() {
 
         if (findEntry() == null)
@@ -1514,7 +1492,7 @@ public class ConstructEditorManager extends ManagerPackage {
                     InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName,
                     constructArpg -> {
                         if (!constructDocumentBranch.write(constructArpg, parts, origin))
-                            setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_TOO_MANY);
+                            setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_TOO_MANY);
                     });
         } finally {
             this.committing = false;
@@ -1533,8 +1511,8 @@ public class ConstructEditorManager extends ManagerPackage {
         endStroke();
 
         String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName)
-                ? EditorSetting.CONSTRUCT_EDITOR_MESSAGE_SAVED
-                : EditorSetting.CONSTRUCT_EDITOR_MESSAGE_SAVE_FAILED;
+                ? ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_SAVED
+                : ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_SAVE_FAILED;
 
         setStatusMessage(message + constructName);
     }
@@ -1546,7 +1524,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         endStroke();
         infoManager.revertDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName);
-        setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_REVERTED + constructName);
+        setStatusMessage(ConstructEditorSetting.CONSTRUCT_EDITOR_MESSAGE_REVERTED + constructName);
     }
 
     private InfoEntryStruct findEntry() {
@@ -1559,7 +1537,6 @@ public class ConstructEditorManager extends ManagerPackage {
 
     // Shown \\
 
-    // Every shown layer's cells, a higher layer's winning a cell a lower one lays
     public Long2ObjectOpenHashMap<ArpgObjectStruct> getShownCells() {
 
         if (shownRevision == revision)
@@ -1575,9 +1552,6 @@ public class ConstructEditorManager extends ManagerPackage {
         return shownCells;
     }
 
-    // Whether the pointer's ray stops at a place of a grid a resolution of places to a block: a block of any shown
-    // layer, an octant it fills where the grid is of octants, or furniture or an NPC the layer picked places there
-    // while its job is picked
     public boolean strikes(int placeX, int placeY, int placeZ, int resolution) {
 
         long cell = Coordinate3Long.pack(placeX / resolution, placeY / resolution, placeZ / resolution);
@@ -1596,23 +1570,18 @@ public class ConstructEditorManager extends ManagerPackage {
                         && constructPlaceBranch.find(part().getSpawns(), cell, origin) != null);
     }
 
-    // Every shown layer, lowest first, for the furniture and NPCs it places
-    public ObjectArrayList<ConstructEditorPartStruct> getParts() {
+    public ObjectArrayList<ConstructEditorPartInstance> getParts() {
         return parts;
     }
 
-    // The block an entry stands in from the corner, Long.MIN_VALUE when it stands below it
     public long resolvePlacedCell(ArpgObjectStruct entry) {
         return constructPlaceBranch.resolveCell(entry, origin);
     }
 
-    // The furniture standing in a furnished place: the architecture's own piece for its table, else the first its
-    // table draws; null for a table that is not content yet
     public ItemDefinitionHandle resolveFurnitureItem(ArpgObjectStruct entry) {
-        return resolveTableItem(ArpgUtility.getString(entry, "furnishing", ""));
+        return resolveTableItem(ArpgUtility.getString(entry, FurnishingSetting.FURNISHING_KEY_FURNISHING, ""));
     }
 
-    // The furniture a furnishing table stands as: the architecture's own piece for it, else the first it draws
     private ItemDefinitionHandle resolveTableItem(String table) {
 
         String itemName = furnishing2Item.get(table);
@@ -1625,22 +1594,23 @@ public class ConstructEditorManager extends ManagerPackage {
                 : null;
     }
 
-    // The tile a cell is drawn with on the job picked: its covering's or content's where it holds one, else its
-    // block's, laid as the architecture chosen fills its slot; INDEX_NOT_FOUND for a cell that draws nothing
     public int resolveCellTile(ArpgObjectStruct entry) {
 
-        if (layer == ConstructEditorLayer.COVERAGE && entry.has("covering")
-                && coveringManager.hasCovering(entry.get("covering").getAsString()))
-            return coveringManager.getCoveringHandleFromCoveringName(entry.get("covering").getAsString())
-                    .getTopTileID();
+        if (layer == ConstructEditorLayer.COVERAGE && entry.has(WorldSetting.CONSTRUCT_KEY_COVERING)
+                && coveringManager.hasCovering(entry.get(WorldSetting.CONSTRUCT_KEY_COVERING).getAsString()))
+            return coveringManager.getCoveringHandleFromCoveringName(
+                    entry.get(WorldSetting.CONSTRUCT_KEY_COVERING).getAsString()).getTopTileID();
 
-        if (layer == ConstructEditorLayer.CONTENTS && entry.has("content")
-                && contentManager.hasContent(entry.get("content").getAsString()))
-            return contentManager.getContentHandleFromContentName(entry.get("content").getAsString()).getTileID();
+        if (layer == ConstructEditorLayer.CONTENTS && entry.has(WorldSetting.CONSTRUCT_KEY_CONTENT)
+                && contentManager.hasContent(entry.get(WorldSetting.CONSTRUCT_KEY_CONTENT).getAsString()))
+            return contentManager.getContentHandleFromContentName(
+                    entry.get(WorldSetting.CONSTRUCT_KEY_CONTENT).getAsString()).getTileID();
 
-        String blockName = entry.has("slot") && slot2Block.containsKey(entry.get("slot").getAsString())
-                ? slot2Block.get(entry.get("slot").getAsString())
-                : ArpgUtility.getString(entry, "block", "");
+        String blockName =
+                entry.has(WorldSetting.CONSTRUCT_KEY_SLOT)
+                        && slot2Block.containsKey(entry.get(WorldSetting.CONSTRUCT_KEY_SLOT).getAsString())
+                        ? slot2Block.get(entry.get(WorldSetting.CONSTRUCT_KEY_SLOT).getAsString())
+                        : ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_BLOCK, "");
 
         if (!blockManager.hasBlock(blockName))
             return EngineSetting.INDEX_NOT_FOUND;
@@ -1653,38 +1623,35 @@ public class ConstructEditorManager extends ManagerPackage {
         return VoxelPreviewUtility.resolveBlockTile(subVoxelManager, blockHandle);
     }
 
-    // The tile an NPC's marker is drawn with
     public int resolveSpawnTile() {
-        return subVoxelManager.resolveTile(EditorSetting.CONSTRUCT_EDITOR_SPAWN_MARKER_TEXTURE);
+        return subVoxelManager.resolveTile(ConstructEditorSetting.CONSTRUCT_EDITOR_SPAWN_MARKER_TEXTURE);
     }
 
-    // The octants a cell fills as authored
     public int resolveCellMask(ArpgObjectStruct entry) {
         return constructPaintBranch.resolveMask(entry);
     }
 
     // Labels \\
 
-    // A block entry read as words: its block, then its shape, slot, covering and content where it names them
     private String describeEntry(ArpgObjectStruct entry) {
 
-        StringBuilder label = new StringBuilder(toBlockLabel(ArpgUtility.getString(entry, "block", "")));
-        String shape = ArpgUtility.getString(entry, "shape", SubBlockShape.FULL.name());
+        StringBuilder labelStringBuilder =
+                new StringBuilder(toBlockLabel(ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_BLOCK, "")));
+        String shape = ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_SHAPE, SubBlockShape.FULL.name());
 
         if (!shape.equalsIgnoreCase(SubBlockShape.FULL.name()))
-            appendLabel(label, LabelUtility.toWords(shape.toLowerCase()));
+            appendLabel(labelStringBuilder, LabelUtility.toWords(shape.toLowerCase()));
 
-        appendLabel(label, ArpgUtility.getString(entry, "slot", ""));
-        appendLabel(label, ArpgUtility.getString(entry, "covering", ""));
-        appendLabel(label, ArpgUtility.getString(entry, "content", ""));
+        appendLabel(labelStringBuilder, ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_SLOT, ""));
+        appendLabel(labelStringBuilder, ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_COVERING, ""));
+        appendLabel(labelStringBuilder, ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_CONTENT, ""));
 
-        return label.toString();
+        return labelStringBuilder.toString();
     }
 
-    private void appendLabel(StringBuilder label, String part) {
-
+    private void appendLabel(StringBuilder labelStringBuilder, String part) {
         if (!part.isEmpty())
-            label.append(EditorSetting.CONSTRUCT_EDITOR_LABEL_SEPARATOR).append(part);
+            labelStringBuilder.append(ConstructEditorSetting.CONSTRUCT_EDITOR_LABEL_SEPARATOR).append(part);
     }
 
     private String toBlockLabel(String blockName) {
@@ -1701,8 +1668,6 @@ public class ConstructEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The revision moved, and the lists' with it unless a stroke is under way, so the Palette and Layers tabs are
-    // laid out again only once a stroke ends
     private void notifyChanged() {
 
         this.revision++;
@@ -1713,14 +1678,12 @@ public class ConstructEditorManager extends ManagerPackage {
 
     // Utility \\
 
-    // Whether a Constructs entry lays blocks the editor builds, every type but a road
-    private static boolean laysBlocks(InfoEntryStruct entry) {
-        return ConstructType.read(entry.getArpg()) != ConstructType.ROAD;
+    private static boolean laysBlocks(InfoEntryStruct infoEntryStruct) {
+        return ConstructType.read(infoEntryStruct.getArpg()) != ConstructType.ROAD;
     }
 
     // Accessible \\
 
-    // The construct painted, null before one is chosen
     public String getConstructName() {
         return constructName;
     }
@@ -1729,12 +1692,10 @@ public class ConstructEditorManager extends ManagerPackage {
         return layer;
     }
 
-    // The architecture it is shown built in, empty while shown as authored
     public String getArchitectureName() {
         return architectureName;
     }
 
-    // The origin on an axis, in blocks from the construct's corner
     public int getOrigin(int axis) {
         return origin[axis];
     }
@@ -1751,12 +1712,10 @@ public class ConstructEditorManager extends ManagerPackage {
         return statusMessage;
     }
 
-    // Moves whenever the layers, a job, the architecture or a choice change, a stroke's stamps included
     public int getRevision() {
         return revision;
     }
 
-    // Moves with the revision, but only once a stroke has ended
     public int getListRevision() {
         return listRevision;
     }

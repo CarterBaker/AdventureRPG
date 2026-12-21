@@ -13,6 +13,7 @@ import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderOverlay;
@@ -128,7 +129,7 @@ public class DevRecorderOverlaySystem extends SystemPackage {
 
         this.take = recorded;
         this.lastFrameTime = recorderManager.getTakeTime();
-        this.lastSampleTime = EditorSetting.RECORDER_TIME_UNSET;
+        this.lastSampleTime = RecorderSetting.RECORDER_TIME_UNSET;
     }
 
     // Hands every frame still being packed to the take, keeps the overlays hidden from its end, and lets go of it

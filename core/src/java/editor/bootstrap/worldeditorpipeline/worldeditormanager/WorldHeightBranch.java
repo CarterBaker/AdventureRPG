@@ -1,7 +1,7 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.worldpipeline.util.WorldElevationUtility;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import engine.root.BranchPackage;
 
 class WorldHeightBranch extends BranchPackage {
@@ -19,12 +19,15 @@ class WorldHeightBranch extends BranchPackage {
     String describeLevel(int level) {
 
         float elevation = WorldElevationUtility.toElevation(level);
-        int percent = Math.round(Math.abs(elevation) * EditorSetting.WORLD_EDITOR_HEIGHT_PERCENT_SCALE);
+        int percent = Math.round(Math.abs(elevation) * WorldEditorSetting.WORLD_EDITOR_HEIGHT_PERCENT_SCALE);
 
         if (percent == 0)
-            return EditorSetting.WORLD_EDITOR_HEIGHT_NEUTRAL;
+            return WorldEditorSetting.WORLD_EDITOR_HEIGHT_NEUTRAL;
 
-        return (elevation > 0f ? EditorSetting.WORLD_EDITOR_HEIGHT_RAISE : EditorSetting.WORLD_EDITOR_HEIGHT_LOWER)
-                + percent + EditorSetting.WORLD_EDITOR_HEIGHT_PERCENT;
+        return (
+                elevation > 0f
+                        ? WorldEditorSetting.WORLD_EDITOR_HEIGHT_RAISE
+                        : WorldEditorSetting.WORLD_EDITOR_HEIGHT_LOWER)
+                + percent + WorldEditorSetting.WORLD_EDITOR_HEIGHT_PERCENT;
     }
 }

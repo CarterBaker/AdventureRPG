@@ -13,12 +13,12 @@ import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerAnswerStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerConversationStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerQuestionStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerTurnStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -60,22 +60,22 @@ public class DialogueTrainerManager extends ManagerPackage {
     private DialogueTrainerConversationBranch dialogueTrainerConversationBranch;
     private DialogueTrainerTagBranch dialogueTrainerTagBranch;
 
-    // Session — the Preview window holding the talk, and what was asked of it
+    // Session
     private boolean playRequested;
     private boolean stopRequested;
     private int sessionWindowID;
     private String sessionTalkName;
     private String sessionBeingName;
 
-    // Line — the line waiting to be said, the words asked about, and what is handed back to the board
+    // Line
     private boolean detecting;
     private String waitingLine;
     private ObjectArrayList<DialogueTrainerQuestionStruct> questions;
     private String approvedLine;
     private boolean lineReturned;
-    private StringBuilder typedRequest;
+    private StringBuilder typedRequestStringBuilder;
 
-    // Answer — the answer waiting for its verdict, what was meant and the better reply, and the verdict passed
+    // Answer
     private boolean awaiting;
     private int awaitingTurn;
     private String awaitingHeard;
@@ -86,9 +86,9 @@ public class DialogueTrainerManager extends ManagerPackage {
     private float understoodConfidence;
     private short meantIntentID;
     private short betterReplyID;
-    private VerdictHandle requestedVerdict;
+    private VerdictHandle requestedVerdictHandle;
 
-    // Talks — every talk gathered from the lessons, the talk and answer picked, and the tag carried
+    // Talks
     private ObjectArrayList<DialogueTrainerConversationStruct> conversations;
     private int gatheredLessonCount;
     private boolean talksDirty;
@@ -104,7 +104,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     private int revision;
     private String statusText;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -121,7 +121,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         // Line
         this.detecting = true;
         this.questions = new ObjectArrayList<>();
-        this.typedRequest = new StringBuilder();
+        this.typedRequestStringBuilder = new StringBuilder();
 
         // Answer
         this.meantIntentID = EngineSetting.REGISTRY_RESERVED_ID;
@@ -137,7 +137,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         this.topicScratch = new ObjectArrayList<>();
 
         // Status
-        this.statusText = EditorSetting.DIALOGUE_TRAINER_STATUS_IDLE;
+        this.statusText = DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_IDLE;
     }
 
     @Override
@@ -170,11 +170,11 @@ public class DialogueTrainerManager extends ManagerPackage {
         }
 
         String tagName = draggedTag;
+
         this.draggedTag = null;
         dropTag(tagName);
     }
 
-    // Every talk gathered again, the answer waiting added to the talk in hand
     private void gatherTalks() {
 
         this.gatheredLessonCount = dialogueManager.getLessonCount();
@@ -187,28 +187,28 @@ public class DialogueTrainerManager extends ManagerPackage {
         revision++;
     }
 
-    // The answer waiting is the one picked, so its corrections are the Properties tab's at once
     private void addAwaitingAnswer() {
 
-        DialogueTrainerConversationStruct conversation = findConversation(sessionTalkName);
+        DialogueTrainerConversationStruct dialogueTrainerConversationStruct = findConversation(sessionTalkName);
 
-        if (conversation == null) {
+        if (dialogueTrainerConversationStruct == null) {
 
-            conversation = new DialogueTrainerConversationStruct(
+            dialogueTrainerConversationStruct = new DialogueTrainerConversationStruct(
                     sessionTalkName, awaitingTopicName, sessionBeingName);
-            conversations.add(0, conversation);
+            conversations.add(0, dialogueTrainerConversationStruct);
         }
 
-        conversation.fileUnder(awaitingTopicName);
+        dialogueTrainerConversationStruct.fileUnder(awaitingTopicName);
 
-        DialogueTrainerTurnStruct turn = conversation.resolveTurn(
-                dialogueTrainerConversationBranch.toTurnKey(sessionTalkName, conversation.getTurns().size()),
-                awaitingTurn,
-                awaitingHeard);
+        DialogueTrainerTurnStruct dialogueTrainerTurnStruct = dialogueTrainerConversationStruct.resolveTurn(
+                dialogueTrainerConversationBranch.toTurnKey(
+                        sessionTalkName, dialogueTrainerConversationStruct.getTurns().size()),
+                awaitingTurn, awaitingHeard);
 
-        this.pickedAnswerKey = dialogueTrainerConversationBranch.toAnswerKey(turn.getKey(), turn.getAnswers().size());
+        this.pickedAnswerKey = dialogueTrainerConversationBranch.toAnswerKey(
+                dialogueTrainerTurnStruct.getKey(), dialogueTrainerTurnStruct.getAnswers().size());
 
-        turn.addAnswer(new DialogueTrainerAnswerStruct(
+        dialogueTrainerTurnStruct.addAnswer(new DialogueTrainerAnswerStruct(
                 pickedAnswerKey,
                 awaitingSaid,
                 awaitingReplyName,
@@ -220,28 +220,26 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     // Session \\
 
-    // Play asks the Preview worked in last for a trained talk; one already held is stopped first
     public void requestPlay() {
 
         if (isPlaying())
             requestStop();
 
         this.playRequested = true;
-        setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_STARTING);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_STARTING);
     }
 
     public void requestStop() {
-
         if (isPlaying())
             this.stopRequested = true;
     }
 
-    // The Preview taking the play request, true once only
     public boolean takePlay() {
 
         boolean taken = playRequested;
 
         this.playRequested = false;
+
         return taken;
     }
 
@@ -250,15 +248,14 @@ public class DialogueTrainerManager extends ManagerPackage {
         boolean taken = stopRequested;
 
         this.stopRequested = false;
+
         return taken;
     }
 
-    // The Preview found no talk to open, and says why
     public void refusePlay(String reason) {
         setStatus(reason);
     }
 
-    // A trained talk opened in the Preview window given, with the being named
     public void beginSession(int windowID, String talkName, String beingName) {
 
         this.sessionWindowID = windowID;
@@ -269,10 +266,9 @@ public class DialogueTrainerManager extends ManagerPackage {
 
         clearLine();
         clearAnswer();
-        setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_TALKING + beingName);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_TALKING + beingName);
     }
 
-    // The talk is over, ended by the trainer or the talk itself: every lesson recorded is written
     public void endSession() {
 
         if (!isPlaying())
@@ -285,8 +281,8 @@ public class DialogueTrainerManager extends ManagerPackage {
         clearAnswer();
         this.talksDirty = true;
         setStatus(dialogueManager.saveLessons()
-                ? EditorSetting.DIALOGUE_TRAINER_STATUS_ENDED
-                : EditorSetting.DIALOGUE_TRAINER_STATUS_SAVE_FAILED);
+                ? DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_ENDED
+                : DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_SAVE_FAILED);
     }
 
     public boolean isPlaying() {
@@ -300,12 +296,11 @@ public class DialogueTrainerManager extends ManagerPackage {
     // Line \\
 
     public void toggleDetecting() {
+
         this.detecting = !detecting;
         revision++;
     }
 
-    // A line said on the board waits: it is asked about while tags are detected and any word of it may be
-    // swapped, and handed straight back to be said otherwise
     public void receiveLine(String line) {
 
         this.waitingLine = line;
@@ -320,10 +315,9 @@ public class DialogueTrainerManager extends ManagerPackage {
             return;
         }
 
-        setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_ASKING);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_ASKING);
     }
 
-    // A word's tag chosen, or chosen again to keep the word
     public void chooseOption(int questionIndex, int option) {
 
         if (questionIndex < 0 || questionIndex >= questions.size()
@@ -334,7 +328,6 @@ public class DialogueTrainerManager extends ManagerPackage {
         revision++;
     }
 
-    // The line said as its words were chosen
     public void sendLine() {
 
         if (waitingLine == null)
@@ -342,10 +335,9 @@ public class DialogueTrainerManager extends ManagerPackage {
 
         this.approvedLine = dialogueTrainerTagBranch.compose(waitingLine, questions);
         clearLine();
-        setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_SAID);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_SAID);
     }
 
-    // The line handed back to the board to be typed again
     public void editLine() {
 
         if (waitingLine == null)
@@ -353,7 +345,7 @@ public class DialogueTrainerManager extends ManagerPackage {
 
         this.lineReturned = true;
         clearLine();
-        setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_TALKING + sessionBeingName);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_TALKING + sessionBeingName);
     }
 
     public String takeApprovedLine() {
@@ -361,6 +353,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         String line = approvedLine;
 
         this.approvedLine = null;
+
         return line;
     }
 
@@ -369,10 +362,12 @@ public class DialogueTrainerManager extends ManagerPackage {
         boolean returned = lineReturned;
 
         this.lineReturned = false;
+
         return returned;
     }
 
     private void clearLine() {
+
         this.waitingLine = null;
         questions.clear();
         revision++;
@@ -380,70 +375,69 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     // Typing \\
 
-    // A tag typed into the line on the board, as written
     public void typeTag(String tagName) {
 
         if (!isPlaying() || !wordManager.hasTag(tagName))
             return;
 
-        typedRequest.append(dialogueTrainerTagBranch.writeTag(tagName));
+        typedRequestStringBuilder.append(dialogueTrainerTagBranch.writeTag(tagName));
     }
 
     public String takeTypedText() {
 
-        if (typedRequest.length() == 0)
+        if (typedRequestStringBuilder.length() == 0)
             return null;
 
-        String text = typedRequest.toString();
+        String text = typedRequestStringBuilder.toString();
 
-        typedRequest.setLength(0);
+        typedRequestStringBuilder.setLength(0);
+
         return text;
     }
 
-    // Reported every frame a tag's Palette row is held, from the press until it is let go
     public void dragTag(String tagName) {
+
         this.draggedTag = tagName;
         this.dragReported = true;
     }
 
-    // Let go over the Preview holding the talk, the tag is typed there
     private void dropTag(String tagName) {
 
-        WindowInstance window = windowManager.getHoveredWindow();
+        WindowInstance windowInstance = windowManager.getHoveredWindow();
 
-        if (window != null && isSessionWindow(window.getWindowID()))
+        if (windowInstance != null && isSessionWindow(windowInstance.getWindowID()))
             typeTag(tagName);
     }
 
     // Answer \\
 
-    // The being answered: the answer waits for its verdict, what the line meant taken as understood
-    public void receiveAnswer(DialogueExchangeInstance exchange) {
+    public void receiveAnswer(DialogueExchangeInstance dialogueExchangeInstance) {
 
         this.awaiting = true;
-        this.awaitingTurn = exchange.getTurnCount();
-        this.awaitingHeard = exchange.getHeard().toString();
-        this.awaitingSaid = exchange.getSaid().toString();
-        this.awaitingReplyName = exchange.hasReply()
-                ? replyManager.getReplyHandleFromReplyID(exchange.getReplyID()).getReplyName()
+        this.awaitingTurn = dialogueExchangeInstance.getTurnCount();
+        this.awaitingHeard = dialogueExchangeInstance.getHeard().toString();
+        this.awaitingSaid = dialogueExchangeInstance.getSaid().toString();
+        this.awaitingReplyName = dialogueExchangeInstance.hasReply()
+                ? replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getReplyName()
                 : DialogueSetting.DIALOGUE_TEXT_NONE;
-        this.awaitingTopicName = exchange.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID
+        this.awaitingTopicName = dialogueExchangeInstance.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID
                 ? DialogueSetting.DIALOGUE_TEXT_NONE
-                : topicManager.getTopicHandleFromTopicID(exchange.getTopicID()).getTopicName();
-        this.understoodIntentID = exchange.getIntentID();
-        this.understoodConfidence = exchange.getConfidence();
-        this.meantIntentID = exchange.getIntentID();
+                : topicManager.getTopicHandleFromTopicID(dialogueExchangeInstance.getTopicID()).getTopicName();
+        this.understoodIntentID = dialogueExchangeInstance.getIntentID();
+        this.understoodConfidence = dialogueExchangeInstance.getConfidence();
+        this.meantIntentID = dialogueExchangeInstance.getIntentID();
         this.betterReplyID = EngineSetting.REGISTRY_RESERVED_ID;
         this.talksDirty = true;
         this.pickedTalkName = sessionTalkName;
         this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
 
-        setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_AWAITING);
+        setStatus(DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_AWAITING);
     }
 
     private void clearAnswer() {
+
         this.awaiting = false;
-        this.requestedVerdict = null;
+        this.requestedVerdictHandle = null;
         this.meantIntentID = EngineSetting.REGISTRY_RESERVED_ID;
         this.betterReplyID = EngineSetting.REGISTRY_RESERVED_ID;
         this.talksDirty = true;
@@ -451,50 +445,47 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     // Verdict \\
 
-    // A verdict passed on the answer waiting, carried out by the Preview
     public void requestVerdict(String verdictName) {
 
         if (!awaiting || !verdictManager.hasVerdict(verdictName))
             return;
 
-        this.requestedVerdict = verdictManager.getVerdictHandleFromVerdictName(verdictName);
+        this.requestedVerdictHandle = verdictManager.getVerdictHandleFromVerdictName(verdictName);
     }
 
     public VerdictHandle takeVerdict() {
 
-        VerdictHandle verdict = requestedVerdict;
+        VerdictHandle verdictHandle = requestedVerdictHandle;
 
-        this.requestedVerdict = null;
-        return verdict;
+        this.requestedVerdictHandle = null;
+
+        return verdictHandle;
     }
 
-    // The verdict kept as a lesson and taught at once: a sentence meant otherwise than understood teaches that in
-    // full, and a verdict that rejects and is worth less to the choice of reply bars the reply from the next answer
-    public void judge(DialogueExchangeInstance exchange, VerdictHandle verdict) {
+    public void judge(DialogueExchangeInstance dialogueExchangeInstance, VerdictHandle verdictHandle) {
 
         boolean corrected = meantIntentID != understoodIntentID;
 
         dialogueManager.judge(
-                exchange,
-                verdict.getVerdictName(),
-                corrected ? EditorSetting.DIALOGUE_TRAINER_WORTH_CORRECTED : verdict.getUnderstanding(),
-                verdict.getResponse(),
-                verdict.getWording(),
+                dialogueExchangeInstance,
+                verdictHandle.getVerdictName(),
+                corrected ? DialogueTrainerSetting.DIALOGUE_TRAINER_WORTH_CORRECTED : verdictHandle.getUnderstanding(),
+                verdictHandle.getResponse(),
+                verdictHandle.getWording(),
                 meantIntentID,
                 betterReplyID);
 
-        if (verdict.isRejecting() && verdict.getResponse() < 0f)
-            exchange.barReply(exchange.getReplyID());
+        if (verdictHandle.isRejecting() && verdictHandle.getResponse() < 0f)
+            dialogueExchangeInstance.barReply(dialogueExchangeInstance.getReplyID());
 
         clearAnswer();
-        setStatus(verdict.isRejecting()
-                ? EditorSetting.DIALOGUE_TRAINER_STATUS_REJECTED + verdict.getDisplayName()
-                : EditorSetting.DIALOGUE_TRAINER_STATUS_ACCEPTED + verdict.getDisplayName());
+        setStatus(verdictHandle.isRejecting()
+                ? DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_REJECTED + verdictHandle.getDisplayName()
+                : DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_ACCEPTED + verdictHandle.getDisplayName());
     }
 
     // Corrections \\
 
-    // What the line waiting truly meant, stepped round every intent words can be heard as
     private void stepMeant(int steps) {
 
         int count = intentManager.getIntentIDCount();
@@ -513,8 +504,8 @@ public class DialogueTrainerManager extends ManagerPackage {
         revision++;
     }
 
-    // The reply that would have been better, stepped round every reply and none
     private void stepBetter(int steps) {
+
         this.betterReplyID = (short) Math.floorMod(betterReplyID + steps, replyManager.getReplyIDCount());
         revision++;
     }
@@ -523,20 +514,19 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     public void save() {
         setStatus(dialogueManager.saveLessons()
-                ? EditorSetting.DIALOGUE_TRAINER_STATUS_SAVED
-                : EditorSetting.DIALOGUE_TRAINER_STATUS_SAVE_FAILED);
+                ? DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_SAVED
+                : DialogueTrainerSetting.DIALOGUE_TRAINER_STATUS_SAVE_FAILED);
     }
 
     // Palette \\
 
-    // Every tag, then every talk under the topic it raised, the topics in the order their newest talk came
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.DIALOGUE_TRAINER_HEADER_TAGS));
+        rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_TAGS));
 
         for (int tagID = EngineSetting.REGISTRY_RESERVED_ID + 1; tagID < wordManager.getTagIDCount(); tagID++)
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.DIALOGUE_TRAINER_KEY_TAG + wordManager.getTagName(tagID),
+                    DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TAG + wordManager.getTagName(tagID),
                     dialogueTrainerTagBranch.writeTag(wordManager.getTagName(tagID)),
                     false));
 
@@ -553,100 +543,102 @@ public class DialogueTrainerManager extends ManagerPackage {
     private void addTopicRows(String topicName, ObjectArrayList<CharacterViewRowStruct> rows) {
 
         rows.add(CharacterViewRowStruct.header(
-                EditorSetting.DIALOGUE_TRAINER_HEADER_TOPIC + resolveTopicLabel(topicName)));
+                DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_TOPIC + resolveTopicLabel(topicName)));
 
         for (int i = 0; i < conversations.size(); i++) {
 
-            DialogueTrainerConversationStruct conversation = conversations.get(i);
+            DialogueTrainerConversationStruct dialogueTrainerConversationStruct = conversations.get(i);
 
-            if (conversation.getTopicName().equals(topicName))
-                rows.add(CharacterViewRowStruct.item(
-                        EditorSetting.DIALOGUE_TRAINER_KEY_TALK + conversation.getTalkName(),
-                        String.format(
-                                EditorSetting.DIALOGUE_TRAINER_FORMAT_TALK,
-                                resolveBeingLabel(conversation.getBeingName()),
-                                conversation.getTurns().size()),
-                        conversation.getTalkName().equals(pickedTalkName)));
+            if (dialogueTrainerConversationStruct.getTopicName().equals(topicName))
+                rows.add(
+                        CharacterViewRowStruct.item(
+                                DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TALK
+                                        + dialogueTrainerConversationStruct.getTalkName(),
+                                String.format(
+                                        DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_TALK,
+                                        resolveBeingLabel(dialogueTrainerConversationStruct.getBeingName()),
+                                        dialogueTrainerConversationStruct.getTurns().size()),
+                                dialogueTrainerConversationStruct.getTalkName().equals(pickedTalkName)));
         }
     }
 
-    // A tag clicked is typed into the talk; a talk clicked is listed in the Layers tab
     public void selectPaletteRow(String key) {
 
-        if (key.startsWith(EditorSetting.DIALOGUE_TRAINER_KEY_TAG)) {
-            typeTag(key.substring(EditorSetting.DIALOGUE_TRAINER_KEY_TAG.length()));
+        if (key.startsWith(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TAG)) {
+            typeTag(key.substring(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TAG.length()));
             return;
         }
 
-        if (!key.startsWith(EditorSetting.DIALOGUE_TRAINER_KEY_TALK))
+        if (!key.startsWith(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TALK))
             return;
 
-        this.pickedTalkName = key.substring(EditorSetting.DIALOGUE_TRAINER_KEY_TALK.length());
+        this.pickedTalkName = key.substring(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TALK.length());
         this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
         revision++;
     }
 
-    // A tag's row held is carried until let go
     public void dragPaletteRow(String key) {
-        if (key.startsWith(EditorSetting.DIALOGUE_TRAINER_KEY_TAG))
-            dragTag(key.substring(EditorSetting.DIALOGUE_TRAINER_KEY_TAG.length()));
+        if (key.startsWith(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TAG))
+            dragTag(key.substring(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_TAG.length()));
     }
 
     // Layers \\
 
-    // The talk picked, a group to each turn holding every answer given to it in order
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        DialogueTrainerConversationStruct conversation = findConversation(pickedTalkName);
+        DialogueTrainerConversationStruct dialogueTrainerConversationStruct = findConversation(pickedTalkName);
 
-        if (conversation == null)
+        if (dialogueTrainerConversationStruct == null)
             return;
 
-        ObjectArrayList<DialogueTrainerTurnStruct> turns = conversation.getTurns();
+        ObjectArrayList<DialogueTrainerTurnStruct> turns = dialogueTrainerConversationStruct.getTurns();
 
         for (int i = 0; i < turns.size(); i++) {
 
-            DialogueTrainerTurnStruct turn = turns.get(i);
-            LayerNodeStruct turnNode = new LayerNodeStruct(
-                    turn.getKey(),
-                    String.format(EditorSetting.DIALOGUE_TRAINER_FORMAT_TURN, i + 1, turn.getHeard()),
-                    holdsPicked(turn));
+            DialogueTrainerTurnStruct dialogueTrainerTurnStruct = turns.get(i);
+            LayerNodeStruct turnLayerNodeStruct = new LayerNodeStruct(
+                    dialogueTrainerTurnStruct.getKey(),
+                    String.format(
+                            DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_TURN, i + 1,
+                            dialogueTrainerTurnStruct.getHeard()),
+                    holdsPicked(dialogueTrainerTurnStruct));
 
-            for (int j = 0; j < turn.getAnswers().size(); j++) {
+            for (int j = 0; j < dialogueTrainerTurnStruct.getAnswers().size(); j++) {
 
-                DialogueTrainerAnswerStruct answer = turn.getAnswers().get(j);
+                DialogueTrainerAnswerStruct dialogueTrainerAnswerStruct = dialogueTrainerTurnStruct.getAnswers().get(j);
 
-                turnNode.addChild(new LayerNodeStruct(
-                        answer.getKey(), resolveAnswerLabel(answer), answer.getKey().equals(pickedAnswerKey)));
+                turnLayerNodeStruct.addChild(
+                        new LayerNodeStruct(
+                                dialogueTrainerAnswerStruct.getKey(), resolveAnswerLabel(dialogueTrainerAnswerStruct),
+                                dialogueTrainerAnswerStruct.getKey().equals(pickedAnswerKey)));
             }
 
-            roots.add(turnNode);
+            roots.add(turnLayerNodeStruct);
         }
     }
 
-    private boolean holdsPicked(DialogueTrainerTurnStruct turn) {
+    private boolean holdsPicked(DialogueTrainerTurnStruct dialogueTrainerTurnStruct) {
 
-        for (int i = 0; i < turn.getAnswers().size(); i++)
-            if (turn.getAnswers().get(i).getKey().equals(pickedAnswerKey))
+        for (int i = 0; i < dialogueTrainerTurnStruct.getAnswers().size(); i++)
+            if (dialogueTrainerTurnStruct.getAnswers().get(i).getKey().equals(pickedAnswerKey))
                 return true;
 
         return false;
     }
 
-    private String resolveAnswerLabel(DialogueTrainerAnswerStruct answer) {
+    private String resolveAnswerLabel(DialogueTrainerAnswerStruct dialogueTrainerAnswerStruct) {
 
-        if (answer.isAwaiting())
-            return EditorSetting.DIALOGUE_TRAINER_LABEL_AWAITING + answer.getSaid();
+        if (dialogueTrainerAnswerStruct.isAwaiting())
+            return DialogueTrainerSetting.DIALOGUE_TRAINER_LABEL_AWAITING + dialogueTrainerAnswerStruct.getSaid();
 
         return String.format(
-                answer.isRejected()
-                        ? EditorSetting.DIALOGUE_TRAINER_FORMAT_REJECTED
-                        : EditorSetting.DIALOGUE_TRAINER_FORMAT_STOOD,
-                resolveVerdictLabel(answer.getVerdictName()),
-                answer.getSaid());
+                dialogueTrainerAnswerStruct.isRejected()
+                        ? DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_REJECTED
+                        : DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_STOOD,
+                resolveVerdictLabel(dialogueTrainerAnswerStruct.getVerdictName()),
+                dialogueTrainerAnswerStruct.getSaid());
     }
 
-    // An answer picked is shown in the Properties tab
     public void selectLayer(String layerKey) {
 
         if (findAnswer(layerKey) == null)
@@ -658,106 +650,120 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     // Properties \\
 
-    // The answer picked, else the talk in hand
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        DialogueTrainerAnswerStruct answer = findAnswer(pickedAnswerKey);
+        DialogueTrainerAnswerStruct dialogueTrainerAnswerStruct = findAnswer(pickedAnswerKey);
 
-        if (answer == null) {
+        if (dialogueTrainerAnswerStruct == null) {
             addSessionRows(rows);
             return;
         }
 
-        if (answer.isAwaiting()) {
+        if (dialogueTrainerAnswerStruct.isAwaiting()) {
             addAwaitingRows(rows);
             return;
         }
 
-        addLessonRows(answer.getLesson(), answer, rows);
+        addLessonRows(dialogueTrainerAnswerStruct.getLesson(), dialogueTrainerAnswerStruct, rows);
     }
 
     private void addSessionRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.DIALOGUE_TRAINER_HEADER_SESSION));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_STATUS, statusText));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_BEING,
-                isPlaying() ? sessionBeingName : EditorSetting.DIALOGUE_TRAINER_TEXT_NO_ONE));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_LESSONS, Integer.toString(dialogueManager.getLessonCount())));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_DETECTING,
-                detecting ? EditorSetting.DIALOGUE_TRAINER_TEXT_ON : EditorSetting.DIALOGUE_TRAINER_TEXT_OFF));
+        rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_SESSION));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_STATUS, statusText));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BEING,
+                isPlaying() ? sessionBeingName : DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_NO_ONE));
+        rows.add(
+                text(
+                        DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_LESSONS,
+                        Integer.toString(dialogueManager.getLessonCount())));
+        rows.add(
+                text(
+                        DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_DETECTING,
+                        detecting
+                                ? DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_ON
+                                : DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_OFF));
     }
 
     private void addAwaitingRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.DIALOGUE_TRAINER_HEADER_ANSWER));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_HEARD, awaitingHeard));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_SAID, awaitingSaid));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_UNDERSTOOD, String.format(
-                EditorSetting.DIALOGUE_TRAINER_FORMAT_UNDERSTOOD,
+        rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_ANSWER));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_HEARD, awaitingHeard));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_SAID, awaitingSaid));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_UNDERSTOOD, String.format(
+                DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_UNDERSTOOD,
                 intentManager.getIntentHandleFromIntentID(understoodIntentID).getIntentName(),
-                understoodConfidence * EditorSetting.DIALOGUE_TRAINER_PERCENT)));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_REPLY, awaitingReplyName));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_TOPIC, resolveTopicLabel(awaitingTopicName)));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_VERDICT, EditorSetting.DIALOGUE_TRAINER_TEXT_AWAITING));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.DIALOGUE_TRAINER_HEADER_CORRECTIONS));
+                understoodConfidence * DialogueTrainerSetting.DIALOGUE_TRAINER_PERCENT)));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_REPLY, awaitingReplyName));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_TOPIC, resolveTopicLabel(awaitingTopicName)));
+        rows.add(
+                text(
+                        DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_VERDICT,
+                        DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_AWAITING));
+        rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_CORRECTIONS));
         rows.add(CharacterViewRowStruct.choice(
-                EditorSetting.DIALOGUE_TRAINER_KEY_MEANT,
-                EditorSetting.DIALOGUE_TRAINER_ROW_MEANT,
+                DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_MEANT,
+                DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_MEANT,
                 intentManager.getIntentHandleFromIntentID(meantIntentID).getIntentName()));
         rows.add(CharacterViewRowStruct.choice(
-                EditorSetting.DIALOGUE_TRAINER_KEY_BETTER,
-                EditorSetting.DIALOGUE_TRAINER_ROW_BETTER,
+                DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_BETTER,
+                DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BETTER,
                 betterReplyID == EngineSetting.REGISTRY_RESERVED_ID
-                        ? EditorSetting.DIALOGUE_TRAINER_TEXT_NONE
+                        ? DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_NONE
                         : replyManager.getReplyHandleFromReplyID(betterReplyID).getReplyName()));
     }
 
     private void addLessonRows(
-            LessonStruct lesson,
-            DialogueTrainerAnswerStruct answer,
+            LessonStruct lessonStruct,
+            DialogueTrainerAnswerStruct dialogueTrainerAnswerStruct,
             ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.DIALOGUE_TRAINER_HEADER_ANSWER));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_HEARD, lesson.getHeard()));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_SAID, lesson.getSaid()));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_MEANT, lesson.getIntentName()));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_REPLY, lesson.getReplyName()));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_BETTER, lesson.getBetterReplyName().isEmpty()
-                ? EditorSetting.DIALOGUE_TRAINER_TEXT_NONE
-                : lesson.getBetterReplyName()));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_TOPIC, resolveTopicLabel(lesson.getTopicName())));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_VERDICT, String.format(
-                answer.isRejected()
-                        ? EditorSetting.DIALOGUE_TRAINER_FORMAT_VERDICT_REJECTED
-                        : EditorSetting.DIALOGUE_TRAINER_FORMAT_VERDICT_STOOD,
-                resolveVerdictLabel(lesson.getVerdictName()))));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.DIALOGUE_TRAINER_HEADER_BEING));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_BEING, resolveBeingLabel(lesson.getBeingName())));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_PROFESSION, lesson.getProfessionName()));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_TRAITS,
-                String.join(EditorSetting.DIALOGUE_TRAINER_LIST_SEPARATOR, lesson.getTraitNames())));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_MOODS,
-                String.join(EditorSetting.DIALOGUE_TRAINER_LIST_SEPARATOR, lesson.getMoodNames())));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_REGARD,
-                String.format(EditorSetting.DIALOGUE_TRAINER_FORMAT_NUMBER, lesson.getAffinity())));
-        rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_RELATION, lesson.getRelationName().isEmpty()
+        rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_ANSWER));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_HEARD, lessonStruct.getHeard()));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_SAID, lessonStruct.getSaid()));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_MEANT, lessonStruct.getIntentName()));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_REPLY, lessonStruct.getReplyName()));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BETTER, lessonStruct.getBetterReplyName().isEmpty()
+                ? DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_NONE
+                : lessonStruct.getBetterReplyName()));
+        rows.add(
+                text(
+                        DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_TOPIC,
+                        resolveTopicLabel(lessonStruct.getTopicName())));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_VERDICT, String.format(
+                dialogueTrainerAnswerStruct.isRejected()
+                        ? DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_VERDICT_REJECTED
+                        : DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_VERDICT_STOOD,
+                resolveVerdictLabel(lessonStruct.getVerdictName()))));
+        rows.add(CharacterViewRowStruct.header(DialogueTrainerSetting.DIALOGUE_TRAINER_HEADER_BEING));
+        rows.add(
+                text(
+                        DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_BEING,
+                        resolveBeingLabel(lessonStruct.getBeingName())));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_PROFESSION, lessonStruct.getProfessionName()));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_TRAITS,
+                String.join(DialogueTrainerSetting.DIALOGUE_TRAINER_LIST_SEPARATOR, lessonStruct.getTraitNames())));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_MOODS,
+                String.join(DialogueTrainerSetting.DIALOGUE_TRAINER_LIST_SEPARATOR, lessonStruct.getMoodNames())));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_REGARD,
+                String.format(DialogueTrainerSetting.DIALOGUE_TRAINER_FORMAT_NUMBER, lessonStruct.getAffinity())));
+        rows.add(text(DialogueTrainerSetting.DIALOGUE_TRAINER_ROW_RELATION, lessonStruct.getRelationName().isEmpty()
                 ? DialogueSetting.DIALOGUE_RELATION_STRANGER
-                : lesson.getRelationName()));
+                : lessonStruct.getRelationName()));
     }
 
     private CharacterViewRowStruct text(String label, String value) {
         return CharacterViewRowStruct.text(label, label, value);
     }
 
-    // The choices of the answer waiting stepped: what it meant and the better reply
     public void stepRow(String key, int steps) {
 
         if (!awaiting)
             return;
 
-        if (key.equals(EditorSetting.DIALOGUE_TRAINER_KEY_MEANT))
+        if (key.equals(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_MEANT))
             stepMeant(steps);
-        else if (key.equals(EditorSetting.DIALOGUE_TRAINER_KEY_BETTER))
+        else if (key.equals(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_BETTER))
             stepBetter(steps);
     }
 
@@ -774,14 +780,15 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     private DialogueTrainerAnswerStruct findAnswer(String answerKey) {
 
-        DialogueTrainerConversationStruct conversation = findConversation(pickedTalkName);
+        DialogueTrainerConversationStruct dialogueTrainerConversationStruct = findConversation(pickedTalkName);
 
-        if (conversation == null || answerKey.isEmpty())
+        if (dialogueTrainerConversationStruct == null || answerKey.isEmpty())
             return null;
 
-        for (int i = 0; i < conversation.getTurns().size(); i++) {
+        for (int i = 0; i < dialogueTrainerConversationStruct.getTurns().size(); i++) {
 
-            ObjectArrayList<DialogueTrainerAnswerStruct> answers = conversation.getTurns().get(i).getAnswers();
+            ObjectArrayList<DialogueTrainerAnswerStruct> answers =
+                    dialogueTrainerConversationStruct.getTurns().get(i).getAnswers();
 
             for (int j = 0; j < answers.size(); j++)
                 if (answers.get(j).getKey().equals(answerKey))
@@ -794,7 +801,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     private String resolveTopicLabel(String topicName) {
 
         if (topicName.isEmpty())
-            return EditorSetting.DIALOGUE_TRAINER_TEXT_NO_TOPIC;
+            return DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_NO_TOPIC;
 
         return topicManager.hasTopic(topicName)
                 ? topicManager.getTopicHandleFromTopicName(topicName).getDisplayName()
@@ -802,7 +809,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     }
 
     private String resolveBeingLabel(String beingName) {
-        return beingName.isEmpty() ? EditorSetting.DIALOGUE_TRAINER_TEXT_UNNAMED : beingName;
+        return beingName.isEmpty() ? DialogueTrainerSetting.DIALOGUE_TRAINER_TEXT_UNNAMED : beingName;
     }
 
     private String resolveVerdictLabel(String verdictName) {
@@ -812,6 +819,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     }
 
     private void setStatus(String statusText) {
+
         this.statusText = statusText;
         revision++;
     }

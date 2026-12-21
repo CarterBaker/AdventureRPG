@@ -3,6 +3,7 @@ package editor.bootstrap.constructeditorpipeline.constructeditormanager;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.SubBlockShape;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -32,10 +33,11 @@ class ConstructPaintBranch extends BranchPackage {
     private CoveringManager coveringManager;
     private ContentManager contentManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.blockManager = get(BlockManager.class);
         this.coveringManager = get(CoveringManager.class);
         this.contentManager = get(ContentManager.class);
@@ -43,7 +45,6 @@ class ConstructPaintBranch extends BranchPackage {
 
     // Paint \\
 
-    // A cell painted with a covering or a content, emptied of it when the choice is none
     ArpgObjectStruct paint(ConstructEditorLayer layer, ArpgObjectStruct entry, String choice, int level) {
 
         if (choice.isEmpty())
@@ -53,35 +54,36 @@ class ConstructPaintBranch extends BranchPackage {
             return entry;
 
         ArpgObjectStruct painted = entry.deepCopy();
+
         painted.addProperty(layer.field, choice);
 
         if (layer == ConstructEditorLayer.COVERAGE)
-            painted.addProperty("coverage", (long) level);
+            painted.addProperty(WorldSetting.CONSTRUCT_KEY_COVERAGE, (long) level);
 
         return painted;
     }
 
-    // A cell emptied of its covering or its content
     ArpgObjectStruct clear(ConstructEditorLayer layer, ArpgObjectStruct entry) {
 
         if (!entry.has(layer.field))
             return entry;
 
         ArpgObjectStruct cleared = entry.deepCopy();
+
         cleared.remove(layer.field);
 
         if (layer == ConstructEditorLayer.COVERAGE)
-            cleared.remove("coverage");
+            cleared.remove(WorldSetting.CONSTRUCT_KEY_COVERAGE);
 
         return cleared;
     }
 
-    // Whether a cell's block may take a covering or a content as the game lays them
     boolean canTake(ConstructEditorLayer layer, ArpgObjectStruct entry, String choice) {
 
         BlockHandle blockHandle = resolveBlock(entry);
 
-        if (blockHandle == null || entry.has("slot") || blockHandle.getGeometry() != DynamicGeometryType.FULL)
+        if (blockHandle == null || entry.has(WorldSetting.CONSTRUCT_KEY_SLOT)
+                || blockHandle.getGeometry() != DynamicGeometryType.FULL)
             return false;
 
         short blockID = blockHandle.getBlockID();
@@ -97,27 +99,24 @@ class ConstructPaintBranch extends BranchPackage {
 
     // Pieces \\
 
-    // A copy of a block entry filling the octants given, its mask left out where it fills the whole cell
     ArpgObjectStruct withMask(ArpgObjectStruct entry, int mask) {
 
         ArpgObjectStruct masked = entry.deepCopy();
 
-        masked.remove("shape");
-        masked.remove("mask");
+        masked.remove(WorldSetting.CONSTRUCT_KEY_SHAPE);
+        masked.remove(WorldSetting.CONSTRUCT_KEY_MASK);
 
         if (mask != GeometrySetting.SUB_BLOCK_MASK_FULL)
-            masked.addProperty("mask", (long) mask);
+            masked.addProperty(WorldSetting.CONSTRUCT_KEY_MASK, (long) mask);
 
         return masked;
     }
 
-    // Whether two block entries lay the same block alike, whatever octants each fills
     boolean isSameBlock(ArpgObjectStruct entry, ArpgObjectStruct other) {
         return ArpgUtility.formatCompactText(withMask(entry, GeometrySetting.SUB_BLOCK_MASK_FULL))
                 .equals(ArpgUtility.formatCompactText(withMask(other, GeometrySetting.SUB_BLOCK_MASK_FULL)));
     }
 
-    // Whether a block entry may be laid as a partial block: only a block of whole-cube geometry is
     boolean takesOctants(ArpgObjectStruct entry) {
 
         BlockHandle blockHandle = resolveBlock(entry);
@@ -127,20 +126,19 @@ class ConstructPaintBranch extends BranchPackage {
 
     // Utility \\
 
-    // The block a cell is laid with as authored, null when its name is not a block
     BlockHandle resolveBlock(ArpgObjectStruct entry) {
 
-        String blockName = ArpgUtility.getString(entry, "block", "");
+        String blockName = ArpgUtility.getString(entry, WorldSetting.CONSTRUCT_KEY_BLOCK, "");
 
         return blockManager.hasBlock(blockName) ? blockManager.getBlockHandleFromBlockName(blockName) : null;
     }
 
-    // The octants a cell fills: its named shape, its raw mask or the whole cell
     int resolveMask(ArpgObjectStruct entry) {
 
-        if (entry.has("shape"))
-            return ArpgUtility.getEnum(entry, "shape", SubBlockShape.class, SubBlockShape.FULL).getMask();
+        if (entry.has(WorldSetting.CONSTRUCT_KEY_SHAPE))
+            return ArpgUtility.getEnum(
+                    entry, WorldSetting.CONSTRUCT_KEY_SHAPE, SubBlockShape.class, SubBlockShape.FULL).getMask();
 
-        return ArpgUtility.getInt(entry, "mask", GeometrySetting.SUB_BLOCK_MASK_FULL);
+        return ArpgUtility.getInt(entry, WorldSetting.CONSTRUCT_KEY_MASK, GeometrySetting.SUB_BLOCK_MASK_FULL);
     }
 }

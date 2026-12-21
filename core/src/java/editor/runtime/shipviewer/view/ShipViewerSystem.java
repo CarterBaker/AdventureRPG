@@ -14,7 +14,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import editor.bootstrap.shipviewerpipeline.shipviewermanager.ShipViewerManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.shipviewer.ShipViewerSetting;
+import editor.bootstrap.shipviewerpipeline.ShipViewerSetting;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;

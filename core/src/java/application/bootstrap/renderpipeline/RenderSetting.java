@@ -5,7 +5,8 @@ import engine.root.EngineSetting;
 public class RenderSetting {
 
     /*
-     * Every constant the render pipeline owns: FBO files, the draw pipeline, post processing, SSAO and photo filters.
+     * Every constant the render pipeline owns: FBO files, the draw pipeline, the per-window passes, targets and
+     * composite layers, the deferred and SSAO passes, post effects, screenshots, auto focus and photo filters.
      */
 
     // FBO Builder
@@ -96,10 +97,6 @@ public class RenderSetting {
     public static final String UNIFORM_SATURATION = "u_saturation";
     public static final String UNIFORM_VIGNETTE = "u_vignette";
 
-    // SSAO
-    public static final int SSAO_KERNEL_SIZE = 64;
-    public static final int SSAO_NOISE_SIZE = 4;
-
     // Photo Filters
     public static final String PHOTO_FILTER_ENTRIES = "photo_filters";
     public static final String PHOTO_FILTER_PLAIN = "none";
@@ -123,4 +120,131 @@ public class RenderSetting {
     // FBO Render System
     public static final int FBO_LAYER_STRIDE = 10_000;
     public static final int FBO_STAND_IN_LAYER = 0;
+
+    // Full Screen Passes
+    public static final String PASS_SKY = "Sky";
+    public static final String PASS_SSAO = "SSAO";
+    public static final String PASS_LIGHTING = "Lighting";
+    public static final String PASS_WEATHER = "Weather";
+    public static final String PASS_PRECIPITATION = "Precipitation";
+    public static final String PASS_UNDERWATER = "Underwater";
+    public static final String PASS_SQUINT = "Squint";
+    public static final String PASS_VITALITY = "Vitality";
+    public static final String PASS_POST_PREFILTER = "PostPrefilter";
+    public static final String PASS_POST_BLUR = "PostBlur";
+    public static final String PASS_POST_COMPOSITE = "PostComposite";
+
+    // FBO Targets
+    public static final String FBO_SKY = "SkyScene";
+    public static final String FBO_WORLD = "MainScene";
+    public static final String FBO_LIT = "LitScene";
+    public static final String FBO_SSAO = "SSAOScene";
+    public static final String FBO_UI = "UIScene";
+    public static final String FBO_WEATHER = "WeatherScene";
+    public static final String FBO_PRECIPITATION = "PrecipitationScene";
+    public static final String FBO_INVENTORY = "InventoryScene";
+    public static final String FBO_WATER = "WaterScene";
+    public static final String FBO_SQUINT = "SquintScene";
+    public static final String FBO_VITALITY = "VitalityScene";
+    public static final String FBO_POST_SCENE = "PostScene";
+    public static final String FBO_POST_PREFILTER = "PostPrefilterScene";
+    public static final String FBO_POST_BLUR = "PostBlurScene";
+    public static final String FBO_POST_COMPOSITE = "PostCompositeScene";
+
+    // Composite Layers
+    public static final int LAYER_SKY = -10;
+    public static final int LAYER_WEATHER = -5;
+    public static final int LAYER_WORLD = 0;
+    public static final int LAYER_WATER = 1;
+    public static final int LAYER_PRECIPITATION = 5;
+    public static final int LAYER_SQUINT = 7;
+    public static final int LAYER_VITALITY = 8;
+    public static final int LAYER_UI = 10;
+    public static final int LAYER_INVENTORY = 15;
+
+    // Pass Uniforms
+    public static final String UNIFORM_SCENE_DEPTH = "u_sceneDepth";
+    public static final String UNIFORM_WATER_DEPTH = "u_waterDepth";
+    public static final int PASS_DRAW_DEPTH = 0;
+    public static final int UNDERWATER_DRAW_DEPTH = -1;
+
+    // Deferred Attachments
+    public static final String ATTACHMENT_ALBEDO = "albedo";
+    public static final String ATTACHMENT_NORMAL = "normal";
+    public static final String ATTACHMENT_MATERIAL = "material";
+    public static final String ATTACHMENT_SURFACE = "surface";
+    public static final String ATTACHMENT_AO = "ao";
+    public static final String ATTACHMENT_COLOR = "color";
+    public static final String ATTACHMENT_DISTANCE = "distance";
+
+    // Deferred Uniforms
+    public static final String UNIFORM_G_ALBEDO = "u_gAlbedo";
+    public static final String UNIFORM_G_NORMAL = "u_gNormal";
+    public static final String UNIFORM_G_MATERIAL = "u_gMaterial";
+    public static final String UNIFORM_G_SURFACE = "u_gSurface";
+    public static final String UNIFORM_G_DEPTH = "u_gDepth";
+    public static final String UNIFORM_SSAO_TEXTURE = "u_ssaoTex";
+    public static final String UNIFORM_CLOUD_COLOR = "u_cloudColor";
+    public static final String UNIFORM_CLOUD_DISTANCE = "u_cloudDistance";
+
+    // SSAO System
+    public static final int SSAO_NOISE_SIZE = 4;
+    public static final String SSAO_DATA_UBO = "SSAOData";
+    public static final String UNIFORM_SSAO_NOISE = "u_texNoise";
+    public static final String UNIFORM_SSAO_SAMPLES = "u_samples";
+    public static final String UNIFORM_SSAO_RADIUS = "u_radius";
+    public static final String UNIFORM_SSAO_BIAS = "u_bias";
+    public static final int SSAO_KERNEL_SIZE = 64;
+    public static final float SSAO_KERNEL_MIN_SCALE = 0.1f;
+    public static final float SSAO_RADIUS = 0.3f;
+    public static final float SSAO_BIAS = 0.025f;
+    public static final float SSAO_SIGNED_SPAN = 2f;
+    public static final int SSAO_NOISE_CHANNELS = 3;
+
+    // Post Effects System
+    public static final String ATTACHMENT_FOCUS = "focus";
+    public static final String ATTACHMENT_BLOOM = "bloom";
+    public static final String ATTACHMENT_DEPTH_OF_FIELD = "depthOfField";
+    public static final String UNIFORM_SCENE_COLOR = "u_sceneColor";
+    public static final String UNIFORM_FOCUS_INVERSE = "u_focusInverse";
+    public static final String UNIFORM_FOCUS_NEAR_APERTURE = "u_focusNearAperture";
+    public static final String UNIFORM_FOCUS_FAR_APERTURE = "u_focusFarAperture";
+    public static final String UNIFORM_SUBJECT_NEAR_INVERSE = "u_subjectNearInverse";
+    public static final String UNIFORM_SUBJECT_FAR_INVERSE = "u_subjectFarInverse";
+    public static final String UNIFORM_SCENE_NORMAL = "u_sceneNormal";
+    public static final String UNIFORM_PREFILTER_FOCUS = "u_prefilterFocus";
+    public static final String UNIFORM_PREFILTER_BLOOM = "u_prefilterBloom";
+    public static final String UNIFORM_BLUR_DEPTH_OF_FIELD = "u_blurDepthOfField";
+    public static final String UNIFORM_BLUR_BLOOM = "u_blurBloom";
+    public static final String UNIFORM_GRAIN_TIME = "u_grainTime";
+
+    // Screenshot System
+    public static final String SCREENSHOT_NAME_PREFIX = "Screenshot_";
+    public static final String SCREENSHOT_NAME_PATTERN = "yyyy-MM-dd_HH-mm-ss";
+    public static final String SCREENSHOT_COPY_SEPARATOR = "_";
+    public static final String SCREENSHOT_EXTENSION = ".png";
+    public static final int SCREENSHOT_FIRST_COPY = 2;
+    public static final String SCREENSHOT_FORMAT = "png";
+    public static final String[] UNIFORM_PHOTO_ROWS = { "u_photoRed", "u_photoGreen", "u_photoBlue" };
+    public static final String UNIFORM_PHOTO_EXPOSURE = "u_photoExposure";
+    public static final String UNIFORM_PHOTO_CONTRAST = "u_photoContrast";
+    public static final String UNIFORM_PHOTO_SATURATION = "u_photoSaturation";
+    public static final String UNIFORM_PHOTO_VIGNETTE = "u_photoVignette";
+    public static final String UNIFORM_PHOTO_GRAIN = "u_photoGrain";
+    public static final float GRAIN_TIME_PERIOD = 60f;
+
+    // Auto Focus System
+    public static final float FOCUS_REACH = 256f;
+    public static final float FOCUS_MIN_DISTANCE = 0.25f;
+    public static final float FOCUS_INFINITY_INVERSE = 0f;
+    public static final float FOCUS_RATE = 6f;
+    public static final float FOCUS_SUBJECT_CENTER = 0.5f;
+    public static final float FOCUS_FIRST_PERSON_NEAR_APERTURE = 0.5f;
+    public static final float FOCUS_FIRST_PERSON_FAR_APERTURE = 1f;
+    public static final float FOCUS_PORTRAIT_NEAR_APERTURE = 1f;
+    public static final float FOCUS_PORTRAIT_FAR_APERTURE = 1f;
+    public static final float FOCUS_THIRD_PERSON_NEAR_SHARE = 0.35f;
+    public static final float FOCUS_SUBJECT_RADIUS_SHARE = 0.5f;
+    public static final float FOCUS_SUBJECT_MARGIN = 0.25f;
+    public static final float FOCUS_SUBJECT_NONE_INVERSE = -1f;
 }

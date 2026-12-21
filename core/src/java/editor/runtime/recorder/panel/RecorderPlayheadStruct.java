@@ -3,7 +3,7 @@ package editor.runtime.recorder.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
-import editor.runtime.recorder.RecorderSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 

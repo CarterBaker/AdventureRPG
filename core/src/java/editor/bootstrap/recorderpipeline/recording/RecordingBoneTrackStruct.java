@@ -1,6 +1,7 @@
 package editor.bootstrap.recorderpipeline.recording;
 
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.util.mathematics.curves.CurveEnds;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -24,7 +25,7 @@ public class RecordingBoneTrackStruct extends RecordingCurveTrackStruct {
     private final String partName;
     private final String parentName;
 
-    // Samples — a bone records none
+    // Samples
     private final FloatArrayList times;
 
     // Constructor \\
@@ -41,7 +42,7 @@ public class RecordingBoneTrackStruct extends RecordingCurveTrackStruct {
 
         for (int slot = 0; slot < AnimationChannel.SLOT_COUNT; slot++)
             setCurve(slot, new RecordingCurveStruct(
-                    RecorderCurveProperty.BONE[slot],
+                    RecorderSetting.RECORDER_CURVE_PROPERTIES_BONE[slot],
                     EngineSetting.INDEX_NOT_FOUND,
                     ends,
                     AnimationChannel.fromSlot(slot).getDefaultValue()));
@@ -56,7 +57,7 @@ public class RecordingBoneTrackStruct extends RecordingCurveTrackStruct {
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.BONE;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_BONE;
     }
 
     @Override
@@ -74,7 +75,6 @@ public class RecordingBoneTrackStruct extends RecordingCurveTrackStruct {
         return true;
     }
 
-    // True while any of its curves holds a key, so the clip keys the bone
     public boolean isKeyed() {
 
         for (int slot = 0; slot < getCurveCount(); slot++)

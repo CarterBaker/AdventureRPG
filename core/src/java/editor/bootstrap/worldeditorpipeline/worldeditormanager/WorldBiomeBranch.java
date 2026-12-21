@@ -8,7 +8,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infolink.InfoLinkStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import engine.root.BranchPackage;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgArrayStruct;
@@ -37,17 +37,18 @@ class WorldBiomeBranch extends BranchPackage {
     private WorldEditorManager worldEditorManager;
 
     // Scratch
-    private BiomeBlendStruct blend;
+    private BiomeBlendStruct biomeBlendStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.blend = new BiomeBlendStruct();
+        this.biomeBlendStruct = new BiomeBlendStruct();
     }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
@@ -55,6 +56,7 @@ class WorldBiomeBranch extends BranchPackage {
 
     @Override
     protected void awake() {
+
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_BIOMES, this::rebuildBiome);
         infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_BIOMES, this::retireBiome);
         infoManager.addSelectionListener(
@@ -66,23 +68,20 @@ class WorldBiomeBranch extends BranchPackage {
 
     // Delete \\
 
-    // A biome a delete replaces in a world's list replaced on the world's image too: every pixel painted in its color
-    // painted in the replacement's, and the image saved with the world
-    private void replaceWorldBiome(InfoLinkStruct link, String replacementName) {
+    private void replaceWorldBiome(InfoLinkStruct infoLinkStruct, String replacementName) {
 
-        if (!link.getTargetName().equals(InfoSetting.INFO_SCHEMA_BIOMES)
-                || !biomeManager.hasBiome(link.getName()) || !biomeManager.hasBiome(replacementName))
+        if (!infoLinkStruct.getTargetName().equals(InfoSetting.INFO_SCHEMA_BIOMES)
+                || !biomeManager.hasBiome(infoLinkStruct.getName()) || !biomeManager.hasBiome(replacementName))
             return;
 
         worldEditorManager.replaceMapColor(
-                link.getEntryName(),
-                biomeManager.getMapColor(biomeManager.getBiomeHandleFromBiomeName(link.getName())),
+                infoLinkStruct.getEntryName(),
+                biomeManager.getMapColor(biomeManager.getBiomeHandleFromBiomeName(infoLinkStruct.getName())),
                 biomeManager.getMapColor(biomeManager.getBiomeHandleFromBiomeName(replacementName)));
     }
 
     // Palette \\
 
-    // The biomes the world lists to paint with, as its entry stands now, saved or not; none for a world without one
     void collectWorldBiomes(WorldHandle worldHandle, ObjectOpenHashSet<String> outNames) {
 
         outNames.clear();
@@ -90,19 +89,19 @@ class WorldBiomeBranch extends BranchPackage {
         if (worldHandle == null)
             return;
 
-        InfoEntryStruct entry = infoManager.findEntry(
+        InfoEntryStruct infoEntryStruct = infoManager.findEntry(
                 InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
 
-        if (entry == null || !ArpgUtility.hasArray(entry.getArpg(), EditorSetting.WORLD_EDITOR_KEY_BIOMES))
+        if (infoEntryStruct == null
+                || !ArpgUtility.hasArray(infoEntryStruct.getArpg(), WorldEditorSetting.WORLD_EDITOR_KEY_BIOMES))
             return;
 
-        ArpgArrayStruct biomesArpg = entry.getArpg().getAsArray(EditorSetting.WORLD_EDITOR_KEY_BIOMES);
+        ArpgArrayStruct biomesArpg = infoEntryStruct.getArpg().getAsArray(WorldEditorSetting.WORLD_EDITOR_KEY_BIOMES);
 
         for (int i = 0; i < biomesArpg.size(); i++)
             outNames.add(biomesArpg.get(i).getAsString());
     }
 
-    // The chosen biome's entry shown in the Properties tab's Info rows, unless it already is
     void showInHierarchy(String biomeName) {
         if (!infoManager.isSelected(InfoSetting.INFO_SCHEMA_BIOMES, biomeName))
             selectInHierarchy(biomeName);
@@ -114,43 +113,42 @@ class WorldBiomeBranch extends BranchPackage {
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, biomeName, biomeName);
     }
 
-    // The biome that dominates the field at a world position, as generation resolves it
     void selectBiomeAt(WorldHandle worldHandle, double worldX, double worldZ) {
 
         biomeManager.sampleBiomeField(
                 worldHandle,
                 WorldWrapUtility.wrapBlockX(worldHandle, worldX),
                 WorldWrapUtility.wrapBlockZ(worldHandle, worldZ),
-                blend);
+                biomeBlendStruct);
 
-        selectInHierarchy(blend.getDominantBiome().getBiomeName());
+        selectInHierarchy(biomeBlendStruct.getDominantBiome().getBiomeName());
     }
 
     // Live Edit \\
 
-    private void rebuildBiome(InfoEntryStruct entry) {
-
+    private void rebuildBiome(InfoEntryStruct infoEntryStruct) {
         try {
-            biomeManager.rebuildBiome(entry.getEntryName(), entry.getArpg());
-            worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_BIOME_LIVE + entry.getEntryName());
+            biomeManager.rebuildBiome(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
+            worldEditorManager.setStatusMessage(
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_BIOME_LIVE + infoEntryStruct.getEntryName());
         } catch (InternalException e) {
             refuse(e);
         }
     }
 
-    private void retireBiome(InfoEntryStruct entry) {
-
+    private void retireBiome(InfoEntryStruct infoEntryStruct) {
         try {
-            biomeManager.retireBiome(entry.getEntryName());
+            biomeManager.retireBiome(infoEntryStruct.getEntryName());
             worldEditorManager.setStatusMessage(
-                    EditorSetting.WORLD_EDITOR_MESSAGE_BIOME_RETIRED + entry.getEntryName());
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_BIOME_RETIRED + infoEntryStruct.getEntryName());
         } catch (InternalException e) {
             refuse(e);
         }
     }
 
     private void refuse(InternalException e) {
+
         errorLog(e.getMessage());
-        worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_BIOME_REFUSED + e.getMessage());
+        worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_BIOME_REFUSED + e.getMessage());
     }
 }

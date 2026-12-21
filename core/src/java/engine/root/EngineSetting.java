@@ -1,6 +1,5 @@
 package engine.root;
 
-import application.bootstrap.worldpipeline.WorldSetting;
 import engine.graphics.color.Color;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 
@@ -150,6 +149,10 @@ public class EngineSetting {
     public static final int MATRIX2_ELEMENT_COUNT = 4;
     public static final int MATRIX3_ELEMENT_COUNT = 9;
     public static final int MATRIX4_ELEMENT_COUNT = 16;
+    public static final int MATRIX4_TRANSLATION_OFFSET = 12;
+    public static final int MATRIX4_HOMOGENEOUS_OFFSET = 15;
+    public static final int MATRIX4_COLUMN_COUNT = 4;
+    public static final int MATRIX4_COLUMN_STRIDE = 4;
 
     // Sentinel & Utility Values
     public static final int AXIS_COUNT = 3;
@@ -533,22 +536,6 @@ public class EngineSetting {
             "  verify <file-or-directory>      Open every .arpg and report any that fail.");
 
     // Benchmark
-    public static final String BENCHMARK_WORLD_NAME = WorldSetting.STARTING_WORLD;
-    public static final int[] BENCHMARK_CHUNK_COORDINATES = {
-            27664, 20496, 38928, 27664, 18192, 46096, 26640, 42512,
-            109072, 34320, 106000, 13328, 36368, 53264, 57360, 11792
-    };
-    public static final int BENCHMARK_WARMUP_PASSES = 20;
-    public static final int BENCHMARK_MEASURED_PASSES = 40;
-    public static final double BENCHMARK_PERCENTILE = 0.95;
-    public static final long BENCHMARK_HASH_SEED = 0xCBF29CE484222325L;
-    public static final long BENCHMARK_HASH_PRIME = 0x100000001B3L;
-    public static final String BENCHMARK_ROUTINE_GENERATION_FORMAT = "Generation (kernel v%d)";
-    public static final String BENCHMARK_ROUTINE_MESHING = "Meshing (Java)";
-    public static final String BENCHMARK_HEADER_FORMAT = "%nWorld %s: %d corpus chunks, %d generated, "
-            + "%d warm-up and %d measured passes, kernels at x86-64-v%d. Times are per chunk.%n"
-            + "Routine                    Median ms     P95 ms   Bytes/call   Checksum%n";
-    public static final String BENCHMARK_ROW_FORMAT = "%-24s %11.3f %10.3f %12d   %016x%n";
     public static final String BENCHMARK_IDENTICAL = "Every kernel variant produced output identical to the first run.";
     public static final String BENCHMARK_DIFFERENT = "A kernel variant's output differs from the first run's.";
     public static final int BENCHMARK_EXIT_SUCCESS = 0;

@@ -942,6 +942,16 @@ One line per session that changed this file: the date, what was added or removed
   `u_oceanNoiseRange`).
 - 2026-12-20: Performance pass (delivery 225). Rewrote `schemas/Shortcuts.arpg` without the `claimed` field, as the
   shortcut claim feature it set was removed.
+- 2026-12-21: Character editor cleanup (delivery 226). Rewrote the shaders `CharacterAppearance.glsl`,
+  `CharacterHidden.glsl`, `CharacterSurface.glsl` and `StandardcharacterShader.vsh` to read the color, detail, mask mode
+  and overlay numbering as `ENGINE_SKINNED_` tokens instead of their own copies. Resaved the 32 worn meshes under
+  `mesh/worn/armor/` and `mesh/worn/clothing/` with their normals baked in, so they no longer compute them at load.
+- 2026-12-21: Game runtime cleanup (delivery 226). Removed the debug shaders `DebugSurfaceShader` and
+  `DebugSurfaceUVShader` (their `.arpg`, `.vsh` and `.fsh`) and their materials `DebugSurfaceMaterial.arpg` and
+  `DebugSurfaceUVMaterial.arpg`: nothing loads them. Rewrote the game menus `MainMenu`, `PauseMenu`, `PhotoMode`,
+  `Settings`, `CharacterCreator`, `Character`, `Inventory`, `Dialogue`, `SongbookMenu`, `Easel`, `Shipwright`,
+  `StructureTable`, `StructureBench` and `util/GenericButtons` with their button handlers under the menu pipeline's
+  new `menueventsmanager` package; nothing else in them changed.
 
 ## Textures and Sprites (2626 files)
 
@@ -2114,7 +2124,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `TerraArcana`: (no suffix), Height
 
-## Shaders (238 files)
+## Shaders (234 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2127,8 +2137,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/debug/`
 
-`DebugCameraOrientationBaseShader.fsh`, `DebugCameraOrientationHUDShader.fsh`, `DebugSurfaceShader.fsh`,
-`DebugSurfaceShader.vsh`, `DebugSurfaceUVShader.fsh`, `DebugSurfaceUVShader.vsh`, `DebugUVShader.fsh`,
+`DebugCameraOrientationBaseShader.fsh`, `DebugCameraOrientationHUDShader.fsh`, `DebugUVShader.fsh`,
 `DebugUVShader.vsh`
 
 ### `assets/shaders/editor/charactereditor/`
@@ -2493,7 +2502,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (4009 files)
+## Data Files (4005 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3337,8 +3346,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/materials/debug/`
 
-`DebugCameraOrientationBaseMaterial.arpg`, `DebugCameraOrientationHUDMaterial.arpg`, `DebugSurfaceMaterial.arpg`,
-`DebugSurfaceUVMaterial.arpg`, `DebugUVMaterial.arpg`
+`DebugCameraOrientationBaseMaterial.arpg`, `DebugCameraOrientationHUDMaterial.arpg`, `DebugUVMaterial.arpg`
 
 ### `assets/materials/editor/`
 
@@ -3668,8 +3676,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shaders/debug/`
 
-`DebugCameraOrientationBaseShader.arpg`, `DebugCameraOrientationHUDShader.arpg`, `DebugSurfaceShader.arpg`,
-`DebugSurfaceUVShader.arpg`, `DebugUVShader.arpg`
+`DebugCameraOrientationBaseShader.arpg`, `DebugCameraOrientationHUDShader.arpg`, `DebugUVShader.arpg`
 
 ### `assets/shaders/editor/charactereditor/`
 

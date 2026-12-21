@@ -27,6 +27,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `VehicleDoorBranch`, `VehicleSoundBranch` | Door swing, sound (`attach` makes each vehicle's `VehicleSoundInstance`: its four loops) |
 | `VehicleRiderSystem` | Carrying riders, sweeps, unstick lift, climbing, boarding; one `VehicleRiderInstance` per rider, pooled (`obtainRider`, `releaseRider`) |
 | `VehicleControlSystem` | Finding and working a control, steering input |
+| `VehicleSystem` | Per window (`RuntimeContext` creates it): resolves the window's frame for the vehicle draw |
 | `VehicleCargoSystem`, `VehicleCastSystem` | Cargo, raycasts |
 | `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing (the rig mesh pool: cloth and cables, one draw per vehicle; the painted rig pool: cloth carrying a design, `writeDesignSheet`), the water mask inside a hull |
 
@@ -66,10 +67,10 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   Easel, Painting, Layers and History sections (new, open, save and rename, delete, strokes, layers, undo; every
   layered-image operation through `ImageManager`), `ShipDesignPaintBranch` (strokes, fill, pick; never blending),
   `shipdesign/ShipDesignSessionInstance` (one easel: its `DraftStorage`, the design, saved and typed names, tool, colour, brush size,
-  cursor, stroke), `ShipDesignTool`; runtime `application/runtime/shipdesign/` (`ShipDesignSystem` input, cursor,
+  cursor, stroke), `ShipDesignTool`; per window `shipdesignmanager/` (`ShipDesignSystem` input, cursor,
   swatches, layer rows, labels; `ShipDesignDialogSystem` the open list, unsaved question and notice;
   `ShipDesignRenderSystem` the table and canvas through the paper material's canvas mode) and
-  `menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER` station opening it), menu file `menus/Easel`;
+  `menupipeline/menueventsmanager/menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER` station opening it), menu file `menus/Easel`;
   the editor's Designs tab is `editor/runtime/shipdesign/` (`ShipDesignContext`, `ShipDesignTabSystem`: the easel
   open on `ASSETS`, its layers in the workspace through `ShipDesignManager.setAssetLayerRoot`).
   `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS` pictures in `textures/designs`, baked
@@ -83,11 +84,11 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   `DraftNameUtility` is the one name rule for ships and designs; `ShipwrightViewUtility` places a paper quad for both.
   **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer), `ShipStyleArpgUtility` (the
   one style reader), `ShipCellUtility` (cell packing, mirroring, steps), `ShipRopeUtility` (the one rope layer).
-- **Runtime glue:** `application/runtime/shipwright/ShipwrightSystem` (input, bindings, labels, the lit tool),
+- **Per window** (created by `RuntimeContext`): `shipwrightmanager/ShipwrightSystem` (input, bindings, labels, the lit tool),
   `ShipwrightCatalogueSystem` (the scrolling, sectioned tile list injected from the `shipwright_catalogue_*`
   templates; `ShipwrightManager.getOptionSection` / `getOptionItem` feed it), `ShipwrightDialogSystem` (the ship
   list, the unsaved-changes question through `requestLeave` / `DraftLeave`, the save notice, the close action),
-  `ShipwrightRenderSystem`, `menus/shipwright/ShipwrightBranch` (menu events), and in the editor
+  `ShipwrightRenderSystem`, `menupipeline/menueventsmanager/menus/shipwright/ShipwrightBranch` (menu events), and in the editor
   `editor/runtime/shipwright/ShipwrightTabSystem` (writes through `InfoManager` with the `Vehicles` schema), and the
   editor's Ship Viewer, `editor/runtime/shipviewer/`. The ship it shows is `ShipViewerManager`'s choice: a vehicle by
   name, set by the hierarchy's Vehicles selection, or the table's session, set by `ShipwrightTabSystem` when the table
@@ -339,4 +340,4 @@ per block.
   close action closes the tab (`TabManager.closeTabOf`).
 - **Bindings:** the table reads `CYCLE_*`, `LEVEL_*`, `TURN_LEFT`, `TURN_RIGHT` and `ROTATE_ITEM` from
   `KeyBindings`; adding one means `KeyBindings`,
-  `Settings`, `SettingsUtility` (apply and store), `SettingsBinding` and its `RuntimeSetting` label.
+  `Settings`, `SettingsUtility` (apply and store), `SettingsBinding` and its `MenuSetting` label.

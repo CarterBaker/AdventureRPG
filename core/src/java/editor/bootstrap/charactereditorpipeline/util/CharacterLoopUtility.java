@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.vectors.Vector3;
@@ -28,10 +29,8 @@ public class CharacterLoopUtility extends EngineUtility {
 
     // Loops \\
 
-    // Every open loop of the faces flagged (every face for null), each written into the next list of loops, the
-    // lists kept between calls; returns how many were found
     public static int collectLoops(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             BooleanArrayList faces,
             LongOpenHashSet directedEdges,
             IntArrayList next,
@@ -39,28 +38,28 @@ public class CharacterLoopUtility extends EngineUtility {
 
         directedEdges.clear();
         next.clear();
-        next.size(mesh.getVertexCount());
+        next.size(riggedMeshStruct.getVertexCount());
 
         for (int v = 0; v < next.size(); v++)
             next.set(v, EngineSetting.INDEX_NOT_FOUND);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            if (isLooped(mesh, faces, f))
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            if (isLooped(riggedMeshStruct, faces, f))
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                    int a = mesh.getFaceVertex(f, c);
-                    int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                    int a = riggedMeshStruct.getFaceVertex(f, c);
+                    int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                     if (a != b)
                         directedEdges.add(toDirectedKey(a, b));
                 }
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            if (isLooped(mesh, faces, f))
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            if (isLooped(riggedMeshStruct, faces, f))
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                    int a = mesh.getFaceVertex(f, c);
-                    int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                    int a = riggedMeshStruct.getFaceVertex(f, c);
+                    int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                     if (a != b && !directedEdges.contains(toDirectedKey(b, a)))
                         next.set(a, b);
@@ -83,17 +82,14 @@ public class CharacterLoopUtility extends EngineUtility {
         return count;
     }
 
-    // Whether a face's edges count toward loops: one flagged (or any for null) that is the surface, not a card
-    private static boolean isLooped(RiggedMeshStruct mesh, BooleanArrayList faces, int faceIndex) {
-        return (faces == null || faces.getBoolean(faceIndex)) && isSurface(mesh, faceIndex);
+    private static boolean isLooped(RiggedMeshStruct riggedMeshStruct, BooleanArrayList faces, int faceIndex) {
+        return (faces == null || faces.getBoolean(faceIndex)) && isSurface(riggedMeshStruct, faceIndex);
     }
 
-    // Whether a face is the surface itself rather than a card laid over it
-    public static boolean isSurface(RiggedMeshStruct mesh, int faceIndex) {
-        return mesh.getFaceZone(faceIndex) != MeshZone.HAIR;
+    public static boolean isSurface(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
+        return riggedMeshStruct.getFaceZone(faceIndex) != MeshZone.HAIR;
     }
 
-    // One loop from a vertex along the open edges, each edge taken once; false when it does not close
     private static boolean walkLoop(IntArrayList next, int start, IntArrayList loop) {
 
         loop.clear();
@@ -109,15 +105,14 @@ public class CharacterLoopUtility extends EngineUtility {
             vertex = following;
 
             if (vertex == start)
-                return loop.size() > 2;
+                return loop.size() >= CharacterEditorSetting.CHARACTER_LOOP_MIN_VERTICES;
         }
 
         return false;
     }
 
-    // The loop found among the first count whose centre lies nearest a point, INDEX_NOT_FOUND for none
     public static int findNearestLoop(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             ObjectArrayList<IntArrayList> loops,
             int count,
             Vector3 point,
@@ -128,7 +123,7 @@ public class CharacterLoopUtility extends EngineUtility {
 
         for (int i = 0; i < count; i++) {
 
-            resolveCentre(mesh, loops.get(i), centreScratch);
+            resolveCentre(riggedMeshStruct, loops.get(i), centreScratch);
 
             float distance = CharacterMeshUtility.distanceSquared(centreScratch, point);
 
@@ -143,18 +138,19 @@ public class CharacterLoopUtility extends EngineUtility {
 
     // Measure \\
 
-    public static void resolveCentre(RiggedMeshStruct mesh, IntArrayList loop, Vector3 out) {
+    public static void resolveCentre(RiggedMeshStruct riggedMeshStruct, IntArrayList loop, Vector3 out) {
 
         out.set(0f, 0f, 0f);
 
         for (int i = 0; i < loop.size(); i++)
-            out.add(mesh.getX(loop.getInt(i)), mesh.getY(loop.getInt(i)), mesh.getZ(loop.getInt(i)));
+            out.add(
+                    riggedMeshStruct.getX(loop.getInt(i)), riggedMeshStruct.getY(loop.getInt(i)),
+                    riggedMeshStruct.getZ(loop.getInt(i)));
 
         out.divide(Math.max(1, loop.size()));
     }
 
-    // The loop's Newell normal made unit, or zero for a loop with no area
-    public static void resolveNormal(RiggedMeshStruct mesh, IntArrayList loop, Vector3 out) {
+    public static void resolveNormal(RiggedMeshStruct riggedMeshStruct, IntArrayList loop, Vector3 out) {
 
         out.set(0f, 0f, 0f);
 
@@ -163,10 +159,7 @@ public class CharacterLoopUtility extends EngineUtility {
             int a = loop.getInt(i);
             int b = loop.getInt((i + 1) % loop.size());
 
-            out.add(
-                    (mesh.getY(a) - mesh.getY(b)) * (mesh.getZ(a) + mesh.getZ(b)),
-                    (mesh.getZ(a) - mesh.getZ(b)) * (mesh.getX(a) + mesh.getX(b)),
-                    (mesh.getX(a) - mesh.getX(b)) * (mesh.getY(a) + mesh.getY(b)));
+            CharacterMeshUtility.addNewellEdge(riggedMeshStruct, a, b, out);
         }
 
         float length = out.length();
@@ -175,17 +168,16 @@ public class CharacterLoopUtility extends EngineUtility {
             out.divide(length);
     }
 
-    // The mean distance of the loop's vertices from a centre
-    public static float resolveRadius(RiggedMeshStruct mesh, IntArrayList loop, Vector3 centre) {
+    public static float resolveRadius(RiggedMeshStruct riggedMeshStruct, IntArrayList loop, Vector3 centre) {
 
         float total = 0f;
 
         for (int i = 0; i < loop.size(); i++) {
 
             int v = loop.getInt(i);
-            float dx = mesh.getX(v) - centre.x;
-            float dy = mesh.getY(v) - centre.y;
-            float dz = mesh.getZ(v) - centre.z;
+            float dx = riggedMeshStruct.getX(v) - centre.x;
+            float dy = riggedMeshStruct.getY(v) - centre.y;
+            float dz = riggedMeshStruct.getZ(v) - centre.z;
 
             total += (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
@@ -193,8 +185,7 @@ public class CharacterLoopUtility extends EngineUtility {
         return total / Math.max(1, loop.size());
     }
 
-    // The bone weighing most over the loop's vertices, INDEX_NOT_FOUND for a loop weighed onto none
-    public static int resolveHeaviestBone(RiggedMeshStruct mesh, IntArrayList loop, float[] boneTotals) {
+    public static int resolveHeaviestBone(RiggedMeshStruct riggedMeshStruct, IntArrayList loop, float[] boneTotals) {
 
         Arrays.fill(boneTotals, 0f);
 
@@ -204,11 +195,11 @@ public class CharacterLoopUtility extends EngineUtility {
 
             int v = loop.getInt(i);
 
-            for (int n = 0; n < mesh.getInfluenceCount(v); n++) {
+            for (int n = 0; n < riggedMeshStruct.getInfluenceCount(v); n++) {
 
-                int bone = mesh.getInfluenceBone(v, n);
+                int bone = riggedMeshStruct.getInfluenceBone(v, n);
 
-                boneTotals[bone] += mesh.getInfluenceWeight(v, n);
+                boneTotals[bone] += riggedMeshStruct.getInfluenceWeight(v, n);
 
                 if (heaviest == EngineSetting.INDEX_NOT_FOUND || boneTotals[bone] > boneTotals[heaviest])
                     heaviest = bone;
@@ -220,7 +211,6 @@ public class CharacterLoopUtility extends EngineUtility {
 
     // Utility \\
 
-    // An edge's key with its direction kept, the first vertex in the high half
     public static long toDirectedKey(int from, int to) {
         return (long) from << Integer.SIZE | to;
     }

@@ -3,8 +3,8 @@ package editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgObjectStruct;
@@ -25,30 +25,30 @@ class AnimationTreePreviewBranch extends BranchPackage {
     private RigManager rigManager;
     private AnimationTreeManager animationTreeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.rigManager = get(RigManager.class);
         this.animationTreeManager = get(AnimationTreeManager.class);
     }
 
     // Preview \\
 
-    void rebuild(TreeDocumentInstance document, ArpgObjectStruct treeArpg) {
-
+    void rebuild(TreeDocumentInstance treeDocumentInstance, ArpgObjectStruct treeArpg) {
         try {
-            document.setPreview(animationTreeManager.buildPreviewTree(document.getTreeName(), treeArpg));
+            treeDocumentInstance.setPreview(
+                    animationTreeManager.buildPreviewTree(treeDocumentInstance.getTreeName(), treeArpg));
         } catch (InternalException e) {
-            document.refusePreview(resolveRig(treeArpg), e.getMessage());
+            treeDocumentInstance.refusePreview(resolveRig(treeArpg), e.getMessage());
         }
     }
 
     private RigHandle resolveRig(ArpgObjectStruct treeArpg) {
-
         try {
             return rigManager.getRigHandleFromRigName(
-                    ArpgUtility.getString(treeArpg, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, ""));
+                    ArpgUtility.getString(treeArpg, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, ""));
         } catch (InternalException e) {
             return null;
         }

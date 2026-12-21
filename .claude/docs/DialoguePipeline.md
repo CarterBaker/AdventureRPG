@@ -94,20 +94,21 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **Residents speaking:** `entitypipeline/npcmanager/NpcChatBranch` (chats, `NpcChatStruct` in `npc/`, pointed at by
   `NpcTableStruct.getChat`), `NpcSpeechBranch` (barks and the speech slots, `NpcSpeechStruct`), both advanced at the end
   of `NpcManager.update`; `NpcPerceptionBranch.findPlayer` finds the player a resident greets or catches listening.
-- **In game:** `runtime/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in, the
+- **In game:** `menupipeline/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in, the
   quick reply columns and their flip), `menus/settings/SettingsQuickReplyBranch` (the Talk tab, which hands itself to
-  `SettingsMenuBranch` as it wakes),
-  `runtime/npc/SpeechBubbleSystem` (bubbles), `runtime/menueventsmanager/util/SpeechLineUtility` (the one line
-  wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
-- **Trainer:** `engine/root/TrainerEngine`, `application/runtime/trainer/` (`TrainerContext`, `TrainerSetting`,
-  `talk/TrainerTalkSystem`), `lwjgl3/Lwjgl3LauncherTrainer`, the `trainer` task in `lwjgl3/build.gradle`.
+  `SettingsMenuBranch` as it wakes), `entitypipeline/npcmanager/SpeechBubbleSystem` (bubbles),
+  `menupipeline/util/SpeechLineUtility` (the one line wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
+- **Trainer:** `engine/root/TrainerEngine`, `application/runtime/trainer/TrainerContext` (creates the talk system and
+  forwards it the console), `dialoguemanager/TrainerTalkSystem`, `lwjgl3/Lwjgl3LauncherTrainer`, the `trainer` task in
+  `lwjgl3/build.gradle`.
 - **Dialogue Trainer (editor):** `editor/bootstrap/dialoguetrainerpipeline/` (`DialogueTrainerManager` with
   `DialogueTrainerConversationBranch`, the talks gathered from the lessons, and `DialogueTrainerTagBranch`, the words
   asked about and the line composed; `dialoguetrainer/` holds the conversation, turn, answer and question structs),
-  `editor/runtime/dialoguetrainer/` (`DialogueTrainerContext`, `DialogueTrainerSetting`,
-  `panel/DialogueTrainerPanelSystem`), `editor/runtime/dev/dialoguetrainer/DevDialogueTrainerSystem` (the go-between
-  in the Preview), `menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg` and the icons under
-  `sprites/menus/dialoguetrainer/`. Its constants are `EditorSetting`'s `// Dialogue Trainer` group.
+  `editor/runtime/dialoguetrainer/` (`DialogueTrainerContext`, `panel/DialogueTrainerPanelSystem`),
+  `editor/runtime/dev/dialoguetrainer/DevDialogueTrainerSystem` (the go-between in the Preview),
+  `menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg` and the icons under
+  `sprites/menus/dialoguetrainer/`. Its constants, its window's included, are `DialogueTrainerSetting` beside its
+  pipeline (`EditorToolsPipeline.md`).
 
 ---
 
@@ -162,7 +163,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 `DialogueSetting` beside `DialoguePipeline`, in the shader token list, one label per class in creation order, the
 builders the trainer and the content loaders run last. Every key of the mood, trait, relation, word, phrase, topic,
 intent, reply, scenario, verdict, lesson and quick reply files is a `<CLASS>_KEY_*` setting. The talk menu's constants
-are `RuntimeSetting`'s and the trainer's `TrainerSetting`'s.
+are `MenuSetting`'s (Dialogue labels), the speech bubbles' `EntitySetting`'s and the trainer's `DialogueSetting`'s
+(`TRAINER_*`, under Trainer Talk System).
 
 - **Talk.** How a talk is read, answered and worded: the affinity a being's regard is banded at and how far its morality
   and a sentence's tone must lean to count, how sure an intent must be before it is acted on, how deep phrases expand,

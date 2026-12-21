@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Base64;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -28,7 +28,8 @@ public class RecordingArpgUtility extends EngineUtility {
     public static ByteBuffer allocateBlock(int sampleCount, int bytesPerSample) {
 
         ByteBuffer block = ByteBuffer.allocate(
-                EditorSetting.RECORDER_BLOCK_HEADER_BYTES + sampleCount * bytesPerSample);
+                RecorderSetting.RECORDER_BLOCK_HEADER_BYTES + sampleCount * bytesPerSample);
+
         block.order(ByteOrder.LITTLE_ENDIAN);
         block.putInt(sampleCount);
 
@@ -65,9 +66,7 @@ public class RecordingArpgUtility extends EngineUtility {
 
     // Read \\
 
-    // The bytes behind the text, or null when it is not valid Base64
     public static byte[] fromText(String text) {
-
         try {
             return Base64.getDecoder().decode(text);
         } catch (IllegalArgumentException e) {
@@ -75,20 +74,20 @@ public class RecordingArpgUtility extends EngineUtility {
         }
     }
 
-    // The block behind the text, positioned on its first column, or null when it is malformed
     public static ByteBuffer fromText(String text, int bytesPerSample) {
 
         byte[] bytes = fromText(text);
 
-        if (bytes == null || bytes.length < EditorSetting.RECORDER_BLOCK_HEADER_BYTES)
+        if (bytes == null || bytes.length < RecorderSetting.RECORDER_BLOCK_HEADER_BYTES)
             return null;
 
         ByteBuffer block = ByteBuffer.wrap(bytes);
+
         block.order(ByteOrder.LITTLE_ENDIAN);
 
         int sampleCount = block.getInt();
 
-        if (sampleCount < 0 || bytes.length != EditorSetting.RECORDER_BLOCK_HEADER_BYTES
+        if (sampleCount < 0 || bytes.length != RecorderSetting.RECORDER_BLOCK_HEADER_BYTES
                 + (long) sampleCount * bytesPerSample)
             return null;
 

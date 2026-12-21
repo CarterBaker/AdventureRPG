@@ -1,13 +1,13 @@
 package editor.runtime.palette.panel;
 
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.element.DimensionValueStruct;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesManager;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
@@ -70,7 +70,7 @@ public class PaletteSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.paletteMenu = menuManager.openMenu(PaletteSetting.MENU_PALETTE, window);
 
         // Views

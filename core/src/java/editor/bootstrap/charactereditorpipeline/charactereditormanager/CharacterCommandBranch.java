@@ -3,9 +3,9 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.function.Consumer;
 
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -29,7 +29,7 @@ class CharacterCommandBranch extends BranchPackage {
     // Palette
     private Object2ObjectOpenHashMap<String, Consumer<CommandStruct>> commandName2Action;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -41,46 +41,48 @@ class CharacterCommandBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterSymmetryBranch = get(CharacterSymmetryBranch.class);
     }
 
     private void registerActions() {
-        commandName2Action.put(EditorSetting.COMMAND_MIRROR_BODY_LEFT,
-                command -> mirror(EditorSetting.CHARACTER_EDITOR_PART_BODY, true));
-        commandName2Action.put(EditorSetting.COMMAND_MIRROR_BODY_RIGHT,
-                command -> mirror(EditorSetting.CHARACTER_EDITOR_PART_BODY, false));
-        commandName2Action.put(EditorSetting.COMMAND_MIRROR_HAIR_LEFT,
+
+        commandName2Action.put(CharacterEditorSetting.COMMAND_MIRROR_BODY_LEFT,
+                command -> mirror(CharacterEditorSetting.CHARACTER_EDITOR_PART_BODY, true));
+        commandName2Action.put(CharacterEditorSetting.COMMAND_MIRROR_BODY_RIGHT,
+                command -> mirror(CharacterEditorSetting.CHARACTER_EDITOR_PART_BODY, false));
+        commandName2Action.put(CharacterEditorSetting.COMMAND_MIRROR_HAIR_LEFT,
                 command -> mirror(ArpgUtility.toEnumName(FeatureSlot.HAIR), true));
-        commandName2Action.put(EditorSetting.COMMAND_MIRROR_HAIR_RIGHT,
+        commandName2Action.put(CharacterEditorSetting.COMMAND_MIRROR_HAIR_RIGHT,
                 command -> mirror(ArpgUtility.toEnumName(FeatureSlot.HAIR), false));
     }
 
     // Commands \\
 
-    void executeCommand(CommandStruct command) {
+    void executeCommand(CommandStruct commandStruct) {
 
-        Consumer<CommandStruct> action = commandName2Action.get(command.getCommandName());
+        Consumer<CommandStruct> action = commandName2Action.get(commandStruct.getCommandName());
 
         if (action == null) {
-            errorLog(EditorSetting.COMMAND_MESSAGE_NO_CHARACTER_ACTION + command.getCommandName());
+            errorLog(CharacterEditorSetting.COMMAND_MESSAGE_NO_CHARACTER_ACTION + commandStruct.getCommandName());
             return;
         }
 
-        action.accept(command);
+        action.accept(commandStruct);
     }
 
-    // The part's mesh symmetrized, left (+x) onto right or right onto left
     private void mirror(String partKey, boolean leftToRight) {
 
-        CharacterMeshDocumentInstance document = characterEditorManager.getPartMeshDocument(partKey);
+        CharacterMeshDocumentInstance characterMeshDocumentInstance =
+                characterEditorManager.getPartMeshDocument(partKey);
 
-        if (document == null) {
-            errorLog(EditorSetting.COMMAND_MESSAGE_NO_PART_MESH + partKey);
+        if (characterMeshDocumentInstance == null) {
+            errorLog(CharacterEditorSetting.COMMAND_MESSAGE_NO_PART_MESH + partKey);
             return;
         }
 
-        characterSymmetryBranch.symmetrize(document, leftToRight);
+        characterSymmetryBranch.symmetrize(characterMeshDocumentInstance, leftToRight);
         log(characterEditorManager.getStatusMessage());
     }
 }

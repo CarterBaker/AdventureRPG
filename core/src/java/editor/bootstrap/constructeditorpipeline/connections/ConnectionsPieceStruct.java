@@ -46,6 +46,7 @@ public class ConnectionsPieceStruct extends StructPackage {
     // Placement \\
 
     public void place(long x, int y, long z, int quarterTurns) {
+
         this.x = x;
         this.y = y;
         this.z = z;
@@ -66,7 +67,6 @@ public class ConnectionsPieceStruct extends StructPackage {
         return constructName;
     }
 
-    // The serial of the piece it is joined to, INDEX_NOT_FOUND for the first piece
     public int getParentSerial() {
         return parentSerial;
     }

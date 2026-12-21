@@ -3,9 +3,9 @@ package editor.runtime.commandconsole.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.runtime.commandconsole.CommandConsoleSetting;
 import engine.root.SystemPackage;
 
@@ -39,7 +39,7 @@ public class CommandConsolePanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.commandConsoleMenu = menuManager.openMenu(CommandConsoleSetting.MENU_COMMAND_CONSOLE, window);
         this.commandLabel = commandConsoleMenu.getEntryPoint(CommandConsoleSetting.ENTRY_COMMAND_LINE);
 

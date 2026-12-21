@@ -31,8 +31,10 @@ public class DynamicGeometryManager extends ManagerPackage {
     // Settings
     private int worldHeight;
 
+    // Sources
     private BlockManager blockManager;
     private BlockHandle airBlockHandle;
+    private DynamicGeometryType airDynamicGeometryType;
     private BiomeManager biomeManager;
     private CoveringManager coveringManager;
     private ContentManager contentManager;
@@ -59,6 +61,7 @@ public class DynamicGeometryManager extends ManagerPackage {
 
         this.blockManager = blockManager;
         this.airBlockHandle = blockManager.getBlockHandleFromBlockName(WorldSetting.AIR_BLOCK_NAME);
+        this.airDynamicGeometryType = airBlockHandle.getGeometry();
     }
 
     public void bindBiomeManager(BiomeManager biomeManager) {
@@ -83,6 +86,10 @@ public class DynamicGeometryManager extends ManagerPackage {
 
     BlockHandle getAirBlockHandle() {
         return airBlockHandle;
+    }
+
+    DynamicGeometryType getAirDynamicGeometryType() {
+        return airDynamicGeometryType;
     }
 
     BiomeManager getBiomeManager() {

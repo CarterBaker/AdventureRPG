@@ -1,6 +1,7 @@
 package editor.runtime.menueventsmanager.menus;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -97,23 +98,23 @@ public class AnimationTreeEditorBranch extends BranchPackage {
             return;
 
         switch (key) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_LAYER -> nameDialogBranch.open(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_LAYER -> nameDialogBranch.open(
                     window,
                     EditorSetting.DIALOG_TITLE_NEW_LAYER,
                     animationTreeEditorManager::isLayerNameValid,
                     animationTreeEditorManager::addLayer);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_RENAME_LAYER -> nameDialogBranch.openText(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_RENAME_LAYER -> nameDialogBranch.openText(
                     window,
                     EditorSetting.DIALOG_TITLE_RENAME_LAYER,
                     animationTreeEditorManager.getSelectedLayerName(),
                     animationTreeEditorManager::isLayerNameValid,
                     animationTreeEditorManager::renameSelectedLayer);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_NODE -> nameDialogBranch.open(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_NODE -> nameDialogBranch.open(
                     window,
                     EditorSetting.DIALOG_TITLE_NEW_NODE,
                     animationTreeEditorManager::isNodeNameAvailable,
                     animationTreeEditorManager::addNode);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_RENAME_NODE -> nameDialogBranch.open(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_RENAME_NODE -> nameDialogBranch.open(
                     window,
                     EditorSetting.DIALOG_TITLE_RENAME_NODE,
                     animationTreeEditorManager::isNodeNameAvailable,

@@ -7,12 +7,12 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.cameraplannerpipeline.CameraPlannerSetting;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -49,7 +49,7 @@ public class CameraPlannerManager extends ManagerPackage {
 
     // World
     private WorldHandle worldHandle;
-    private WorldPlacementStruct editedPlacement;
+    private WorldPlacementStruct editedWorldPlacementStruct;
     private int shownPlacementRevision;
 
     // Cameras
@@ -60,26 +60,33 @@ public class CameraPlannerManager extends ManagerPackage {
     private int revision;
     private int rowRevision;
 
-    // Base \\
+    // Scratch
+    private StringBuilder statusStringBuilder;
+
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Design
-        this.name = EditorSetting.CAMERA_PLANNER_DEFAULT_NAME;
-        this.height = EditorSetting.CAMERA_PLANNER_DEFAULT_HEIGHT;
-        this.yaw = EditorSetting.CAMERA_PLANNER_DEFAULT_YAW;
-        this.pitch = EditorSetting.CAMERA_PLANNER_DEFAULT_PITCH;
+        this.name = CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_NAME;
+        this.height = CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_HEIGHT;
+        this.yaw = CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_YAW;
+        this.pitch = CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_PITCH;
 
         // World
         this.shownPlacementRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Cameras
         this.cameras = new ObjectArrayList<>();
+
+        // Scratch
+        this.statusStringBuilder = new StringBuilder();
     }
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.playerManager = get(PlayerManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
@@ -96,21 +103,19 @@ public class CameraPlannerManager extends ManagerPackage {
         syncPlacements();
     }
 
-    // The planner designs for the active world, nothing of another world kept
     private void syncWorld() {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld == worldHandle)
+        if (activeWorldHandle == worldHandle)
             return;
 
-        this.worldHandle = activeWorld;
+        this.worldHandle = activeWorldHandle;
         setEditedPlacement(null);
         this.shownPlacementRevision = EngineSetting.INDEX_NOT_FOUND;
         notifyChanged();
     }
 
-    // A camera reloaded or cleared away from under the planner is let go, and the world's cameras gathered again
     private void syncPlacements() {
 
         int placementRevision = worldManager.getPlacementRevision();
@@ -128,7 +133,7 @@ public class CameraPlannerManager extends ManagerPackage {
             if (placements[i].getKind() == WorldPlacementKind.CAMERA)
                 cameras.add(placements[i]);
 
-        if (editedPlacement != null && !cameras.contains(editedPlacement))
+        if (editedWorldPlacementStruct != null && !cameras.contains(editedWorldPlacementStruct))
             detach();
 
         rowRevision++;
@@ -137,7 +142,6 @@ public class CameraPlannerManager extends ManagerPackage {
 
     // Placing \\
 
-    // The World Editor set to place cameras, with the Place tool when a World Editor is the tools' target
     public void place() {
 
         worldEditorManager.showCameras();
@@ -145,10 +149,9 @@ public class CameraPlannerManager extends ManagerPackage {
         if (toolManager.getCanvas() == ToolCanvas.CAMERAS)
             toolManager.selectTool(EditorTool.PLACE);
 
-        setStatusMessage(EditorSetting.CAMERA_PLANNER_MESSAGE_PLACING);
+        setStatusMessage(CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_PLACING);
     }
 
-    // A new camera of the design's view standing at a world column, named apart from every camera of the world
     public WorldPlacementStruct createNewPlacement(long worldX, long worldZ) {
 
         int number = cameras.size() + 1;
@@ -162,7 +165,8 @@ public class CameraPlannerManager extends ManagerPackage {
     }
 
     private String toDefaultName(int number) {
-        return EditorSetting.CAMERA_PLANNER_DEFAULT_NAME + EditorSetting.CAMERA_PLANNER_NAME_SEPARATOR + number;
+        return CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_NAME + CameraPlannerSetting.CAMERA_PLANNER_NAME_SEPARATOR
+                + number;
     }
 
     private boolean isNameTaken(String cameraName) {
@@ -174,7 +178,6 @@ public class CameraPlannerManager extends ManagerPackage {
         return false;
     }
 
-    // The design standing at a world column
     private WorldPlacementStruct createPlacement(long worldX, long worldZ) {
         return new WorldPlacementStruct(
                 WorldPlacementKind.CAMERA,
@@ -191,12 +194,15 @@ public class CameraPlannerManager extends ManagerPackage {
 
     // Preview \\
 
-    // A Preview tab opened beside the planner, its main menu looking out from the edited camera, or else a random one
-    public void preview(WindowInstance window) {
+    public void preview(WindowInstance windowInstance) {
 
-        tabManager.openPreview(window.getGLWindow());
-        setStatusMessage(EditorSetting.CAMERA_PLANNER_MESSAGE_PREVIEWING
-                + (editedPlacement != null ? editedPlacement.getName() : EditorSetting.CAMERA_PLANNER_PREVIEW_RANDOM));
+        tabManager.openPreview(windowInstance.getGLWindow());
+        setStatusMessage(
+                CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_PREVIEWING
+                        + (
+                                editedWorldPlacementStruct != null
+                                        ? editedWorldPlacementStruct.getName()
+                                        : CameraPlannerSetting.CAMERA_PLANNER_PREVIEW_RANDOM));
     }
 
     // Selection \\
@@ -210,46 +216,44 @@ public class CameraPlannerManager extends ManagerPackage {
         editPlacement(cameras.get(index));
     }
 
-    // A standing camera brought into the planner, every later change to the design applied to it live
-    public void editPlacement(WorldPlacementStruct placement) {
+    public void editPlacement(WorldPlacementStruct worldPlacementStruct) {
 
-        loadDesign(placement);
-        setEditedPlacement(placement);
+        loadDesign(worldPlacementStruct);
+        setEditedPlacement(worldPlacementStruct);
         rowRevision++;
-        setStatusMessage(EditorSetting.CAMERA_PLANNER_MESSAGE_EDITING + placement.getName());
+        setStatusMessage(CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_EDITING + worldPlacementStruct.getName());
     }
 
-    // The camera being edited let go, and every preview with it; the design stays as it was
     public void detach() {
 
-        if (editedPlacement == null)
+        if (editedWorldPlacementStruct == null)
             return;
 
         setEditedPlacement(null);
         rowRevision++;
-        setStatusMessage(EditorSetting.CAMERA_PLANNER_MESSAGE_RELEASED);
+        setStatusMessage(CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_RELEASED);
     }
 
-    // The single call site of every change to the edited camera, pinned for every Preview tab's main menu
-    private void setEditedPlacement(WorldPlacementStruct placement) {
-        this.editedPlacement = placement;
-        playerManager.pinMenuCamera(placement);
+    private void setEditedPlacement(WorldPlacementStruct worldPlacementStruct) {
+
+        this.editedWorldPlacementStruct = worldPlacementStruct;
+        playerManager.pinMenuCamera(worldPlacementStruct);
     }
 
-    private void loadDesign(WorldPlacementStruct placement) {
-        this.name = placement.getName();
-        this.height = placement.getHeight();
-        this.yaw = placement.getYaw();
-        this.pitch = placement.getPitch();
+    private void loadDesign(WorldPlacementStruct worldPlacementStruct) {
+
+        this.name = worldPlacementStruct.getName();
+        this.height = worldPlacementStruct.getHeight();
+        this.yaw = worldPlacementStruct.getYaw();
+        this.pitch = worldPlacementStruct.getPitch();
     }
 
-    // True while a camera is edited; otherwise says so in the status line
     public boolean requireEditedPlacement() {
 
-        if (editedPlacement != null)
+        if (editedWorldPlacementStruct != null)
             return true;
 
-        setStatusMessage(EditorSetting.CAMERA_PLANNER_MESSAGE_NOTHING_EDITED);
+        setStatusMessage(CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_NOTHING_EDITED);
 
         return false;
     }
@@ -259,8 +263,8 @@ public class CameraPlannerManager extends ManagerPackage {
         if (!requireEditedPlacement())
             return;
 
-        WorldPlacementStruct removed = editedPlacement;
-        String refusal = worldEditorManager.removePlacement(removed);
+        WorldPlacementStruct removedWorldPlacementStruct = editedWorldPlacementStruct;
+        String refusal = worldEditorManager.removePlacement(removedWorldPlacementStruct);
 
         if (refusal != null) {
             setStatusMessage(refusal);
@@ -269,23 +273,26 @@ public class CameraPlannerManager extends ManagerPackage {
 
         setEditedPlacement(null);
         rowRevision++;
-        setStatusMessage(EditorSetting.CAMERA_PLANNER_MESSAGE_REMOVED + removed.getName());
+        setStatusMessage(CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_REMOVED + removedWorldPlacementStruct.getName());
     }
 
     // View \\
 
     public void stepHeight(int step) {
-        this.height = clampHeight(height + step * EditorSetting.CAMERA_PLANNER_HEIGHT_STEP);
+
+        this.height = clampHeight(height + step * CameraPlannerSetting.CAMERA_PLANNER_HEIGHT_STEP);
         applyDesign();
     }
 
     public void stepYaw(int step) {
-        this.yaw = wrapYaw(yaw + step * EditorSetting.CAMERA_PLANNER_YAW_STEP);
+
+        this.yaw = wrapYaw(yaw + step * CameraPlannerSetting.CAMERA_PLANNER_YAW_STEP);
         applyDesign();
     }
 
     public void stepPitch(int step) {
-        this.pitch = clampPitch(pitch + step * EditorSetting.CAMERA_PLANNER_PITCH_STEP);
+
+        this.pitch = clampPitch(pitch + step * CameraPlannerSetting.CAMERA_PLANNER_PITCH_STEP);
         applyDesign();
     }
 
@@ -294,7 +301,6 @@ public class CameraPlannerManager extends ManagerPackage {
     }
 
     public boolean isValueValid(String text) {
-
         try {
             return Float.isFinite(Float.parseFloat(text.trim()));
         } catch (NumberFormatException e) {
@@ -338,7 +344,6 @@ public class CameraPlannerManager extends ManagerPackage {
         applyDesign();
     }
 
-    // The design's values written so the text dialog can start from them
     public String getName() {
         return name;
     }
@@ -359,10 +364,10 @@ public class CameraPlannerManager extends ManagerPackage {
         return Math.max(0f, Math.min(WorldSetting.MENU_CAMERA_HEIGHT_MAX, value));
     }
 
-    // A yaw held to one turn, from 0 up to but never reaching a full turn
     private float wrapYaw(float value) {
 
         float wrapped = value % WorldSetting.MENU_CAMERA_YAW_TURN;
+
         wrapped = wrapped < 0f ? wrapped + WorldSetting.MENU_CAMERA_YAW_TURN : wrapped;
 
         return wrapped < WorldSetting.MENU_CAMERA_YAW_TURN ? wrapped : 0f;
@@ -378,7 +383,7 @@ public class CameraPlannerManager extends ManagerPackage {
 
     public boolean isCoordinateValid(String text) {
 
-        if (editedPlacement == null)
+        if (editedWorldPlacementStruct == null)
             return false;
 
         try {
@@ -391,54 +396,51 @@ public class CameraPlannerManager extends ManagerPackage {
 
     public void setEditedX(String text) {
         if (isCoordinateValid(text))
-            reportMove(applyDesignAt(Long.parseLong(text.trim()), editedPlacement.getWorldZ()));
+            reportMove(applyDesignAt(Long.parseLong(text.trim()), editedWorldPlacementStruct.getWorldZ()));
     }
 
     public void setEditedZ(String text) {
         if (isCoordinateValid(text))
-            reportMove(applyDesignAt(editedPlacement.getWorldX(), Long.parseLong(text.trim())));
+            reportMove(applyDesignAt(editedWorldPlacementStruct.getWorldX(), Long.parseLong(text.trim())));
     }
 
     private void reportMove(String refusal) {
-        setStatusMessage(refusal != null ? refusal : EditorSetting.CAMERA_PLANNER_MESSAGE_MOVED);
+        setStatusMessage(refusal != null ? refusal : CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_MOVED);
     }
 
-    // The edited camera's coordinates written so the coordinate dialog can start from them
     public String formatEditedX() {
-        return editedPlacement != null ? Long.toString(editedPlacement.getWorldX()) : "";
+        return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldX()) : "";
     }
 
     public String formatEditedZ() {
-        return editedPlacement != null ? Long.toString(editedPlacement.getWorldZ()) : "";
+        return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldZ()) : "";
     }
 
     // Design \\
 
-    // A changed design applied to the camera being edited; refused, the design goes back to what stands
     private void applyDesign() {
 
-        if (editedPlacement == null) {
+        if (editedWorldPlacementStruct == null) {
             notifyChanged();
             return;
         }
 
-        String refusal = applyDesignAt(editedPlacement.getWorldX(), editedPlacement.getWorldZ());
+        String refusal = applyDesignAt(editedWorldPlacementStruct.getWorldX(), editedWorldPlacementStruct.getWorldZ());
 
         if (refusal == null)
             return;
 
-        loadDesign(editedPlacement);
+        loadDesign(editedWorldPlacementStruct);
         setStatusMessage(refusal);
     }
 
-    // The design swapped in for the edited camera at a block column, returning why it was refused or null
     private String applyDesignAt(long worldX, long worldZ) {
 
-        WorldPlacementStruct design = createPlacement(worldX, worldZ);
-        String refusal = worldEditorManager.replacePlacement(editedPlacement, design);
+        WorldPlacementStruct designWorldPlacementStruct = createPlacement(worldX, worldZ);
+        String refusal = worldEditorManager.replacePlacement(editedWorldPlacementStruct, designWorldPlacementStruct);
 
         if (refusal == null)
-            setEditedPlacement(design);
+            setEditedPlacement(designWorldPlacementStruct);
 
         rowRevision++;
         notifyChanged();
@@ -460,47 +462,45 @@ public class CameraPlannerManager extends ManagerPackage {
 
     public String getStatusText() {
 
-        StringBuilder status = new StringBuilder(describeDesign());
+        statusStringBuilder.setLength(0);
+        statusStringBuilder.append(describeDesign());
 
         if (statusMessage != null)
-            status.append(EditorSetting.CAMERA_PLANNER_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(CameraPlannerSetting.CAMERA_PLANNER_STATUS_SEPARATOR).append(statusMessage);
 
-        return status.toString();
+        return statusStringBuilder.toString();
     }
 
-    // What the design is called and how it looks out, for the planner's and the World Editor's status lines
     public String describeDesign() {
-        return name + EditorSetting.CAMERA_PLANNER_STATUS_SEPARATOR + describeView();
+        return name + CameraPlannerSetting.CAMERA_PLANNER_STATUS_SEPARATOR + describeView();
     }
 
     public String describeView() {
-        return EditorSetting.CAMERA_PLANNER_STATUS_HEIGHT + formatValue(height)
-                + EditorSetting.CAMERA_PLANNER_STATUS_YAW + formatValue(yaw)
-                + EditorSetting.CAMERA_PLANNER_STATUS_PITCH + formatValue(pitch);
+        return CameraPlannerSetting.CAMERA_PLANNER_STATUS_HEIGHT + formatValue(height)
+                + CameraPlannerSetting.CAMERA_PLANNER_STATUS_YAW + formatValue(yaw)
+                + CameraPlannerSetting.CAMERA_PLANNER_STATUS_PITCH + formatValue(pitch);
     }
 
-    // The edited camera and where it stands, or how to have one
     public String describeEdited() {
-        return editedPlacement != null
-                ? describePlacement(editedPlacement)
-                : EditorSetting.CAMERA_PLANNER_STATUS_NOTHING_EDITED;
+        return editedWorldPlacementStruct != null
+                ? describePlacement(editedWorldPlacementStruct)
+                : CameraPlannerSetting.CAMERA_PLANNER_STATUS_NOTHING_EDITED;
     }
 
-    // A camera's name and exact block column
-    public String describePlacement(WorldPlacementStruct placement) {
-        return placement.getName() + EditorSetting.CAMERA_PLANNER_STATUS_COLUMN_X + placement.getWorldX()
-                + EditorSetting.CAMERA_PLANNER_STATUS_Z + placement.getWorldZ();
+    public String describePlacement(WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementStruct.getName() + CameraPlannerSetting.CAMERA_PLANNER_STATUS_COLUMN_X
+                + worldPlacementStruct.getWorldX() + CameraPlannerSetting.CAMERA_PLANNER_STATUS_Z
+                + worldPlacementStruct.getWorldZ();
     }
 
-    // How many cameras the main menu picks from
     public String describeCount() {
         return cameras.isEmpty()
-                ? EditorSetting.CAMERA_PLANNER_STATUS_NONE
-                : EditorSetting.CAMERA_PLANNER_STATUS_COUNT + cameras.size();
+                ? CameraPlannerSetting.CAMERA_PLANNER_STATUS_NONE
+                : CameraPlannerSetting.CAMERA_PLANNER_STATUS_COUNT + cameras.size();
     }
 
     private String formatValue(float value) {
-        return String.format(EditorSetting.CAMERA_PLANNER_VALUE_FORMAT, value);
+        return String.format(CameraPlannerSetting.CAMERA_PLANNER_VALUE_FORMAT, value);
     }
 
     // Accessible \\
@@ -509,8 +509,8 @@ public class CameraPlannerManager extends ManagerPackage {
         return cameras;
     }
 
-    public boolean isEdited(WorldPlacementStruct placement) {
-        return placement == editedPlacement;
+    public boolean isEdited(WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementStruct == editedWorldPlacementStruct;
     }
 
     public int getRevision() {

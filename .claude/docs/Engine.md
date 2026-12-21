@@ -22,7 +22,7 @@ is in `Syntax.md`.
   | `*AsyncContainer`, `*SyncContainer` | instance | One job's inputs and results across the thread pipeline |
 
 - Names follow what a class inherits (`CalendarManager`, `SolarTrackerBranch`, `CalendarData`, `ClockInstance`,
-  `CelestialUtility`, `RuntimeSetting`). Enums and interfaces are named for what they are (`ProfilerPhase`,
+  `CelestialUtility`, `RenderSetting`). Enums and interfaces are named for what they are (`ProfilerPhase`,
   `PaletteProvider`). Owner's exceptions: the math value types keep mathematical names (`Vector3`, `Matrix4`,
   `Quaternion`, `Coordinate3Long`, `Color`), and the shader uniforms are the Struct family `<GlslType>Uniform`.
 - Folders mirror the pipeline: `xpipeline/XPipeline.java`; `xpipeline/xmanager/` (manager, loader, builder, branches,

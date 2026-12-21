@@ -18,6 +18,7 @@ formulas. `.claude/CLAUDE.md` still applies in full.
 | `combatmanager/` | `CombatManager` and its branches: `AttackBranch`, `StrikeBranch`, `GuardBranch`, `ThrowBranch`, `DamageBranch` |
 | `combat/` | `BlowStruct` (the one blow scratch every deliverer fills), `BlowOutcome` |
 | `projectile/`, `projectilemanager/` | `ProjectileInstance`; `ProjectileManager`, `ProjectileFlightBranch`, `ProjectileLandingBranch`, `ProjectileRenderSystem` |
+| Per window (`RuntimeContext` creates it) | `projectilemanager/ProjectileSystem` |
 | `util/` | `CombatDirectionUtility` (two-axis input to a `CombatDirection`) |
 
 ## Who owns each operation

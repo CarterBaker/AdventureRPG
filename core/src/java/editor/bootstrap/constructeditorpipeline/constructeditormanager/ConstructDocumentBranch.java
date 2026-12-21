@@ -1,8 +1,8 @@
 package editor.bootstrap.constructeditorpipeline.constructeditormanager;
 
 import application.bootstrap.worldpipeline.WorldSetting;
-import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
+import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartInstance;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -37,56 +37,63 @@ class ConstructDocumentBranch extends BranchPackage {
 
     // Read \\
 
-    // Every layer a construct entry holds, lowest first, and its origin
-    void read(ArpgObjectStruct constructArpg, ObjectArrayList<ConstructEditorPartStruct> parts, int[] origin) {
+    void read(ArpgObjectStruct constructArpg, ObjectArrayList<ConstructEditorPartInstance> parts, int[] origin) {
 
         parts.clear();
 
-        int[] authored = readVector(constructArpg, "origin");
+        int[] authored = readVector(constructArpg, WorldSetting.CONSTRUCT_KEY_ORIGIN);
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
             origin[axis] = authored != null ? authored[axis] : 0;
 
         Object2ObjectOpenHashMap<String, ArpgObjectStruct> key2Entry = readPalette(constructArpg);
 
-        if (isHoldingContent(constructArpg) || !ArpgUtility.hasArray(constructArpg, "parts"))
-            parts.add(readPart(constructArpg, EditorSetting.CONSTRUCT_EDITOR_FIRST_LAYER_NAME, key2Entry));
+        if (isHoldingContent(constructArpg) || !ArpgUtility.hasArray(constructArpg, WorldSetting.CONSTRUCT_KEY_PARTS))
+            parts.add(readPart(constructArpg, ConstructEditorSetting.CONSTRUCT_EDITOR_FIRST_LAYER_NAME, key2Entry));
 
-        if (!ArpgUtility.hasArray(constructArpg, "parts"))
+        if (!ArpgUtility.hasArray(constructArpg, WorldSetting.CONSTRUCT_KEY_PARTS))
             return;
 
-        for (ArpgElementStruct part : constructArpg.getAsArray("parts"))
-            parts.add(readPart(
-                    part.getAsObject(),
-                    ArpgUtility.getString(part.getAsObject(), "name", EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME),
-                    key2Entry));
+        for (ArpgElementStruct part : constructArpg.getAsArray(WorldSetting.CONSTRUCT_KEY_PARTS))
+            parts.add(
+                    readPart(
+                            part.getAsObject(),
+                            ArpgUtility.getString(
+                                    part.getAsObject(), WorldSetting.CONSTRUCT_KEY_NAME,
+                                    ConstructEditorSetting.CONSTRUCT_EDITOR_LAYER_NAME),
+                            key2Entry));
     }
 
     private boolean isHoldingContent(ArpgObjectStruct arpg) {
-        return ArpgUtility.hasArray(arpg, "layers") || ArpgUtility.hasArray(arpg, "blocks")
-                || ArpgUtility.hasArray(arpg, "furnishings") || ArpgUtility.hasArray(arpg, "spawns");
+        return ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_LAYERS)
+                || ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_BLOCKS)
+                || ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS)
+                || ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_SPAWNS);
     }
 
-    private ConstructEditorPartStruct readPart(
+    private ConstructEditorPartInstance readPart(
             ArpgObjectStruct partArpg,
             String name,
             Object2ObjectOpenHashMap<String, ArpgObjectStruct> key2Entry) {
 
-        ConstructEditorPartStruct part = new ConstructEditorPartStruct(name);
-        Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part.getCells();
+        ConstructEditorPartInstance constructEditorPartInstance = create(ConstructEditorPartInstance.class);
 
-        if (ArpgUtility.hasArray(partArpg, "layers"))
-            for (ArpgElementStruct layer : partArpg.getAsArray("layers"))
+        constructEditorPartInstance.constructor(name);
+
+        Long2ObjectOpenHashMap<ArpgObjectStruct> cells = constructEditorPartInstance.getCells();
+
+        if (ArpgUtility.hasArray(partArpg, WorldSetting.CONSTRUCT_KEY_LAYERS))
+            for (ArpgElementStruct layer : partArpg.getAsArray(WorldSetting.CONSTRUCT_KEY_LAYERS))
                 readLayer(layer.getAsObject(), key2Entry, cells);
 
-        if (ArpgUtility.hasArray(partArpg, "blocks"))
-            for (ArpgElementStruct block : partArpg.getAsArray("blocks"))
+        if (ArpgUtility.hasArray(partArpg, WorldSetting.CONSTRUCT_KEY_BLOCKS))
+            for (ArpgElementStruct block : partArpg.getAsArray(WorldSetting.CONSTRUCT_KEY_BLOCKS))
                 readBlock(block.getAsObject(), key2Entry, cells);
 
-        readEntries(partArpg, "furnishings", part.getFurnishings());
-        readEntries(partArpg, "spawns", part.getSpawns());
+        readEntries(partArpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructEditorPartInstance.getFurnishings());
+        readEntries(partArpg, WorldSetting.CONSTRUCT_KEY_SPAWNS, constructEditorPartInstance.getSpawns());
 
-        return part;
+        return constructEditorPartInstance;
     }
 
     private void readEntries(ArpgObjectStruct partArpg, String key, ObjectArrayList<ArpgObjectStruct> out) {
@@ -103,10 +110,10 @@ class ConstructDocumentBranch extends BranchPackage {
 
         Object2ObjectOpenHashMap<String, ArpgObjectStruct> key2Entry = new Object2ObjectOpenHashMap<>();
 
-        if (!ArpgUtility.hasObject(constructArpg, "palette"))
+        if (!ArpgUtility.hasObject(constructArpg, WorldSetting.CONSTRUCT_KEY_PALETTE))
             return key2Entry;
 
-        ArpgObjectStruct paletteArpg = constructArpg.getAsObject("palette");
+        ArpgObjectStruct paletteArpg = constructArpg.getAsObject(WorldSetting.CONSTRUCT_KEY_PALETTE);
 
         for (String key : paletteArpg.keySet())
             if (ArpgUtility.hasObject(paletteArpg, key))
@@ -120,12 +127,12 @@ class ConstructDocumentBranch extends BranchPackage {
             Object2ObjectOpenHashMap<String, ArpgObjectStruct> key2Entry,
             Long2ObjectOpenHashMap<ArpgObjectStruct> cells) {
 
-        if (!ArpgUtility.hasArray(layerArpg, "rows"))
+        if (!ArpgUtility.hasArray(layerArpg, WorldSetting.CONSTRUCT_KEY_ROWS))
             return;
 
-        int baseY = ArpgUtility.getInt(layerArpg, "y", 0);
-        int height = ArpgUtility.getInt(layerArpg, "height", 1);
-        ArpgArrayStruct rows = layerArpg.getAsArray("rows");
+        int baseY = ArpgUtility.getInt(layerArpg, WorldSetting.CONSTRUCT_KEY_Y, 0);
+        int height = ArpgUtility.getInt(layerArpg, WorldSetting.CONSTRUCT_KEY_HEIGHT, 1);
+        ArpgArrayStruct rows = layerArpg.getAsArray(WorldSetting.CONSTRUCT_KEY_ROWS);
 
         for (int y = Math.max(0, baseY); y < baseY + height; y++)
             for (int z = 0; z < rows.size(); z++)
@@ -138,7 +145,6 @@ class ConstructDocumentBranch extends BranchPackage {
             int z,
             Object2ObjectOpenHashMap<String, ArpgObjectStruct> key2Entry,
             Long2ObjectOpenHashMap<ArpgObjectStruct> cells) {
-
         for (int x = 0; x < row.length(); x++) {
 
             ArpgObjectStruct entry = key2Entry.get(String.valueOf(row.charAt(x)));
@@ -148,40 +154,54 @@ class ConstructDocumentBranch extends BranchPackage {
         }
     }
 
-    // A block entry laid at one position or through an inclusive box, by palette key or named inline
     private void readBlock(
             ArpgObjectStruct blockArpg,
             Object2ObjectOpenHashMap<String, ArpgObjectStruct> key2Entry,
             Long2ObjectOpenHashMap<ArpgObjectStruct> cells) {
 
-        ArpgObjectStruct entry = blockArpg.has("palette")
-                ? key2Entry.get(blockArpg.get("palette").getAsString())
+        ArpgObjectStruct entry = blockArpg.has(WorldSetting.CONSTRUCT_KEY_PALETTE)
+                ? key2Entry.get(blockArpg.get(WorldSetting.CONSTRUCT_KEY_PALETTE).getAsString())
                 : toCellEntry(blockArpg);
 
         if (entry == null)
             return;
 
-        int[] from = readVector(blockArpg, blockArpg.has("position") ? "position" : "from");
-        int[] to = readVector(blockArpg, blockArpg.has("position") ? "position" : "to");
+        int[] from = readVector(
+                blockArpg,
+                blockArpg.has(WorldSetting.CONSTRUCT_KEY_POSITION)
+                        ? WorldSetting.CONSTRUCT_KEY_POSITION
+                        : WorldSetting.CONSTRUCT_KEY_FROM);
+        int[] to = readVector(
+                blockArpg,
+                blockArpg.has(WorldSetting.CONSTRUCT_KEY_POSITION)
+                        ? WorldSetting.CONSTRUCT_KEY_POSITION
+                        : WorldSetting.CONSTRUCT_KEY_TO);
 
-        if (from == null || to == null || Math.min(from[0], to[0]) < 0 || Math.min(from[1], to[1]) < 0
-                || Math.min(from[2], to[2]) < 0)
+        if (from == null || to == null || Math.min(from[EngineSetting.AXIS_X], to[EngineSetting.AXIS_X]) < 0
+                || Math.min(from[EngineSetting.AXIS_Y], to[EngineSetting.AXIS_Y]) < 0
+                || Math.min(from[EngineSetting.AXIS_Z], to[EngineSetting.AXIS_Z]) < 0)
             return;
 
-        for (int y = Math.min(from[1], to[1]); y <= Math.max(from[1], to[1]); y++)
-            for (int z = Math.min(from[2], to[2]); z <= Math.max(from[2], to[2]); z++)
-                for (int x = Math.min(from[0], to[0]); x <= Math.max(from[0], to[0]); x++)
+        int minX = Math.min(from[EngineSetting.AXIS_X], to[EngineSetting.AXIS_X]);
+        int minY = Math.min(from[EngineSetting.AXIS_Y], to[EngineSetting.AXIS_Y]);
+        int minZ = Math.min(from[EngineSetting.AXIS_Z], to[EngineSetting.AXIS_Z]);
+        int maxX = Math.max(from[EngineSetting.AXIS_X], to[EngineSetting.AXIS_X]);
+        int maxY = Math.max(from[EngineSetting.AXIS_Y], to[EngineSetting.AXIS_Y]);
+        int maxZ = Math.max(from[EngineSetting.AXIS_Z], to[EngineSetting.AXIS_Z]);
+
+        for (int y = minY; y <= maxY; y++)
+            for (int z = minZ; z <= maxZ; z++)
+                for (int x = minX; x <= maxX; x++)
                     cells.put(Coordinate3Long.pack(x, y, z), entry);
     }
 
-    // An inline block entry without where it is laid, so it reads as a palette entry does
     private ArpgObjectStruct toCellEntry(ArpgObjectStruct blockArpg) {
 
         ArpgObjectStruct entry = blockArpg.deepCopy();
 
-        entry.remove("position");
-        entry.remove("from");
-        entry.remove("to");
+        entry.remove(WorldSetting.CONSTRUCT_KEY_POSITION);
+        entry.remove(WorldSetting.CONSTRUCT_KEY_FROM);
+        entry.remove(WorldSetting.CONSTRUCT_KEY_TO);
 
         return entry;
     }
@@ -193,14 +213,14 @@ class ConstructDocumentBranch extends BranchPackage {
 
         ArpgArrayStruct vector = arpg.getAsArray(key);
 
-        return new int[] { vector.get(0).getAsInt(), vector.get(1).getAsInt(), vector.get(2).getAsInt() };
+        return new int[] { vector.get(EngineSetting.AXIS_X).getAsInt(),
+                vector.get(EngineSetting.AXIS_Y).getAsInt(),
+                vector.get(EngineSetting.AXIS_Z).getAsInt() };
     }
 
     // Write \\
 
-    // Every layer and the origin written into a construct entry as one shared palette and a part to each layer —
-    // false, the entry untouched, when the layers lay more distinct block entries than palette keys exist
-    boolean write(ArpgObjectStruct constructArpg, ObjectArrayList<ConstructEditorPartStruct> parts, int[] origin) {
+    boolean write(ArpgObjectStruct constructArpg, ObjectArrayList<ConstructEditorPartInstance> parts, int[] origin) {
 
         Object2ObjectOpenHashMap<String, String> text2Key = new Object2ObjectOpenHashMap<>();
         ArpgObjectStruct paletteArpg = new ArpgObjectStruct();
@@ -214,26 +234,26 @@ class ConstructDocumentBranch extends BranchPackage {
             partsArpg.add(writePart(parts.get(i), text2Key));
 
         writeOrigin(constructArpg, origin);
-        constructArpg.add("palette", paletteArpg);
-        constructArpg.remove("layers");
-        constructArpg.remove("blocks");
-        constructArpg.remove("furnishings");
-        constructArpg.remove("spawns");
-        constructArpg.add("parts", partsArpg);
+        constructArpg.add(WorldSetting.CONSTRUCT_KEY_PALETTE, paletteArpg);
+        constructArpg.remove(WorldSetting.CONSTRUCT_KEY_LAYERS);
+        constructArpg.remove(WorldSetting.CONSTRUCT_KEY_BLOCKS);
+        constructArpg.remove(WorldSetting.CONSTRUCT_KEY_FURNISHINGS);
+        constructArpg.remove(WorldSetting.CONSTRUCT_KEY_SPAWNS);
+        constructArpg.add(WorldSetting.CONSTRUCT_KEY_PARTS, partsArpg);
 
         return true;
     }
 
     private ArpgObjectStruct writePart(
-            ConstructEditorPartStruct part,
+            ConstructEditorPartInstance constructEditorPartInstance,
             Object2ObjectOpenHashMap<String, String> text2Key) {
 
         ArpgObjectStruct partArpg = new ArpgObjectStruct();
 
-        partArpg.addProperty("name", part.getName());
-        partArpg.add("layers", writeLayers(part.getCells(), text2Key));
-        writeEntries(partArpg, "furnishings", part.getFurnishings());
-        writeEntries(partArpg, "spawns", part.getSpawns());
+        partArpg.addProperty(WorldSetting.CONSTRUCT_KEY_NAME, constructEditorPartInstance.getName());
+        partArpg.add(WorldSetting.CONSTRUCT_KEY_LAYERS, writeLayers(constructEditorPartInstance.getCells(), text2Key));
+        writeEntries(partArpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructEditorPartInstance.getFurnishings());
+        writeEntries(partArpg, WorldSetting.CONSTRUCT_KEY_SPAWNS, constructEditorPartInstance.getSpawns());
 
         return partArpg;
     }
@@ -251,10 +271,9 @@ class ConstructDocumentBranch extends BranchPackage {
         partArpg.add(key, entriesArpg);
     }
 
-    // Every distinct entry the layers lay given a key, keeping each key the entry already gave it
     private boolean keyEntries(
             ArpgObjectStruct constructArpg,
-            ObjectArrayList<ConstructEditorPartStruct> parts,
+            ObjectArrayList<ConstructEditorPartInstance> parts,
             Object2ObjectOpenHashMap<String, String> text2Key,
             ArpgObjectStruct paletteArpg) {
 
@@ -288,7 +307,7 @@ class ConstructDocumentBranch extends BranchPackage {
                 usedKeys.add(oldKey);
             }
 
-        String pool = EditorSetting.CONSTRUCT_EDITOR_PALETTE_KEYS;
+        String pool = ConstructEditorSetting.CONSTRUCT_EDITOR_PALETTE_KEYS;
         int next = 0;
 
         for (int i = 0; i < fresh.size(); i++) {
@@ -300,6 +319,7 @@ class ConstructDocumentBranch extends BranchPackage {
                 return false;
 
             String key = String.valueOf(pool.charAt(next++));
+
             usedKeys.add(key);
             key2Entry.put(key, fresh.get(i));
             text2Key.put(ArpgUtility.formatCompactText(fresh.get(i)), key);
@@ -313,21 +333,20 @@ class ConstructDocumentBranch extends BranchPackage {
         return true;
     }
 
-    // The origin written whenever it lies off the corner or the entry already names one
     private void writeOrigin(ArpgObjectStruct constructArpg, int[] origin) {
 
-        if (!constructArpg.has("origin") && origin[0] == 0 && origin[1] == 0 && origin[2] == 0)
+        if (!constructArpg.has(WorldSetting.CONSTRUCT_KEY_ORIGIN) && origin[EngineSetting.AXIS_X] == 0
+                && origin[EngineSetting.AXIS_Y] == 0 && origin[EngineSetting.AXIS_Z] == 0)
             return;
 
         ArpgArrayStruct originArpg = new ArpgArrayStruct();
-        originArpg.add((long) origin[0]);
-        originArpg.add((long) origin[1]);
-        originArpg.add((long) origin[2]);
-        constructArpg.add("origin", originArpg);
+
+        originArpg.add((long) origin[EngineSetting.AXIS_X]);
+        originArpg.add((long) origin[EngineSetting.AXIS_Y]);
+        originArpg.add((long) origin[EngineSetting.AXIS_Z]);
+        constructArpg.add(WorldSetting.CONSTRUCT_KEY_ORIGIN, originArpg);
     }
 
-    // One layer row set for every height holding a cell, its rows along z from the corner and each row's characters
-    // along x
     private ArpgArrayStruct writeLayers(
             Long2ObjectOpenHashMap<ArpgObjectStruct> cells,
             Object2ObjectOpenHashMap<String, String> text2Key) {
@@ -347,7 +366,7 @@ class ConstructDocumentBranch extends BranchPackage {
             maxZ = Math.max(maxZ, Coordinate3Long.unpackZ(cell));
         }
 
-        StringBuilder row = new StringBuilder();
+        StringBuilder rowStringBuilder = new StringBuilder();
 
         for (int y = 0; y <= maxY; y++) {
 
@@ -356,17 +375,19 @@ class ConstructDocumentBranch extends BranchPackage {
 
             for (int z = 0; z <= maxZ; z++) {
 
-                row.setLength(0);
+                rowStringBuilder.setLength(0);
 
                 for (int x = 0; x <= maxX; x++) {
 
                     ArpgObjectStruct entry = cells.get(Coordinate3Long.pack(x, y, z));
-                    row.append(entry == null
+
+                    rowStringBuilder.append(entry == null
                             ? WorldSetting.CONSTRUCT_LAYER_SKIP_CHARACTER
                             : text2Key.get(ArpgUtility.formatCompactText(entry)).charAt(0));
                 }
 
-                String trimmed = row.toString().stripTrailing();
+                String trimmed = rowStringBuilder.toString().stripTrailing();
+
                 rows.add(trimmed);
 
                 if (!trimmed.isEmpty())
@@ -380,8 +401,9 @@ class ConstructDocumentBranch extends BranchPackage {
                 rows.remove(rows.size() - 1);
 
             ArpgObjectStruct layer = new ArpgObjectStruct();
-            layer.addProperty("y", (long) y);
-            layer.add("rows", rows);
+
+            layer.addProperty(WorldSetting.CONSTRUCT_KEY_Y, (long) y);
+            layer.add(WorldSetting.CONSTRUCT_KEY_ROWS, rows);
             layers.add(layer);
         }
 

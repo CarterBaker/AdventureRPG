@@ -83,7 +83,7 @@ handle's fields from outside.
 | Gear wear | `wearGear` (weapons, tools), `wearArmor` (wounds) |
 | Game time | `getTime()`, the world clock in game seconds |
 
-The UI writes progression only through `ProgressionDisplayBranch` (`runtime/menueventsmanager/util/`). It formats
+The UI writes progression only through `ProgressionDisplayBranch` (`menupipeline/menueventsmanager/menus/`). It formats
 stats, experience, professions, steps and tier colors, and its `getDisplayRevision` tells a view when to redraw.
 
 ---
@@ -119,7 +119,7 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
 - **Health is a share** from 0 to 1, not points. Max health can change without moving it.
 - **Damage types.** Only `DamageBranch` decides mitigation and bleeding, from the `DamageTypeHandle`. A new damage
   source passes a damage type ID to `CombatManager.damage(...)`.
-- **The squint is not health.** The vitality overlay (`runtime/vitality/VitalitySystem`, pass `Vitality`,
+- **The squint is not health.** The vitality overlay (`progressionmanager/VitalitySystem`, pass `Vitality`,
   `LAYER_VITALITY`) is separate from post-processing and from the sun squint. Never couple them.
 - **Zero steady-state garbage.** Totals, previews and gear reads use scratch arrays on their owner. No boxing, no
   lambdas in the per-frame paths (`update`, `settle`, regeneration).
@@ -145,7 +145,7 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   owns the act (a room entered, a talk with an architect, a map read). A path names what was found from general to
   particular (`construct/Tower`, `layout/Castle/Hall`, `layout/Castle/plans`), and each new one counts toward every
   path above it, so a `discovered` requirement (`name` a path, `count` how many under it, default 1) asks for one
-  thing or for several of a place. The player's walk-in check is `PlayerDiscoverySystem` (`runtime/player`), which asks
+  thing or for several of a place. The player's walk-in check is `PlayerDiscoverySystem` (`entitypipeline/playermanager`), which asks
   `SettlementManager.findVisit` for the lot the player stands in and records it through `discoverSite`: the
   construct, and the construct within the layout that laid it. Lone constructs scattered by frequency stand in no
   layout and are not found by walking in yet. Discoveries are saved by name with the player.

@@ -21,7 +21,7 @@ import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerNode;
 import editor.bootstrap.layoutplannerpipeline.layoutplannermanager.LayoutPlannerManager;
-import editor.runtime.layoutplanner.LayoutPlannerSetting;
+import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import editor.runtime.voxelpreview.VoxelPreviewUtility;
 import engine.root.EngineSetting;

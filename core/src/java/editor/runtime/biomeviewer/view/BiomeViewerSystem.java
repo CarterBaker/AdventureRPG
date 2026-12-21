@@ -1,8 +1,8 @@
 package editor.runtime.biomeviewer.view;
 
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.playermanager.PlayerSystem;
 import application.bootstrap.worldpipeline.world.WorldHandle;
-import application.runtime.player.PlayerSystem;
 import editor.bootstrap.biomeplannerpipeline.biomeplannermanager.BiomePlannerManager;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;

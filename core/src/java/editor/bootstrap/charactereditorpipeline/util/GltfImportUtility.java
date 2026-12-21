@@ -7,7 +7,9 @@ import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.renderpipeline.RenderSetting;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.gltf.GltfDocumentStruct;
+import editor.bootstrap.charactereditorpipeline.gltf.GltfImportStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.StructPackage;
@@ -16,6 +18,9 @@ import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.matrices.Matrix4;
+import engine.util.mathematics.quaternions.Quaternion;
+import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -42,57 +47,64 @@ public class GltfImportUtility extends EngineUtility {
 
     // Inspect \\
 
-    public static GltfImportStruct inspect(GltfDocumentStruct document) {
+    public static GltfImportStruct inspect(GltfDocumentStruct gltfDocumentStruct) {
 
-        GltfImportStruct model = new GltfImportStruct();
-        ArpgObjectStruct node = findMeshNode(document);
-        ArpgObjectStruct mesh = GltfReadUtility.entry(document, "meshes", node.get("mesh").getAsInt());
-        ArpgArrayStruct primitives = GltfReadUtility.list(mesh, "primitives");
-        GeometryStruct geometry = new GeometryStruct();
+        GltfImportStruct modelGltfImportStruct = new GltfImportStruct();
+        ArpgObjectStruct node = findMeshNode(gltfDocumentStruct);
+        ArpgObjectStruct mesh = GltfReadUtility.entry(
+                gltfDocumentStruct, CharacterEditorSetting.GLTF_KEY_MESHES,
+                node.get(CharacterEditorSetting.GLTF_KEY_MESH).getAsInt());
+        ArpgArrayStruct primitives = GltfReadUtility.list(mesh, CharacterEditorSetting.GLTF_KEY_PRIMITIVES);
+        GeometryStruct geometryStruct = new GeometryStruct();
 
-        model.meshName = GltfReadUtility.text(mesh, "name", GltfReadUtility.text(node, "name", ""));
-        model.skinned = ArpgUtility.hasNumber(node, "skin");
+        modelGltfImportStruct.meshName = GltfReadUtility.text(
+                mesh, CharacterEditorSetting.GLTF_KEY_NAME,
+                GltfReadUtility.text(node, CharacterEditorSetting.GLTF_KEY_NAME, ""));
+        modelGltfImportStruct.skinned = ArpgUtility.hasNumber(node, CharacterEditorSetting.GLTF_KEY_SKIN);
 
-        if (model.skinned)
-            readJoints(document, node.get("skin").getAsInt(), model);
+        if (modelGltfImportStruct.skinned)
+            readJoints(
+                    gltfDocumentStruct, node.get(CharacterEditorSetting.GLTF_KEY_SKIN).getAsInt(),
+                    modelGltfImportStruct);
 
-        readMaterials(document, model);
-        readMorphNames(mesh, primitives, model, geometry);
+        readMaterials(gltfDocumentStruct, modelGltfImportStruct);
+        readMorphNames(mesh, primitives, modelGltfImportStruct, geometryStruct);
 
         for (ArpgElementStruct primitive : primitives)
-            readPrimitive(document, primitive.getAsObject(), model, geometry);
+            readPrimitive(gltfDocumentStruct, primitive.getAsObject(), modelGltfImportStruct, geometryStruct);
 
-        if (geometry.quads.isEmpty())
+        if (geometryStruct.quads.isEmpty())
             throw new InternalException("The model has no faces");
 
-        model.positions = geometry.positions.toFloatArray();
-        model.uvs = geometry.hasUVs ? geometry.uvs.toFloatArray() : null;
-        model.weights = geometry.weights.toFloatArray();
-        model.joints = geometry.joints.toIntArray();
-        model.masks = geometry.hasMasks ? geometry.masks.toFloatArray() : null;
-        model.quads = geometry.quads.toIntArray();
-        model.quadCorners = geometry.quadCorners.toIntArray();
-        model.quadMaterials = geometry.quadMaterials.toIntArray();
-        model.morphDeltas = new float[geometry.morphDeltas.size()][];
+        modelGltfImportStruct.positions = geometryStruct.positions.toFloatArray();
+        modelGltfImportStruct.uvs = geometryStruct.hasUVs ? geometryStruct.uvs.toFloatArray() : null;
+        modelGltfImportStruct.weights = geometryStruct.weights.toFloatArray();
+        modelGltfImportStruct.joints = geometryStruct.joints.toIntArray();
+        modelGltfImportStruct.masks = geometryStruct.hasMasks ? geometryStruct.masks.toFloatArray() : null;
+        modelGltfImportStruct.quads = geometryStruct.quads.toIntArray();
+        modelGltfImportStruct.quadCorners = geometryStruct.quadCorners.toIntArray();
+        modelGltfImportStruct.quadMaterials = geometryStruct.quadMaterials.toIntArray();
+        modelGltfImportStruct.morphDeltas = new float[geometryStruct.morphDeltas.size()][];
 
-        for (int m = 0; m < model.morphDeltas.length; m++)
-            model.morphDeltas[m] = geometry.morphDeltas.get(m).toFloatArray();
+        for (int m = 0; m < modelGltfImportStruct.morphDeltas.length; m++)
+            modelGltfImportStruct.morphDeltas[m] = geometryStruct.morphDeltas.get(m).toFloatArray();
 
-        return model;
+        return modelGltfImportStruct;
     }
 
-    private static ArpgObjectStruct findMeshNode(GltfDocumentStruct document) {
+    private static ArpgObjectStruct findMeshNode(GltfDocumentStruct gltfDocumentStruct) {
 
         ArpgObjectStruct found = null;
 
-        for (ArpgElementStruct element : GltfReadUtility.list(document.getJson(), "nodes")) {
+        for (ArpgElementStruct element
+                : GltfReadUtility.list(gltfDocumentStruct.getJson(), CharacterEditorSetting.GLTF_KEY_NODES)) {
 
             ArpgObjectStruct node = element.getAsObject();
 
-            if (!ArpgUtility.hasNumber(node, "mesh"))
+            if (!ArpgUtility.hasNumber(node, CharacterEditorSetting.GLTF_KEY_MESH))
                 continue;
 
-            if (ArpgUtility.hasNumber(node, "skin"))
+            if (ArpgUtility.hasNumber(node, CharacterEditorSetting.GLTF_KEY_SKIN))
                 return node;
 
             found = found == null ? node : found;
@@ -104,190 +116,205 @@ public class GltfImportUtility extends EngineUtility {
         return found;
     }
 
-    private static void readJoints(GltfDocumentStruct document, int skinIndex, GltfImportStruct model) {
+    private static void readJoints(
+            GltfDocumentStruct gltfDocumentStruct,
+            int skinIndex,
+            GltfImportStruct modelGltfImportStruct) {
 
-        ArpgObjectStruct skin = GltfReadUtility.entry(document, "skins", skinIndex);
-        ArpgArrayStruct joints = GltfReadUtility.list(skin, "joints");
-        ArpgArrayStruct nodes = GltfReadUtility.list(document.getJson(), "nodes");
+        ArpgObjectStruct skin =
+                GltfReadUtility.entry(gltfDocumentStruct, CharacterEditorSetting.GLTF_KEY_SKINS, skinIndex);
+        ArpgArrayStruct joints = GltfReadUtility.list(skin, CharacterEditorSetting.GLTF_KEY_JOINTS);
+        ArpgArrayStruct nodes =
+                GltfReadUtility.list(gltfDocumentStruct.getJson(), CharacterEditorSetting.GLTF_KEY_NODES);
         int[] parents = new int[nodes.size()];
-        float[][] worlds = new float[nodes.size()][];
+        Matrix4[] worlds = new Matrix4[nodes.size()];
 
         Arrays.fill(parents, EngineSetting.INDEX_NOT_FOUND);
 
         for (int n = 0; n < nodes.size(); n++)
-            for (ArpgElementStruct child : GltfReadUtility.list(nodes.get(n).getAsObject(), "children"))
+            for (ArpgElementStruct child
+                    : GltfReadUtility.list(nodes.get(n).getAsObject(), CharacterEditorSetting.GLTF_KEY_CHILDREN))
                 parents[child.getAsInt()] = n;
 
-        model.jointPoints = new float[joints.size() * 3];
+        modelGltfImportStruct.jointPoints = new float[joints.size() * EngineSetting.AXIS_COUNT];
 
         for (int j = 0; j < joints.size(); j++) {
 
             int node = joints.get(j).getAsInt();
-            float[] world = resolveWorld(nodes, parents, worlds, node);
+            Matrix4 world = resolveWorld(nodes, parents, worlds, node);
             int parent = parents[node];
 
-            model.jointNames.add(GltfReadUtility.text(GltfReadUtility.entry(document, "nodes", node), "name", ""));
-            model.jointParents.add(parent == EngineSetting.INDEX_NOT_FOUND
+            modelGltfImportStruct.jointNames.add(
+                    GltfReadUtility.text(
+                            GltfReadUtility.entry(gltfDocumentStruct, CharacterEditorSetting.GLTF_KEY_NODES, node),
+                            CharacterEditorSetting.GLTF_KEY_NAME, ""));
+            modelGltfImportStruct.jointParents.add(parent == EngineSetting.INDEX_NOT_FOUND
                     ? ""
-                    : GltfReadUtility.text(nodes.get(parent).getAsObject(), "name", ""));
-            System.arraycopy(world, 12, model.jointPoints, j * 3, 3);
+                    : GltfReadUtility.text(nodes.get(parent).getAsObject(), CharacterEditorSetting.GLTF_KEY_NAME, ""));
+            System.arraycopy(world.val, EngineSetting.MATRIX4_TRANSLATION_OFFSET, modelGltfImportStruct.jointPoints,
+                    j * EngineSetting.AXIS_COUNT, EngineSetting.AXIS_COUNT);
         }
     }
 
-    // A node's matrix in the world, column by column: its parents' matrices times its own
-    private static float[] resolveWorld(ArpgArrayStruct nodes, int[] parents, float[][] worlds, int node) {
+    private static Matrix4 resolveWorld(ArpgArrayStruct nodes, int[] parents, Matrix4[] worlds, int node) {
 
         if (worlds[node] != null)
             return worlds[node];
 
-        float[] local = resolveLocal(nodes.get(node).getAsObject());
+        Matrix4 local = resolveLocal(nodes.get(node).getAsObject());
 
         if (parents[node] == EngineSetting.INDEX_NOT_FOUND)
             return worlds[node] = local;
 
-        float[] parent = resolveWorld(nodes, parents, worlds, parents[node]);
-        float[] world = new float[EditorSetting.GLTF_MATRIX_FLOATS];
-
-        for (int column = 0; column < 4; column++)
-            for (int row = 0; row < 4; row++)
-                for (int k = 0; k < 4; k++)
-                    world[column * 4 + row] += parent[k * 4 + row] * local[column * 4 + k];
-
-        return worlds[node] = world;
+        return worlds[node] = new Matrix4(resolveWorld(nodes, parents, worlds, parents[node])).multiply(local);
     }
 
-    // A node's own matrix: the one it states, or its translation, rotation and scale put together
-    private static float[] resolveLocal(ArpgObjectStruct node) {
+    private static Matrix4 resolveLocal(ArpgObjectStruct node) {
 
-        float[] local = new float[EditorSetting.GLTF_MATRIX_FLOATS];
-        ArpgArrayStruct matrix = GltfReadUtility.list(node, "matrix");
+        Matrix4 local = new Matrix4();
+        ArpgArrayStruct matrix = GltfReadUtility.list(node, CharacterEditorSetting.GLTF_KEY_MATRIX);
 
-        if (matrix.size() == local.length) {
+        if (matrix.size() == local.val.length) {
 
-            for (int i = 0; i < local.length; i++)
-                local[i] = matrix.get(i).getAsFloat();
+            for (int i = 0; i < local.val.length; i++)
+                local.val[i] = matrix.get(i).getAsFloat();
 
             return local;
         }
 
-        ArpgArrayStruct translation = GltfReadUtility.list(node, "translation");
-        ArpgArrayStruct rotation = GltfReadUtility.list(node, "rotation");
-        ArpgArrayStruct scale = GltfReadUtility.list(node, "scale");
-        float x = rotation.size() == 4 ? rotation.get(0).getAsFloat() : 0f;
-        float y = rotation.size() == 4 ? rotation.get(1).getAsFloat() : 0f;
-        float z = rotation.size() == 4 ? rotation.get(2).getAsFloat() : 0f;
-        float w = rotation.size() == 4 ? rotation.get(3).getAsFloat() : 1f;
-        float sx = scale.size() == 3 ? scale.get(0).getAsFloat() : 1f;
-        float sy = scale.size() == 3 ? scale.get(1).getAsFloat() : 1f;
-        float sz = scale.size() == 3 ? scale.get(2).getAsFloat() : 1f;
+        ArpgArrayStruct translation = GltfReadUtility.list(node, CharacterEditorSetting.GLTF_KEY_TRANSLATION);
+        ArpgArrayStruct rotation = GltfReadUtility.list(node, CharacterEditorSetting.GLTF_KEY_ROTATION);
+        ArpgArrayStruct scale = GltfReadUtility.list(node, CharacterEditorSetting.GLTF_KEY_SCALE);
 
-        local[0] = (1f - 2f * (y * y + z * z)) * sx;
-        local[1] = 2f * (x * y + z * w) * sx;
-        local[2] = 2f * (x * z - y * w) * sx;
-        local[4] = 2f * (x * y - z * w) * sy;
-        local[5] = (1f - 2f * (x * x + z * z)) * sy;
-        local[6] = 2f * (y * z + x * w) * sy;
-        local[8] = 2f * (x * z + y * w) * sz;
-        local[9] = 2f * (y * z - x * w) * sz;
-        local[10] = (1f - 2f * (x * x + y * y)) * sz;
-        local[15] = 1f;
+        if (rotation.size() == EngineSetting.VECTOR4_COMPONENT_COUNT)
+            new Quaternion(
+                    rotation.get(EngineSetting.AXIS_W).getAsFloat(),
+                    rotation.get(EngineSetting.AXIS_X).getAsFloat(),
+                    rotation.get(EngineSetting.AXIS_Y).getAsFloat(),
+                    rotation.get(EngineSetting.AXIS_Z).getAsFloat()).toMatrix(local);
 
-        for (int a = 0; a < translation.size() && a < 3; a++)
-            local[12 + a] = translation.get(a).getAsFloat();
+        if (scale.size() == EngineSetting.VECTOR3_COMPONENT_COUNT)
+            local.multiply(
+                    scale.get(EngineSetting.AXIS_X).getAsFloat(), 0f, 0f, 0f,
+                    0f, scale.get(EngineSetting.AXIS_Y).getAsFloat(), 0f, 0f,
+                    0f, 0f, scale.get(EngineSetting.AXIS_Z).getAsFloat(), 0f,
+                    0f, 0f, 0f, 1f);
+
+        for (int axis = 0; axis < translation.size() && axis < EngineSetting.AXIS_COUNT; axis++)
+            local.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + axis] = translation.get(axis).getAsFloat();
 
         return local;
     }
 
-    // Every material of the file, then one more that faces without a material fall to
-    private static void readMaterials(GltfDocumentStruct document, GltfImportStruct model) {
+    private static void readMaterials(GltfDocumentStruct gltfDocumentStruct, GltfImportStruct modelGltfImportStruct) {
 
-        for (ArpgElementStruct element : GltfReadUtility.list(document.getJson(), "materials")) {
+        for (ArpgElementStruct element
+                : GltfReadUtility.list(gltfDocumentStruct.getJson(), CharacterEditorSetting.GLTF_KEY_MATERIALS)) {
 
             ArpgObjectStruct material = element.getAsObject();
-            ArpgObjectStruct extras = ArpgUtility.hasObject(material, "extras")
-                    ? material.getAsObject("extras")
+            ArpgObjectStruct extras = ArpgUtility.hasObject(material, CharacterEditorSetting.GLTF_KEY_EXTRAS)
+                    ? material.getAsObject(CharacterEditorSetting.GLTF_KEY_EXTRAS)
                     : new ArpgObjectStruct();
 
-            model.materialNames.add(GltfReadUtility.text(material, "name", ""));
-            model.materialTextures.add(GltfReadUtility.text(extras, "texture", null));
-            model.materialZones.add(GltfReadUtility.text(extras, "zone", null));
+            modelGltfImportStruct.materialNames.add(
+                    GltfReadUtility.text(material, CharacterEditorSetting.GLTF_KEY_NAME, ""));
+            modelGltfImportStruct.materialTextures.add(
+                    GltfReadUtility.text(extras, CharacterEditorSetting.GLTF_KEY_TEXTURE, null));
+            modelGltfImportStruct.materialZones.add(
+                    GltfReadUtility.text(extras, CharacterEditorSetting.GLTF_KEY_ZONE, null));
         }
 
-        model.materialNames.add("");
-        model.materialTextures.add(null);
-        model.materialZones.add(null);
+        modelGltfImportStruct.materialNames.add("");
+        modelGltfImportStruct.materialTextures.add(null);
+        modelGltfImportStruct.materialZones.add(null);
     }
 
     private static void readMorphNames(
             ArpgObjectStruct mesh,
             ArpgArrayStruct primitives,
-            GltfImportStruct model,
-            GeometryStruct geometry) {
+            GltfImportStruct modelGltfImportStruct,
+            GeometryStruct geometryStruct) {
 
-        ArpgArrayStruct names = ArpgUtility.hasObject(mesh, "extras")
-                ? GltfReadUtility.list(mesh.getAsObject("extras"), "targetNames")
-                : new ArpgArrayStruct();
+        ArpgArrayStruct names =
+                ArpgUtility.hasObject(mesh, CharacterEditorSetting.GLTF_KEY_EXTRAS)
+                        ? GltfReadUtility.list(
+                                mesh.getAsObject(CharacterEditorSetting.GLTF_KEY_EXTRAS),
+                                CharacterEditorSetting.GLTF_KEY_TARGET_NAMES)
+                        : new ArpgArrayStruct();
         int targetCount = primitives.size() > 0
-                ? GltfReadUtility.list(primitives.get(0).getAsObject(), "targets").size()
+                ? GltfReadUtility.list(primitives.get(0).getAsObject(), CharacterEditorSetting.GLTF_KEY_TARGETS).size()
                 : 0;
 
         for (int t = 0; t < targetCount; t++) {
-            model.morphNames.add(t < names.size() ? names.get(t).getAsString() : EditorSetting.GLTF_MORPH_NAME_PREFIX + t);
-            geometry.morphDeltas.add(new FloatArrayList());
+            modelGltfImportStruct.morphNames.add(
+                    t < names.size() ? names.get(t).getAsString() : CharacterEditorSetting.GLTF_MORPH_NAME_PREFIX + t);
+            geometryStruct.morphDeltas.add(new FloatArrayList());
         }
     }
 
     // Primitives \\
 
     private static void readPrimitive(
-            GltfDocumentStruct document,
+            GltfDocumentStruct gltfDocumentStruct,
             ArpgObjectStruct primitive,
-            GltfImportStruct model,
-            GeometryStruct geometry) {
+            GltfImportStruct modelGltfImportStruct,
+            GeometryStruct geometryStruct) {
 
-        if (GltfReadUtility.number(primitive, "mode", EditorSetting.GLTF_MODE_TRIANGLES)
-                != EditorSetting.GLTF_MODE_TRIANGLES)
+        if (GltfReadUtility.number(
+                primitive, CharacterEditorSetting.GLTF_KEY_MODE,
+                CharacterEditorSetting.GLTF_MODE_TRIANGLES) != CharacterEditorSetting.GLTF_MODE_TRIANGLES)
             throw new InternalException("The model is not made of triangles (lines, points and strips are not read)");
 
-        ArpgObjectStruct attributes = ArpgUtility.validateObject(primitive, "attributes");
+        ArpgObjectStruct attributes = ArpgUtility.validateObject(primitive, CharacterEditorSetting.GLTF_KEY_ATTRIBUTES);
 
-        if (!ArpgUtility.hasNumber(attributes, "POSITION"))
+        if (!ArpgUtility.hasNumber(attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_POSITION))
             throw new InternalException("A part of the model has no positions");
 
-        float[] positions = GltfReadUtility.readFloats(document, attributes.get("POSITION").getAsInt());
-        int base = geometry.positions.size() / 3;
-        int vertexCount = positions.length / 3;
-        ArpgArrayStruct targets = GltfReadUtility.list(primitive, "targets");
+        float[] positions = GltfReadUtility.readFloats(
+                gltfDocumentStruct, attributes.get(CharacterEditorSetting.GLTF_ATTRIBUTE_POSITION).getAsInt());
+        int base = geometryStruct.positions.size() / EngineSetting.AXIS_COUNT;
+        int vertexCount = positions.length / EngineSetting.AXIS_COUNT;
+        ArpgArrayStruct targets = GltfReadUtility.list(primitive, CharacterEditorSetting.GLTF_KEY_TARGETS);
 
-        if (targets.size() != geometry.morphDeltas.size())
+        if (targets.size() != geometryStruct.morphDeltas.size())
             throw new InternalException("The parts of the model do not agree on their morph targets");
 
-        geometry.positions.addElements(geometry.positions.size(), positions);
-        geometry.hasUVs |= appendAttribute(document, attributes, "TEXCOORD_0", 2, vertexCount, geometry.uvs);
-        geometry.hasMasks |= appendAttribute(
-                document, attributes, EditorSetting.GLTF_ATTRIBUTE_MASKS, GeometrySetting.RIGGED_MESH_MASK_FLOATS,
-                vertexCount, geometry.masks);
+        geometryStruct.positions.addElements(geometryStruct.positions.size(), positions);
+        geometryStruct.hasUVs |= appendAttribute(
+                gltfDocumentStruct, attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_TEXCOORD_0,
+                EngineSetting.VECTOR2_COMPONENT_COUNT, vertexCount, geometryStruct.uvs);
+        geometryStruct.hasMasks |= appendAttribute(
+                gltfDocumentStruct, attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_MASKS,
+                GeometrySetting.RIGGED_MESH_MASK_FLOATS, vertexCount, geometryStruct.masks);
         appendAttribute(
-                document, attributes, "WEIGHTS_0", GeometrySetting.MAX_BONE_INFLUENCES, vertexCount, geometry.weights);
-        appendJoints(document, attributes, vertexCount, geometry.joints);
+                gltfDocumentStruct, attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_WEIGHTS_0,
+                GeometrySetting.MAX_BONE_INFLUENCES, vertexCount, geometryStruct.weights);
+        appendJoints(gltfDocumentStruct, attributes, vertexCount, geometryStruct.joints);
 
-        if (model.skinned && !ArpgUtility.hasNumber(attributes, "JOINTS_0"))
+        if (modelGltfImportStruct.skinned
+                && !ArpgUtility.hasNumber(attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_JOINTS_0))
             throw new InternalException("A part of the skinned model carries no bone weights");
 
-        if (ArpgUtility.hasNumber(attributes, "JOINTS_1"))
+        if (ArpgUtility.hasNumber(attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_JOINTS_1))
             throw new InternalException("The model weighs vertices onto more than "
                     + GeometrySetting.MAX_BONE_INFLUENCES + " bones each");
 
         for (int t = 0; t < targets.size(); t++)
-            appendAttribute(document, targets.get(t).getAsObject(), "POSITION", 3, vertexCount,
-                    geometry.morphDeltas.get(t));
+            appendAttribute(
+                    gltfDocumentStruct, targets.get(t).getAsObject(), CharacterEditorSetting.GLTF_ATTRIBUTE_POSITION,
+                    EngineSetting.VECTOR3_COMPONENT_COUNT, vertexCount, geometryStruct.morphDeltas.get(t));
 
-        int[] indices = ArpgUtility.hasNumber(primitive, "indices")
-                ? GltfReadUtility.readInts(document, primitive.get("indices").getAsInt())
-                : countUp(vertexCount);
-        int material = GltfReadUtility.number(primitive, "material", model.materialNames.size() - 1);
-        boolean fans = ArpgUtility.hasObject(primitive, "extensions")
-                && primitive.getAsObject("extensions").has(EditorSetting.GLTF_EXTENSION_NGON);
+        int[] indices =
+                ArpgUtility.hasNumber(primitive, CharacterEditorSetting.GLTF_KEY_INDICES)
+                        ? GltfReadUtility.readInts(
+                                gltfDocumentStruct, primitive.get(CharacterEditorSetting.GLTF_KEY_INDICES).getAsInt())
+                        : countUp(vertexCount);
+        int material = GltfReadUtility.number(
+                primitive, CharacterEditorSetting.GLTF_KEY_MATERIAL,
+                modelGltfImportStruct.materialNames.size() - 1);
+        boolean fans = ArpgUtility.hasObject(primitive, CharacterEditorSetting.GLTF_KEY_EXTENSIONS)
+                && primitive.getAsObject(CharacterEditorSetting.GLTF_KEY_EXTENSIONS)
+                        .has(CharacterEditorSetting.GLTF_EXTENSION_NGON);
 
         if (indices.length % RenderSetting.TRIANGLE_VERTEX_COUNT != 0)
             throw new InternalException("A part of the model does not list whole triangles");
@@ -297,14 +324,13 @@ public class GltfImportUtility extends EngineUtility {
                 throw new InternalException("A triangle names a vertex the model does not hold");
 
         if (fans)
-            joinFans(indices, base, material, geometry);
+            joinFans(indices, base, material, geometryStruct);
         else
-            joinPairs(indices, positions, base, material, geometry);
+            joinPairs(indices, positions, base, material, geometryStruct);
     }
 
-    // The attribute's floats added to the list, or zeros where the primitive has none; true when it has
     private static boolean appendAttribute(
-            GltfDocumentStruct document,
+            GltfDocumentStruct gltfDocumentStruct,
             ArpgObjectStruct attributes,
             String name,
             int components,
@@ -316,29 +342,31 @@ public class GltfImportUtility extends EngineUtility {
             return false;
         }
 
-        float[] read = GltfReadUtility.readFloats(document, attributes.get(name).getAsInt());
+        float[] read = GltfReadUtility.readFloats(gltfDocumentStruct, attributes.get(name).getAsInt());
 
         if (read.length != vertexCount * components)
             throw new InternalException("The model's " + name + " does not match its vertex count");
 
         values.addElements(values.size(), read);
+
         return true;
     }
 
     private static void appendJoints(
-            GltfDocumentStruct document,
+            GltfDocumentStruct gltfDocumentStruct,
             ArpgObjectStruct attributes,
             int vertexCount,
             IntArrayList joints) {
 
         int count = vertexCount * GeometrySetting.MAX_BONE_INFLUENCES;
 
-        if (!ArpgUtility.hasNumber(attributes, "JOINTS_0")) {
+        if (!ArpgUtility.hasNumber(attributes, CharacterEditorSetting.GLTF_ATTRIBUTE_JOINTS_0)) {
             joints.size(joints.size() + count);
             return;
         }
 
-        int[] read = GltfReadUtility.readInts(document, attributes.get("JOINTS_0").getAsInt());
+        int[] read = GltfReadUtility.readInts(
+                gltfDocumentStruct, attributes.get(CharacterEditorSetting.GLTF_ATTRIBUTE_JOINTS_0).getAsInt());
 
         if (read.length != count)
             throw new InternalException("The model's JOINTS_0 does not match its vertex count");
@@ -358,9 +386,7 @@ public class GltfImportUtility extends EngineUtility {
 
     // Quads \\
 
-    // FB_ngon_encoding: the triangles of one polygon follow each other and share their first vertex; one triangle is a
-    // triangle face, two a quad
-    private static void joinFans(int[] indices, int base, int material, GeometryStruct geometry) {
+    private static void joinFans(int[] indices, int base, int material, GeometryStruct geometryStruct) {
 
         int triangleCount = indices.length / RenderSetting.TRIANGLE_VERTEX_COUNT;
         int t = 0;
@@ -376,30 +402,41 @@ public class GltfImportUtility extends EngineUtility {
             int a = t * RenderSetting.TRIANGLE_VERTEX_COUNT;
 
             if (end - t == 1) {
-                addTriangle(geometry, base, material, first, indices[a + 1], indices[a + 2]);
+                addTriangle(
+                        geometryStruct, base, material, first, indices[a + 1],
+                        indices[a + CharacterEditorSetting.TRIANGLE_CORNER_THIRD]);
                 t = end;
                 continue;
             }
 
-            if (end - t != 2)
-                throw new InternalException("The model has a face of " + (end - t + 2)
-                        + " corners; only triangles and quads are read. Split it in the tool it came from");
+            if (end - t != GeometrySetting.QUAD_TRIANGLE_COUNT)
+                throw new InternalException(
+                        "The model has a face of " + (end - t + CharacterEditorSetting.GLTF_FAN_CORNERS_PAST_TRIANGLES)
+                                + " corners; only triangles and quads are read. Split it in the tool it came from");
 
-            if (indices[a + 2] != indices[a + 4])
+            if (indices[a + CharacterEditorSetting.TRIANGLE_CORNER_THIRD]
+                    != indices[a + CharacterEditorSetting.GLTF_FAN_SECOND_TRIANGLE_SHARED_CORNER])
                 throw new InternalException("The model's faces are not fanned the FB_ngon_encoding way");
 
-            addQuad(geometry, base, material, first, indices[a + 1], indices[a + 2], indices[a + 5]);
+            addQuad(
+                    geometryStruct, base, material, first, indices[a + 1],
+                    indices[a + CharacterEditorSetting.TRIANGLE_CORNER_THIRD],
+                    indices[a + CharacterEditorSetting.GLTF_FAN_SECOND_TRIANGLE_LAST_CORNER]);
             t = end;
         }
     }
 
-    // Without the extension: a triangle joins the one listed right after it when they share an edge, the two halves
-    // of a quad in nearly every exporter's output however the quad is bent, and otherwise the next one in the list
-    // that shares an edge with it and lies flat against it; one with no such neighbour stays a triangle face
-    private static void joinPairs(int[] indices, float[] positions, int base, int material, GeometryStruct geometry) {
+    private static void joinPairs(
+            int[] indices,
+            float[] positions,
+            int base,
+            int material,
+            GeometryStruct geometryStruct) {
 
         int triangleCount = indices.length / RenderSetting.TRIANGLE_VERTEX_COUNT;
         boolean[] joined = new boolean[triangleCount];
+        Vector3 firstNormal = new Vector3();
+        Vector3 secondNormal = new Vector3();
 
         for (int t = 0; t < triangleCount; t++) {
 
@@ -407,14 +444,17 @@ public class GltfImportUtility extends EngineUtility {
                 continue;
 
             int partner = EngineSetting.INDEX_NOT_FOUND;
-            float flatness = EditorSetting.GLTF_QUAD_NEIGHBOUR_COSINE;
+            float flatness = CharacterEditorSetting.GLTF_QUAD_NEIGHBOUR_COSINE;
 
             for (int other = t + 1; other < triangleCount && partner == EngineSetting.INDEX_NOT_FOUND; other++) {
 
-                if (!joined[other] && joinTriangles(indices, positions, t, other, flatness, base, material, geometry))
+                if (!joined[other]
+                        && joinTriangles(
+                                indices, positions, t, other, flatness, base, material, firstNormal, secondNormal,
+                                geometryStruct))
                     partner = other;
 
-                flatness = EditorSetting.GLTF_QUAD_FLAT_COSINE;
+                flatness = CharacterEditorSetting.GLTF_QUAD_FLAT_COSINE;
             }
 
             joined[t] = true;
@@ -423,7 +463,9 @@ public class GltfImportUtility extends EngineUtility {
 
                 int a = t * RenderSetting.TRIANGLE_VERTEX_COUNT;
 
-                addTriangle(geometry, base, material, indices[a], indices[a + 1], indices[a + 2]);
+                addTriangle(
+                        geometryStruct, base, material, indices[a], indices[a + 1],
+                        indices[a + CharacterEditorSetting.TRIANGLE_CORNER_THIRD]);
                 continue;
             }
 
@@ -431,7 +473,6 @@ public class GltfImportUtility extends EngineUtility {
         }
     }
 
-    // Adds the quad two triangles make when one's edge is the other's turned round and their normals agree
     private static boolean joinTriangles(
             int[] indices,
             float[] positions,
@@ -440,7 +481,9 @@ public class GltfImportUtility extends EngineUtility {
             float flatness,
             int base,
             int material,
-            GeometryStruct geometry) {
+            Vector3 firstNormal,
+            Vector3 secondNormal,
+            GeometryStruct geometryStruct) {
 
         int a = first * RenderSetting.TRIANGLE_VERTEX_COUNT;
         int b = second * RenderSetting.TRIANGLE_VERTEX_COUNT;
@@ -450,15 +493,17 @@ public class GltfImportUtility extends EngineUtility {
 
                 int from = indices[a + i];
                 int to = indices[a + (i + 1) % RenderSetting.TRIANGLE_VERTEX_COUNT];
-                int apex = indices[a + (i + 2) % RenderSetting.TRIANGLE_VERTEX_COUNT];
-                int far = indices[b + (j + 2) % RenderSetting.TRIANGLE_VERTEX_COUNT];
+                int apex = indices[a + (i + CharacterEditorSetting.TRIANGLE_PREVIOUS_CORNER_STEP)
+                        % RenderSetting.TRIANGLE_VERTEX_COUNT];
+                int far = indices[b + (j + CharacterEditorSetting.TRIANGLE_PREVIOUS_CORNER_STEP)
+                        % RenderSetting.TRIANGLE_VERTEX_COUNT];
 
                 if (!samePosition(positions, from, indices[b + (j + 1) % RenderSetting.TRIANGLE_VERTEX_COUNT])
                         || !samePosition(positions, to, indices[b + j])
-                        || !liesFlat(positions, from, to, apex, far, flatness))
+                        || !liesFlat(positions, from, to, apex, far, flatness, firstNormal, secondNormal))
                     continue;
 
-                addQuad(geometry, base, material, to, apex, from, far);
+                addQuad(geometryStruct, base, material, to, apex, from, far);
                 return true;
             }
 
@@ -466,177 +511,191 @@ public class GltfImportUtility extends EngineUtility {
     }
 
     private static boolean samePosition(float[] positions, int a, int b) {
-        return a == b || (positions[a * 3] == positions[b * 3]
-                && positions[a * 3 + 1] == positions[b * 3 + 1]
-                && positions[a * 3 + 2] == positions[b * 3 + 2]);
+
+        int aBase = a * EngineSetting.AXIS_COUNT;
+        int bBase = b * EngineSetting.AXIS_COUNT;
+
+        return a == b || (positions[aBase + EngineSetting.AXIS_X] == positions[bBase + EngineSetting.AXIS_X]
+                && positions[aBase + EngineSetting.AXIS_Y] == positions[bBase + EngineSetting.AXIS_Y]
+                && positions[aBase + EngineSetting.AXIS_Z] == positions[bBase + EngineSetting.AXIS_Z]);
     }
 
-    // Whether triangle (from, to, apex) and its neighbour (to, from, far) face the same way, to the cosine given; a
-    // triangle with no area agrees only with the neighbour listed right after it
-    private static boolean liesFlat(float[] positions, int from, int to, int apex, int far, float flatness) {
+    private static boolean liesFlat(
+            float[] positions,
+            int from,
+            int to,
+            int apex,
+            int far,
+            float flatness,
+            Vector3 firstNormal,
+            Vector3 secondNormal) {
 
-        float[] first = new float[3];
-        float[] second = new float[3];
+        cross(positions, from, to, apex, firstNormal);
+        cross(positions, to, from, far, secondNormal);
 
-        cross(positions, from, to, apex, first);
-        cross(positions, to, from, far, second);
-
-        float lengths = (float) Math.sqrt(
-                (first[0] * first[0] + first[1] * first[1] + first[2] * first[2])
-                        * (second[0] * second[0] + second[1] * second[1] + second[2] * second[2]));
+        float lengths = (float) Math.sqrt(firstNormal.lengthSquared() * secondNormal.lengthSquared());
 
         if (lengths <= 0f)
-            return flatness == EditorSetting.GLTF_QUAD_NEIGHBOUR_COSINE;
+            return flatness == CharacterEditorSetting.GLTF_QUAD_NEIGHBOUR_COSINE;
 
-        return (first[0] * second[0] + first[1] * second[1] + first[2] * second[2]) / lengths >= flatness;
+        return firstNormal.dot(secondNormal) / lengths >= flatness;
     }
 
-    private static void cross(float[] positions, int a, int b, int c, float[] out) {
+    private static void cross(float[] positions, int a, int b, int c, Vector3 normal) {
 
-        float ux = positions[b * 3] - positions[a * 3];
-        float uy = positions[b * 3 + 1] - positions[a * 3 + 1];
-        float uz = positions[b * 3 + 2] - positions[a * 3 + 2];
-        float vx = positions[c * 3] - positions[a * 3];
-        float vy = positions[c * 3 + 1] - positions[a * 3 + 1];
-        float vz = positions[c * 3 + 2] - positions[a * 3 + 2];
+        int aBase = a * EngineSetting.AXIS_COUNT;
+        int bBase = b * EngineSetting.AXIS_COUNT;
+        int cBase = c * EngineSetting.AXIS_COUNT;
+        float ux = positions[bBase + EngineSetting.AXIS_X] - positions[aBase + EngineSetting.AXIS_X];
+        float uy = positions[bBase + EngineSetting.AXIS_Y] - positions[aBase + EngineSetting.AXIS_Y];
+        float uz = positions[bBase + EngineSetting.AXIS_Z] - positions[aBase + EngineSetting.AXIS_Z];
+        float vx = positions[cBase + EngineSetting.AXIS_X] - positions[aBase + EngineSetting.AXIS_X];
+        float vy = positions[cBase + EngineSetting.AXIS_Y] - positions[aBase + EngineSetting.AXIS_Y];
+        float vz = positions[cBase + EngineSetting.AXIS_Z] - positions[aBase + EngineSetting.AXIS_Z];
 
-        out[0] = uy * vz - uz * vy;
-        out[1] = uz * vx - ux * vz;
-        out[2] = ux * vy - uy * vx;
+        normal.set(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
     }
 
-    private static void addQuad(GeometryStruct geometry, int base, int material, int a, int b, int c, int d) {
+    private static void addQuad(GeometryStruct geometryStruct, int base, int material, int a, int b, int c, int d) {
 
-        geometry.quads.add(base + a);
-        geometry.quads.add(base + b);
-        geometry.quads.add(base + c);
-        geometry.quads.add(base + d);
-        geometry.quadCorners.add(RenderSetting.QUAD_VERTEX_COUNT);
-        geometry.quadMaterials.add(material);
+        geometryStruct.quads.add(base + a);
+        geometryStruct.quads.add(base + b);
+        geometryStruct.quads.add(base + c);
+        geometryStruct.quads.add(base + d);
+        geometryStruct.quadCorners.add(RenderSetting.QUAD_VERTEX_COUNT);
+        geometryStruct.quadMaterials.add(material);
     }
 
-    private static void addTriangle(GeometryStruct geometry, int base, int material, int a, int b, int c) {
+    private static void addTriangle(GeometryStruct geometryStruct, int base, int material, int a, int b, int c) {
 
-        geometry.quads.add(base + a);
-        geometry.quads.add(base + b);
-        geometry.quads.add(base + c);
-        geometry.quads.add(base + c);
-        geometry.quadCorners.add(RenderSetting.TRIANGLE_VERTEX_COUNT);
-        geometry.quadMaterials.add(material);
+        geometryStruct.quads.add(base + a);
+        geometryStruct.quads.add(base + b);
+        geometryStruct.quads.add(base + c);
+        geometryStruct.quads.add(base + c);
+        geometryStruct.quadCorners.add(RenderSetting.TRIANGLE_VERTEX_COUNT);
+        geometryStruct.quadMaterials.add(material);
     }
 
-    // Build \\
+    // Rig Check \\
 
-    // The joints the model weighs onto that the rig has no bone for, by name
-    public static ObjectArrayList<String> findMissingBones(GltfImportStruct model, RigHandle rigHandle) {
+    public static ObjectArrayList<String> findMissingBones(
+            GltfImportStruct modelGltfImportStruct,
+            RigHandle rigHandle) {
 
         ObjectArrayList<String> missing = new ObjectArrayList<>();
-        boolean[] used = new boolean[model.jointNames.size()];
+        boolean[] used = new boolean[modelGltfImportStruct.jointNames.size()];
 
-        for (int i = 0; i < model.joints.length; i++)
-            if (model.skinned && model.weights[i] > 0f && model.joints[i] < used.length)
-                used[model.joints[i]] = true;
+        for (int i = 0; i < modelGltfImportStruct.joints.length; i++)
+            if (modelGltfImportStruct.skinned && modelGltfImportStruct.weights[i] > 0f
+                    && modelGltfImportStruct.joints[i] < used.length)
+                used[modelGltfImportStruct.joints[i]] = true;
 
         for (int j = 0; j < used.length; j++)
-            if (used[j] && !rigHandle.hasBone(model.jointNames.get(j)))
-                missing.add(model.jointNames.get(j));
+            if (used[j] && !rigHandle.hasBone(modelGltfImportStruct.jointNames.get(j)))
+                missing.add(modelGltfImportStruct.jointNames.get(j));
 
         return missing;
     }
 
-    // textures and zones name, material by material, what the user confirmed; unskinnedBone is the bone a model with
-    // no skin hangs from whole
     public static RiggedMeshStruct build(
-            GltfImportStruct model,
+            GltfImportStruct modelGltfImportStruct,
             RigHandle rigHandle,
             String[] textures,
             MeshZone[] zones,
             String unskinnedBone) {
 
-        if (!findMissingBones(model, rigHandle).isEmpty())
-            throw new InternalException("The rig has no bone named " + findMissingBones(model, rigHandle));
+        if (!findMissingBones(modelGltfImportStruct, rigHandle).isEmpty())
+            throw new InternalException(
+                    "The rig has no bone named " + findMissingBones(modelGltfImportStruct, rigHandle));
 
-        if (!model.skinned && !rigHandle.hasBone(unskinnedBone))
+        if (!modelGltfImportStruct.skinned && !rigHandle.hasBone(unskinnedBone))
             throw new InternalException("The model has no skin and no bone was chosen for it to hang from");
 
-        RiggedMeshStruct mesh = new RiggedMeshStruct(rigHandle);
-        int[] meshVertices = buildVertices(model, rigHandle, unskinnedBone, mesh);
+        RiggedMeshStruct riggedMeshStruct = new RiggedMeshStruct(rigHandle);
+        int[] meshVertices = buildVertices(modelGltfImportStruct, rigHandle, unskinnedBone, riggedMeshStruct);
 
-        for (int q = 0; q < model.quadMaterials.length; q++) {
+        for (int q = 0; q < modelGltfImportStruct.quadMaterials.length; q++) {
 
-            int material = model.quadMaterials[q];
+            int material = modelGltfImportStruct.quadMaterials[q];
             int base = q * RenderSetting.QUAD_VERTEX_COUNT;
 
             if (textures[material] == null || zones[material] == null)
-                throw new InternalException("Material \"" + model.materialNames.get(material)
+                throw new InternalException("Material \"" + modelGltfImportStruct.materialNames.get(material)
                         + "\" has no texture and zone chosen for it");
 
-            int corners = model.quadCorners[q];
+            int corners = modelGltfImportStruct.quadCorners[q];
+            int[] quads = modelGltfImportStruct.quads;
+            int texture = riggedMeshStruct.resolveTexture(textures[material]);
             int face = corners == RenderSetting.TRIANGLE_VERTEX_COUNT
-                    ? mesh.addTriangle(
-                            meshVertices[model.quads[base]],
-                            meshVertices[model.quads[base + 1]],
-                            meshVertices[model.quads[base + 2]],
-                            mesh.resolveTexture(textures[material]))
-                    : mesh.addFace(
-                            meshVertices[model.quads[base]],
-                            meshVertices[model.quads[base + 1]],
-                            meshVertices[model.quads[base + 2]],
-                            meshVertices[model.quads[base + 3]],
-                            mesh.resolveTexture(textures[material]));
+                    ? riggedMeshStruct.addTriangle(
+                            meshVertices[quads[base]],
+                            meshVertices[quads[base + 1]],
+                            meshVertices[quads[base + CharacterEditorSetting.TRIANGLE_CORNER_THIRD]],
+                            texture)
+                    : riggedMeshStruct.addFace(
+                            meshVertices[quads[base]],
+                            meshVertices[quads[base + 1]],
+                            meshVertices[quads[base + GeometrySetting.QUAD_CORNER_THIRD]],
+                            meshVertices[quads[base + GeometrySetting.QUAD_CORNER_FOURTH]],
+                            texture);
 
-            mesh.setFaceZone(face, zones[material]);
+            riggedMeshStruct.setFaceZone(face, zones[material]);
 
-            for (int c = 0; model.uvs != null && c < corners; c++)
-                mesh.setFaceUV(face, c, model.uvs[model.quads[base + c] * 2], 1f - model.uvs[model.quads[base + c] * 2 + 1]);
+            for (int c = 0; modelGltfImportStruct.uvs != null && c < corners; c++)
+                riggedMeshStruct.setFaceUV(
+                        face,
+                        c,
+                        modelGltfImportStruct.uvs[quads[base + c] * EngineSetting.VECTOR2_COMPONENT_COUNT],
+                        1f - modelGltfImportStruct.uvs[quads[base + c] * EngineSetting.VECTOR2_COMPONENT_COUNT + 1]);
         }
 
-        buildMorphs(model, meshVertices, mesh);
+        buildMorphs(modelGltfImportStruct, meshVertices, riggedMeshStruct);
 
-        return mesh;
+        return riggedMeshStruct;
     }
 
-    // glTF vertices on one position with the same influences become one mesh vertex, in the order quads first use them
     private static int[] buildVertices(
-            GltfImportStruct model,
+            GltfImportStruct modelGltfImportStruct,
             RigHandle rigHandle,
             String unskinnedBone,
-            RiggedMeshStruct mesh) {
+            RiggedMeshStruct riggedMeshStruct) {
 
         Object2IntOpenHashMap<String> key2Vertex = new Object2IntOpenHashMap<>();
-        StringBuilder key = new StringBuilder();
-        int[] meshVertices = new int[model.positions.length / 3];
+        StringBuilder keyStringBuilder = new StringBuilder();
+        int[] meshVertices = new int[modelGltfImportStruct.positions.length / EngineSetting.AXIS_COUNT];
 
         key2Vertex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
         Arrays.fill(meshVertices, EngineSetting.INDEX_NOT_FOUND);
 
-        for (int vertex : model.quads) {
+        for (int vertex : modelGltfImportStruct.quads) {
 
             if (meshVertices[vertex] != EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            int vertexIndex = mesh.addVertex(
-                    model.positions[vertex * 3], model.positions[vertex * 3 + 1], model.positions[vertex * 3 + 2]);
+            int vertexIndex = riggedMeshStruct.addVertex(
+                    modelGltfImportStruct.positions[vertex * EngineSetting.AXIS_COUNT],
+                    modelGltfImportStruct.positions[vertex * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y],
+                    modelGltfImportStruct.positions[vertex * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z]);
 
-            if (model.skinned)
-                addInfluences(model, rigHandle, vertex, vertexIndex, mesh);
+            if (modelGltfImportStruct.skinned)
+                addInfluences(modelGltfImportStruct, rigHandle, vertex, vertexIndex, riggedMeshStruct);
             else
-                mesh.addInfluence(vertexIndex, rigHandle.getBoneIndex(unskinnedBone), 1f);
+                riggedMeshStruct.addInfluence(vertexIndex, rigHandle.getBoneIndex(unskinnedBone), 1f);
 
-            key.setLength(0);
-            key.append(Float.floatToIntBits(mesh.getX(vertexIndex) + 0f)).append(',')
-                    .append(Float.floatToIntBits(mesh.getY(vertexIndex) + 0f)).append(',')
-                    .append(Float.floatToIntBits(mesh.getZ(vertexIndex) + 0f));
+            keyStringBuilder.setLength(0);
+            keyStringBuilder.append(Float.floatToIntBits(riggedMeshStruct.getX(vertexIndex) + 0f)).append(',')
+                    .append(Float.floatToIntBits(riggedMeshStruct.getY(vertexIndex) + 0f)).append(',')
+                    .append(Float.floatToIntBits(riggedMeshStruct.getZ(vertexIndex) + 0f));
 
-            for (int i = 0; i < mesh.getInfluenceCount(vertexIndex); i++)
-                key.append('|').append(mesh.getInfluenceBone(vertexIndex, i)).append(':')
-                        .append(Float.floatToIntBits(mesh.getInfluenceWeight(vertexIndex, i)));
+            for (int i = 0; i < riggedMeshStruct.getInfluenceCount(vertexIndex); i++)
+                keyStringBuilder.append('|').append(riggedMeshStruct.getInfluenceBone(vertexIndex, i)).append(':')
+                        .append(Float.floatToIntBits(riggedMeshStruct.getInfluenceWeight(vertexIndex, i)));
 
-            String vertexKey = key.toString();
+            String vertexKey = keyStringBuilder.toString();
             int existing = key2Vertex.getInt(vertexKey);
 
             if (existing != EngineSetting.INDEX_NOT_FOUND) {
-                mesh.removeLastVertex();
+                riggedMeshStruct.removeLastVertex();
                 meshVertices[vertex] = existing;
                 continue;
             }
@@ -644,26 +703,27 @@ public class GltfImportUtility extends EngineUtility {
             key2Vertex.put(vertexKey, vertexIndex);
             meshVertices[vertex] = vertexIndex;
 
-            for (int m = 0; model.masks != null && m < GeometrySetting.RIGGED_MESH_MASK_FLOATS; m++)
-                mesh.setMask(vertexIndex, m, model.masks[vertex * GeometrySetting.RIGGED_MESH_MASK_FLOATS + m]);
+            for (int m = 0; modelGltfImportStruct.masks != null && m < GeometrySetting.RIGGED_MESH_MASK_FLOATS; m++)
+                riggedMeshStruct.setMask(
+                        vertexIndex, m,
+                        modelGltfImportStruct.masks[vertex * GeometrySetting.RIGGED_MESH_MASK_FLOATS + m]);
         }
 
         return meshVertices;
     }
 
-    // The vertex's weighted joints as the rig's bones; weights that do not sum to one are scaled until they do
     private static void addInfluences(
-            GltfImportStruct model,
+            GltfImportStruct modelGltfImportStruct,
             RigHandle rigHandle,
             int vertex,
             int vertexIndex,
-            RiggedMeshStruct mesh) {
+            RiggedMeshStruct riggedMeshStruct) {
 
         int base = vertex * GeometrySetting.MAX_BONE_INFLUENCES;
         float sum = 0f;
 
         for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
-            sum += Math.max(0f, model.weights[base + i]);
+            sum += Math.max(0f, modelGltfImportStruct.weights[base + i]);
 
         if (sum <= 0f)
             throw new InternalException("A vertex of the skinned model is weighed onto no bone");
@@ -671,33 +731,42 @@ public class GltfImportUtility extends EngineUtility {
         float scale = Math.abs(sum - 1f) > GeometrySetting.BONE_WEIGHT_SUM_EPSILON ? 1f / sum : 1f;
 
         for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
-            if (model.weights[base + i] > 0f)
-                mesh.addInfluence(
+            if (modelGltfImportStruct.weights[base + i] > 0f)
+                riggedMeshStruct.addInfluence(
                         vertexIndex,
-                        rigHandle.getBoneIndex(model.jointNames.get(model.joints[base + i])),
-                        model.weights[base + i] * scale);
+                        rigHandle.getBoneIndex(
+                                modelGltfImportStruct.jointNames.get(modelGltfImportStruct.joints[base + i])),
+                        modelGltfImportStruct.weights[base + i] * scale);
     }
 
-    private static void buildMorphs(GltfImportStruct model, int[] meshVertices, RiggedMeshStruct mesh) {
+    private static void buildMorphs(
+            GltfImportStruct modelGltfImportStruct,
+            int[] meshVertices,
+            RiggedMeshStruct riggedMeshStruct) {
+        for (int m = 0; m < modelGltfImportStruct.morphDeltas.length; m++) {
 
-        for (int m = 0; m < model.morphDeltas.length; m++) {
-
-            float[] deltas = model.morphDeltas[m];
-            int morphIndex = mesh.resolveMorph(model.morphNames.get(m));
+            float[] deltas = modelGltfImportStruct.morphDeltas[m];
+            int morphIndex = riggedMeshStruct.resolveMorph(modelGltfImportStruct.morphNames.get(m));
 
             for (int vertex = 0; vertex < meshVertices.length; vertex++) {
 
                 int vertexIndex = meshVertices[vertex];
-                boolean moves = Math.abs(deltas[vertex * 3]) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                        || Math.abs(deltas[vertex * 3 + 1]) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                        || Math.abs(deltas[vertex * 3 + 2]) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON;
+                int deltaBase = vertex * EngineSetting.AXIS_COUNT;
+                float epsilon = GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON;
+                boolean moves = Math.abs(deltas[deltaBase + EngineSetting.AXIS_X]) > epsilon
+                        || Math.abs(deltas[deltaBase + EngineSetting.AXIS_Y]) > epsilon
+                        || Math.abs(deltas[deltaBase + EngineSetting.AXIS_Z]) > epsilon;
 
                 if (vertexIndex == EngineSetting.INDEX_NOT_FOUND || !moves
-                        || mesh.findMorphEntry(morphIndex, vertexIndex) != EngineSetting.INDEX_NOT_FOUND)
+                        || riggedMeshStruct.findMorphEntry(morphIndex, vertexIndex) != EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
-                mesh.setMorphDelta(
-                        morphIndex, vertexIndex, deltas[vertex * 3], deltas[vertex * 3 + 1], deltas[vertex * 3 + 2]);
+                riggedMeshStruct.setMorphDelta(
+                        morphIndex,
+                        vertexIndex,
+                        deltas[deltaBase + EngineSetting.AXIS_X],
+                        deltas[deltaBase + EngineSetting.AXIS_Y],
+                        deltas[deltaBase + EngineSetting.AXIS_Z]);
             }
         }
     }
@@ -720,7 +789,7 @@ public class GltfImportUtility extends EngineUtility {
         boolean hasUVs;
         boolean hasMasks;
 
-        // Faces — four vertex slots, a corner count and a material each
+        // Faces
         final IntArrayList quads = new IntArrayList();
         final IntArrayList quadCorners = new IntArrayList();
         final IntArrayList quadMaterials = new IntArrayList();

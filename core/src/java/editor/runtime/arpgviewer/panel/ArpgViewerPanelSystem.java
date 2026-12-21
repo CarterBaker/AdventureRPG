@@ -5,11 +5,11 @@ import java.io.File;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import editor.runtime.arpgviewer.ArpgViewerSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.runtime.arpgviewer.ArpgViewerSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.root.UtilityPackage.InternalException;
@@ -60,7 +60,7 @@ public class ArpgViewerPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.viewerMenu = menuManager.openMenu(ArpgViewerSetting.MENU_ARPG_VIEWER, window);
         this.lineList = viewerMenu.getEntryPoint(ArpgViewerSetting.ENTRY_LINES);
 

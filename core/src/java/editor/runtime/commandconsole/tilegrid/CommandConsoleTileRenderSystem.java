@@ -6,7 +6,9 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
+import application.bootstrap.itempipeline.util.InventoryViewUtility;
 import application.bootstrap.menupipeline.element.ElementInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.render.MaskStruct;
@@ -17,8 +19,6 @@ import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import application.runtime.inventory.InventoryViewUtility;
 import editor.runtime.commandconsole.CommandConsoleSetting;
 import editor.runtime.commandconsole.panel.CommandConsolePanelSystem;
 import engine.root.SystemPackage;
@@ -86,7 +86,7 @@ public class CommandConsoleTileRenderSystem extends SystemPackage {
     protected void awake() {
 
         // Render Target
-        this.iconFbo = fboManager.cloneFbo(RuntimeSetting.FBO_INVENTORY, context.getWindow());
+        this.iconFbo = fboManager.cloneFbo(RenderSetting.FBO_INVENTORY, context.getWindow());
 
         // Resources
         this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.INVENTORY_ITEM_MATERIAL);
@@ -121,7 +121,7 @@ public class CommandConsoleTileRenderSystem extends SystemPackage {
             if (clipTo(vehicleGrids.get(i).getGridElement(), tree))
                 pushVehicleGrid(vehicleGrids.get(i), window);
 
-        fboRenderSystem.pushFbo(iconFbo, RuntimeSetting.LAYER_INVENTORY, window);
+        fboRenderSystem.pushFbo(iconFbo, RenderSetting.LAYER_INVENTORY, window);
     }
 
     private void pushItemGrid(CommandConsoleTileGridStruct<ItemDefinitionHandle> grid, WindowInstance window) {
@@ -201,9 +201,9 @@ public class CommandConsoleTileRenderSystem extends SystemPackage {
 
         ModelInstance model = itemModelManager.acquireModel(meshData, materialID);
 
-        model.getMaterial().setUniform(RuntimeSetting.UNIFORM_INVENTORY_PROJECTION, projection);
-        model.getMaterial().setUniform(RuntimeSetting.UNIFORM_INVENTORY_MODEL, transform);
-        model.getMaterial().setUniform(RuntimeSetting.UNIFORM_INVENTORY_TINT, RuntimeSetting.INVENTORY_TINT_NONE);
+        model.getMaterial().setUniform(ItemSetting.UNIFORM_INVENTORY_PROJECTION, projection);
+        model.getMaterial().setUniform(ItemSetting.UNIFORM_INVENTORY_MODEL, transform);
+        model.getMaterial().setUniform(ItemSetting.UNIFORM_INVENTORY_TINT, ItemSetting.INVENTORY_TINT_NONE);
 
         renderManager.pushRenderCall(
                 model, iconFbo, CommandConsoleSetting.DEPTH_TILE_ICON, mask, window);

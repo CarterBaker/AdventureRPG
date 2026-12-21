@@ -7,9 +7,9 @@ import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
+import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerArchitectureStruct;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerEntryStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -35,16 +35,18 @@ class SettlementCatalogueBranch extends BranchPackage {
     private ObjectArrayList<SettlementPlannerEntryStruct> entries;
     private ObjectArrayList<SettlementPlannerArchitectureStruct> architectures;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
         this.entries = new ObjectArrayList<>();
         this.architectures = new ObjectArrayList<>();
     }
 
     @Override
     protected void get() {
+
         this.layoutManager = get(LayoutManager.class);
         this.constructManager = get(ConstructManager.class);
         this.architectureManager = get(ArchitectureManager.class);
@@ -60,8 +62,8 @@ class SettlementCatalogueBranch extends BranchPackage {
         return entries;
     }
 
-    // Gathered again from the live palettes, keeping their order
     void refreshEntries() {
+
         entries.clear();
         gatherEntries();
     }
@@ -98,18 +100,17 @@ class SettlementCatalogueBranch extends BranchPackage {
 
     // Architectures \\
 
-    // The biome's own choice, then every architecture that builds the entry; none at all for a construct
-    void gatherArchitectures(SettlementPlannerEntryStruct entry) {
+    void gatherArchitectures(SettlementPlannerEntryStruct settlementPlannerEntryStruct) {
 
         architectures.clear();
 
-        if (entry == null || !entry.isSettlement())
+        if (settlementPlannerEntryStruct == null || !settlementPlannerEntryStruct.isSettlement())
             return;
 
         architectures.add(new SettlementPlannerArchitectureStruct(
-                "", EditorSetting.SETTLEMENT_PLANNER_ARCHITECTURE_BIOME));
+                "", SettlementPlannerSetting.SETTLEMENT_PLANNER_ARCHITECTURE_BIOME));
 
-        short layoutID = layoutManager.getLayoutIDFromLayoutName(entry.getName());
+        short layoutID = layoutManager.getLayoutIDFromLayoutName(settlementPlannerEntryStruct.getName());
         ObjectArrayList<ArchitectureHandle> handles = architectureManager.getArchitectureHandles();
 
         for (int i = 0; i < handles.size(); i++)
@@ -122,9 +123,8 @@ class SettlementCatalogueBranch extends BranchPackage {
         return architectures;
     }
 
-    // A settlement no architecture builds cannot stand anywhere, so it is never planned or placed
-    boolean isBuildable(SettlementPlannerEntryStruct entry) {
-        return !entry.isSettlement() || architectures.size() > 1;
+    boolean isBuildable(SettlementPlannerEntryStruct settlementPlannerEntryStruct) {
+        return !settlementPlannerEntryStruct.isSettlement() || architectures.size() > 1;
     }
 
     int indexOfArchitecture(String architectureName) {
@@ -138,10 +138,10 @@ class SettlementCatalogueBranch extends BranchPackage {
 
     // Footprint \\
 
-    // How far the entry stands out from its column: a settlement's lot radius, a construct's reach
-    int resolveRadiusBlocks(SettlementPlannerEntryStruct entry) {
-        return entry.isSettlement()
-                ? layoutManager.getLayoutHandleFromLayoutName(entry.getName()).getRadiusBlocks()
-                : constructManager.getConstructHandleFromConstructName(entry.getName()).getHorizontalReachBlocks();
+    int resolveRadiusBlocks(SettlementPlannerEntryStruct settlementPlannerEntryStruct) {
+        return settlementPlannerEntryStruct.isSettlement()
+                ? layoutManager.getLayoutHandleFromLayoutName(settlementPlannerEntryStruct.getName()).getRadiusBlocks()
+                : constructManager.getConstructHandleFromConstructName(
+                        settlementPlannerEntryStruct.getName()).getHorizontalReachBlocks();
     }
 }

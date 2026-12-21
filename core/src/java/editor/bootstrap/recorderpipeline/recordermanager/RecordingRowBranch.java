@@ -5,16 +5,16 @@ import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.NoteUtility;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingLaneStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingSourceKind;
 import editor.bootstrap.recorderpipeline.recording.VideoFormat;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -54,7 +54,7 @@ class RecordingRowBranch extends BranchPackage {
     // Scratch
     private ObjectArrayList<String> instrumentNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -65,6 +65,7 @@ class RecordingRowBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.recorderManager = get(RecorderManager.class);
         this.instrumentManager = get(InstrumentManager.class);
     }
@@ -73,210 +74,212 @@ class RecordingRowBranch extends BranchPackage {
 
     void buildTransportRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        if (recording == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_NO_MUSIC));
+        if (recordingInstance == null) {
+            rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_NO_MUSIC));
             return;
         }
 
-        float bpm = recording.getTempo().getBpm(0);
+        float bpm = recordingInstance.getTempo().getBpm(0);
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_HEADER_TIME));
-        rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_TEMPO, EditorSetting.RECORDER_ROW_LABEL_TEMPO,
-                getValueText(EditorSetting.RECORDER_ROW_TEMPO), bpm, MusicSetting.SONG_BPM_MIN,
-                MusicSetting.SONG_BPM_MAX, 1f));
-        rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_BEATS_PER_BAR,
-                EditorSetting.RECORDER_ROW_LABEL_BEATS_PER_BAR,
-                getValueText(EditorSetting.RECORDER_ROW_BEATS_PER_BAR), recording.getBeatsPerBar(), 1f,
+        rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_HEADER_TIME));
+        rows.add(
+                CharacterViewRowStruct.ranged(
+                        RecorderSetting.RECORDER_ROW_TEMPO, RecorderSetting.RECORDER_ROW_LABEL_TEMPO,
+                        getValueText(RecorderSetting.RECORDER_ROW_TEMPO), bpm, MusicSetting.SONG_BPM_MIN,
+                        MusicSetting.SONG_BPM_MAX, 1f));
+        rows.add(CharacterViewRowStruct.ranged(RecorderSetting.RECORDER_ROW_BEATS_PER_BAR,
+                RecorderSetting.RECORDER_ROW_LABEL_BEATS_PER_BAR,
+                getValueText(RecorderSetting.RECORDER_ROW_BEATS_PER_BAR), recordingInstance.getBeatsPerBar(), 1f,
                 MusicSetting.SONG_BEATS_PER_BAR_MAX, 1f));
-        rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_BEAT_UNIT,
-                EditorSetting.RECORDER_ROW_LABEL_BEAT_UNIT, getValueText(EditorSetting.RECORDER_ROW_BEAT_UNIT)));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_HEADER_KEY));
-        rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_KEY_ROOT,
-                EditorSetting.RECORDER_ROW_LABEL_KEY_ROOT, getValueText(EditorSetting.RECORDER_ROW_KEY_ROOT)));
-        rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_KEY_SCALE,
-                EditorSetting.RECORDER_ROW_LABEL_KEY_SCALE, getValueText(EditorSetting.RECORDER_ROW_KEY_SCALE)));
+        rows.add(CharacterViewRowStruct.choice(RecorderSetting.RECORDER_ROW_BEAT_UNIT,
+                RecorderSetting.RECORDER_ROW_LABEL_BEAT_UNIT, getValueText(RecorderSetting.RECORDER_ROW_BEAT_UNIT)));
+        rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_HEADER_KEY));
+        rows.add(CharacterViewRowStruct.choice(RecorderSetting.RECORDER_ROW_KEY_ROOT,
+                RecorderSetting.RECORDER_ROW_LABEL_KEY_ROOT, getValueText(RecorderSetting.RECORDER_ROW_KEY_ROOT)));
+        rows.add(CharacterViewRowStruct.choice(RecorderSetting.RECORDER_ROW_KEY_SCALE,
+                RecorderSetting.RECORDER_ROW_LABEL_KEY_SCALE, getValueText(RecorderSetting.RECORDER_ROW_KEY_SCALE)));
     }
 
     void buildTimelineRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        if (recording == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_NO_MUSIC));
+        if (recordingInstance == null) {
+            rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_NO_MUSIC));
             return;
         }
 
-        RecordingLaneStruct lane = recording.getLane(Math.max(0, recorderManager.getSelectedLane()));
+        RecordingLaneStruct recordingLaneStruct =
+                recordingInstance.getLane(Math.max(0, recorderManager.getSelectedLane()));
 
-        if (recording.isAnimation()) {
+        if (recordingInstance.isAnimation()) {
             rows.add(CharacterViewRowStruct.header(String.format(
-                    EditorSetting.RECORDER_ROWS_HEADER_ANIMATION_LAYER_FORMAT, lane.getName())));
+                    RecorderSetting.RECORDER_ROWS_HEADER_ANIMATION_LAYER_FORMAT, recordingLaneStruct.getName())));
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(String.format(EditorSetting.RECORDER_ROWS_HEADER_LANE_FORMAT,
+        rows.add(CharacterViewRowStruct.header(String.format(RecorderSetting.RECORDER_ROWS_HEADER_LANE_FORMAT,
                 Math.max(0, recorderManager.getSelectedLane()) + 1)));
-        rows.add(CharacterViewRowStruct.text(EditorSetting.RECORDER_ROW_LANE_NAME,
-                EditorSetting.RECORDER_ROW_LABEL_LANE_NAME, lane.getName()));
-        rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_LANE_VOLUME,
-                EditorSetting.RECORDER_ROW_LABEL_VOLUME, getValueText(EditorSetting.RECORDER_ROW_LANE_VOLUME),
-                lane.getVolume(), 0f, 1f, EditorSetting.RECORDER_ROW_MIX_STEP));
-        rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_LANE_PAN,
-                EditorSetting.RECORDER_ROW_LABEL_PAN, getValueText(EditorSetting.RECORDER_ROW_LANE_PAN),
-                lane.getPan(), -1f, 1f, EditorSetting.RECORDER_ROW_MIX_STEP));
-        rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_LANE_MUTED,
-                EditorSetting.RECORDER_ROW_LABEL_MUTED, getValueText(EditorSetting.RECORDER_ROW_LANE_MUTED)));
-        rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_LANE_SOLO,
-                EditorSetting.RECORDER_ROW_LABEL_SOLO, getValueText(EditorSetting.RECORDER_ROW_LANE_SOLO)));
+        rows.add(CharacterViewRowStruct.text(RecorderSetting.RECORDER_ROW_LANE_NAME,
+                RecorderSetting.RECORDER_ROW_LABEL_LANE_NAME, recordingLaneStruct.getName()));
+        rows.add(CharacterViewRowStruct.ranged(RecorderSetting.RECORDER_ROW_LANE_VOLUME,
+                RecorderSetting.RECORDER_ROW_LABEL_VOLUME, getValueText(RecorderSetting.RECORDER_ROW_LANE_VOLUME),
+                recordingLaneStruct.getVolume(), 0f, 1f, RecorderSetting.RECORDER_ROW_MIX_STEP));
+        rows.add(CharacterViewRowStruct.ranged(RecorderSetting.RECORDER_ROW_LANE_PAN,
+                RecorderSetting.RECORDER_ROW_LABEL_PAN, getValueText(RecorderSetting.RECORDER_ROW_LANE_PAN),
+                recordingLaneStruct.getPan(), -1f, 1f, RecorderSetting.RECORDER_ROW_MIX_STEP));
+        rows.add(CharacterViewRowStruct.choice(RecorderSetting.RECORDER_ROW_LANE_MUTED,
+                RecorderSetting.RECORDER_ROW_LABEL_MUTED, getValueText(RecorderSetting.RECORDER_ROW_LANE_MUTED)));
+        rows.add(CharacterViewRowStruct.choice(RecorderSetting.RECORDER_ROW_LANE_SOLO,
+                RecorderSetting.RECORDER_ROW_LABEL_SOLO, getValueText(RecorderSetting.RECORDER_ROW_LANE_SOLO)));
 
-        RecordingClipStruct selected = findSelectedClip();
+        RecordingClipInstance selectedRecordingClipInstance = findSelectedClip();
 
-        if (selected == null)
+        if (selectedRecordingClipInstance == null)
             return;
 
-        rows.add(CharacterViewRowStruct.header(String.format(EditorSetting.RECORDER_ROWS_HEADER_CLIP_FORMAT,
-                selected.resolveLabelName())));
+        rows.add(CharacterViewRowStruct.header(String.format(RecorderSetting.RECORDER_ROWS_HEADER_CLIP_FORMAT,
+                selectedRecordingClipInstance.resolveLabelName())));
 
-        int sourceChannels = selected.resolveSourceChannelMask();
+        int sourceChannels = selectedRecordingClipInstance.resolveSourceChannelMask();
 
         for (RecorderChannel channel : RecorderChannel.VALUES)
             if (channel.isIn(sourceChannels))
-                addChoice(rows, EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX + channel.getKey(), channel.getLabel());
+                addChoice(
+                        rows, RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX + channel.getKey(), channel.getLabel());
 
-        addChoice(rows, EditorSetting.RECORDER_KEY_CLIP_MUTE, EditorSetting.RECORDER_ROW_LABEL_MUTED);
-        addChoice(rows, EditorSetting.RECORDER_KEY_CLIP_RAMP, EditorSetting.RECORDER_ROW_LABEL_TIME_RAMP);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_CLIP_MUTE, RecorderSetting.RECORDER_ROW_LABEL_MUTED);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_CLIP_RAMP, RecorderSetting.RECORDER_ROW_LABEL_TIME_RAMP);
 
-        if (selected.showsPicture() || selected.hasFilter())
-            addChoice(rows, EditorSetting.RECORDER_KEY_CLIP_FILTER, EditorSetting.RECORDER_ROW_LABEL_FILTER);
+        if (selectedRecordingClipInstance.showsPicture() || selectedRecordingClipInstance.hasFilter())
+            addChoice(rows, RecorderSetting.RECORDER_KEY_CLIP_FILTER, RecorderSetting.RECORDER_ROW_LABEL_FILTER);
 
-        RecordingClipStruct clip = findMusicClip();
+        RecordingClipInstance recordingClipInstance = findMusicClip();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
-        SongClipStruct codec = clip.getSongClip();
+        SongClipStruct codecSongClipStruct = recordingClipInstance.getSongClip();
 
-        if (clip.getSourceKind() == RecordingSourceKind.NOTES)
-            rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_CLIP_INSTRUMENT,
-                    EditorSetting.RECORDER_ROW_LABEL_INSTRUMENT,
-                    getValueText(EditorSetting.RECORDER_ROW_CLIP_INSTRUMENT)));
+        if (recordingClipInstance.getSourceKind() == RecordingSourceKind.NOTES)
+            rows.add(CharacterViewRowStruct.choice(RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT,
+                    RecorderSetting.RECORDER_ROW_LABEL_INSTRUMENT,
+                    getValueText(RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT)));
 
-        rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_CLIP_VOLUME,
-                EditorSetting.RECORDER_ROW_LABEL_VOLUME, getValueText(EditorSetting.RECORDER_ROW_CLIP_VOLUME),
-                codec.getVolume(), 0f, 1f, EditorSetting.RECORDER_ROW_MIX_STEP));
-        rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE,
-                EditorSetting.RECORDER_ROW_LABEL_TRANSPOSE, getValueText(EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE),
-                codec.getTranspose(), -MusicSetting.SONG_CLIP_MAX_TRANSPOSE, MusicSetting.SONG_CLIP_MAX_TRANSPOSE,
-                1f));
+        rows.add(CharacterViewRowStruct.ranged(RecorderSetting.RECORDER_ROW_CLIP_VOLUME,
+                RecorderSetting.RECORDER_ROW_LABEL_VOLUME, getValueText(RecorderSetting.RECORDER_ROW_CLIP_VOLUME),
+                codecSongClipStruct.getVolume(), 0f, 1f, RecorderSetting.RECORDER_ROW_MIX_STEP));
+        rows.add(
+                CharacterViewRowStruct.ranged(
+                        RecorderSetting.RECORDER_ROW_CLIP_TRANSPOSE, RecorderSetting.RECORDER_ROW_LABEL_TRANSPOSE,
+                        getValueText(RecorderSetting.RECORDER_ROW_CLIP_TRANSPOSE), codecSongClipStruct.getTranspose(),
+                        -MusicSetting.SONG_CLIP_MAX_TRANSPOSE, MusicSetting.SONG_CLIP_MAX_TRANSPOSE, 1f));
     }
 
-    // The recording's settings: its export
     void buildSettingsRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (recorderManager.getRecording() == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_NO_EXPORT));
+            rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_NO_EXPORT));
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_HEADER_EXPORT));
-        addChoice(rows, EditorSetting.RECORDER_KEY_RESOLUTION, EditorSetting.RECORDER_ROW_LABEL_RESOLUTION);
-        addChoice(rows, EditorSetting.RECORDER_KEY_FRAME_RATE, EditorSetting.RECORDER_ROW_LABEL_FRAME_RATE);
-        addChoice(rows, EditorSetting.RECORDER_KEY_FORMAT, EditorSetting.RECORDER_ROW_LABEL_FORMAT);
-        addChoice(rows, EditorSetting.RECORDER_KEY_MOTION_BLUR, EditorSetting.RECORDER_ROW_LABEL_MOTION_BLUR);
-        addChoice(rows, EditorSetting.RECORDER_KEY_SUPERSAMPLE, EditorSetting.RECORDER_ROW_LABEL_SUPERSAMPLE);
-        addChoice(rows, EditorSetting.RECORDER_KEY_RANGE_START, EditorSetting.RECORDER_ROW_LABEL_RANGE_START);
-        addChoice(rows, EditorSetting.RECORDER_KEY_RANGE_END, EditorSetting.RECORDER_ROW_LABEL_RANGE_END);
+        rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_HEADER_EXPORT));
+        addChoice(rows, RecorderSetting.RECORDER_KEY_RESOLUTION, RecorderSetting.RECORDER_ROW_LABEL_RESOLUTION);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_FRAME_RATE, RecorderSetting.RECORDER_ROW_LABEL_FRAME_RATE);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_FORMAT, RecorderSetting.RECORDER_ROW_LABEL_FORMAT);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_MOTION_BLUR, RecorderSetting.RECORDER_ROW_LABEL_MOTION_BLUR);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_SUPERSAMPLE, RecorderSetting.RECORDER_ROW_LABEL_SUPERSAMPLE);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_RANGE_START, RecorderSetting.RECORDER_ROW_LABEL_RANGE_START);
+        addChoice(rows, RecorderSetting.RECORDER_KEY_RANGE_END, RecorderSetting.RECORDER_ROW_LABEL_RANGE_END);
     }
 
-    // The curve picked and the keys selected on it: the shown key's moment and value, every selected key moving
-    // with it, and the mode they all take
     void buildKeyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RecordingCurveTrackStruct track = recorderManager.getSelectedTrack();
+        RecordingCurveTrackStruct recordingCurveTrackStruct = recorderManager.getSelectedTrack();
         int slot = recorderManager.getSelectedSlot();
-        RecordingCurveStruct curve = recorderManager.getSelectedCurve();
-        RecordingInstance recording = recorderManager.getRecording();
-        boolean animation = recording != null && recording.isAnimation();
+        RecordingCurveStruct recordingCurveStruct = recorderManager.getSelectedCurve();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
+        boolean animation = recordingInstance != null && recordingInstance.isAnimation();
 
-        if (track == null || slot < 0 || curve == null) {
+        if (recordingCurveTrackStruct == null || slot < 0 || recordingCurveStruct == null) {
             rows.add(CharacterViewRowStruct.header(animation
-                    ? EditorSetting.RECORDER_ROWS_NO_BONE
-                    : EditorSetting.RECORDER_ROWS_NO_CURVE));
+                    ? RecorderSetting.RECORDER_ROWS_NO_BONE
+                    : RecorderSetting.RECORDER_ROWS_NO_CURVE));
             return;
         }
 
         if (animation)
-            buildValueRows(rows, track);
+            buildValueRows(rows, recordingCurveTrackStruct);
 
-        rows.add(CharacterViewRowStruct.header(String.format(EditorSetting.RECORDER_ROWS_HEADER_CURVE_FORMAT,
-                track.getTrackLabel(), track.getCurveLabel(slot))));
+        rows.add(CharacterViewRowStruct.header(String.format(RecorderSetting.RECORDER_ROWS_HEADER_CURVE_FORMAT,
+                recordingCurveTrackStruct.getTrackLabel(), recordingCurveTrackStruct.getCurveLabel(slot))));
 
         int count = recorderManager.getKeySelection().size();
 
         if (count == 0 || recorderManager.resolveKeyTime() < 0f) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_NO_KEY));
+            rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_NO_KEY));
             return;
         }
 
         rows.add(CharacterViewRowStruct.header(count == 1
-                ? EditorSetting.RECORDER_ROWS_HEADER_KEY_ONE
-                : String.format(EditorSetting.RECORDER_ROWS_HEADER_KEYS_FORMAT, count)));
-        rows.add(CharacterViewRowStruct.number(EditorSetting.RECORDER_ROW_KEYS_TIME,
-                EditorSetting.RECORDER_ROW_LABEL_KEYS_TIME, getValueText(EditorSetting.RECORDER_ROW_KEYS_TIME)));
-        rows.add(CharacterViewRowStruct.number(EditorSetting.RECORDER_ROW_KEYS_VALUE,
-                EditorSetting.RECORDER_ROW_LABEL_KEYS_VALUE, getValueText(EditorSetting.RECORDER_ROW_KEYS_VALUE)));
-        addChoice(rows, EditorSetting.RECORDER_ROW_KEYS_MODE, EditorSetting.RECORDER_ROW_LABEL_KEYS_MODE);
+                ? RecorderSetting.RECORDER_ROWS_HEADER_KEY_ONE
+                : String.format(RecorderSetting.RECORDER_ROWS_HEADER_KEYS_FORMAT, count)));
+        rows.add(CharacterViewRowStruct.number(RecorderSetting.RECORDER_ROW_KEYS_TIME,
+                RecorderSetting.RECORDER_ROW_LABEL_KEYS_TIME, getValueText(RecorderSetting.RECORDER_ROW_KEYS_TIME)));
+        rows.add(CharacterViewRowStruct.number(RecorderSetting.RECORDER_ROW_KEYS_VALUE,
+                RecorderSetting.RECORDER_ROW_LABEL_KEYS_VALUE, getValueText(RecorderSetting.RECORDER_ROW_KEYS_VALUE)));
+        addChoice(rows, RecorderSetting.RECORDER_ROW_KEYS_MODE, RecorderSetting.RECORDER_ROW_LABEL_KEYS_MODE);
     }
 
-    // Every value of an animation's bone or morph picked, as it stands at the playhead, then the one the graph shows
-    private void buildValueRows(ObjectArrayList<CharacterViewRowStruct> rows, RecordingCurveTrackStruct track) {
+    private void buildValueRows(
+            ObjectArrayList<CharacterViewRowStruct> rows,
+            RecordingCurveTrackStruct recordingCurveTrackStruct) {
 
-        rows.add(CharacterViewRowStruct.header(track.getTrackLabel()));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_HEADER_VALUES));
+        rows.add(CharacterViewRowStruct.header(recordingCurveTrackStruct.getTrackLabel()));
+        rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_ROWS_HEADER_VALUES));
 
-        for (int slot = 0; slot < track.getCurveCount(); slot++) {
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++) {
 
-            String key = EditorSetting.RECORDER_KEY_CURVE_PREFIX + slot;
+            String key = RecorderSetting.RECORDER_KEY_CURVE_PREFIX + slot;
 
-            rows.add(CharacterViewRowStruct.number(key, track.getCurveLabel(slot), getValueText(key)));
+            rows.add(
+                    CharacterViewRowStruct.number(
+                            key, recordingCurveTrackStruct.getCurveLabel(slot), getValueText(key)));
         }
 
-        addChoice(rows, EditorSetting.RECORDER_ROW_KEYS_GRAPH, EditorSetting.RECORDER_ROW_LABEL_KEYS_GRAPH);
+        addChoice(rows, RecorderSetting.RECORDER_ROW_KEYS_GRAPH, RecorderSetting.RECORDER_ROW_LABEL_KEYS_GRAPH);
     }
 
-    // The slot of a value row's key, or INDEX_NOT_FOUND for a key that names none
     private int resolveCurveSlot(String key) {
 
-        if (!key.startsWith(EditorSetting.RECORDER_KEY_CURVE_PREFIX))
+        if (!key.startsWith(RecorderSetting.RECORDER_KEY_CURVE_PREFIX))
             return EngineSetting.INDEX_NOT_FOUND;
 
-        return Integer.parseInt(key.substring(EditorSetting.RECORDER_KEY_CURVE_PREFIX.length()));
+        return Integer.parseInt(key.substring(RecorderSetting.RECORDER_KEY_CURVE_PREFIX.length()));
     }
 
     private void addChoice(ObjectArrayList<CharacterViewRowStruct> rows, String key, String label) {
         rows.add(CharacterViewRowStruct.choice(key, label, getValueText(key)));
     }
 
-    // The clip selected, null when none is
-    private RecordingClipStruct findSelectedClip() {
+    private RecordingClipInstance findSelectedClip() {
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
         int selected = recorderManager.getSelectedClip();
 
-        if (recording == null || selected < 0 || selected >= recording.getClips().size())
+        if (recordingInstance == null || selected < 0 || selected >= recordingInstance.getClips().size())
             return null;
 
-        return recording.getClips().get(selected);
+        return recordingInstance.getClips().get(selected);
     }
 
-    // The clip selected when it carries its codec clip, as a notes clip does; null otherwise
-    private RecordingClipStruct findMusicClip() {
+    private RecordingClipInstance findMusicClip() {
 
-        RecordingClipStruct clip = findSelectedClip();
+        RecordingClipInstance recordingClipInstance = findSelectedClip();
 
-        return clip != null && clip.getSongClip() != null ? clip : null;
+        return recordingClipInstance != null && recordingClipInstance.getSongClip() != null ? recordingClipInstance : null;
     }
 
     // Values \\
@@ -288,26 +291,28 @@ class RecordingRowBranch extends BranchPackage {
         if (curveSlot != EngineSetting.INDEX_NOT_FOUND)
             return recorderManager.formatCurveAtPlayhead(curveSlot);
 
-        if (key.equals(EditorSetting.RECORDER_ROW_KEYS_GRAPH))
+        if (key.equals(RecorderSetting.RECORDER_ROW_KEYS_GRAPH))
             return recorderManager.getSelectedTrack() != null
                     ? recorderManager.getSelectedTrack().getCurveLabel(recorderManager.getSelectedSlot())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        if (recording == null)
-            return EditorSetting.RECORDER_ROW_VALUE_NONE;
+        if (recordingInstance == null)
+            return RecorderSetting.RECORDER_ROW_VALUE_NONE;
 
-        if (key.startsWith(EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)) {
+        if (key.startsWith(RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)) {
 
-            RecordingClipStruct selected = findSelectedClip();
+            RecordingClipInstance selectedRecordingClipInstance = findSelectedClip();
 
-            return selected != null
-                    ? toOnOff(selected.holds(resolveChannel(key, EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)))
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
+            return selectedRecordingClipInstance != null
+                    ? toOnOff(
+                            selectedRecordingClipInstance.holds(
+                                    resolveChannel(key, RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)))
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
         }
 
-        String exportText = getExportValueText(key, recording.getExportStruct());
+        String exportText = getExportValueText(key, recordingInstance.getExportStruct());
 
         if (exportText != null)
             return exportText;
@@ -317,90 +322,100 @@ class RecordingRowBranch extends BranchPackage {
         if (keyText != null)
             return keyText;
 
-        RecordingLaneStruct lane = recording.getLane(Math.max(0, recorderManager.getSelectedLane()));
-        RecordingClipStruct clip = findMusicClip();
+        RecordingLaneStruct recordingLaneStruct =
+                recordingInstance.getLane(Math.max(0, recorderManager.getSelectedLane()));
+        RecordingClipInstance recordingClipInstance = findMusicClip();
 
         return switch (key) {
-            case EditorSetting.RECORDER_ROW_TEMPO -> CharacterViewUtility.formatNumber(recording.getTempo().getBpm(0));
-            case EditorSetting.RECORDER_ROW_BEATS_PER_BAR -> Integer.toString(recording.getBeatsPerBar());
-            case EditorSetting.RECORDER_ROW_BEAT_UNIT -> Integer.toString(recording.getBeatUnit());
-            case EditorSetting.RECORDER_ROW_KEY_ROOT -> MusicSetting.NOTE_NAMES[recording.getKeyRoot()];
-            case EditorSetting.RECORDER_ROW_KEY_SCALE -> CharacterViewUtility.toResourceLabel(
-                    toWords(recording.getKeyScale()));
-            case EditorSetting.RECORDER_ROW_LANE_NAME -> lane.getName();
-            case EditorSetting.RECORDER_ROW_LANE_VOLUME -> CharacterViewUtility.formatNumber(lane.getVolume());
-            case EditorSetting.RECORDER_ROW_LANE_PAN -> CharacterViewUtility.formatNumber(lane.getPan());
-            case EditorSetting.RECORDER_ROW_LANE_MUTED -> toOnOff(lane.isMuted());
-            case EditorSetting.RECORDER_ROW_LANE_SOLO -> toOnOff(lane.isSolo());
-            case EditorSetting.RECORDER_ROW_CLIP_INSTRUMENT -> clip != null
-                    ? CharacterViewUtility.toResourceLabel(clip.getSongClip().getInstrumentName())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_ROW_CLIP_VOLUME -> clip != null
-                    ? CharacterViewUtility.formatNumber(clip.getSongClip().getVolume())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE -> clip != null
-                    ? Integer.toString(clip.getSongClip().getTranspose())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_KEY_CLIP_MUTE -> findSelectedClip() != null
+            case RecorderSetting.RECORDER_ROW_TEMPO ->
+                    CharacterViewUtility.formatNumber(recordingInstance.getTempo().getBpm(0));
+            case RecorderSetting.RECORDER_ROW_BEATS_PER_BAR -> Integer.toString(recordingInstance.getBeatsPerBar());
+            case RecorderSetting.RECORDER_ROW_BEAT_UNIT -> Integer.toString(recordingInstance.getBeatUnit());
+            case RecorderSetting.RECORDER_ROW_KEY_ROOT -> MusicSetting.NOTE_NAMES[recordingInstance.getKeyRoot()];
+            case RecorderSetting.RECORDER_ROW_KEY_SCALE -> CharacterViewUtility.toResourceLabel(
+                    toWords(recordingInstance.getKeyScale()));
+            case RecorderSetting.RECORDER_ROW_LANE_NAME -> recordingLaneStruct.getName();
+            case RecorderSetting.RECORDER_ROW_LANE_VOLUME ->
+                    CharacterViewUtility.formatNumber(recordingLaneStruct.getVolume());
+            case RecorderSetting.RECORDER_ROW_LANE_PAN ->
+                    CharacterViewUtility.formatNumber(recordingLaneStruct.getPan());
+            case RecorderSetting.RECORDER_ROW_LANE_MUTED -> toOnOff(recordingLaneStruct.isMuted());
+            case RecorderSetting.RECORDER_ROW_LANE_SOLO -> toOnOff(recordingLaneStruct.isSolo());
+            case RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT -> recordingClipInstance != null
+                    ? CharacterViewUtility.toResourceLabel(recordingClipInstance.getSongClip().getInstrumentName())
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_ROW_CLIP_VOLUME -> recordingClipInstance != null
+                    ? CharacterViewUtility.formatNumber(recordingClipInstance.getSongClip().getVolume())
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_ROW_CLIP_TRANSPOSE -> recordingClipInstance != null
+                    ? Integer.toString(recordingClipInstance.getSongClip().getTranspose())
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_KEY_CLIP_MUTE -> findSelectedClip() != null
                     ? toOnOff(findSelectedClip().isMuted())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_KEY_CLIP_FILTER -> findSelectedClip() != null
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_KEY_CLIP_FILTER -> findSelectedClip() != null
                     ? recorderManager.describeFilter(findSelectedClip().getFilterName())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_KEY_CLIP_RAMP -> findSelectedClip() != null
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_KEY_CLIP_RAMP -> findSelectedClip() != null
                     ? formatRamp(findSelectedClip().getTimeRampSeconds())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            default -> EditorSetting.RECORDER_ROW_VALUE_NONE;
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            default -> RecorderSetting.RECORDER_ROW_VALUE_NONE;
         };
     }
 
-    // An export setting's value as its row shows it, null for a key that names none
-    private String getExportValueText(String key, RecordingExportStruct exportStruct) {
+    private String getExportValueText(String key, RecordingExportStruct recordingExportStruct) {
         return switch (key) {
-            case EditorSetting.RECORDER_KEY_RESOLUTION -> String.format(EditorSetting.RECORDER_ROW_FORMAT_RESOLUTION,
-                    exportStruct.getWidth(), exportStruct.getHeight());
-            case EditorSetting.RECORDER_KEY_FRAME_RATE -> String.format(EditorSetting.RECORDER_ROW_FORMAT_FRAME_RATE,
-                    exportStruct.getFrameRate());
-            case EditorSetting.RECORDER_KEY_FORMAT -> exportStruct.getFormat().getLabel();
-            case EditorSetting.RECORDER_KEY_MOTION_BLUR -> exportStruct.getMotionBlurSamples() > 1
-                    ? String.format(EditorSetting.RECORDER_ROW_FORMAT_MOTION_BLUR, exportStruct.getMotionBlurSamples())
-                    : EditorSetting.RECORDER_ROW_VALUE_OFF;
-            case EditorSetting.RECORDER_KEY_SUPERSAMPLE -> toOnOff(exportStruct.isSupersampled());
-            case EditorSetting.RECORDER_KEY_RANGE_START -> exportStruct.hasRangeStart()
-                    ? String.format(EditorSetting.RECORDER_ROW_FORMAT_SECONDS, exportStruct.getRangeStart())
-                    : EditorSetting.RECORDER_ROW_VALUE_RANGE_START;
-            case EditorSetting.RECORDER_KEY_RANGE_END -> exportStruct.hasRangeEnd()
-                    ? String.format(EditorSetting.RECORDER_ROW_FORMAT_SECONDS, exportStruct.getRangeEnd())
-                    : EditorSetting.RECORDER_ROW_VALUE_RANGE_END;
+            case RecorderSetting.RECORDER_KEY_RESOLUTION ->
+                    String.format(
+                            RecorderSetting.RECORDER_ROW_FORMAT_RESOLUTION, recordingExportStruct.getWidth(),
+                            recordingExportStruct.getHeight());
+            case RecorderSetting.RECORDER_KEY_FRAME_RATE ->
+                    String.format(RecorderSetting.RECORDER_ROW_FORMAT_FRAME_RATE, recordingExportStruct.getFrameRate());
+            case RecorderSetting.RECORDER_KEY_FORMAT -> recordingExportStruct.getFormat().getLabel();
+            case RecorderSetting.RECORDER_KEY_MOTION_BLUR ->
+                    recordingExportStruct.getMotionBlurSamples() > 1
+                            ? String.format(
+                                    RecorderSetting.RECORDER_ROW_FORMAT_MOTION_BLUR,
+                                    recordingExportStruct.getMotionBlurSamples())
+                            : RecorderSetting.RECORDER_ROW_VALUE_OFF;
+            case RecorderSetting.RECORDER_KEY_SUPERSAMPLE -> toOnOff(recordingExportStruct.isSupersampled());
+            case RecorderSetting.RECORDER_KEY_RANGE_START -> recordingExportStruct.hasRangeStart()
+                    ? String.format(RecorderSetting.RECORDER_ROW_FORMAT_SECONDS, recordingExportStruct.getRangeStart())
+                    : RecorderSetting.RECORDER_ROW_VALUE_RANGE_START;
+            case RecorderSetting.RECORDER_KEY_RANGE_END -> recordingExportStruct.hasRangeEnd()
+                    ? String.format(RecorderSetting.RECORDER_ROW_FORMAT_SECONDS, recordingExportStruct.getRangeEnd())
+                    : RecorderSetting.RECORDER_ROW_VALUE_RANGE_END;
             default -> null;
         };
     }
 
-    // A key row's value as it shows it, null for a key that names none
     private String getKeyValueText(String key) {
 
-        RecordingCurveStruct curve = recorderManager.getSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = recorderManager.getSelectedCurve();
         int shownKey = recorderManager.getSelectedKey();
-        boolean shown = curve != null && shownKey >= 0 && shownKey < curve.size();
+        boolean shown = recordingCurveStruct != null && shownKey >= 0 && shownKey < recordingCurveStruct.size();
 
         return switch (key) {
-            case EditorSetting.RECORDER_ROW_KEYS_TIME -> shown
-                    ? String.format(EditorSetting.RECORDER_ROW_FORMAT_SECONDS, recorderManager.resolveKeyTime())
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_ROW_KEYS_VALUE -> shown
-                    ? recorderManager.formatValue(curve.getProperty().getKind(), curve.getValue(shownKey))
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
-            case EditorSetting.RECORDER_ROW_KEYS_MODE -> shown
-                    ? EditorSetting.RECORDER_KEY_MODE_LABELS[curve.getMode(shownKey).ordinal()]
-                    : EditorSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_ROW_KEYS_TIME -> shown
+                    ? String.format(RecorderSetting.RECORDER_ROW_FORMAT_SECONDS, recorderManager.resolveKeyTime())
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_ROW_KEYS_VALUE ->
+                    shown
+                            ? recorderManager.formatValue(
+                                    recordingCurveStruct.getProperty().getKind(),
+                                    recordingCurveStruct.getValue(shownKey))
+                            : RecorderSetting.RECORDER_ROW_VALUE_NONE;
+            case RecorderSetting.RECORDER_ROW_KEYS_MODE -> shown
+                    ? RecorderSetting.RECORDER_KEY_MODE_LABELS[recordingCurveStruct.getMode(shownKey).ordinal()]
+                    : RecorderSetting.RECORDER_ROW_VALUE_NONE;
             default -> null;
         };
     }
 
     private String formatRamp(float seconds) {
         return seconds > 0f
-                ? String.format(EditorSetting.RECORDER_ROW_FORMAT_RAMP, seconds)
-                : EditorSetting.RECORDER_ROW_VALUE_RAMP_CUT;
+                ? String.format(RecorderSetting.RECORDER_ROW_FORMAT_RAMP, seconds)
+                : RecorderSetting.RECORDER_ROW_VALUE_RAMP_CUT;
     }
 
     private RecorderChannel resolveChannel(String key, String prefix) {
@@ -413,32 +428,30 @@ class RecordingRowBranch extends BranchPackage {
         return channel;
     }
 
-    // A scale's name as the row shows it: MAJOR_PENTATONIC is MajorPentatonic, read as Major Pentatonic
     private String toWords(NoteScale scale) {
 
-        String[] parts = scale.name().split(EditorSetting.RECORDER_ROW_ENUM_SEPARATOR);
-        StringBuilder words = new StringBuilder();
+        String[] parts = scale.name().split(RecorderSetting.RECORDER_ROW_ENUM_SEPARATOR);
+        StringBuilder wordsStringBuilder = new StringBuilder();
 
         for (int i = 0; i < parts.length; i++)
-            words.append(parts[i].charAt(0)).append(parts[i].substring(1).toLowerCase());
+            wordsStringBuilder.append(parts[i].charAt(0)).append(parts[i].substring(1).toLowerCase());
 
-        return words.toString();
+        return wordsStringBuilder.toString();
     }
 
     private String toOnOff(boolean on) {
-        return on ? EditorSetting.RECORDER_ROW_VALUE_ON : EditorSetting.RECORDER_ROW_VALUE_OFF;
+        return on ? RecorderSetting.RECORDER_ROW_VALUE_ON : RecorderSetting.RECORDER_ROW_VALUE_OFF;
     }
 
-    // The slot of the bone or morph picked whose curve is named, ignoring case; INDEX_NOT_FOUND when none is
     private int findGraphSlot(String text) {
 
-        RecordingCurveTrackStruct track = recorderManager.getSelectedTrack();
+        RecordingCurveTrackStruct recordingCurveTrackStruct = recorderManager.getSelectedTrack();
 
-        if (track == null)
+        if (recordingCurveTrackStruct == null)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        for (int slot = 0; slot < track.getCurveCount(); slot++)
-            if (track.getCurveLabel(slot).equalsIgnoreCase(text.trim()))
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++)
+            if (recordingCurveTrackStruct.getCurveLabel(slot).equalsIgnoreCase(text.trim()))
                 return slot;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -455,95 +468,101 @@ class RecordingRowBranch extends BranchPackage {
             return;
         }
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        if (recording == null)
+        if (recordingInstance == null)
             return;
 
         int laneIndex = Math.max(0, recorderManager.getSelectedLane());
-        RecordingLaneStruct lane = recording.getLane(laneIndex);
-        RecordingClipStruct clip = findMusicClip();
+        RecordingLaneStruct recordingLaneStruct = recordingInstance.getLane(laneIndex);
+        RecordingClipInstance recordingClipInstance = findMusicClip();
 
         switch (key) {
-            case EditorSetting.RECORDER_ROW_TEMPO -> recorderManager.setTempo(recording.getTempo().getBpm(0) + steps);
-            case EditorSetting.RECORDER_ROW_BEATS_PER_BAR -> recorderManager.setMeter(
-                    Math.clamp(recording.getBeatsPerBar() + steps, 1, MusicSetting.SONG_BEATS_PER_BAR_MAX),
-                    recording.getBeatUnit());
-            case EditorSetting.RECORDER_ROW_LANE_VOLUME -> recorderManager.setLaneVolume(laneIndex,
-                    lane.getVolume() + steps * EditorSetting.RECORDER_ROW_MIX_STEP);
-            case EditorSetting.RECORDER_ROW_LANE_PAN -> recorderManager.setLanePan(laneIndex,
-                    lane.getPan() + steps * EditorSetting.RECORDER_ROW_MIX_STEP);
-            case EditorSetting.RECORDER_ROW_CLIP_VOLUME -> {
-                if (clip != null)
-                    replaceClip(clip, clip.getSongClip().getInstrumentName(),
-                            clip.getSongClip().getVolume() + steps * EditorSetting.RECORDER_ROW_MIX_STEP,
-                            clip.getSongClip().getTranspose());
+            case RecorderSetting.RECORDER_ROW_TEMPO ->
+                    recorderManager.setTempo(recordingInstance.getTempo().getBpm(0) + steps);
+            case RecorderSetting.RECORDER_ROW_BEATS_PER_BAR -> recorderManager.setMeter(
+                    Math.clamp(recordingInstance.getBeatsPerBar() + steps, 1, MusicSetting.SONG_BEATS_PER_BAR_MAX),
+                    recordingInstance.getBeatUnit());
+            case RecorderSetting.RECORDER_ROW_LANE_VOLUME -> recorderManager.setLaneVolume(laneIndex,
+                    recordingLaneStruct.getVolume() + steps * RecorderSetting.RECORDER_ROW_MIX_STEP);
+            case RecorderSetting.RECORDER_ROW_LANE_PAN -> recorderManager.setLanePan(laneIndex,
+                    recordingLaneStruct.getPan() + steps * RecorderSetting.RECORDER_ROW_MIX_STEP);
+            case RecorderSetting.RECORDER_ROW_CLIP_VOLUME -> {
+                if (recordingClipInstance != null)
+                    replaceClip(
+                            recordingClipInstance, recordingClipInstance.getSongClip().getInstrumentName(),
+                            recordingClipInstance.getSongClip().getVolume()
+                                    + steps * RecorderSetting.RECORDER_ROW_MIX_STEP,
+                            recordingClipInstance.getSongClip().getTranspose());
             }
-            case EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE -> {
-                if (clip != null)
-                    replaceClip(clip, clip.getSongClip().getInstrumentName(), clip.getSongClip().getVolume(),
-                            clip.getSongClip().getTranspose() + steps);
+            case RecorderSetting.RECORDER_ROW_CLIP_TRANSPOSE -> {
+                if (recordingClipInstance != null)
+                    replaceClip(
+                            recordingClipInstance, recordingClipInstance.getSongClip().getInstrumentName(),
+                            recordingClipInstance.getSongClip().getVolume(),
+                            recordingClipInstance.getSongClip().getTranspose() + steps);
             }
-            case EditorSetting.RECORDER_ROW_KEYS_TIME -> recorderManager.shiftKeys(
-                    steps * EditorSetting.RECORDER_ROW_KEYS_TIME_STEP, 0.0);
-            case EditorSetting.RECORDER_ROW_KEYS_VALUE -> recorderManager.shiftKeys(
+            case RecorderSetting.RECORDER_ROW_KEYS_TIME -> recorderManager.shiftKeys(
+                    steps * RecorderSetting.RECORDER_ROW_KEYS_TIME_STEP, 0.0);
+            case RecorderSetting.RECORDER_ROW_KEYS_VALUE -> recorderManager.shiftKeys(
                     0f, steps * recorderManager.resolveKeyValueStep());
             default -> cycle(key, Integer.signum(steps));
         }
     }
 
-    // A choice stepped to the value before or after it, round from the last to the first
     void cycle(String key, int direction) {
 
         if (direction == 0)
             return;
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        if (recording == null)
+        if (recordingInstance == null)
             return;
 
-        if (key.startsWith(EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)) {
-            recorderManager.toggleClipChannel(resolveChannel(key, EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX));
+        if (key.startsWith(RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)) {
+            recorderManager.toggleClipChannel(resolveChannel(key, RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX));
             return;
         }
 
         int laneIndex = Math.max(0, recorderManager.getSelectedLane());
-        RecordingClipStruct clip = findMusicClip();
+        RecordingClipInstance recordingClipInstance = findMusicClip();
 
         switch (key) {
-            case EditorSetting.RECORDER_ROW_BEAT_UNIT -> recorderManager.setMeter(recording.getBeatsPerBar(),
-                    cycleBeatUnit(recording.getBeatUnit(), direction));
-            case EditorSetting.RECORDER_ROW_KEY_ROOT -> recorderManager.setKey(recording.getKeyRoot() + direction,
-                    recording.getKeyScale());
-            case EditorSetting.RECORDER_ROW_KEY_SCALE -> recorderManager.setKey(recording.getKeyRoot(),
-                    NoteScale.VALUES[Math.floorMod(recording.getKeyScale().ordinal() + direction,
+            case RecorderSetting.RECORDER_ROW_BEAT_UNIT -> recorderManager.setMeter(recordingInstance.getBeatsPerBar(),
+                    cycleBeatUnit(recordingInstance.getBeatUnit(), direction));
+            case RecorderSetting.RECORDER_ROW_KEY_ROOT ->
+                    recorderManager.setKey(recordingInstance.getKeyRoot() + direction, recordingInstance.getKeyScale());
+            case RecorderSetting.RECORDER_ROW_KEY_SCALE -> recorderManager.setKey(recordingInstance.getKeyRoot(),
+                    NoteScale.VALUES[Math.floorMod(recordingInstance.getKeyScale().ordinal() + direction,
                             NoteScale.VALUES.length)]);
-            case EditorSetting.RECORDER_ROW_LANE_MUTED -> recorderManager.toggleLaneMute(laneIndex);
-            case EditorSetting.RECORDER_ROW_LANE_SOLO -> recorderManager.toggleLaneSolo(laneIndex);
-            case EditorSetting.RECORDER_ROW_CLIP_INSTRUMENT -> {
-                if (clip != null)
-                    replaceClip(clip, cycleInstrument(clip.getSongClip().getInstrumentName(), direction),
-                            clip.getSongClip().getVolume(), clip.getSongClip().getTranspose());
+            case RecorderSetting.RECORDER_ROW_LANE_MUTED -> recorderManager.toggleLaneMute(laneIndex);
+            case RecorderSetting.RECORDER_ROW_LANE_SOLO -> recorderManager.toggleLaneSolo(laneIndex);
+            case RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT -> {
+                if (recordingClipInstance != null)
+                    replaceClip(
+                            recordingClipInstance,
+                            cycleInstrument(recordingClipInstance.getSongClip().getInstrumentName(), direction),
+                            recordingClipInstance.getSongClip().getVolume(),
+                            recordingClipInstance.getSongClip().getTranspose());
             }
-            case EditorSetting.RECORDER_KEY_CLIP_MUTE -> recorderManager.toggleClipMute();
-            case EditorSetting.RECORDER_KEY_CLIP_RAMP -> recorderManager.cycleClipTimeRamp(direction);
-            case EditorSetting.RECORDER_KEY_CLIP_FILTER -> recorderManager.cycleClipFilter(direction);
-            case EditorSetting.RECORDER_KEY_RESOLUTION -> recorderManager.cycleResolution(direction);
-            case EditorSetting.RECORDER_KEY_FRAME_RATE -> recorderManager.cycleFrameRate(direction);
-            case EditorSetting.RECORDER_KEY_FORMAT -> recorderManager.cycleFormat(direction);
-            case EditorSetting.RECORDER_KEY_MOTION_BLUR -> recorderManager.cycleMotionBlur(direction);
-            case EditorSetting.RECORDER_KEY_SUPERSAMPLE -> recorderManager.toggleSupersample();
-            case EditorSetting.RECORDER_KEY_RANGE_START -> recorderManager.setRangeStart();
-            case EditorSetting.RECORDER_KEY_RANGE_END -> recorderManager.setRangeEnd();
-            case EditorSetting.RECORDER_ROW_KEYS_MODE -> recorderManager.cycleKeyMode(direction);
-            case EditorSetting.RECORDER_ROW_KEYS_GRAPH -> recorderManager.cycleGraphCurve(direction);
+            case RecorderSetting.RECORDER_KEY_CLIP_MUTE -> recorderManager.toggleClipMute();
+            case RecorderSetting.RECORDER_KEY_CLIP_RAMP -> recorderManager.cycleClipTimeRamp(direction);
+            case RecorderSetting.RECORDER_KEY_CLIP_FILTER -> recorderManager.cycleClipFilter(direction);
+            case RecorderSetting.RECORDER_KEY_RESOLUTION -> recorderManager.cycleResolution(direction);
+            case RecorderSetting.RECORDER_KEY_FRAME_RATE -> recorderManager.cycleFrameRate(direction);
+            case RecorderSetting.RECORDER_KEY_FORMAT -> recorderManager.cycleFormat(direction);
+            case RecorderSetting.RECORDER_KEY_MOTION_BLUR -> recorderManager.cycleMotionBlur(direction);
+            case RecorderSetting.RECORDER_KEY_SUPERSAMPLE -> recorderManager.toggleSupersample();
+            case RecorderSetting.RECORDER_KEY_RANGE_START -> recorderManager.setRangeStart();
+            case RecorderSetting.RECORDER_KEY_RANGE_END -> recorderManager.setRangeEnd();
+            case RecorderSetting.RECORDER_ROW_KEYS_MODE -> recorderManager.cycleKeyMode(direction);
+            case RecorderSetting.RECORDER_ROW_KEYS_GRAPH -> recorderManager.cycleGraphCurve(direction);
             default -> {
             }
         }
     }
 
-    // The beat unit halved or doubled, round within 1 to SONG_BEAT_UNIT_MAX
     private int cycleBeatUnit(int beatUnit, int direction) {
 
         int steps = Integer.numberOfTrailingZeros(MusicSetting.SONG_BEAT_UNIT_MAX) + 1;
@@ -573,31 +592,31 @@ class RecordingRowBranch extends BranchPackage {
         if (curveSlot != EngineSetting.INDEX_NOT_FOUND)
             return recorderManager.isCurveValueValid(curveSlot, text);
 
-        if (key.equals(EditorSetting.RECORDER_ROW_KEYS_GRAPH))
+        if (key.equals(RecorderSetting.RECORDER_ROW_KEYS_GRAPH))
             return findGraphSlot(text) != EngineSetting.INDEX_NOT_FOUND;
 
-        if (key.startsWith(EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX))
+        if (key.startsWith(RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX))
             return isOnOff(text);
 
         return switch (key) {
-            case EditorSetting.RECORDER_KEY_CLIP_MUTE, EditorSetting.RECORDER_KEY_SUPERSAMPLE -> isOnOff(text);
-            case EditorSetting.RECORDER_KEY_FORMAT -> findFormat(text) != null;
-            case EditorSetting.RECORDER_KEY_RESOLUTION -> findIndex(EditorSetting.RECORDER_EXPORT_HEIGHTS, text)
+            case RecorderSetting.RECORDER_KEY_CLIP_MUTE, RecorderSetting.RECORDER_KEY_SUPERSAMPLE -> isOnOff(text);
+            case RecorderSetting.RECORDER_KEY_FORMAT -> findFormat(text) != null;
+            case RecorderSetting.RECORDER_KEY_RESOLUTION -> findIndex(RecorderSetting.RECORDER_EXPORT_HEIGHTS, text)
                     != EngineSetting.INDEX_NOT_FOUND;
-            case EditorSetting.RECORDER_KEY_FRAME_RATE -> findIndex(EditorSetting.RECORDER_EXPORT_FRAME_RATES, text)
+            case RecorderSetting.RECORDER_KEY_FRAME_RATE -> findIndex(RecorderSetting.RECORDER_EXPORT_FRAME_RATES, text)
                     != EngineSetting.INDEX_NOT_FOUND;
-            case EditorSetting.RECORDER_KEY_MOTION_BLUR -> findIndex(
-                    EditorSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES, text) != EngineSetting.INDEX_NOT_FOUND;
-            case EditorSetting.RECORDER_KEY_CLIP_RAMP -> findRamp(text) != EngineSetting.INDEX_NOT_FOUND;
-            case EditorSetting.RECORDER_KEY_CLIP_FILTER -> recorderManager.isClipFilterValid(text);
-            case EditorSetting.RECORDER_ROW_LANE_NAME -> text.length() <= EditorSetting.RECORDER_LABEL_MAX_LENGTH;
-            case EditorSetting.RECORDER_ROW_KEY_ROOT -> NoteUtility.parseNoteName(
-                    text.trim() + EditorSetting.RECORDER_ROW_KEY_OCTAVE) != EngineSetting.INDEX_NOT_FOUND;
-            case EditorSetting.RECORDER_ROW_KEY_SCALE -> findScale(text) != null;
-            case EditorSetting.RECORDER_ROW_CLIP_INSTRUMENT -> findInstrument(text) != null;
-            case EditorSetting.RECORDER_ROW_LANE_MUTED, EditorSetting.RECORDER_ROW_LANE_SOLO -> isOnOff(text);
-            case EditorSetting.RECORDER_ROW_KEYS_VALUE -> recorderManager.isKeyValueValid(text);
-            case EditorSetting.RECORDER_ROW_KEYS_MODE -> findKeyMode(text) != null;
+            case RecorderSetting.RECORDER_KEY_MOTION_BLUR -> findIndex(
+                    RecorderSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES, text) != EngineSetting.INDEX_NOT_FOUND;
+            case RecorderSetting.RECORDER_KEY_CLIP_RAMP -> findRamp(text) != EngineSetting.INDEX_NOT_FOUND;
+            case RecorderSetting.RECORDER_KEY_CLIP_FILTER -> recorderManager.isClipFilterValid(text);
+            case RecorderSetting.RECORDER_ROW_LANE_NAME -> text.length() <= RecorderSetting.RECORDER_LABEL_MAX_LENGTH;
+            case RecorderSetting.RECORDER_ROW_KEY_ROOT -> NoteUtility.parseNoteName(
+                    text.trim() + RecorderSetting.RECORDER_ROW_KEY_OCTAVE) != EngineSetting.INDEX_NOT_FOUND;
+            case RecorderSetting.RECORDER_ROW_KEY_SCALE -> findScale(text) != null;
+            case RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT -> findInstrument(text) != null;
+            case RecorderSetting.RECORDER_ROW_LANE_MUTED, RecorderSetting.RECORDER_ROW_LANE_SOLO -> isOnOff(text);
+            case RecorderSetting.RECORDER_ROW_KEYS_VALUE -> recorderManager.isKeyValueValid(text);
+            case RecorderSetting.RECORDER_ROW_KEYS_MODE -> findKeyMode(text) != null;
             default -> CharacterViewUtility.isNumber(text);
         };
     }
@@ -614,12 +633,12 @@ class RecordingRowBranch extends BranchPackage {
             return;
         }
 
-        if (key.equals(EditorSetting.RECORDER_ROW_KEYS_GRAPH)) {
+        if (key.equals(RecorderSetting.RECORDER_ROW_KEYS_GRAPH)) {
             recorderManager.cycleGraphCurve(findGraphSlot(text) - recorderManager.getSelectedSlot());
             return;
         }
 
-        if (key.startsWith(EditorSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)) {
+        if (key.startsWith(RecorderSetting.RECORDER_KEY_CLIP_CHANNEL_PREFIX)) {
 
             if (!getValueText(key).equalsIgnoreCase(text.trim()))
                 cycle(key, 1);
@@ -627,94 +646,99 @@ class RecordingRowBranch extends BranchPackage {
             return;
         }
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        if (recording == null)
+        if (recordingInstance == null)
             return;
 
-        if (setExportValue(key, text, recording.getExportStruct()))
+        if (setExportValue(key, text, recordingInstance.getExportStruct()))
             return;
 
         int laneIndex = Math.max(0, recorderManager.getSelectedLane());
-        RecordingLaneStruct lane = recording.getLane(laneIndex);
-        RecordingClipStruct clip = findMusicClip();
+        RecordingLaneStruct recordingLaneStruct = recordingInstance.getLane(laneIndex);
+        RecordingClipInstance recordingClipInstance = findMusicClip();
         float number = CharacterViewUtility.parseNumber(text);
 
         switch (key) {
-            case EditorSetting.RECORDER_ROW_TEMPO -> recorderManager.setTempo(number);
-            case EditorSetting.RECORDER_ROW_BEATS_PER_BAR -> recorderManager.setMeter(Math.round(number),
-                    recording.getBeatUnit());
-            case EditorSetting.RECORDER_ROW_BEAT_UNIT -> recorderManager.setMeter(recording.getBeatsPerBar(),
+            case RecorderSetting.RECORDER_ROW_TEMPO -> recorderManager.setTempo(number);
+            case RecorderSetting.RECORDER_ROW_BEATS_PER_BAR -> recorderManager.setMeter(Math.round(number),
+                    recordingInstance.getBeatUnit());
+            case RecorderSetting.RECORDER_ROW_BEAT_UNIT -> recorderManager.setMeter(recordingInstance.getBeatsPerBar(),
                     Math.round(number));
-            case EditorSetting.RECORDER_ROW_KEY_ROOT -> recorderManager.setKey(NoteUtility.parseNoteName(
-                    text.trim() + EditorSetting.RECORDER_ROW_KEY_OCTAVE), recording.getKeyScale());
-            case EditorSetting.RECORDER_ROW_KEY_SCALE -> recorderManager.setKey(recording.getKeyRoot(),
+            case RecorderSetting.RECORDER_ROW_KEY_ROOT -> recorderManager.setKey(NoteUtility.parseNoteName(
+                    text.trim() + RecorderSetting.RECORDER_ROW_KEY_OCTAVE), recordingInstance.getKeyScale());
+            case RecorderSetting.RECORDER_ROW_KEY_SCALE -> recorderManager.setKey(recordingInstance.getKeyRoot(),
                     findScale(text));
-            case EditorSetting.RECORDER_ROW_LANE_NAME -> recorderManager.setLaneName(laneIndex, text.trim());
-            case EditorSetting.RECORDER_ROW_LANE_VOLUME -> recorderManager.setLaneVolume(laneIndex, number);
-            case EditorSetting.RECORDER_ROW_LANE_PAN -> recorderManager.setLanePan(laneIndex, number);
-            case EditorSetting.RECORDER_ROW_LANE_MUTED -> {
-                if (isOn(text) != lane.isMuted())
+            case RecorderSetting.RECORDER_ROW_LANE_NAME -> recorderManager.setLaneName(laneIndex, text.trim());
+            case RecorderSetting.RECORDER_ROW_LANE_VOLUME -> recorderManager.setLaneVolume(laneIndex, number);
+            case RecorderSetting.RECORDER_ROW_LANE_PAN -> recorderManager.setLanePan(laneIndex, number);
+            case RecorderSetting.RECORDER_ROW_LANE_MUTED -> {
+                if (isOn(text) != recordingLaneStruct.isMuted())
                     recorderManager.toggleLaneMute(laneIndex);
             }
-            case EditorSetting.RECORDER_ROW_LANE_SOLO -> {
-                if (isOn(text) != lane.isSolo())
+            case RecorderSetting.RECORDER_ROW_LANE_SOLO -> {
+                if (isOn(text) != recordingLaneStruct.isSolo())
                     recorderManager.toggleLaneSolo(laneIndex);
             }
-            case EditorSetting.RECORDER_ROW_CLIP_INSTRUMENT -> {
-                if (clip != null)
-                    replaceClip(clip, findInstrument(text), clip.getSongClip().getVolume(),
-                            clip.getSongClip().getTranspose());
+            case RecorderSetting.RECORDER_ROW_CLIP_INSTRUMENT -> {
+                if (recordingClipInstance != null)
+                    replaceClip(
+                            recordingClipInstance, findInstrument(text), recordingClipInstance.getSongClip().getVolume(),
+                            recordingClipInstance.getSongClip().getTranspose());
             }
-            case EditorSetting.RECORDER_ROW_CLIP_VOLUME -> {
-                if (clip != null)
-                    replaceClip(clip, clip.getSongClip().getInstrumentName(), number,
-                            clip.getSongClip().getTranspose());
+            case RecorderSetting.RECORDER_ROW_CLIP_VOLUME -> {
+                if (recordingClipInstance != null)
+                    replaceClip(recordingClipInstance, recordingClipInstance.getSongClip().getInstrumentName(), number,
+                            recordingClipInstance.getSongClip().getTranspose());
             }
-            case EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE -> {
-                if (clip != null)
-                    replaceClip(clip, clip.getSongClip().getInstrumentName(), clip.getSongClip().getVolume(),
-                            Math.round(number));
+            case RecorderSetting.RECORDER_ROW_CLIP_TRANSPOSE -> {
+                if (recordingClipInstance != null)
+                    replaceClip(
+                            recordingClipInstance, recordingClipInstance.getSongClip().getInstrumentName(),
+                            recordingClipInstance.getSongClip().getVolume(), Math.round(number));
             }
-            case EditorSetting.RECORDER_ROW_KEYS_TIME -> recorderManager.setKeyTime(number);
-            case EditorSetting.RECORDER_ROW_KEYS_VALUE -> recorderManager.setKeyValue(text);
-            case EditorSetting.RECORDER_ROW_KEYS_MODE -> recorderManager.setKeyMode(findKeyMode(text));
+            case RecorderSetting.RECORDER_ROW_KEYS_TIME -> recorderManager.setKeyTime(number);
+            case RecorderSetting.RECORDER_ROW_KEYS_VALUE -> recorderManager.setKeyValue(text);
+            case RecorderSetting.RECORDER_ROW_KEYS_MODE -> recorderManager.setKeyMode(findKeyMode(text));
             default -> {
             }
         }
     }
 
-    // A typed export setting, or the clip's mute or time ramp, stepped straight to; false for any other key
-    private boolean setExportValue(String key, String text, RecordingExportStruct exportStruct) {
+    private boolean setExportValue(String key, String text, RecordingExportStruct recordingExportStruct) {
 
         float number = CharacterViewUtility.isNumber(text) ? CharacterViewUtility.parseNumber(text) : 0f;
 
         switch (key) {
-            case EditorSetting.RECORDER_KEY_CLIP_MUTE, EditorSetting.RECORDER_KEY_SUPERSAMPLE -> {
+            case RecorderSetting.RECORDER_KEY_CLIP_MUTE, RecorderSetting.RECORDER_KEY_SUPERSAMPLE -> {
                 if (!getValueText(key).equalsIgnoreCase(text.trim()))
                     cycle(key, 1);
             }
-            case EditorSetting.RECORDER_KEY_FORMAT -> recorderManager.cycleFormat(
-                    findFormat(text).ordinal() - exportStruct.getFormat().ordinal());
-            case EditorSetting.RECORDER_KEY_RESOLUTION -> recorderManager.cycleResolution(
-                    findIndex(EditorSetting.RECORDER_EXPORT_HEIGHTS, text)
-                            - findIndex(EditorSetting.RECORDER_EXPORT_HEIGHTS, exportStruct.getHeight()));
-            case EditorSetting.RECORDER_KEY_FRAME_RATE -> recorderManager.cycleFrameRate(
-                    findIndex(EditorSetting.RECORDER_EXPORT_FRAME_RATES, text)
-                            - findIndex(EditorSetting.RECORDER_EXPORT_FRAME_RATES, exportStruct.getFrameRate()));
-            case EditorSetting.RECORDER_KEY_MOTION_BLUR -> recorderManager.cycleMotionBlur(
-                    findIndex(EditorSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES, text)
-                            - findIndex(EditorSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES,
-                                    exportStruct.getMotionBlurSamples()));
-            case EditorSetting.RECORDER_KEY_CLIP_RAMP -> {
-                RecordingClipStruct selected = findSelectedClip();
+            case RecorderSetting.RECORDER_KEY_FORMAT -> recorderManager.cycleFormat(
+                    findFormat(text).ordinal() - recordingExportStruct.getFormat().ordinal());
+            case RecorderSetting.RECORDER_KEY_RESOLUTION -> recorderManager.cycleResolution(
+                    findIndex(RecorderSetting.RECORDER_EXPORT_HEIGHTS, text)
+                            - findIndex(RecorderSetting.RECORDER_EXPORT_HEIGHTS, recordingExportStruct.getHeight()));
+            case RecorderSetting.RECORDER_KEY_FRAME_RATE ->
+                    recorderManager.cycleFrameRate(
+                            findIndex(RecorderSetting.RECORDER_EXPORT_FRAME_RATES, text)
+                                    - findIndex(
+                                            RecorderSetting.RECORDER_EXPORT_FRAME_RATES,
+                                            recordingExportStruct.getFrameRate()));
+            case RecorderSetting.RECORDER_KEY_MOTION_BLUR -> recorderManager.cycleMotionBlur(
+                    findIndex(RecorderSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES, text)
+                            - findIndex(RecorderSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES,
+                                    recordingExportStruct.getMotionBlurSamples()));
+            case RecorderSetting.RECORDER_KEY_CLIP_RAMP -> {
+                RecordingClipInstance selectedRecordingClipInstance = findSelectedClip();
 
-                if (selected != null)
-                    recorderManager.cycleClipTimeRamp(findRamp(text) - findRamp(selected.getTimeRampSeconds()));
+                if (selectedRecordingClipInstance != null)
+                    recorderManager.cycleClipTimeRamp(
+                            findRamp(text) - findRamp(selectedRecordingClipInstance.getTimeRampSeconds()));
             }
-            case EditorSetting.RECORDER_KEY_CLIP_FILTER -> recorderManager.setClipFilter(text);
-            case EditorSetting.RECORDER_KEY_RANGE_START -> recorderManager.setRangeStartAt(number);
-            case EditorSetting.RECORDER_KEY_RANGE_END -> recorderManager.setRangeEndAt(number);
+            case RecorderSetting.RECORDER_KEY_CLIP_FILTER -> recorderManager.setClipFilter(text);
+            case RecorderSetting.RECORDER_KEY_RANGE_START -> recorderManager.setRangeStartAt(number);
+            case RecorderSetting.RECORDER_KEY_RANGE_END -> recorderManager.setRangeEndAt(number);
             default -> {
                 return false;
             }
@@ -723,7 +747,6 @@ class RecordingRowBranch extends BranchPackage {
         return true;
     }
 
-    // The place of a typed number among a setting's values, -1 when it is none of them
     private int findIndex(int[] values, String text) {
         return CharacterViewUtility.isNumber(text)
                 ? findIndex(values, Math.round(CharacterViewUtility.parseNumber(text)))
@@ -747,7 +770,7 @@ class RecordingRowBranch extends BranchPackage {
 
     private int findRamp(float seconds) {
 
-        float[] ramps = EditorSetting.RECORDER_TIME_RAMP_SECONDS;
+        float[] ramps = RecorderSetting.RECORDER_TIME_RAMP_SECONDS;
 
         for (int i = 0; i < ramps.length; i++)
             if (ramps[i] == seconds)
@@ -768,7 +791,7 @@ class RecordingRowBranch extends BranchPackage {
     private CurveKeyMode findKeyMode(String text) {
 
         for (int i = 0; i < CurveKeyMode.VALUES.length; i++)
-            if (EditorSetting.RECORDER_KEY_MODE_LABELS[i].equalsIgnoreCase(text.trim()))
+            if (RecorderSetting.RECORDER_KEY_MODE_LABELS[i].equalsIgnoreCase(text.trim()))
                 return CurveKeyMode.VALUES[i];
 
         return null;
@@ -776,7 +799,7 @@ class RecordingRowBranch extends BranchPackage {
 
     private NoteScale findScale(String text) {
 
-        String wanted = text.replace(EditorSetting.RECORDER_ROW_WORD_SEPARATOR, "").trim();
+        String wanted = text.replace(RecorderSetting.RECORDER_ROW_WORD_SEPARATOR, "").trim();
 
         for (int i = 0; i < NoteScale.VALUES.length; i++)
             if (toWords(NoteScale.VALUES[i]).equalsIgnoreCase(wanted))
@@ -785,7 +808,6 @@ class RecordingRowBranch extends BranchPackage {
         return null;
     }
 
-    // The instrument typed, by its file name or as its row shows it
     private String findInstrument(String text) {
 
         instrumentNames.clear();
@@ -802,33 +824,36 @@ class RecordingRowBranch extends BranchPackage {
     }
 
     private boolean isOnOff(String text) {
-        return text.trim().equalsIgnoreCase(EditorSetting.RECORDER_ROW_VALUE_ON)
-                || text.trim().equalsIgnoreCase(EditorSetting.RECORDER_ROW_VALUE_OFF);
+        return text.trim().equalsIgnoreCase(RecorderSetting.RECORDER_ROW_VALUE_ON)
+                || text.trim().equalsIgnoreCase(RecorderSetting.RECORDER_ROW_VALUE_OFF);
     }
 
     private boolean isOn(String text) {
-        return text.trim().equalsIgnoreCase(EditorSetting.RECORDER_ROW_VALUE_ON);
+        return text.trim().equalsIgnoreCase(RecorderSetting.RECORDER_ROW_VALUE_ON);
     }
 
     // Clip \\
 
-    // The clip's codec clip made again with another instrument, volume or transpose, each held to its range
-    private void replaceClip(RecordingClipStruct clip, String instrumentName, float volume, int transpose) {
+    private void replaceClip(
+            RecordingClipInstance recordingClipInstance,
+            String instrumentName,
+            float volume,
+            int transpose) {
 
-        SongClipStruct codec = clip.getSongClip();
+        SongClipStruct codecSongClipStruct = recordingClipInstance.getSongClip();
 
-        recorderManager.replaceSongClip(clip, new SongClipStruct(
-                codec.getKind(),
-                codec.getLane(),
-                codec.getStart(),
-                codec.getLength(),
-                codec.getOffset(),
-                codec.isMuted(),
+        recorderManager.replaceSongClip(recordingClipInstance, new SongClipStruct(
+                codecSongClipStruct.getKind(),
+                codecSongClipStruct.getLane(),
+                codecSongClipStruct.getStart(),
+                codecSongClipStruct.getLength(),
+                codecSongClipStruct.getOffset(),
+                codecSongClipStruct.isMuted(),
                 Math.clamp(CharacterViewUtility.round(volume), 0f, 1f),
                 Math.clamp(transpose, -MusicSetting.SONG_CLIP_MAX_TRANSPOSE, MusicSetting.SONG_CLIP_MAX_TRANSPOSE),
                 instrumentName,
-                codec.getNotes(),
-                codec.getSongName(),
-                codec.getSoundName()));
+                codecSongClipStruct.getNotes(),
+                codecSongClipStruct.getSongName(),
+                codecSongClipStruct.getSoundName()));
     }
 }

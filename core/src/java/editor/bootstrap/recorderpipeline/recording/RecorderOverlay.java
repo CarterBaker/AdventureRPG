@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import application.runtime.RuntimeSetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 
 public enum RecorderOverlay {
 
@@ -14,9 +14,9 @@ public enum RecorderOverlay {
      * lower-case constant names.
      */
 
-    VITALITY(RuntimeSetting.FBO_VITALITY, RuntimeSetting.LAYER_VITALITY),
-    MENUS(RuntimeSetting.FBO_UI, RuntimeSetting.LAYER_UI),
-    INVENTORY(RuntimeSetting.FBO_INVENTORY, RuntimeSetting.LAYER_INVENTORY);
+    VITALITY(RenderSetting.FBO_VITALITY, RenderSetting.LAYER_VITALITY),
+    MENUS(RenderSetting.FBO_UI, RenderSetting.LAYER_UI),
+    INVENTORY(RenderSetting.FBO_INVENTORY, RenderSetting.LAYER_INVENTORY);
 
     // Values
     public static final RecorderOverlay[] VALUES = values();
@@ -28,6 +28,7 @@ public enum RecorderOverlay {
     // Constructor \\
 
     RecorderOverlay(String fboName, int layer) {
+
         this.fboName = fboName;
         this.layer = layer;
     }

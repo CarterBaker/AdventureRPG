@@ -8,13 +8,13 @@ import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveKind;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveProperty;
 import editor.bootstrap.recorderpipeline.recording.RecordingCameraTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingVehicleTrackStruct;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -62,96 +62,95 @@ public class RecordingCurveUtility extends EngineUtility {
                 (float) (Math.cos(yawRadians) * flat));
     }
 
-    // The yaw, pitch or roll of a turn, undoing setFromEulerAngles(): a yaw about the up axis, then a pitch, then
-    // a roll
-    public static double toEulerAngle(RecorderCurveProperty property, float w, float x, float y, float z) {
+    public static double toEulerAngle(RecorderCurveProperty property, Quaternion quaternion) {
         return switch (property) {
-            case YAW -> Math.toDegrees(Math.atan2(2.0 * (x * z + w * y), 1.0 - 2.0 * (x * x + y * y)));
-            case PITCH -> Math.toDegrees(Math.asin(Math.clamp(-2.0 * (y * z - w * x), -1.0, 1.0)));
-            case ROLL -> Math.toDegrees(Math.atan2(2.0 * (x * y + w * z), 1.0 - 2.0 * (x * x + z * z)));
+            case YAW -> quaternion.getYawDegrees();
+            case PITCH -> quaternion.getPitchDegrees();
+            case ROLL -> quaternion.getRollDegrees();
             default -> throwException("A turn holds no " + property.getLabel() + ".");
         };
     }
 
-    // An angle brought within half a turn either side of zero
     public static double wrapDegrees(double degrees) {
-        return degrees - EditorSetting.RECORDER_FULL_TURN_DEGREES
-                * Math.round(degrees / EditorSetting.RECORDER_FULL_TURN_DEGREES);
+        return degrees - RecorderSetting.RECORDER_FULL_TURN_DEGREES
+                * Math.round(degrees / RecorderSetting.RECORDER_FULL_TURN_DEGREES);
     }
 
     // Values \\
 
-    public static String formatValue(RecorderCurveKind kind, double value, CalendarHandle calendar) {
+    public static String formatValue(RecorderCurveKind kind, double value, CalendarHandle calendarHandle) {
         return switch (kind) {
-            case DISTANCE -> String.format(Locale.ROOT, EditorSetting.RECORDER_VALUE_FORMAT_DISTANCE, value);
-            case ANGLE, DEGREES -> String.format(Locale.ROOT, EditorSetting.RECORDER_VALUE_FORMAT_DEGREES, value);
-            case SCALAR -> String.format(Locale.ROOT, EditorSetting.RECORDER_VALUE_FORMAT_SCALAR, value);
-            case CLOCK -> formatClock(EditorSetting.RECORDER_VALUE_FORMAT_CLOCK, value, calendar);
+            case DISTANCE -> String.format(Locale.ROOT, RecorderSetting.RECORDER_VALUE_FORMAT_DISTANCE, value);
+            case ANGLE, DEGREES -> String.format(Locale.ROOT, RecorderSetting.RECORDER_VALUE_FORMAT_DEGREES, value);
+            case SCALAR -> String.format(Locale.ROOT, RecorderSetting.RECORDER_VALUE_FORMAT_SCALAR, value);
+            case CLOCK -> formatClock(RecorderSetting.RECORDER_VALUE_FORMAT_CLOCK, value, calendarHandle);
         };
     }
 
-    // A value written so it reads back unchanged, as the value dialog starts from
-    public static String formatInput(RecorderCurveKind kind, double value, CalendarHandle calendar) {
+    public static String formatInput(RecorderCurveKind kind, double value, CalendarHandle calendarHandle) {
         return kind == RecorderCurveKind.CLOCK
-                ? formatClock(EditorSetting.RECORDER_VALUE_FORMAT_CLOCK_INPUT, value, calendar)
-                : formatValue(kind, value, calendar);
+                ? formatClock(RecorderSetting.RECORDER_VALUE_FORMAT_CLOCK_INPUT, value, calendarHandle)
+                : formatValue(kind, value, calendarHandle);
     }
 
-    private static String formatClock(String format, double elapsedMillis, CalendarHandle calendar) {
+    private static String formatClock(String format, double elapsedMillis, CalendarHandle calendarHandle) {
 
-        long millisPerDay = resolveMillisPerDay(calendar);
-        int minutesPerDay = resolveMinutesPerDay(calendar);
-        long sinceStart = Math.round(elapsedMillis) + resolveStartMillis(calendar, millisPerDay, minutesPerDay);
+        long millisPerDay = resolveMillisPerDay(calendarHandle);
+        int minutesPerDay = resolveMinutesPerDay(calendarHandle);
+        long sinceStart = Math.round(elapsedMillis) + resolveStartMillis(calendarHandle, millisPerDay, minutesPerDay);
         int minute = (int) (Math.floorMod(sinceStart, millisPerDay) * minutesPerDay / millisPerDay);
 
         return String.format(Locale.ROOT, format, Math.floorDiv(sinceStart, millisPerDay),
-                minute / calendar.getMinutesPerHour(), minute % calendar.getMinutesPerHour());
+                minute / calendarHandle.getMinutesPerHour(), minute % calendarHandle.getMinutesPerHour());
     }
 
-    // The value written back; the clock as a day and a time of day, or a time of day alone on the day it already
-    // stands on; NaN when it cannot be read
-    public static double parseValue(RecorderCurveKind kind, String text, double current, CalendarHandle calendar) {
-
+    public static double parseValue(
+            RecorderCurveKind kind,
+            String text,
+            double current,
+            CalendarHandle calendarHandle) {
         try {
             return kind == RecorderCurveKind.CLOCK
-                    ? parseClock(text.trim(), current, calendar)
+                    ? parseClock(text.trim(), current, calendarHandle)
                     : Double.parseDouble(text.trim());
         } catch (NumberFormatException e) {
             return Double.NaN;
         }
     }
 
-    private static double parseClock(String text, double current, CalendarHandle calendar) {
+    private static double parseClock(String text, double current, CalendarHandle calendarHandle) {
 
-        long millisPerDay = resolveMillisPerDay(calendar);
-        int minutesPerDay = resolveMinutesPerDay(calendar);
-        long startMillis = resolveStartMillis(calendar, millisPerDay, minutesPerDay);
-        String[] words = text.split(EditorSetting.RECORDER_VALUE_WORD_PATTERN);
-        boolean timeOnly = words.length == 1 && words[0].contains(EditorSetting.RECORDER_VALUE_CLOCK_SEPARATOR);
+        long millisPerDay = resolveMillisPerDay(calendarHandle);
+        int minutesPerDay = resolveMinutesPerDay(calendarHandle);
+        long startMillis = resolveStartMillis(calendarHandle, millisPerDay, minutesPerDay);
+        String[] words = text.split(RecorderSetting.RECORDER_VALUE_WORD_PATTERN);
+        boolean timeOnly = words.length == 1 && words[0].contains(RecorderSetting.RECORDER_VALUE_CLOCK_SEPARATOR);
 
-        if (words.length < 1 || words.length > 2 || words[0].isEmpty())
+        if (words.length < 1 || words.length > RecorderSetting.RECORDER_VALUE_CLOCK_WORDS || words[0].isEmpty())
             return Double.NaN;
 
         long day = timeOnly
                 ? Math.floorDiv(Math.round(current) + startMillis, millisPerDay)
                 : Long.parseLong(words[0]);
-        String time = timeOnly ? words[0] : words.length == 2 ? words[1] : null;
+        String time =
+                timeOnly ? words[0] : words.length == RecorderSetting.RECORDER_VALUE_CLOCK_WORDS ? words[1] : null;
         int minuteOfDay = 0;
 
         if (time != null) {
 
-            String[] parts = time.split(EditorSetting.RECORDER_VALUE_CLOCK_SEPARATOR);
+            String[] parts = time.split(RecorderSetting.RECORDER_VALUE_CLOCK_SEPARATOR);
 
-            if (parts.length != 2)
+            if (parts.length != RecorderSetting.RECORDER_VALUE_CLOCK_PARTS)
                 return Double.NaN;
 
             int hour = Integer.parseInt(parts[0]);
             int minute = Integer.parseInt(parts[1]);
 
-            if (hour < 0 || hour >= calendar.getHoursPerDay() || minute < 0 || minute >= calendar.getMinutesPerHour())
+            if (hour < 0 || hour >= calendarHandle.getHoursPerDay() || minute < 0
+                    || minute >= calendarHandle.getMinutesPerHour())
                 return Double.NaN;
 
-            minuteOfDay = hour * calendar.getMinutesPerHour() + minute;
+            minuteOfDay = hour * calendarHandle.getMinutesPerHour() + minute;
         }
 
         if (day < 0)
@@ -160,31 +159,34 @@ public class RecordingCurveUtility extends EngineUtility {
         return day * millisPerDay + Math.ceilDiv(minuteOfDay * millisPerDay, minutesPerDay) - startMillis;
     }
 
-    private static long resolveMillisPerDay(CalendarHandle calendar) {
-        return CalendarSetting.MILLIS_PER_REAL_DAY / calendar.getDaysPerDay();
+    private static long resolveMillisPerDay(CalendarHandle calendarHandle) {
+        return CalendarSetting.MILLIS_PER_REAL_DAY / calendarHandle.getDaysPerDay();
     }
 
-    private static int resolveMinutesPerDay(CalendarHandle calendar) {
-        return calendar.getHoursPerDay() * calendar.getMinutesPerHour();
+    private static int resolveMinutesPerDay(CalendarHandle calendarHandle) {
+        return calendarHandle.getHoursPerDay() * calendarHandle.getMinutesPerHour();
     }
 
-    // How far into its first day the calendar's clock starts, as the clock itself reckons it
-    private static long resolveStartMillis(CalendarHandle calendar, long millisPerDay, int minutesPerDay) {
-        return Math.ceilDiv(
-                (calendar.getStartHour() * calendar.getMinutesPerHour() + calendar.getStartMinute()) * millisPerDay,
-                minutesPerDay);
+    private static long resolveStartMillis(CalendarHandle calendarHandle, long millisPerDay, int minutesPerDay) {
+
+        long startMinute = calendarHandle.getStartHour() * calendarHandle.getMinutesPerHour()
+                + calendarHandle.getStartMinute();
+
+        return Math.ceilDiv(startMinute * millisPerDay, minutesPerDay);
     }
 
     // Read \\
 
-    // What the slot held at the sample as a curve carries it, a position read across chunks from the track's first
-    // sample; without the world it was taken in, chunks are counted as they lie
-    public static double readSample(RecordingCurveTrackStruct track, int slot, int sample, WorldHandle worldHandle) {
+    public static double readSample(
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
+            int slot,
+            int sample,
+            WorldHandle worldHandle) {
 
-        RecorderCurveProperty property = track.getCurveProperty(slot);
+        RecorderCurveProperty property = recordingCurveTrackStruct.getCurveProperty(slot);
 
-        if (!property.isPosition() || !(track instanceof RecordingTrackStruct placed))
-            return track.readCurveSample(slot, sample);
+        if (!property.isPosition() || !(recordingCurveTrackStruct instanceof RecordingTrackStruct placed))
+            return recordingCurveTrackStruct.readCurveSample(slot, sample);
 
         if (property == RecorderCurveProperty.POSITION_Y)
             return placed.getPositionY(sample);
@@ -204,29 +206,32 @@ public class RecordingCurveUtility extends EngineUtility {
 
     // Play \\
 
-    // The slot's curve at the moment of the take when it has one, else what its samples give
-    private static double resolve(RecordingCurveTrackStruct track, int slot, float takeTime, double recorded) {
+    private static double resolve(
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
+            int slot,
+            float takeTime,
+            double recorded) {
 
-        if (!track.hasCurve(slot))
+        if (!recordingCurveTrackStruct.hasCurve(slot))
             return recorded;
 
-        double value = track.getCurve(slot).evaluate(takeTime);
+        double value = recordingCurveTrackStruct.getCurve(slot).evaluate(takeTime);
 
-        return track.getCurveProperty(slot).getKind().isWrapping() ? wrapDegrees(value) : value;
+        return recordingCurveTrackStruct.getCurveProperty(slot).getKind().isWrapping() ? wrapDegrees(value) : value;
     }
 
     public static float resolveFloat(
-            RecordingCurveTrackStruct track,
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
             RecorderCurveProperty property,
             float takeTime,
             FloatArrayList column,
             int sample,
             float blend) {
 
-        int slot = track.findCurveSlot(property);
+        int slot = recordingCurveTrackStruct.findCurveSlot(property);
 
-        if (track.hasCurve(slot))
-            return (float) resolve(track, slot, takeTime, 0.0);
+        if (recordingCurveTrackStruct.hasCurve(slot))
+            return (float) resolve(recordingCurveTrackStruct, slot, takeTime, 0.0);
 
         return property.getKind().isWrapping()
                 ? RecordingSampleUtility.blendDegrees(column, sample, blend)
@@ -234,23 +239,22 @@ public class RecordingCurveUtility extends EngineUtility {
     }
 
     public static double resolveDouble(
-            RecordingCurveTrackStruct track,
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
             RecorderCurveProperty property,
             float takeTime,
             DoubleArrayList column,
             int sample,
             float blend) {
 
-        int slot = track.findCurveSlot(property);
+        int slot = recordingCurveTrackStruct.findCurveSlot(property);
 
-        return track.hasCurve(slot)
-                ? resolve(track, slot, takeTime, 0.0)
+        return recordingCurveTrackStruct.hasCurve(slot)
+                ? resolve(recordingCurveTrackStruct, slot, takeTime, 0.0)
                 : RecordingSampleUtility.blend(column, sample, blend);
     }
 
-    // One mast's brace, sail's hoist or door's opening
     public static float resolvePart(
-            RecordingVehicleTrackStruct track,
+            RecordingVehicleTrackStruct recordingVehicleTrackStruct,
             RecorderCurveProperty property,
             int part,
             float takeTime,
@@ -259,59 +263,61 @@ public class RecordingCurveUtility extends EngineUtility {
             int sample,
             float blend) {
 
-        int slot = track.findCurveSlot(property, part);
+        int slot = recordingVehicleTrackStruct.findCurveSlot(property, part);
 
-        return track.hasCurve(slot)
-                ? (float) resolve(track, slot, takeTime, 0.0)
-                : track.blendPart(column, partCount, part, sample, blend);
+        return recordingVehicleTrackStruct.hasCurve(slot)
+                ? (float) resolve(recordingVehicleTrackStruct, slot, takeTime, 0.0)
+                : recordingVehicleTrackStruct.blendPart(column, partCount, part, sample, blend);
     }
 
-    // The track's place at the moment, each axis from its curve where it has one, settled into the chunk it lies in
     public static void resolvePlace(
             WorldHandle worldHandle,
-            RecordingTrackStruct track,
+            RecordingTrackStruct recordingTrackStruct,
             float takeTime,
             int sample,
             float blend,
-            WorldPositionStruct out) {
+            WorldPositionStruct outWorldPositionStruct) {
 
-        int slotX = track.findCurveSlot(RecorderCurveProperty.POSITION_X);
-        int slotY = track.findCurveSlot(RecorderCurveProperty.POSITION_Y);
-        int slotZ = track.findCurveSlot(RecorderCurveProperty.POSITION_Z);
+        int slotX = recordingTrackStruct.findCurveSlot(RecorderCurveProperty.POSITION_X);
+        int slotY = recordingTrackStruct.findCurveSlot(RecorderCurveProperty.POSITION_Y);
+        int slotZ = recordingTrackStruct.findCurveSlot(RecorderCurveProperty.POSITION_Z);
 
-        if (!track.hasCurve(slotX) && !track.hasCurve(slotY) && !track.hasCurve(slotZ)) {
-            RecordingSampleUtility.resolvePlace(worldHandle, track, sample, blend, out);
+        if (!recordingTrackStruct.hasCurve(slotX) && !recordingTrackStruct.hasCurve(slotY)
+                && !recordingTrackStruct.hasCurve(slotZ)) {
+            RecordingSampleUtility.resolvePlace(
+                    worldHandle, recordingTrackStruct, sample, blend, outWorldPositionStruct);
             return;
         }
 
-        out.getPosition().set(
-                (float) resolve(track, slotX, takeTime, blendSample(track, slotX, sample, blend, worldHandle)),
-                (float) resolve(track, slotY, takeTime, blendSample(track, slotY, sample, blend, worldHandle)),
-                (float) resolve(track, slotZ, takeTime, blendSample(track, slotZ, sample, blend, worldHandle)));
-        out.setChunkCoordinate(track.getChunkCoordinate(0));
-        WorldPositionUtility.settleChunk(worldHandle, out);
+        double x = resolve(recordingTrackStruct, slotX, takeTime,
+                blendSample(recordingTrackStruct, slotX, sample, blend, worldHandle));
+        double y = resolve(recordingTrackStruct, slotY, takeTime,
+                blendSample(recordingTrackStruct, slotY, sample, blend, worldHandle));
+        double z = resolve(recordingTrackStruct, slotZ, takeTime,
+                blendSample(recordingTrackStruct, slotZ, sample, blend, worldHandle));
+
+        outWorldPositionStruct.getPosition().set((float) x, (float) y, (float) z);
+        outWorldPositionStruct.setChunkCoordinate(recordingTrackStruct.getChunkCoordinate(0));
+        WorldPositionUtility.settleChunk(worldHandle, outWorldPositionStruct);
     }
 
-    // A slot's value between a sample and the next as a curve carries it
     private static double blendSample(
-            RecordingCurveTrackStruct track,
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
             int slot,
             int sample,
             float blend,
             WorldHandle worldHandle) {
 
-        double from = readSample(track, slot, sample, worldHandle);
+        double from = readSample(recordingCurveTrackStruct, slot, sample, worldHandle);
 
-        if (blend <= 0f || sample + 1 >= track.size())
+        if (blend <= 0f || sample + 1 >= recordingCurveTrackStruct.size())
             return from;
 
-        return from + (readSample(track, slot, sample + 1, worldHandle) - from) * blend;
+        return from + (readSample(recordingCurveTrackStruct, slot, sample + 1, worldHandle) - from) * blend;
     }
 
-    // A turn at the moment: as its samples blend when no part of it has a curve, else rebuilt from its yaw, pitch
-    // and roll, each from its curve where it has one
     public static Quaternion resolveOrientation(
-            RecordingCurveTrackStruct track,
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
             float takeTime,
             FloatArrayList columnW,
             FloatArrayList columnX,
@@ -327,50 +333,42 @@ public class RecordingCurveUtility extends EngineUtility {
                 RecordingSampleUtility.blend(columnY, sample, blend),
                 RecordingSampleUtility.blend(columnZ, sample, blend)).normalize();
 
-        int yawSlot = track.findCurveSlot(RecorderCurveProperty.YAW);
-        int pitchSlot = track.findCurveSlot(RecorderCurveProperty.PITCH);
-        int rollSlot = track.findCurveSlot(RecorderCurveProperty.ROLL);
+        int yawSlot = recordingCurveTrackStruct.findCurveSlot(RecorderCurveProperty.YAW);
+        int pitchSlot = recordingCurveTrackStruct.findCurveSlot(RecorderCurveProperty.PITCH);
+        int rollSlot = recordingCurveTrackStruct.findCurveSlot(RecorderCurveProperty.ROLL);
 
-        if (!track.hasCurve(yawSlot) && !track.hasCurve(pitchSlot) && !track.hasCurve(rollSlot))
+        if (!recordingCurveTrackStruct.hasCurve(yawSlot) && !recordingCurveTrackStruct.hasCurve(pitchSlot)
+                && !recordingCurveTrackStruct.hasCurve(rollSlot))
             return out;
 
-        float w = out.getW();
-        float x = out.getX();
-        float y = out.getY();
-        float z = out.getZ();
+        double yaw = resolve(recordingCurveTrackStruct, yawSlot, takeTime, out.getYawDegrees());
+        double pitch = resolve(recordingCurveTrackStruct, pitchSlot, takeTime, out.getPitchDegrees());
+        double roll = resolve(recordingCurveTrackStruct, rollSlot, takeTime, out.getRollDegrees());
 
-        return out.setFromEulerAngles(
-                (float) resolve(track, yawSlot, takeTime,
-                        toEulerAngle(RecorderCurveProperty.YAW, w, x, y, z)),
-                (float) resolve(track, pitchSlot, takeTime,
-                        toEulerAngle(RecorderCurveProperty.PITCH, w, x, y, z)),
-                (float) resolve(track, rollSlot, takeTime,
-                        toEulerAngle(RecorderCurveProperty.ROLL, w, x, y, z)));
+        return out.setFromEulerAngles((float) yaw, (float) pitch, (float) roll);
     }
 
-    // The camera's look at the moment: as its samples blend when neither its yaw nor its pitch has a curve, else
-    // rebuilt from both
     public static Vector3 resolveDirection(
-            RecordingCameraTrackStruct track,
+            RecordingCameraTrackStruct recordingCameraTrackStruct,
             float takeTime,
             int sample,
             float blend,
             Vector3 out) {
 
         out.set(
-                RecordingSampleUtility.blend(track.getDirectionsX(), sample, blend),
-                RecordingSampleUtility.blend(track.getDirectionsY(), sample, blend),
-                RecordingSampleUtility.blend(track.getDirectionsZ(), sample, blend));
+                RecordingSampleUtility.blend(recordingCameraTrackStruct.getDirectionsX(), sample, blend),
+                RecordingSampleUtility.blend(recordingCameraTrackStruct.getDirectionsY(), sample, blend),
+                RecordingSampleUtility.blend(recordingCameraTrackStruct.getDirectionsZ(), sample, blend));
 
-        int yawSlot = track.findCurveSlot(RecorderCurveProperty.YAW);
-        int pitchSlot = track.findCurveSlot(RecorderCurveProperty.PITCH);
+        int yawSlot = recordingCameraTrackStruct.findCurveSlot(RecorderCurveProperty.YAW);
+        int pitchSlot = recordingCameraTrackStruct.findCurveSlot(RecorderCurveProperty.PITCH);
 
-        if (!track.hasCurve(yawSlot) && !track.hasCurve(pitchSlot))
+        if (!recordingCameraTrackStruct.hasCurve(yawSlot) && !recordingCameraTrackStruct.hasCurve(pitchSlot))
             return out;
 
         return toDirection(
-                resolve(track, yawSlot, takeTime, toDirectionYaw(out.x, out.z)),
-                resolve(track, pitchSlot, takeTime, toDirectionPitch(out.x, out.y, out.z)),
+                resolve(recordingCameraTrackStruct, yawSlot, takeTime, toDirectionYaw(out.x, out.z)),
+                resolve(recordingCameraTrackStruct, pitchSlot, takeTime, toDirectionPitch(out.x, out.y, out.z)),
                 out);
     }
 }

@@ -14,6 +14,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
 import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
@@ -185,8 +186,8 @@ public class DevRecorderExportSystem extends SystemPackage {
         this.frameSeconds = 1f / settings.getFrameRate();
         this.subframeSeconds = frameSeconds * EditorSetting.RECORDER_EXPORT_SHUTTER / subframes;
 
-        this.audio = recorderManager.prepareExportMix(EditorSetting.RECORDER_AUDIO_SAMPLE_RATE);
-        this.audioFramesPerFrame = EditorSetting.RECORDER_AUDIO_SAMPLE_RATE / settings.getFrameRate();
+        this.audio = recorderManager.prepareExportMix(RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE);
+        this.audioFramesPerFrame = RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE / settings.getFrameRate();
         this.encoder = createEncoder(settings.getFormat());
 
         if (!encoder.open(
@@ -207,14 +208,14 @@ public class DevRecorderExportSystem extends SystemPackage {
         fboManager.resize(captureFbo, renderWidth, renderHeight);
         fboRenderSystem.setCaptureTarget(window, captureFbo);
 
-        int frameBytes = outputWidth * outputHeight * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+        int frameBytes = outputWidth * outputHeight * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
 
         this.readback = ByteBuffer.allocateDirect(renderWidth * renderHeight * EngineSetting.BYTES_PER_PIXEL_BGRA);
         this.frameSum = new int[frameBytes];
         this.frames = new byte[EditorSetting.RECORDER_EXPORT_FRAME_SLOTS][frameBytes];
         this.audioFrames = audio
                 ? new short[EditorSetting.RECORDER_EXPORT_FRAME_SLOTS]
-                        [audioFramesPerFrame * EditorSetting.RECORDER_AUDIO_CHANNELS]
+                        [audioFramesPerFrame * RecorderSetting.RECORDER_AUDIO_CHANNELS]
                 : null;
         this.frameFutures = new Future<?>[EditorSetting.RECORDER_EXPORT_FRAME_SLOTS];
         this.frameCursor = 0;
@@ -403,7 +404,7 @@ public class DevRecorderExportSystem extends SystemPackage {
             fail(EditorSetting.RECORDER_MESSAGE_INTERRUPTED);
             return false;
         } catch (ExecutionException e) {
-            fail(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getCause().getMessage());
+            fail(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getCause().getMessage());
             return false;
         }
     }
@@ -476,7 +477,7 @@ public class DevRecorderExportSystem extends SystemPackage {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (ExecutionException e) {
-                errorLog(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getCause().getMessage());
+                errorLog(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getCause().getMessage());
             }
 
             frameFutures[slot] = null;

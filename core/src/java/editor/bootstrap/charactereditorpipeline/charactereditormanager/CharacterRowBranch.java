@@ -5,16 +5,17 @@ import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.appearance.AppearanceShapeStruct;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
-import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
+import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorColor;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -58,10 +59,11 @@ class CharacterRowBranch extends BranchPackage {
     private CharacterGroomBranch characterGroomBranch;
     private CharacterSliderBranch characterSliderBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterPropertyBranch = get(CharacterPropertyBranch.class);
         this.characterMeshRowBranch = get(CharacterMeshRowBranch.class);
@@ -75,141 +77,156 @@ class CharacterRowBranch extends BranchPackage {
 
     // Settings \\
 
-    // The preview's choices and, for Appearance, every setting of the character, as the Properties tab lists them
-    void buildSettingRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildSettingRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
         CharacterEditorMode mode = characterEditorManager.getMode();
-        boolean genders = document.hasPreview() && document.getPreviewData().getGenderCount() > 1;
+        boolean genders =
+                characterDocumentInstance.hasPreview()
+                        && characterDocumentInstance.getPreviewData().getGenderCount() > 1;
         boolean sided = mode.isModeling() && characterEditorManager.isSided(characterEditorManager.getRegion());
 
         if (mode.picksPose() || genders || sided)
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_PREVIEW));
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_PREVIEW));
 
         if (genders)
-            addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_GENDER,
-                    EditorSetting.CHARACTER_EDITOR_LABEL_GENDER);
+            addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_GENDER,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_GENDER);
 
         if (mode.picksPose())
-            addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_POSE,
-                    EditorSetting.CHARACTER_EDITOR_LABEL_POSE);
+            addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_POSE);
 
         if (sided)
-            addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_SIDE,
-                    EditorSetting.CHARACTER_EDITOR_LABEL_SIDE);
+            addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SIDE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SIDE);
 
-        if (mode != CharacterEditorMode.APPEARANCE || characterPropertyBranch.resolveRig(document) == null)
+        if (mode != CharacterEditorMode.APPEARANCE
+                || characterPropertyBranch.resolveRig(characterDocumentInstance) == null)
             return;
 
-        addCreatorRows(document, rows);
-        addFeatureRows(document, rows);
-        addColorRows(document, rows);
-        characterSliderBranch.buildRows(document, rows);
-        addBuildRows(document, rows);
+        addCreatorRows(characterDocumentInstance, rows);
+        addFeatureRows(characterDocumentInstance, rows);
+        addColorRows(characterDocumentInstance, rows);
+        characterSliderBranch.buildRows(characterDocumentInstance, rows);
+        addBuildRows(characterDocumentInstance, rows);
     }
 
     // Picks \\
 
-    // What the mode's tools pick from, as the Palette tab lists it: the gear and anchors, the parts, the bones (on the
-    // Mesh and Weights tabs those of the rig the part edited is on, its own rig's after the character's)
-    void buildPickRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildPickRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        if (characterPropertyBranch.resolveRig(document) == null)
+        if (characterPropertyBranch.resolveRig(characterDocumentInstance) == null)
             return;
 
         switch (characterEditorManager.getMode()) {
             case EQUIPMENT -> {
-                addGearRows(document, rows);
+                addGearRows(characterDocumentInstance, rows);
                 addAnchorRows(rows);
             }
             case MESH, WEIGHTS -> {
-                characterMeshRowBranch.addPartRows(document, rows);
+                characterMeshRowBranch.addPartRows(characterDocumentInstance, rows);
                 addBoneRows(characterEditorManager.getBoneRig(), rows);
             }
-            case TOPOLOGY, SCULPT, PAINT, UV, HAIR -> characterMeshRowBranch.addPartRows(document, rows);
+            case TOPOLOGY, SCULPT, PAINT, UV, HAIR ->
+                    characterMeshRowBranch.addPartRows(characterDocumentInstance, rows);
             case RIG -> characterRigRowBranch.addBoneRows(rows);
         }
     }
 
-    // Whether the game's creator offers the race at all
-    private void addCreatorRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_CREATOR));
-        addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_PLAYABLE,
-                EditorSetting.CHARACTER_EDITOR_LABEL_PLAYABLE);
+    private void addCreatorRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_CREATOR));
+        addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_PLAYABLE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_PLAYABLE);
     }
 
-    private void addFeatureRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void addFeatureRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (characterPropertyBranch.getAppearanceArpg() == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_NO_APPEARANCE));
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_NO_APPEARANCE));
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_FEATURES));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_FEATURES));
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
             String slotName = ArpgUtility.toEnumName(featureSlot);
 
-            addChoice(document, rows, CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_FEATURE, slotName),
+            addChoice(
+                    characterDocumentInstance, rows,
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE, slotName),
                     slotName);
 
-            if (characterPropertyBranch.hasFeatureVariants(document, featureSlot))
-                addChoice(document, rows,
-                        CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_FEATURE_VARIANT, slotName),
-                        slotName + EditorSetting.CHARACTER_EDITOR_LABEL_VARIANT_SUFFIX);
+            if (characterPropertyBranch.hasFeatureVariants(characterDocumentInstance, featureSlot))
+                addChoice(
+                        characterDocumentInstance, rows,
+                        CharacterViewUtility.toKey(
+                                CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE_VARIANT, slotName),
+                        slotName + CharacterEditorSetting.CHARACTER_EDITOR_LABEL_VARIANT_SUFFIX);
 
-            addOffered(document, rows, AppearanceOptionKind.FEATURE, featureSlot.ordinal());
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.FEATURE, featureSlot.ordinal());
         }
 
-        addOverlayRows(document, rows);
+        addOverlayRows(characterDocumentInstance, rows);
     }
 
-    // The style each overlay the previewed gender's model places starts in and how far it shows, as the creator offers
-    // them
-    private void addOverlayRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void addOverlayRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RaceGenderStruct raceGender = document.getPreviewData().getGender(characterEditorManager.getPreviewGenderID());
+        RaceGenderStruct raceGenderStruct =
+                characterDocumentInstance.getPreviewData().getGender(characterEditorManager.getPreviewGenderID());
         boolean headed = false;
 
         for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
 
-            if (raceGender.getOverlay(skinnedOverlay) == null)
+            if (raceGenderStruct.getOverlay(skinnedOverlay) == null)
                 continue;
 
             if (!headed) {
-                rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_OVERLAYS));
+                rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_OVERLAYS));
                 headed = true;
             }
 
             String overlayName = ArpgUtility.toEnumName(skinnedOverlay);
 
-            addChoice(document, rows,
-                    CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE, overlayName),
+            addChoice(characterDocumentInstance, rows,
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE, overlayName),
                     overlayName);
-            addNumber(document, rows,
+            addNumber(characterDocumentInstance, rows,
                     CharacterViewUtility.toKey(
-                            EditorSetting.CHARACTER_EDITOR_KEY_DETAIL, skinnedOverlay.getDetail().ordinal()),
-                    EditorSetting.CHARACTER_EDITOR_LABEL_OVERLAY_AMOUNT);
-            addOffered(document, rows, AppearanceOptionKind.OVERLAY, skinnedOverlay.ordinal());
+                            CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL, skinnedOverlay.getDetail().getIndex()),
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_OVERLAY_AMOUNT);
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.OVERLAY, skinnedOverlay.getIndex());
         }
     }
 
     private void addBoneRows(RigHandle rigHandle, ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_BONES));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_BONES));
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++)
             rows.add(CharacterViewRowStruct.eyeItem(
-                    CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_BONE, i),
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_BONE, i),
                     rigHandle.getBone(i).getName(),
                     i == characterEditorManager.getSelectedBoneIndex(),
                     characterEditorManager.isBoneEyeOpen(rigHandle.getBone(i).getName())));
     }
 
-    // One row per body slot a worn model may be worn in, stepping the item every preview wears there
-    private void addGearRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void addGearRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_GEAR));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_GEAR));
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 
@@ -218,14 +235,15 @@ class CharacterRowBranch extends BranchPackage {
 
             String slotName = ArpgUtility.toEnumName(equipmentSlot);
 
-            addChoice(document, rows, CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_GEAR, slotName),
-                    slotName);
+            addChoice(
+                    characterDocumentInstance, rows,
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR, slotName), slotName);
         }
     }
 
     private void addAnchorRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_ANCHORS));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_ANCHORS));
 
         ArpgArrayStruct anchors = characterPropertyBranch.getAnchorsArpg();
 
@@ -235,12 +253,12 @@ class CharacterRowBranch extends BranchPackage {
         for (int i = 0; i < anchors.size(); i++) {
 
             ArpgObjectStruct anchor = anchors.get(i).getAsObject();
-            String label = ArpgUtility.getString(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")
-                    + EditorSetting.CHARACTER_VIEW_PAIR_SEPARATOR
-                    + ArpgUtility.getString(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_BONE, "");
+            String label = ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")
+                    + CharacterEditorSetting.CHARACTER_VIEW_PAIR_SEPARATOR
+                    + ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, "");
 
             rows.add(CharacterViewRowStruct.item(
-                    CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR, i),
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR, i),
                     label,
                     i == characterEditorManager.getSelectedAnchorIndex()));
         }
@@ -248,14 +266,16 @@ class CharacterRowBranch extends BranchPackage {
 
     // Properties \\
 
-    void buildPropertyRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildPropertyRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        if (!document.hasPreview())
+        if (!characterDocumentInstance.hasPreview())
             return;
 
         switch (characterEditorManager.getMode()) {
-            case APPEARANCE -> addPreviewRows(document, rows);
-            case EQUIPMENT -> addAnchorPropertyRows(document, rows);
+            case APPEARANCE -> addPreviewRows(characterDocumentInstance, rows);
+            case EQUIPMENT -> addAnchorPropertyRows(characterDocumentInstance, rows);
             case MESH -> {
                 characterMeshRowBranch.buildMeshRows(rows);
                 characterPosePropertyBranch.buildPropertyRows(rows);
@@ -273,8 +293,9 @@ class CharacterRowBranch extends BranchPackage {
         }
     }
 
-    // Every color the player picks, with the race's tones, then every detail amount, as the creator offers them
-    private void addColorRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void addColorRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (characterPropertyBranch.getAppearanceArpg() == null)
             return;
@@ -282,155 +303,171 @@ class CharacterRowBranch extends BranchPackage {
         for (CharacterEditorColor color : CharacterEditorColor.VALUES) {
 
             rows.add(CharacterViewRowStruct.header(color.getLabel()));
-            addOffered(document, rows, AppearanceOptionKind.COLOR, color.getSkinnedColor().ordinal());
-            addChannels(document, rows, color.getColorKey(), "");
-            addChoice(document, rows, color.getToneKey(), EditorSetting.CHARACTER_EDITOR_LABEL_TONE);
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.COLOR, color.getSkinnedColor().getIndex());
+            addChannels(characterDocumentInstance, rows, color.getColorKey(), "");
+            addChoice(
+                    characterDocumentInstance, rows, color.getToneKey(),
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TONE);
 
             boolean toneWorn = characterEditorManager.getToneIndex(color) != EngineSetting.INDEX_NOT_FOUND;
 
             if (toneWorn)
-                addChannels(document, rows, color.getToneColorKey(), EditorSetting.CHARACTER_EDITOR_LABEL_TONE_PREFIX);
+                addChannels(
+                        characterDocumentInstance, rows, color.getToneColorKey(),
+                        CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TONE_PREFIX);
 
             rows.add(CharacterViewRowStruct.action(
                     color.getAddToneKey(),
-                    EditorSetting.CHARACTER_EDITOR_LABEL_ADD_TONE));
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_ADD_TONE));
 
             if (toneWorn)
                 rows.add(CharacterViewRowStruct.action(
                         color.getRemoveToneKey(),
-                        EditorSetting.CHARACTER_EDITOR_LABEL_REMOVE_TONE));
+                        CharacterEditorSetting.CHARACTER_EDITOR_LABEL_REMOVE_TONE));
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_DETAILS));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_DETAILS));
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES) {
 
             if (SkinnedOverlay.findByDetail(skinnedDetail) != null)
                 continue;
 
-            addNumber(document, rows,
-                    CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_DETAIL, skinnedDetail.ordinal()),
-                    EditorSetting.CHARACTER_EDITOR_DETAIL_LABELS[skinnedDetail.ordinal()]);
-            addOffered(document, rows, AppearanceOptionKind.DETAIL, skinnedDetail.ordinal());
+            addNumber(
+                    characterDocumentInstance, rows,
+                    CharacterViewUtility.toKey(
+                            CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL, skinnedDetail.getIndex()),
+                    CharacterEditorSetting.CHARACTER_EDITOR_DETAIL_LABELS[skinnedDetail.getIndex()]);
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.DETAIL, skinnedDetail.getIndex());
         }
     }
 
-    // How the preview plays and stands while the look is set, nothing the player is given
-    private void addPreviewRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_PREVIEW));
-        addNumber(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_BLINK, EditorSetting.CHARACTER_EDITOR_LABEL_BLINK);
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_PREVIEW_BODY));
-        addNumber(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT,
-                EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT);
-        addAxes(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_HEAD, EditorSetting.CHARACTER_EDITOR_LABEL_HEAD);
+    private void addPreviewRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_PREVIEW));
+        addNumber(
+                characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_BLINK);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_PREVIEW_BODY));
+        addNumber(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT);
+        addAxes(
+                characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_HEAD);
     }
 
     private void addChannels(
-            CharacterDocumentInstance document,
+            CharacterDocumentInstance characterDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             String keyName,
             String labelPrefix) {
-
-        for (int channel = 0; channel < EditorSetting.CHARACTER_VIEW_CHANNEL_LABELS.length; channel++)
-            addNumber(document, rows, CharacterViewUtility.toKey(keyName, channel),
-                    labelPrefix + EditorSetting.CHARACTER_VIEW_CHANNEL_LABELS[channel]);
+        for (int channel = 0; channel < CharacterEditorSetting.CHARACTER_VIEW_CHANNEL_LABELS.length; channel++)
+            addNumber(characterDocumentInstance, rows, CharacterViewUtility.toKey(keyName, channel),
+                    labelPrefix + CharacterEditorSetting.CHARACTER_VIEW_CHANNEL_LABELS[channel]);
     }
 
-    // The build curve the player's weight slides across, then the girth the selected bone takes from it, the bone
-    // picked in the Rig or Weights tab
-    private void addBuildRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void addBuildRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (characterPropertyBranch.getAppearanceArpg() == null)
             return;
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_BUILD_CURVE));
-        addNumber(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_THIN, EditorSetting.CHARACTER_EDITOR_LABEL_THIN);
-        addNumber(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_HEAVY,
-                EditorSetting.CHARACTER_EDITOR_LABEL_HEAVY);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_BUILD_CURVE));
+        addNumber(
+                characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_THIN);
+        addNumber(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_HEAVY);
 
-        RigHandle rigHandle = characterPropertyBranch.resolveRig(document);
+        RigHandle rigHandle = characterPropertyBranch.resolveRig(characterDocumentInstance);
         String boneName = rigHandle.getBone(characterEditorManager.getSelectedBoneIndex()).getName();
 
-        addNumber(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_GIRTH,
-                EditorSetting.CHARACTER_EDITOR_LABEL_GIRTH + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR + boneName);
+        addNumber(
+                characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_GIRTH + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
+                        + boneName);
     }
 
     private void addAnchorPropertyRows(
-            CharacterDocumentInstance document,
+            CharacterDocumentInstance characterDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows) {
 
         ArpgObjectStruct anchor = characterPropertyBranch.getSelectedAnchor();
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_ANCHOR));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_ANCHOR));
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.CHARACTER_EDITOR_KEY_ADD_ANCHOR,
-                EditorSetting.CHARACTER_EDITOR_LABEL_ADD_ANCHOR));
+                CharacterEditorSetting.CHARACTER_EDITOR_KEY_ADD_ANCHOR,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_ADD_ANCHOR));
 
         if (anchor == null)
             return;
 
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE_ANCHOR,
-                EditorSetting.CHARACTER_EDITOR_LABEL_DUPLICATE_ANCHOR));
+                CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE_ANCHOR,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_DUPLICATE_ANCHOR));
         rows.add(CharacterViewRowStruct.action(
-                EditorSetting.CHARACTER_EDITOR_KEY_REMOVE_ANCHOR,
-                EditorSetting.CHARACTER_EDITOR_LABEL_REMOVE_ANCHOR));
+                CharacterEditorSetting.CHARACTER_EDITOR_KEY_REMOVE_ANCHOR,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_REMOVE_ANCHOR));
 
-        addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT,
-                EditorSetting.CHARACTER_EDITOR_LABEL_SLOT);
-        addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE,
-                EditorSetting.CHARACTER_EDITOR_LABEL_BONE);
-        addChoice(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD,
-                EditorSetting.CHARACTER_EDITOR_LABEL_HOLD);
-        addAxes(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION,
-                EditorSetting.CHARACTER_EDITOR_LABEL_POSITION);
-        addAxes(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION,
-                EditorSetting.CHARACTER_EDITOR_LABEL_ROTATION);
+        addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SLOT);
+        addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_BONE);
+        addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_HOLD);
+        addAxes(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_POSITION);
+        addAxes(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_ROTATION);
 
-        if (!ArpgUtility.getBoolean(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_HOLD, false))
-            addAxes(document, rows, EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SIZE,
-                    EditorSetting.CHARACTER_EDITOR_LABEL_SIZE);
+        if (!ArpgUtility.getBoolean(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HOLD, false))
+            addAxes(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SIZE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SIZE);
     }
 
     // Utility \\
 
     private void addAxes(
-            CharacterDocumentInstance document,
+            CharacterDocumentInstance characterDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             String keyName,
             String label) {
-
         for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
-            addNumber(document, rows, CharacterViewUtility.toKey(keyName, axis),
-                    label + EditorSetting.CHARACTER_VIEW_LABEL_SPACE + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
+            addNumber(
+                    characterDocumentInstance, rows, CharacterViewUtility.toKey(keyName, axis),
+                    label + CharacterEditorSetting.CHARACTER_VIEW_LABEL_SPACE
+                            + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
     }
 
     private void addNumber(
-            CharacterDocumentInstance document,
+            CharacterDocumentInstance characterDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             String key,
             String label) {
-
-        rows.add(CharacterViewRowStruct.number(key, label, characterPropertyBranch.getValueText(document, key)));
+        rows.add(
+                CharacterViewRowStruct.number(
+                        key, label, characterPropertyBranch.getValueText(characterDocumentInstance, key)));
     }
 
-    // Whether the game's creator offers the player a color, detail, overlay or feature
     private void addOffered(
-            CharacterDocumentInstance document,
+            CharacterDocumentInstance characterDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             AppearanceOptionKind kind,
             int index) {
-
-        addChoice(document, rows, CharacterPropertyBranch.toOfferedKey(kind, index),
-                EditorSetting.CHARACTER_EDITOR_LABEL_SHAPE_PLAYER);
+        addChoice(characterDocumentInstance, rows, CharacterPropertyBranch.toOfferedKey(kind, index),
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SHAPE_PLAYER);
     }
 
     private void addChoice(
-            CharacterDocumentInstance document,
+            CharacterDocumentInstance characterDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows,
             String key,
             String label) {
-
-        rows.add(CharacterViewRowStruct.choice(key, label, characterPropertyBranch.getValueText(document, key)));
+        rows.add(
+                CharacterViewRowStruct.choice(
+                        key, label, characterPropertyBranch.getValueText(characterDocumentInstance, key)));
     }
 }

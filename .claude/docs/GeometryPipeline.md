@@ -67,6 +67,9 @@ Files, Primitive Mesh, Macro Mesh, Rendering Pipeline, Mesh Limits. Tree mesh va
   packet so texture streaming knows what to keep.
 - **Skinned draws:** `SkinnedBufferInstance` writes each draw's bone palette (`Matrix4.writeAffineRows`) and appearance
   row; `SkinnedBufferManager.upload` sends it once per frame.
+- **No world, no air block.** `DynamicGeometryManager.bindBlockManager` caches the air block's geometry type when the
+  world pipeline binds its blocks, and `SubCellSampleBranch.start` reads it from there. An engine without a world
+  pipeline (the launcher) never binds blocks, so nothing reads a missing air block at startup.
 
 ## Structs kept
 
@@ -99,8 +102,8 @@ records; `SkinnedOverlayStruct`, `SkinnedVariantStruct`), packed per-draw rows (
   file fails loudly. There is no conversion path and no ARPG tool command for meshes.
 - **The packed vertex slots, the rigged VAO and `includes/` must agree.** Change `RIGGED_MESH_VERTEX_*`,
   `RIGGED_MESH_ATTRIBUTE_*` and the shader's unpacking together.
-- **Rigged meshes without baked `normals` compute them at load.** 32 of the shipped 40 carry none; resaving them in
-  the character editor bakes them in.
+- **Rigged meshes carry baked `normals`.** All 40 shipped ones do (`RiggedMeshArpgUtility.write` bakes them on every
+  save); a file without them still computes them at load, so a mesh written by anything else costs that work.
 - **A VAO is per GL context.** Draw through `VAOManager.getVAOForWindow`, never a handle's template.
 - **Sub-voxel scratch is per thread.** Call `meshGrid` with the caller's own quad list; never share one across threads.
 - **`DynamicGeometryManager` binds world managers late** (`bindBlockManager` and the rest), as the world pipeline is

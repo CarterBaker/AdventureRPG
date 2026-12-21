@@ -21,7 +21,7 @@ public class TreeDocumentInstance extends InstancePackage {
 
     // Preview
     private RigHandle rigHandle;
-    private AnimationTreeHandle previewTree;
+    private AnimationTreeHandle previewAnimationTreeHandle;
     private String previewError;
     private int previewRevision;
 
@@ -35,10 +35,10 @@ public class TreeDocumentInstance extends InstancePackage {
 
     // Management \\
 
-    public void setPreview(AnimationTreeHandle previewTree) {
+    public void setPreview(AnimationTreeHandle previewAnimationTreeHandle) {
 
-        this.rigHandle = previewTree.getRigHandle();
-        this.previewTree = previewTree;
+        this.rigHandle = previewAnimationTreeHandle.getRigHandle();
+        this.previewAnimationTreeHandle = previewAnimationTreeHandle;
         this.previewError = null;
         this.previewRevision++;
     }
@@ -47,7 +47,7 @@ public class TreeDocumentInstance extends InstancePackage {
 
         if (rigHandle != this.rigHandle) {
             this.rigHandle = rigHandle;
-            this.previewTree = null;
+            this.previewAnimationTreeHandle = null;
             this.previewRevision++;
         }
 
@@ -69,11 +69,11 @@ public class TreeDocumentInstance extends InstancePackage {
     }
 
     public boolean hasPreviewTree() {
-        return previewTree != null;
+        return previewAnimationTreeHandle != null;
     }
 
     public AnimationTreeHandle getPreviewTree() {
-        return previewTree;
+        return previewAnimationTreeHandle;
     }
 
     public boolean hasPreviewError() {

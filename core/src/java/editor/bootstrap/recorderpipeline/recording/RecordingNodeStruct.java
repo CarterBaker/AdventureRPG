@@ -18,7 +18,7 @@ public class RecordingNodeStruct extends StructPackage {
 
     // Node
     private int clipIndex;
-    private RecordingBodyTrackStruct track;
+    private RecordingBodyTrackStruct recordingBodyTrackStruct;
     private RecorderNodeKind kind;
     private int value;
     private String label;
@@ -43,7 +43,7 @@ public class RecordingNodeStruct extends StructPackage {
 
     public void set(
             int clipIndex,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             RecorderNodeKind kind,
             int value,
             String label,
@@ -51,11 +51,11 @@ public class RecordingNodeStruct extends StructPackage {
             int endSample,
             float takeStart,
             float takeEnd,
-            RecordingClipStruct clip) {
+            RecordingClipInstance recordingClipInstance) {
 
         // Node
         this.clipIndex = clipIndex;
-        this.track = track;
+        this.recordingBodyTrackStruct = recordingBodyTrackStruct;
         this.kind = kind;
         this.value = value;
         this.label = label;
@@ -67,11 +67,16 @@ public class RecordingNodeStruct extends StructPackage {
         this.takeEnd = takeEnd;
 
         // Drawn
-        this.start = Math.clamp(clip.toTimelineTime(takeStart), clip.getStart(), clip.getEnd());
-        this.end = Math.clamp(clip.toTimelineTime(takeEnd), clip.getStart(), clip.getEnd());
+        this.start = Math.clamp(
+                recordingClipInstance.toTimelineTime(takeStart), recordingClipInstance.getStart(),
+                recordingClipInstance.getEnd());
+        this.end = Math.clamp(
+                recordingClipInstance.toTimelineTime(takeEnd), recordingClipInstance.getStart(),
+                recordingClipInstance.getEnd());
     }
 
     public void setEditing(int previousValue, float earliestStart, float latestStart, boolean movable) {
+
         this.previousValue = previousValue;
         this.earliestStart = earliestStart;
         this.latestStart = latestStart;
@@ -93,7 +98,7 @@ public class RecordingNodeStruct extends StructPackage {
     }
 
     public RecordingBodyTrackStruct getTrack() {
-        return track;
+        return recordingBodyTrackStruct;
     }
 
     public RecorderNodeKind getKind() {
@@ -148,7 +153,6 @@ public class RecordingNodeStruct extends StructPackage {
         return latestStart;
     }
 
-    // Only a node whose start lies inside its clip, with room to move, can be dragged
     public boolean isMovable() {
         return movable && earliestStart <= latestStart;
     }

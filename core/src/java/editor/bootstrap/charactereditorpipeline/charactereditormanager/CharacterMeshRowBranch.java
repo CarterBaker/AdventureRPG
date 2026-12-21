@@ -1,6 +1,7 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.infopipeline.InfoSetting;
@@ -37,7 +38,7 @@ class CharacterMeshRowBranch extends BranchPackage {
     private ObjectArrayList<String> partKeys;
     private ObjectArrayList<String> influenceLines;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -49,6 +50,7 @@ class CharacterMeshRowBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.characterSelectionBranch = get(CharacterSelectionBranch.class);
@@ -58,11 +60,13 @@ class CharacterMeshRowBranch extends BranchPackage {
 
     // List \\
 
-    void addPartRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void addPartRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_PARTS));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_PARTS));
         partKeys.clear();
-        characterMeshBranch.collectPartKeys(document, partKeys);
+        characterMeshBranch.collectPartKeys(characterDocumentInstance, partKeys);
 
         for (int i = 0; i < partKeys.size(); i++) {
 
@@ -72,19 +76,20 @@ class CharacterMeshRowBranch extends BranchPackage {
                 continue;
 
             rows.add(CharacterViewRowStruct.item(
-                    CharacterViewUtility.toKey(EditorSetting.CHARACTER_EDITOR_KEY_MESH_PART, partKey),
-                    toPartLabel(document, partKey),
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_PART, partKey),
+                    toPartLabel(characterDocumentInstance, partKey),
                     partKey.equals(characterEditorManager.getActivePartKey())));
         }
     }
 
-    private String toPartLabel(CharacterDocumentInstance document, String partKey) {
+    private String toPartLabel(CharacterDocumentInstance characterDocumentInstance, String partKey) {
 
-        MeshHandle meshHandle = characterMeshBranch.resolvePartMesh(document, partKey);
-        CharacterMeshDocumentInstance meshDocument = characterMeshBranch.open(meshHandle);
-        String label = partKey + EditorSetting.CHARACTER_VIEW_PAIR_SEPARATOR + toLocalName(meshHandle.getMeshName());
+        MeshHandle meshHandle = characterMeshBranch.resolvePartMesh(characterDocumentInstance, partKey);
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = characterMeshBranch.open(meshHandle);
+        String label =
+                partKey + CharacterEditorSetting.CHARACTER_VIEW_PAIR_SEPARATOR + toLocalName(meshHandle.getMeshName());
 
-        return meshDocument != null && meshDocument.isDirty()
+        return characterMeshDocumentInstance != null && characterMeshDocumentInstance.isDirty()
                 ? label + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
                 : label;
     }
@@ -97,34 +102,42 @@ class CharacterMeshRowBranch extends BranchPackage {
 
     void buildMeshRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterMeshDocumentInstance document = characterEditorManager.getActiveMeshDocument();
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = characterEditorManager.getActiveMeshDocument();
 
-        if (!addDocumentHeader(document, rows))
+        if (!addDocumentHeader(characterMeshDocumentInstance, rows))
             return;
 
-        boolean selected = characterSelectionBranch.getSelectedCount(document) > 0;
+        boolean selected = characterSelectionBranch.getSelectedCount(characterMeshDocumentInstance) > 0;
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_OPTIONS));
-        addChoice(rows, EditorSetting.CHARACTER_EDITOR_KEY_MESH_PROPORTIONAL,
-                EditorSetting.CHARACTER_EDITOR_LABEL_PROPORTIONAL);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_OPTIONS));
+        addChoice(rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_PROPORTIONAL,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_PROPORTIONAL);
 
         if (characterEditorManager.isProportional())
-            addNumber(rows, EditorSetting.CHARACTER_EDITOR_KEY_MESH_RADIUS,
-                    EditorSetting.CHARACTER_EDITOR_LABEL_RADIUS);
+            addNumber(rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_RADIUS,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_RADIUS);
 
-        addNumber(rows, EditorSetting.CHARACTER_EDITOR_KEY_MESH_SNAP, EditorSetting.CHARACTER_EDITOR_LABEL_SNAP);
+        addNumber(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_SNAP,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SNAP);
 
         if (selected) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_SELECTION));
-            addAxes(rows, EditorSetting.CHARACTER_EDITOR_KEY_MESH_CENTER, EditorSetting.CHARACTER_EDITOR_LABEL_CENTER);
-            addAxes(rows, EditorSetting.CHARACTER_EDITOR_KEY_MESH_SIZE, EditorSetting.CHARACTER_EDITOR_LABEL_SIZE);
-            addAxes(rows, EditorSetting.CHARACTER_EDITOR_KEY_MESH_ROTATE, EditorSetting.CHARACTER_EDITOR_LABEL_TURN);
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_SELECTION));
+            addAxes(
+                    rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_CENTER,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_CENTER);
+            addAxes(
+                    rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_SIZE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SIZE);
+            addAxes(
+                    rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_ROTATE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TURN);
         }
 
-        if (characterSculptBranch.findSelectedFaceTexture(document) != null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_FACES));
-            addChoice(rows, EditorSetting.CHARACTER_EDITOR_KEY_FACE_TEXTURE,
-                    EditorSetting.CHARACTER_EDITOR_LABEL_TEXTURE);
+        if (characterSculptBranch.findSelectedFaceTexture(characterMeshDocumentInstance) != null) {
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_FACES));
+            addChoice(rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_FACE_TEXTURE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TEXTURE);
         }
 
         addPartToolRows(rows);
@@ -133,25 +146,33 @@ class CharacterMeshRowBranch extends BranchPackage {
 
     private void addPartToolRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_NEW_PART));
-        addChoice(rows, EditorSetting.CHARACTER_EDITOR_KEY_PART_SHAPE, EditorSetting.CHARACTER_EDITOR_LABEL_SHAPE);
-        addNumber(rows, EditorSetting.CHARACTER_EDITOR_KEY_PART_SIZE, EditorSetting.CHARACTER_EDITOR_LABEL_SIZE);
-        addChoice(rows, EditorSetting.CHARACTER_EDITOR_KEY_PART_TEXTURE, EditorSetting.CHARACTER_EDITOR_LABEL_TEXTURE);
-        addAction(rows, EditorSetting.CHARACTER_EDITOR_KEY_ADD_PART,
-                EditorSetting.CHARACTER_EDITOR_LABEL_ADD_PART + characterEditorManager.getSelectedBoneName());
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_NEW_PART));
+        addChoice(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_SHAPE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SHAPE);
+        addNumber(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_SIZE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SIZE);
+        addChoice(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_TEXTURE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TEXTURE);
+        addAction(rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ADD_PART,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_ADD_PART + characterEditorManager.getSelectedBoneName());
     }
 
     // Topology \\
 
     void buildTopologyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterMeshDocumentInstance document = characterEditorManager.getActiveMeshDocument();
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = characterEditorManager.getActiveMeshDocument();
 
-        if (!addDocumentHeader(document, rows))
+        if (!addDocumentHeader(characterMeshDocumentInstance, rows))
             return;
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_TOPOLOGY_HEADER_STATS));
-        rows.add(CharacterViewRowStruct.header(characterEditorManager.getTopologyStatsText(document)));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_TOPOLOGY_HEADER_STATS));
+        rows.add(
+                CharacterViewRowStruct.header(
+                        characterEditorManager.getTopologyStatsText(characterMeshDocumentInstance)));
 
         addFileRows(rows);
     }
@@ -163,9 +184,13 @@ class CharacterMeshRowBranch extends BranchPackage {
         if (!addDocumentHeader(characterEditorManager.getActiveMeshDocument(), rows))
             return;
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_SHAPE_KEYS));
-        addChoice(rows, EditorSetting.CHARACTER_EDITOR_KEY_EDIT_SHAPE, EditorSetting.CHARACTER_EDITOR_LABEL_EDIT_SHAPE);
-        addAction(rows, EditorSetting.CHARACTER_EDITOR_KEY_ADD_SHAPE, EditorSetting.CHARACTER_EDITOR_LABEL_ADD_SHAPE);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_SHAPE_KEYS));
+        addChoice(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_EDIT_SHAPE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_EDIT_SHAPE);
+        addAction(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ADD_SHAPE,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_ADD_SHAPE);
 
         addFileRows(rows);
     }
@@ -174,29 +199,31 @@ class CharacterMeshRowBranch extends BranchPackage {
 
     void buildWeightRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterMeshDocumentInstance document = characterEditorManager.getActiveMeshDocument();
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = characterEditorManager.getActiveMeshDocument();
 
-        if (!addDocumentHeader(document, rows))
+        if (!addDocumentHeader(characterMeshDocumentInstance, rows))
             return;
 
         rows.add(CharacterViewRowStruct.header(characterEditorManager.getSelectedBoneName()));
-        addNumber(rows, EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_TARGET, EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT);
+        addNumber(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_TARGET,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT);
 
-        addInfluenceRows(document, rows);
+        addInfluenceRows(characterMeshDocumentInstance, rows);
         addFileRows(rows);
     }
 
     private void addInfluenceRows(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows) {
 
         influenceLines.clear();
-        characterMeshPropertyBranch.collectActiveInfluences(document, influenceLines);
+        characterMeshPropertyBranch.collectActiveInfluences(characterMeshDocumentInstance, influenceLines);
 
         if (influenceLines.isEmpty())
             return;
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_ACTIVE_VERTEX));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_ACTIVE_VERTEX));
 
         for (int i = 0; i < influenceLines.size(); i++)
             rows.add(CharacterViewRowStruct.header(influenceLines.get(i)));
@@ -204,42 +231,52 @@ class CharacterMeshRowBranch extends BranchPackage {
 
     // Shared \\
 
-    // The active part's mesh name and counts; false, after saying why, when the part has no mesh file to edit
     private boolean addDocumentHeader(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        if (document == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_NO_MESH));
+        if (characterMeshDocumentInstance == null) {
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_NO_MESH));
             return false;
         }
 
-        String meshName = toLocalName(document.getMeshName());
+        String meshName = toLocalName(characterMeshDocumentInstance.getMeshName());
 
-        rows.add(CharacterViewRowStruct.header(
-                document.isDirty() ? meshName + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER : meshName));
-        rows.add(CharacterViewRowStruct.header(characterMeshPropertyBranch.getStatsText(document)));
+        rows.add(
+                CharacterViewRowStruct.header(
+                        characterMeshDocumentInstance.isDirty()
+                                ? meshName + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
+                                : meshName));
+        rows.add(
+                CharacterViewRowStruct.header(characterMeshPropertyBranch.getStatsText(characterMeshDocumentInstance)));
 
         return true;
     }
 
     private void addFileRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_EDITOR_HEADER_MESH_FILE));
-        addAction(rows, EditorSetting.CHARACTER_EDITOR_KEY_UNDO, EditorSetting.CHARACTER_EDITOR_LABEL_UNDO);
-        addAction(rows, EditorSetting.CHARACTER_EDITOR_KEY_REDO, EditorSetting.CHARACTER_EDITOR_LABEL_REDO);
-        addAction(rows, EditorSetting.CHARACTER_EDITOR_KEY_SAVE_MESH, EditorSetting.CHARACTER_EDITOR_LABEL_SAVE_MESH);
-        addAction(rows, EditorSetting.CHARACTER_EDITOR_KEY_REVERT_MESH,
-                EditorSetting.CHARACTER_EDITOR_LABEL_REVERT_MESH);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_MESH_FILE));
+        addAction(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_UNDO,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_UNDO);
+        addAction(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_REDO,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_REDO);
+        addAction(
+                rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SAVE_MESH,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SAVE_MESH);
+        addAction(rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_REVERT_MESH,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_REVERT_MESH);
     }
 
     // Utility \\
 
     private void addAxes(ObjectArrayList<CharacterViewRowStruct> rows, String keyName, String label) {
-
         for (int axis = 0; axis < EditorSetting.CHARACTER_VIEW_AXIS_LABELS.length; axis++)
-            addNumber(rows, CharacterViewUtility.toKey(keyName, axis),
-                    label + EditorSetting.CHARACTER_VIEW_LABEL_SPACE + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
+            addNumber(
+                    rows, CharacterViewUtility.toKey(keyName, axis),
+                    label + CharacterEditorSetting.CHARACTER_VIEW_LABEL_SPACE
+                            + EditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]);
     }
 
     private void addNumber(ObjectArrayList<CharacterViewRowStruct> rows, String key, String label) {

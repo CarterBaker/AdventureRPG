@@ -11,7 +11,7 @@ import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;
-import editor.runtime.animationtreeeditor.AnimationTreeEditorSetting;
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowSource;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.panel.CharacterViewTemplateStruct;

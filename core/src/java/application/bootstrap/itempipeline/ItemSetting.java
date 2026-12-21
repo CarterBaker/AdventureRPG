@@ -1,13 +1,16 @@
 package application.bootstrap.itempipeline;
 
 import application.bootstrap.vehiclepipeline.VehicleSetting;
+import engine.graphics.color.Color;
 import engine.root.EngineSetting;
+import engine.util.mathematics.vectors.Vector4;
 
 public class ItemSetting {
 
     /*
      * Every constant the item pipeline owns: the item definition and tool type keys, equipment, painted and worn items,
-     * item actions, block pieces, categories, containers and the item rotation buffer.
+     * item actions, block pieces, categories, containers, the item rotation buffer and the inventory's view, render,
+     * frames and colours.
      */
 
     // Tool Type Loader
@@ -163,4 +166,54 @@ public class ItemSetting {
     // Item Rotation Buffer
     public static final String ITEM_ROTATION_DATA_UBO = "ItemRotationData";
     public static final String UNIFORM_ROTATIONS = "u_rotations";
+
+    // Inventory View
+    public static final float INVENTORY_VIEW_DEFAULT_YAW_DEGREES = 0f;
+    public static final float INVENTORY_VIEW_TURN_DEGREES_PER_PIXEL = 0.5f;
+    public static final float INVENTORY_VIEW_PITCH_DEFAULT_DEGREES = 62f;
+    public static final float INVENTORY_VIEW_PITCH_MIN_DEGREES = 30f;
+    public static final float INVENTORY_VIEW_PITCH_MAX_DEGREES = 89f;
+    public static final float INVENTORY_VIEW_FOV_DEGREES = 30f;
+    public static final float INVENTORY_VIEW_FILL = 1.15f;
+    public static final float INVENTORY_VIEW_DEPTH_MARGIN = 1.5f;
+    public static final float INVENTORY_VIEW_NEAR_MIN = 0.01f;
+    public static final float INVENTORY_VIEW_ZOOM_MIN = 1f;
+    public static final float INVENTORY_VIEW_ZOOM_MAX = 2f;
+    public static final float INVENTORY_VIEW_ZOOM_STEP = 1.15f;
+    public static final float INVENTORY_ICON_FILL = 0.74f;
+    public static final float INVENTORY_ICON_PITCH_DEGREES = 22f;
+    public static final float INVENTORY_ICON_YAW_DEGREES = -34f;
+    public static final float INVENTORY_HELD_ICON_SIZE = 72f;
+    public static final float INVENTORY_DEPTH_RANGE = 8192f;
+    public static final float INVENTORY_PREVIEW_FILL = 0.84f;
+    public static final float INVENTORY_ROTATE_DEGREES_PER_PIXEL = 0.6f;
+    public static final float INVENTORY_PREVIEW_ZOOM_MIN = 1f;
+    public static final float INVENTORY_PREVIEW_ZOOM_MAX = 3.5f;
+    public static final float INVENTORY_PREVIEW_ZOOM_STEP = 1.15f;
+    public static final float INVENTORY_PREVIEW_PAN_PER_PIXEL = 0.0025f;
+    public static final int INVENTORY_DRAW_DEPTH = 0;
+    public static final int INVENTORY_RING_ROW_LENGTH = 5;
+
+    // Inventory Render
+    public static final String UNIFORM_INVENTORY_PROJECTION = "u_projection";
+    public static final String UNIFORM_INVENTORY_MODEL = "u_model";
+    public static final String UNIFORM_INVENTORY_TINT = "u_tint";
+
+    // Inventory Frames
+    public static final float INVENTORY_FRAME_DEPTH_SHARE = 0.98f;
+    public static final float INVENTORY_FRAME_TIME_PERIOD = 1000f;
+    public static final String MATERIAL_INVENTORY_FRAME = "items/TierFrameMaterial";
+    public static final String MESH_INVENTORY_FRAME = "util/BlitMesh";
+    public static final String UNIFORM_FRAME_COLOR = "u_frameColor";
+    public static final String UNIFORM_FRAME_EFFECTS = "u_frameEffects";
+    public static final String UNIFORM_FRAME_MOTION = "u_frameMotion";
+
+    // Inventory Colors
+    public static final Color INVENTORY_EYE_SHOWN_COLOR = new Color(1f, 1f, 1f, 1f);
+    public static final Color INVENTORY_EYE_HIDDEN_COLOR = new Color(1f, 1f, 1f, 0f);
+    public static final Color INVENTORY_LOCKED_COLOR = new Color(1f, 0.45f, 0.36f, 1f);
+    public static final Vector4 INVENTORY_TINT_NONE = new Vector4(1f, 1f, 1f, 0f);
+    public static final Vector4 INVENTORY_TINT_HIDDEN = new Vector4(0.35f, 0.35f, 0.35f, 0.55f);
+    public static final Vector4 INVENTORY_TINT_VALID = new Vector4(0.45f, 1f, 0.5f, 0.45f);
+    public static final Vector4 INVENTORY_TINT_INVALID = new Vector4(1f, 0.35f, 0.3f, 0.55f);
 }

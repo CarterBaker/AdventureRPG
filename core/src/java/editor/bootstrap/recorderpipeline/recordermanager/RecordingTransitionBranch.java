@@ -1,13 +1,13 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingTransitionStruct;
 import editor.bootstrap.transitionpipeline.TransitionSetting;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
 import editor.bootstrap.transitionpipeline.transitionmanager.TransitionManager;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -37,7 +37,7 @@ class RecordingTransitionBranch extends BranchPackage {
     // Internal
     private TransitionManager transitionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -46,123 +46,126 @@ class RecordingTransitionBranch extends BranchPackage {
 
     // Resolve \\
 
-    // The transition the picture passes through at the moment, cleared when there is none
-    void resolve(RecordingInstance recording, float time, RecordingTransitionStruct transition) {
+    void resolve(RecordingInstance recordingInstance, float time, RecordingTransitionStruct recordingTransitionStruct) {
 
-        transition.clear();
+        recordingTransitionStruct.clear();
 
-        if (recording != null)
-            resolveWithin(recording, recording, time, time, transition);
+        if (recordingInstance != null)
+            resolveWithin(recordingInstance, recordingInstance, time, time, recordingTransitionStruct);
     }
 
-    // The transition of the highest clip showing a picture whose edge's transition runs across the moment; with
-    // none here, the one inside the nested recording the picture is drawn from, at the moment mapped into it
     private void resolveWithin(
-            RecordingInstance timeline,
-            RecordingInstance recording,
+            RecordingInstance timelineRecordingInstance,
+            RecordingInstance recordingInstance,
             float timelineTime,
             float time,
-            RecordingTransitionStruct transition) {
+            RecordingTransitionStruct recordingTransitionStruct) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
-        RecordingClipStruct found = null;
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
+        RecordingClipInstance foundRecordingClipInstance = null;
         RecorderClipEdge foundEdge = null;
-        RecordingClipStruct shown = null;
+        RecordingClipInstance shownRecordingClipInstance = null;
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (!clip.showsPictureAt(time))
+            if (!recordingClipInstance.showsPictureAt(time))
                 continue;
 
-            if (shown == null || clip.getLane() >= shown.getLane())
-                shown = clip;
+            if (shownRecordingClipInstance == null || recordingClipInstance.getLane() >= shownRecordingClipInstance.getLane())
+                shownRecordingClipInstance = recordingClipInstance;
 
-            if (found != null && clip.getLane() < found.getLane())
+            if (foundRecordingClipInstance != null && recordingClipInstance.getLane() < foundRecordingClipInstance.getLane())
                 continue;
 
             for (int e = 0; e < RecorderClipEdge.VALUES.length; e++) {
 
                 RecorderClipEdge edge = RecorderClipEdge.VALUES[e];
 
-                if (clip.isInTransition(edge, time)) {
-                    found = clip;
+                if (recordingClipInstance.isInTransition(edge, time)) {
+                    foundRecordingClipInstance = recordingClipInstance;
                     foundEdge = edge;
                 }
             }
         }
 
-        if (found == null) {
+        if (foundRecordingClipInstance == null) {
 
-            if (shown != null && shown.getChild() != null)
-                resolveWithin(timeline, shown.getChild(), timelineTime, shown.toChildTime(time), transition);
+            if (shownRecordingClipInstance != null && shownRecordingClipInstance.getChild() != null)
+                resolveWithin(
+                        timelineRecordingInstance, shownRecordingClipInstance.getChild(), timelineTime,
+                        shownRecordingClipInstance.toChildTime(time), recordingTransitionStruct);
 
             return;
         }
 
-        RecordingClipStruct carried = recording.findAdjoiningClip(found, foundEdge == RecorderClipEdge.START);
+        RecordingClipInstance carriedRecordingClipInstance =
+                recordingInstance.findAdjoiningClip(foundRecordingClipInstance, foundEdge == RecorderClipEdge.START);
 
-        if (carried != null && !carried.showsPicture())
-            carried = null;
+        if (carriedRecordingClipInstance != null && !carriedRecordingClipInstance.showsPicture())
+            carriedRecordingClipInstance = null;
 
-        transition.set(
-                found,
-                foundEdge,
-                carried,
-                resolveHandle(found, foundEdge),
-                resolveMix(found, foundEdge, time),
-                carried != null || timeline.showsPictureWithout(timelineTime, found));
+        recordingTransitionStruct.set(
+                foundRecordingClipInstance, foundEdge, carriedRecordingClipInstance,
+                resolveHandle(foundRecordingClipInstance, foundEdge),
+                resolveMix(foundRecordingClipInstance, foundEdge, time),
+                carriedRecordingClipInstance != null
+                        || timelineRecordingInstance.showsPictureWithout(timelineTime, foundRecordingClipInstance));
     }
 
-    // How far the picture has gone over at the moment, eased as the transition paces itself
-    float resolveMix(RecordingClipStruct clip, RecorderClipEdge edge, float time) {
+    float resolveMix(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge, float time) {
 
-        float seconds = clip.resolveTransitionSeconds(edge);
-        float progress = seconds > 0f ? Math.clamp((time - clip.resolveTransitionStart(edge)) / seconds, 0f, 1f) : 1f;
+        float seconds = recordingClipInstance.resolveTransitionSeconds(edge);
+        float progress =
+                seconds > 0f
+                        ? Math.clamp((time - recordingClipInstance.resolveTransitionStart(edge)) / seconds, 0f, 1f)
+                        : 1f;
 
-        return resolveHandle(clip, edge).getEasing().apply(progress);
+        return resolveHandle(recordingClipInstance, edge).getEasing().apply(progress);
     }
 
-    TransitionHandle resolveHandle(RecordingClipStruct clip, RecorderClipEdge edge) {
-        return transitionManager.resolveTransition(clip.getTransitionName(edge));
+    TransitionHandle resolveHandle(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge) {
+        return transitionManager.resolveTransition(recordingClipInstance.getTransitionName(edge));
     }
 
-    // How loud the clip's own sounds are at the moment: faded in across the transition into it and out across the
-    // one out of it
-    float resolveGain(RecordingClipStruct clip, float time) {
+    float resolveGain(RecordingClipInstance recordingClipInstance, float time) {
 
         float gain = 1f;
 
-        if (clip.isInTransition(RecorderClipEdge.START, time))
-            gain *= resolveMix(clip, RecorderClipEdge.START, time);
+        if (recordingClipInstance.isInTransition(RecorderClipEdge.START, time))
+            gain *= resolveMix(recordingClipInstance, RecorderClipEdge.START, time);
 
-        if (clip.isInTransition(RecorderClipEdge.END, time))
-            gain *= 1f - resolveMix(clip, RecorderClipEdge.END, time);
+        if (recordingClipInstance.isInTransition(RecorderClipEdge.END, time))
+            gain *= 1f - resolveMix(recordingClipInstance, RecorderClipEdge.END, time);
 
         return gain;
     }
 
     // Edit \\
 
-    // The transition laid on the edge, running as long as asked within what the clip leaves it
     void setTransition(
-            RecordingClipStruct clip,
+            RecordingClipInstance recordingClipInstance,
             RecorderClipEdge edge,
             TransitionHandle transitionHandle,
             float seconds) {
-        clip.setTransition(edge, transitionHandle.getTransitionName(), clampSeconds(clip, edge, seconds));
+        recordingClipInstance.setTransition(
+                edge, transitionHandle.getTransitionName(), clampSeconds(recordingClipInstance, edge, seconds));
     }
 
-    void setSeconds(RecordingClipStruct clip, RecorderClipEdge edge, float seconds) {
-        clip.setTransitionSeconds(edge, clampSeconds(clip, edge, seconds));
+    void setSeconds(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge, float seconds) {
+        recordingClipInstance.setTransitionSeconds(edge, clampSeconds(recordingClipInstance, edge, seconds));
     }
 
-    // No shorter than a transition may be, and no longer than the clip leaves beside the other edge's transition
-    float clampSeconds(RecordingClipStruct clip, RecorderClipEdge edge, float seconds) {
+    float clampSeconds(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge, float seconds) {
 
         RecorderClipEdge other = edge == RecorderClipEdge.START ? RecorderClipEdge.END : RecorderClipEdge.START;
-        float room = clip.getLength() - (clip.hasTransition(other) ? clip.getTransitionSeconds(other) : 0f);
+        float room =
+                recordingClipInstance.getLength()
+                        - (
+                                recordingClipInstance.hasTransition(other)
+                                        ? recordingClipInstance.getTransitionSeconds(other)
+                                        : 0f);
 
         return Math.clamp(seconds, TransitionSetting.TRANSITION_MIN_SECONDS,
                 Math
@@ -170,78 +173,79 @@ class RecordingTransitionBranch extends BranchPackage {
                 Math.min(room, TransitionSetting.TRANSITION_MAX_SECONDS)));
     }
 
-    // How long the edge's transition runs if its far side is dragged to the moment
-    float resolveSecondsTo(RecordingClipStruct clip, RecorderClipEdge edge, float time) {
-        return clampSeconds(clip, edge, edge == RecorderClipEdge.START ? time - clip.getStart() : clip.getEnd() - time);
+    float resolveSecondsTo(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge, float time) {
+        return clampSeconds(
+                recordingClipInstance, edge,
+                edge == RecorderClipEdge.START
+                        ? time - recordingClipInstance.getStart()
+                        : recordingClipInstance.getEnd() - time);
     }
 
-    // The moment the far side of the edge's transition stands at, running for the seconds
-    float resolveFarSide(RecordingClipStruct clip, RecorderClipEdge edge, float seconds) {
-        return edge == RecorderClipEdge.START ? clip.getStart() + seconds : clip.getEnd() - seconds;
+    float resolveFarSide(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge, float seconds) {
+        return edge == RecorderClipEdge.START
+                ? recordingClipInstance.getStart() + seconds
+                : recordingClipInstance.getEnd() - seconds;
     }
 
     // Find \\
 
-    // The clip edge a transition dropped at the moment on the lane lands on: the nearer edge of the clip under it,
-    // or of a clip whose edge lies within the tolerance; the end of a clip another follows on its lane hands over to
-    // the following clip's start; -1 for none
-    int findDropTarget(RecordingInstance recording, float time, int lane, float tolerance) {
+    int findDropTarget(RecordingInstance recordingInstance, float time, int lane, float tolerance) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
-        int clipIndex = recording.findClipAt(time, lane);
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
+        int clipIndex = recordingInstance.findClipAt(time, lane);
 
         for (int i = 0; i < clips.size() && clipIndex == EngineSetting.INDEX_NOT_FOUND; i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (clip.getLane() == lane && time >= clip.getStart() - tolerance && time <= clip.getEnd() + tolerance)
+            if (recordingClipInstance.getLane() == lane && time >= recordingClipInstance.getStart() - tolerance
+                    && time <= recordingClipInstance.getEnd() + tolerance)
                 clipIndex = i;
         }
 
         if (clipIndex == EngineSetting.INDEX_NOT_FOUND)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        RecordingClipStruct clip = clips.get(clipIndex);
+        RecordingClipInstance recordingClipInstance = clips.get(clipIndex);
 
-        return resolveEdgeTarget(recording, clipIndex,
-                time < clip.getStart() + clip.getLength() * EditorSetting.RECORDER_TRANSITION_EDGE_SHARE
+        return resolveEdgeTarget(
+                recordingInstance, clipIndex,
+                time < recordingClipInstance.getStart()
+                        + recordingClipInstance.getLength() * RecorderSetting.RECORDER_TRANSITION_EDGE_SHARE
                         ? RecorderClipEdge.START
                         : RecorderClipEdge.END);
     }
 
-    // The clip edge a transition laid on the clip's edge lands on: the edge itself, or the start of the clip that
-    // follows on its lane when the edge is its end
-    int resolveEdgeTarget(RecordingInstance recording, int clipIndex, RecorderClipEdge edge) {
+    int resolveEdgeTarget(RecordingInstance recordingInstance, int clipIndex, RecorderClipEdge edge) {
 
-        RecordingClipStruct following = edge == RecorderClipEdge.END
-                ? recording.findAdjoiningClip(recording.getClips().get(clipIndex), false)
+        RecordingClipInstance followingRecordingClipInstance = edge == RecorderClipEdge.END
+                ? recordingInstance.findAdjoiningClip(recordingInstance.getClips().get(clipIndex), false)
                 : null;
 
-        return following != null
-                ? toTarget(recording.getClips().indexOf(following), RecorderClipEdge.START)
+        return followingRecordingClipInstance != null
+                ? toTarget(recordingInstance.getClips().indexOf(followingRecordingClipInstance), RecorderClipEdge.START)
                 : toTarget(clipIndex, edge);
     }
 
-    // The clip edge whose transition runs under the moment on the lane, the highest clip's where two meet; -1 for
-    // none
-    int findTransitionAt(RecordingInstance recording, float time, int lane, float tolerance) {
+    int findTransitionAt(RecordingInstance recordingInstance, float time, int lane, float tolerance) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = clips.size() - 1; i >= 0; i--) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (clip.getLane() != lane)
+            if (recordingClipInstance.getLane() != lane)
                 continue;
 
             for (int e = 0; e < RecorderClipEdge.VALUES.length; e++) {
 
                 RecorderClipEdge edge = RecorderClipEdge.VALUES[e];
-                float from = clip.resolveTransitionStart(edge);
-                float seconds = clip.resolveTransitionSeconds(edge);
+                float from = recordingClipInstance.resolveTransitionStart(edge);
+                float seconds = recordingClipInstance.resolveTransitionSeconds(edge);
 
-                if (clip.hasTransition(edge) && time >= from - tolerance && time <= from + seconds + tolerance)
+                if (recordingClipInstance.hasTransition(edge) && time >= from - tolerance
+                        && time <= from + seconds + tolerance)
                     return toTarget(i, edge);
             }
         }
@@ -249,9 +253,8 @@ class RecordingTransitionBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The moment of the timeline a clip edge stands at
-    float resolveEdgeTime(RecordingClipStruct clip, RecorderClipEdge edge) {
-        return edge == RecorderClipEdge.START ? clip.getStart() : clip.getEnd();
+    float resolveEdgeTime(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge) {
+        return edge == RecorderClipEdge.START ? recordingClipInstance.getStart() : recordingClipInstance.getEnd();
     }
 
     // Targets \\
@@ -268,9 +271,7 @@ class RecordingTransitionBranch extends BranchPackage {
         return RecorderClipEdge.VALUES[target % RecorderClipEdge.VALUES.length];
     }
 
-    // The number typed, NaN when it is not one or lies outside the bounds
     float parseSeconds(String text) {
-
         try {
             float value = Float.parseFloat(text.trim());
             return value >= TransitionSetting.TRANSITION_MIN_SECONDS

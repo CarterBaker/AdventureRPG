@@ -7,6 +7,7 @@ import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderExportResult;
 import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
@@ -238,7 +239,7 @@ public class ExportDialogBranch extends BranchPackage {
 
         showFill((int) ((long) exported * EditorSetting.EXPORT_DIALOG_FILL_STEPS / total));
         messageLabel.setFontText(recorderManager.isSuspended()
-                ? EditorSetting.RECORDER_STATUS_SUSPENDED
+                ? RecorderSetting.RECORDER_STATUS_SUSPENDED
                 : EditorSetting.EXPORT_DIALOG_TEXT_WAIT);
 
         if (exported == 0) {

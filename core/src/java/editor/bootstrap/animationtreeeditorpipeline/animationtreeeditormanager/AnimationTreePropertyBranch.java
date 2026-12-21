@@ -6,8 +6,9 @@ import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
+import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditor.AnimationTreeEditorView;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
-import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -32,35 +33,35 @@ class AnimationTreePropertyBranch extends BranchPackage {
     private AnimationTreeEditorManager animationTreeEditorManager;
     private AnimationTreeEditBranch animationTreeEditBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.animationTreeEditorManager = get(AnimationTreeEditorManager.class);
         this.animationTreeEditBranch = get(AnimationTreeEditBranch.class);
     }
 
     // Selection \\
 
-    // A layer picked shows its blend; a node picked, in its layer or any other (keyed by its layer's index, then
-    // its name), shows its clips
     void select(String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
         switch (keyName) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER -> {
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER -> {
                 animationTreeEditorManager.selectLayer(CharacterViewUtility.getKeyIndex(key));
                 animationTreeEditorManager.setView(AnimationTreeEditorView.LAYER);
             }
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_NODE -> {
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_NODE -> {
                 String argument = CharacterViewUtility.getKeyArgument(key);
+
                 selectNodeIn(
                         CharacterViewUtility.getKeyIndex(
                                 CharacterViewUtility.toKey(keyName, CharacterViewUtility.getKeyName(argument))),
                         CharacterViewUtility.getKeyArgument(argument));
             }
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE -> selectNodeIn(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE -> selectNodeIn(
                     animationTreeEditorManager.getSelectedLayerIndex(),
                     CharacterViewUtility.getKeyArgument(key));
             default -> {
@@ -91,48 +92,48 @@ class AnimationTreePropertyBranch extends BranchPackage {
         return isNumberKey(key) && hasTarget(key) && CharacterViewUtility.isNumber(text);
     }
 
-    void setValue(TreeDocumentInstance document, String key, String text) {
-        writeNumber(document, key, CharacterViewUtility.parseNumber(text));
+    void setValue(TreeDocumentInstance treeDocumentInstance, String key, String text) {
+        writeNumber(treeDocumentInstance, key, CharacterViewUtility.parseNumber(text));
     }
 
-    void step(TreeDocumentInstance document, String key, int direction) {
-
+    void step(TreeDocumentInstance treeDocumentInstance, String key, int direction) {
         if (isNumberKey(key) && hasTarget(key))
-            writeNumber(document, key, getNumber(key) + direction * getStep(key));
+            writeNumber(treeDocumentInstance, key, getNumber(key) + direction * getStep(key));
     }
 
     // Numbers \\
 
     private boolean isNumberKey(String key) {
         return switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_BLEND -> true;
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_BLEND -> true;
             default -> false;
         };
     }
 
-    // A key names a layer, node, blend space entry, bone or transition that has to exist
     private boolean hasTarget(String key) {
 
         int index = CharacterViewUtility.getKeyIndex(key);
 
         return switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> index >= 0
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> index >= 0
                     && index < AnimationParameter.VALUES.length;
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY -> getNodeArpg() != null;
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE -> index >= 0 && index < getSpaceCount();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> getLayerArpg() != null && resolveRig() != null
-                    && resolveRig().hasBone(CharacterViewUtility.getKeyArgument(key));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_BLEND -> index >= 0 && index < getTransitionCount();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY -> getNodeArpg() != null;
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE -> index >= 0
+                    && index < getSpaceCount();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> getLayerArpg() != null
+                    && resolveRig() != null && resolveRig().hasBone(CharacterViewUtility.getKeyArgument(key));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_BLEND -> index >= 0
+                    && index < getTransitionCount();
             default -> getLayerArpg() != null;
         };
     }
@@ -142,88 +143,85 @@ class AnimationTreePropertyBranch extends BranchPackage {
         int index = CharacterViewUtility.getKeyIndex(key);
 
         return switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> getParameter(index);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT -> getLayerWeight();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND -> getLayerBlend();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE -> getNodeRate();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND -> getNodeBlend();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY -> getNodeDelay();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE -> getSpaceValue(index);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> getMaskWeight(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> getParameter(index);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT -> getLayerWeight();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND -> getLayerBlend();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE -> getNodeRate();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND -> getNodeBlend();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY -> getNodeDelay();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE -> getSpaceValue(index);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> getMaskWeight(
                     CharacterViewUtility.getKeyArgument(key));
             default -> getTransitionBlend(index);
         };
     }
 
-    private void writeNumber(TreeDocumentInstance document, String key, float value) {
+    private void writeNumber(TreeDocumentInstance treeDocumentInstance, String key, float value) {
 
         int index = CharacterViewUtility.getKeyIndex(key);
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> writeParameter(index, value);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT -> writeLayerNumber(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_WEIGHT,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> writeParameter(index, value);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT -> writeLayerNumber(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_WEIGHT,
                     clampWeight(value));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND -> writeLayerNumber(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_BLEND -> writeLayerNumber(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
                     Math.max(0f, value));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE -> writeNodeNumber(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE,
-                    Math.max(EditorSetting.ANIMATION_TREE_EDITOR_RATE_MIN, value));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND -> writeNodeNumber(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE -> writeNodeNumber(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE,
+                    Math.max(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_RATE_MIN, value));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_BLEND -> writeNodeNumber(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
                     Math.max(0f, value));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY -> writeNodeNumber(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DELAY,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_DELAY -> writeNodeNumber(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DELAY,
                     Math.max(0f, value));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE -> animationTreeEditBranch.setSpaceValue(
-                    document,
-                    animationTreeEditorManager.getSelectedLayerIndex(),
-                    animationTreeEditorManager.getSelectedNodeName(),
-                    index,
-                    value);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> animationTreeEditBranch.setMaskWeight(
-                    document,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE ->
+                    animationTreeEditBranch.setSpaceValue(
+                            treeDocumentInstance, animationTreeEditorManager.getSelectedLayerIndex(),
+                            animationTreeEditorManager.getSelectedNodeName(), index, value);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> animationTreeEditBranch.setMaskWeight(
+                    treeDocumentInstance,
                     animationTreeEditorManager.getSelectedLayerIndex(),
                     CharacterViewUtility.getKeyArgument(key),
                     clampWeight(value),
                     getBoneNames());
             default -> animationTreeEditBranch.setTransitionBlend(
-                    document,
+                    treeDocumentInstance,
                     animationTreeEditorManager.getSelectedLayerIndex(),
                     index,
                     Math.max(0f, value));
         }
     }
 
-    private void writeLayerNumber(TreeDocumentInstance document, String field, float value) {
+    private void writeLayerNumber(TreeDocumentInstance treeDocumentInstance, String field, float value) {
         animationTreeEditBranch.setLayerNumber(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 field,
                 value);
     }
 
-    private void writeNodeNumber(TreeDocumentInstance document, String field, float value) {
+    private void writeNodeNumber(TreeDocumentInstance treeDocumentInstance, String field, float value) {
         animationTreeEditBranch.setNodeNumber(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 animationTreeEditorManager.getSelectedNodeName(),
                 field,
                 value);
     }
 
-    // The look parameters stay within the angles a body can look; the others take any value
     private void writeParameter(int parameterIndex, float value) {
 
         AnimationParameter parameter = AnimationParameter.VALUES[parameterIndex];
-        float pitchLimit = EditorSetting.ANIMATION_TREE_EDITOR_LOOK_PITCH_LIMIT;
-        float yawLimit = EditorSetting.ANIMATION_TREE_EDITOR_LOOK_YAW_LIMIT;
+        float pitchLimit = AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_LOOK_PITCH_LIMIT;
+        float yawLimit = AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_LOOK_YAW_LIMIT;
         float written = switch (parameter) {
             case LOOK_PITCH -> CharacterViewUtility.clamp(value, -pitchLimit, pitchLimit);
             case LOOK_YAW -> CharacterViewUtility.clamp(value, -yawLimit, yawLimit);
@@ -235,20 +233,24 @@ class AnimationTreePropertyBranch extends BranchPackage {
 
     private float getStep(String key) {
 
-        float[] steps = EditorSetting.ANIMATION_TREE_EDITOR_PARAMETER_STEPS;
+        float[] steps = AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_PARAMETER_STEPS;
 
         return switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER -> steps[CharacterViewUtility.getKeyIndex(key)];
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE -> steps[resolveNodeParameter().ordinal()];
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT,
-                    EditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK -> EditorSetting.ANIMATION_TREE_EDITOR_WEIGHT_STEP;
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE -> EditorSetting.ANIMATION_TREE_EDITOR_RATE_STEP;
-            default -> EditorSetting.ANIMATION_TREE_EDITOR_BLEND_STEP;
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_PARAMETER ->
+                    steps[CharacterViewUtility.getKeyIndex(key)];
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_VALUE ->
+                    steps[resolveNodeParameter().ordinal()];
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_WEIGHT,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_MASK ->
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_WEIGHT_STEP;
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE ->
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_RATE_STEP;
+            default -> AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_BLEND_STEP;
         };
     }
 
     private float clampWeight(float value) {
-        return CharacterViewUtility.clamp(value, 0f, EditorSetting.ANIMATION_TREE_EDITOR_WEIGHT_FULL);
+        return CharacterViewUtility.clamp(value, 0f, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_WEIGHT_FULL);
     }
 
     // Readers \\
@@ -260,98 +262,105 @@ class AnimationTreePropertyBranch extends BranchPackage {
     private float getLayerWeight() {
         return ArpgUtility.getFloat(
                 getLayerArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_WEIGHT,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_WEIGHT,
                 AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
     }
 
     private float getLayerBlend() {
         return ArpgUtility.getFloat(
                 getLayerArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
                 AnimationSetting.ANIMATION_BLEND_SECONDS);
     }
 
     private float getNodeRate() {
         return ArpgUtility.getFloat(
                 getNodeArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE,
                 AnimationSetting.DEFAULT_ANIMATION_NODE_RATE);
     }
 
-    // A node's blend falls back to its layer's, as the builder reads it
     private float getNodeBlend() {
-        return ArpgUtility.getFloat(getNodeArpg(), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND, getLayerBlend());
+        return ArpgUtility.getFloat(
+                getNodeArpg(), AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND, getLayerBlend());
     }
 
     private float getNodeDelay() {
         return ArpgUtility.getFloat(
                 getNodeArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DELAY,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DELAY,
                 AnimationSetting.DEFAULT_ANIMATION_NODE_DELAY);
     }
 
     private float getSpaceValue(int entry) {
-        return ArpgUtility.getFloat(getSpaceEntry(entry), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f);
+        return ArpgUtility.getFloat(
+                getSpaceEntry(entry), AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f);
     }
 
     private float getTransitionBlend(int transitionIndex) {
         return ArpgUtility.getFloat(
                 getTransition(transitionIndex),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
                 getLayerBlend());
     }
 
-    // A layer with no mask moves every bone fully; one with a mask moves only the bones it names
     private float getMaskWeight(String boneName) {
 
         ArpgObjectStruct mask = CharacterViewUtility.findObject(
                 getLayerArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MASK);
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_MASK);
 
         return mask != null
                 ? ArpgUtility.getFloat(mask, boneName, 0f)
-                : EditorSetting.ANIMATION_TREE_EDITOR_WEIGHT_FULL;
+                : AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_WEIGHT_FULL;
     }
 
     // Choices \\
 
-    void cycle(TreeDocumentInstance document, String key, int direction) {
+    void cycle(TreeDocumentInstance treeDocumentInstance, String key, int direction) {
 
         String argument = CharacterViewUtility.getKeyArgument(key);
         int index = CharacterViewUtility.getKeyIndex(key);
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_CHARACTER -> animationTreeEditorManager.cycleCharacter(
-                    direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_STATE -> cycleMovementState(direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_ACTION -> animationTreeEditorManager.chooseAction(
-                    cycleAction(animationTreeEditorManager.getChosenAction(), direction));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_MODE -> toggleLayerMode(document);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_DEFAULT -> cycleLayerDefault(document, direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_KIND -> toggleNodeKind(document);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_CLIP -> cycleNodeClip(document, direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_PARAMETER -> cycleNodeParameter(document, direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE_SCALE -> toggleRateScale(document);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_CLIP -> cycleSpaceClip(document, index, direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_STATE -> cycleMappedNode(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_CHARACTER ->
+                    animationTreeEditorManager.cycleCharacter(direction);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_STATE -> cycleMovementState(direction);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_ACTION ->
+                    animationTreeEditorManager.chooseAction(
+                            cycleAction(animationTreeEditorManager.getChosenAction(), direction));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_MODE -> toggleLayerMode(
+                    treeDocumentInstance);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_DEFAULT -> cycleLayerDefault(
+                    treeDocumentInstance, direction);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_KIND -> toggleNodeKind(treeDocumentInstance);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_CLIP -> cycleNodeClip(
+                    treeDocumentInstance, direction);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_PARAMETER -> cycleNodeParameter(
+                    treeDocumentInstance, direction);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE_SCALE -> toggleRateScale(
+                    treeDocumentInstance);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_CLIP -> cycleSpaceClip(
+                    treeDocumentInstance, index, direction);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_STATE -> cycleMappedNode(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES,
                     argument,
                     direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_ACTION -> cycleMappedNode(
-                    document,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ACTION -> cycleMappedNode(
+                    treeDocumentInstance,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS,
                     argument,
                     direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_FROM -> cycleTransitionNode(
-                    document,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_FROM -> cycleTransitionNode(
+                    treeDocumentInstance,
                     index,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM,
                     direction);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_TO -> cycleTransitionNode(
-                    document,
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_TO -> cycleTransitionNode(
+                    treeDocumentInstance,
                     index,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO,
                     direction);
             default -> {
             }
@@ -364,36 +373,37 @@ class AnimationTreePropertyBranch extends BranchPackage {
         int index = CharacterViewUtility.getKeyIndex(key);
 
         return switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_CHARACTER -> orNone(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_CHARACTER -> orNone(
                     animationTreeEditorManager.getCharacterName());
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_STATE -> ArpgUtility.toEnumName(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_STATE -> ArpgUtility.toEnumName(
                     animationTreeEditorManager.getMovementState());
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_ACTION -> ArpgUtility.toEnumName(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SIMULATED_ACTION -> ArpgUtility.toEnumName(
                     animationTreeEditorManager.getChosenAction());
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_MODE -> ArpgUtility.toEnumName(getLayerMode());
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_DEFAULT -> orNone(
-                    getLayerString(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_KIND -> isBlendSpace()
-                    ? EditorSetting.ANIMATION_TREE_EDITOR_KIND_BLEND_SPACE
-                    : EditorSetting.ANIMATION_TREE_EDITOR_KIND_SINGLE;
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_CLIP -> orNone(
-                    getNodeString(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_PARAMETER -> ArpgUtility.toEnumName(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_MODE -> ArpgUtility.toEnumName(
+                    getLayerMode());
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_DEFAULT -> orNone(
+                    getLayerString(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_KIND -> isBlendSpace()
+                    ? AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KIND_BLEND_SPACE
+                    : AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KIND_SINGLE;
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_CLIP -> orNone(
+                    getNodeString(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_PARAMETER -> ArpgUtility.toEnumName(
                     resolveNodeParameter());
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE_SCALE -> isRateScaled()
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE_RATE_SCALE -> isRateScaled()
                     ? EditorSetting.CHARACTER_VIEW_YES
                     : EditorSetting.CHARACTER_VIEW_NO;
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_CLIP -> getSpaceClipText(index);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_STATE -> orNone(
-                    getMappedNode(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES, argument));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_ACTION -> orNone(
-                    getMappedNode(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS, argument));
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_FROM -> getTransitionNodeText(
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_SPACE_CLIP -> getSpaceClipText(index);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_STATE -> orNone(
+                    getMappedNode(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_STATES, argument));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ACTION -> orNone(
+                    getMappedNode(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_ACTIONS, argument));
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_FROM -> getTransitionNodeText(
                     index,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_TO -> getTransitionNodeText(
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_FROM);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_TRANSITION_TO -> getTransitionNodeText(
                     index,
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO);
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TO);
             default -> "";
         };
     }
@@ -405,7 +415,7 @@ class AnimationTreePropertyBranch extends BranchPackage {
 
         return orNone(ArpgUtility.getString(
                 getSpaceEntry(entry),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
                 null));
     }
 
@@ -425,75 +435,78 @@ class AnimationTreePropertyBranch extends BranchPackage {
         animationTreeEditorManager.setMovementState(EntityState.VALUES[next]);
     }
 
-    private void toggleLayerMode(TreeDocumentInstance document) {
+    private void toggleLayerMode(TreeDocumentInstance treeDocumentInstance) {
 
         AnimationBlendMode blendMode = getLayerMode() == AnimationBlendMode.OVERRIDE
                 ? AnimationBlendMode.ADDITIVE
                 : AnimationBlendMode.OVERRIDE;
 
-        animationTreeEditBranch.setLayerMode(document, animationTreeEditorManager.getSelectedLayerIndex(), blendMode);
+        animationTreeEditBranch.setLayerMode(
+                treeDocumentInstance, animationTreeEditorManager.getSelectedLayerIndex(), blendMode);
     }
 
-    private void cycleLayerDefault(TreeDocumentInstance document, int direction) {
+    private void cycleLayerDefault(TreeDocumentInstance treeDocumentInstance, int direction) {
 
-        String current = getLayerString(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT);
+        String current = getLayerString(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_DEFAULT);
 
         animationTreeEditBranch.setLayerDefault(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 cycleNode(current, direction, true));
     }
 
-    // A single clip becomes a blend space along speed, as most blend spaces are; a blend space keeps its first clip
-    private void toggleNodeKind(TreeDocumentInstance document) {
+    private void toggleNodeKind(TreeDocumentInstance treeDocumentInstance) {
         animationTreeEditBranch.setNodeBlended(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 animationTreeEditorManager.getSelectedNodeName(),
                 !isBlendSpace(),
                 ArpgUtility.toEnumName(AnimationParameter.SPEED));
     }
 
-    private void cycleNodeClip(TreeDocumentInstance document, int direction) {
+    private void cycleNodeClip(TreeDocumentInstance treeDocumentInstance, int direction) {
 
-        String current = getNodeString(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP);
+        String current = getNodeString(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP);
 
         animationTreeEditBranch.setNodeClip(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 animationTreeEditorManager.getSelectedNodeName(),
                 cycleClip(current, direction));
     }
 
-    private void cycleNodeParameter(TreeDocumentInstance document, int direction) {
+    private void cycleNodeParameter(TreeDocumentInstance treeDocumentInstance, int direction) {
 
         int next = Math.floorMod(resolveNodeParameter().ordinal() + direction, AnimationParameter.VALUES.length);
 
         animationTreeEditBranch.setNodeParameter(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 animationTreeEditorManager.getSelectedNodeName(),
                 ArpgUtility.toEnumName(AnimationParameter.VALUES[next]));
     }
 
-    private void toggleRateScale(TreeDocumentInstance document) {
+    private void toggleRateScale(TreeDocumentInstance treeDocumentInstance) {
         animationTreeEditBranch.setNodeRateScaled(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 animationTreeEditorManager.getSelectedNodeName(),
                 !isRateScaled());
     }
 
-    private void cycleMappedNode(TreeDocumentInstance document, String mapField, String key, int direction) {
+    private void cycleMappedNode(
+            TreeDocumentInstance treeDocumentInstance,
+            String mapField,
+            String key,
+            int direction) {
         animationTreeEditBranch.setMappedNode(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 mapField,
                 key,
                 cycleNode(getMappedNode(mapField, key), direction, true));
     }
 
-    // The next node of the selected layer, with none between the last and the first where none is allowed
     private String cycleNode(String current, int direction, boolean allowNone) {
 
         ObjectArrayList<String> options = new ObjectArrayList<>(getNodeNames());
@@ -505,6 +518,7 @@ class AnimationTreePropertyBranch extends BranchPackage {
             return current;
 
         int index = options.indexOf(current);
+
         return options.get(Math.floorMod(index + direction, options.size()));
     }
 
@@ -516,6 +530,7 @@ class AnimationTreePropertyBranch extends BranchPackage {
             return current;
 
         int index = clipNames.indexOf(current);
+
         return clipNames.get(Math.floorMod(index + direction, clipNames.size()));
     }
 
@@ -527,25 +542,29 @@ class AnimationTreePropertyBranch extends BranchPackage {
         return EntityAction.VALUES[index + 1];
     }
 
-    private void cycleSpaceClip(TreeDocumentInstance document, int entry, int direction) {
+    private void cycleSpaceClip(TreeDocumentInstance treeDocumentInstance, int entry, int direction) {
 
         if (entry < 0 || entry >= getSpaceCount())
             return;
 
         String current = ArpgUtility.getString(
                 getSpaceEntry(entry),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP,
                 null);
 
         animationTreeEditBranch.setSpaceClip(
-                document,
+                treeDocumentInstance,
                 animationTreeEditorManager.getSelectedLayerIndex(),
                 animationTreeEditorManager.getSelectedNodeName(),
                 entry,
                 cycleClip(current, direction));
     }
 
-    private void cycleTransitionNode(TreeDocumentInstance document, int transitionIndex, String end, int direction) {
+    private void cycleTransitionNode(
+            TreeDocumentInstance treeDocumentInstance,
+            int transitionIndex,
+            String end,
+            int direction) {
 
         if (transitionIndex < 0 || transitionIndex >= getTransitionCount())
             return;
@@ -555,98 +574,112 @@ class AnimationTreePropertyBranch extends BranchPackage {
 
         if (next != null)
             animationTreeEditBranch.setTransitionNode(
-                    document, animationTreeEditorManager.getSelectedLayerIndex(), transitionIndex, end, next);
+                    treeDocumentInstance, animationTreeEditorManager.getSelectedLayerIndex(), transitionIndex, end,
+                    next);
     }
 
     // Actions \\
 
-    void act(TreeDocumentInstance document, String key) {
+    void act(TreeDocumentInstance treeDocumentInstance, String key) {
 
         int index = CharacterViewUtility.getKeyIndex(key);
         int layerIndex = animationTreeEditorManager.getSelectedLayerIndex();
         String nodeName = animationTreeEditorManager.getSelectedNodeName();
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_PLAY_ACTION -> animationTreeEditorManager.playAction();
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_LAYER -> removeLayer(document, layerIndex);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_UP -> moveLayer(document, layerIndex, -1);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_DOWN -> moveLayer(document, layerIndex, 1);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_NODE -> {
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_PLAY_ACTION ->
+                    animationTreeEditorManager.playAction();
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_LAYER -> removeLayer(
+                    treeDocumentInstance, layerIndex);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_UP -> moveLayer(
+                    treeDocumentInstance, layerIndex, -1);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_DOWN -> moveLayer(
+                    treeDocumentInstance, layerIndex, 1);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_NODE -> {
                 if (nodeName != null)
-                    animationTreeEditBranch.removeNode(document, layerIndex, nodeName);
+                    animationTreeEditBranch.removeNode(treeDocumentInstance, layerIndex, nodeName);
             }
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_SPACE_CLIP -> addSpaceClip(document, layerIndex, nodeName);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_SPACE_CLIP -> {
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_SPACE_CLIP -> addSpaceClip(
+                    treeDocumentInstance, layerIndex, nodeName);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_SPACE_CLIP -> {
                 if (index >= 0 && index < getSpaceCount() && getSpaceCount() > 1)
-                    animationTreeEditBranch.removeSpaceClip(document, layerIndex, nodeName, index);
+                    animationTreeEditBranch.removeSpaceClip(treeDocumentInstance, layerIndex, nodeName, index);
             }
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_CLEAR_MASK -> {
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_CLEAR_MASK -> {
                 if (getLayerArpg() != null)
-                    animationTreeEditBranch.clearMask(document, layerIndex);
+                    animationTreeEditBranch.clearMask(treeDocumentInstance, layerIndex);
             }
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_TRANSITION -> addTransition(document, layerIndex);
-            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_TRANSITION -> {
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ADD_TRANSITION -> addTransition(
+                    treeDocumentInstance, layerIndex);
+            case AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_REMOVE_TRANSITION -> {
                 if (index >= 0 && index < getTransitionCount())
-                    animationTreeEditBranch.removeTransition(document, layerIndex, index);
+                    animationTreeEditBranch.removeTransition(treeDocumentInstance, layerIndex, index);
             }
             default -> {
             }
         }
     }
 
-    private void removeLayer(TreeDocumentInstance document, int layerIndex) {
+    private void removeLayer(TreeDocumentInstance treeDocumentInstance, int layerIndex) {
 
         if (getLayerCount() <= 1) {
-            animationTreeEditorManager.setStatusMessage(EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_LAST_LAYER);
+            animationTreeEditorManager.setStatusMessage(
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_LAST_LAYER);
             return;
         }
 
-        animationTreeEditBranch.removeLayer(document, layerIndex);
+        animationTreeEditBranch.removeLayer(treeDocumentInstance, layerIndex);
         animationTreeEditorManager.selectLayer(Math.min(layerIndex, getLayerCount() - 1));
     }
 
-    private void moveLayer(TreeDocumentInstance document, int layerIndex, int direction) {
+    private void moveLayer(TreeDocumentInstance treeDocumentInstance, int layerIndex, int direction) {
 
         int otherIndex = layerIndex + direction;
 
         if (otherIndex < 0 || otherIndex >= getLayerCount())
             return;
 
-        animationTreeEditBranch.swapLayers(document, layerIndex, otherIndex);
+        animationTreeEditBranch.swapLayers(treeDocumentInstance, layerIndex, otherIndex);
         animationTreeEditorManager.selectLayer(otherIndex);
     }
 
-    // A new entry plays the last entry's clip a step further along the parameter
-    private void addSpaceClip(TreeDocumentInstance document, int layerIndex, String nodeName) {
+    private void addSpaceClip(TreeDocumentInstance treeDocumentInstance, int layerIndex, String nodeName) {
 
         if (!isBlendSpace())
             return;
 
         int count = getSpaceCount();
         ObjectArrayList<String> clipNames = animationTreeEditorManager.getClipNames();
-        String clipName = count > 0
-                ? ArpgUtility.getString(getSpaceEntry(count - 1), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP, "")
-                : clipNames.isEmpty() ? "" : clipNames.get(0);
-        float value = count > 0
-                ? ArpgUtility.getFloat(getSpaceEntry(count - 1), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f)
-                        + EditorSetting.ANIMATION_TREE_EDITOR_PARAMETER_STEPS[resolveNodeParameter().ordinal()]
-                : 0f;
+        String clipName = clipNames.isEmpty() ? "" : clipNames.get(0);
+        float value = 0f;
 
-        animationTreeEditBranch.addSpaceClip(document, layerIndex, nodeName, clipName, value);
+        if (count > 0) {
+
+            ArpgObjectStruct spaceEntryArpg = getSpaceEntry(count - 1);
+            float step =
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_PARAMETER_STEPS[resolveNodeParameter().ordinal()];
+
+            clipName = ArpgUtility.getString(
+                    spaceEntryArpg, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIP, "");
+            value = ArpgUtility.getFloat(
+                    spaceEntryArpg, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_VALUE, 0f)
+                    + step;
+        }
+
+        animationTreeEditBranch.addSpaceClip(treeDocumentInstance, layerIndex, nodeName, clipName, value);
     }
 
-    // A new transition runs from the selected node to the first other node, at the layer's blend
-    private void addTransition(TreeDocumentInstance document, int layerIndex) {
+    private void addTransition(TreeDocumentInstance treeDocumentInstance, int layerIndex) {
 
         ObjectArrayList<String> nodeNames = getNodeNames();
         String fromNode = animationTreeEditorManager.getSelectedNodeName();
 
-        if (fromNode == null || nodeNames.size() < 2)
+        if (fromNode == null || nodeNames.size() < AnimationTreeEditorSetting.ANIMATION_TREE_TRANSITION_MIN_NODES)
             return;
 
         String toNode = nodeNames.get(0).equals(fromNode) ? nodeNames.get(1) : nodeNames.get(0);
 
-        animationTreeEditBranch.addTransition(document, layerIndex, fromNode, toNode, getLayerBlend());
+        animationTreeEditBranch.addTransition(treeDocumentInstance, layerIndex, fromNode, toNode, getLayerBlend());
     }
 
     // Tree \\
@@ -655,14 +688,15 @@ class AnimationTreePropertyBranch extends BranchPackage {
 
         ArpgObjectStruct tree = animationTreeEditorManager.getTreeArpg();
 
-        return tree != null && ArpgUtility.hasArray(tree, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_LAYERS)
-                ? tree.getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_LAYERS)
+        return tree != null && ArpgUtility.hasArray(tree, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_LAYERS)
+                ? tree.getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_LAYERS)
                 : null;
     }
 
     int getLayerCount() {
 
         ArpgArrayStruct layers = getLayersArpg();
+
         return layers != null ? layers.size() : 0;
     }
 
@@ -683,7 +717,7 @@ class AnimationTreePropertyBranch extends BranchPackage {
         ObjectArrayList<String> nodeNames = new ObjectArrayList<>();
         ArpgObjectStruct nodes = CharacterViewUtility.findObject(
                 getLayerArpg(layerIndex),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES);
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES);
 
         if (nodes != null)
             nodeNames.addAll(nodes.keySet());
@@ -696,7 +730,7 @@ class AnimationTreePropertyBranch extends BranchPackage {
         String nodeName = animationTreeEditorManager.getSelectedNodeName();
         ArpgObjectStruct nodes = CharacterViewUtility.findObject(
                 getLayerArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES);
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES);
 
         return nodeName != null ? CharacterViewUtility.findObject(nodes, nodeName) : null;
     }
@@ -704,71 +738,80 @@ class AnimationTreePropertyBranch extends BranchPackage {
     boolean isBlendSpace() {
         return getNodeArpg() != null && ArpgUtility.hasArray(
                 getNodeArpg(),
-                EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS);
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS);
     }
 
     int getSpaceCount() {
-        return isBlendSpace() ? getNodeArpg().getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS).size() : 0;
+        return isBlendSpace()
+                ? getNodeArpg().getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS).size()
+                : 0;
     }
 
     private ArpgObjectStruct getSpaceEntry(int entry) {
-        return getNodeArpg().getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS).get(entry).getAsObject();
+        return getNodeArpg().getAsArray(
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_CLIPS).get(entry).getAsObject();
     }
 
     int getTransitionCount() {
 
         ArpgObjectStruct layer = getLayerArpg();
 
-        return layer != null && ArpgUtility.hasArray(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS)
-                ? layer.getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS).size()
+        return layer != null
+                && ArpgUtility.hasArray(layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS)
+                ? layer.getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS).size()
                 : 0;
     }
 
     private ArpgObjectStruct getTransition(int transitionIndex) {
         return getLayerArpg()
-                .getAsArray(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS)
+                .getAsArray(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_TRANSITIONS)
                 .get(transitionIndex)
                 .getAsObject();
     }
 
     boolean hasMask() {
-        return CharacterViewUtility.findObject(getLayerArpg(), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MASK) != null;
+        return CharacterViewUtility.findObject(
+                getLayerArpg(), AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_MASK) != null;
     }
 
     private AnimationBlendMode getLayerMode() {
         return CharacterViewUtility.toEnumOrDefault(
-                getLayerString(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MODE),
+                getLayerString(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_MODE),
                 AnimationBlendMode.class,
                 AnimationBlendMode.OVERRIDE);
     }
 
     private AnimationParameter resolveNodeParameter() {
         return CharacterViewUtility.toEnumOrDefault(
-                getNodeString(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_PARAMETER),
+                getNodeString(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_PARAMETER),
                 AnimationParameter.class,
                 AnimationParameter.SPEED);
     }
 
     private boolean isRateScaled() {
         return getNodeArpg() != null
-                && ArpgUtility.getBoolean(getNodeArpg(), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE_SCALE, false);
+                && ArpgUtility.getBoolean(
+                        getNodeArpg(), AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE_SCALE, false);
     }
 
     private String getLayerString(String field) {
 
         ArpgObjectStruct layer = getLayerArpg();
+
         return layer != null && ArpgUtility.hasString(layer, field) ? layer.get(field).getAsString() : null;
     }
 
     private String getNodeString(String field) {
 
         ArpgObjectStruct node = getNodeArpg();
+
         return node != null && ArpgUtility.hasString(node, field) ? node.get(field).getAsString() : null;
     }
 
     private String getMappedNode(String mapField, String key) {
 
         ArpgObjectStruct map = CharacterViewUtility.findObject(getLayerArpg(), mapField);
+
         return map != null && ArpgUtility.hasString(map, key) ? map.get(key).getAsString() : null;
     }
 
@@ -776,8 +819,9 @@ class AnimationTreePropertyBranch extends BranchPackage {
 
     RigHandle resolveRig() {
 
-        TreeDocumentInstance document = animationTreeEditorManager.getActiveDocument();
-        return document != null ? document.getRigHandle() : null;
+        TreeDocumentInstance treeDocumentInstance = animationTreeEditorManager.getActiveDocument();
+
+        return treeDocumentInstance != null ? treeDocumentInstance.getRigHandle() : null;
     }
 
     private ObjectArrayList<String> getBoneNames() {

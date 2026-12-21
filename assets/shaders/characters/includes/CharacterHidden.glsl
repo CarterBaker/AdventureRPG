@@ -14,10 +14,10 @@ const float CHARACTER_SHOWN_WEIGHT          = 0.5;
 bool isHiddenFragment(int instance, float maskWeight) {
     int mode = fetchMaskMode(instance);
 
-    if (mode == CHARACTER_MASK_HIDE)
+    if (mode == ENGINE_SKINNED_MASK_HIDE)
         return maskWeight > CHARACTER_HIDDEN_WEIGHT_EPSILON;
 
-    if (mode == CHARACTER_MASK_SHOW)
+    if (mode == ENGINE_SKINNED_MASK_SHOW)
         return maskWeight < CHARACTER_SHOWN_WEIGHT;
 
     return false;

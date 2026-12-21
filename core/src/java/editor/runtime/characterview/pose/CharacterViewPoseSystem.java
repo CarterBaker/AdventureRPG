@@ -11,6 +11,7 @@ import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.runtime.EditorSetting;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import engine.root.EngineSetting;
@@ -96,7 +97,7 @@ public class CharacterViewPoseSystem extends SystemPackage implements ViewCamera
         appearance.constructor(
                 raceData.getAppearanceData(),
                 animationStateHandle,
-                EditorSetting.CHARACTER_VIEW_WEIGHT_RATIO);
+                CharacterEditorSetting.CHARACTER_VIEW_WEIGHT_RATIO);
         appearance.setGender(raceGender.getGenderID());
 
         return appearance;

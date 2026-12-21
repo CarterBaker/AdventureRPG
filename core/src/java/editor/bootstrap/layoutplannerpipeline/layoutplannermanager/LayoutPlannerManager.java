@@ -2,6 +2,7 @@ package editor.bootstrap.layoutplannerpipeline.layoutplannermanager;
 
 import java.util.Objects;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
@@ -15,13 +16,14 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerNode;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerParameter;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerRole;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
 import editor.bootstrap.propertiespipeline.util.PlannerFieldUtility;
+import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
@@ -66,9 +68,9 @@ public class LayoutPlannerManager extends ManagerPackage {
     private boolean[] hidden;
     private LayoutRoadKind roadKind;
 
-    // Preview — the architecture chosen, empty for the ground's, and the one the preview was last planned in
+    // Preview
     private String architectureName;
-    private ArchitectureHandle plannedArchitecture;
+    private ArchitectureHandle plannedArchitectureHandle;
     private int layout;
     private int site;
 
@@ -76,7 +78,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -88,7 +90,7 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         // Preview
         this.architectureName = "";
-        this.layout = EditorSetting.SETTLEMENT_PLANNER_LAYOUT_DEFAULT;
+        this.layout = SettlementPlannerSetting.SETTLEMENT_PLANNER_LAYOUT_DEFAULT;
 
         // Status
         this.statusMessage = "";
@@ -96,6 +98,7 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.constructManager = get(ConstructManager.class);
         this.worldManager = get(WorldManager.class);
@@ -113,7 +116,6 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     // Selection \\
 
-    // A layout picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectLayout(String selectedName) {
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_LAYOUTS, selectedName, selectedName);
@@ -130,48 +132,44 @@ public class LayoutPlannerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    private void applyChange(InfoEntryStruct entry) {
+    private void applyChange(InfoEntryStruct infoEntryStruct) {
 
-        if (!entry.getEntryName().equals(layoutName))
+        if (!infoEntryStruct.getEntryName().equals(layoutName))
             return;
 
         settleNode();
         notifyChanged();
     }
 
-    // The node picked kept to the stages the layout's kind is planned through, the root otherwise
     private void settleNode() {
         if (!node.shapes(resolveKind()))
             this.node = LayoutPlannerNode.LAYOUT;
     }
 
-    // The kind of the layout designed, a village before one is chosen
     private LayoutKind resolveKind() {
 
-        InfoEntryStruct entry = findEntry();
+        InfoEntryStruct infoEntryStruct = findEntry();
 
-        return entry != null ? LayoutKind.read(entry.getArpg()) : LayoutKind.VILLAGE;
+        return infoEntryStruct != null ? LayoutKind.read(infoEntryStruct.getArpg()) : LayoutKind.VILLAGE;
     }
 
-    // The layout opened in the Hierarchy so the Info Panel's own New and Duplicate act on it — false with none
     public boolean focusLayout() {
 
         if (layoutName == null) {
-            setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_NONE);
+            setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return false;
         }
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName);
+
         return true;
     }
 
     // Roads \\
 
-    // A construct edited while the game holds it as one only layouts lay, a road or a partial piece, rebuilt live, the
-    // active world restreamed and the preview planned again with it, or left as it was with the reason why
-    private void rebuildLaid(InfoEntryStruct entry) {
+    private void rebuildLaid(InfoEntryStruct infoEntryStruct) {
 
-        String constructName = entry.getEntryName();
+        String constructName = infoEntryStruct.getEntryName();
 
         if (!constructManager.hasConstruct(constructName)
                 || constructManager.getConstructHandleFromConstructName(constructName).getType()
@@ -179,27 +177,25 @@ public class LayoutPlannerManager extends ManagerPackage {
             return;
 
         try {
-            constructManager.rebuildConstruct(constructName, entry.getArpg());
+            constructManager.rebuildConstruct(constructName, infoEntryStruct.getArpg());
         } catch (InternalException e) {
             errorLog(e.getMessage());
-            setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_ROAD_REFUSED + e.getMessage());
+            setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_ROAD_REFUSED + e.getMessage());
             return;
         }
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld != null)
-            worldEditorManager.restreamWorld(activeWorld);
+        if (activeWorldHandle != null)
+            worldEditorManager.restreamWorld(activeWorldHandle);
 
-        setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_ROAD_LIVE + constructName);
+        setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_ROAD_LIVE + constructName);
     }
 
-    // The road construct the preview's architecture draws for the kind picked, the one the Roads node edits
     private String resolveRoadName() {
-        return constructManager.resolveRoad(roadKind, plannedArchitecture).getConstructName();
+        return constructManager.resolveRoad(roadKind, plannedArchitectureHandle).getConstructName();
     }
 
-    // The kind of road the Roads node edits, stepped round street, road and path
     private void stepRoadKind(int steps) {
 
         LayoutRoadKind[] kinds = LayoutRoadKind.values();
@@ -208,7 +204,6 @@ public class LayoutPlannerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The kind of road whose tag is typed, null when none carries it
     private LayoutRoadKind findRoadKind(String text) {
 
         LayoutRoadKind[] kinds = LayoutRoadKind.values();
@@ -221,18 +216,15 @@ public class LayoutPlannerManager extends ManagerPackage {
     }
 
     private String describeRoadKind() {
-        return roadKind.getTag() + EditorSetting.LAYOUT_PLANNER_LABEL_SEPARATOR + resolveRoadName();
+        return roadKind.getTag() + LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_SEPARATOR + resolveRoadName();
     }
 
-    // The architecture the preview was last planned in, whose roads the Roads node edits; the plan's own revision
-    // shows the change
-    public void setPlannedArchitecture(ArchitectureHandle plannedArchitecture) {
-        this.plannedArchitecture = plannedArchitecture;
+    public void setPlannedArchitecture(ArchitectureHandle plannedArchitectureHandle) {
+        this.plannedArchitectureHandle = plannedArchitectureHandle;
     }
 
     // Fields Target \\
 
-    // The schema whose entry a node's fields are edited in: a road construct for the Roads node, the layout otherwise
     private String resolveSchema(LayoutPlannerNode edited) {
         return edited.editsRoad ? InfoSetting.INFO_SCHEMA_CONSTRUCTS : InfoSetting.INFO_SCHEMA_LAYOUTS;
     }
@@ -243,24 +235,23 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     // Layers \\
 
-    // Layout the root, the stages its kind is planned through under it, each labelled with what its fields say
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
         LayoutPlannerNode[] nodes = LayoutPlannerNode.values();
         LayoutKind kind = resolveKind();
-        LayerNodeStruct root = new LayerNodeStruct(
+        LayerNodeStruct rootLayerNodeStruct = new LayerNodeStruct(
                 nodes[0].name(), describeNode(nodes[0]), true, false, true);
 
         if (node == nodes[0])
-            root.markChosen();
+            rootLayerNodeStruct.markChosen();
 
         for (int i = 1; i < nodes.length; i++)
             if (nodes[i].shapes(kind))
-                root.addChild(new LayerNodeStruct(
+                rootLayerNodeStruct.addChild(new LayerNodeStruct(
                         nodes[i].name(), describeNode(nodes[i]), nodes[i] == node,
                         nodes[i].hideable, !hidden[i]));
 
-        roots.add(root);
+        roots.add(rootLayerNodeStruct);
     }
 
     public void selectLayer(String layerKey) {
@@ -274,7 +265,6 @@ public class LayoutPlannerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // A stage's eye: what it lays hidden in the preview or shown again
     public void toggleLayerShown(String layerKey) {
 
         LayoutPlannerNode toggled = LayoutPlannerNode.valueOf(layerKey);
@@ -286,77 +276,74 @@ public class LayoutPlannerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // A node's name, then each of its fields' values in order
     private String describeNode(LayoutPlannerNode described) {
 
-        StringBuilder label = new StringBuilder(described.displayName);
+        StringBuilder labelStringBuilder = new StringBuilder(described.displayName);
 
         if (layoutName == null)
-            return label.toString();
+            return labelStringBuilder.toString();
 
         LayoutPlannerParameter[] parameters = LayoutPlannerParameter.values();
         int shown = 0;
 
-        for (int i = 0; i < parameters.length && shown < EditorSetting.LAYOUT_PLANNER_SUMMARY_PARAMETERS; i++) {
+        for (int i = 0; i < parameters.length && shown < LayoutPlannerSetting.LAYOUT_PLANNER_SUMMARY_PARAMETERS; i++) {
 
             if (parameters[i].node != described)
                 continue;
 
-            label.append(shown == 0
-                    ? EditorSetting.LAYOUT_PLANNER_LABEL_SEPARATOR
-                    : EditorSetting.LAYOUT_PLANNER_VALUE_SEPARATOR).append(formatValue(parameters[i]));
+            labelStringBuilder.append(shown == 0
+                    ? LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_SEPARATOR
+                    : LayoutPlannerSetting.LAYOUT_PLANNER_VALUE_SEPARATOR).append(formatValue(parameters[i]));
             shown++;
         }
 
-        return label.toString();
+        return labelStringBuilder.toString();
     }
 
     // Palette \\
 
-    // Every layout, then every architecture the preview may be built in
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.LAYOUT_PLANNER_PALETTE_LAYOUTS));
+        rows.add(CharacterViewRowStruct.header(LayoutPlannerSetting.LAYOUT_PLANNER_PALETTE_LAYOUTS));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, InfoSetting.INFO_SCHEMA_LAYOUTS, EditorSetting.LAYOUT_PLANNER_ROW_LAYOUT,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_LAYOUTS, LayoutPlannerSetting.LAYOUT_PLANNER_ROW_LAYOUT,
                 layoutName);
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.LAYOUT_PLANNER_PALETTE_ARCHITECTURES));
-        rows.add(CharacterViewRowStruct.item(
-                EditorSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE, EditorSetting.LAYOUT_PLANNER_LABEL_BY_BIOME,
-                architectureName.isEmpty()));
+        rows.add(CharacterViewRowStruct.header(LayoutPlannerSetting.LAYOUT_PLANNER_PALETTE_ARCHITECTURES));
+        rows.add(
+                CharacterViewRowStruct.item(
+                        LayoutPlannerSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE,
+                        LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_BY_BIOME, architectureName.isEmpty()));
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, InfoSetting.INFO_SCHEMA_ARCHITECTURES,
-                EditorSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE, architectureName);
+                LayoutPlannerSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE, architectureName);
     }
 
-    // A Palette row chosen: a layout to design, or the architecture its preview is built in
     public void choosePaletteRow(String rowKey) {
 
-        if (rowKey.startsWith(EditorSetting.LAYOUT_PLANNER_ROW_LAYOUT)) {
-            selectLayout(rowKey.substring(EditorSetting.LAYOUT_PLANNER_ROW_LAYOUT.length()));
+        if (rowKey.startsWith(LayoutPlannerSetting.LAYOUT_PLANNER_ROW_LAYOUT)) {
+            selectLayout(rowKey.substring(LayoutPlannerSetting.LAYOUT_PLANNER_ROW_LAYOUT.length()));
             return;
         }
 
-        this.architectureName = rowKey.substring(EditorSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE.length());
+        this.architectureName = rowKey.substring(LayoutPlannerSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE.length());
         notifyChanged();
     }
 
     // Fields \\
 
-    // The picked node's fields, a choice stepped round its names and a number slid across its bounds, the Roads
-    // node's led by the kind of road it edits
     public void buildFieldRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(node.displayName + EditorSetting.LAYOUT_PLANNER_FIELDS_SUFFIX));
+        rows.add(CharacterViewRowStruct.header(node.displayName + LayoutPlannerSetting.LAYOUT_PLANNER_FIELDS_SUFFIX));
 
         if (layoutName == null)
             return;
 
         if (node.editsRoad)
-            rows.add(CharacterViewRowStruct.choice(
-                    EditorSetting.LAYOUT_PLANNER_KEY_ROAD_KIND, EditorSetting.LAYOUT_PLANNER_LABEL_ROAD_KIND,
-                    describeRoadKind()));
+            rows.add(
+                    CharacterViewRowStruct.choice(
+                            LayoutPlannerSetting.LAYOUT_PLANNER_KEY_ROAD_KIND,
+                            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_ROAD_KIND, describeRoadKind()));
 
         String schemaName = resolveSchema(node);
         String entryName = resolveEntryName(node);
@@ -377,8 +364,6 @@ public class LayoutPlannerManager extends ManagerPackage {
                 rows.add(CharacterViewRowStruct.choice(roles[i].name(), roles[i].label, describeRole(roles[i])));
     }
 
-    // A field moved a whole number of its steps, a choice round its names, a role round every construct tag and
-    // the road kind round street, road and path
     public void stepField(String key, int steps) {
 
         if (isRoadKind(key)) {
@@ -395,11 +380,12 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         if (!PlannerFieldUtility.step(
                 infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter, steps)) {
-            setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_NONE);
+            setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return;
         }
 
-        setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
+        setStatusMessage(
+                LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
     }
 
     public String getFieldText(String key) {
@@ -422,7 +408,6 @@ public class LayoutPlannerManager extends ManagerPackage {
                 : LayoutPlannerParameter.valueOf(key).choices == null && PlannerFieldUtility.parse(text) != null;
     }
 
-    // A field set to a value typed, held within its bounds
     public void setField(String key, String text) {
 
         if (isRoadKind(key)) {
@@ -444,11 +429,12 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         if (!PlannerFieldUtility.set(
                 infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter, value)) {
-            setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_NONE);
+            setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return;
         }
 
-        setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
+        setStatusMessage(
+                LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
     }
 
     private String formatValue(LayoutPlannerParameter parameter) {
@@ -457,44 +443,43 @@ public class LayoutPlannerManager extends ManagerPackage {
     }
 
     private boolean isRoadKind(String key) {
-        return key.equals(EditorSetting.LAYOUT_PLANNER_KEY_ROAD_KIND);
+        return key.equals(LayoutPlannerSetting.LAYOUT_PLANNER_KEY_ROAD_KIND);
     }
 
     // Roles \\
 
     private boolean isRole(String key) {
-        return key.startsWith(EditorSetting.LAYOUT_PLANNER_ROLE_KEY_PREFIX);
+        return key.startsWith(LayoutPlannerSetting.LAYOUT_PLANNER_ROLE_KEY_PREFIX);
     }
 
-    // The role a field names, empty while the layout names none
     private String readRole(LayoutPlannerRole role) {
 
-        InfoEntryStruct entry = findEntry();
+        InfoEntryStruct infoEntryStruct = findEntry();
 
-        if (entry == null)
+        if (infoEntryStruct == null)
             return "";
 
-        ArpgObjectStruct holder = role.group.isEmpty()
-                ? entry.getArpg()
-                : ArpgUtility.hasObject(entry.getArpg(), role.group) ? entry.getArpg().getAsObject(role.group) : null;
+        ArpgObjectStruct holder =
+                role.group.isEmpty()
+                        ? infoEntryStruct.getArpg()
+                        : ArpgUtility.hasObject(infoEntryStruct.getArpg(), role.group)
+                        ? infoEntryStruct.getArpg().getAsObject(role.group)
+                        : null;
 
         return holder != null ? ArpgUtility.getString(holder, role.key, "") : "";
     }
 
-    // The role a field names read as words, None while the layout names none
     private String describeRole(LayoutPlannerRole role) {
 
         String roleName = readRole(role);
 
-        return roleName.isEmpty() ? EditorSetting.LAYOUT_PLANNER_LABEL_NO_ROLE : roleName;
+        return roleName.isEmpty() ? LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_NO_ROLE : roleName;
     }
 
-    // A role a construct of its type carries, or none where the layout may name none
     private boolean isRoleValid(LayoutPlannerRole role, String roleName) {
         return role.optional && roleName.isEmpty() || gatherRoles(role).contains(roleName);
     }
 
-    // A role field stepped round every tag a construct of its type carries, in order, after none where it may be none
     private void stepRole(LayoutPlannerRole role, int steps) {
 
         ObjectArrayList<String> roleNames = gatherRoles(role);
@@ -510,7 +495,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     private void writeRole(LayoutPlannerRole role, String roleName) {
 
         if (findEntry() == null) {
-            setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_NONE);
+            setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return;
         }
 
@@ -521,7 +506,7 @@ public class LayoutPlannerManager extends ManagerPackage {
                     else
                         resolveGroup(layoutArpg, role.group).addProperty(role.key, roleName);
                 });
-        setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_SET + role.label + " " + roleName);
+        setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_SET + role.label + " " + roleName);
     }
 
     private ArpgObjectStruct resolveGroup(ArpgObjectStruct layoutArpg, String group) {
@@ -535,8 +520,6 @@ public class LayoutPlannerManager extends ManagerPackage {
         return layoutArpg.getAsObject(group);
     }
 
-    // Every role a layout can draw for a role field, the tags any construct of its type carries, sorted, after none
-    // where it may be none
     private ObjectArrayList<String> gatherRoles(LayoutPlannerRole role) {
 
         ObjectArrayList<String> roleNames = new ObjectArrayList<>();
@@ -546,10 +529,11 @@ public class LayoutPlannerManager extends ManagerPackage {
 
             ArpgObjectStruct constructArpg = constructs.get(i).getArpg();
 
-            if (ConstructType.read(constructArpg) != role.type || !ArpgUtility.hasArray(constructArpg, "tags"))
+            if (ConstructType.read(constructArpg) != role.type
+                    || !ArpgUtility.hasArray(constructArpg, WorldSetting.CONSTRUCT_KEY_TAGS))
                 continue;
 
-            ArpgArrayStruct tagsArpg = constructArpg.getAsArray("tags");
+            ArpgArrayStruct tagsArpg = constructArpg.getAsArray(WorldSetting.CONSTRUCT_KEY_TAGS);
 
             for (int t = 0; t < tagsArpg.size(); t++) {
 
@@ -578,12 +562,11 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     // Actions \\
 
-    // A Tools tab Preview action run by its key: the next numbered variant, or the next site
     public void act(String actionKey) {
 
-        if (actionKey.equals(EditorSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT))
+        if (actionKey.equals(LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT))
             this.layout++;
-        else if (actionKey.equals(EditorSetting.LAYOUT_PLANNER_KEY_NEXT_SITE))
+        else if (actionKey.equals(LayoutPlannerSetting.LAYOUT_PLANNER_KEY_NEXT_SITE))
             this.site++;
         else
             return;
@@ -591,21 +574,19 @@ public class LayoutPlannerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The placement the preview is planned as, standing at a site among the places the world names, at the world's
-    // origin while it names none
     public WorldPlacementStruct resolvePlacement(ObjectArrayList<WorldPlacementStruct> sites) {
 
-        WorldPlacementStruct standing = sites.isEmpty() ? null : sites.get(Math.floorMod(site, sites.size()));
+        WorldPlacementStruct standingWorldPlacementStruct =
+                sites.isEmpty() ? null : sites.get(Math.floorMod(site, sites.size()));
 
         return new WorldPlacementStruct(
-                WorldPlacementKind.SETTLEMENT,
-                layoutName, architectureName, layout,
-                standing != null ? standing.getWorldX() : 0L, standing != null ? standing.getWorldZ() : 0L, 0);
+                WorldPlacementKind.SETTLEMENT, layoutName, architectureName, layout,
+                standingWorldPlacementStruct != null ? standingWorldPlacementStruct.getWorldX() : 0L,
+                standingWorldPlacementStruct != null ? standingWorldPlacementStruct.getWorldZ() : 0L, 0);
     }
 
     // File \\
 
-    // The file the node picked edits saved: the road construct for the Roads node, the layout otherwise
     public void save() {
 
         if (!focusLayout())
@@ -613,8 +594,8 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         String entryName = resolveEntryName(node);
         String message = infoManager.saveDocument(resolveSchema(node), entryName)
-                ? EditorSetting.LAYOUT_PLANNER_MESSAGE_SAVED
-                : EditorSetting.LAYOUT_PLANNER_MESSAGE_SAVE_FAILED;
+                ? LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_SAVED
+                : LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_SAVE_FAILED;
 
         setStatusMessage(message + entryName);
     }
@@ -627,7 +608,7 @@ public class LayoutPlannerManager extends ManagerPackage {
         String entryName = resolveEntryName(node);
 
         infoManager.revertDocument(resolveSchema(node), entryName);
-        setStatusMessage(EditorSetting.LAYOUT_PLANNER_MESSAGE_REVERTED + entryName);
+        setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_REVERTED + entryName);
     }
 
     // Status \\
@@ -644,21 +625,14 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     // Accessible \\
 
-    // The layout designed, null before one is chosen
     public String getLayoutName() {
         return layoutName;
     }
 
-    public LayoutPlannerNode getNode() {
-        return node;
-    }
-
-    // Whether the preview hides what a stage lays, never one the layout's kind is not planned through
     public boolean isHidden(LayoutPlannerNode hiddenNode) {
         return hidden[hiddenNode.ordinal()] && hiddenNode.shapes(resolveKind());
     }
 
-    // The architecture the preview is built in, empty for the one the ground picks
     public String getArchitectureName() {
         return architectureName;
     }

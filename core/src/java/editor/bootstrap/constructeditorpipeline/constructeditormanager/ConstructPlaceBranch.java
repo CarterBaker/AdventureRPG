@@ -1,5 +1,7 @@
 package editor.bootstrap.constructeditorpipeline.constructeditormanager;
 
+import application.bootstrap.furnishingpipeline.FurnishingSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -23,37 +25,35 @@ class ConstructPlaceBranch extends BranchPackage {
 
     // Make \\
 
-    // A furnishing standing in a cell, turned and carrying a loot table where one is chosen
     ArpgObjectStruct createFurnishing(String table, String lootTable, int spin, long cell, int[] origin) {
 
         ArpgObjectStruct entry = new ArpgObjectStruct();
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
 
-        entry.addProperty("furnishing", table);
-        entry.add("corner", toVector(
-                (Coordinate3Long.unpackX(cell) - origin[0]) * resolution,
-                (Coordinate3Long.unpackY(cell) - origin[1]) * resolution,
-                (Coordinate3Long.unpackZ(cell) - origin[2]) * resolution));
+        entry.addProperty(FurnishingSetting.FURNISHING_KEY_FURNISHING, table);
+        entry.add(FurnishingSetting.FURNISHING_KEY_CORNER, toVector(
+                (Coordinate3Long.unpackX(cell) - origin[EngineSetting.AXIS_X]) * resolution,
+                (Coordinate3Long.unpackY(cell) - origin[EngineSetting.AXIS_Y]) * resolution,
+                (Coordinate3Long.unpackZ(cell) - origin[EngineSetting.AXIS_Z]) * resolution));
 
         if (spin != 0)
-            entry.addProperty("spin", (long) spin);
+            entry.addProperty(FurnishingSetting.FURNISHING_KEY_SPIN, (long) spin);
 
         if (!lootTable.isEmpty())
-            entry.addProperty("loot", lootTable);
+            entry.addProperty(FurnishingSetting.FURNISHING_KEY_LOOT, lootTable);
 
         return entry;
     }
 
-    // An NPC living in a cell
     ArpgObjectStruct createSpawn(String npc, long cell, int[] origin) {
 
         ArpgObjectStruct entry = new ArpgObjectStruct();
 
-        entry.addProperty("npc", npc);
-        entry.add("offset", toVector(
-                Coordinate3Long.unpackX(cell) - origin[0],
-                Coordinate3Long.unpackY(cell) - origin[1],
-                Coordinate3Long.unpackZ(cell) - origin[2]));
+        entry.addProperty(WorldSetting.CONSTRUCT_KEY_NPC, npc);
+        entry.add(WorldSetting.CONSTRUCT_KEY_OFFSET, toVector(
+                Coordinate3Long.unpackX(cell) - origin[EngineSetting.AXIS_X],
+                Coordinate3Long.unpackY(cell) - origin[EngineSetting.AXIS_Y],
+                Coordinate3Long.unpackZ(cell) - origin[EngineSetting.AXIS_Z]));
 
         return entry;
     }
@@ -61,6 +61,7 @@ class ConstructPlaceBranch extends BranchPackage {
     private ArpgArrayStruct toVector(int x, int y, int z) {
 
         ArpgArrayStruct vector = new ArpgArrayStruct();
+
         vector.add((long) x);
         vector.add((long) y);
         vector.add((long) z);
@@ -70,26 +71,23 @@ class ConstructPlaceBranch extends BranchPackage {
 
     // Find \\
 
-    // The block an entry stands in, from the construct's corner: a furnishing by its corner, a spawn by its offset;
-    // Long.MIN_VALUE for one standing below the corner or naming no place
     long resolveCell(ArpgObjectStruct entry, int[] origin) {
 
-        boolean furnishing = entry.has("corner");
-        String key = furnishing ? "corner" : "offset";
+        boolean furnishing = entry.has(FurnishingSetting.FURNISHING_KEY_CORNER);
+        String key = furnishing ? FurnishingSetting.FURNISHING_KEY_CORNER : WorldSetting.CONSTRUCT_KEY_OFFSET;
 
         if (!ArpgUtility.hasArray(entry, key) || entry.getAsArray(key).size() != EngineSetting.AXIS_COUNT)
             return Long.MIN_VALUE;
 
         ArpgArrayStruct vector = entry.getAsArray(key);
         int scale = furnishing ? EngineSetting.SUB_VOXEL_RESOLUTION : 1;
-        int x = Math.floorDiv(vector.get(0).getAsInt(), scale) + origin[0];
-        int y = Math.floorDiv(vector.get(1).getAsInt(), scale) + origin[1];
-        int z = Math.floorDiv(vector.get(2).getAsInt(), scale) + origin[2];
+        int x = Math.floorDiv(vector.get(0).getAsInt(), scale) + origin[EngineSetting.AXIS_X];
+        int y = Math.floorDiv(vector.get(1).getAsInt(), scale) + origin[EngineSetting.AXIS_Y];
+        int z = Math.floorDiv(vector.get(EngineSetting.AXIS_Z).getAsInt(), scale) + origin[EngineSetting.AXIS_Z];
 
         return x < 0 || y < 0 || z < 0 ? Long.MIN_VALUE : Coordinate3Long.pack(x, y, z);
     }
 
-    // The first entry of a list standing in a cell, null when none does
     ArpgObjectStruct find(ObjectArrayList<ArpgObjectStruct> entries, long cell, int[] origin) {
 
         for (int i = 0; i < entries.size(); i++)
@@ -99,7 +97,6 @@ class ConstructPlaceBranch extends BranchPackage {
         return null;
     }
 
-    // Every entry of a list standing in a cell taken away — false when none stood there
     boolean remove(ObjectArrayList<ArpgObjectStruct> entries, long cell, int[] origin) {
 
         boolean removed = false;

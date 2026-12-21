@@ -93,6 +93,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Any editor window, tab, tool, brush, value row, file action or viewport | `docs/Editor.md` |
 | World editor tabs, planners, construct and tree tools | `docs/EditorWorld.md` |
 | Recorder, timeline, keys, filters, note library, animation and blend tree editing, dialogue trainer | `docs/EditorMedia.md` |
+| Recorder code: media files, takes, tracks, clips, curves, history, music and video export | `docs/RecorderPipeline.md` |
 | Item Editor, materials painting into items, character tool tabs overview | `docs/EditorAssets.md` |
 | Editor keyboard shortcuts (any key or modifier) | `docs/Shortcut.md` |
 | glTF import and export | `docs/GLTF.md` |
@@ -113,6 +114,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Image editing framework (strokes, layers, history, map generation) | `docs/ImagePipeline.md` |
 | Image Editor, Palette maps, layered images | `docs/ImageEditorPipeline.md` |
 | Editor tabs, docking, layouts, tools, shortcut dispatch, File menu, Layers and Properties targets, info content, commands, stamps, transitions, libraries, materials, tree viewer and impostors (code) | `docs/EditorCorePipeline.md` |
+| World Editor, planners, construct tools, Item Editor, Dialogue Trainer, Animation and Animation Tree Editors (code) | `docs/EditorToolsPipeline.md` |
 | Character tool tabs, UV and Animation Editors, races, appearance | `docs/CharacterEditorPipeline.md` |
 | Levels, stats, gear, skills, professions, morality, health | `docs/ProgressionPipeline.md`, `docs/Progression.md` |
 | Movement, collision, swimming, ledges, hazards, raycasts | `docs/PhysicsPipeline.md` |

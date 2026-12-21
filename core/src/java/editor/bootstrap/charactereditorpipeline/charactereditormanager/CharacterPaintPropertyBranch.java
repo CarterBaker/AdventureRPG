@@ -1,12 +1,13 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 
 class CharacterPaintPropertyBranch extends BranchPackage {
 
@@ -30,7 +31,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // Scratch
     private Color colorScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -39,6 +40,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterPaintBranch = get(CharacterPaintBranch.class);
         this.characterMapBranch = get(CharacterMapBranch.class);
@@ -48,13 +50,13 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     boolean handles(String keyName) {
         return switch (keyName) {
-            case EditorSetting.CHARACTER_PAINT_KEY_OPACITY,
-                    EditorSetting.CHARACTER_PAINT_KEY_COLOR,
-                    EditorSetting.CHARACTER_PAINT_KEY_HSB,
-                    EditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM,
-                    EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING,
-                    EditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE,
-                    EditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR -> true;
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_OPACITY,
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_COLOR,
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_HSB,
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM,
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING,
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE,
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR -> true;
             default -> false;
         };
     }
@@ -63,29 +65,33 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     String getValueText(String key) {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
         return switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.CHARACTER_PAINT_KEY_OPACITY -> canvas != null
-                    ? CharacterViewUtility.formatNumber(canvas.getOpacity(canvas.getActiveLayer()))
-                    : "";
-            case EditorSetting.CHARACTER_PAINT_KEY_COLOR -> CharacterViewUtility.formatNumber(
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_OPACITY ->
+                    characterPaintCanvasInstance != null
+                            ? CharacterViewUtility.formatNumber(
+                                    characterPaintCanvasInstance.getOpacity(
+                                            characterPaintCanvasInstance.getActiveLayer()))
+                            : "";
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_COLOR -> CharacterViewUtility.formatNumber(
                     characterPaintBranch.getColor(CharacterViewUtility.getKeyIndex(key)));
-            case EditorSetting.CHARACTER_PAINT_KEY_HSB -> CharacterViewUtility.formatNumber(
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_HSB -> CharacterViewUtility.formatNumber(
                     getHSB(CharacterViewUtility.getKeyIndex(key)));
-            case EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING -> canvas != null
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING -> characterPaintCanvasInstance != null
                     ? CharacterViewUtility.formatNumber(toOption(key).get(
-                            characterMapBranch.getSettings(canvas.getTextureName())))
+                            characterMapBranch.getSettings(characterPaintCanvasInstance.getTextureName())))
                     : "";
             default -> "";
         };
     }
 
-    // The paint colour's hue, saturation or brightness, 0 to 1; a grey's hue is the one last chosen
     float getHSB(int index) {
 
-        colorScratch.set(characterPaintBranch.getColor(0), characterPaintBranch.getColor(1),
-                characterPaintBranch.getColor(2));
+        colorScratch.set(
+                characterPaintBranch.getColor(EngineSetting.RGBA_RED_OFFSET),
+                characterPaintBranch.getColor(EngineSetting.RGBA_GREEN_OFFSET),
+                characterPaintBranch.getColor(EngineSetting.RGBA_BLUE_OFFSET));
 
         return switch (index) {
             case 0 -> colorScratch.getSaturation() > 0f ? colorScratch.getHue() : characterPaintBranch.getHue();
@@ -94,7 +100,6 @@ class CharacterPaintPropertyBranch extends BranchPackage {
         };
     }
 
-    // The paint colour from a hue, saturation and brightness, the hue kept for a grey
     void setHSB(float hue, float saturation, float brightness) {
 
         colorScratch.setHSB(hue, Math.clamp(saturation, 0f, 1f), Math.clamp(brightness, 0f, 1f));
@@ -106,10 +111,10 @@ class CharacterPaintPropertyBranch extends BranchPackage {
         String keyName = CharacterViewUtility.getKeyName(key);
 
         return isIdle() && CharacterViewUtility.isNumber(text)
-                && (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_COLOR)
-                        || keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_HSB)
-                        || (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_OPACITY)
-                                || keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING))
+                && (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_COLOR)
+                        || keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_HSB)
+                        || (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_OPACITY)
+                                || keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING))
                                 && getCanvas() != null);
     }
 
@@ -127,34 +132,45 @@ class CharacterPaintPropertyBranch extends BranchPackage {
             return;
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_COLOR))
+        if (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_COLOR))
             write(key, characterPaintBranch.getColor(CharacterViewUtility.getKeyIndex(key))
-                    + direction * EditorSetting.CHARACTER_PAINT_COLOR_STEP);
-        else if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_HSB))
+                    + direction * CharacterEditorSetting.CHARACTER_PAINT_COLOR_STEP);
+        else if (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_HSB))
             write(key, getHSB(CharacterViewUtility.getKeyIndex(key))
-                    + direction * EditorSetting.CHARACTER_PAINT_HSB_STEP);
-        else if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_OPACITY) && canvas != null)
-            write(key, canvas.getOpacity(canvas.getActiveLayer())
-                    + direction * EditorSetting.CHARACTER_PAINT_OPACITY_STEP);
-        else if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING) && canvas != null)
-            write(key, toOption(key).get(characterMapBranch.getSettings(canvas.getTextureName()))
+                    + direction * CharacterEditorSetting.CHARACTER_PAINT_HSB_STEP);
+        else if (
+                keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_OPACITY)
+                        && characterPaintCanvasInstance != null)
+            write(key, characterPaintCanvasInstance.getOpacity(characterPaintCanvasInstance.getActiveLayer())
+                    + direction * CharacterEditorSetting.CHARACTER_PAINT_OPACITY_STEP);
+        else if (
+                keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING)
+                        && characterPaintCanvasInstance != null)
+            write(key, toOption(key).get(characterMapBranch.getSettings(characterPaintCanvasInstance.getTextureName()))
                     + direction * toOption(key).getStep());
     }
 
-    // A colour channel, a hue, saturation or brightness, the layer's opacity or a map's setting, through the one
-    // setter its slider, steps and typed value share; the hue wraps round the wheel
     private void write(String key, float value) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         int index = CharacterViewUtility.getKeyIndex(key);
 
-        if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_COLOR))
+        if (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_COLOR))
             characterPaintBranch.setColor(index, value);
-        else if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_HSB))
-            setHSB(index == 0 ? value : getHSB(0), index == 1 ? value : getHSB(1), index == 2 ? value : getHSB(2));
-        else if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING))
+        else if (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_HSB))
+            setHSB(
+                    index == CharacterEditorSetting.CHARACTER_PAINT_HSB_HUE
+                            ? value
+                            : getHSB(CharacterEditorSetting.CHARACTER_PAINT_HSB_HUE),
+                    index == CharacterEditorSetting.CHARACTER_PAINT_HSB_SATURATION
+                            ? value
+                            : getHSB(CharacterEditorSetting.CHARACTER_PAINT_HSB_SATURATION),
+                    index == CharacterEditorSetting.CHARACTER_PAINT_HSB_BRIGHTNESS
+                            ? value
+                            : getHSB(CharacterEditorSetting.CHARACTER_PAINT_HSB_BRIGHTNESS));
+        else if (keyName.equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING))
             characterMapBranch.setValue(getCanvas().getTextureName(), toOption(key), value);
         else
             characterPaintBranch.setOpacity(getCanvas(), value);
@@ -162,46 +178,42 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     // Selection \\
 
-    // A map picked from the list becomes the one painted
     void select(String key) {
-
-        if (isIdle() && CharacterViewUtility.getKeyName(key).equals(EditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM))
+        if (isIdle()
+                && CharacterViewUtility.getKeyName(key).equals(CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM))
             characterPaintBranch.setMapIndex(CharacterViewUtility.getKeyIndex(key));
     }
 
     // Layers \\
 
-    // A layer picked in the Layers tab becomes the one painted
     void selectLayer(int layerIndex) {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (isIdle() && canvas != null)
-            characterPaintBranch.selectLayer(canvas, layerIndex);
+        if (isIdle() && characterPaintCanvasInstance != null)
+            characterPaintBranch.selectLayer(characterPaintCanvasInstance, layerIndex);
     }
 
-    // A layer's eye in the Layers tab shows or hides it
     void toggleLayerVisible(int layerIndex) {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (isIdle() && canvas != null)
-            characterPaintBranch.toggleLayerVisible(canvas, layerIndex);
+        if (isIdle() && characterPaintCanvasInstance != null)
+            characterPaintBranch.toggleLayerVisible(characterPaintCanvasInstance, layerIndex);
     }
 
-    // A New, Delete, Move Up or Move Down run from the Layers tab on the map painted; its stack lists bottom first
     void editLayers(LayerEdit edit) {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (!isIdle() || canvas == null)
+        if (!isIdle() || characterPaintCanvasInstance == null)
             return;
 
         switch (edit) {
-            case ADD -> characterPaintBranch.addLayer(canvas);
-            case REMOVE -> characterPaintBranch.removeLayer(canvas);
-            case MOVE_UP -> characterPaintBranch.moveLayer(canvas, 1);
-            case MOVE_DOWN -> characterPaintBranch.moveLayer(canvas, -1);
+            case ADD -> characterPaintBranch.addLayer(characterPaintCanvasInstance);
+            case REMOVE -> characterPaintBranch.removeLayer(characterPaintCanvasInstance);
+            case MOVE_UP -> characterPaintBranch.moveLayer(characterPaintCanvasInstance, 1);
+            case MOVE_DOWN -> characterPaintBranch.moveLayer(characterPaintCanvasInstance, -1);
             default -> {
             }
         }
@@ -209,47 +221,48 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     void renameLayer(String layerName) {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (isIdle() && canvas != null)
-            characterPaintBranch.renameLayer(canvas, layerName);
+        if (isIdle() && characterPaintCanvasInstance != null)
+            characterPaintBranch.renameLayer(characterPaintCanvasInstance, layerName);
     }
 
-    // The name of the layer painted, empty with none open
     String getLayerName() {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        return canvas != null ? canvas.getLayerName(canvas.getActiveLayer()) : "";
+        return characterPaintCanvasInstance != null
+                ? characterPaintCanvasInstance.getLayerName(characterPaintCanvasInstance.getActiveLayer())
+                : "";
     }
 
-    // Whether the layer painted takes a new name: any but the base, which is the image itself, the status line
-    // saying so
     boolean canRenameLayer() {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (canvas == null)
+        if (characterPaintCanvasInstance == null)
             return false;
 
-        if (canvas.getActiveLayer() == 0)
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_BASE);
+        if (characterPaintCanvasInstance.getActiveLayer() == 0)
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_BASE);
 
-        return canvas.getActiveLayer() > 0;
+        return characterPaintCanvasInstance.getActiveLayer() > 0;
     }
 
     // Actions \\
 
     void act(String key) {
 
-        CharacterPaintCanvasInstance canvas = getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = getCanvas();
 
-        if (!isIdle() || canvas == null)
+        if (!isIdle() || characterPaintCanvasInstance == null)
             return;
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE -> characterMapBranch.generate(canvas.getTextureName());
-            case EditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR -> characterMapBranch.clear(canvas.getTextureName());
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE ->
+                    characterMapBranch.generate(characterPaintCanvasInstance.getTextureName());
+            case CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR ->
+                    characterMapBranch.clear(characterPaintCanvasInstance.getTextureName());
             default -> {
             }
         }
@@ -257,7 +270,6 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     // Utility \\
 
-    // The canvas of the active part's texture under the map painted, null with no part or texture open
     CharacterPaintCanvasInstance getCanvas() {
         return characterPaintBranch.resolveActiveCanvas(characterEditorManager.getActiveMeshDocument());
     }

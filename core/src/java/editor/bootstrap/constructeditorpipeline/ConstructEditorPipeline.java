@@ -17,6 +17,7 @@ public class ConstructEditorPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(ConstructEditorManager.class);
         create(ConnectionsManager.class);
     }

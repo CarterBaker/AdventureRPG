@@ -73,7 +73,6 @@ public class RecordingSoundTrackStruct extends StructPackage {
 
     // Management \\
 
-    // A sound heard from the moment, kept in the order sounds began; its place comes back
     public int addEvent(
             float time,
             float duration,
@@ -110,16 +109,15 @@ public class RecordingSoundTrackStruct extends StructPackage {
         return index;
     }
 
-    // The sound heard again from another moment, every other field kept; its new place comes back
     public int moveEvent(int index, float time) {
 
         int moved = copyEvent(index, time);
 
         removeEvent(moved > index ? index : index + 1);
+
         return moved > index ? moved - 1 : moved;
     }
 
-    // A second hearing of the sound from another moment, every other field kept; its place comes back
     public int copyEvent(int index, float time) {
         return addEvent(
                 time,
@@ -136,7 +134,6 @@ public class RecordingSoundTrackStruct extends StructPackage {
                 getHeardPan(index));
     }
 
-    // The sound gone from the track, and its name with it once no other sound uses it
     public void removeEvent(int index) {
 
         times.removeFloat(index);
@@ -156,11 +153,11 @@ public class RecordingSoundTrackStruct extends StructPackage {
     }
 
     public void setDuration(int index, float duration) {
+
         durations.set(index, duration);
         this.longestDuration = Math.max(longestDuration, duration);
     }
 
-    // As loud as asked, and reaching the camera louder or quieter by just as much
     public void setVolume(int index, float volume) {
 
         float previous = getVolume(index);
@@ -173,14 +170,13 @@ public class RecordingSoundTrackStruct extends StructPackage {
         pitches.set(index, pitch);
     }
 
-    // Another sound heard in its place, reaching the camera as loud as the gain given
     public void setSound(int index, String soundName, float heardGain) {
+
         nameIndices.set(index, resolveNameIndex(soundName));
         heardGains.set(index, heardGain);
         pruneNames();
     }
 
-    // The name's place in the track's list, added the first time it is named
     public int resolveNameIndex(String soundName) {
 
         int index = soundName2Index.getInt(soundName);
@@ -190,10 +186,10 @@ public class RecordingSoundTrackStruct extends StructPackage {
 
         soundNames.add(soundName);
         soundName2Index.put(soundName, soundNames.size() - 1);
+
         return soundNames.size() - 1;
     }
 
-    // Every name no sound uses dropped from the list, the rest keeping their order
     private void pruneNames() {
 
         int kept = 0;
@@ -217,7 +213,6 @@ public class RecordingSoundTrackStruct extends StructPackage {
             soundName2Index.put(soundNames.get(name), name);
     }
 
-    // The longest duration measured again, as reading a track back needs
     public void resolveLongestDuration() {
 
         this.longestDuration = 0f;
@@ -226,16 +221,10 @@ public class RecordingSoundTrackStruct extends StructPackage {
             this.longestDuration = Math.max(longestDuration, durations.getFloat(i));
     }
 
-    public void shiftTimes(float seconds) {
-        RecordingSampleUtility.shiftTimes(times, seconds);
-    }
-
-    // The first sound that may still be heard at the moment — every one before it ended earlier
     public int findFirstSounding(float time) {
         return RecordingSampleUtility.findSample(times, time - longestDuration) + 1;
     }
 
-    // True when every sound the track holds is a single one of the sound, begun at the take's start
     public boolean isSingle(String soundName) {
         return times.size() == 1 && times.getFloat(0) == 0f && getSoundName(0).equals(soundName);
     }

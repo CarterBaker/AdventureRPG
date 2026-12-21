@@ -1120,6 +1120,10 @@ public class PlayerManager extends ManagerPackage {
         return windowID2FreeCamera.get(windowID);
     }
 
+    public boolean isPlayerPositionVerifiedForWindow(int windowID) {
+        return !windowID2VerifyPlayerPosition.get(windowID);
+    }
+
     public boolean isPlayingForWindow(int windowID) {
 
         WindowInstance windowInstance = windowID2Window.get(windowID);

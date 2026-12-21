@@ -28,7 +28,7 @@ class ArchitectureSlotBranch extends BranchPackage {
     // Internal
     private InfoManager infoManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -37,15 +37,14 @@ class ArchitectureSlotBranch extends BranchPackage {
 
     // Read \\
 
-    // What an architecture fills a slot with, null while it leaves the slot empty or has no entry
     String read(String architectureName, ArchitectureSlotKind kind, String slotName) {
 
-        InfoEntryStruct entry = findEntry(architectureName);
+        InfoEntryStruct infoEntryStruct = findEntry(architectureName);
 
-        if (entry == null)
+        if (infoEntryStruct == null)
             return null;
 
-        ArpgObjectStruct holder = findHolder(entry.getArpg(), kind, slotName);
+        ArpgObjectStruct holder = findHolder(infoEntryStruct.getArpg(), kind, slotName);
         String key = toKey(kind, slotName);
 
         if (holder == null || !holder.has(key))
@@ -56,15 +55,14 @@ class ArchitectureSlotBranch extends BranchPackage {
         return value.isValue() ? value.getAsString() : null;
     }
 
-    // Every slot name the architecture's entry fills of one kind, handed to a visitor in file order
     void collect(String architectureName, ArchitectureSlotKind kind, Consumer<String> visitor) {
 
-        InfoEntryStruct entry = findEntry(architectureName);
+        InfoEntryStruct infoEntryStruct = findEntry(architectureName);
 
-        if (entry == null || !ArpgUtility.hasObject(entry.getArpg(), kind.field))
+        if (infoEntryStruct == null || !ArpgUtility.hasObject(infoEntryStruct.getArpg(), kind.field))
             return;
 
-        ArpgObjectStruct kindArpg = entry.getArpg().getAsObject(kind.field);
+        ArpgObjectStruct kindArpg = infoEntryStruct.getArpg().getAsObject(kind.field);
 
         for (String key : kindArpg.keySet()) {
 
@@ -98,7 +96,6 @@ class ArchitectureSlotBranch extends BranchPackage {
 
     // Write \\
 
-    // A slot filled with a block or an item — false when the architecture has no entry to edit
     boolean fill(String architectureName, ArchitectureSlotKind kind, String slotName, String value) {
 
         if (findEntry(architectureName) == null)
@@ -112,7 +109,6 @@ class ArchitectureSlotBranch extends BranchPackage {
         return true;
     }
 
-    // A slot emptied, so every construct keeps what it was authored with there — false when nothing fills it
     boolean empty(String architectureName, ArchitectureSlotKind kind, String slotName) {
 
         if (read(architectureName, kind, slotName) == null)
@@ -139,7 +135,6 @@ class ArchitectureSlotBranch extends BranchPackage {
             architectureArpg.remove(kind.field);
     }
 
-    // The map a slot is kept in, made where the entry has none yet
     private ArpgObjectStruct resolveHolder(
             ArpgObjectStruct architectureArpg,
             ArchitectureSlotKind kind,
@@ -169,7 +164,6 @@ class ArchitectureSlotBranch extends BranchPackage {
         return infoManager.findEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName);
     }
 
-    // The key a slot is kept under in its map: its place within its group, or its full table name
     private String toKey(ArchitectureSlotKind kind, String slotName) {
         return kind.nested
                 ? slotName.substring(slotName.indexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR) + 1)

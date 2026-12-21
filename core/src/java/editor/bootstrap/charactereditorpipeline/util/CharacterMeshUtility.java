@@ -4,10 +4,12 @@ import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorShape;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -28,19 +30,16 @@ public class CharacterMeshUtility extends EngineUtility {
 
     // Falloff \\
 
-    // Full strength at the centre easing smoothly to none at the radius
     public static float falloff(float distance, float radius) {
 
         if (radius <= 0f)
             return distance <= 0f ? 1f : 0f;
 
-        float t = CharacterViewUtility.clamp(1f - distance / radius, 0f, 1f);
-        return t * t * (3f - 2f * t);
+        return CurveUtility.smoothstepClamped(1f - distance / radius);
     }
 
     // Rotation \\
 
-    // A point turned about a unit axis through a pivot by an angle in radians
     public static void rotate(
             float x,
             float y,
@@ -65,34 +64,35 @@ public class CharacterMeshUtility extends EngineUtility {
 
     // Positions \\
 
-    // A position's place on the editor's decimal grid packed into one key, the same for every point that rounds alike
     public static long toPositionKey(float x, float y, float z) {
-        return pack(x) << (EditorSetting.CHARACTER_MESH_KEY_BITS * 2)
-                | pack(y) << EditorSetting.CHARACTER_MESH_KEY_BITS
+        return pack(x) << (CharacterEditorSetting.CHARACTER_MESH_KEY_BITS * EngineSetting.VECTOR2_COMPONENT_COUNT)
+                | pack(y) << CharacterEditorSetting.CHARACTER_MESH_KEY_BITS
                 | pack(z);
     }
 
     private static long pack(float value) {
-        return Math.round(value * EditorSetting.CHARACTER_VIEW_DECIMAL_SCALE) & EditorSetting.CHARACTER_MESH_KEY_MASK;
+        return Math.round(value * CharacterEditorSetting.CHARACTER_VIEW_DECIMAL_SCALE)
+                & CharacterEditorSetting.CHARACTER_MESH_KEY_MASK;
     }
 
-    // The cell of a grid of the given reach a position falls in, packed into one key, so a search near a point
-    // looks only in the cells about its own
     public static long toCellKey(float x, float y, float z, float reach) {
         return packCell((int) Math.floor(x / reach), (int) Math.floor(y / reach), (int) Math.floor(z / reach));
     }
 
     public static long packCell(int x, int y, int z) {
-        return ((long) x & EditorSetting.CHARACTER_MESH_KEY_MASK) << (EditorSetting.CHARACTER_MESH_KEY_BITS * 2)
-                | ((long) y & EditorSetting.CHARACTER_MESH_KEY_MASK) << EditorSetting.CHARACTER_MESH_KEY_BITS
-                | (long) z & EditorSetting.CHARACTER_MESH_KEY_MASK;
+
+        long mask = CharacterEditorSetting.CHARACTER_MESH_KEY_MASK;
+        int bits = CharacterEditorSetting.CHARACTER_MESH_KEY_BITS;
+
+        return ((long) x & mask) << (bits * EngineSetting.VECTOR2_COMPONENT_COUNT) | ((long) y & mask) << bits
+                | (long) z & mask;
     }
 
-    public static float distanceSquared(RiggedMeshStruct mesh, int vertexA, int vertexB) {
+    public static float distanceSquared(RiggedMeshStruct riggedMeshStruct, int vertexA, int vertexB) {
 
-        float dx = mesh.getX(vertexA) - mesh.getX(vertexB);
-        float dy = mesh.getY(vertexA) - mesh.getY(vertexB);
-        float dz = mesh.getZ(vertexA) - mesh.getZ(vertexB);
+        float dx = riggedMeshStruct.getX(vertexA) - riggedMeshStruct.getX(vertexB);
+        float dy = riggedMeshStruct.getY(vertexA) - riggedMeshStruct.getY(vertexB);
+        float dz = riggedMeshStruct.getZ(vertexA) - riggedMeshStruct.getZ(vertexB);
 
         return dx * dx + dy * dy + dz * dz;
     }
@@ -106,16 +106,20 @@ public class CharacterMeshUtility extends EngineUtility {
         return dx * dx + dy * dy + dz * dz;
     }
 
-    public static void setRoundedPosition(RiggedMeshStruct mesh, int vertexIndex, float x, float y, float z) {
-        mesh.setPosition(
+    public static void setRoundedPosition(
+            RiggedMeshStruct riggedMeshStruct,
+            int vertexIndex,
+            float x,
+            float y,
+            float z) {
+        riggedMeshStruct.setPosition(
                 vertexIndex,
                 CharacterViewUtility.round(x),
                 CharacterViewUtility.round(y),
                 CharacterViewUtility.round(z));
     }
 
-    // A face's Newell normal from its corners in the bind pose, made unit; straight up for no face or one with no area
-    public static void resolveFaceNormal(RiggedMeshStruct mesh, int faceIndex, Vector3 out) {
+    public static void resolveFaceNormal(RiggedMeshStruct riggedMeshStruct, int faceIndex, Vector3 out) {
 
         out.set(0f, 1f, 0f);
 
@@ -124,30 +128,41 @@ public class CharacterMeshUtility extends EngineUtility {
 
         out.set(0f, 0f, 0f);
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int a = mesh.getFaceVertex(faceIndex, c);
-            int b = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, c));
+            int a = riggedMeshStruct.getFaceVertex(faceIndex, c);
+            int b = riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, c));
 
-            out.add(
-                    (mesh.getY(a) - mesh.getY(b)) * (mesh.getZ(a) + mesh.getZ(b)),
-                    (mesh.getZ(a) - mesh.getZ(b)) * (mesh.getX(a) + mesh.getX(b)),
-                    (mesh.getX(a) - mesh.getX(b)) * (mesh.getY(a) + mesh.getY(b)));
+            addNewellEdge(riggedMeshStruct, a, b, out);
         }
 
-        if (out.length() > EditorSetting.CHARACTER_HAIR_EPSILON)
+        if (out.length() > CharacterEditorSetting.CHARACTER_HAIR_EPSILON)
             out.normalize();
         else
             out.set(0f, 1f, 0f);
     }
 
+    public static void addNewellEdge(RiggedMeshStruct riggedMeshStruct, int a, int b, Vector3 out) {
+
+        float ax = riggedMeshStruct.getX(a);
+        float ay = riggedMeshStruct.getY(a);
+        float az = riggedMeshStruct.getZ(a);
+        float bx = riggedMeshStruct.getX(b);
+        float by = riggedMeshStruct.getY(b);
+        float bz = riggedMeshStruct.getZ(b);
+
+        out.add((ay - by) * (az + bz), (az - bz) * (ax + bx), (ax - bx) * (ay + by));
+    }
+
     // Skinning \\
 
-    // B = Σ wᵢ Mᵢ, a vertex's skinning matrices blended by its weights: affine under linear blend skinning, so its
-    // inverse carries a posed point back to the bind pose exactly; the identity for a vertex weighed onto no bone
-    public static void resolveBlend(RiggedMeshStruct mesh, int vertexIndex, Matrix4[] skinningMatrices, Matrix4 out) {
+    public static void resolveBlend(
+            RiggedMeshStruct riggedMeshStruct,
+            int vertexIndex,
+            Matrix4[] skinningMatrices,
+            Matrix4 out) {
 
-        int influenceCount = mesh.getInfluenceCount(vertexIndex);
+        int influenceCount = riggedMeshStruct.getInfluenceCount(vertexIndex);
 
         if (influenceCount == 0) {
             out.set(1f);
@@ -158,210 +173,222 @@ public class CharacterMeshUtility extends EngineUtility {
 
         for (int i = 0; i < influenceCount; i++) {
 
-            float[] m = skinningMatrices[mesh.getInfluenceBone(vertexIndex, i)].val;
-            float w = mesh.getInfluenceWeight(vertexIndex, i);
+            float[] m = skinningMatrices[riggedMeshStruct.getInfluenceBone(vertexIndex, i)].val;
+            float w = riggedMeshStruct.getInfluenceWeight(vertexIndex, i);
 
             for (int k = 0; k < out.val.length; k++)
                 out.val[k] += m[k] * w;
         }
 
-        out.val[3] = 0f;
-        out.val[7] = 0f;
-        out.val[11] = 0f;
-        out.val[15] = 1f;
+        for (int column = 0; column < EngineSetting.AXIS_COUNT; column++)
+            out.val[column * EngineSetting.MATRIX4_COLUMN_STRIDE + EngineSetting.AXIS_W] = 0f;
+
+        out.val[EngineSetting.MATRIX4_HOMOGENEOUS_OFFSET] = 1f;
     }
 
     // Bones \\
 
-    // A left bone's right twin or a right bone's left twin by name; any other bone mirrors onto itself
-    // Moves a morph into the positions, holding the base positions in base and leaving the morph empty
-    public static void liftShapeKey(RiggedMeshStruct mesh, int morphIndex, FloatArrayList base) {
+    public static void liftShapeKey(RiggedMeshStruct riggedMeshStruct, int morphIndex, FloatArrayList base) {
 
         base.clear();
 
-        for (int v = 0; v < mesh.getVertexCount(); v++) {
-            base.add(mesh.getX(v));
-            base.add(mesh.getY(v));
-            base.add(mesh.getZ(v));
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
+            base.add(riggedMeshStruct.getX(v));
+            base.add(riggedMeshStruct.getY(v));
+            base.add(riggedMeshStruct.getZ(v));
         }
 
-        for (int e = 0; e < mesh.getMorphEntryCount(morphIndex); e++) {
+        for (int e = 0; e < riggedMeshStruct.getMorphEntryCount(morphIndex); e++) {
 
-            int vertexIndex = mesh.getMorphVertex(morphIndex, e);
+            int vertexIndex = riggedMeshStruct.getMorphVertex(morphIndex, e);
 
-            mesh.setPosition(
+            riggedMeshStruct.setPosition(
                     vertexIndex,
-                    mesh.getX(vertexIndex) + mesh.getMorphDelta(morphIndex, e, 0),
-                    mesh.getY(vertexIndex) + mesh.getMorphDelta(morphIndex, e, 1),
-                    mesh.getZ(vertexIndex) + mesh.getMorphDelta(morphIndex, e, 2));
+                    riggedMeshStruct.getX(vertexIndex)
+                            + riggedMeshStruct.getMorphDelta(morphIndex, e, EngineSetting.AXIS_X),
+                    riggedMeshStruct.getY(vertexIndex)
+                            + riggedMeshStruct.getMorphDelta(morphIndex, e, EngineSetting.AXIS_Y),
+                    riggedMeshStruct.getZ(vertexIndex)
+                            + riggedMeshStruct.getMorphDelta(morphIndex, e, EngineSetting.AXIS_Z));
         }
 
-        mesh.clearMorph(morphIndex);
+        riggedMeshStruct.clearMorph(morphIndex);
     }
 
-    // Moves the positions back into a morph as their offsets from base, and the positions back onto base
-    public static void bakeShapeKey(RiggedMeshStruct mesh, int morphIndex, FloatArrayList base) {
+    public static void bakeShapeKey(RiggedMeshStruct riggedMeshStruct, int morphIndex, FloatArrayList base) {
 
-        int vertexCount = Math.min(mesh.getVertexCount(), base.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+        int vertexCount =
+                Math.min(riggedMeshStruct.getVertexCount(), base.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
 
-        mesh.clearMorph(morphIndex);
+        riggedMeshStruct.clearMorph(morphIndex);
 
         for (int v = 0; v < vertexCount; v++) {
 
             int i = v * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
-            float dx = mesh.getX(v) - base.getFloat(i);
-            float dy = mesh.getY(v) - base.getFloat(i + 1);
-            float dz = mesh.getZ(v) - base.getFloat(i + 2);
+            float dx = riggedMeshStruct.getX(v) - base.getFloat(i + EngineSetting.AXIS_X);
+            float dy = riggedMeshStruct.getY(v) - base.getFloat(i + EngineSetting.AXIS_Y);
+            float dz = riggedMeshStruct.getZ(v) - base.getFloat(i + EngineSetting.AXIS_Z);
 
             if (Math.abs(dx) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
                     || Math.abs(dy) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
                     || Math.abs(dz) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON)
-                mesh.setMorphDelta(morphIndex, v, dx, dy, dz);
+                riggedMeshStruct.setMorphDelta(morphIndex, v, dx, dy, dz);
 
-            mesh.setPosition(v, base.getFloat(i), base.getFloat(i + 1), base.getFloat(i + 2));
+            riggedMeshStruct.setPosition(
+                    v, base.getFloat(i + EngineSetting.AXIS_X), base.getFloat(i + EngineSetting.AXIS_Y),
+                    base.getFloat(i + EngineSetting.AXIS_Z));
         }
     }
 
-    // The side a bone's name carries, its left or right suffix, or none
     public static String toSideSuffix(String boneName) {
 
-        if (boneName.endsWith(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
-            return EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT;
+        if (boneName.endsWith(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
+            return CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT;
 
-        if (boneName.endsWith(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
-            return EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
+        if (boneName.endsWith(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
+            return CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
 
         return "";
     }
 
-    // The bone a digit's joint takes: a lone joint by the digit's name, a chain's by its name and place from the root
     public static String toDigitBoneName(String digitName, int joint, int jointCount, String side) {
         return jointCount == 1
                 ? digitName + side
-                : digitName + EditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR + (joint + 1) + side;
+                : digitName + CharacterEditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR + (joint + 1) + side;
     }
 
     public static String toMirrorBoneName(String boneName) {
 
-        if (boneName.endsWith(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
-            return boneName.substring(0, boneName.length() - EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT.length())
-                    + EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
+        if (boneName.endsWith(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
+            return boneName.substring(
+                    0, boneName.length() - CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT.length())
+                    + CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
 
-        if (boneName.endsWith(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
-            return boneName.substring(0, boneName.length() - EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT.length())
-                    + EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT;
+        if (boneName.endsWith(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT))
+            return boneName.substring(
+                    0, boneName.length() - CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT.length())
+                    + CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT;
 
         return boneName;
     }
 
     // Shapes \\
 
-    // Adds a shape centred on a point, weighted wholly to one bone; returns the index of its first vertex
     public static int addShape(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             CharacterEditorShape shape,
             Vector3 center,
             float size,
             int boneIndex,
             int textureIndex) {
 
-        int firstVertex = mesh.getVertexCount();
-        float half = size * 0.5f;
+        int firstVertex = riggedMeshStruct.getVertexCount();
+        float half = size * EngineSetting.HALF;
 
         switch (shape) {
-            case PLANE -> addPlane(mesh, center, half, boneIndex, textureIndex);
-            case BOX -> addBox(mesh, center, half, boneIndex, textureIndex);
-            case CYLINDER -> addCylinder(mesh, center, half, boneIndex, textureIndex);
-            case SPHERE -> addSphere(mesh, center, half, boneIndex, textureIndex);
+            case PLANE -> addPlane(riggedMeshStruct, center, half, boneIndex, textureIndex);
+            case BOX -> addBox(riggedMeshStruct, center, half, boneIndex, textureIndex);
+            case CYLINDER -> addCylinder(riggedMeshStruct, center, half, boneIndex, textureIndex);
+            case SPHERE -> addSphere(riggedMeshStruct, center, half, boneIndex, textureIndex);
         }
 
         return firstVertex;
     }
 
-    private static void addPlane(RiggedMeshStruct mesh, Vector3 center, float half, int boneIndex, int textureIndex) {
-
-        int v0 = addShapeVertex(mesh, center, -half, -half, 0f, boneIndex);
-        int v1 = addShapeVertex(mesh, center, half, -half, 0f, boneIndex);
-        int v2 = addShapeVertex(mesh, center, half, half, 0f, boneIndex);
-        int v3 = addShapeVertex(mesh, center, -half, half, 0f, boneIndex);
-
-        mesh.addFace(v0, v1, v2, v3, textureIndex);
-    }
-
-    private static void addBox(RiggedMeshStruct mesh, Vector3 center, float half, int boneIndex, int textureIndex) {
-
-        int v0 = addShapeVertex(mesh, center, -half, -half, -half, boneIndex);
-        int v1 = addShapeVertex(mesh, center, half, -half, -half, boneIndex);
-        int v2 = addShapeVertex(mesh, center, half, half, -half, boneIndex);
-        int v3 = addShapeVertex(mesh, center, -half, half, -half, boneIndex);
-        int v4 = addShapeVertex(mesh, center, -half, -half, half, boneIndex);
-        int v5 = addShapeVertex(mesh, center, half, -half, half, boneIndex);
-        int v6 = addShapeVertex(mesh, center, half, half, half, boneIndex);
-        int v7 = addShapeVertex(mesh, center, -half, half, half, boneIndex);
-
-        mesh.addFace(v4, v5, v6, v7, textureIndex);
-        mesh.addFace(v1, v0, v3, v2, textureIndex);
-        mesh.addFace(v5, v1, v2, v6, textureIndex);
-        mesh.addFace(v0, v4, v7, v3, textureIndex);
-        mesh.addFace(v7, v6, v2, v3, textureIndex);
-        mesh.addFace(v0, v1, v5, v4, textureIndex);
-    }
-
-    // A cylinder standing along y, its caps closed by quads fanned from their centres
-    private static void addCylinder(
-            RiggedMeshStruct mesh,
+    private static void addPlane(
+            RiggedMeshStruct riggedMeshStruct,
             Vector3 center,
             float half,
             int boneIndex,
             int textureIndex) {
 
-        int segments = EditorSetting.CHARACTER_MESH_SHAPE_SEGMENTS;
-        int bottomCenter = addShapeVertex(mesh, center, 0f, -half, 0f, boneIndex);
-        int topCenter = addShapeVertex(mesh, center, 0f, half, 0f, boneIndex);
-        int firstRing = mesh.getVertexCount();
+        int v0 = addShapeVertex(riggedMeshStruct, center, -half, -half, 0f, boneIndex);
+        int v1 = addShapeVertex(riggedMeshStruct, center, half, -half, 0f, boneIndex);
+        int v2 = addShapeVertex(riggedMeshStruct, center, half, half, 0f, boneIndex);
+        int v3 = addShapeVertex(riggedMeshStruct, center, -half, half, 0f, boneIndex);
+
+        riggedMeshStruct.addFace(v0, v1, v2, v3, textureIndex);
+    }
+
+    private static void addBox(
+            RiggedMeshStruct riggedMeshStruct,
+            Vector3 center,
+            float half,
+            int boneIndex,
+            int textureIndex) {
+
+        int v0 = addShapeVertex(riggedMeshStruct, center, -half, -half, -half, boneIndex);
+        int v1 = addShapeVertex(riggedMeshStruct, center, half, -half, -half, boneIndex);
+        int v2 = addShapeVertex(riggedMeshStruct, center, half, half, -half, boneIndex);
+        int v3 = addShapeVertex(riggedMeshStruct, center, -half, half, -half, boneIndex);
+        int v4 = addShapeVertex(riggedMeshStruct, center, -half, -half, half, boneIndex);
+        int v5 = addShapeVertex(riggedMeshStruct, center, half, -half, half, boneIndex);
+        int v6 = addShapeVertex(riggedMeshStruct, center, half, half, half, boneIndex);
+        int v7 = addShapeVertex(riggedMeshStruct, center, -half, half, half, boneIndex);
+
+        riggedMeshStruct.addFace(v4, v5, v6, v7, textureIndex);
+        riggedMeshStruct.addFace(v1, v0, v3, v2, textureIndex);
+        riggedMeshStruct.addFace(v5, v1, v2, v6, textureIndex);
+        riggedMeshStruct.addFace(v0, v4, v7, v3, textureIndex);
+        riggedMeshStruct.addFace(v7, v6, v2, v3, textureIndex);
+        riggedMeshStruct.addFace(v0, v1, v5, v4, textureIndex);
+    }
+
+    private static void addCylinder(
+            RiggedMeshStruct riggedMeshStruct,
+            Vector3 center,
+            float half,
+            int boneIndex,
+            int textureIndex) {
+
+        int segments = CharacterEditorSetting.CHARACTER_MESH_SHAPE_SEGMENTS;
+        int bottomCenter = addShapeVertex(riggedMeshStruct, center, 0f, -half, 0f, boneIndex);
+        int topCenter = addShapeVertex(riggedMeshStruct, center, 0f, half, 0f, boneIndex);
+        int firstRing = riggedMeshStruct.getVertexCount();
 
         for (int i = 0; i < segments; i++) {
 
-            double angle = Math.PI * 2.0 * i / segments;
+            double angle = EngineSetting.FULL_TURN_RADIANS_DOUBLE * i / segments;
             float x = (float) Math.cos(angle) * half;
             float z = (float) Math.sin(angle) * half;
 
-            addShapeVertex(mesh, center, x, -half, z, boneIndex);
-            addShapeVertex(mesh, center, x, half, z, boneIndex);
+            addShapeVertex(riggedMeshStruct, center, x, -half, z, boneIndex);
+            addShapeVertex(riggedMeshStruct, center, x, half, z, boneIndex);
         }
 
         for (int i = 0; i < segments; i++) {
 
-            int bottom = firstRing + i * 2;
-            int nextBottom = firstRing + (i + 1) % segments * 2;
+            int bottom = firstRing + i * CharacterEditorSetting.CHARACTER_MESH_CYLINDER_SEGMENT_VERTICES;
+            int nextBottom =
+                    firstRing + (i + 1) % segments * CharacterEditorSetting.CHARACTER_MESH_CYLINDER_SEGMENT_VERTICES;
 
-            mesh.addFace(bottom, bottom + 1, nextBottom + 1, nextBottom, textureIndex);
+            riggedMeshStruct.addFace(bottom, bottom + 1, nextBottom + 1, nextBottom, textureIndex);
         }
 
-        for (int i = 0; i < segments; i += 2) {
+        for (int i = 0; i < segments; i += CharacterEditorSetting.CHARACTER_MESH_CAP_SEGMENTS_PER_FACE) {
 
-            int a = firstRing + i * 2;
-            int b = firstRing + (i + 1) % segments * 2;
-            int c = firstRing + (i + 2) % segments * 2;
+            int a = firstRing + i * CharacterEditorSetting.CHARACTER_MESH_CYLINDER_SEGMENT_VERTICES;
+            int b = firstRing + (i + 1) % segments * CharacterEditorSetting.CHARACTER_MESH_CYLINDER_SEGMENT_VERTICES;
+            int c = firstRing + (i + CharacterEditorSetting.CHARACTER_MESH_CAP_SEGMENTS_PER_FACE) % segments
+                    * CharacterEditorSetting.CHARACTER_MESH_CYLINDER_SEGMENT_VERTICES;
 
-            mesh.addFace(topCenter, c + 1, b + 1, a + 1, textureIndex);
-            mesh.addFace(bottomCenter, a, b, c, textureIndex);
+            riggedMeshStruct.addFace(topCenter, c + 1, b + 1, a + 1, textureIndex);
+            riggedMeshStruct.addFace(bottomCenter, a, b, c, textureIndex);
         }
     }
 
-    // A sphere of latitude rings, its polar bands closed by quads standing twice on their pole
     private static void addSphere(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             Vector3 center,
             float half,
             int boneIndex,
             int textureIndex) {
 
-        int segments = EditorSetting.CHARACTER_MESH_SHAPE_SEGMENTS;
-        int rings = EditorSetting.CHARACTER_MESH_SHAPE_RINGS;
-        int top = addShapeVertex(mesh, center, 0f, half, 0f, boneIndex);
-        int bottom = addShapeVertex(mesh, center, 0f, -half, 0f, boneIndex);
-        int firstRing = mesh.getVertexCount();
+        int segments = CharacterEditorSetting.CHARACTER_MESH_SHAPE_SEGMENTS;
+        int rings = CharacterEditorSetting.CHARACTER_MESH_SHAPE_RINGS;
+        int top = addShapeVertex(riggedMeshStruct, center, 0f, half, 0f, boneIndex);
+        int bottom = addShapeVertex(riggedMeshStruct, center, 0f, -half, 0f, boneIndex);
+        int firstRing = riggedMeshStruct.getVertexCount();
 
         for (int r = 1; r < rings; r++) {
 
@@ -371,54 +398,54 @@ public class CharacterMeshUtility extends EngineUtility {
 
             for (int i = 0; i < segments; i++) {
 
-                double angle = Math.PI * 2.0 * i / segments;
-                addShapeVertex(mesh, center, (float) Math.cos(angle) * radius, y,
+                double angle = EngineSetting.FULL_TURN_RADIANS_DOUBLE * i / segments;
+
+                addShapeVertex(riggedMeshStruct, center, (float) Math.cos(angle) * radius, y,
                         (float) Math.sin(angle) * radius, boneIndex);
             }
         }
 
-        int lastRing = firstRing + (rings - 2) * segments;
+        int lastRing = firstRing + (rings - CharacterEditorSetting.CHARACTER_MESH_SPHERE_POLE_BANDS) * segments;
 
         for (int i = 0; i < segments; i++) {
 
             int next = (i + 1) % segments;
 
-            mesh.addFace(top, firstRing + next, firstRing + i, top, textureIndex);
-            mesh.addFace(lastRing + i, lastRing + next, bottom, bottom, textureIndex);
+            riggedMeshStruct.addFace(top, firstRing + next, firstRing + i, top, textureIndex);
+            riggedMeshStruct.addFace(lastRing + i, lastRing + next, bottom, bottom, textureIndex);
 
-            for (int r = 0; r < rings - 2; r++) {
+            for (int r = 0; r < rings - CharacterEditorSetting.CHARACTER_MESH_SPHERE_POLE_BANDS; r++) {
 
                 int upper = firstRing + r * segments;
                 int lower = upper + segments;
 
-                mesh.addFace(upper + i, upper + next, lower + next, lower + i, textureIndex);
+                riggedMeshStruct.addFace(upper + i, upper + next, lower + next, lower + i, textureIndex);
             }
         }
     }
 
     private static int addShapeVertex(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             Vector3 center,
             float x,
             float y,
             float z,
             int boneIndex) {
 
-        int vertexIndex = mesh.addVertex(0f, 0f, 0f);
+        int vertexIndex = riggedMeshStruct.addVertex(0f, 0f, 0f);
 
-        setRoundedPosition(mesh, vertexIndex, center.x + x, center.y + y, center.z + z);
-        mesh.addInfluence(vertexIndex, boneIndex, 1f);
+        setRoundedPosition(riggedMeshStruct, vertexIndex, center.x + x, center.y + y, center.z + z);
+        riggedMeshStruct.addInfluence(vertexIndex, boneIndex, 1f);
 
         return vertexIndex;
     }
 
     // Faces \\
 
-    // Whether every corner of a face is selected
-    public static boolean isFaceSelected(RiggedMeshStruct mesh, int faceIndex, BooleanArrayList selection) {
+    public static boolean isFaceSelected(RiggedMeshStruct riggedMeshStruct, int faceIndex, BooleanArrayList selection) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (!selection.getBoolean(mesh.getFaceVertex(faceIndex, c)))
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (!selection.getBoolean(riggedMeshStruct.getFaceVertex(faceIndex, c)))
                 return false;
 
         return true;

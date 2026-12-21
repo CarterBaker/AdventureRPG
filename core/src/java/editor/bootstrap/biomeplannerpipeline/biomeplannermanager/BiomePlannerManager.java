@@ -5,11 +5,12 @@ import java.util.Objects;
 
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import editor.bootstrap.biomeplannerpipeline.BiomePlannerSetting;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -37,7 +38,7 @@ public class BiomePlannerManager extends ManagerPackage {
     private BiomeManager biomeManager;
     private BiomeWorldBranch biomeWorldBranch;
 
-    // Palette — every paintable biome by display name, and the one chosen
+    // Palette
     private ObjectArrayList<WorldBiomeEntryStruct> palette;
     private ObjectArrayList<String> paintedNames;
     private IntArrayList paintedColors;
@@ -45,7 +46,7 @@ public class BiomePlannerManager extends ManagerPackage {
     private int paletteBiomeRevision;
     private int paletteRevision;
 
-    // Grid — each cell's painted biome, null for a cell that follows the centre
+    // Grid
     private String[] cellBiomeNames;
     private int[] cellColors;
     private String shownCentreName;
@@ -56,12 +57,12 @@ public class BiomePlannerManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int cells = EditorSetting.BIOME_PLANNER_GRID_SIDE * EditorSetting.BIOME_PLANNER_GRID_SIDE;
+        int cells = BiomePlannerSetting.BIOME_PLANNER_GRID_SIDE * BiomePlannerSetting.BIOME_PLANNER_GRID_SIDE;
 
         // Internal
         this.biomeWorldBranch = create(BiomeWorldBranch.class);
@@ -81,6 +82,7 @@ public class BiomePlannerManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.biomeManager = get(BiomeManager.class);
@@ -112,8 +114,6 @@ public class BiomePlannerManager extends ManagerPackage {
 
     // Palette \\
 
-    // Every paintable biome taken again once any biome changes, the choice kept while its biome stands, else the World
-    // Editor's or the first
     private void syncPalette() {
 
         int biomeRevision = biomeManager.getRevision();
@@ -153,19 +153,16 @@ public class BiomePlannerManager extends ManagerPackage {
         return null;
     }
 
-    // A biome chosen from the palette, selected in the Hierarchy, whose selection makes it the choice
     public void chooseBiome(String biomeName) {
         if (findEntry(biomeName) != null)
             infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, biomeName, biomeName);
     }
 
-    // The biome chosen shown in the Properties tab, as when the palette is first shown
     public void showChosenBiome() {
         if (chosenBiomeName != null && !infoManager.isSelected(InfoSetting.INFO_SCHEMA_BIOMES, chosenBiomeName))
             infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, chosenBiomeName, chosenBiomeName);
     }
 
-    // A biome selected anywhere becomes the choice, when a map can paint it
     private void applyChoice(String biomeName) {
 
         syncPalette();
@@ -179,31 +176,28 @@ public class BiomePlannerManager extends ManagerPackage {
 
     // Grid \\
 
-    // The chosen biome painted into a cell; the centre is always the chosen biome
     public void paintCell(int cell) {
 
         if (cell < 0 || cell >= cellBiomeNames.length)
             return;
 
         if (cell == getCentreCell()) {
-            setStatusMessage(EditorSetting.BIOME_PLANNER_MESSAGE_CENTRE);
+            setStatusMessage(BiomePlannerSetting.BIOME_PLANNER_MESSAGE_CENTRE);
             return;
         }
 
         cellBiomeNames[cell] = chosenBiomeName;
-        setStatusMessage(EditorSetting.BIOME_PLANNER_MESSAGE_PAINTED + getBiomeDisplayName(cellBiomeNames[cell]));
+        setStatusMessage(BiomePlannerSetting.BIOME_PLANNER_MESSAGE_PAINTED + getBiomeDisplayName(cellBiomeNames[cell]));
         layGrid();
     }
 
-    // Every cell following the centre again, the chosen biome filling the world
     public void resetGrid() {
 
         Arrays.fill(cellBiomeNames, null);
-        setStatusMessage(EditorSetting.BIOME_PLANNER_MESSAGE_RESET);
+        setStatusMessage(BiomePlannerSetting.BIOME_PLANNER_MESSAGE_RESET);
         layGrid();
     }
 
-    // Each cell's biome resolved to its color, a painted biome that can no longer be painted following the centre
     private void layGrid() {
 
         for (int cell = 0; cell < cellBiomeNames.length; cell++) {
@@ -215,7 +209,7 @@ public class BiomePlannerManager extends ManagerPackage {
 
             cellColors[cell] = mapColor != EngineSetting.INDEX_NOT_FOUND
                     ? worldEditorManager.toImageColor(mapColor)
-                    : EditorSetting.BIOME_PLANNER_EMPTY_COLOR;
+                    : BiomePlannerSetting.BIOME_PLANNER_EMPTY_COLOR;
         }
 
         biomeWorldBranch.paint(cellColors);
@@ -224,21 +218,23 @@ public class BiomePlannerManager extends ManagerPackage {
 
     // Biomes \\
 
-    // The chosen biome opened in the Hierarchy and Info Panel, so their biome tools work on it; false with none
     public boolean focusCentre() {
 
         if (chosenBiomeName == null)
             return false;
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, chosenBiomeName, chosenBiomeName);
+
         return true;
     }
 
     private String getBiomeDisplayName(String biomeName) {
 
-        WorldBiomeEntryStruct entry = findEntry(biomeName);
+        WorldBiomeEntryStruct worldBiomeEntryStruct = findEntry(biomeName);
 
-        return entry != null ? entry.getDisplayName() : EditorSetting.WORLD_EDITOR_STATUS_NO_BIOME;
+        return worldBiomeEntryStruct != null
+                ? worldBiomeEntryStruct.getDisplayName()
+                : WorldEditorSetting.WORLD_EDITOR_STATUS_NO_BIOME;
     }
 
     // Status \\
@@ -255,7 +251,6 @@ public class BiomePlannerManager extends ManagerPackage {
 
     // Accessible \\
 
-    // The biome a cell stands for: its own when painted, the chosen biome otherwise
     public String getCellBiomeName(int cell) {
         return cellBiomeNames[cell] != null ? cellBiomeNames[cell] : chosenBiomeName;
     }
@@ -264,12 +259,11 @@ public class BiomePlannerManager extends ManagerPackage {
         return cellBiomeNames[cell] != null;
     }
 
-    // The 0xRRGGBB color a cell's biome is painted in, -1 for a cell with none
     public int getCellMapColor(int cell) {
 
-        WorldBiomeEntryStruct entry = findEntry(getCellBiomeName(cell));
+        WorldBiomeEntryStruct worldBiomeEntryStruct = findEntry(getCellBiomeName(cell));
 
-        return entry != null ? entry.getMapColor() : EngineSetting.INDEX_NOT_FOUND;
+        return worldBiomeEntryStruct != null ? worldBiomeEntryStruct.getMapColor() : EngineSetting.INDEX_NOT_FOUND;
     }
 
     public int getCellCount() {
@@ -277,19 +271,20 @@ public class BiomePlannerManager extends ManagerPackage {
     }
 
     public int getCentreCell() {
-        return cellBiomeNames.length / 2;
+        return cellBiomeNames.length / EngineSetting.HALVES_PER_WHOLE;
     }
 
-    // The planner's world, made the first time it is asked for
     public WorldHandle getWorldHandle() {
         return biomeWorldBranch.getWorldHandle();
     }
 
     public String getStatusText() {
 
-        String centre = EditorSetting.BIOME_PLANNER_STATUS_CENTRE + getBiomeDisplayName(chosenBiomeName);
+        String centre = BiomePlannerSetting.BIOME_PLANNER_STATUS_CENTRE + getBiomeDisplayName(chosenBiomeName);
 
-        return statusMessage != null ? centre + EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR + statusMessage : centre;
+        return statusMessage != null
+                ? centre + WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR + statusMessage
+                : centre;
     }
 
     public ObjectArrayList<WorldBiomeEntryStruct> getPalette() {

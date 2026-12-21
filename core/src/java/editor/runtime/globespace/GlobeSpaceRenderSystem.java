@@ -12,11 +12,11 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
+import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.runtime.EditorSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -81,7 +81,7 @@ public class GlobeSpaceRenderSystem extends SystemPackage {
         material.setUniform(EditorSetting.GLOBE_SPACE_UNIFORM_VIEW_RECT, windowRect);
         material.setUniform(
                 EditorSetting.GLOBE_SPACE_UNIFORM_MOON_TEXTURE,
-                spriteManager.getSpriteHandleFromSpriteName(RuntimeSetting.SPRITE_SKY_MOON).getGpuHandle());
+                spriteManager.getSpriteHandleFromSpriteName(WeatherSetting.SPRITE_SKY_MOON).getGpuHandle());
     }
 
     // Render \\

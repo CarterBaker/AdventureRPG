@@ -3,10 +3,10 @@ package editor.runtime.filters.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.runtime.EditorSetting;
 import editor.runtime.filters.FiltersSetting;
@@ -59,7 +59,7 @@ public class FiltersPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.filtersMenu = menuManager.openMenu(EditorSetting.FILTERS_MENU, window);
 
         this.statusLabel = requireEntryPoint(FiltersSetting.ENTRY_STATUS);

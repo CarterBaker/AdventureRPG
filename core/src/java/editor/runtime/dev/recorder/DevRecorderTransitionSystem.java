@@ -12,7 +12,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingTransitionStruct;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
 import editor.runtime.EditorSetting;
@@ -52,7 +52,7 @@ public class DevRecorderTransitionSystem extends SystemPackage {
     private ModelInstance blendModel;
 
     // Transition
-    private RecordingClipStruct shownClip;
+    private RecordingClipInstance shownClip;
     private RecorderClipEdge shownEdge;
     private boolean[] sidesDrawn;
     private boolean withoutNext;

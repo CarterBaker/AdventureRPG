@@ -2,6 +2,7 @@ package editor.runtime.characterview.util;
 
 import java.math.BigDecimal;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -90,7 +91,7 @@ public class CharacterViewUtility extends EngineUtility {
     // Rounded to the editor's precision away from zero at a tie, so a point and its mirror always round alike
     public static float round(float value) {
 
-        float scale = EditorSetting.CHARACTER_VIEW_DECIMAL_SCALE;
+        float scale = CharacterEditorSetting.CHARACTER_VIEW_DECIMAL_SCALE;
         return Math.signum(value) * Math.round(Math.abs(value) * scale) / scale;
     }
 

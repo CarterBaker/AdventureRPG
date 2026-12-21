@@ -5,8 +5,8 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -29,10 +29,10 @@ class ItemEditBranch extends BranchPackage {
     private ItemEditorManager itemEditorManager;
     private SubVoxelManager subVoxelManager;
 
-    // Scratch — the part each cell held before the edit, to put back when it is refused
+    // Scratch
     private IntArrayList previousParts;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,190 +43,194 @@ class ItemEditBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.itemEditorManager = get(ItemEditorManager.class);
         this.subVoxelManager = get(SubVoxelManager.class);
     }
 
     // Cells \\
 
-    // Every cell listed, by its grid index, moved into the part or emptied for INDEX_NOT_FOUND, as one edit
-    boolean editCells(ItemDocumentInstance document, IntArrayList cells, int partIndex) {
+    boolean editCells(ItemDocumentInstance itemDocumentInstance, IntArrayList cells, int partIndex) {
 
         if (cells.isEmpty())
             return false;
 
-        SubVoxelModelStruct model = document.getModel();
+        SubVoxelModelStruct subVoxelModelStruct = itemDocumentInstance.getModel();
 
         previousParts.clear();
 
         for (int i = 0; i < cells.size(); i++) {
-            previousParts.add(model.getCellPartAt(cells.getInt(i)));
-            model.setCellPartAt(cells.getInt(i), partIndex);
+            previousParts.add(subVoxelModelStruct.getCellPartAt(cells.getInt(i)));
+            subVoxelModelStruct.setCellPartAt(cells.getInt(i), partIndex);
         }
 
-        if (!subVoxelManager.fitsMeshLimit(model)) {
+        if (!subVoxelManager.fitsMeshLimit(subVoxelModelStruct)) {
 
             for (int i = 0; i < cells.size(); i++)
-                model.setCellPartAt(cells.getInt(i), previousParts.getInt(i));
+                subVoxelModelStruct.setCellPartAt(cells.getInt(i), previousParts.getInt(i));
 
             return refuseEdit();
         }
 
-        return acceptEdit(document);
+        return acceptEdit(itemDocumentInstance);
     }
 
     // Walls \\
 
-    void placeWall(ItemDocumentInstance document, SubVoxelHitStruct hit) {
+    void placeWall(ItemDocumentInstance itemDocumentInstance, SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (!hit.hasWallPlacement())
+        if (!subVoxelHitStruct.hasWallPlacement())
             return;
 
         editWall(
-                document, hit.getWallPlaceAxis(), hit.getWallPlaceX(), hit.getWallPlaceY(), hit.getWallPlaceZ(),
-                document.getSelectedPartIndex());
+                itemDocumentInstance, subVoxelHitStruct.getWallPlaceAxis(), subVoxelHitStruct.getWallPlaceX(),
+                subVoxelHitStruct.getWallPlaceY(), subVoxelHitStruct.getWallPlaceZ(),
+                itemDocumentInstance.getSelectedPartIndex());
     }
 
-    void eraseWall(ItemDocumentInstance document, SubVoxelHitStruct hit) {
+    void eraseWall(ItemDocumentInstance itemDocumentInstance, SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (!hit.hasTarget() || !hit.isTargetWall())
+        if (!subVoxelHitStruct.hasTarget() || !subVoxelHitStruct.isTargetWall())
             return;
 
         editWall(
-                document, hit.getTargetAxis(), hit.getTargetX(), hit.getTargetY(), hit.getTargetZ(),
-                EngineSetting.INDEX_NOT_FOUND);
+                itemDocumentInstance, subVoxelHitStruct.getTargetAxis(), subVoxelHitStruct.getTargetX(),
+                subVoxelHitStruct.getTargetY(), subVoxelHitStruct.getTargetZ(), EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // The wall moved into the part, or taken away for INDEX_NOT_FOUND
-    boolean editWall(ItemDocumentInstance document, int axis, int x, int y, int z, int partIndex) {
+    boolean editWall(ItemDocumentInstance itemDocumentInstance, int axis, int x, int y, int z, int partIndex) {
 
-        SubVoxelModelStruct model = document.getModel();
-        int previousPart = model.getWallPart(axis, x, y, z);
+        SubVoxelModelStruct subVoxelModelStruct = itemDocumentInstance.getModel();
+        int previousPart = subVoxelModelStruct.getWallPart(axis, x, y, z);
 
         if (previousPart == partIndex)
             return false;
 
-        writeWall(model, axis, x, y, z, partIndex);
+        writeWall(subVoxelModelStruct, axis, x, y, z, partIndex);
 
-        if (!subVoxelManager.fitsMeshLimit(model)) {
-            writeWall(model, axis, x, y, z, previousPart);
+        if (!subVoxelManager.fitsMeshLimit(subVoxelModelStruct)) {
+            writeWall(subVoxelModelStruct, axis, x, y, z, previousPart);
             return refuseEdit();
         }
 
-        return acceptEdit(document);
+        return acceptEdit(itemDocumentInstance);
     }
 
-    private void writeWall(SubVoxelModelStruct model, int axis, int x, int y, int z, int partIndex) {
-
+    private void writeWall(SubVoxelModelStruct subVoxelModelStruct, int axis, int x, int y, int z, int partIndex) {
         if (partIndex == EngineSetting.INDEX_NOT_FOUND)
-            model.clearWall(axis, x, y, z);
+            subVoxelModelStruct.clearWall(axis, x, y, z);
         else
-            model.setWall(axis, x, y, z, partIndex);
+            subVoxelModelStruct.setWall(axis, x, y, z, partIndex);
     }
 
     // Pick \\
 
-    // The part the struck cube or wall belongs to made the selected part, as an eyedropper takes up a color
-    void pick(ItemDocumentInstance document, SubVoxelHitStruct hit) {
+    void pick(ItemDocumentInstance itemDocumentInstance, SubVoxelHitStruct subVoxelHitStruct) {
 
-        if (!hit.hasTarget())
+        if (!subVoxelHitStruct.hasTarget())
             return;
 
-        SubVoxelModelStruct model = document.getModel();
+        SubVoxelModelStruct subVoxelModelStruct = itemDocumentInstance.getModel();
 
-        itemEditorManager.selectPart(hit.isTargetWall()
-                ? model.getWallPart(hit.getTargetAxis(), hit.getTargetX(), hit.getTargetY(), hit.getTargetZ())
-                : model.getCellPart(hit.getTargetX(), hit.getTargetY(), hit.getTargetZ()));
+        itemEditorManager.selectPart(
+                subVoxelHitStruct.isTargetWall()
+                        ? subVoxelModelStruct.getWallPart(
+                                subVoxelHitStruct.getTargetAxis(), subVoxelHitStruct.getTargetX(),
+                                subVoxelHitStruct.getTargetY(), subVoxelHitStruct.getTargetZ())
+                        : subVoxelModelStruct.getCellPart(
+                                subVoxelHitStruct.getTargetX(), subVoxelHitStruct.getTargetY(),
+                                subVoxelHitStruct.getTargetZ()));
     }
 
     // Edits \\
 
-    private boolean acceptEdit(ItemDocumentInstance document) {
+    private boolean acceptEdit(ItemDocumentInstance itemDocumentInstance) {
 
-        document.markEdited();
+        itemDocumentInstance.markEdited();
         itemEditorManager.notifyChanged();
+
         return true;
     }
 
     private boolean refuseEdit() {
 
-        itemEditorManager.setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_MESH_LIMIT);
+        itemEditorManager.setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_MESH_LIMIT);
+
         return false;
     }
 
     // Parts \\
 
-    // A new part in the material chosen, named Part and the first number no part's name takes yet
-    void addPart(ItemDocumentInstance document, String materialName) {
+    void addPart(ItemDocumentInstance itemDocumentInstance, String materialName) {
 
-        SubVoxelModelStruct model = document.getModel();
+        SubVoxelModelStruct subVoxelModelStruct = itemDocumentInstance.getModel();
 
-        if (model.getPartCount() >= GeometrySetting.SUB_VOXEL_MAX_PARTS) {
-            itemEditorManager.setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_PART_LIMIT);
+        if (subVoxelModelStruct.getPartCount() >= GeometrySetting.SUB_VOXEL_MAX_PARTS) {
+            itemEditorManager.setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_PART_LIMIT);
             return;
         }
 
-        int number = model.getPartCount() + 1;
+        int number = subVoxelModelStruct.getPartCount() + 1;
 
-        while (hasPartNamed(model, EditorSetting.ITEM_EDITOR_PART_NAME_PREFIX + number))
+        while (hasPartNamed(subVoxelModelStruct, ItemEditorSetting.ITEM_EDITOR_PART_NAME_PREFIX + number))
             number++;
 
-        int partIndex = model.addPart(
-                new SubVoxelPartStruct(EditorSetting.ITEM_EDITOR_PART_NAME_PREFIX + number, materialName));
+        int partIndex = subVoxelModelStruct.addPart(
+                new SubVoxelPartStruct(ItemEditorSetting.ITEM_EDITOR_PART_NAME_PREFIX + number, materialName));
 
-        document.selectPart(partIndex);
-        document.markEdited();
+        itemDocumentInstance.selectPart(partIndex);
+        itemDocumentInstance.markEdited();
         itemEditorManager.notifyChanged();
     }
 
-    void removeSelectedPart(ItemDocumentInstance document) {
+    void removeSelectedPart(ItemDocumentInstance itemDocumentInstance) {
 
-        if (document.getModel().getPartCount() <= 1) {
-            itemEditorManager.setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_LAST_PART);
+        if (itemDocumentInstance.getModel().getPartCount() <= 1) {
+            itemEditorManager.setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_LAST_PART);
             return;
         }
 
-        SubVoxelModelStruct model = new SubVoxelModelStruct(document.getModel());
-        model.removePart(document.getSelectedPartIndex());
+        SubVoxelModelStruct subVoxelModelStruct = new SubVoxelModelStruct(itemDocumentInstance.getModel());
 
-        if (!subVoxelManager.fitsMeshLimit(model)) {
-            itemEditorManager.setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_MESH_LIMIT);
+        subVoxelModelStruct.removePart(itemDocumentInstance.getSelectedPartIndex());
+
+        if (!subVoxelManager.fitsMeshLimit(subVoxelModelStruct)) {
+            itemEditorManager.setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_MESH_LIMIT);
             return;
         }
 
-        document.replaceModel(model);
-        document.markEdited();
+        itemDocumentInstance.replaceModel(subVoxelModelStruct);
+        itemDocumentInstance.markEdited();
         itemEditorManager.notifyChanged();
     }
 
-    void renameSelectedPart(ItemDocumentInstance document, String partName) {
+    void renameSelectedPart(ItemDocumentInstance itemDocumentInstance, String partName) {
 
-        document.getModel().getPart(document.getSelectedPartIndex()).setPartName(partName);
-        document.markEdited();
-        itemEditorManager.setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_RENAMED + partName);
+        itemDocumentInstance.getModel().getPart(itemDocumentInstance.getSelectedPartIndex()).setPartName(partName);
+        itemDocumentInstance.markEdited();
+        itemEditorManager.setStatusMessage(ItemEditorSetting.ITEM_EDITOR_MESSAGE_RENAMED + partName);
     }
 
-    // The part drawn in the material, every cube and wall of it at once
-    void setPartMaterial(ItemDocumentInstance document, int partIndex, String materialName) {
+    void setPartMaterial(ItemDocumentInstance itemDocumentInstance, int partIndex, String materialName) {
 
-        SubVoxelPartStruct part = document.getModel().getPart(partIndex);
+        SubVoxelPartStruct subVoxelPartStruct = itemDocumentInstance.getModel().getPart(partIndex);
 
-        if (part.getTextureName().equals(materialName))
+        if (subVoxelPartStruct.getTextureName().equals(materialName))
             return;
 
-        part.setTextureName(materialName);
-        document.markEdited();
+        subVoxelPartStruct.setTextureName(materialName);
+        itemDocumentInstance.markEdited();
         itemEditorManager.setStatusMessage(
-                EditorSetting.ITEM_EDITOR_MESSAGE_MATERIAL + part.getPartName() + EditorSetting.ITEM_EDITOR_MATERIAL_TO
-                        + materialName);
+                ItemEditorSetting.ITEM_EDITOR_MESSAGE_MATERIAL + subVoxelPartStruct.getPartName()
+                        + ItemEditorSetting.ITEM_EDITOR_MATERIAL_TO + materialName);
     }
 
     // Utility \\
 
-    static boolean hasPartNamed(SubVoxelModelStruct model, String partName) {
+    static boolean hasPartNamed(SubVoxelModelStruct subVoxelModelStruct, String partName) {
 
-        for (int i = 0; i < model.getPartCount(); i++)
-            if (model.getPart(i).getPartName().equals(partName))
+        for (int i = 0; i < subVoxelModelStruct.getPartCount(); i++)
+            if (subVoxelModelStruct.getPart(i).getPartName().equals(partName))
                 return true;
 
         return false;

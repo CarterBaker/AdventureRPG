@@ -1,18 +1,18 @@
 package editor.runtime.charactereditor.groom;
 
-import application.kernel.inputpipeline.input.RawInputHandle;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStrandStruct;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.input.EditorInputSystem;
@@ -205,7 +205,7 @@ public class CharacterEditorGroomSystem extends SystemPackage {
     // The strand with a shown point nearest the pointer within the pick radius, or none
     private int pickStrand(float mouseX, float mouseY) {
 
-        CharacterGroomStruct groom = characterEditorManager.getGroom();
+        CharacterGroomInstance groom = characterEditorManager.getGroom();
         Matrix4[] skinningMatrices = characterEditorMeshViewSystem.getSkinningMatrices();
         float radius = EditorSetting.CHARACTER_VIEW_PICK_RADIUS_PIXELS;
         float nearest = radius * radius;
@@ -349,7 +349,7 @@ public class CharacterEditorGroomSystem extends SystemPackage {
     // takes at the tool's strength, the points' middle as the view shows them kept for the drag
     private void collectUnderBrush(float mouseX, float mouseY) {
 
-        CharacterGroomStruct groom = characterEditorManager.getGroom();
+        CharacterGroomInstance groom = characterEditorManager.getGroom();
         Matrix4[] skinningMatrices = characterEditorMeshViewSystem.getSkinningMatrices();
         BrushHandle brush = brushManager.getActiveBrush();
         float radius = characterEditorManager.getBrushRadius();

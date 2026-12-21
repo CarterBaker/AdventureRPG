@@ -1,7 +1,7 @@
 package editor.runtime.uveditor;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;

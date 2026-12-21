@@ -2,9 +2,9 @@ package editor.runtime.uveditor.tool;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.input.EditorInputSystem;

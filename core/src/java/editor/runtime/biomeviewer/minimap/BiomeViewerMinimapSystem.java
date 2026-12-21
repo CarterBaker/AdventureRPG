@@ -8,7 +8,7 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.biomeplannerpipeline.BiomePlannerSetting;
 import editor.runtime.biomeviewer.BiomeViewerSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -81,7 +81,7 @@ public class BiomeViewerMinimapSystem extends SystemPackage {
     // The lines between the grid's cells, the minimap's outline framing its edges
     private void layNet() {
 
-        int side = EditorSetting.BIOME_PLANNER_GRID_SIDE;
+        int side = BiomePlannerSetting.BIOME_PLANNER_GRID_SIDE;
 
         for (int line = 1; line < side; line++) {
 

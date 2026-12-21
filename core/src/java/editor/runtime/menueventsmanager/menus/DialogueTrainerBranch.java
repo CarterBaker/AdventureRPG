@@ -1,8 +1,8 @@
 package editor.runtime.menueventsmanager.menus;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DialogueTrainerManager;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 
 public class DialogueTrainerBranch extends BranchPackage {
@@ -50,7 +50,7 @@ public class DialogueTrainerBranch extends BranchPackage {
 
     public void chooseOption(String optionKey) {
 
-        int separator = optionKey.indexOf(EditorSetting.DIALOGUE_TRAINER_KEY_SEPARATOR);
+        int separator = optionKey.indexOf(DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_SEPARATOR);
 
         dialogueTrainerManager.chooseOption(
                 Integer.parseInt(optionKey.substring(0, separator)),

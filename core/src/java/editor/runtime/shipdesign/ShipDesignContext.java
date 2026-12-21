@@ -1,9 +1,9 @@
 package editor.runtime.shipdesign;
 
-import application.runtime.menueventsmanager.menus.shipdesign.ShipDesignBranch;
-import application.runtime.shipdesign.ShipDesignDialogSystem;
-import application.runtime.shipdesign.ShipDesignRenderSystem;
-import application.runtime.shipdesign.ShipDesignSystem;
+import application.bootstrap.menupipeline.menueventsmanager.menus.shipdesign.ShipDesignBranch;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignDialogSystem;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignRenderSystem;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.runtime.EditorSetting;

@@ -2,9 +2,9 @@ package editor.bootstrap.recorderpipeline.recordermanager;
 
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
 import application.bootstrap.renderpipeline.photofiltermanager.PhotoFilterManager;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -27,7 +27,7 @@ class RecordingFilterBranch extends BranchPackage {
     // Filters
     private ObjectArrayList<PhotoFilterHandle> filters;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,7 +43,6 @@ class RecordingFilterBranch extends BranchPackage {
 
     // Filters \\
 
-    // Every filter a clip may hold, in palette order
     ObjectArrayList<PhotoFilterHandle> getFilters() {
 
         if (!filters.isEmpty())
@@ -58,12 +57,10 @@ class RecordingFilterBranch extends BranchPackage {
         return filters;
     }
 
-    // True when a clip may hold the filter of the name
     boolean isFilter(String filterName) {
         return findFilter(filterName) != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The look of the filter of the name, null for none or a name no clip may hold
     PhotoFilterHandle resolveHandle(String filterName) {
 
         int index = findFilter(filterName);
@@ -71,15 +68,13 @@ class RecordingFilterBranch extends BranchPackage {
         return index != EngineSetting.INDEX_NOT_FOUND ? getFilters().get(index) : null;
     }
 
-    // The filter's name as a row shows it: its display name, or none
     String describe(String filterName) {
 
-        PhotoFilterHandle handle = resolveHandle(filterName);
+        PhotoFilterHandle photoFilterHandle = resolveHandle(filterName);
 
-        return handle != null ? handle.getDisplayName() : EditorSetting.RECORDER_FILTER_NONE;
+        return photoFilterHandle != null ? photoFilterHandle.getDisplayName() : RecorderSetting.RECORDER_FILTER_NONE;
     }
 
-    // The filter a number of steps from the one given, through none and then every filter, round from the last
     String step(String filterName, int direction) {
 
         int choices = getFilters().size() + 1;
@@ -88,27 +83,24 @@ class RecordingFilterBranch extends BranchPackage {
         return index == 0 ? null : getFilters().get(index - 1).getPhotoFilterName();
     }
 
-    // True when the text names none or a filter, by its display or its file name, ignoring case
     boolean isTyped(String text) {
         return isNoneTyped(text) || findTyped(text) != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The filter the text names, null for none; call only after isTyped
     String resolveTyped(String text) {
         return isNoneTyped(text) ? null : getFilters().get(findTyped(text)).getPhotoFilterName();
     }
 
-    // The clip under the cursor a filter carried there would be laid on, one that shows a picture; -1 for none
-    int findDropTarget(RecordingInstance recording, float time, int lane) {
+    int findDropTarget(RecordingInstance recordingInstance, float time, int lane) {
 
-        int clipIndex = recording.findClipAt(time, lane);
+        int clipIndex = recordingInstance.findClipAt(time, lane);
 
         if (clipIndex == EngineSetting.INDEX_NOT_FOUND)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        RecordingClipStruct clip = recording.getClips().get(clipIndex);
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(clipIndex);
 
-        return clip.showsPicture() ? clipIndex : EngineSetting.INDEX_NOT_FOUND;
+        return recordingClipInstance.showsPicture() ? clipIndex : EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Utility \\
@@ -141,6 +133,6 @@ class RecordingFilterBranch extends BranchPackage {
     }
 
     private boolean isNoneTyped(String text) {
-        return text.trim().equalsIgnoreCase(EditorSetting.RECORDER_FILTER_NONE);
+        return text.trim().equalsIgnoreCase(RecorderSetting.RECORDER_FILTER_NONE);
     }
 }

@@ -1,5 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactermesh;
 
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -43,16 +44,20 @@ public class CharacterStrandStruct extends StructPackage {
         this.taper = taper;
     }
 
-    public CharacterStrandStruct(CharacterStrandStruct source) {
+    public CharacterStrandStruct(CharacterStrandStruct sourceCharacterStrandStruct) {
 
-        this(source.normal, source.boneName, source.textureName, source.width, source.taper);
-        points.addAll(source.points);
-        this.selected = source.selected;
+        this(
+                sourceCharacterStrandStruct.normal, sourceCharacterStrandStruct.boneName,
+                sourceCharacterStrandStruct.textureName, sourceCharacterStrandStruct.width,
+                sourceCharacterStrandStruct.taper);
+        points.addAll(sourceCharacterStrandStruct.points);
+        this.selected = sourceCharacterStrandStruct.selected;
     }
 
     // Points \\
 
     public void addPoint(float x, float y, float z) {
+
         points.add(x);
         points.add(y);
         points.add(z);
@@ -60,39 +65,37 @@ public class CharacterStrandStruct extends StructPackage {
 
     public void setPoint(int pointIndex, float x, float y, float z) {
 
-        int base = pointIndex * 3;
+        int base = pointIndex * EngineSetting.AXIS_COUNT;
 
         points.set(base, x);
-        points.set(base + 1, y);
-        points.set(base + 2, z);
+        points.set(base + EngineSetting.AXIS_Y, y);
+        points.set(base + EngineSetting.AXIS_Z, z);
     }
 
-    // Keeps the first points given, dropping the rest toward the tip
     public void keepPoints(int count) {
-        points.size(count * 3);
+        points.size(count * EngineSetting.AXIS_COUNT);
     }
 
     public int getPointCount() {
-        return points.size() / 3;
+        return points.size() / EngineSetting.AXIS_COUNT;
     }
 
     public float getX(int pointIndex) {
-        return points.getFloat(pointIndex * 3);
+        return points.getFloat(pointIndex * EngineSetting.AXIS_COUNT);
     }
 
     public float getY(int pointIndex) {
-        return points.getFloat(pointIndex * 3 + 1);
+        return points.getFloat(pointIndex * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y);
     }
 
     public float getZ(int pointIndex) {
-        return points.getFloat(pointIndex * 3 + 2);
+        return points.getFloat(pointIndex * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z);
     }
 
     public void getPoint(int pointIndex, Vector3 out) {
         out.set(getX(pointIndex), getY(pointIndex), getZ(pointIndex));
     }
 
-    // The distance from one point to the next
     public float getSegmentLength(int pointIndex) {
 
         float dx = getX(pointIndex + 1) - getX(pointIndex);
@@ -102,7 +105,6 @@ public class CharacterStrandStruct extends StructPackage {
         return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    // The strand's length along its points
     public float getLength() {
 
         float length = 0f;
@@ -125,10 +127,6 @@ public class CharacterStrandStruct extends StructPackage {
 
     public String getBoneName() {
         return boneName;
-    }
-
-    public void setBoneName(String boneName) {
-        this.boneName = boneName;
     }
 
     public String getTextureName() {

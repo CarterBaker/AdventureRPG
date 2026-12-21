@@ -21,8 +21,8 @@ import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import application.bootstrap.soundpipeline.util.SoundDecodeUtility;
 import application.kernel.threadpipeline.thread.ThreadHandle;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.FfmpegUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
@@ -53,7 +53,7 @@ class RecordingRenderBranch extends BranchPackage {
     private InstrumentManager instrumentManager;
     private ThreadHandle threadHandle;
 
-    // Render — what the worker publishes, read by the main thread once finished is set
+    // Render
     private volatile int percent;
     private volatile boolean finished;
     private volatile boolean succeeded;
@@ -61,10 +61,11 @@ class RecordingRenderBranch extends BranchPackage {
     private boolean running;
     private File soundFile;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.instrumentManager = get(InstrumentManager.class);
         this.threadHandle = getThreadHandleFromThreadName(EngineSetting.GENERAL_THREAD_NAME);
@@ -72,30 +73,29 @@ class RecordingRenderBranch extends BranchPackage {
 
     // Begin \\
 
-    // The song handed to the worker to be rendered to the sound file; null once it runs, else why it could not begin
-    String begin(File soundFile, SongData song) {
+    String begin(File soundFile, SongData songData) {
 
         File ffmpeg = FfmpegUtility.findFfmpeg();
 
         if (ffmpeg == null)
-            return EditorSetting.RECORDER_STATUS_FFMPEG_MISSING;
+            return RecorderSetting.RECORDER_STATUS_FFMPEG_MISSING;
 
-        if (song.getLength() <= 0)
-            return EditorSetting.RECORDER_STATUS_RENDER_EMPTY;
+        if (songData.getLength() <= 0)
+            return RecorderSetting.RECORDER_STATUS_RENDER_EMPTY;
 
         ObjectArrayList<SongCursorStruct> cursors = new ObjectArrayList<>();
-        int count = SongFlattenUtility.flatten(song, MusicSetting.SONG_LANE_ALL, cursors);
+        int count = SongFlattenUtility.flatten(songData, MusicSetting.SONG_LANE_ALL, cursors);
         InstrumentHandle[] instruments = new InstrumentHandle[count];
         ObjectArrayList<String> soundNames = new ObjectArrayList<>();
 
         for (int i = 0; i < count; i++) {
 
-            SongCursorStruct cursor = cursors.get(i);
+            SongCursorStruct songCursorStruct = cursors.get(i);
 
-            instruments[i] = cursor.getKind() == SongClipKind.NOTES
-                    ? instrumentManager.getInstrumentHandleFromInstrumentID(cursor.getInstrumentID())
+            instruments[i] = songCursorStruct.getKind() == SongClipKind.NOTES
+                    ? instrumentManager.getInstrumentHandleFromInstrumentID(songCursorStruct.getInstrumentID())
                     : null;
-            SamplerMixUtility.collectSamples(cursor, instruments[i], soundNames);
+            SamplerMixUtility.collectSamples(songCursorStruct, instruments[i], soundNames);
         }
 
         Object2ObjectOpenHashMap<String, SoundHandle> soundName2Handle = new Object2ObjectOpenHashMap<>();
@@ -115,21 +115,20 @@ class RecordingRenderBranch extends BranchPackage {
         this.running = true;
 
         File target = soundFile;
-        int frameCount = (int) Math.ceil((song.getTempo().toSeconds(song.getLength())
-                + EditorSetting.RECORDER_RENDER_TAIL_SECONDS) * EditorSetting.RECORDER_AUDIO_SAMPLE_RATE);
+        int frameCount = (int) Math.ceil((songData.getTempo().toSeconds(songData.getLength())
+                + RecorderSetting.RECORDER_RENDER_TAIL_SECONDS) * RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE);
 
-        executeAsync(threadHandle, () -> render(ffmpeg, song, cursors, count, instruments, soundName2Handle,
+        executeAsync(threadHandle, () -> renderToFile(ffmpeg, songData, cursors, count, instruments, soundName2Handle,
                 frameCount, target));
+
         return null;
     }
 
     // Worker \\
 
-    // Every sample decoded, the song mixed a stretch at a time into a raw file beside the target, encoded, and the raw
-    // file let go
-    private void render(
+    private void renderToFile(
             File ffmpeg,
-            SongData song,
+            SongData songData,
             ObjectArrayList<SongCursorStruct> cursors,
             int count,
             InstrumentHandle[] instruments,
@@ -137,16 +136,16 @@ class RecordingRenderBranch extends BranchPackage {
             int frameCount,
             File target) {
 
-        File pcmFile = new File(target.getParentFile(), target.getName() + EditorSetting.RECORDER_RENDER_RAW_SUFFIX);
+        File pcmFile = new File(target.getParentFile(), target.getName() + RecorderSetting.RECORDER_RENDER_RAW_SUFFIX);
 
         try {
 
             Object2ObjectOpenHashMap<String, SamplerPcmStruct> samples = decode(soundName2Handle);
 
             target.getParentFile().mkdirs();
-            mix(song, cursors, count, instruments, samples, frameCount, pcmFile);
-            FfmpegUtility.encodeVorbis(ffmpeg, pcmFile, EditorSetting.RECORDER_AUDIO_SAMPLE_RATE,
-                    EditorSetting.RECORDER_AUDIO_CHANNELS, target);
+            mix(songData, cursors, count, instruments, samples, frameCount, pcmFile);
+            FfmpegUtility.encodeVorbis(ffmpeg, pcmFile, RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE,
+                    RecorderSetting.RECORDER_AUDIO_CHANNELS, target);
             this.message = target.getAbsolutePath();
             this.succeeded = true;
         } catch (IOException | InternalException e) {
@@ -154,7 +153,7 @@ class RecordingRenderBranch extends BranchPackage {
             target.delete();
         } finally {
             pcmFile.delete();
-            this.percent = EditorSetting.RECORDER_RENDER_PERCENT_MAX;
+            this.percent = RecorderSetting.RECORDER_RENDER_PERCENT_MAX;
             this.finished = true;
         }
     }
@@ -166,19 +165,18 @@ class RecordingRenderBranch extends BranchPackage {
 
         for (Object2ObjectOpenHashMap.Entry<String, SoundHandle> entry : soundName2Handle.object2ObjectEntrySet()) {
 
-            SoundHandle handle = entry.getValue();
+            SoundHandle soundHandle = entry.getValue();
 
-            samples.put(entry.getKey(), new SamplerPcmStruct(handle, SoundDecodeUtility.decodeAt(
-                    handle.getFile(), EditorSetting.RECORDER_AUDIO_SAMPLE_RATE, handle.getChannels(),
-                    handle.getKeepSeconds(), handle.getLoopCrossfadeSeconds())));
+            samples.put(entry.getKey(), new SamplerPcmStruct(soundHandle, SoundDecodeUtility.decodeAt(
+                    soundHandle.getFile(), RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE, soundHandle.getChannels(),
+                    soundHandle.getKeepSeconds(), soundHandle.getLoopCrossfadeSeconds())));
         }
 
         return samples;
     }
 
-    // The whole song mixed a stretch at a time, each stretch written as 16-bit little-endian stereo
     private void mix(
-            SongData song,
+            SongData songData,
             ObjectArrayList<SongCursorStruct> cursors,
             int count,
             InstrumentHandle[] instruments,
@@ -186,8 +184,8 @@ class RecordingRenderBranch extends BranchPackage {
             int frameCount,
             File pcmFile) throws IOException {
 
-        int channels = EditorSetting.RECORDER_AUDIO_CHANNELS;
-        int stretch = EditorSetting.RECORDER_RENDER_STRETCH_FRAMES;
+        int channels = RecorderSetting.RECORDER_AUDIO_CHANNELS;
+        int stretch = RecorderSetting.RECORDER_RENDER_STRETCH_FRAMES;
         float[] mixed = new float[stretch * channels];
         byte[] bytes = new byte[stretch * channels * Short.BYTES];
 
@@ -196,19 +194,20 @@ class RecordingRenderBranch extends BranchPackage {
             for (int first = 0; first < frameCount; first += stretch) {
 
                 int frames = Math.min(stretch, frameCount - first);
-                double startSeconds = (double) first / EditorSetting.RECORDER_AUDIO_SAMPLE_RATE;
+                double startSeconds = (double) first / RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE;
 
                 Arrays.fill(mixed, 0f);
 
                 for (int i = 0; i < count; i++) {
 
-                    SongCursorStruct cursor = cursors.get(i);
-                    float pan = song.getLane(cursor.getLane()).getPan();
-                    float angle = (pan + 1f) * EditorSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN;
+                    SongCursorStruct songCursorStruct = cursors.get(i);
+                    float pan = songData.getLane(songCursorStruct.getLane()).getPan();
+                    float angle = (pan + 1f) * RecorderSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN;
 
-                    SamplerMixUtility.mixCursor(cursor, instruments[i], song.getTempo(), 0.0, startSeconds, samples,
+                    SamplerMixUtility.mixCursor(
+                            songCursorStruct, instruments[i], songData.getTempo(), 0.0, startSeconds, samples,
                             (float) Math.cos(angle), (float) Math.sin(angle), mixed, 0, frames,
-                            EditorSetting.RECORDER_AUDIO_SAMPLE_RATE);
+                            RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE);
                 }
 
                 for (int at = 0; at < frames * channels; at++) {
@@ -220,7 +219,7 @@ class RecordingRenderBranch extends BranchPackage {
                 }
 
                 out.write(bytes, 0, frames * channels * Short.BYTES);
-                this.percent = (int) ((long) (first + frames) * EditorSetting.RECORDER_RENDER_MIXED_PERCENT
+                this.percent = (int) ((long) (first + frames) * RecorderSetting.RECORDER_RENDER_MIXED_PERCENT
                         / frameCount);
             }
         }
@@ -240,22 +239,21 @@ class RecordingRenderBranch extends BranchPackage {
         return percent;
     }
 
-    // The render's last word, its music companion written beside the sound when it succeeded
     String collectResult() {
 
         this.running = false;
         this.finished = false;
 
         if (!succeeded)
-            return EditorSetting.RECORDER_STATUS_RENDER_FAILED + message;
+            return RecorderSetting.RECORDER_STATUS_RENDER_FAILED + message;
 
         ArpgObjectStruct companionArpg = new ArpgObjectStruct();
 
-        companionArpg.addProperty("category", EditorSetting.RECORDER_RENDER_CATEGORY);
+        companionArpg.addProperty(SoundSetting.SOUND_KEY_CATEGORY, RecorderSetting.RECORDER_RENDER_CATEGORY);
 
         if (!ArpgUtility.tryWriteObject(ArpgUtility.resolveCompanionFile(soundFile), companionArpg))
-            return EditorSetting.RECORDER_STATUS_RENDER_FAILED + soundFile.getAbsolutePath();
+            return RecorderSetting.RECORDER_STATUS_RENDER_FAILED + soundFile.getAbsolutePath();
 
-        return EditorSetting.RECORDER_STATUS_RENDERED + message;
+        return RecorderSetting.RECORDER_STATUS_RENDERED + message;
     }
 }

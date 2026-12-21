@@ -11,8 +11,8 @@ a gameplay sound, or touching the recorder's sound channel. `.claude/CLAUDE.md` 
 Systems play **cues**, never sound files. A cue (`assets/soundcues/<name>.arpg`) names the moment; its data decides
 which sounds it picks from and how. Get `SoundCueManager` in `get()`, resolve each cue name once in `awake()`, and
 play by ID. A cue name is a constant in the Setting of the pipeline that plays it (`WorldSetting`, `PhysicsSetting`,
-`CombatSetting`, `VehicleSetting`, ...; `SoundSetting` for those the sound pipeline plays itself), `RuntimeSetting` for
-what a window plays itself.
+`CombatSetting`, `VehicleSetting`, ...; `SoundSetting` for those the sound pipeline plays itself), and the ambience a
+window hears is `SoundSetting`'s (Ambience Layer, Ambience Sound System).
 
 ```java
 // Internal
@@ -165,7 +165,8 @@ samplerManager.noteOnAt(instrumentID, pitch, velocity, entity.getWorldHandle(), 
   (persists for on-demand loads), `SoundBuilder` (`read`, `decode`, `finish`; `SoundBuildStruct` carries a sound
   between them), `SoundVoiceBranch`, `SoundDecodeUtility`; `SoundCueManager`, `SoundCueLoader`, `SoundCueBuilder`,
   `SoundCueHandle`/`SoundCueData`, `SoundLoopInstance`, `SoundSurfaceStruct`.
-- `application/runtime/sound/`: `SoundListenerSystem`, `AmbienceSoundSystem`, `AmbienceLayer`, `MusicSoundSystem`.
+- Per window (created by `RuntimeContext`): `soundmanager/SoundListenerSystem`, `soundmanager/AmbienceSoundSystem` and
+  `sound/AmbienceLayer`; the music a window hears is `musicpipeline/songmanager/MusicSoundSystem`.
 - `engine/audio/Audio` is the backend interface (`EngineContext.audio`), implemented by `engine/lwjgl3/Lwjgl3Audio`
   over OpenAL and stb_vorbis; opening a device without `AL_SOFT_loop_points` is fatal. Never import `org.lwjgl`
   outside `engine/lwjgl3`. OpenAL constants are in the `// OpenAL Constants` group of `EngineSetting`.

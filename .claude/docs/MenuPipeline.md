@@ -27,7 +27,16 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   `ElementInstance`, the layout, colour, state and animation records, and the enums `ElementType`, `StackDirection`,
   `TextAlign`, `ThemeColor`, `MenuEase`), `menulist/` (`MenuListHandle`, a window's open menus), `canvas/`
   (`CanvasInstance`), `hierarchy/` (`HierarchyInstance`, `HierarchyNodeStruct`, `HierarchyTabProvider`).
-- **`util/`:** `StripLayoutUtility` (every tab bar's widths).
+- **`util/`:** `StripLayoutUtility` (every tab bar's widths), `NameInputUtility` (typed names), `SpeechLineUtility`
+  (the one line wrapper the talk board and speech bubbles use).
+- **The game's menus:** `menumanager/MenuSystem` (the UI target) and `MainMenuSystem` (opens the main menu) are created
+  per window by `RuntimeContext`, with `menueventsmanager/MenuEventsManager`, whose branches answer the game menus'
+  callbacks: `menus/` (main, load, pause, photo mode, HUD, defeat), `menus/settings/`, `menus/charactercreator/`,
+  `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open window), `menus/dialogue/`,
+  `menus/music/`, `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with
+  the shared buttons and progression text in `menus/` and the name input and speech lines in the pipeline's `util/`. Menu files name these classes by package
+  (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites every menu that names one. Their
+  constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's own.
 
 ## Settings
 

@@ -1,7 +1,7 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.RecordingCurveUtility;
-import editor.runtime.EditorSetting;
 import engine.assets.camera.CameraInstance;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 
@@ -39,29 +39,29 @@ public class RecordingCameraTrackStruct extends RecordingTrackStruct {
 
     // Management \\
 
-    public void addSample(float time, long chunkCoordinate, CameraInstance camera) {
+    public void addSample(float time, long chunkCoordinate, CameraInstance cameraInstance) {
 
-        addPlace(time, chunkCoordinate, camera.getPosition());
+        addPlace(time, chunkCoordinate, cameraInstance.getPosition());
 
-        directionsX.add(camera.getDirection().x);
-        directionsY.add(camera.getDirection().y);
-        directionsZ.add(camera.getDirection().z);
-        shakeYaws.add(camera.getShakeYawDegrees());
-        shakePitches.add(camera.getShakePitchDegrees());
-        shakeRolls.add(camera.getShakeRollDegrees());
-        fovs.add(camera.getFOV());
+        directionsX.add(cameraInstance.getDirection().x);
+        directionsY.add(cameraInstance.getDirection().y);
+        directionsZ.add(cameraInstance.getDirection().z);
+        shakeYaws.add(cameraInstance.getShakeYawDegrees());
+        shakePitches.add(cameraInstance.getShakePitchDegrees());
+        shakeRolls.add(cameraInstance.getShakeRollDegrees());
+        fovs.add(cameraInstance.getFOV());
     }
 
     // Curves \\
 
     @Override
     public String getTrackLabel() {
-        return EditorSetting.RECORDER_TRACK_LABEL_CAMERA;
+        return RecorderSetting.RECORDER_TRACK_LABEL_CAMERA;
     }
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.CAMERA;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_CAMERA;
     }
 
     @Override

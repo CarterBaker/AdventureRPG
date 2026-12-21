@@ -10,18 +10,26 @@ public enum LayoutPlannerNode {
      * it out in, each owning the fields that shape that stage, whether its
      * eye hides what it lays in the preview, whether its fields are the road
      * construct the preview draws rather than the layout's own file, and the
-     * kind of layout whose formula has the stage, null for every kind.
+     * kind of layout whose formula has the stage, null for every kind. The
+     * stages: Layout (how often it is chosen and how far it reaches), Ground
+     * (the heights and slope it may stand on), Streets (its streets, how they
+     * bend and the road it is linked by), Roads (the road construct each kind
+     * of road is drawn as), Lots (its setback, how many buildings stand and
+     * the roles they fill), Overpasses (how many buildings bridge its
+     * streets), Wall (the curtain wall's ring and its towers' spacing),
+     * Outposts (the outposts off its edge and the trails out to them) and
+     * Dungeon (how many pieces it joins, how it branches, their roles).
      */
 
-    LAYOUT("Layout", false, false, null), // How often it is chosen and how far it reaches
-    GROUND("Ground", false, false, null), // The heights and slope of the ground it may stand on
-    STREETS("Streets", true, false, LayoutKind.VILLAGE), // Its streets, how they bend and the road it is linked by
-    ROADS("Roads", false, true, LayoutKind.VILLAGE), // The road construct each kind of road is drawn as
-    LOTS("Lots", true, false, LayoutKind.VILLAGE), // Its setback, how many buildings stand and the roles they fill
-    OVERPASSES("Overpasses", false, false, LayoutKind.VILLAGE), // How many buildings bridge its streets
-    WALL("Wall", true, false, LayoutKind.VILLAGE), // The curtain wall's ring and the spacing of its towers
-    OUTPOSTS("Outposts", false, false, LayoutKind.VILLAGE), // The outposts off its edge and the trails out to them
-    DUNGEON("Dungeon", false, false, LayoutKind.DUNGEON); // How many pieces it joins, how it branches, their roles
+    LAYOUT("Layout", false, false, null),
+    GROUND("Ground", false, false, null),
+    STREETS("Streets", true, false, LayoutKind.VILLAGE),
+    ROADS("Roads", false, true, LayoutKind.VILLAGE),
+    LOTS("Lots", true, false, LayoutKind.VILLAGE),
+    OVERPASSES("Overpasses", false, false, LayoutKind.VILLAGE),
+    WALL("Wall", true, false, LayoutKind.VILLAGE),
+    OUTPOSTS("Outposts", false, false, LayoutKind.VILLAGE),
+    DUNGEON("Dungeon", false, false, LayoutKind.DUNGEON);
 
     public final String displayName;
     public final boolean hideable;
@@ -29,13 +37,13 @@ public enum LayoutPlannerNode {
     public final LayoutKind kind;
 
     LayoutPlannerNode(String displayName, boolean hideable, boolean editsRoad, LayoutKind kind) {
+
         this.displayName = displayName;
         this.hideable = hideable;
         this.editsRoad = editsRoad;
         this.kind = kind;
     }
 
-    // Whether a layout of a kind is planned through this stage
     public boolean shapes(LayoutKind shaped) {
         return kind == null || kind == shaped;
     }

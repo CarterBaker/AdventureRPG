@@ -46,6 +46,7 @@ public class RecordingOverlayStreamStruct extends StructPackage {
     // Management \\
 
     public void addFrame(float time, int width, int height, boolean keyframe, byte[] frame) {
+
         times.add(time);
         widths.add(width);
         heights.add(height);
@@ -53,16 +54,10 @@ public class RecordingOverlayStreamStruct extends StructPackage {
         frames.add(frame);
     }
 
-    public void shiftTimes(float seconds) {
-        RecordingSampleUtility.shiftTimes(times, seconds);
-    }
-
-    // The frame showing at the time, -1 before the first
     public int findFrame(float time) {
         return RecordingSampleUtility.findSample(times, time);
     }
 
-    // The last frame at or before this one that stands alone, -1 when there is none
     public int findKeyframe(int frame) {
 
         for (int i = frame; i >= 0; i--)
@@ -124,10 +119,6 @@ public class RecordingOverlayStreamStruct extends StructPackage {
 
     public IntArrayList getKeyframes() {
         return keyframes;
-    }
-
-    public ObjectArrayList<byte[]> getFrames() {
-        return frames;
     }
 
     // Every compressed byte the stream holds

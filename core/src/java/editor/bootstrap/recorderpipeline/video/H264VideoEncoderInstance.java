@@ -2,6 +2,7 @@ package editor.bootstrap.recorderpipeline.video;
 
 import java.nio.ByteBuffer;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import org.jcodec.codecs.h264.H264Encoder;
 import org.jcodec.codecs.h264.encode.RateControl;
 import org.jcodec.codecs.h264.io.model.SeqParameterSet;
@@ -15,7 +16,6 @@ import org.jcodec.common.model.Size;
 import org.jcodec.containers.mp4.Brand;
 
 import editor.bootstrap.recorderpipeline.util.VideoFrameUtility;
-import editor.runtime.EditorSetting;
 
 public class H264VideoEncoderInstance extends QuickTimeVideoEncoderInstance implements RateControl {
 
@@ -66,8 +66,8 @@ public class H264VideoEncoderInstance extends QuickTimeVideoEncoderInstance impl
             }
         };
 
-        encoder.setKeyInterval(frameRate * EditorSetting.RECORDER_H264_KEYFRAME_SECONDS);
-        encoder.setMotionSearchRange(EditorSetting.RECORDER_H264_MOTION_SEARCH_RANGE);
+        encoder.setKeyInterval(frameRate * RecorderSetting.RECORDER_H264_KEYFRAME_SECONDS);
+        encoder.setMotionSearchRange(RecorderSetting.RECORDER_H264_MOTION_SEARCH_RANGE);
     }
 
     @Override
@@ -87,34 +87,34 @@ public class H264VideoEncoderInstance extends QuickTimeVideoEncoderInstance impl
         VUIParameters vui = new VUIParameters();
 
         vui.videoSignalTypePresentFlag = true;
-        vui.videoFormat = EditorSetting.RECORDER_H264_VIDEO_FORMAT_UNSPECIFIED;
+        vui.videoFormat = RecorderSetting.RECORDER_H264_VIDEO_FORMAT_UNSPECIFIED;
         vui.videoFullRangeFlag = false;
         vui.colourDescriptionPresentFlag = true;
-        vui.colourPrimaries = EditorSetting.RECORDER_COLOR_BT709;
-        vui.transferCharacteristics = EditorSetting.RECORDER_COLOR_BT709;
-        vui.matrixCoefficients = EditorSetting.RECORDER_COLOR_BT709;
+        vui.colourPrimaries = RecorderSetting.RECORDER_COLOR_BT709;
+        vui.transferCharacteristics = RecorderSetting.RECORDER_COLOR_BT709;
+        vui.matrixCoefficients = RecorderSetting.RECORDER_COLOR_BT709;
         vui.timingInfoPresentFlag = true;
         vui.numUnitsInTick = 1;
-        vui.timeScale = frameRate * EditorSetting.RECORDER_H264_TICKS_PER_FRAME;
+        vui.timeScale = frameRate * RecorderSetting.RECORDER_H264_TICKS_PER_FRAME;
         vui.fixedFrameRateFlag = true;
 
         sps.levelIdc = resolveLevel(sps);
         sps.vuiParams = vui;
+
         return sps;
     }
 
-    // The lowest level whose frame size and macroblock rate hold the export, the highest when none does
     private int resolveLevel(SeqParameterSet sps) {
 
         int frameMacroblocks = (sps.picWidthInMbsMinus1 + 1) * (sps.picHeightInMapUnitsMinus1 + 1);
         int macroblockRate = frameMacroblocks * frameRate;
 
-        for (int i = 0; i < EditorSetting.RECORDER_H264_LEVELS.length; i++)
-            if (frameMacroblocks <= EditorSetting.RECORDER_H264_LEVEL_FRAME_MACROBLOCKS[i]
-                    && macroblockRate <= EditorSetting.RECORDER_H264_LEVEL_MACROBLOCK_RATES[i])
-                return EditorSetting.RECORDER_H264_LEVELS[i];
+        for (int i = 0; i < RecorderSetting.RECORDER_H264_LEVELS.length; i++)
+            if (frameMacroblocks <= RecorderSetting.RECORDER_H264_LEVEL_FRAME_MACROBLOCKS[i]
+                    && macroblockRate <= RecorderSetting.RECORDER_H264_LEVEL_MACROBLOCK_RATES[i])
+                return RecorderSetting.RECORDER_H264_LEVELS[i];
 
-        return EditorSetting.RECORDER_H264_LEVELS[EditorSetting.RECORDER_H264_LEVELS.length - 1];
+        return RecorderSetting.RECORDER_H264_LEVELS[RecorderSetting.RECORDER_H264_LEVELS.length - 1];
     }
 
     // Rate Control \\
@@ -122,14 +122,14 @@ public class H264VideoEncoderInstance extends QuickTimeVideoEncoderInstance impl
     @Override
     public int startPicture(Size size, int maxSize, SliceType sliceType) {
 
-        int macroblocks = ((size.getWidth() + EditorSetting.RECORDER_MACROBLOCK_PIXELS - 1)
-                / EditorSetting.RECORDER_MACROBLOCK_PIXELS)
-                * ((size.getHeight() + EditorSetting.RECORDER_MACROBLOCK_PIXELS - 1)
-                        / EditorSetting.RECORDER_MACROBLOCK_PIXELS);
+        int macroblocks = ((size.getWidth() + RecorderSetting.RECORDER_MACROBLOCK_PIXELS - 1)
+                / RecorderSetting.RECORDER_MACROBLOCK_PIXELS)
+                * ((size.getHeight() + RecorderSetting.RECORDER_MACROBLOCK_PIXELS - 1)
+                        / RecorderSetting.RECORDER_MACROBLOCK_PIXELS);
 
         this.pictureQp = sliceType == SliceType.I
-                ? EditorSetting.RECORDER_H264_INTRA_QP
-                : EditorSetting.RECORDER_H264_INTER_QP;
+                ? RecorderSetting.RECORDER_H264_INTRA_QP
+                : RecorderSetting.RECORDER_H264_INTER_QP;
         this.bitsPerMacroblock = (int) ((long) maxSize * Byte.SIZE / macroblocks);
         this.raisedQp = 0;
         this.justChanged = false;
@@ -142,24 +142,24 @@ public class H264VideoEncoderInstance extends QuickTimeVideoEncoderInstance impl
         return 0;
     }
 
-    // Raises the quantiser while a macroblock overruns its share, and eases it back once one fits with room to spare
     @Override
     public int accept(int bits) {
 
-        if (bits >= bitsPerMacroblock && pictureQp + raisedQp < EditorSetting.RECORDER_H264_MAX_QP) {
+        if (bits >= bitsPerMacroblock && pictureQp + raisedQp < RecorderSetting.RECORDER_H264_MAX_QP) {
             this.raisedQp++;
             this.justChanged = true;
             return 1;
         }
 
         if (raisedQp > 0 && !justChanged
-                && bitsPerMacroblock - bits > bitsPerMacroblock >> EditorSetting.RECORDER_H264_EASE_SHIFT) {
+                && bitsPerMacroblock - bits > bitsPerMacroblock >> RecorderSetting.RECORDER_H264_EASE_SHIFT) {
             this.raisedQp--;
             this.justChanged = true;
             return -1;
         }
 
         this.justChanged = false;
+
         return 0;
     }
 }

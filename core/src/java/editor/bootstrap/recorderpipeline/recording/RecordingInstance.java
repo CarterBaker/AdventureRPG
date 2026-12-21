@@ -3,7 +3,7 @@ package editor.bootstrap.recorderpipeline.recording;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
 import application.bootstrap.musicpipeline.song.NoteScale;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -39,7 +39,7 @@ public class RecordingInstance extends InstancePackage {
     private String worldName;
 
     // Time
-    private SongTempoStruct tempo;
+    private SongTempoStruct songTempoStruct;
     private int beatsPerBar;
     private int beatUnit;
 
@@ -54,12 +54,12 @@ public class RecordingInstance extends InstancePackage {
     private ObjectArrayList<RecordingTakeStruct> takes;
 
     // Timeline
-    private ObjectArrayList<RecordingClipStruct> clips;
+    private ObjectArrayList<RecordingClipInstance> clips;
 
     // Export
-    private RecordingExportStruct exportStruct;
+    private RecordingExportStruct recordingExportStruct;
 
-    // Animation — the clip open in its place, null for a media file, and its ARPG as it was read
+    // Animation
     private String animationName;
     private ArpgObjectStruct animationArpg;
 
@@ -80,12 +80,12 @@ public class RecordingInstance extends InstancePackage {
     public void constructor(
             String recordingName,
             String worldName,
-            SongTempoStruct tempo,
+            SongTempoStruct songTempoStruct,
             int beatsPerBar,
             int beatUnit,
             int keyRoot,
             NoteScale keyScale,
-            RecordingExportStruct exportStruct) {
+            RecordingExportStruct recordingExportStruct) {
 
         // Identity
         this.recordingName = recordingName;
@@ -93,7 +93,7 @@ public class RecordingInstance extends InstancePackage {
         this.worldName = worldName;
 
         // Time
-        this.tempo = tempo;
+        this.songTempoStruct = songTempoStruct;
         this.beatsPerBar = beatsPerBar;
         this.beatUnit = beatUnit;
 
@@ -108,22 +108,21 @@ public class RecordingInstance extends InstancePackage {
             lanes[i] = new RecordingLaneStruct();
 
         // Export
-        this.exportStruct = exportStruct;
+        this.recordingExportStruct = recordingExportStruct;
     }
 
     // Takes \\
 
-    public void addTake(RecordingTakeStruct take) {
-        takes.add(take);
+    public void addTake(RecordingTakeStruct recordingTakeStruct) {
+        takes.add(recordingTakeStruct);
     }
 
-    // The take leaves the bin, and every clip of it the timeline
     public void removeTake(int index) {
 
-        RecordingTakeStruct take = takes.remove(index);
+        RecordingTakeStruct recordingTakeStruct = takes.remove(index);
 
         for (int i = clips.size() - 1; i >= 0; i--)
-            if (clips.get(i).getTake() == take)
+            if (clips.get(i).getTake() == recordingTakeStruct)
                 clips.remove(i);
     }
 
@@ -136,21 +135,12 @@ public class RecordingInstance extends InstancePackage {
         return false;
     }
 
-    public int countClips(RecordingTakeStruct take) {
-
-        int count = 0;
-
-        for (int i = 0; i < clips.size(); i++)
-            if (clips.get(i).getTake() == take)
-                count++;
-
-        return count;
-    }
-
     // Clips \\
 
-    public int addClip(RecordingClipStruct clip) {
-        clips.add(clip);
+    public int addClip(RecordingClipInstance recordingClipInstance) {
+
+        clips.add(recordingClipInstance);
+
         return clips.size() - 1;
     }
 
@@ -158,10 +148,9 @@ public class RecordingInstance extends InstancePackage {
         clips.remove(index);
     }
 
-    // Every channel any clip plays, nested recordings counted as they play
     public int resolveChannelMask() {
 
-        int channelMask = RecorderChannel.NONE;
+        int channelMask = RecorderSetting.RECORDER_CHANNEL_MASK_NONE;
 
         for (int i = 0; i < clips.size(); i++)
             if (!clips.get(i).isMuted())
@@ -170,69 +159,69 @@ public class RecordingInstance extends InstancePackage {
         return channelMask;
     }
 
-    // True for a video: a media file any clip of which shows a picture, muted or not; false for music
     public boolean hasPicture() {
 
         for (int i = 0; i < clips.size(); i++)
-            if ((clips.get(i).getChannelMask() & RecorderChannel.PICTURE) != 0)
+            if ((clips.get(i).getChannelMask() & RecorderSetting.RECORDER_CHANNEL_MASK_PICTURE) != 0)
                 return true;
 
         return false;
     }
 
-    // What plays the channel at the time, walked down through nested recordings, as the timeline plays without one
-    // clip — none set aside when it is null — with another carried on past its own span as though it still covered
-    // the time; the playing struct filled and handed back, or null when nothing does
     public RecordingPlayingStruct findPlaying(
             RecorderChannel channel,
             float time,
-            RecordingClipStruct without,
-            RecordingClipStruct carried,
-            RecordingPlayingStruct playing) {
+            RecordingClipInstance withoutRecordingClipInstance,
+            RecordingClipInstance carriedRecordingClipInstance,
+            RecordingPlayingStruct recordingPlayingStruct) {
 
         int boundLane = Integer.MAX_VALUE;
         int boundIndex = Integer.MAX_VALUE;
 
         while (true) {
 
-            int found = findCandidate(channel, time, without, carried, boundLane, boundIndex);
+            int found = findCandidate(
+                    channel, time, withoutRecordingClipInstance, carriedRecordingClipInstance, boundLane,
+                    boundIndex);
 
             if (found == EngineSetting.INDEX_NOT_FOUND)
                 return null;
 
-            RecordingClipStruct clip = clips.get(found);
-            float childTime = clip.toChildTime(time);
+            RecordingClipInstance recordingClipInstance = clips.get(found);
+            float childTime = recordingClipInstance.toChildTime(time);
 
-            if (clip.getTake() != null) {
-                playing.set(clip, childTime);
-                filterBy(clip, time, playing);
-                return playing;
+            if (recordingClipInstance.getTake() != null) {
+                recordingPlayingStruct.set(recordingClipInstance, childTime);
+                filterBy(recordingClipInstance, time, recordingPlayingStruct);
+                return recordingPlayingStruct;
             }
 
-            if (clip.getChild() != null
-                    && clip.getChild().findPlaying(channel, childTime, without, carried, playing) != null) {
-                filterBy(clip, time, playing);
-                return playing;
+            if (recordingClipInstance.getChild() != null
+                    && recordingClipInstance.getChild().findPlaying(
+                            channel, childTime, withoutRecordingClipInstance, carriedRecordingClipInstance,
+                            recordingPlayingStruct) != null) {
+                filterBy(recordingClipInstance, time, recordingPlayingStruct);
+                return recordingPlayingStruct;
             }
 
-            boundLane = clip.getLane();
+            boundLane = recordingClipInstance.getLane();
             boundIndex = found;
         }
     }
 
-    // A clip found on the way down holding a filter speaks for what plays, the outermost last and so kept
-    private void filterBy(RecordingClipStruct clip, float time, RecordingPlayingStruct playing) {
-        if (clip.hasFilter())
-            playing.filterBy(clip, time);
+    private void filterBy(
+            RecordingClipInstance recordingClipInstance,
+            float time,
+            RecordingPlayingStruct recordingPlayingStruct) {
+        if (recordingClipInstance.hasFilter())
+            recordingPlayingStruct.filterBy(recordingClipInstance, time);
     }
 
-    // The clip of the highest lane, then the later laid, that covers the channel at the time and ranks below the
-    // bound given; -1 when none does
     private int findCandidate(
             RecorderChannel channel,
             float time,
-            RecordingClipStruct without,
-            RecordingClipStruct carried,
+            RecordingClipInstance withoutRecordingClipInstance,
+            RecordingClipInstance carriedRecordingClipInstance,
             int boundLane,
             int boundIndex) {
 
@@ -241,13 +230,14 @@ public class RecordingInstance extends InstancePackage {
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            int lane = clip.getLane();
-            boolean covering = clip == carried
-                    ? !clip.isMuted() && clip.holds(channel)
-                    : clip.covers(channel, time);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            int lane = recordingClipInstance.getLane();
+            boolean covering = recordingClipInstance == carriedRecordingClipInstance
+                    ? !recordingClipInstance.isMuted() && recordingClipInstance.holds(channel)
+                    : recordingClipInstance.covers(channel, time);
 
-            if (clip == without || !covering || lane > boundLane || lane == boundLane && i >= boundIndex)
+            if (recordingClipInstance == withoutRecordingClipInstance || !covering || lane > boundLane
+                    || lane == boundLane && i >= boundIndex)
                 continue;
 
             if (lane >= foundLane) {
@@ -259,49 +249,50 @@ public class RecordingInstance extends InstancePackage {
         return found;
     }
 
-    // The clip on the same lane that ends just where the clip begins, or begins just where it ends, null for none
-    public RecordingClipStruct findAdjoiningClip(RecordingClipStruct clip, boolean before) {
+    public RecordingClipInstance findAdjoiningClip(RecordingClipInstance recordingClipInstance, boolean before) {
 
-        float edge = before ? clip.getStart() : clip.getEnd();
+        float edge = before ? recordingClipInstance.getStart() : recordingClipInstance.getEnd();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct other = clips.get(i);
-            float otherEdge = before ? other.getEnd() : other.getStart();
+            RecordingClipInstance otherRecordingClipInstance = clips.get(i);
+            float otherEdge = before ? otherRecordingClipInstance.getEnd() : otherRecordingClipInstance.getStart();
 
-            if (other != clip && other.getLane() == clip.getLane()
-                    && Math.abs(otherEdge - edge) <= EditorSetting.RECORDER_ADJOIN_SECONDS)
-                return other;
+            if (otherRecordingClipInstance != recordingClipInstance
+                    && otherRecordingClipInstance.getLane() == recordingClipInstance.getLane()
+                    && Math.abs(otherEdge - edge) <= RecorderSetting.RECORDER_ADJOIN_SECONDS)
+                return otherRecordingClipInstance;
         }
 
         return null;
     }
 
-    // True when any clip but the one shows a picture at the time, a nested recording only where it shows one itself
-    public boolean showsPictureWithout(float time, RecordingClipStruct without) {
+    public boolean showsPictureWithout(float time, RecordingClipInstance withoutRecordingClipInstance) {
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (clip == without || !clip.showsPictureAt(time))
+            if (recordingClipInstance == withoutRecordingClipInstance || !recordingClipInstance.showsPictureAt(time))
                 continue;
 
-            if (clip.getChild() == null || clip.getChild().showsPictureWithout(clip.toChildTime(time), without))
+            if (recordingClipInstance.getChild() == null
+                    || recordingClipInstance.getChild().showsPictureWithout(
+                            recordingClipInstance.toChildTime(time), withoutRecordingClipInstance))
                 return true;
         }
 
         return false;
     }
 
-    // The clip drawn at the time on the lane — the later laid where two meet — -1 when none is
     public int findClipAt(float time, int lane) {
 
         for (int i = clips.size() - 1; i >= 0; i--) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (clip.getLane() == lane && time >= clip.getStart() && time <= clip.getEnd())
+            if (recordingClipInstance.getLane() == lane && time >= recordingClipInstance.getStart()
+                    && time <= recordingClipInstance.getEnd())
                 return i;
         }
 
@@ -310,15 +301,14 @@ public class RecordingInstance extends InstancePackage {
 
     // Mix \\
 
-    // How loud the lane is heard: its volume, nothing while it is muted or another lane is soloed and it is not
     public float resolveLaneGain(int lane) {
 
-        RecordingLaneStruct mixed = lanes[Math.clamp(lane, 0, lanes.length - 1)];
+        RecordingLaneStruct mixedRecordingLaneStruct = lanes[Math.clamp(lane, 0, lanes.length - 1)];
 
-        if (mixed.isMuted() || !mixed.isSolo() && isSoloed())
+        if (mixedRecordingLaneStruct.isMuted() || !mixedRecordingLaneStruct.isSolo() && isSoloed())
             return 0f;
 
-        return mixed.getVolume();
+        return mixedRecordingLaneStruct.getVolume();
     }
 
     private boolean isSoloed() {
@@ -332,21 +322,19 @@ public class RecordingInstance extends InstancePackage {
 
     // Grid \\
 
-    // The ticks of a beat: a whole note's ticks shared by the beat unit
     public int getBeatTicks() {
-        return MusicSetting.SONG_TICKS_PER_BEAT * EditorSetting.RECORDER_QUARTERS_PER_WHOLE / beatUnit;
+        return MusicSetting.SONG_TICKS_PER_BEAT * RecorderSetting.RECORDER_QUARTERS_PER_WHOLE / beatUnit;
     }
 
     public int getBarTicks() {
         return getBeatTicks() * beatsPerBar;
     }
 
-    // The moment of the grid line nearest the time, the grid ruled every so many ticks of the tempo map
     public float snapToGrid(float time, int gridTicks) {
 
-        double ticks = tempo.toTicks(Math.max(0f, time));
+        double ticks = songTempoStruct.toTicks(Math.max(0f, time));
 
-        return (float) tempo.toSeconds(Math.round(ticks / gridTicks) * (double) gridTicks);
+        return (float) songTempoStruct.toSeconds(Math.round(ticks / gridTicks) * (double) gridTicks);
     }
 
     // Accessible \\
@@ -355,14 +343,12 @@ public class RecordingInstance extends InstancePackage {
         return lanes.length;
     }
 
-    // The lanes the timeline shows: never fewer than RECORDER_SHOWN_LANES, always one clear lane above the highest
-    // holding a clip, and every named lane, up to every lane the file holds
     public int getShownLaneCount() {
 
-        int shown = EditorSetting.RECORDER_SHOWN_LANES;
+        int shown = RecorderSetting.RECORDER_SHOWN_LANES;
 
         for (int i = 0; i < clips.size(); i++)
-            shown = Math.max(shown, clips.get(i).getLane() + 2);
+            shown = Math.max(shown, clips.get(i).getLane() + RecorderSetting.RECORDER_SHOWN_LANES_PAST_HIGHEST);
 
         for (int lane = 0; lane < lanes.length; lane++)
             if (!lanes[lane].getName().isEmpty())
@@ -375,11 +361,12 @@ public class RecordingInstance extends InstancePackage {
         return lanes[lane];
     }
 
-    public void setTempo(SongTempoStruct tempo) {
-        this.tempo = tempo;
+    public void setTempo(SongTempoStruct songTempoStruct) {
+        this.songTempoStruct = songTempoStruct;
     }
 
     public void setMeter(int beatsPerBar, int beatUnit) {
+
         this.beatsPerBar = beatsPerBar;
         this.beatUnit = beatUnit;
     }
@@ -393,21 +380,15 @@ public class RecordingInstance extends InstancePackage {
     }
 
     public void setKey(int keyRoot, NoteScale keyScale) {
+
         this.keyRoot = keyRoot;
         this.keyScale = keyScale;
     }
-
-    // Accessible \\
 
     public String getRecordingName() {
         return recordingName;
     }
 
-    public void setRecordingName(String recordingName) {
-        this.recordingName = recordingName;
-    }
-
-    // The name the song a media file exports is shown under in the game, none to show its file's
     public String getDisplayName() {
         return displayName;
     }
@@ -421,7 +402,7 @@ public class RecordingInstance extends InstancePackage {
     }
 
     public SongTempoStruct getTempo() {
-        return tempo;
+        return songTempoStruct;
     }
 
     public int getBeatsPerBar() {
@@ -436,15 +417,16 @@ public class RecordingInstance extends InstancePackage {
         return takes;
     }
 
-    public ObjectArrayList<RecordingClipStruct> getClips() {
+    public ObjectArrayList<RecordingClipInstance> getClips() {
         return clips;
     }
 
     public RecordingExportStruct getExportStruct() {
-        return exportStruct;
+        return recordingExportStruct;
     }
 
     public void setAnimation(String animationName, ArpgObjectStruct animationArpg) {
+
         this.animationName = animationName;
         this.animationArpg = animationArpg;
     }

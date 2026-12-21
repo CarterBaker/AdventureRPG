@@ -6,7 +6,7 @@ import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -38,19 +38,33 @@ class WorldCubeBranch extends BranchPackage {
     private WorldEditorManager worldEditorManager;
 
     // Turn
-    private final Matrix3Double shownFromCube = new Matrix3Double();
-    private final Matrix3Double pressFromCube = new Matrix3Double();
-    private final Vector3Double pressDirection = new Vector3Double();
+    private Matrix3Double shownFromCube;
+    private Matrix3Double pressFromCube;
+    private Vector3Double pressDirection;
     private boolean turning;
 
-    // History — the degrees about X, Y and Z of every turn stepped from, three to a turn
-    private final FloatArrayList undoTurns = new FloatArrayList();
-    private final FloatArrayList redoTurns = new FloatArrayList();
+    // History
+    private FloatArrayList undoTurns;
+    private FloatArrayList redoTurns;
 
-    // Base \\
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Turn
+        this.shownFromCube = new Matrix3Double();
+        this.pressFromCube = new Matrix3Double();
+        this.pressDirection = new Vector3Double();
+
+        // History
+        this.undoTurns = new FloatArrayList();
+        this.redoTurns = new FloatArrayList();
+    }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
@@ -63,21 +77,20 @@ class WorldCubeBranch extends BranchPackage {
 
     // Entry \\
 
-    // The world's cube turned to its entry's cube_rotation whenever the two differ and the entry holds a turn the
-    // world can take
-    private void adoptEntry(InfoEntryStruct entry) {
+    private void adoptEntry(InfoEntryStruct infoEntryStruct) {
 
         WorldHandle worldHandle = worldEditorManager.getWorldHandle();
 
-        if (worldHandle == null || !worldHandle.isGlobe() || !entry.getEntryName().equals(worldHandle.getWorldName()))
+        if (worldHandle == null || !worldHandle.isGlobe()
+                || !infoEntryStruct.getEntryName().equals(worldHandle.getWorldName()))
             return;
 
-        ArpgObjectStruct worldArpg = entry.getArpg();
+        ArpgObjectStruct worldArpg = infoEntryStruct.getArpg();
 
-        if (!ArpgUtility.hasArray(worldArpg, EditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION))
+        if (!ArpgUtility.hasArray(worldArpg, WorldEditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION))
             return;
 
-        ArpgArrayStruct degrees = worldArpg.getAsArray(EditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION);
+        ArpgArrayStruct degrees = worldArpg.getAsArray(WorldEditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION);
 
         if (degrees.size() != EngineSetting.AXIS_COUNT)
             return;
@@ -109,7 +122,6 @@ class WorldCubeBranch extends BranchPackage {
 
     // Turn \\
 
-    // A turn begun from the globe-frame direction pressed, the cube as it stands
     void beginTurn(WorldHandle worldHandle, Vector3Double direction) {
 
         pressFromCube.set(worldHandle.getGlobeFromCube());
@@ -118,7 +130,6 @@ class WorldCubeBranch extends BranchPackage {
         this.turning = true;
     }
 
-    // The cube turned about the axis carrying the pressed direction to this one, through the angle between them
     void dragTurn(Vector3Double direction) {
 
         if (!turning)
@@ -152,7 +163,6 @@ class WorldCubeBranch extends BranchPackage {
                 .multiply(pressFromCube);
     }
 
-    // The turn shown written to the world's entry as degrees about X, Y and Z, one step of the layer's history
     void endTurn(WorldHandle worldHandle) {
 
         if (!turning)
@@ -163,6 +173,7 @@ class WorldCubeBranch extends BranchPackage {
         double pitch = Math.asin(Math.max(-1.0, Math.min(1.0, -shownFromCube.getM12())));
         double yaw = Math.atan2(shownFromCube.getM02(), shownFromCube.getM22());
         double roll = Math.atan2(shownFromCube.getM10(), shownFromCube.getM11());
+
         pushTurn(undoTurns, worldHandle.getCubeRotation());
         redoTurns.clear();
         writeTurn(worldHandle, toStep(pitch), toStep(yaw), toStep(roll));
@@ -170,7 +181,6 @@ class WorldCubeBranch extends BranchPackage {
 
     // History \\
 
-    // The turn before the last one written back, false when there is none
     boolean undo(WorldHandle worldHandle) {
         return stepTurn(worldHandle, undoTurns, redoTurns);
     }
@@ -187,19 +197,20 @@ class WorldCubeBranch extends BranchPackage {
         int last = from.size() - EngineSetting.AXIS_COUNT;
 
         pushTurn(to, worldHandle.getCubeRotation());
-        writeTurn(worldHandle, from.getFloat(last), from.getFloat(last + 1), from.getFloat(last + 2));
+        writeTurn(worldHandle, from.getFloat(last + EngineSetting.AXIS_X), from.getFloat(last + EngineSetting.AXIS_Y),
+                from.getFloat(last + EngineSetting.AXIS_Z));
         from.size(last);
 
         return true;
     }
 
     private void pushTurn(FloatArrayList turns, Vector3 degrees) {
+
         turns.add(degrees.x);
         turns.add(degrees.y);
         turns.add(degrees.z);
     }
 
-    // Degrees about X, Y and Z written to the world's entry as its cube_rotation, which turns the world's cube
     private void writeTurn(WorldHandle worldHandle, float degreesX, float degreesY, float degreesZ) {
 
         ArpgArrayStruct degrees = new ArpgArrayStruct();
@@ -213,27 +224,21 @@ class WorldCubeBranch extends BranchPackage {
                 worldHandle.getWorldName(),
                 worldHandle.getWorldName(),
                 worldArpg -> {
-                    worldArpg.remove(EditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION);
-                    worldArpg.add(EditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION, degrees);
+                    worldArpg.remove(WorldEditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION);
+                    worldArpg.add(WorldEditorSetting.WORLD_EDITOR_KEY_CUBE_ROTATION, degrees);
                 });
     }
 
-    // An angle in radians as degrees held to the turn's step, so the entry keeps tidy values
     private float toStep(double radians) {
 
-        double step = EditorSetting.WORLD_EDITOR_CUBE_DEGREE_STEP;
+        double step = WorldEditorSetting.WORLD_EDITOR_CUBE_DEGREE_STEP;
 
         return (float) (Math.round(Math.toDegrees(radians) / step) * step);
     }
 
     // Accessible \\
 
-    // The cube as it is shown: turning under the drag while one lasts, else as the world holds it
     Matrix3Double getShownFromCube(WorldHandle worldHandle) {
         return turning ? shownFromCube : worldHandle.getGlobeFromCube();
-    }
-
-    boolean isTurning() {
-        return turning;
     }
 }

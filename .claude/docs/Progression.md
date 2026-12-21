@@ -1,7 +1,7 @@
 # Progression and Statistics
 
 How levels, attributes, stats, gear, trades, skills, deeds, professions, morality and health work, where their data
-lives, and how to add to them. Every number below is a tuning value in `EngineSetting`, `RuntimeSetting` or a data
+lives, and how to add to them. Every number below is a tuning value in `EngineSetting`, `ProgressionSetting` or a data
 file. None is hard-coded in logic.
 
 ---
@@ -426,8 +426,8 @@ marriage and houses come later.
 | Skill carry from trades | 25% | `SKILL_TRADE_CARRY` |
 | Armor mitigation scale, critical multiplier | 50, ×2 | `ARMOR_MITIGATION_SCALE`, `CRIT_DAMAGE_MULTIPLIER` |
 | Regeneration delay | 5 s | `REGENERATION_DELAY_SECONDS` |
-| Darkness start | 70% health | `RuntimeSetting.VITALITY_DARKNESS_START` |
-| Breath darkness start, most | 35% breath, 0.6 | `RuntimeSetting.VITALITY_BREATH_DARKNESS_*` |
+| Darkness start | 70% health | `ProgressionSetting.VITALITY_DARKNESS_START` |
+| Breath darkness start, most | 35% breath, 0.6 | `ProgressionSetting.VITALITY_BREATH_DARKNESS_*` |
 | Fall safe, lethal | 7, 32 blocks | `FALL_SAFE_BLOCKS`, `FALL_LETHAL_BLOCKS` |
 | Breath held, recovered, tick, share per tick | 30 s, 4 s, 1 s, 10% | `BREATH_*` |
 | Morality range, affinity range | ±1000, ±100 | `MORALITY_MAX`, `AFFINITY_MAX` |

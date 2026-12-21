@@ -26,17 +26,17 @@ public class RecordingTakeStruct extends StructPackage {
     private float duration;
 
     // Tracks
-    private final RecordingCameraTrackStruct cameraTrack;
-    private RecordingBodyTrackStruct playerTrack;
+    private final RecordingCameraTrackStruct recordingCameraTrackStruct;
+    private RecordingBodyTrackStruct playerRecordingBodyTrackStruct;
     private final ObjectArrayList<RecordingBodyTrackStruct> residentTracks;
     private final ObjectArrayList<RecordingProjectileTrackStruct> projectileTracks;
     private final ObjectArrayList<RecordingVehicleTrackStruct> vehicleTracks;
-    private final RecordingWeatherTrackStruct weatherTrack;
-    private final RecordingClockTrackStruct clockTrack;
-    private final RecordingOverlayTrackStruct overlayTrack;
-    private final RecordingSoundTrackStruct soundTrack;
+    private final RecordingWeatherTrackStruct recordingWeatherTrackStruct;
+    private final RecordingClockTrackStruct recordingClockTrackStruct;
+    private final RecordingOverlayTrackStruct recordingOverlayTrackStruct;
+    private final RecordingSoundTrackStruct recordingSoundTrackStruct;
     private final ObjectArrayList<RecordingBoneTrackStruct> boneTracks;
-    private RecordingMorphTrackStruct morphTrack;
+    private RecordingMorphTrackStruct recordingMorphTrackStruct;
 
     // Constructor \\
 
@@ -47,14 +47,19 @@ public class RecordingTakeStruct extends StructPackage {
         this.channelMask = channelMask;
 
         // Tracks
-        this.cameraTrack = RecorderChannel.CAMERA.isIn(channelMask) ? new RecordingCameraTrackStruct() : null;
+        this.recordingCameraTrackStruct =
+                RecorderChannel.CAMERA.isIn(channelMask) ? new RecordingCameraTrackStruct() : null;
         this.residentTracks = new ObjectArrayList<>();
         this.projectileTracks = new ObjectArrayList<>();
         this.vehicleTracks = new ObjectArrayList<>();
-        this.weatherTrack = RecorderChannel.WEATHER.isIn(channelMask) ? new RecordingWeatherTrackStruct() : null;
-        this.clockTrack = RecorderChannel.TIME.isIn(channelMask) ? new RecordingClockTrackStruct() : null;
-        this.overlayTrack = RecorderChannel.INTERFACE.isIn(channelMask) ? new RecordingOverlayTrackStruct() : null;
-        this.soundTrack = RecorderChannel.SOUND.isIn(channelMask) ? new RecordingSoundTrackStruct() : null;
+        this.recordingWeatherTrackStruct =
+                RecorderChannel.WEATHER.isIn(channelMask) ? new RecordingWeatherTrackStruct() : null;
+        this.recordingClockTrackStruct =
+                RecorderChannel.TIME.isIn(channelMask) ? new RecordingClockTrackStruct() : null;
+        this.recordingOverlayTrackStruct =
+                RecorderChannel.INTERFACE.isIn(channelMask) ? new RecordingOverlayTrackStruct() : null;
+        this.recordingSoundTrackStruct =
+                RecorderChannel.SOUND.isIn(channelMask) ? new RecordingSoundTrackStruct() : null;
         this.boneTracks = new ObjectArrayList<>();
     }
 
@@ -64,45 +69,12 @@ public class RecordingTakeStruct extends StructPackage {
         return channel.isIn(channelMask);
     }
 
-    // Moves every track along by the same seconds, as reading an older recording needs
-    public void shiftTimes(float seconds) {
-
-        if (cameraTrack != null)
-            cameraTrack.shiftTimes(seconds);
-
-        if (playerTrack != null)
-            playerTrack.shiftTimes(seconds);
-
-        for (int i = 0; i < residentTracks.size(); i++)
-            residentTracks.get(i).shiftTimes(seconds);
-
-        for (int i = 0; i < projectileTracks.size(); i++)
-            projectileTracks.get(i).shiftTimes(seconds);
-
-        for (int i = 0; i < vehicleTracks.size(); i++)
-            vehicleTracks.get(i).shiftTimes(seconds);
-
-        if (weatherTrack != null)
-            weatherTrack.shiftTimes(seconds);
-
-        if (clockTrack != null)
-            clockTrack.shiftTimes(seconds);
-
-        if (overlayTrack != null)
-            overlayTrack.shiftTimes(seconds);
-
-        if (soundTrack != null)
-            soundTrack.shiftTimes(seconds);
-    }
-
-    // True for a take that holds sounds and nothing else, as one dropped from the sound library does
     public boolean isSoundAlone() {
         return channelMask == RecorderChannel.SOUND.getBit();
     }
 
-    // True for a take dropped from the sound library for the sound: that sound alone, from its start
     public boolean isSoundOf(String soundName) {
-        return isSoundAlone() && soundTrack.isSingle(soundName);
+        return isSoundAlone() && recordingSoundTrackStruct.isSingle(soundName);
     }
 
     // Accessible \\
@@ -128,19 +100,19 @@ public class RecordingTakeStruct extends StructPackage {
     }
 
     public RecordingCameraTrackStruct getCameraTrack() {
-        return cameraTrack;
+        return recordingCameraTrackStruct;
     }
 
     public boolean hasPlayerTrack() {
-        return playerTrack != null;
+        return playerRecordingBodyTrackStruct != null;
     }
 
     public RecordingBodyTrackStruct getPlayerTrack() {
-        return playerTrack;
+        return playerRecordingBodyTrackStruct;
     }
 
-    public void setPlayerTrack(RecordingBodyTrackStruct playerTrack) {
-        this.playerTrack = playerTrack;
+    public void setPlayerTrack(RecordingBodyTrackStruct playerRecordingBodyTrackStruct) {
+        this.playerRecordingBodyTrackStruct = playerRecordingBodyTrackStruct;
     }
 
     public ObjectArrayList<RecordingBodyTrackStruct> getResidentTracks() {
@@ -156,19 +128,19 @@ public class RecordingTakeStruct extends StructPackage {
     }
 
     public RecordingWeatherTrackStruct getWeatherTrack() {
-        return weatherTrack;
+        return recordingWeatherTrackStruct;
     }
 
     public RecordingClockTrackStruct getClockTrack() {
-        return clockTrack;
+        return recordingClockTrackStruct;
     }
 
     public RecordingOverlayTrackStruct getOverlayTrack() {
-        return overlayTrack;
+        return recordingOverlayTrackStruct;
     }
 
     public RecordingSoundTrackStruct getSoundTrack() {
-        return soundTrack;
+        return recordingSoundTrackStruct;
     }
 
     public ObjectArrayList<RecordingBoneTrackStruct> getBoneTracks() {
@@ -176,10 +148,10 @@ public class RecordingTakeStruct extends StructPackage {
     }
 
     public RecordingMorphTrackStruct getMorphTrack() {
-        return morphTrack;
+        return recordingMorphTrackStruct;
     }
 
-    public void setMorphTrack(RecordingMorphTrackStruct morphTrack) {
-        this.morphTrack = morphTrack;
+    public void setMorphTrack(RecordingMorphTrackStruct recordingMorphTrackStruct) {
+        this.recordingMorphTrackStruct = recordingMorphTrackStruct;
     }
 }

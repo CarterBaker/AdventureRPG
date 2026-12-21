@@ -21,7 +21,6 @@ public enum RecorderState {
 
     // Accessible \\
 
-    // True while the recording drives a Dev window rather than leaving it to play
     public boolean isSession() {
         return this != IDLE;
     }

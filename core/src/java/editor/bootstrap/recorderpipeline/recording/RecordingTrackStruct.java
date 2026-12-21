@@ -8,13 +8,12 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 public abstract class RecordingTrackStruct extends RecordingCurveTrackStruct {
 
     /*
-     * The samples every moving thing in a take shares: when each was taken,
-     * in seconds from the start of the take, and where — a chunk
-     * coordinate and a position local to that chunk. Each kind of track adds
-     * its own columns beside these, one list per field, so a track of any
-     * length stores no object per sample. shiftTimes() moves every sample
-     * along by the same seconds, as reading an older recording needs. Its
-     * position is the first three slots any curve of it can carry.
+     * The samples every moving thing in a take shares: when each was taken, in
+     * seconds from the start of the take, and where — a chunk coordinate and a
+     * position local to that chunk. Each kind of track adds its own columns
+     * beside these, one list per field, so a track of any length stores no
+     * object per sample. Its position is the first three slots any curve of it
+     * can carry.
      */
 
     // Samples
@@ -43,6 +42,7 @@ public abstract class RecordingTrackStruct extends RecordingCurveTrackStruct {
     }
 
     protected void addPlace(float time, long chunkCoordinate, float x, float y, float z) {
+
         times.add(time);
         chunkCoordinates.add(chunkCoordinate);
         positionsX.add(x);
@@ -50,18 +50,12 @@ public abstract class RecordingTrackStruct extends RecordingCurveTrackStruct {
         positionsZ.add(z);
     }
 
-    public void shiftTimes(float seconds) {
-        RecordingSampleUtility.shiftTimes(times, seconds);
-    }
-
-    // The sample at or before the time, -1 before the first
     public int findSample(float time) {
         return RecordingSampleUtility.findSample(times, time);
     }
 
     // Curves \\
 
-    // The position at the sample within its own chunk; RecordingCurveUtility reads it across chunks
     protected double readPlaceSample(RecorderCurveProperty property, int sample) {
         return switch (property) {
             case POSITION_X -> positionsX.getFloat(sample);
@@ -72,10 +66,6 @@ public abstract class RecordingTrackStruct extends RecordingCurveTrackStruct {
     }
 
     // Accessible \\
-
-    public float getStartTime() {
-        return times.getFloat(0);
-    }
 
     public float getEndTime() {
         return times.getFloat(times.size() - 1);

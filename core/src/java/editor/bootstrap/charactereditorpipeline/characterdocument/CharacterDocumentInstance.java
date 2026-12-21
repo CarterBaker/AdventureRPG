@@ -22,13 +22,13 @@ public class CharacterDocumentInstance extends InstancePackage {
     // Identity
     private String raceName;
 
-    // Model — the workspace model's name, its rig, and the race it is previewed through, null while blank
+    // Model
     private String modelName;
-    private RigHandle modelRig;
+    private RigHandle modelRigHandle;
     private ArpgObjectStruct templateArpg;
 
     // Preview
-    private RaceHandle previewHandle;
+    private RaceHandle previewRaceHandle;
     private String previewError;
     private int previewRevision;
 
@@ -40,27 +40,25 @@ public class CharacterDocumentInstance extends InstancePackage {
         this.raceName = raceName;
     }
 
-    // A workspace model, previewed under the race name given once its body stands
-    public void constructModel(String raceName, String modelName, RigHandle modelRig) {
+    public void constructModel(String raceName, String modelName, RigHandle modelRigHandle) {
 
         // Identity
         this.raceName = raceName;
 
         // Model
         this.modelName = modelName;
-        this.modelRig = modelRig;
+        this.modelRigHandle = modelRigHandle;
     }
 
     // Management \\
 
-    // The race the model is previewed through, built again whenever its body changes
     public void setTemplate(ArpgObjectStruct templateArpg) {
         this.templateArpg = templateArpg;
     }
 
-    public void setPreview(RaceHandle previewHandle) {
+    public void setPreview(RaceHandle previewRaceHandle) {
 
-        this.previewHandle = previewHandle;
+        this.previewRaceHandle = previewRaceHandle;
         this.previewError = null;
         this.previewRevision++;
     }
@@ -75,12 +73,10 @@ public class CharacterDocumentInstance extends InstancePackage {
         return raceName;
     }
 
-    // True for a workspace model rather than a race
     public boolean isModel() {
         return modelName != null;
     }
 
-    // True for a workspace model whose body is not yet started, so there is nothing to preview
     public boolean isBlank() {
         return isModel() && templateArpg == null;
     }
@@ -89,9 +85,8 @@ public class CharacterDocumentInstance extends InstancePackage {
         return modelName;
     }
 
-    // The rig the character stands on: its preview's, or a blank model's own before it has one
     public RigHandle getRigHandle() {
-        return hasPreview() ? getPreviewData().getRigHandle() : modelRig;
+        return hasPreview() ? getPreviewData().getRigHandle() : modelRigHandle;
     }
 
     public ArpgObjectStruct getTemplateArpg() {
@@ -99,11 +94,11 @@ public class CharacterDocumentInstance extends InstancePackage {
     }
 
     public boolean hasPreview() {
-        return previewHandle != null;
+        return previewRaceHandle != null;
     }
 
     public RaceData getPreviewData() {
-        return previewHandle.getRaceData();
+        return previewRaceHandle.getRaceData();
     }
 
     public boolean hasPreviewError() {

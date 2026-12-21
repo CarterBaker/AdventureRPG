@@ -4,10 +4,10 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -68,7 +68,7 @@ class CharacterTopologyBranch extends BranchPackage {
     private MeshManager meshManager;
 
     // Stroke
-    private CharacterMeshDocumentInstance strokeDocument;
+    private CharacterMeshDocumentInstance strokeCharacterMeshDocumentInstance;
     private FloatArrayList coverage;
     private BooleanArrayList freshFaces;
     private boolean pending;
@@ -76,14 +76,13 @@ class CharacterTopologyBranch extends BranchPackage {
     private boolean changed;
     private float detail;
 
-    // Faces — the refined or removed set, each face's refined edges, the refined edges and the first of the two
-    // vertices each is cut at, the one nearer its lower vertex
+    // Faces
     private BooleanArrayList faceFlags;
     private IntArrayList faceMasks;
     private LongOpenHashSet splitEdges;
     private Long2IntOpenHashMap edge2Point;
 
-    // Lattice — the vertex at each point of the face being laid, its corners and their UVs turned to the template
+    // Lattice
     private int[] latticeVertices;
     private int[] corners;
     private float[] cornerUVs;
@@ -105,8 +104,7 @@ class CharacterTopologyBranch extends BranchPackage {
     private boolean lockedStale;
     private Long2IntOpenHashMap edgeCounts;
 
-    // Adjacency — the faces about each vertex, chained an entry per corner; a collapse that moves a corner adds an
-    // entry, and an entry whose face is gone or no longer stands on its vertex is passed over
+    // Adjacency
     private IntArrayList vertex2FirstEntry;
     private IntArrayList entryFaces;
     private IntArrayList entryNext;
@@ -119,12 +117,12 @@ class CharacterTopologyBranch extends BranchPackage {
     private Vector3 diagonalB;
     private Vector3[] quadCorners;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int lattice = EditorSetting.CHARACTER_TOPOLOGY_LATTICE + 1;
+        int lattice = CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE + 1;
 
         // Stroke
         this.coverage = new FloatArrayList();
@@ -140,7 +138,7 @@ class CharacterTopologyBranch extends BranchPackage {
         // Lattice
         this.latticeVertices = new int[lattice * lattice];
         this.corners = new int[RenderSetting.QUAD_VERTEX_COUNT];
-        this.cornerUVs = new float[RenderSetting.QUAD_VERTEX_COUNT * 2];
+        this.cornerUVs = new float[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VECTOR2_COMPONENT_COUNT];
         this.cornerPins = new int[RenderSetting.QUAD_VERTEX_COUNT];
 
         // Blend
@@ -177,6 +175,7 @@ class CharacterTopologyBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
@@ -188,46 +187,43 @@ class CharacterTopologyBranch extends BranchPackage {
 
     // Stroke \\
 
-    // Opens the stroke's undo step, refused while a shape key is sculpted, since its deltas are laid over the base
-    void beginStroke(CharacterMeshDocumentInstance document) {
+    void beginStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        if (document.isEditingShape()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_TOPOLOGY_SHAPE);
+        if (characterMeshDocumentInstance.isEditingShape()) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_TOPOLOGY_SHAPE);
             return;
         }
 
-        this.strokeDocument = document;
+        this.strokeCharacterMeshDocumentInstance = characterMeshDocumentInstance;
         this.pending = false;
         this.changed = false;
         this.lockedStale = true;
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
         coverage.clear();
-        coverage.size(document.getMesh().getVertexCount());
+        coverage.size(characterMeshDocumentInstance.getMesh().getVertexCount());
         freshFaces.clear();
-        freshFaces.size(document.getMesh().getFaceCount());
+        freshFaces.size(characterMeshDocumentInstance.getMesh().getFaceCount());
     }
 
     boolean isStroking() {
-        return strokeDocument != null;
+        return strokeCharacterMeshDocumentInstance != null;
     }
 
-    // One stamp's cover of each vertex under the brush, and of its twin with mirror on, kept at its most until the
-    // frame's change
     void stroke(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             IntArrayList vertices,
             FloatArrayList strengths,
-            CharacterStampStruct stamp) {
+            CharacterStampStruct characterStampStruct) {
 
-        if (document != strokeDocument)
+        if (characterMeshDocumentInstance != strokeCharacterMeshDocumentInstance)
             return;
 
         IntArrayList mirrors = characterEditorManager.isMirror()
-                ? characterSelectionBranch.resolveMirror(document)
+                ? characterSelectionBranch.resolveMirror(characterMeshDocumentInstance)
                 : null;
 
-        coverage.size(document.getMesh().getVertexCount());
+        coverage.size(characterMeshDocumentInstance.getMesh().getVertexCount());
 
         for (int i = 0; i < vertices.size(); i++) {
 
@@ -240,71 +236,68 @@ class CharacterTopologyBranch extends BranchPackage {
                 cover(mirrors.getInt(vertexIndex), strength);
         }
 
-        this.inverted = stamp.isInverted();
+        this.inverted = characterStampStruct.isInverted();
         this.pending = true;
     }
 
     private void cover(int vertexIndex, float strength) {
-
         if (vertexIndex != EngineSetting.INDEX_NOT_FOUND && strength > coverage.getFloat(vertexIndex))
             coverage.set(vertexIndex, strength);
     }
 
-    // The frame's change to the faces the brush covered since the last, true where the mesh changed
     boolean apply() {
 
-        if (!pending || strokeDocument == null)
+        if (!pending || strokeCharacterMeshDocumentInstance == null)
             return false;
 
-        CharacterMeshDocumentInstance document = strokeDocument;
-        RiggedMeshStruct mesh = document.getMesh();
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = strokeCharacterMeshDocumentInstance;
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         this.pending = false;
         this.detail = characterEditorManager.getTopologyDetail();
-        collectCovered(mesh);
+        collectCovered(riggedMeshStruct);
         coverage.clear();
-        coverage.size(mesh.getVertexCount());
+        coverage.size(riggedMeshStruct.getVertexCount());
 
         if (candidates.isEmpty())
             return false;
 
-        boolean applied = inverted ? reduce(document) : refine(document);
+        boolean applied = inverted ? reduce(characterMeshDocumentInstance) : refine(characterMeshDocumentInstance);
 
         if (applied) {
             this.changed = true;
-            document.syncSelection();
+            characterMeshDocumentInstance.syncSelection();
         }
 
         return applied;
     }
 
-    void endStroke(CharacterMeshDocumentInstance document) {
+    void endStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        if (document == strokeDocument && document.hasOpenStep()) {
+        if (characterMeshDocumentInstance == strokeCharacterMeshDocumentInstance
+                && characterMeshDocumentInstance.hasOpenStep()) {
 
             if (changed) {
-                characterSculptBranch.removeOrphans(document);
-                characterMeshBranch.finishEdit(document);
+                characterSculptBranch.removeOrphans(characterMeshDocumentInstance);
+                characterMeshBranch.finishEdit(characterMeshDocumentInstance);
             } else
-                characterHistoryBranch.cancel(document);
+                characterHistoryBranch.cancel(characterMeshDocumentInstance);
         }
 
-        this.strokeDocument = null;
+        this.strokeCharacterMeshDocumentInstance = null;
         this.pending = false;
         coverage.clear();
         freshFaces.clear();
     }
 
-    // Every face whose corners the brush all covers, at least the face coverage on average, that this stroke has not
-    // made and that is off the Detail size the way the stroke changes it: larger for a plain stroke, smaller inverted
-    private void collectCovered(RiggedMeshStruct mesh) {
+    private void collectCovered(RiggedMeshStruct riggedMeshStruct) {
 
         candidates.clear();
-        freshFaces.size(mesh.getFaceCount());
+        freshFaces.size(riggedMeshStruct.getFaceCount());
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            if (freshFaces.getBoolean(f) || mesh.isTriangle(f))
+            if (freshFaces.getBoolean(f) || riggedMeshStruct.isTriangle(f))
                 continue;
 
             float total = 0f;
@@ -312,38 +305,38 @@ class CharacterTopologyBranch extends BranchPackage {
 
             for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT && whole; c++) {
 
-                float covered = coverage.getFloat(mesh.getFaceVertex(f, c));
+                float covered = coverage.getFloat(riggedMeshStruct.getFaceVertex(f, c));
 
                 whole = covered > 0f;
                 total += covered;
             }
 
-            if (whole && total >= EditorSetting.CHARACTER_TOPOLOGY_FACE_COVERAGE * RenderSetting.QUAD_VERTEX_COUNT
-                    && isOffDetail(mesh, f))
+            if (whole
+                    && total >= CharacterEditorSetting.CHARACTER_TOPOLOGY_FACE_COVERAGE
+                            * RenderSetting.QUAD_VERTEX_COUNT
+                    && isOffDetail(riggedMeshStruct, f))
                 candidates.add(f);
         }
     }
 
-    // A face's size, the side of a square of its area, against the Detail size the stroke evens toward
-    private boolean isOffDetail(RiggedMeshStruct mesh, int faceIndex) {
+    private boolean isOffDetail(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
-        resolveFaceNormal(mesh, faceIndex, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
+        resolveFaceNormal(
+                riggedMeshStruct, faceIndex, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
 
         float size = (float) Math.sqrt(before.length());
 
         return inverted
-                ? size < detail * EditorSetting.CHARACTER_TOPOLOGY_MERGE_BELOW
-                : size > detail * EditorSetting.CHARACTER_TOPOLOGY_SPLIT_ABOVE;
+                ? size < detail * CharacterEditorSetting.CHARACTER_TOPOLOGY_MERGE_BELOW
+                : size > detail * CharacterEditorSetting.CHARACTER_TOPOLOGY_SPLIT_ABOVE;
     }
 
     // Refine \\
 
-    // Splits the covered faces into nine and the faces beside them by their transition templates, refused where the
-    // result would pass the mesh limit
-    private boolean refine(CharacterMeshDocumentInstance document) {
+    private boolean refine(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int faceCount = mesh.getFaceCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int faceCount = riggedMeshStruct.getFaceCount();
 
         faceFlags.clear();
         faceFlags.size(faceCount);
@@ -351,33 +344,32 @@ class CharacterTopologyBranch extends BranchPackage {
         for (int i = 0; i < candidates.size(); i++)
             faceFlags.set(candidates.getInt(i), true);
 
-        closeRefinement(mesh);
+        closeRefinement(riggedMeshStruct);
 
-        if (touchesTriangle(mesh)) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_TOPOLOGY_MESSAGE_TRIANGLE);
+        if (touchesTriangle(riggedMeshStruct)) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_TOPOLOGY_MESSAGE_TRIANGLE);
             return false;
         }
 
         if (!meshManager.fitsRiggedMeshLimit(faceCount + countAddedFaces(faceCount))) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_LIMIT);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_LIMIT);
             return false;
         }
 
-        cutEdges(mesh);
+        cutEdges(riggedMeshStruct);
 
         for (int f = 0; f < faceCount; f++)
             if (faceMasks.getInt(f) != 0)
-                layFace(mesh, f);
+                layFace(riggedMeshStruct, f);
 
         this.lockedStale = true;
+
         return true;
     }
 
-    // Grows the refined set until every face outside it has a transition template for its refined edges: one, two
-    // meeting at a corner, or two opposite
-    private void closeRefinement(RiggedMeshStruct mesh) {
+    private void closeRefinement(RiggedMeshStruct riggedMeshStruct) {
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
         boolean grown = true;
 
         faceMasks.clear();
@@ -386,15 +378,16 @@ class CharacterTopologyBranch extends BranchPackage {
         while (grown) {
 
             grown = false;
-            collectSplitEdges(mesh);
+            collectSplitEdges(riggedMeshStruct);
 
             for (int f = 0; f < faceCount; f++) {
 
-                int mask = resolveMask(mesh, f);
+                int mask = resolveMask(riggedMeshStruct, f);
 
                 faceMasks.set(f, mask);
 
-                if (!faceFlags.getBoolean(f) && Integer.bitCount(mask) > 2) {
+                if (!faceFlags.getBoolean(f)
+                        && Integer.bitCount(mask) > CharacterEditorSetting.CHARACTER_TOPOLOGY_GROW_SPLIT_EDGES) {
                     faceFlags.set(f, true);
                     grown = true;
                 }
@@ -402,40 +395,38 @@ class CharacterTopologyBranch extends BranchPackage {
         }
     }
 
-    // Whether the refinement would split an edge of a triangle, which the quad templates cannot lay
-    private boolean touchesTriangle(RiggedMeshStruct mesh) {
+    private boolean touchesTriangle(RiggedMeshStruct riggedMeshStruct) {
 
         for (int f = 0; f < faceMasks.size(); f++)
-            if (faceMasks.getInt(f) != 0 && mesh.isTriangle(f))
+            if (faceMasks.getInt(f) != 0 && riggedMeshStruct.isTriangle(f))
                 return true;
 
         return false;
     }
 
-    private void collectSplitEdges(RiggedMeshStruct mesh) {
+    private void collectSplitEdges(RiggedMeshStruct riggedMeshStruct) {
 
         splitEdges.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             if (faceFlags.getBoolean(f))
-                for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
+                for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
                     splitEdges.add(RiggedMeshStruct.toEdgeKey(
-                            mesh.getFaceVertex(f, c),
-                            mesh.getFaceVertex(f, mesh.getNextCorner(f, c))));
+                            riggedMeshStruct.getFaceVertex(f, c),
+                            riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c))));
     }
 
-    // A face's refined edges, a bit per edge from corner 0's, all four for a face refined whole
-    private int resolveMask(RiggedMeshStruct mesh, int faceIndex) {
+    private int resolveMask(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         if (faceFlags.getBoolean(faceIndex))
-            return EditorSetting.CHARACTER_TOPOLOGY_MASK_FULL;
+            return CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_FULL;
 
         int mask = 0;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
             if (splitEdges.contains(RiggedMeshStruct.toEdgeKey(
-                    mesh.getFaceVertex(faceIndex, c),
-                    mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, c)))))
+                    riggedMeshStruct.getFaceVertex(faceIndex, c),
+                    riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, c)))))
                 mask |= 1 << c;
 
         return mask;
@@ -450,16 +441,15 @@ class CharacterTopologyBranch extends BranchPackage {
             int mask = faceMasks.getInt(f);
 
             if (mask != 0)
-                added += resolveTemplate(mask).length / (RenderSetting.QUAD_VERTEX_COUNT * 2) - 1;
+                added += resolveTemplate(
+                        mask).length / (RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VECTOR2_COMPONENT_COUNT)
+                        - 1;
         }
 
         return added;
     }
 
-    // Two new vertices on every refined edge, at its thirds, made in turn so the second follows the first, each
-    // measured from its nearer end so an edge and its mirror make the same two points; each piece a seam where the
-    // edge was a seam
-    private void cutEdges(RiggedMeshStruct mesh) {
+    private void cutEdges(RiggedMeshStruct riggedMeshStruct) {
 
         edge2Point.clear();
 
@@ -468,23 +458,23 @@ class CharacterTopologyBranch extends BranchPackage {
             long edgeKey = iterator.nextLong();
             int low = RiggedMeshStruct.getSeamVertex(edgeKey, 0);
             int high = RiggedMeshStruct.getSeamVertex(edgeKey, 1);
-            int first = addBetween(mesh, low, high, 1f / EditorSetting.CHARACTER_TOPOLOGY_LATTICE);
-            int second = addBetween(mesh, high, low, 1f / EditorSetting.CHARACTER_TOPOLOGY_LATTICE);
+            int first = addBetween(riggedMeshStruct, low, high, 1f / CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE);
+            int second =
+                    addBetween(riggedMeshStruct, high, low, 1f / CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE);
 
             edge2Point.put(edgeKey, first);
 
-            if (!mesh.isSeam(low, high))
+            if (!riggedMeshStruct.isSeam(low, high))
                 continue;
 
-            mesh.setSeam(low, high, false);
-            mesh.setSeam(low, first, true);
-            mesh.setSeam(first, second, true);
-            mesh.setSeam(second, high, true);
+            riggedMeshStruct.setSeam(low, high, false);
+            riggedMeshStruct.setSeam(low, first, true);
+            riggedMeshStruct.setSeam(first, second, true);
+            riggedMeshStruct.setSeam(second, high, true);
         }
     }
 
-    // A new vertex the given share of the way from one vertex to another
-    int addBetween(RiggedMeshStruct mesh, int from, int to, float share) {
+    int addBetween(RiggedMeshStruct riggedMeshStruct, int from, int to, float share) {
 
         blendVertices.clear();
         blendShares.clear();
@@ -493,56 +483,55 @@ class CharacterTopologyBranch extends BranchPackage {
         blendVertices.add(to);
         blendShares.add(share);
 
-        int vertexIndex = mesh.addVertex(0f, 0f, 0f);
+        int vertexIndex = riggedMeshStruct.addVertex(0f, 0f, 0f);
 
-        blendVertex(mesh, vertexIndex);
+        blendVertex(riggedMeshStruct, vertexIndex);
+
         return vertexIndex;
     }
 
-    // A face replaced by the quads of the template its refined edges call for, turned so they lead
-    private void layFace(RiggedMeshStruct mesh, int faceIndex) {
+    private void layFace(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         int mask = faceMasks.getInt(faceIndex);
         int turn = resolveTurn(mask);
         int[] template = resolveTemplate(mask);
-        int texture = mesh.getFaceTexture(faceIndex);
-        int pins = mesh.getFacePins(faceIndex);
+        int texture = riggedMeshStruct.getFaceTexture(faceIndex);
+        int pins = riggedMeshStruct.getFacePins(faceIndex);
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             int source = (c + turn) % RenderSetting.QUAD_VERTEX_COUNT;
 
-            corners[c] = mesh.getFaceVertex(faceIndex, source);
-            cornerUVs[c * 2] = mesh.getFaceU(faceIndex, source);
-            cornerUVs[c * 2 + 1] = mesh.getFaceV(faceIndex, source);
+            corners[c] = riggedMeshStruct.getFaceVertex(faceIndex, source);
+            cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT] = riggedMeshStruct.getFaceU(faceIndex, source);
+            cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1] = riggedMeshStruct.getFaceV(faceIndex, source);
             cornerPins[c] = (pins >> source) & 1;
         }
 
         for (int i = 0; i < latticeVertices.length; i++)
             latticeVertices[i] = EngineSetting.INDEX_NOT_FOUND;
 
-        int quadFloats = RenderSetting.QUAD_VERTEX_COUNT * 2;
+        int quadFloats = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VECTOR2_COMPONENT_COUNT;
 
         for (int q = 0; q < template.length / quadFloats; q++) {
 
-            int target = q == 0 ? faceIndex : mesh.duplicateFace(faceIndex);
+            int target = q == 0 ? faceIndex : riggedMeshStruct.duplicateFace(faceIndex);
 
             for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
-                int x = template[q * quadFloats + c * 2];
-                int y = template[q * quadFloats + c * 2 + 1];
+                int x = template[q * quadFloats + c * EngineSetting.VECTOR2_COMPONENT_COUNT];
+                int y = template[q * quadFloats + c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1];
 
-                mesh.setFaceVertex(target, c, resolveLatticeVertex(mesh, x, y));
-                writeLatticeUV(mesh, target, c, x, y);
+                riggedMeshStruct.setFaceVertex(target, c, resolveLatticeVertex(riggedMeshStruct, x, y));
+                writeLatticeUV(riggedMeshStruct, target, c, x, y);
             }
 
-            mesh.setFaceTexture(target, texture);
-            mesh.setFacePins(target, resolveLatticePins(template, q));
+            riggedMeshStruct.setFaceTexture(target, texture);
+            riggedMeshStruct.setFacePins(target, resolveLatticePins(template, q));
             markFresh(target);
         }
     }
 
-    // The quarter turn that brings a face's refined edges to the front of its template
     private int resolveTurn(int mask) {
 
         for (int turn = 0; turn < RenderSetting.QUAD_VERTEX_COUNT; turn++)
@@ -556,26 +545,25 @@ class CharacterTopologyBranch extends BranchPackage {
 
         int turned = rotateMask(mask, resolveTurn(mask));
 
-        if (turned == EditorSetting.CHARACTER_TOPOLOGY_MASK_FULL)
-            return EditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_FULL;
+        if (turned == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_FULL)
+            return CharacterEditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_FULL;
 
-        if (turned == EditorSetting.CHARACTER_TOPOLOGY_MASK_SIDE)
-            return EditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_SIDE;
+        if (turned == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_SIDE)
+            return CharacterEditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_SIDE;
 
-        if (turned == EditorSetting.CHARACTER_TOPOLOGY_MASK_CORNER)
-            return EditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_CORNER;
+        if (turned == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_CORNER)
+            return CharacterEditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_CORNER;
 
-        return EditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_STRIP;
+        return CharacterEditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_STRIP;
     }
 
     private boolean isTemplateMask(int mask) {
-        return mask == EditorSetting.CHARACTER_TOPOLOGY_MASK_FULL
-                || mask == EditorSetting.CHARACTER_TOPOLOGY_MASK_SIDE
-                || mask == EditorSetting.CHARACTER_TOPOLOGY_MASK_CORNER
-                || mask == EditorSetting.CHARACTER_TOPOLOGY_MASK_STRIP;
+        return mask == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_FULL
+                || mask == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_SIDE
+                || mask == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_CORNER
+                || mask == CharacterEditorSetting.CHARACTER_TOPOLOGY_MASK_STRIP;
     }
 
-    // The mask as seen from the corner a turn starts at: its edge 0 is the face's edge at that corner
     private int rotateMask(int mask, int turn) {
 
         int rotated = 0;
@@ -587,10 +575,9 @@ class CharacterTopologyBranch extends BranchPackage {
         return rotated;
     }
 
-    // The vertex at a lattice point: a corner, a third of an edge, or a point within made once for the face
-    private int resolveLatticeVertex(RiggedMeshStruct mesh, int x, int y) {
+    private int resolveLatticeVertex(RiggedMeshStruct riggedMeshStruct, int x, int y) {
 
-        int last = EditorSetting.CHARACTER_TOPOLOGY_LATTICE;
+        int last = CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE;
         int slot = y * (last + 1) + x;
 
         if (latticeVertices[slot] != EngineSetting.INDEX_NOT_FOUND)
@@ -601,19 +588,31 @@ class CharacterTopologyBranch extends BranchPackage {
         if (y == 0)
             vertexIndex = x == 0 ? corners[0] : x == last ? corners[1] : findEdgePoint(corners[0], corners[1], x);
         else if (x == last)
-            vertexIndex = y == last ? corners[2] : findEdgePoint(corners[1], corners[2], y);
+            vertexIndex =
+                    y == last
+                            ? corners[GeometrySetting.QUAD_CORNER_THIRD]
+                            : findEdgePoint(
+                                    corners[GeometrySetting.QUAD_CORNER_SECOND],
+                                    corners[GeometrySetting.QUAD_CORNER_THIRD], y);
         else if (y == last)
-            vertexIndex = x == 0 ? corners[3] : findEdgePoint(corners[2], corners[3], last - x);
+            vertexIndex =
+                    x == 0
+                            ? corners[GeometrySetting.QUAD_CORNER_FOURTH]
+                            : findEdgePoint(
+                                    corners[GeometrySetting.QUAD_CORNER_THIRD],
+                                    corners[GeometrySetting.QUAD_CORNER_FOURTH], last - x);
         else if (x == 0)
-            vertexIndex = findEdgePoint(corners[3], corners[0], last - y);
+            vertexIndex = findEdgePoint(
+                    corners[GeometrySetting.QUAD_CORNER_FOURTH], corners[GeometrySetting.QUAD_CORNER_FIRST],
+                    last - y);
         else
-            vertexIndex = addWithin(mesh, (float) x / last, (float) y / last);
+            vertexIndex = addWithin(riggedMeshStruct, (float) x / last, (float) y / last);
 
         latticeVertices[slot] = vertexIndex;
+
         return vertexIndex;
     }
 
-    // The point the given thirds along an edge from one of its ends
     private int findEdgePoint(int from, int to, int thirds) {
 
         int first = edge2Point.get(RiggedMeshStruct.toEdgeKey(from, to));
@@ -621,11 +620,10 @@ class CharacterTopologyBranch extends BranchPackage {
         if (first == EngineSetting.INDEX_NOT_FOUND)
             throwException("Topology template reached an edge that was not refined");
 
-        return first + (from < to ? thirds - 1 : EditorSetting.CHARACTER_TOPOLOGY_LATTICE - 1 - thirds);
+        return first + (from < to ? thirds - 1 : CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE - 1 - thirds);
     }
 
-    // A new vertex within the face, blended from its corners at (s, t) across them
-    private int addWithin(RiggedMeshStruct mesh, float s, float t) {
+    private int addWithin(RiggedMeshStruct riggedMeshStruct, float s, float t) {
 
         blendVertices.clear();
         blendShares.clear();
@@ -635,26 +633,26 @@ class CharacterTopologyBranch extends BranchPackage {
             blendShares.add(resolveBilinear(c, s, t));
         }
 
-        int vertexIndex = mesh.addVertex(0f, 0f, 0f);
+        int vertexIndex = riggedMeshStruct.addVertex(0f, 0f, 0f);
 
-        blendVertex(mesh, vertexIndex);
+        blendVertex(riggedMeshStruct, vertexIndex);
+
         return vertexIndex;
     }
 
-    // A corner's share of a point at (s, t) across the face, from corner 0 along corner 1 and toward corner 3
     private float resolveBilinear(int corner, float s, float t) {
         return switch (corner) {
-            case 0 -> (1f - s) * (1f - t);
-            case 1 -> s * (1f - t);
-            case 2 -> s * t;
+            case GeometrySetting.QUAD_CORNER_FIRST -> (1f - s) * (1f - t);
+            case GeometrySetting.QUAD_CORNER_SECOND -> s * (1f - t);
+            case GeometrySetting.QUAD_CORNER_THIRD -> s * t;
             default -> (1f - s) * t;
         };
     }
 
-    private void writeLatticeUV(RiggedMeshStruct mesh, int faceIndex, int corner, int x, int y) {
+    private void writeLatticeUV(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner, int x, int y) {
 
-        float s = (float) x / EditorSetting.CHARACTER_TOPOLOGY_LATTICE;
-        float t = (float) y / EditorSetting.CHARACTER_TOPOLOGY_LATTICE;
+        float s = (float) x / CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE;
+        float t = (float) y / CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE;
         float u = 0f;
         float v = 0f;
 
@@ -662,27 +660,39 @@ class CharacterTopologyBranch extends BranchPackage {
 
             float share = resolveBilinear(c, s, t);
 
-            u += cornerUVs[c * 2] * share;
-            v += cornerUVs[c * 2 + 1] * share;
+            u += cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT] * share;
+            v += cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1] * share;
         }
 
-        mesh.setFaceUV(faceIndex, corner, CharacterViewUtility.round(u), CharacterViewUtility.round(v));
+        riggedMeshStruct.setFaceUV(faceIndex, corner, CharacterViewUtility.round(u), CharacterViewUtility.round(v));
     }
 
-    // A quad keeps a pin only at a corner of the face it was laid in, where that corner was pinned
     private int resolveLatticePins(int[] template, int quad) {
 
-        int last = EditorSetting.CHARACTER_TOPOLOGY_LATTICE;
-        int quadFloats = RenderSetting.QUAD_VERTEX_COUNT * 2;
+        int last = CharacterEditorSetting.CHARACTER_TOPOLOGY_LATTICE;
+        int quadFloats = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VECTOR2_COMPONENT_COUNT;
         int pins = 0;
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
-            int x = template[quad * quadFloats + c * 2];
-            int y = template[quad * quadFloats + c * 2 + 1];
-            int source = x == 0 ? (y == 0 ? 0 : y == last ? 3 : EngineSetting.INDEX_NOT_FOUND)
-                    : x == last ? (y == 0 ? 1 : y == last ? 2 : EngineSetting.INDEX_NOT_FOUND)
-                    : EngineSetting.INDEX_NOT_FOUND;
+            int x = template[quad * quadFloats + c * EngineSetting.VECTOR2_COMPONENT_COUNT];
+            int y = template[quad * quadFloats + c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1];
+            int source =
+                    x == 0
+                            ? (
+                                    y == 0
+                                            ? GeometrySetting.QUAD_CORNER_FIRST
+                                            : y == last
+                                            ? GeometrySetting.QUAD_CORNER_FOURTH
+                                            : EngineSetting.INDEX_NOT_FOUND)
+                            : x == last
+                            ? (
+                                    y == 0
+                                            ? GeometrySetting.QUAD_CORNER_SECOND
+                                            : y == last
+                                            ? GeometrySetting.QUAD_CORNER_THIRD
+                                            : EngineSetting.INDEX_NOT_FOUND)
+                            : EngineSetting.INDEX_NOT_FOUND;
 
             if (source != EngineSetting.INDEX_NOT_FOUND && cornerPins[source] != 0)
                 pins |= 1 << c;
@@ -701,23 +711,22 @@ class CharacterTopologyBranch extends BranchPackage {
 
     // Reduce \\
 
-    // Collapses the smallest covered faces across their shorter diagonal, and each one's twin with mirror on
-    private boolean reduce(CharacterMeshDocumentInstance document) {
+    private boolean reduce(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
         IntArrayList mirrors = characterEditorManager.isMirror()
-                ? characterSelectionBranch.resolveMirror(document)
+                ? characterSelectionBranch.resolveMirror(characterMeshDocumentInstance)
                 : null;
         int target = Math.min(
-                EditorSetting.CHARACTER_TOPOLOGY_REDUCE_MAX,
-                Math.max(1, Math.round(candidates.size() * EditorSetting.CHARACTER_TOPOLOGY_REDUCE_SHARE)));
+                CharacterEditorSetting.CHARACTER_TOPOLOGY_REDUCE_MAX,
+                Math.max(1, Math.round(candidates.size() * CharacterEditorSetting.CHARACTER_TOPOLOGY_REDUCE_SHARE)));
         int collapsed = 0;
 
         faceFlags.clear();
-        faceFlags.size(mesh.getFaceCount());
-        resolveLockedVertices(mesh);
-        buildAdjacency(mesh);
-        resolveAreas(mesh);
+        faceFlags.size(riggedMeshStruct.getFaceCount());
+        resolveLockedVertices(riggedMeshStruct);
+        buildAdjacency(riggedMeshStruct);
+        resolveAreas(riggedMeshStruct);
         IntArrays.quickSort(candidates.elements(), 0, candidates.size(), areaOrder);
 
         for (int i = 0; i < candidates.size() && collapsed < target; i++) {
@@ -727,149 +736,168 @@ class CharacterTopologyBranch extends BranchPackage {
             if (faceFlags.getBoolean(faceIndex))
                 continue;
 
-            int diagonal = resolveBestDiagonal(mesh, faceIndex);
+            int diagonal = resolveBestDiagonal(riggedMeshStruct, faceIndex);
 
-            if (!collapseDiagonal(mesh, faceIndex, diagonal)) {
+            if (!collapseDiagonal(riggedMeshStruct, faceIndex, diagonal)) {
 
                 diagonal = 1 - diagonal;
 
-                if (!collapseDiagonal(mesh, faceIndex, diagonal))
+                if (!collapseDiagonal(riggedMeshStruct, faceIndex, diagonal))
                     continue;
             }
 
             collapsed++;
 
             if (mirrors != null)
-                collapseTwin(mesh, mirrors, faceIndex, diagonal);
+                collapseTwin(riggedMeshStruct, mirrors, faceIndex, diagonal);
         }
 
         if (collapsed == 0)
             return false;
 
-        removeFlaggedFaces(mesh);
+        removeFlaggedFaces(riggedMeshStruct);
+
         return true;
     }
 
-    // Vertices on an open edge or a UV seam stay where they are, so the outline and the islands keep their shape;
-    // found again only once a refine has added vertices, since a collapse never opens an edge or cuts a seam
-    private void resolveLockedVertices(RiggedMeshStruct mesh) {
+    private void resolveLockedVertices(RiggedMeshStruct riggedMeshStruct) {
 
-        if (!lockedStale && lockedVertices.size() == mesh.getVertexCount())
+        if (!lockedStale && lockedVertices.size() == riggedMeshStruct.getVertexCount())
             return;
 
         this.lockedStale = false;
         lockedVertices.clear();
-        lockedVertices.size(mesh.getVertexCount());
+        lockedVertices.size(riggedMeshStruct.getVertexCount());
         edgeCounts.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
                 edgeCounts.addTo(RiggedMeshStruct.toEdgeKey(
-                        mesh.getFaceVertex(f, c),
-                        mesh.getFaceVertex(f, mesh.getNextCorner(f, c))), 1);
+                        riggedMeshStruct.getFaceVertex(f, c),
+                        riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c))), 1);
 
         for (Long2IntOpenHashMap.Entry entry : edgeCounts.long2IntEntrySet())
             if (entry.getIntValue() == 1)
                 lockEdge(entry.getLongKey());
 
-        long[] seams = mesh.getSortedSeams();
+        long[] seams = riggedMeshStruct.getSortedSeams();
 
         for (int i = 0; i < seams.length; i++)
             lockEdge(seams[i]);
     }
 
     private void lockEdge(long edgeKey) {
+
         lockedVertices.set(RiggedMeshStruct.getSeamVertex(edgeKey, 0), true);
         lockedVertices.set(RiggedMeshStruct.getSeamVertex(edgeKey, 1), true);
     }
 
-    private void resolveAreas(RiggedMeshStruct mesh) {
+    private void resolveAreas(RiggedMeshStruct riggedMeshStruct) {
 
         faceAreas.clear();
-        faceAreas.size(mesh.getFaceCount());
+        faceAreas.size(riggedMeshStruct.getFaceCount());
 
         for (int i = 0; i < candidates.size(); i++) {
 
             int faceIndex = candidates.getInt(i);
 
-            resolveFaceNormal(mesh, faceIndex, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
+            resolveFaceNormal(
+                    riggedMeshStruct, faceIndex, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
             faceAreas.set(faceIndex, before.length());
         }
     }
 
-    // 0 for the diagonal from corner 0 to corner 2, 1 for the one from corner 1 to corner 3: the one whose collapse
-    // leaves the merged vertex and the two beside it nearest four faces each, the shorter when both do as well
-    private int resolveBestDiagonal(RiggedMeshStruct mesh, int faceIndex) {
+    private int resolveBestDiagonal(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
-        int first = resolveValenceCost(mesh, faceIndex, 0);
-        int second = resolveValenceCost(mesh, faceIndex, 1);
+        int first = resolveValenceCost(riggedMeshStruct, faceIndex, 0);
+        int second = resolveValenceCost(riggedMeshStruct, faceIndex, 1);
 
         if (first != second)
             return first < second ? 0 : 1;
 
-        return resolveDistanceSquared(mesh, mesh.getFaceVertex(faceIndex, 0), mesh.getFaceVertex(faceIndex, 2))
-                <= resolveDistanceSquared(mesh, mesh.getFaceVertex(faceIndex, 1), mesh.getFaceVertex(faceIndex, 3))
-                ? 0
-                : 1;
+        float firstDiagonal = resolveDistanceSquared(
+                riggedMeshStruct,
+                riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FIRST),
+                riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD));
+        float secondDiagonal = resolveDistanceSquared(
+                riggedMeshStruct,
+                riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_SECOND),
+                riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH));
+
+        return firstDiagonal <= secondDiagonal ? 0 : 1;
     }
 
-    // How far a collapse leaves its vertices from four faces each: the merged vertex takes both rings but the face,
-    // each side vertex loses it, and a side left between two faces is dissolved, so it counts as regular
-    private int resolveValenceCost(RiggedMeshStruct mesh, int faceIndex, int diagonal) {
+    private int resolveValenceCost(RiggedMeshStruct riggedMeshStruct, int faceIndex, int diagonal) {
 
         int regular = RenderSetting.QUAD_VERTEX_COUNT;
-        int merged = countFaces(mesh, mesh.getFaceVertex(faceIndex, diagonal))
-                + countFaces(mesh, mesh.getFaceVertex(faceIndex, diagonal + 2)) - 2;
+        int merged =
+                countFaces(riggedMeshStruct, riggedMeshStruct.getFaceVertex(faceIndex, diagonal))
+                        + countFaces(
+                                riggedMeshStruct,
+                                riggedMeshStruct.getFaceVertex(
+                                        faceIndex, diagonal + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP))
+                        - CharacterEditorSetting.CHARACTER_TOPOLOGY_COLLAPSE_SHARED_FACES;
 
         return Math.abs(merged - regular)
-                + resolveSideCost(countFaces(mesh, mesh.getFaceVertex(faceIndex, diagonal + 1)) - 1)
-                + resolveSideCost(countFaces(mesh, mesh.getFaceVertex(faceIndex, (diagonal + 3)
-                        % RenderSetting.QUAD_VERTEX_COUNT)) - 1);
+                + resolveSideCost(
+                        countFaces(riggedMeshStruct, riggedMeshStruct.getFaceVertex(faceIndex, diagonal + 1)) - 1)
+                + resolveSideCost(
+                        countFaces(
+                                riggedMeshStruct,
+                                riggedMeshStruct.getFaceVertex(
+                                        faceIndex,
+                                        (diagonal + CharacterEditorSetting.QUAD_PREVIOUS_CORNER_STEP)
+                                                % RenderSetting.QUAD_VERTEX_COUNT))
+                                - 1);
     }
 
     private int resolveSideCost(int faces) {
-        return faces == EditorSetting.CHARACTER_TOPOLOGY_DOUBLET_FACES
+        return faces == CharacterEditorSetting.CHARACTER_TOPOLOGY_DOUBLET_FACES
                 ? 0
                 : Math.abs(faces - RenderSetting.QUAD_VERTEX_COUNT);
     }
 
-    private int countFaces(RiggedMeshStruct mesh, int vertexIndex) {
+    private int countFaces(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
-        collectRing(mesh, vertexIndex, EngineSetting.INDEX_NOT_FOUND, ringA);
+        collectRing(riggedMeshStruct, vertexIndex, EngineSetting.INDEX_NOT_FOUND, ringA);
+
         return ringA.size();
     }
 
-    private float resolveDistanceSquared(RiggedMeshStruct mesh, int a, int b) {
+    private float resolveDistanceSquared(RiggedMeshStruct riggedMeshStruct, int a, int b) {
 
-        float dx = mesh.getX(a) - mesh.getX(b);
-        float dy = mesh.getY(a) - mesh.getY(b);
-        float dz = mesh.getZ(a) - mesh.getZ(b);
+        float dx = riggedMeshStruct.getX(a) - riggedMeshStruct.getX(b);
+        float dy = riggedMeshStruct.getY(a) - riggedMeshStruct.getY(b);
+        float dz = riggedMeshStruct.getZ(a) - riggedMeshStruct.getZ(b);
 
         return dx * dx + dy * dy + dz * dz;
     }
 
-    // The face across x from one just collapsed — the live face standing on the twins of its diagonal's two corners,
-    // opposite each other — collapsed along that diagonal; nothing for a face the centre line runs through
-    private void collapseTwin(RiggedMeshStruct mesh, IntArrayList mirrors, int faceIndex, int diagonal) {
+    private void collapseTwin(RiggedMeshStruct riggedMeshStruct, IntArrayList mirrors, int faceIndex, int diagonal) {
 
-        int twinKeep = findTwin(mirrors, mesh.getFaceVertex(faceIndex, diagonal));
-        int twinDrop = findTwin(mirrors, mesh.getFaceVertex(faceIndex, diagonal + 2));
+        int twinKeep = findTwin(mirrors, riggedMeshStruct.getFaceVertex(faceIndex, diagonal));
+        int twinDrop = findTwin(
+                mirrors,
+                riggedMeshStruct.getFaceVertex(
+                        faceIndex, diagonal + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP));
 
         if (twinKeep == EngineSetting.INDEX_NOT_FOUND || twinDrop == EngineSetting.INDEX_NOT_FOUND
-                || mesh.usesVertex(faceIndex, twinKeep) || mesh.usesVertex(faceIndex, twinDrop))
+                || riggedMeshStruct.usesVertex(faceIndex, twinKeep) || riggedMeshStruct.usesVertex(faceIndex, twinDrop))
             return;
 
-        collectRing(mesh, twinKeep, EngineSetting.INDEX_NOT_FOUND, ringA);
+        collectRing(riggedMeshStruct, twinKeep, EngineSetting.INDEX_NOT_FOUND, ringA);
 
         for (int i = 0; i < ringA.size(); i++) {
 
             int f = ringA.getInt(i);
-            int corner = findCorner(mesh, f, twinKeep);
+            int corner = findCorner(riggedMeshStruct, f, twinKeep);
 
-            if (mesh.getFaceVertex(f, (corner + 2) % RenderSetting.QUAD_VERTEX_COUNT) != twinDrop)
+            if (riggedMeshStruct.getFaceVertex(
+                    f, (corner + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT)
+                    != twinDrop)
                 continue;
 
-            collapseDiagonal(mesh, f, corner);
+            collapseDiagonal(riggedMeshStruct, f, corner);
             return;
         }
     }
@@ -878,57 +906,57 @@ class CharacterTopologyBranch extends BranchPackage {
         return vertexIndex < mirrors.size() ? mirrors.getInt(vertexIndex) : EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Merges a face's corner and the one opposite it into the vertex kept, at their middle, and drops the face, true
-    // where the collapse keeps the surface a clean quad mesh; the vertices beside it left between just two faces
-    // dissolve
-    private boolean collapseDiagonal(RiggedMeshStruct mesh, int faceIndex, int keepCorner) {
+    private boolean collapseDiagonal(RiggedMeshStruct riggedMeshStruct, int faceIndex, int keepCorner) {
 
-        int keep = mesh.getFaceVertex(faceIndex, keepCorner);
-        int drop = mesh.getFaceVertex(faceIndex, (keepCorner + 2) % RenderSetting.QUAD_VERTEX_COUNT);
-        int sideA = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, keepCorner));
-        int sideB = mesh.getFaceVertex(faceIndex, (keepCorner + 3) % RenderSetting.QUAD_VERTEX_COUNT);
+        int keep = riggedMeshStruct.getFaceVertex(faceIndex, keepCorner);
+        int drop = riggedMeshStruct.getFaceVertex(
+                faceIndex,
+                (keepCorner + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT);
+        int sideA = riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, keepCorner));
+        int sideB = riggedMeshStruct.getFaceVertex(
+                faceIndex,
+                (keepCorner + CharacterEditorSetting.QUAD_PREVIOUS_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT);
 
         if (keep == drop || lockedVertices.getBoolean(keep) || lockedVertices.getBoolean(drop))
             return false;
 
-        collectRing(mesh, keep, faceIndex, ringA);
-        collectRing(mesh, drop, faceIndex, ringB);
+        collectRing(riggedMeshStruct, keep, faceIndex, ringA);
+        collectRing(riggedMeshStruct, drop, faceIndex, ringB);
 
-        if (!isLinkClear(mesh, keep, drop, sideA, sideB))
+        if (!isLinkClear(riggedMeshStruct, keep, drop, sideA, sideB))
             return false;
 
         merged.set(
-                (mesh.getX(keep) + mesh.getX(drop)) * 0.5f,
-                (mesh.getY(keep) + mesh.getY(drop)) * 0.5f,
-                (mesh.getZ(keep) + mesh.getZ(drop)) * 0.5f);
+                (riggedMeshStruct.getX(keep) + riggedMeshStruct.getX(drop)) * EngineSetting.HALF,
+                (riggedMeshStruct.getY(keep) + riggedMeshStruct.getY(drop)) * EngineSetting.HALF,
+                (riggedMeshStruct.getZ(keep) + riggedMeshStruct.getZ(drop)) * EngineSetting.HALF);
 
-        if (folds(mesh, ringA, keep, drop) || folds(mesh, ringB, keep, drop))
+        if (folds(riggedMeshStruct, ringA, keep, drop) || folds(riggedMeshStruct, ringB, keep, drop))
             return false;
 
-        shiftRingUVs(mesh, faceIndex, keep, drop);
+        shiftRingUVs(riggedMeshStruct, faceIndex, keep, drop);
 
         blendVertices.clear();
         blendShares.clear();
         blendVertices.add(keep);
-        blendShares.add(0.5f);
+        blendShares.add(EngineSetting.HALF);
         blendVertices.add(drop);
-        blendShares.add(0.5f);
-        blendVertex(mesh, keep);
+        blendShares.add(EngineSetting.HALF);
+        blendVertex(riggedMeshStruct, keep);
 
         for (int i = 0; i < ringB.size(); i++) {
-            replaceCorner(mesh, ringB.getInt(i), drop, keep);
+            replaceCorner(riggedMeshStruct, ringB.getInt(i), drop, keep);
             addEntry(keep, ringB.getInt(i));
         }
 
         faceFlags.set(faceIndex, true);
-        dissolveDoublet(mesh, sideA);
-        dissolveDoublet(mesh, sideB);
+        dissolveDoublet(riggedMeshStruct, sideA);
+        dissolveDoublet(riggedMeshStruct, sideB);
 
         return true;
     }
 
-    // Every live face but one that stands on a vertex, in face order
-    private void collectRing(RiggedMeshStruct mesh, int vertexIndex, int skippedFace, IntArrayList ring) {
+    private void collectRing(RiggedMeshStruct riggedMeshStruct, int vertexIndex, int skippedFace, IntArrayList ring) {
 
         ring.clear();
 
@@ -938,27 +966,27 @@ class CharacterTopologyBranch extends BranchPackage {
 
             int f = entryFaces.getInt(e);
 
-            if (f != skippedFace && !faceFlags.getBoolean(f) && mesh.usesVertex(f, vertexIndex) && !ring.contains(f))
+            if (f != skippedFace && !faceFlags.getBoolean(f) && riggedMeshStruct.usesVertex(f, vertexIndex)
+                    && !ring.contains(f))
                 ring.add(f);
         }
 
         IntArrays.quickSort(ring.elements(), 0, ring.size());
     }
 
-    // The faces about every vertex, chained once for the frame's collapses
-    private void buildAdjacency(RiggedMeshStruct mesh) {
+    private void buildAdjacency(RiggedMeshStruct riggedMeshStruct) {
 
         vertex2FirstEntry.clear();
-        vertex2FirstEntry.size(mesh.getVertexCount());
+        vertex2FirstEntry.size(riggedMeshStruct.getVertexCount());
         entryFaces.clear();
         entryNext.clear();
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
             vertex2FirstEntry.set(v, EngineSetting.INDEX_NOT_FOUND);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                addEntry(mesh.getFaceVertex(f, c), f);
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                addEntry(riggedMeshStruct.getFaceVertex(f, c), f);
     }
 
     private void addEntry(int vertexIndex, int faceIndex) {
@@ -968,9 +996,7 @@ class CharacterTopologyBranch extends BranchPackage {
         vertex2FirstEntry.set(vertexIndex, entryFaces.size() - 1);
     }
 
-    // The two vertices' rings may meet only at the face's other two corners and never share another face, or the
-    // collapse would pinch the surface
-    private boolean isLinkClear(RiggedMeshStruct mesh, int keep, int drop, int sideA, int sideB) {
+    private boolean isLinkClear(RiggedMeshStruct riggedMeshStruct, int keep, int drop, int sideA, int sideB) {
 
         linkVertices.clear();
 
@@ -978,17 +1004,17 @@ class CharacterTopologyBranch extends BranchPackage {
 
             int faceIndex = ringA.getInt(i);
 
-            if (mesh.usesVertex(faceIndex, drop))
+            if (riggedMeshStruct.usesVertex(faceIndex, drop))
                 return false;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-                linkVertices.add(mesh.getFaceVertex(faceIndex, c));
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+                linkVertices.add(riggedMeshStruct.getFaceVertex(faceIndex, c));
         }
 
         for (int i = 0; i < ringB.size(); i++)
-            for (int c = 0; c < mesh.getFaceCornerCount(ringB.getInt(i)); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(ringB.getInt(i)); c++) {
 
-                int vertexIndex = mesh.getFaceVertex(ringB.getInt(i), c);
+                int vertexIndex = riggedMeshStruct.getFaceVertex(ringB.getInt(i), c);
 
                 if (vertexIndex != drop && vertexIndex != sideA && vertexIndex != sideB
                         && vertexIndex != keep && linkVertices.contains(vertexIndex))
@@ -998,15 +1024,15 @@ class CharacterTopologyBranch extends BranchPackage {
         return true;
     }
 
-    // Whether moving both vertices to their middle turns any face of a ring too far or shrinks it too small
-    private boolean folds(RiggedMeshStruct mesh, IntArrayList ring, int keep, int drop) {
+    private boolean folds(RiggedMeshStruct riggedMeshStruct, IntArrayList ring, int keep, int drop) {
 
         for (int i = 0; i < ring.size(); i++) {
 
             int faceIndex = ring.getInt(i);
 
-            resolveFaceNormal(mesh, faceIndex, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
-            resolveFaceNormal(mesh, faceIndex, keep, drop, after);
+            resolveFaceNormal(
+                    riggedMeshStruct, faceIndex, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
+            resolveFaceNormal(riggedMeshStruct, faceIndex, keep, drop, after);
 
             if (isFolded(before, after))
                 return true;
@@ -1015,154 +1041,166 @@ class CharacterTopologyBranch extends BranchPackage {
         return false;
     }
 
-    // Whether a face's area normal, once changed, turns past the least cosine or keeps less than the least share of its
-    // area
     private boolean isFolded(Vector3 original, Vector3 changed) {
 
         float originalLength = original.length();
         float changedLength = changed.length();
 
         return changedLength <= 0f
-                || changedLength < originalLength * EditorSetting.CHARACTER_TOPOLOGY_AREA_SHARE_MIN
+                || changedLength < originalLength * CharacterEditorSetting.CHARACTER_TOPOLOGY_AREA_SHARE_MIN
                 || original.dot(changed)
-                        <= EditorSetting.CHARACTER_TOPOLOGY_FLIP_COSINE * originalLength * changedLength;
+                        <= CharacterEditorSetting.CHARACTER_TOPOLOGY_FLIP_COSINE * originalLength * changedLength;
     }
 
-    // A face's normal scaled by its area, across its diagonals; with two vertices given, both read at the merge point
-    private void resolveFaceNormal(RiggedMeshStruct mesh, int faceIndex, int keep, int drop, Vector3 out) {
+    private void resolveFaceNormal(RiggedMeshStruct riggedMeshStruct, int faceIndex, int keep, int drop, Vector3 out) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            resolveCorner(mesh, mesh.getFaceVertex(faceIndex, c), keep, drop, quadCorners[c]);
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            resolveCorner(riggedMeshStruct, riggedMeshStruct.getFaceVertex(faceIndex, c), keep, drop, quadCorners[c]);
 
         resolveQuadNormal(out);
     }
 
-    private void resolveCorner(RiggedMeshStruct mesh, int vertexIndex, int keep, int drop, Vector3 out) {
-
+    private void resolveCorner(RiggedMeshStruct riggedMeshStruct, int vertexIndex, int keep, int drop, Vector3 out) {
         if (vertexIndex == keep || vertexIndex == drop)
             out.set(merged);
         else
-            out.set(mesh.getX(vertexIndex), mesh.getY(vertexIndex), mesh.getZ(vertexIndex));
+            out.set(
+                    riggedMeshStruct.getX(vertexIndex), riggedMeshStruct.getY(vertexIndex),
+                    riggedMeshStruct.getZ(vertexIndex));
     }
 
-    // The area normal of the quad whose corners are laid out, half the cross product of its diagonals
     private void resolveQuadNormal(Vector3 out) {
 
-        diagonalA.set(quadCorners[2]).subtract(quadCorners[0]);
-        diagonalB.set(quadCorners[3]).subtract(quadCorners[1]);
+        diagonalA.set(quadCorners[GeometrySetting.QUAD_CORNER_THIRD])
+                .subtract(quadCorners[GeometrySetting.QUAD_CORNER_FIRST]);
+        diagonalB.set(quadCorners[GeometrySetting.QUAD_CORNER_FOURTH])
+                .subtract(quadCorners[GeometrySetting.QUAD_CORNER_SECOND]);
 
         out.set(
                 diagonalA.y * diagonalB.z - diagonalA.z * diagonalB.y,
                 diagonalA.z * diagonalB.x - diagonalA.x * diagonalB.z,
-                diagonalA.x * diagonalB.y - diagonalA.y * diagonalB.x).multiply(0.5f);
+                diagonalA.x * diagonalB.y - diagonalA.y * diagonalB.x).multiply(EngineSetting.HALF);
     }
 
-    // The UVs of every face about the two vertices moved as far as their corners move toward the middle, measured
-    // across the collapsed face, so the texture holds still
-    private void shiftRingUVs(RiggedMeshStruct mesh, int faceIndex, int keep, int drop) {
+    private void shiftRingUVs(RiggedMeshStruct riggedMeshStruct, int faceIndex, int keep, int drop) {
 
-        int keepCorner = findCorner(mesh, faceIndex, keep);
-        int dropCorner = findCorner(mesh, faceIndex, drop);
-        float du = (mesh.getFaceU(faceIndex, dropCorner) - mesh.getFaceU(faceIndex, keepCorner)) * 0.5f;
-        float dv = (mesh.getFaceV(faceIndex, dropCorner) - mesh.getFaceV(faceIndex, keepCorner)) * 0.5f;
+        int keepCorner = findCorner(riggedMeshStruct, faceIndex, keep);
+        int dropCorner = findCorner(riggedMeshStruct, faceIndex, drop);
+        float du = (
+                riggedMeshStruct.getFaceU(faceIndex, dropCorner)
+                        - riggedMeshStruct.getFaceU(faceIndex, keepCorner)) * EngineSetting.HALF;
+        float dv = (
+                riggedMeshStruct.getFaceV(faceIndex, dropCorner)
+                        - riggedMeshStruct.getFaceV(faceIndex, keepCorner)) * EngineSetting.HALF;
 
-        shiftCornerUVs(mesh, ringA, keep, du, dv);
-        shiftCornerUVs(mesh, ringB, drop, -du, -dv);
+        shiftCornerUVs(riggedMeshStruct, ringA, keep, du, dv);
+        shiftCornerUVs(riggedMeshStruct, ringB, drop, -du, -dv);
     }
 
-    private void shiftCornerUVs(RiggedMeshStruct mesh, IntArrayList ring, int vertexIndex, float du, float dv) {
-
+    private void shiftCornerUVs(
+            RiggedMeshStruct riggedMeshStruct,
+            IntArrayList ring,
+            int vertexIndex,
+            float du,
+            float dv) {
         for (int i = 0; i < ring.size(); i++) {
 
             int faceIndex = ring.getInt(i);
 
-            if (!mesh.hasAuthoredUVs(faceIndex))
+            if (!riggedMeshStruct.hasAuthoredUVs(faceIndex))
                 continue;
 
-            int corner = findCorner(mesh, faceIndex, vertexIndex);
+            int corner = findCorner(riggedMeshStruct, faceIndex, vertexIndex);
 
-            mesh.setFaceUV(
+            riggedMeshStruct.setFaceUV(
                     faceIndex,
                     corner,
-                    CharacterViewUtility.round(mesh.getFaceU(faceIndex, corner) + du),
-                    CharacterViewUtility.round(mesh.getFaceV(faceIndex, corner) + dv));
+                    CharacterViewUtility.round(riggedMeshStruct.getFaceU(faceIndex, corner) + du),
+                    CharacterViewUtility.round(riggedMeshStruct.getFaceV(faceIndex, corner) + dv));
         }
     }
 
-    private int findCorner(RiggedMeshStruct mesh, int faceIndex, int vertexIndex) {
+    private int findCorner(RiggedMeshStruct riggedMeshStruct, int faceIndex, int vertexIndex) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (mesh.getFaceVertex(faceIndex, c) == vertexIndex)
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (riggedMeshStruct.getFaceVertex(faceIndex, c) == vertexIndex)
                 return c;
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private void replaceCorner(RiggedMeshStruct mesh, int faceIndex, int from, int to) {
+    private void replaceCorner(RiggedMeshStruct riggedMeshStruct, int faceIndex, int from, int to) {
 
-        int corner = findCorner(mesh, faceIndex, from);
+        int corner = findCorner(riggedMeshStruct, faceIndex, from);
 
         if (corner != EngineSetting.INDEX_NOT_FOUND)
-            mesh.setFaceVertex(faceIndex, corner, to);
+            riggedMeshStruct.setFaceVertex(faceIndex, corner, to);
     }
 
-    // A vertex left between just two faces that share both its edges is dissolved, the two faces joined into one
-    private void dissolveDoublet(RiggedMeshStruct mesh, int vertexIndex) {
+    private void dissolveDoublet(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
         if (lockedVertices.getBoolean(vertexIndex))
             return;
 
-        collectRing(mesh, vertexIndex, EngineSetting.INDEX_NOT_FOUND, ringA);
+        collectRing(riggedMeshStruct, vertexIndex, EngineSetting.INDEX_NOT_FOUND, ringA);
 
-        if (ringA.size() != 2)
+        if (ringA.size() != CharacterEditorSetting.CHARACTER_TOPOLOGY_DOUBLET_FACES)
             return;
 
         int first = ringA.getInt(0);
         int second = ringA.getInt(1);
-        int at = findCorner(mesh, first, vertexIndex);
-        int next = mesh.getFaceVertex(first, mesh.getNextCorner(first, at));
-        int far = mesh.getFaceVertex(first, (at + 2) % RenderSetting.QUAD_VERTEX_COUNT);
-        int previous = mesh.getFaceVertex(first, (at + 3) % RenderSetting.QUAD_VERTEX_COUNT);
-        int otherAt = findCorner(mesh, second, vertexIndex);
+        int at = findCorner(riggedMeshStruct, first, vertexIndex);
+        int next = riggedMeshStruct.getFaceVertex(first, riggedMeshStruct.getNextCorner(first, at));
+        int far = riggedMeshStruct.getFaceVertex(
+                first,
+                (at + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT);
+        int previous = riggedMeshStruct.getFaceVertex(
+                first,
+                (at + CharacterEditorSetting.QUAD_PREVIOUS_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT);
+        int otherAt = findCorner(riggedMeshStruct, second, vertexIndex);
 
-        if (mesh.getFaceVertex(second, mesh.getNextCorner(second, otherAt)) != previous
-                || mesh.getFaceVertex(second, (otherAt + 3) % RenderSetting.QUAD_VERTEX_COUNT) != next)
+        if (riggedMeshStruct.getFaceVertex(second, riggedMeshStruct.getNextCorner(second, otherAt)) != previous
+                || riggedMeshStruct.getFaceVertex(
+                        second,
+                        (otherAt + CharacterEditorSetting.QUAD_PREVIOUS_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT)
+                        != next)
             return;
 
-        int opposite = (otherAt + 2) % RenderSetting.QUAD_VERTEX_COUNT;
-        int oppositeVertex = mesh.getFaceVertex(second, opposite);
+        int opposite = (otherAt + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT;
+        int oppositeVertex = riggedMeshStruct.getFaceVertex(second, opposite);
 
-        if (foldsJoin(mesh, first, second, next, far, previous, oppositeVertex))
+        if (foldsJoin(riggedMeshStruct, first, second, next, far, previous, oppositeVertex))
             return;
 
-        float oppositeU = mesh.getFaceU(second, opposite);
-        float oppositeV = mesh.getFaceV(second, opposite);
+        float oppositeU = riggedMeshStruct.getFaceU(second, opposite);
+        float oppositeV = riggedMeshStruct.getFaceV(second, opposite);
 
-        for (int c = 0; c < mesh.getFaceCornerCount(first); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(first); c++) {
 
             int source = (at + 1 + c) % RenderSetting.QUAD_VERTEX_COUNT;
 
-            cornerUVs[c * 2] = mesh.getFaceU(first, source);
-            cornerUVs[c * 2 + 1] = mesh.getFaceV(first, source);
+            cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT] = riggedMeshStruct.getFaceU(first, source);
+            cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1] = riggedMeshStruct.getFaceV(first, source);
         }
 
-        mesh.setFaceVertex(first, 0, next);
-        mesh.setFaceVertex(first, 1, far);
-        mesh.setFaceVertex(first, 2, previous);
-        mesh.setFaceVertex(first, 3, oppositeVertex);
+        riggedMeshStruct.setFaceVertex(first, 0, next);
+        riggedMeshStruct.setFaceVertex(first, 1, far);
+        riggedMeshStruct.setFaceVertex(first, GeometrySetting.QUAD_CORNER_THIRD, previous);
+        riggedMeshStruct.setFaceVertex(first, GeometrySetting.QUAD_CORNER_FOURTH, oppositeVertex);
         addEntry(oppositeVertex, first);
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT - 1; c++)
-            mesh.setFaceUV(first, c, cornerUVs[c * 2], cornerUVs[c * 2 + 1]);
+            riggedMeshStruct.setFaceUV(
+                    first, c, cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT],
+                    cornerUVs[c * EngineSetting.VECTOR2_COMPONENT_COUNT + 1]);
 
-        mesh.setFaceUV(first, RenderSetting.QUAD_VERTEX_COUNT - 1, oppositeU, oppositeV);
-        mesh.setFacePins(first, 0);
+        riggedMeshStruct.setFaceUV(first, RenderSetting.QUAD_VERTEX_COUNT - 1, oppositeU, oppositeV);
+        riggedMeshStruct.setFacePins(first, 0);
         faceFlags.set(second, true);
     }
 
-    // Whether the face two faces join into turns too far from the two or keeps too little of their area
     private boolean foldsJoin(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int first,
             int second,
             int a,
@@ -1170,20 +1208,27 @@ class CharacterTopologyBranch extends BranchPackage {
             int c,
             int d) {
 
-        resolveFaceNormal(mesh, first, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
-        resolveFaceNormal(mesh, second, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, after);
+        resolveFaceNormal(
+                riggedMeshStruct, first, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, before);
+        resolveFaceNormal(
+                riggedMeshStruct, second, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, after);
         before.add(after);
-        resolveCorner(mesh, a, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, quadCorners[0]);
-        resolveCorner(mesh, b, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, quadCorners[1]);
-        resolveCorner(mesh, c, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, quadCorners[2]);
-        resolveCorner(mesh, d, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, quadCorners[3]);
+        resolveCorner(
+                riggedMeshStruct, a, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, quadCorners[0]);
+        resolveCorner(
+                riggedMeshStruct, b, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND, quadCorners[1]);
+        resolveCorner(
+                riggedMeshStruct, c, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
+                quadCorners[GeometrySetting.QUAD_CORNER_THIRD]);
+        resolveCorner(
+                riggedMeshStruct, d, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
+                quadCorners[GeometrySetting.QUAD_CORNER_FOURTH]);
         resolveQuadNormal(after);
 
         return isFolded(before, after);
     }
 
-    // Every face flagged removed taken out of the mesh, the stroke's own faces kept in step
-    private void removeFlaggedFaces(RiggedMeshStruct mesh) {
+    private void removeFlaggedFaces(RiggedMeshStruct riggedMeshStruct) {
 
         int kept = 0;
 
@@ -1194,15 +1239,12 @@ class CharacterTopologyBranch extends BranchPackage {
                 freshFaces.set(kept++, freshFaces.getBoolean(f));
 
         freshFaces.size(kept);
-        mesh.removeFaces(faceFlags);
+        riggedMeshStruct.removeFaces(faceFlags);
     }
 
     // Blend \\
 
-    // A vertex given the blend of the vertices listed, each by its share: position, weights, masks and the delta of
-    // every shape key any of them carries; the vertex written may be one of those blended. The position sums in
-    // double, so the order the corners are listed in (a face and its mirror list them the other way) cannot move it
-    private void blendVertex(RiggedMeshStruct mesh, int vertexIndex) {
+    private void blendVertex(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
         double x = 0.0;
         double y = 0.0;
@@ -1216,25 +1258,24 @@ class CharacterTopologyBranch extends BranchPackage {
             int source = blendVertices.getInt(i);
             float share = blendShares.getFloat(i);
 
-            x += (double) mesh.getX(source) * share;
-            y += (double) mesh.getY(source) * share;
-            z += (double) mesh.getZ(source) * share;
+            x += (double) riggedMeshStruct.getX(source) * share;
+            y += (double) riggedMeshStruct.getY(source) * share;
+            z += (double) riggedMeshStruct.getZ(source) * share;
 
             for (int ch = 0; ch < maskScratch.length; ch++)
-                maskScratch[ch] += mesh.getMask(source, ch) * share;
+                maskScratch[ch] += riggedMeshStruct.getMask(source, ch) * share;
         }
 
-        blendMorphs(mesh, vertexIndex);
-        characterWeightBranch.blend(mesh, blendVertices, blendShares, vertexIndex);
-        CharacterMeshUtility.setRoundedPosition(mesh, vertexIndex, (float) x, (float) y, (float) z);
+        blendMorphs(riggedMeshStruct, vertexIndex);
+        characterWeightBranch.blend(riggedMeshStruct, blendVertices, blendShares, vertexIndex);
+        CharacterMeshUtility.setRoundedPosition(riggedMeshStruct, vertexIndex, (float) x, (float) y, (float) z);
 
         for (int ch = 0; ch < maskScratch.length; ch++)
-            mesh.setMask(vertexIndex, ch, maskScratch[ch]);
+            riggedMeshStruct.setMask(vertexIndex, ch, maskScratch[ch]);
     }
 
-    private void blendMorphs(RiggedMeshStruct mesh, int vertexIndex) {
-
-        for (int m = 0; m < mesh.getMorphCount(); m++) {
+    private void blendMorphs(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
+        for (int m = 0; m < riggedMeshStruct.getMorphCount(); m++) {
 
             float dx = 0f;
             float dy = 0f;
@@ -1243,21 +1284,21 @@ class CharacterTopologyBranch extends BranchPackage {
 
             for (int i = 0; i < blendVertices.size(); i++) {
 
-                int entry = mesh.findMorphEntry(m, blendVertices.getInt(i));
+                int entry = riggedMeshStruct.findMorphEntry(m, blendVertices.getInt(i));
 
                 if (entry == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
                 float share = blendShares.getFloat(i);
 
-                dx += mesh.getMorphDelta(m, entry, 0) * share;
-                dy += mesh.getMorphDelta(m, entry, 1) * share;
-                dz += mesh.getMorphDelta(m, entry, 2) * share;
+                dx += riggedMeshStruct.getMorphDelta(m, entry, 0) * share;
+                dy += riggedMeshStruct.getMorphDelta(m, entry, 1) * share;
+                dz += riggedMeshStruct.getMorphDelta(m, entry, EngineSetting.AXIS_Z) * share;
                 carried = true;
             }
 
-            if (carried || mesh.findMorphEntry(m, vertexIndex) != EngineSetting.INDEX_NOT_FOUND)
-                mesh.setMorphDelta(m, vertexIndex, dx, dy, dz);
+            if (carried || riggedMeshStruct.findMorphEntry(m, vertexIndex) != EngineSetting.INDEX_NOT_FOUND)
+                riggedMeshStruct.setMorphDelta(m, vertexIndex, dx, dy, dz);
         }
     }
 }

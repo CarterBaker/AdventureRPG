@@ -2,7 +2,7 @@ package editor.bootstrap.recorderpipeline.video;
 
 import java.io.File;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.InstancePackage;
 
 public abstract class VideoEncoderInstance extends InstancePackage {
@@ -41,7 +41,7 @@ public abstract class VideoEncoderInstance extends InstancePackage {
         this.height = height;
         this.frameRate = frameRate;
         this.audio = audio;
-        this.audioFramesPerFrame = EditorSetting.RECORDER_AUDIO_SAMPLE_RATE / frameRate;
+        this.audioFramesPerFrame = RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE / frameRate;
         this.failure = null;
 
         return openFile();
@@ -51,7 +51,6 @@ public abstract class VideoEncoderInstance extends InstancePackage {
 
     public abstract void encodeFrame(byte[] frame);
 
-    // A video frame's stretch of sound, both sides of each sound frame side by side; nothing for a video without sound
     public final void encodeAudio(short[] samples) {
         if (audio && !hasFailed())
             writeAudio(samples);

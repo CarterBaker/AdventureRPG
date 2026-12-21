@@ -1,0 +1,710 @@
+package application.bootstrap.menupipeline.menueventsmanager.menus.dialogue;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
+import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
+import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.npc.NpcChatStruct;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
+import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.ElementInstance;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.menupipeline.util.SpeechLineUtility;
+import application.kernel.inputpipeline.inputmanager.InputManager;
+import application.kernel.windowpipeline.window.WindowInstance;
+import engine.input.Input;
+import engine.input.InputListener;
+import engine.input.Keys;
+import engine.root.BranchPackage;
+import engine.root.EngineSetting;
+import engine.settings.KeyBindings;
+
+public class DialogueBranch extends BranchPackage implements InputListener {
+
+    /*
+     * Holds this context's talk between its player and a resident, shown on a
+     * wooden board holding two papers: the upper one what the resident says,
+     * the lower one what the player says, each under its speaker's name and
+     * nothing earlier — what was said before must be remembered. The
+     * activate binding opens it on a calm resident the player faces within
+     * reach, which then stands and attends to the player. Faced while it
+     * chats with another resident, the player listens in instead: the upper
+     * paper holds the line last said and the lower the line it answered,
+     * each under its speaker's name, and the resident may catch the player at
+     * it. The player types what it says — every character the font can draw,
+     * Backspace taking the last one back — on the lower paper, and Enter says
+     * it, breaking into any chat it listened to: DialogueManager holds the
+     * turn, the resident's answer is shown on the upper paper, and residents
+     * in earshot hear how it moved the resident's regard. A reply that ends
+     * the talk — the resident leaving, turning on the player or running — is
+     * acted on at once through NpcManager.act() and its words linger a moment
+     * before the menu closes, as they do when a chat listened to ends; the
+     * pause binding closes it sooner, and it closes by itself if the resident
+     * falls, leaves the world or stops being calm. Typed characters are read
+     * from whichever OS window this context lives in. Instead of typing, the
+     * player may flip the lower paper — by its tab or the talk bindings — to
+     * the quick replies DialogueManager offers for the talk as it stands, two
+     * columns of the best lines, move among them with the talk bindings and
+     * say one with the say binding or a click: saying a line is typing it,
+     * and the paper flips back to show the answer. Typing anything flips it
+     * back as well. The editor's Dialogue Trainer holds a trained talk here
+     * (beginTrainedTalk): opened on a resident it names, closed only by the
+     * trainer or the talk's own end, each line said waits until the trainer
+     * says it (sayPending) or hands it back for typing (returnPending), and
+     * each answer waits for its verdict — accepted, it is acted on and heard
+     * by those in earshot as any answer is (acceptAnswer); turned down, the
+     * resident answers the same line again (answerAgain). No line is said
+     * while an answer waits.
+     */
+
+    // Internal
+    private MenuManager menuManager;
+    private InputManager inputManager;
+    private PlayerManager playerManager;
+    private NpcManager npcManager;
+    private NpcTableStruct residentsNpcTableStruct;
+    private DialogueManager dialogueManager;
+
+    // Talk
+    private DialogueExchangeInstance dialogueExchangeInstance;
+    private int partner;
+    private EntityInstance partnerEntityInstance;
+    private MenuInstance talkMenuInstance;
+    private boolean closeArmed;
+    private boolean ended;
+    private float endSeconds;
+
+    // Listening
+    private NpcChatStruct listenedNpcChatStruct;
+    private int listenedRevision;
+
+    // Quick Replies
+    private DialogueOfferStruct dialogueOfferStruct;
+    private boolean listing;
+    private int marked;
+    private MenuColorStruct markedMenuColorStruct;
+
+    // Training
+    private boolean trained;
+    private boolean linePending;
+    private boolean awaiting;
+    private int answerRevision;
+
+    // Typing
+    private Input textInput;
+    private StringBuilder typedStringBuilder;
+    private StringBuilder lineScratchStringBuilder;
+    private float caretElapsed;
+    private boolean caretShown;
+
+    // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Quick Replies
+        this.dialogueOfferStruct = new DialogueOfferStruct();
+        this.markedMenuColorStruct = new MenuColorStruct(MenuSetting.DIALOGUE_REPLY_MARKED_COLOR);
+
+        // Typing
+        this.typedStringBuilder = new StringBuilder();
+        this.lineScratchStringBuilder = new StringBuilder();
+    }
+
+    @Override
+    protected void get() {
+
+        // Internal
+        this.menuManager = get(MenuManager.class);
+        this.inputManager = get(InputManager.class);
+        this.playerManager = get(PlayerManager.class);
+        this.npcManager = get(NpcManager.class);
+        this.residentsNpcTableStruct = npcManager.getResidents();
+        this.dialogueManager = get(DialogueManager.class);
+    }
+
+    @Override
+    protected void awake() {
+
+        // Talk
+        this.dialogueExchangeInstance = dialogueManager.createExchange();
+        this.partner = EntitySetting.NPC_TABLE_SLOT_NONE;
+    }
+
+    @Override
+    protected void update() {
+
+        WindowInstance windowInstance = context.getWindow();
+
+        bindTextInput(windowInstance);
+
+        if (talkMenuInstance == null) {
+
+            if (inputManager.bindingClicked(KeyBindings.ACTIVATE, windowInstance))
+                openMenu(windowInstance, findPartner(windowInstance));
+
+            return;
+        }
+
+        boolean closePressed = inputManager.bindingClicked(KeyBindings.PAUSE, windowInstance) && closeArmed && !trained;
+
+        if (closePressed || !isPartnerPresent() || isEndOver()) {
+            closeMenu();
+            return;
+        }
+
+        if (listenedNpcChatStruct != null)
+            followChat();
+
+        if (!ended && listing)
+            updateListing(windowInstance);
+        else if (!ended)
+            updateTyping(windowInstance);
+
+        this.closeArmed = talkMenuInstance.isVisible();
+    }
+
+    @Override
+    protected void dispose() {
+
+        releaseTextInput();
+
+        if (partner != EntitySetting.NPC_TABLE_SLOT_NONE && listenedNpcChatStruct == null)
+            npcManager.endTalk(partner);
+    }
+
+    // Partner \\
+
+    public int findPartner(WindowInstance windowInstance) {
+
+        int windowID = windowInstance.getWindowID();
+
+        if (talkMenuInstance != null || !playerManager.isPlayingForWindow(windowID)
+                || windowInstance.getMenuListHandle().isInputLocked())
+            return EntitySetting.NPC_TABLE_SLOT_NONE;
+
+        EntityInstance facedEntityInstance =
+                playerManager.findFacedEntityForWindow(windowID, MenuSetting.DIALOGUE_REACH_BLOCKS);
+        int resident =
+                facedEntityInstance != null
+                        ? npcManager.findResident(facedEntityInstance)
+                        : EntitySetting.NPC_TABLE_SLOT_NONE;
+
+        return resident != EntitySetting.NPC_TABLE_SLOT_NONE && !residentsNpcTableStruct.isFallen(resident)
+                && residentsNpcTableStruct.getMind(resident).isPeaceful()
+                ? resident
+                : EntitySetting.NPC_TABLE_SLOT_NONE;
+    }
+
+    private boolean isPartnerPresent() {
+        return npcManager.findResident(partnerEntityInstance) == partner
+                && !residentsNpcTableStruct.isFallen(partner)
+                && (ended || residentsNpcTableStruct.getMind(partner).isPeaceful());
+    }
+
+    // Open / Close \\
+
+    private void openMenu(WindowInstance windowInstance, int resident) {
+
+        if (resident == EntitySetting.NPC_TABLE_SLOT_NONE)
+            return;
+
+        this.partner = resident;
+        this.partnerEntityInstance = residentsNpcTableStruct.getEntityInstance(resident);
+        this.listenedNpcChatStruct = residentsNpcTableStruct.getChat(resident);
+        this.listenedRevision = EngineSetting.INDEX_NOT_FOUND;
+        this.talkMenuInstance = menuManager.openMenu(MenuSetting.MENU_DIALOGUE, windowInstance);
+        this.closeArmed = false;
+        this.ended = false;
+        this.listing = false;
+        this.caretElapsed = 0f;
+        this.caretShown = true;
+
+        typedStringBuilder.setLength(0);
+        dialogueExchangeInstance.begin(ThreadLocalRandom.current().nextLong());
+
+        if (listenedNpcChatStruct == null)
+            npcManager.beginTalk(resident, playerManager.getPlayerForWindow(windowInstance.getWindowID()));
+
+        refreshOffer();
+
+        if (listenedNpcChatStruct == null) {
+            showSaid(resident, DialogueSetting.DIALOGUE_TEXT_NONE);
+            refreshHeard();
+            return;
+        }
+
+        followChat();
+    }
+
+    public void closeMenu() {
+
+        if (talkMenuInstance == null)
+            return;
+
+        if (listenedNpcChatStruct == null)
+            npcManager.endTalk(partner);
+
+        this.partner = EntitySetting.NPC_TABLE_SLOT_NONE;
+        this.partnerEntityInstance = null;
+        this.listenedNpcChatStruct = null;
+        this.trained = false;
+        this.linePending = false;
+        this.awaiting = false;
+        this.talkMenuInstance = menuManager.closeMenu(talkMenuInstance);
+    }
+
+    public boolean isOpen() {
+        return talkMenuInstance != null;
+    }
+
+    // Training \\
+
+    public boolean beginTrainedTalk(WindowInstance windowInstance, int resident) {
+
+        if (talkMenuInstance != null || resident == EntitySetting.NPC_TABLE_SLOT_NONE
+                || !playerManager.isPlayingForWindow(windowInstance.getWindowID()))
+            return false;
+
+        if (residentsNpcTableStruct.getChat(resident) != null)
+            npcManager.endChat(residentsNpcTableStruct.getChat(resident));
+
+        openMenu(windowInstance, resident);
+        this.trained = true;
+
+        return true;
+    }
+
+    public void sayPending(CharSequence line) {
+
+        if (!linePending || ended)
+            return;
+
+        this.linePending = false;
+        answer(line);
+    }
+
+    public void returnPending() {
+
+        if (!linePending)
+            return;
+
+        this.linePending = false;
+        typedStringBuilder.setLength(0);
+        typedStringBuilder.append(dialogueExchangeInstance.getHeard());
+        dialogueExchangeInstance.getHeard().setLength(0);
+        refreshHeard();
+    }
+
+    public void acceptAnswer() {
+
+        if (!awaiting)
+            return;
+
+        this.awaiting = false;
+        settle();
+    }
+
+    public void answerAgain() {
+
+        if (!awaiting || ended)
+            return;
+
+        dialogueManager.answerAgain(
+                dialogueExchangeInstance,
+                partnerEntityInstance,
+                playerManager.getPlayerForWindow(talkMenuInstance.getWindowID()));
+        this.answerRevision++;
+        refreshOffer();
+        showSaid(partner, dialogueExchangeInstance.getSaid());
+        refreshHeard();
+    }
+
+    public void typeText(CharSequence text) {
+
+        if (talkMenuInstance == null || ended)
+            return;
+
+        for (int i = 0; i < text.length(); i++)
+            if (typedStringBuilder.length() < MenuSetting.DIALOGUE_TYPED_MAX_LENGTH
+                    && MenuSetting.FONT_DEFAULT_CHARSET.indexOf(text.charAt(i)) != EngineSetting.INDEX_NOT_FOUND)
+                typedStringBuilder.append(text.charAt(i));
+
+        this.listing = false;
+        refreshHeard();
+    }
+
+    public boolean isTrained() {
+        return trained;
+    }
+
+    public boolean isLinePending() {
+        return linePending;
+    }
+
+    public boolean isAwaiting() {
+        return awaiting;
+    }
+
+    public int getAnswerRevision() {
+        return answerRevision;
+    }
+
+    public DialogueExchangeInstance getExchange() {
+        return dialogueExchangeInstance;
+    }
+
+    // Listening \\
+
+    private void followChat() {
+
+        if (residentsNpcTableStruct.getChat(partner) != listenedNpcChatStruct) {
+
+            if (!ended)
+                end();
+
+            return;
+        }
+
+        if (listenedNpcChatStruct.getRevision() == listenedRevision)
+            return;
+
+        this.listenedRevision = listenedNpcChatStruct.getRevision();
+        showSaid(listenedNpcChatStruct.getSaidBy(), listenedNpcChatStruct.getSaid());
+        refreshHeard();
+    }
+
+    private void breakIn(EntityInstance playerEntityInstance) {
+
+        if (listenedNpcChatStruct == null)
+            return;
+
+        if (residentsNpcTableStruct.getChat(partner) == listenedNpcChatStruct)
+            npcManager.endChat(listenedNpcChatStruct);
+
+        this.listenedNpcChatStruct = null;
+        npcManager.beginTalk(partner, playerEntityInstance);
+    }
+
+    // Typing \\
+
+    private void updateTyping(WindowInstance windowInstance) {
+
+        Input rawInput = textInput;
+
+        if (rawInput.isKeyClicked(Keys.ENTER) || rawInput.isKeyClicked(Keys.NUMPAD_ENTER)) {
+            say();
+            return;
+        }
+
+        if (inputManager.bindingClicked(KeyBindings.TALK_DOWN, windowInstance)) {
+            showReplies();
+            return;
+        }
+
+        if (rawInput.isKeyClicked(Keys.BACKSPACE) && typedStringBuilder.length() > 0) {
+            typedStringBuilder.deleteCharAt(typedStringBuilder.length() - 1);
+            refreshHeard();
+        }
+
+        this.caretElapsed += internal.getDeltaTime();
+
+        int blink = (int) (caretElapsed / MenuSetting.DIALOGUE_CARET_BLINK_SECONDS);
+        boolean shown = blink % MenuSetting.CARET_BLINK_PHASES == 0;
+
+        if (shown == caretShown)
+            return;
+
+        this.caretShown = shown;
+        refreshHeard();
+    }
+
+    @Override
+    public void onChar(char character) {
+
+        if (talkMenuInstance == null || ended || !closeArmed || linePending
+                || typedStringBuilder.length() >= MenuSetting.DIALOGUE_TYPED_MAX_LENGTH
+                || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        this.listing = false;
+        typedStringBuilder.append(character);
+        this.caretElapsed = 0f;
+        this.caretShown = true;
+        refreshHeard();
+    }
+
+    private void bindTextInput(WindowInstance windowInstance) {
+
+        Input rawInput = inputManager.getRawInput(windowInstance);
+
+        if (rawInput == textInput)
+            return;
+
+        releaseTextInput();
+        this.textInput = rawInput;
+
+        if (textInput != null)
+            textInput.addListener(this);
+    }
+
+    private void releaseTextInput() {
+
+        if (textInput == null)
+            return;
+
+        textInput.removeListener(this);
+        this.textInput = null;
+    }
+
+    // Quick Replies \\
+
+    private void refreshOffer() {
+        dialogueManager.offer(
+                dialogueExchangeInstance,
+                partnerEntityInstance,
+                playerManager.getPlayerForWindow(talkMenuInstance.getWindowID()),
+                dialogueOfferStruct);
+    }
+
+    public void flipReplies(WindowInstance windowInstance) {
+
+        if (talkMenuInstance == null || talkMenuInstance.getWindow() != windowInstance || ended)
+            return;
+
+        if (listing)
+            showTyping();
+        else
+            showReplies();
+    }
+
+    // A line clicked is said
+    public void pickReply(String place, WindowInstance windowInstance) {
+
+        if (talkMenuInstance == null || talkMenuInstance.getWindow() != windowInstance || ended)
+            return;
+
+        sayReply(Integer.parseInt(place));
+    }
+
+    private void showReplies() {
+
+        if (dialogueOfferStruct.getCount() == 0)
+            return;
+
+        this.listing = true;
+        this.marked = 0;
+        refreshHeard();
+    }
+
+    private void showTyping() {
+
+        this.listing = false;
+        refreshHeard();
+    }
+
+    private void updateListing(WindowInstance windowInstance) {
+        if (inputManager.bindingClicked(KeyBindings.TALK_SAY, windowInstance))
+            sayReply(marked);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_UP, windowInstance))
+            moveMark(-1, 0);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_DOWN, windowInstance))
+            moveMark(1, 0);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_LEFT, windowInstance))
+            moveMark(0, -1);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_RIGHT, windowInstance))
+            moveMark(0, 1);
+        else if (textInput.isKeyClicked(Keys.BACKSPACE))
+            showTyping();
+    }
+
+    private void moveMark(int rowStep, int columnStep) {
+
+        int row = marked % MenuSetting.DIALOGUE_REPLY_ROWS + rowStep;
+        int place = marked + rowStep + columnStep * MenuSetting.DIALOGUE_REPLY_ROWS;
+
+        if (row < 0) {
+            showTyping();
+            return;
+        }
+
+        if (row >= MenuSetting.DIALOGUE_REPLY_ROWS || place < 0 || place >= dialogueOfferStruct.getCount())
+            return;
+
+        this.marked = place;
+        refreshReplies();
+    }
+
+    private void sayReply(int place) {
+
+        if (place >= dialogueOfferStruct.getCount())
+            return;
+
+        this.listing = false;
+        typedStringBuilder.setLength(0);
+        typedStringBuilder.append(dialogueOfferStruct.getText(place));
+        say();
+    }
+
+    private void refreshReplies() {
+
+        menuManager.ejectAll(talkMenuInstance, MenuSetting.ENTRY_DIALOGUE_REPLIES);
+        menuManager.ejectAll(talkMenuInstance, MenuSetting.ENTRY_DIALOGUE_REPLIES + 1);
+
+        if (!listing)
+            return;
+
+        for (int place = 0; place < dialogueOfferStruct.getCount(); place++)
+            injectReply(place);
+    }
+
+    private void injectReply(int place) {
+        menuManager.inject(
+                talkMenuInstance,
+                MenuSetting.ENTRY_DIALOGUE_REPLIES + place / MenuSetting.DIALOGUE_REPLY_ROWS,
+                MenuSetting.MENU_DIALOGUE_REPLY_ROW,
+                row -> {
+                    ElementInstance labelElementInstance =
+                            row.findChildById(MenuSetting.ELEMENT_DIALOGUE_REPLY_LABEL);
+
+                    row.setActionArgOverride(Integer.toString(place));
+                    labelElementInstance.setFontText(dialogueOfferStruct.getText(place).toString());
+
+                    if (place == marked)
+                        labelElementInstance.setColorOverride(markedMenuColorStruct);
+                });
+    }
+
+    // Say \\
+
+    private void say() {
+
+        if (typedStringBuilder.length() == 0 || linePending || awaiting)
+            return;
+
+        if (!trained) {
+            answer(typedStringBuilder);
+            return;
+        }
+
+        dialogueExchangeInstance.getHeard().setLength(0);
+        dialogueExchangeInstance.getHeard().append(typedStringBuilder);
+        typedStringBuilder.setLength(0);
+        this.linePending = true;
+        refreshHeard();
+    }
+
+    private void answer(CharSequence line) {
+
+        EntityInstance playerEntityInstance = playerManager.getPlayerForWindow(talkMenuInstance.getWindowID());
+
+        lineScratchStringBuilder.setLength(0);
+        lineScratchStringBuilder.append(line);
+        breakIn(playerEntityInstance);
+        dialogueExchangeInstance.getHeard().setLength(0);
+        dialogueExchangeInstance.getHeard().append(lineScratchStringBuilder);
+        dialogueManager.converse(dialogueExchangeInstance, partnerEntityInstance, playerEntityInstance);
+        this.answerRevision++;
+
+        typedStringBuilder.setLength(0);
+        refreshOffer();
+        showSaid(partner, dialogueExchangeInstance.getSaid());
+        refreshHeard();
+
+        if (trained)
+            this.awaiting = true;
+        else
+            settle();
+    }
+
+    private void settle() {
+
+        EntityInstance playerEntityInstance = playerManager.getPlayerForWindow(talkMenuInstance.getWindowID());
+
+        npcManager.overhear(playerEntityInstance, partnerEntityInstance, dialogueExchangeInstance.getAffinityShift());
+
+        if (npcManager.act(partner, playerEntityInstance, dialogueExchangeInstance))
+            end();
+    }
+
+    private void end() {
+
+        if (listenedNpcChatStruct == null)
+            npcManager.endTalk(partner);
+
+        this.ended = true;
+        this.endSeconds = MenuSetting.DIALOGUE_END_SECONDS;
+        showTyping();
+    }
+
+    private boolean isEndOver() {
+
+        if (!ended)
+            return false;
+
+        this.endSeconds -= internal.getDeltaTime();
+
+        return endSeconds <= 0f;
+    }
+
+    // Papers \\
+
+    private void showSaid(int speaker, CharSequence said) {
+
+        setText(MenuSetting.ENTRY_DIALOGUE_SAID_NAME, resolveName(speaker));
+        SpeechLineUtility.showLines(
+                talkMenuInstance,
+                MenuSetting.ENTRY_DIALOGUE_SAID,
+                MenuSetting.DIALOGUE_SAID_LINES,
+                MenuSetting.DIALOGUE_LINE_LENGTH,
+                said);
+    }
+
+    private void refreshHeard() {
+
+        boolean answered = listenedNpcChatStruct != null && typedStringBuilder.length() == 0 && !listing;
+
+        lineScratchStringBuilder.setLength(0);
+
+        if (!listing)
+            lineScratchStringBuilder.append(
+                    answered
+                            ? listenedNpcChatStruct.getAnswered()
+                            : typedStringBuilder.length() > 0
+                            ? typedStringBuilder
+                            : dialogueExchangeInstance.getHeard());
+
+        if (caretShown && !ended && !answered && !listing)
+            lineScratchStringBuilder.append(MenuSetting.DIALOGUE_CARET);
+
+        setText(MenuSetting.ENTRY_DIALOGUE_FLIP_LABEL,
+                listing ? MenuSetting.DIALOGUE_FLIP_TO_TYPING : MenuSetting.DIALOGUE_FLIP_TO_REPLIES);
+        setText(MenuSetting.ENTRY_DIALOGUE_HEARD_NAME,
+                answered ? resolveName(listenedNpcChatStruct.getAnsweredBy()) : MenuSetting.DIALOGUE_PLAYER_NAME);
+        refreshReplies();
+        SpeechLineUtility.showLines(
+                talkMenuInstance,
+                MenuSetting.ENTRY_DIALOGUE_HEARD,
+                MenuSetting.DIALOGUE_HEARD_LINES,
+                MenuSetting.DIALOGUE_LINE_LENGTH,
+                lineScratchStringBuilder);
+    }
+
+    private String resolveName(int speaker) {
+        return speaker != EntitySetting.NPC_TABLE_SLOT_NONE
+                ? residentsNpcTableStruct.getEntityInstance(speaker).getDispositionHandle().getName()
+                : DialogueSetting.DIALOGUE_TEXT_NONE;
+    }
+
+    private void setText(int entryPoint, String text) {
+        talkMenuInstance.getEntryPoint(entryPoint).setFontText(text);
+    }
+}

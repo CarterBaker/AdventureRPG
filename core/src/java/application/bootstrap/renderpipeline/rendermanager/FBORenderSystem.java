@@ -6,7 +6,7 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBODestinationStruct;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
-import application.bootstrap.renderpipeline.fbo.FBOStandInStruct;
+import application.bootstrap.renderpipeline.fbo.FBOStandInInstance;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -51,8 +51,8 @@ public class FBORenderSystem extends SystemPackage {
     private Object2ObjectOpenHashMap<WindowInstance, FBOInstance> window2CaptureTarget;
 
     // Stand-In
-    private Object2ObjectOpenHashMap<WindowInstance, FBOStandInStruct> window2StandIn;
-    private ObjectArrayList<FBOStandInStruct> standIns;
+    private Object2ObjectOpenHashMap<WindowInstance, FBOStandInInstance> window2StandIn;
+    private ObjectArrayList<FBOStandInInstance> standIns;
 
     // Scratch
     private Vector4 destinationVector4;
@@ -213,15 +213,15 @@ public class FBORenderSystem extends SystemPackage {
 
             FBOInstance fboInstance = queue.get(i);
             WindowInstance sourceWindowInstance = fboInstance.getPushWindow();
-            FBOStandInStruct fboStandInStruct = window2StandIn.get(sourceWindowInstance);
-            FBOInstance targetFBOInstance = fboStandInStruct != null ? fboStandInStruct.getGatherTarget()
+            FBOStandInInstance fboStandInInstance = window2StandIn.get(sourceWindowInstance);
+            FBOInstance targetFBOInstance = fboStandInInstance != null ? fboStandInInstance.getGatherTarget()
                     : window2CaptureTarget.get(sourceWindowInstance);
 
             if (targetFBOInstance == null)
                 continue;
 
-            if (fboStandInStruct != null)
-                fboStandInStruct.setGathered(true);
+            if (fboStandInInstance != null)
+                fboStandInInstance.setGathered(true);
 
             renderManager.pushRenderCall(
                     bindBlitModel(fboInstance, null, sourceWindowInstance),
@@ -241,40 +241,41 @@ public class FBORenderSystem extends SystemPackage {
             FBOInstance fboInstance,
             ModelInstance standInModelInstance) {
 
-        FBOStandInStruct fboStandInStruct = window2StandIn.get(windowInstance);
+        FBOStandInInstance fboStandInInstance = window2StandIn.get(windowInstance);
 
-        if (fboStandInStruct == null) {
-            fboStandInStruct = new FBOStandInStruct(windowInstance);
-            window2StandIn.put(windowInstance, fboStandInStruct);
-            standIns.add(fboStandInStruct);
+        if (fboStandInInstance == null) {
+            fboStandInInstance = create(FBOStandInInstance.class);
+            fboStandInInstance.constructor(windowInstance);
+            window2StandIn.put(windowInstance, fboStandInInstance);
+            standIns.add(fboStandInInstance);
         }
 
-        fboStandInStruct.set(gatherTargetFBOInstance, fboInstance, standInModelInstance);
+        fboStandInInstance.set(gatherTargetFBOInstance, fboInstance, standInModelInstance);
     }
 
     public void clearStandIn(WindowInstance windowInstance) {
 
-        FBOStandInStruct fboStandInStruct = window2StandIn.remove(windowInstance);
+        FBOStandInInstance fboStandInInstance = window2StandIn.remove(windowInstance);
 
-        if (fboStandInStruct != null)
-            standIns.remove(fboStandInStruct);
+        if (fboStandInInstance != null)
+            standIns.remove(fboStandInInstance);
     }
 
     private void pushStandIns(WindowInstance osWindowInstance) {
         for (int i = 0; i < standIns.size(); i++) {
 
-            FBOStandInStruct fboStandInStruct = standIns.get(i);
-            WindowInstance sourceWindowInstance = fboStandInStruct.getWindow();
+            FBOStandInInstance fboStandInInstance = standIns.get(i);
+            WindowInstance sourceWindowInstance = fboStandInInstance.getWindow();
             WindowInstance targetWindowInstance = sourceWindowInstance.hasCompositeTarget()
                     ? sourceWindowInstance.getCompositeTarget() : sourceWindowInstance;
 
-            if (targetWindowInstance != osWindowInstance || !fboStandInStruct.isGathered())
+            if (targetWindowInstance != osWindowInstance || !fboStandInInstance.isGathered())
                 continue;
 
-            fboStandInStruct.setGathered(false);
+            fboStandInInstance.setGathered(false);
             renderManager.pushRenderCall(
-                    fboStandInStruct.getStandInModel(),
-                    fboStandInStruct.getStandIn(),
+                    fboStandInInstance.getStandInModel(),
+                    fboStandInInstance.getStandIn(),
                     RenderSetting.FBO_STAND_IN_LAYER,
                     sourceWindowInstance);
 
@@ -282,12 +283,12 @@ public class FBORenderSystem extends SystemPackage {
 
             if (fboInstance != null)
                 renderManager.pushRenderCall(
-                        bindBlitModel(fboStandInStruct.getStandIn(), null, sourceWindowInstance),
+                        bindBlitModel(fboStandInInstance.getStandIn(), null, sourceWindowInstance),
                         fboInstance,
                         RenderSetting.FBO_STAND_IN_LAYER,
                         sourceWindowInstance);
 
-            pushFbo(fboStandInStruct.getStandIn(), RenderSetting.FBO_STAND_IN_LAYER, sourceWindowInstance);
+            pushFbo(fboStandInInstance.getStandIn(), RenderSetting.FBO_STAND_IN_LAYER, sourceWindowInstance);
         }
     }
 
@@ -428,8 +429,8 @@ public class FBORenderSystem extends SystemPackage {
 
     private boolean isStoodIn(FBOInstance fboInstance) {
 
-        FBOStandInStruct fboStandInStruct = window2StandIn.get(fboInstance.getPushWindow());
+        FBOStandInInstance fboStandInInstance = window2StandIn.get(fboInstance.getPushWindow());
 
-        return fboStandInStruct != null && fboStandInStruct.getStandIn() != fboInstance;
+        return fboStandInInstance != null && fboStandInInstance.getStandIn() != fboInstance;
     }
 }

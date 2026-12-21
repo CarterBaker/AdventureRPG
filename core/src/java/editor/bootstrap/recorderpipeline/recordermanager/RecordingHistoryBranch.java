@@ -1,7 +1,7 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -34,11 +34,11 @@ class RecordingHistoryBranch extends BranchPackage {
     private ObjectArrayList<ArpgObjectStruct> redoSteps;
     private ArpgObjectStruct base;
 
-    // Rows — the row being stepped, and the row the last step changed
+    // Rows
     private String rowKey;
     private String stepRowKey;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -55,23 +55,22 @@ class RecordingHistoryBranch extends BranchPackage {
 
     // Management \\
 
-    // The history begun again from the recording as it stands, none when no recording is open
-    void reset(RecordingInstance recording) {
+    void reset(RecordingInstance recordingInstance) {
+
         undoSteps.clear();
         redoSteps.clear();
         this.stepRowKey = null;
-        this.base = recording != null ? recordingFileBranch.build(recording) : null;
+        this.base = recordingInstance != null ? recordingFileBranch.build(recordingInstance) : null;
     }
 
     // Record \\
 
-    // An edit of the recording: merged into the last step when it changes the same row again, else a step of its own
-    void commit(RecordingInstance recording) {
+    void commit(RecordingInstance recordingInstance) {
 
-        if (recording == null || base == null)
+        if (recordingInstance == null || base == null)
             return;
 
-        ArpgObjectStruct current = recordingFileBranch.build(recording);
+        ArpgObjectStruct current = recordingFileBranch.build(recordingInstance);
 
         if (current.equals(base))
             return;
@@ -80,7 +79,7 @@ class RecordingHistoryBranch extends BranchPackage {
             redoSteps.clear();
             undoSteps.push(base);
 
-            while (undoSteps.size() > EditorSetting.RECORDER_HISTORY_MAX_STEPS)
+            while (undoSteps.size() > RecorderSetting.RECORDER_HISTORY_MAX_STEPS)
                 undoSteps.remove(0);
         }
 
@@ -88,13 +87,11 @@ class RecordingHistoryBranch extends BranchPackage {
         this.base = current;
     }
 
-    // Something derived from what the recording already holds was laid on it, which no step need undo
-    void rebase(RecordingInstance recording) {
-        if (recording != null && base != null)
-            this.base = recordingFileBranch.build(recording);
+    void rebase(RecordingInstance recordingInstance) {
+        if (recordingInstance != null && base != null)
+            this.base = recordingFileBranch.build(recordingInstance);
     }
 
-    // The row whose value the edits until endRow() step, so they are one step however many there are
     void beginRow(String steppedRowKey) {
         this.rowKey = steppedRowKey;
     }
@@ -103,8 +100,6 @@ class RecordingHistoryBranch extends BranchPackage {
         this.rowKey = null;
     }
 
-    // The step the row made since beginRow() taken back as if never made, nothing left to redo: the copy to put in
-    // place of the recording, null when the row changed nothing
     ArpgObjectStruct cancelRow() {
 
         boolean stepped = rowKey != null && rowKey.equals(stepRowKey) && !undoSteps.isEmpty();
@@ -116,12 +111,12 @@ class RecordingHistoryBranch extends BranchPackage {
             return null;
 
         this.base = undoSteps.pop();
+
         return base;
     }
 
     // Undo \\
 
-    // The copy to put in place of the recording, null when there is nothing to undo
     ArpgObjectStruct undo() {
         return swap(undoSteps, redoSteps);
     }

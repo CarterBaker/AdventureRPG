@@ -3,13 +3,13 @@ package editor.runtime.biomeplanner.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.biomeplannerpipeline.BiomePlannerSetting;
 import editor.bootstrap.biomeplannerpipeline.biomeplannermanager.BiomePlannerManager;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.biomegrid.BiomeGridUtility;
-import editor.runtime.biomeplanner.BiomePlannerSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -54,7 +54,7 @@ public class BiomePlannerMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.plannerMenu = menuManager.openMenu(BiomePlannerSetting.MENU_PLANNER, window);
     }
 

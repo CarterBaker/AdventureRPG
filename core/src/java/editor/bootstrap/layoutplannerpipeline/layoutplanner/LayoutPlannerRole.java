@@ -1,7 +1,8 @@
 package editor.bootstrap.layoutplannerpipeline.layoutplanner;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructType;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 
 public enum LayoutPlannerRole {
 
@@ -16,18 +17,24 @@ public enum LayoutPlannerRole {
      * from the numbers'.
      */
 
-    ROLE_CENTER(LayoutPlannerNode.LOTS, "", "center", EditorSetting.LAYOUT_PLANNER_LABEL_CENTER,
-            ConstructType.SIMPLE, false),
-    ROLE_FILL(LayoutPlannerNode.LOTS, "lots", "fill", EditorSetting.LAYOUT_PLANNER_LABEL_FILL,
-            ConstructType.SIMPLE, false),
-    ROLE_START(LayoutPlannerNode.DUNGEON, "dungeon", "start", EditorSetting.LAYOUT_PLANNER_LABEL_START,
-            ConstructType.PARTIAL, false),
-    ROLE_PIECES(LayoutPlannerNode.DUNGEON, "dungeon", "fill", EditorSetting.LAYOUT_PLANNER_LABEL_PIECES,
-            ConstructType.PARTIAL, false),
-    ROLE_END(LayoutPlannerNode.DUNGEON, "dungeon", "end", EditorSetting.LAYOUT_PLANNER_LABEL_END,
-            ConstructType.PARTIAL, true),
-    ROLE_CAP(LayoutPlannerNode.DUNGEON, "dungeon", "cap", EditorSetting.LAYOUT_PLANNER_LABEL_CAP,
-            ConstructType.PARTIAL, true);
+    ROLE_CENTER(
+            LayoutPlannerNode.LOTS, "", WorldSetting.LAYOUT_KEY_CENTER,
+            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_CENTER, ConstructType.SIMPLE, false),
+    ROLE_FILL(
+            LayoutPlannerNode.LOTS, WorldSetting.LAYOUT_KEY_LOTS, WorldSetting.LAYOUT_KEY_FILL,
+            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_FILL, ConstructType.SIMPLE, false),
+    ROLE_START(
+            LayoutPlannerNode.DUNGEON, WorldSetting.LAYOUT_KEY_DUNGEON, WorldSetting.LAYOUT_KEY_START,
+            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_START, ConstructType.PARTIAL, false),
+    ROLE_PIECES(
+            LayoutPlannerNode.DUNGEON, WorldSetting.LAYOUT_KEY_DUNGEON, WorldSetting.LAYOUT_KEY_FILL,
+            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_PIECES, ConstructType.PARTIAL, false),
+    ROLE_END(
+            LayoutPlannerNode.DUNGEON, WorldSetting.LAYOUT_KEY_DUNGEON, WorldSetting.LAYOUT_KEY_END,
+            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_END, ConstructType.PARTIAL, true),
+    ROLE_CAP(
+            LayoutPlannerNode.DUNGEON, WorldSetting.LAYOUT_KEY_DUNGEON, WorldSetting.LAYOUT_KEY_CAP,
+            LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_CAP, ConstructType.PARTIAL, true);
 
     public final LayoutPlannerNode node;
     public final String group;

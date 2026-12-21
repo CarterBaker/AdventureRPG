@@ -26,11 +26,6 @@ public class RecordingOverlayTrackStruct extends StructPackage {
 
     // Management \\
 
-    public void shiftTimes(float seconds) {
-        for (int i = 0; i < streams.length; i++)
-            streams[i].shiftTimes(seconds);
-    }
-
     // Accessible \\
 
     public RecordingOverlayStreamStruct getStream(RecorderOverlay overlay) {

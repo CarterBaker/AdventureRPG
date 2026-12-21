@@ -251,14 +251,16 @@ public class CurveStruct extends StructPackage {
                 case AUTO -> {
                     double slope = resolveAutoSlope(i);
 
-                    setHandles(i, -before / 3f, -slope * before / 3f, after / 3f, slope * after / 3f);
+                    setHandles(i, CurveUtility.toHandleOffset(-before), CurveUtility.toHandleOffset(-slope * before),
+                            CurveUtility.toHandleOffset(after), CurveUtility.toHandleOffset(slope * after));
                 }
                 case LINEAR -> setHandles(
                         i,
-                        -before / 3f,
-                        i > 0 ? (values.getDouble(i - 1) - values.getDouble(i)) / 3.0 : 0.0,
-                        after / 3f,
-                        i < count - 1 ? (values.getDouble(i + 1) - values.getDouble(i)) / 3.0 : 0.0);
+                        CurveUtility.toHandleOffset(-before),
+                        i > 0 ? CurveUtility.toHandleOffset(values.getDouble(i - 1) - values.getDouble(i)) : 0.0,
+                        CurveUtility.toHandleOffset(after),
+                        i < count - 1 ? CurveUtility.toHandleOffset(values.getDouble(i + 1) - values.getDouble(i))
+                                : 0.0);
                 case CONSTANT -> setHandles(i, 0f, 0.0, 0f, 0.0);
                 case ALIGNED, FREE -> holdHandles(i, before, after);
             }

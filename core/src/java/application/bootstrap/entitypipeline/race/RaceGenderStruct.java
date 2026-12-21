@@ -77,6 +77,6 @@ public class RaceGenderStruct extends StructPackage {
     }
 
     public SkinnedOverlayStruct getOverlay(SkinnedOverlay skinnedOverlay) {
-        return overlays[skinnedOverlay.ordinal()];
+        return overlays[skinnedOverlay.getIndex()];
     }
 }

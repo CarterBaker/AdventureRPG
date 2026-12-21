@@ -35,8 +35,8 @@ public class DialogueTrainerTurnStruct extends StructPackage {
 
     // Management \\
 
-    public void addAnswer(DialogueTrainerAnswerStruct answer) {
-        answers.add(answer);
+    public void addAnswer(DialogueTrainerAnswerStruct dialogueTrainerAnswerStruct) {
+        answers.add(dialogueTrainerAnswerStruct);
     }
 
     // Accessible \\

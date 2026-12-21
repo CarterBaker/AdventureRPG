@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.util.mathematics.curves.CurveEnds;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -20,7 +20,7 @@ public class RecordingMorphTrackStruct extends RecordingCurveTrackStruct {
     private final ObjectArrayList<String> morphNames;
     private final RecorderCurveProperty[] properties;
 
-    // Samples — morphs record none
+    // Samples
     private final FloatArrayList times;
 
     // Constructor \\
@@ -44,7 +44,7 @@ public class RecordingMorphTrackStruct extends RecordingCurveTrackStruct {
 
     @Override
     public String getTrackLabel() {
-        return EditorSetting.RECORDER_TRACK_LABEL_MORPHS;
+        return RecorderSetting.RECORDER_TRACK_LABEL_MORPHS;
     }
 
     @Override
@@ -52,7 +52,6 @@ public class RecordingMorphTrackStruct extends RecordingCurveTrackStruct {
         return properties;
     }
 
-    // Each slot is its own morph, so the part names which
     @Override
     public int getCurvePart(int slot) {
         return slot;

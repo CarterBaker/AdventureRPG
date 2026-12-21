@@ -1,15 +1,15 @@
 package editor.runtime.menueventsmanager.menus.settings;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsBinding;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsOption;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsSlider;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsValueUtility;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import application.runtime.menueventsmanager.menus.settings.SettingsBinding;
-import application.runtime.menueventsmanager.menus.settings.SettingsOption;
-import application.runtime.menueventsmanager.menus.settings.SettingsSlider;
-import application.runtime.menueventsmanager.menus.settings.SettingsValueUtility;
 import editor.runtime.EditorSetting;
 import engine.input.Input;
 import engine.input.InputCode;
@@ -58,11 +58,11 @@ public class EditorSettingsOptionBranch extends BranchPackage {
     // Populate \\
 
     void populateGeneral() {
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_WINDOW);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_WINDOW);
         injectOptionRow(SettingsOption.FULLSCREEN);
         injectOptionRow(SettingsOption.VSYNC);
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_WINDOW);
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_INTERFACE);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_INTERFACE);
         injectOptionRow(SettingsOption.MIN_TEXT_SIZE);
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_SAVED);
     }
@@ -71,10 +71,10 @@ public class EditorSettingsOptionBranch extends BranchPackage {
 
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_PREVIEW);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_VIEW);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_VIEW);
         injectOptionRow(SettingsOption.FIELD_OF_VIEW);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_WORLD);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_WORLD);
         injectOptionRow(SettingsOption.RENDER_DISTANCE);
         injectOptionRow(SettingsOption.TERRAIN_DETAIL);
         injectOptionRow(SettingsOption.TREE_DETAIL);
@@ -82,7 +82,7 @@ public class EditorSettingsOptionBranch extends BranchPackage {
         injectOptionRow(SettingsOption.TREE_SHARED_LEVEL);
         injectOptionRow(SettingsOption.CHARACTER_DETAIL);
         injectOptionRow(SettingsOption.MACRO_TERRAIN);
-        editorSettingsBranch.injectNote(RuntimeSetting.SETTINGS_NOTE_MACRO_TERRAIN);
+        editorSettingsBranch.injectNote(MenuSetting.SETTINGS_NOTE_MACRO_TERRAIN);
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_WORLD_APPLY);
 
         editorSettingsBranch.injectSectionHeader(EditorSetting.SETTINGS_SECTION_PREVIEW_WORLD);
@@ -90,7 +90,7 @@ public class EditorSettingsOptionBranch extends BranchPackage {
         injectOptionRow(SettingsOption.MENU_RENDER_DISTANCE);
         injectOptionRow(SettingsOption.MENU_TREE_DETAIL);
         injectOptionRow(SettingsOption.MENU_MACRO_TERRAIN);
-        editorSettingsBranch.injectNote(RuntimeSetting.SETTINGS_NOTE_MENU_WORLD);
+        editorSettingsBranch.injectNote(MenuSetting.SETTINGS_NOTE_MENU_WORLD);
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_WORLD_APPLY);
     }
 
@@ -98,33 +98,33 @@ public class EditorSettingsOptionBranch extends BranchPackage {
 
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_PREVIEW);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_OUTLINES);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_OUTLINES);
         injectOptionRow(SettingsOption.OUTLINES);
         injectOptionRow(SettingsOption.OUTLINE_THICKNESS);
         injectSlider(SettingsSlider.OUTLINE_STRENGTH);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_DEPTH_OF_FIELD);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_DEPTH_OF_FIELD);
         injectOptionRow(SettingsOption.DEPTH_OF_FIELD);
         injectSlider(SettingsSlider.DEPTH_OF_FIELD_STRENGTH);
         injectSlider(SettingsSlider.DEPTH_OF_FIELD_BLUR);
-        editorSettingsBranch.injectNote(RuntimeSetting.SETTINGS_NOTE_AUTO_FOCUS);
+        editorSettingsBranch.injectNote(MenuSetting.SETTINGS_NOTE_AUTO_FOCUS);
         injectOptionRow(SettingsOption.DEPTH_OF_FIELD_THIRD_PERSON);
         injectSlider(SettingsSlider.DEPTH_OF_FIELD_THIRD_PERSON_STRENGTH);
-        editorSettingsBranch.injectNote(RuntimeSetting.SETTINGS_NOTE_THIRD_PERSON_FOCUS);
+        editorSettingsBranch.injectNote(MenuSetting.SETTINGS_NOTE_THIRD_PERSON_FOCUS);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_IMAGE);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_IMAGE);
         injectOptionRow(SettingsOption.ANTI_ALIASING);
         injectOptionRow(SettingsOption.TEXTURE_QUALITY);
         injectOptionRow(SettingsOption.TEXTURE_ANISOTROPY);
         injectOptionRow(SettingsOption.BLOOM);
         injectSlider(SettingsSlider.BLOOM_INTENSITY);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_COLOR);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_COLOR);
         injectSlider(SettingsSlider.BRIGHTNESS);
         injectSlider(SettingsSlider.CONTRAST);
         injectSlider(SettingsSlider.SATURATION);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_LENS);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_LENS);
         injectSlider(SettingsSlider.VIGNETTE);
         injectSlider(SettingsSlider.CHROMATIC_ABERRATION);
         injectSlider(SettingsSlider.FILM_GRAIN);
@@ -134,13 +134,13 @@ public class EditorSettingsOptionBranch extends BranchPackage {
 
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_PREVIEW);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_CAMERA);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_CAMERA);
         injectOptionRow(SettingsOption.CAMERA_SHAKE);
         injectSlider(SettingsSlider.CAMERA_SHAKE_INTENSITY);
         injectOptionRow(SettingsOption.HEAD_BOB);
-        editorSettingsBranch.injectNote(RuntimeSetting.SETTINGS_NOTE_HEAD_BOB);
+        editorSettingsBranch.injectNote(MenuSetting.SETTINGS_NOTE_HEAD_BOB);
 
-        editorSettingsBranch.injectSectionHeader(RuntimeSetting.SETTINGS_SECTION_MOUSE);
+        editorSettingsBranch.injectSectionHeader(MenuSetting.SETTINGS_SECTION_MOUSE);
         injectSlider(SettingsSlider.MOUSE_SENSITIVITY);
     }
 
@@ -163,7 +163,7 @@ public class EditorSettingsOptionBranch extends BranchPackage {
         editorSettingsBranch.injectNote(EditorSetting.SETTINGS_NOTE_CONTROLS);
         editorSettingsBranch.injectActionRow(
                 EditorSettingsAction.RESET_CONTROLS,
-                RuntimeSetting.SETTINGS_ACTION_RESET_BINDINGS);
+                MenuSetting.SETTINGS_ACTION_RESET_BINDINGS);
     }
 
     // Options \\
@@ -250,7 +250,7 @@ public class EditorSettingsOptionBranch extends BranchPackage {
                     row.setActionArgOverride(settingsBinding.name());
                     row.findChildById(EditorSetting.ELEMENT_SETTINGS_ROW_LABEL).setFontText(settingsBinding.getLabel());
                     row.findChildById(EditorSetting.ELEMENT_SETTINGS_ROW_VALUE).setFontText(capturing
-                            ? RuntimeSetting.SETTINGS_BINDING_CAPTURE_PROMPT
+                            ? MenuSetting.SETTINGS_BINDING_CAPTURE_PROMPT
                             : InputNameUtility.getName(settingsBinding.getBinding()));
 
                     if (capturing)

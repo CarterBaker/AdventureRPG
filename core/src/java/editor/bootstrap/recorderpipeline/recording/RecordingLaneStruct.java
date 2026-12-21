@@ -26,6 +26,7 @@ public class RecordingLaneStruct extends StructPackage {
     // Constructor \\
 
     public RecordingLaneStruct() {
+
         this.name = MusicSetting.SONG_LANE_NAME_NONE;
         this.volume = MusicSetting.DEFAULT_SONG_LANE_VOLUME;
         this.pan = MusicSetting.DEFAULT_SONG_LANE_PAN;
@@ -35,12 +36,13 @@ public class RecordingLaneStruct extends StructPackage {
 
     // Song \\
 
-    public void readFrom(SongLaneStruct lane) {
-        this.name = lane.getName();
-        this.volume = lane.getVolume();
-        this.pan = lane.getPan();
-        this.muted = lane.isMuted();
-        this.solo = lane.isSolo();
+    public void readFrom(SongLaneStruct songLaneStruct) {
+
+        this.name = songLaneStruct.getName();
+        this.volume = songLaneStruct.getVolume();
+        this.pan = songLaneStruct.getPan();
+        this.muted = songLaneStruct.isMuted();
+        this.solo = songLaneStruct.isSolo();
     }
 
     public SongLaneStruct toSongLane() {

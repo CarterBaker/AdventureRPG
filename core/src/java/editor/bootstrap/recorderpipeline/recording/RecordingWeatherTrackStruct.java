@@ -1,7 +1,7 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.RecordingSampleUtility;
-import editor.runtime.EditorSetting;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 
@@ -37,17 +37,13 @@ public class RecordingWeatherTrackStruct extends RecordingCurveTrackStruct {
     // Management \\
 
     public void addSample(float time, double flowX, double flowZ, float gustTime) {
+
         times.add(time);
         flowsX.add(flowX);
         flowsZ.add(flowZ);
         gustTimes.add(gustTime);
     }
 
-    public void shiftTimes(float seconds) {
-        RecordingSampleUtility.shiftTimes(times, seconds);
-    }
-
-    // The sample at or before the time, the first before it
     public int findSample(float time) {
         return Math.max(0, RecordingSampleUtility.findSample(times, time));
     }
@@ -60,12 +56,12 @@ public class RecordingWeatherTrackStruct extends RecordingCurveTrackStruct {
 
     @Override
     public String getTrackLabel() {
-        return EditorSetting.RECORDER_TRACK_LABEL_WEATHER;
+        return RecorderSetting.RECORDER_TRACK_LABEL_WEATHER;
     }
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.WEATHER;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_WEATHER;
     }
 
     @Override

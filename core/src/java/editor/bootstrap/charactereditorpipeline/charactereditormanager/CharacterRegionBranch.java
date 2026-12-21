@@ -6,11 +6,11 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigData;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigPartStruct;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSide;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.label.LabelUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -46,12 +46,13 @@ class CharacterRegionBranch extends BranchPackage {
     private CharacterEditorManager characterEditorManager;
     private CharacterRigBranch characterRigBranch;
 
-    // Regions — the rig's, made for the rig data named, the whole character first; moves whenever they are made again
+    // Regions
+    private CharacterRegionStruct wholeCharacterRegionStruct;
     private ObjectArrayList<CharacterRegionStruct> regions;
-    private RigData regionsRig;
+    private RigData regionsRigData;
     private int regionsRevision;
 
-    // Shares — one list per region, by its index, with the region, mesh and revision it was worked out for
+    // Shares
     private ObjectArrayList<FloatArrayList> region2Shares;
     private ObjectArrayList<CharacterRegionStruct> region2SharesRegion;
     private ObjectArrayList<CharacterMeshDocumentInstance> region2Document;
@@ -60,14 +61,26 @@ class CharacterRegionBranch extends BranchPackage {
     // Scratch
     private BooleanArrayList regionBones;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Regions
+        this.wholeCharacterRegionStruct = new CharacterRegionStruct(
+                AnimationSetting.RIG_PART_RESERVED_WHOLE,
+                CharacterEditorSetting.CHARACTER_REGION_LABEL_WHOLE,
+                0,
+                null,
+                new int[0],
+                new String[0],
+                false,
+                false,
+                false,
+                CharacterEditorSetting.CHARACTER_REGION_NO_PREFIX,
+                new FeatureSlot[0]);
         this.regions = new ObjectArrayList<>();
-        this.regions.add(CharacterRegionStruct.WHOLE);
+        this.regions.add(wholeCharacterRegionStruct);
 
         // Shares
         this.region2Shares = new ObjectArrayList<>();
@@ -81,24 +94,24 @@ class CharacterRegionBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterRigBranch = get(CharacterRigBranch.class);
     }
 
     // Regions \\
 
-    // The rig's regions, the whole character alone without a rig, made again only once the rig's data is replaced
     ObjectArrayList<CharacterRegionStruct> resolveRegions(RigHandle rigHandle) {
 
         RigData rigData = rigHandle != null ? rigHandle.getRigData() : null;
 
-        if (rigData == regionsRig)
+        if (rigData == regionsRigData)
             return regions;
 
-        this.regionsRig = rigData;
+        this.regionsRigData = rigData;
         this.regionsRevision++;
         regions.clear();
-        regions.add(CharacterRegionStruct.WHOLE);
+        regions.add(wholeCharacterRegionStruct);
 
         if (rigHandle == null)
             return regions;
@@ -114,25 +127,25 @@ class CharacterRegionBranch extends BranchPackage {
         return regions;
     }
 
-    private CharacterRegionStruct buildPartRegion(RigHandle rigHandle, RigPartStruct part, int index) {
+    private CharacterRegionStruct buildPartRegion(RigHandle rigHandle, RigPartStruct rigPartStruct, int index) {
 
-        String[] shownSlots = part.getShownSlots();
+        String[] shownSlots = rigPartStruct.getShownSlots();
         FeatureSlot[] shownFeatures = new FeatureSlot[shownSlots.length];
 
         for (int i = 0; i < shownSlots.length; i++)
             shownFeatures[i] = ArpgUtility.toEnum(shownSlots[i], FeatureSlot.class);
 
         return new CharacterRegionStruct(
-                part.getName(),
-                LabelUtility.toWords(part.getName()),
+                rigPartStruct.getName(),
+                LabelUtility.toWords(rigPartStruct.getName()),
                 index,
-                part.holdsSlot() ? ArpgUtility.toEnum(part.getHeldSlot(), FeatureSlot.class) : null,
-                part.getBones(),
-                resolvePartBoneNames(rigHandle, part.getBones()),
+                rigPartStruct.holdsSlot() ? ArpgUtility.toEnum(rigPartStruct.getHeldSlot(), FeatureSlot.class) : null,
+                rigPartStruct.getBones(),
+                resolvePartBoneNames(rigHandle, rigPartStruct.getBones()),
                 false,
-                resolveSided(rigHandle, part.getBones()),
-                part.takesFace(),
-                EditorSetting.CHARACTER_REGION_NO_PREFIX,
+                resolveSided(rigHandle, rigPartStruct.getBones()),
+                rigPartStruct.takesFace(),
+                CharacterEditorSetting.CHARACTER_REGION_NO_PREFIX,
                 shownFeatures);
     }
 
@@ -149,7 +162,7 @@ class CharacterRegionBranch extends BranchPackage {
     private CharacterRegionStruct buildHairRegion(int index) {
         return new CharacterRegionStruct(
                 AnimationSetting.RIG_PART_RESERVED_HAIR,
-                EditorSetting.CHARACTER_REGION_LABEL_HAIR,
+                CharacterEditorSetting.CHARACTER_REGION_LABEL_HAIR,
                 index,
                 FeatureSlot.HAIR,
                 new int[0],
@@ -157,36 +170,36 @@ class CharacterRegionBranch extends BranchPackage {
                 true,
                 false,
                 false,
-                EditorSetting.CHARACTER_HAIR_LOCK_PREFIX,
+                CharacterEditorSetting.CHARACTER_HAIR_LOCK_PREFIX,
                 new FeatureSlot[0]);
     }
 
-    // The region a region is listed under: the part holding the nearest bone above its own, the part showing the hair
-    // for the hair, the whole character otherwise
-    private CharacterRegionStruct resolveParent(RigHandle rigHandle, CharacterRegionStruct region) {
+    private CharacterRegionStruct resolveParent(RigHandle rigHandle, CharacterRegionStruct characterRegionStruct) {
 
-        if (!region.holdsBody()) {
+        if (!characterRegionStruct.holdsBody()) {
 
             for (int i = 1; i < regions.size(); i++)
-                if (regions.get(i) != region && regions.get(i).showsFeature(region.getFeatureSlot()))
+                if (regions.get(i) != characterRegionStruct
+                        && regions.get(i).showsFeature(characterRegionStruct.getFeatureSlot()))
                     return regions.get(i);
 
-            return CharacterRegionStruct.WHOLE;
+            return wholeCharacterRegionStruct;
         }
 
-        for (int bone = rigHandle.getBone(region.getPartBones()[0]).getParentIndex();
+        for (int bone = rigHandle.getBone(characterRegionStruct.getPartBones()[0]).getParentIndex();
                 bone != EngineSetting.INDEX_NOT_FOUND;
                 bone = rigHandle.getBone(bone).getParentIndex())
             for (int i = 1; i < regions.size(); i++)
-                if (regions.get(i) != region && namesPartBone(regions.get(i), bone))
+
+                if (regions.get(i) != characterRegionStruct && namesPartBone(regions.get(i), bone))
                     return regions.get(i);
 
-        return CharacterRegionStruct.WHOLE;
+        return wholeCharacterRegionStruct;
     }
 
-    private boolean namesPartBone(CharacterRegionStruct region, int boneIndex) {
+    private boolean namesPartBone(CharacterRegionStruct characterRegionStruct, int boneIndex) {
 
-        int[] partBones = region.getPartBones();
+        int[] partBones = characterRegionStruct.getPartBones();
 
         for (int i = 0; i < partBones.length; i++)
             if (partBones[i] == boneIndex)
@@ -195,7 +208,6 @@ class CharacterRegionBranch extends BranchPackage {
         return false;
     }
 
-    // A region of the rig by its key, the whole character for a key the rig no longer names
     CharacterRegionStruct findRegion(RigHandle rigHandle, String key) {
 
         ObjectArrayList<CharacterRegionStruct> listed = resolveRegions(rigHandle);
@@ -204,7 +216,7 @@ class CharacterRegionBranch extends BranchPackage {
             if (listed.get(i).getKey().equals(key))
                 return listed.get(i);
 
-        return CharacterRegionStruct.WHOLE;
+        return wholeCharacterRegionStruct;
     }
 
     int getRegionsRevision() {
@@ -213,25 +225,35 @@ class CharacterRegionBranch extends BranchPackage {
 
     // Shares \\
 
-    // How far a vertex belongs to a region, every vertex wholly to the whole character
-    float getShare(CharacterMeshDocumentInstance document, CharacterRegionStruct region, int vertexIndex) {
-        return region.isWhole() ? 1f : resolveShares(document, region).getFloat(vertexIndex);
+    float getShare(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct,
+            int vertexIndex) {
+        return characterRegionStruct.isWhole()
+                ? 1f
+                : resolveShares(characterMeshDocumentInstance, characterRegionStruct).getFloat(vertexIndex);
     }
 
-    // Whether a vertex is picked and selected in a region
-    boolean holds(CharacterMeshDocumentInstance document, CharacterRegionStruct region, int vertexIndex) {
+    boolean holds(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct,
+            int vertexIndex) {
 
-        if (region.isWhole())
+        if (characterRegionStruct.isWhole())
             return true;
 
-        float share = resolveShares(document, region).getFloat(vertexIndex);
+        float share = resolveShares(characterMeshDocumentInstance, characterRegionStruct).getFloat(vertexIndex);
 
-        return region.isRootPinned() ? share >= 0f : share >= EditorSetting.CHARACTER_REGION_PICK_SHARE;
+        return characterRegionStruct.isRootPinned()
+                ? share >= 0f
+                : share >= CharacterEditorSetting.CHARACTER_REGION_PICK_SHARE;
     }
 
-    private FloatArrayList resolveShares(CharacterMeshDocumentInstance document, CharacterRegionStruct region) {
+    private FloatArrayList resolveShares(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct) {
 
-        int slot = region.getIndex();
+        int slot = characterRegionStruct.getIndex();
 
         while (region2Shares.size() <= slot) {
             region2Shares.add(new FloatArrayList());
@@ -242,31 +264,32 @@ class CharacterRegionBranch extends BranchPackage {
 
         FloatArrayList shares = region2Shares.get(slot);
 
-        if (region2SharesRegion.get(slot) == region && region2Document.get(slot) == document
-                && region2Revision.getInt(slot) == document.getRevision()
-                && shares.size() == document.getMesh().getVertexCount())
+        if (region2SharesRegion.get(slot) == characterRegionStruct
+                && region2Document.get(slot) == characterMeshDocumentInstance
+                && region2Revision.getInt(slot) == characterMeshDocumentInstance.getRevision()
+                && shares.size() == characterMeshDocumentInstance.getMesh().getVertexCount())
             return shares;
 
-        region2SharesRegion.set(slot, region);
-        region2Document.set(slot, document);
-        region2Revision.set(slot, document.getRevision());
-        fillShares(document, region, shares);
+        region2SharesRegion.set(slot, characterRegionStruct);
+        region2Document.set(slot, characterMeshDocumentInstance);
+        region2Revision.set(slot, characterMeshDocumentInstance.getRevision());
+        fillShares(characterMeshDocumentInstance, characterRegionStruct, shares);
 
         return shares;
     }
 
     private void fillShares(
-            CharacterMeshDocumentInstance document,
-            CharacterRegionStruct region,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterRegionStruct characterRegionStruct,
             FloatArrayList shares) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int vertexCount = mesh.getVertexCount();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         shares.clear();
         shares.ensureCapacity(vertexCount);
 
-        if (!characterEditorManager.isRegionPart(document, region)) {
+        if (!characterEditorManager.isRegionPart(characterMeshDocumentInstance, characterRegionStruct)) {
 
             for (int v = 0; v < vertexCount; v++)
                 shares.add(-1f);
@@ -274,26 +297,28 @@ class CharacterRegionBranch extends BranchPackage {
             return;
         }
 
-        if (!characterEditorManager.isRegionFeatureOpen(region))
-            fillBoneShares(mesh, region, shares);
-        else if (region.isRootPinned())
-            fillCardShares(mesh, shares);
+        if (!characterEditorManager.isRegionFeatureOpen(characterRegionStruct))
+            fillBoneShares(riggedMeshStruct, characterRegionStruct, shares);
+        else if (characterRegionStruct.isRootPinned())
+            fillCardShares(riggedMeshStruct, shares);
         else
             for (int v = 0; v < vertexCount; v++)
                 shares.add(1f);
     }
 
-    // How far along its card each vertex stands, the farthest of the corners it is; a vertex on no card stays whole
-    private void fillCardShares(RiggedMeshStruct mesh, FloatArrayList shares) {
+    private void fillCardShares(RiggedMeshStruct riggedMeshStruct, FloatArrayList shares) {
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
             shares.add(-1f);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int vertexIndex = mesh.getFaceVertex(f, c);
-                float along = mesh.hasAuthoredUVs(f) ? Math.clamp(mesh.getFaceStrand(f, c), 0f, 1f) : 1f;
+                int vertexIndex = riggedMeshStruct.getFaceVertex(f, c);
+                float along =
+                        riggedMeshStruct.hasAuthoredUVs(f)
+                                ? Math.clamp(riggedMeshStruct.getFaceStrand(f, c), 0f, 1f)
+                                : 1f;
 
                 shares.set(vertexIndex, Math.max(shares.getFloat(vertexIndex), along));
             }
@@ -303,18 +328,20 @@ class CharacterRegionBranch extends BranchPackage {
                 shares.set(v, 1f);
     }
 
-    // The weight each vertex puts on the region's bones and every bone below them
-    private void fillBoneShares(RiggedMeshStruct mesh, CharacterRegionStruct region, FloatArrayList shares) {
+    private void fillBoneShares(
+            RiggedMeshStruct riggedMeshStruct,
+            CharacterRegionStruct characterRegionStruct,
+            FloatArrayList shares) {
 
-        resolveRegionBones(mesh.getRigHandle(), region);
+        resolveRegionBones(riggedMeshStruct.getRigHandle(), characterRegionStruct);
 
-        for (int v = 0; v < mesh.getVertexCount(); v++) {
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
 
             float share = 0f;
 
-            for (int i = 0; i < mesh.getInfluenceCount(v); i++)
-                if (regionBones.getBoolean(mesh.getInfluenceBone(v, i)))
-                    share += mesh.getInfluenceWeight(v, i);
+            for (int i = 0; i < riggedMeshStruct.getInfluenceCount(v); i++)
+                if (regionBones.getBoolean(riggedMeshStruct.getInfluenceBone(v, i)))
+                    share += riggedMeshStruct.getInfluenceWeight(v, i);
 
             shares.add(share);
         }
@@ -322,8 +349,7 @@ class CharacterRegionBranch extends BranchPackage {
 
     // Bones \\
 
-    // Every bone of a rig the region holds: one of its part's, or any bone below one, parents standing before children
-    private void resolveRegionBones(RigHandle rigHandle, CharacterRegionStruct region) {
+    private void resolveRegionBones(RigHandle rigHandle, CharacterRegionStruct characterRegionStruct) {
 
         regionBones.clear();
 
@@ -331,57 +357,52 @@ class CharacterRegionBranch extends BranchPackage {
 
             int parent = rigHandle.getBone(i).getParentIndex();
 
-            regionBones.add(isRoot(region, rigHandle.getBone(i).getName())
+            regionBones.add(isRoot(characterRegionStruct, rigHandle.getBone(i).getName())
                     || (parent != EngineSetting.INDEX_NOT_FOUND && regionBones.getBoolean(parent)));
         }
     }
 
-    // Whether a bone of a loaded rig is the region's: named as its own, or lying below one of its part's bones, read up
-    // its parents
-    boolean holdsBone(CharacterRegionStruct region, RigHandle rigHandle, int boneIndex) {
+    boolean holdsBone(CharacterRegionStruct characterRegionStruct, RigHandle rigHandle, int boneIndex) {
 
-        if (region.isWhole() || region.namesBone(rigHandle.getBone(boneIndex).getName()))
+        if (characterRegionStruct.isWhole() || characterRegionStruct.namesBone(rigHandle.getBone(boneIndex).getName()))
             return true;
 
-        if (!region.holdsBody())
+        if (!characterRegionStruct.holdsBody())
             return false;
 
         for (int bone = boneIndex;
                 bone != EngineSetting.INDEX_NOT_FOUND;
                 bone = rigHandle.getBone(bone).getParentIndex())
-            if (isRoot(region, rigHandle.getBone(bone).getName()))
+            if (isRoot(characterRegionStruct, rigHandle.getBone(bone).getName()))
                 return true;
 
         return false;
     }
 
-    // Whether a bone of the rig being edited is the region's: named as its own, or lying below one of its part's bones
-    // as the loaded rig names them
-    boolean holdsRigBone(CharacterRegionStruct region, int boneIndex) {
+    boolean holdsRigBone(CharacterRegionStruct characterRegionStruct, int boneIndex) {
 
-        if (region.isWhole() || region.namesBone(characterRigBranch.getBoneName(boneIndex)))
+        if (characterRegionStruct.isWhole()
+                || characterRegionStruct.namesBone(characterRigBranch.getBoneName(boneIndex)))
             return true;
 
         RigHandle rigHandle = characterRigBranch.getRigHandle();
 
-        if (!region.holdsBody() || rigHandle == null)
+        if (!characterRegionStruct.holdsBody() || rigHandle == null)
             return false;
 
         for (int bone = boneIndex; bone != EngineSetting.INDEX_NOT_FOUND; bone = characterRigBranch.getParent(bone))
-            if (isRoot(region, characterRigBranch.getBoneName(bone)))
+            if (isRoot(characterRegionStruct, characterRigBranch.getBoneName(bone)))
                 return true;
 
         return false;
     }
 
-    // Whether a bone, by name, is one the rig names for the region's part
-    private boolean isRoot(CharacterRegionStruct region, String boneName) {
-        return region.holdsBody() && region.isPartBone(boneName);
+    private boolean isRoot(CharacterRegionStruct characterRegionStruct, String boneName) {
+        return characterRegionStruct.holdsBody() && characterRegionStruct.isPartBone(boneName);
     }
 
     // Sides \\
 
-    // Whether every bone of a part has a twin across the body, a left or right bone by its name
     private boolean resolveSided(RigHandle rigHandle, int[] partBones) {
 
         for (int i = 0; i < partBones.length; i++)
@@ -391,22 +412,27 @@ class CharacterRegionBranch extends BranchPackage {
         return true;
     }
 
-    // The bone a region is framed about: its part's first bone on the side shown, or the bone its own bones hang from
-    int resolveFrameBone(CharacterRegionStruct region, CharacterEditorSide side, RigHandle rigHandle) {
+    int resolveFrameBone(CharacterRegionStruct characterRegionStruct, CharacterEditorSide side, RigHandle rigHandle) {
 
-        if (region.hasBonePrefix())
-            return rigHandle.getBoneIndex(EditorSetting.CHARACTER_REGION_HAIR_FRAME);
+        if (characterRegionStruct.hasBonePrefix())
+            return rigHandle.getBoneIndex(CharacterEditorSetting.CHARACTER_REGION_HAIR_FRAME);
 
-        if (!region.holdsBody())
+        if (!characterRegionStruct.holdsBody())
             return EngineSetting.INDEX_NOT_FOUND;
 
-        String[] partBoneNames = region.getPartBoneNames();
-        boolean sided = region.isSided();
+        String[] partBoneNames = characterRegionStruct.getPartBoneNames();
+        boolean sided = characterRegionStruct.isSided();
 
         for (int i = 0; i < partBoneNames.length; i++)
             if (rigHandle.hasBone(partBoneNames[i]) && (!sided || side.namesBone(partBoneNames[i])))
                 return rigHandle.getBoneIndex(partBoneNames[i]);
 
         return EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    // Accessible \\
+
+    CharacterRegionStruct getWholeRegion() {
+        return wholeCharacterRegionStruct;
     }
 }

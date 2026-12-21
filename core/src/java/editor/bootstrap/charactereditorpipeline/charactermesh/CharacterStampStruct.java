@@ -65,7 +65,6 @@ public class CharacterStampStruct extends StructPackage {
         return inverted;
     }
 
-    // One for a stroke as drawn, minus one for an inverted stroke
     public float getDirection() {
         return inverted ? -1f : 1f;
     }

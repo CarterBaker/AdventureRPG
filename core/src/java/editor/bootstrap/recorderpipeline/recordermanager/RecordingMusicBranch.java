@@ -11,7 +11,7 @@ import application.bootstrap.musicpipeline.song.SongTempoStruct;
 import application.bootstrap.musicpipeline.songmanager.SongManager;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgUtility;
@@ -40,7 +40,7 @@ class RecordingMusicBranch extends BranchPackage {
     private IntArrayList noteScratch;
     private ObjectArrayList<SongClipStruct> clipScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,6 +52,7 @@ class RecordingMusicBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.songManager = get(SongManager.class);
         this.recordingSoundBranch = get(RecordingSoundBranch.class);
@@ -59,87 +60,81 @@ class RecordingMusicBranch extends BranchPackage {
 
     // Write \\
 
-    // The media file exported as its song, every clip a song can hold by name whether or not it can play now
-    boolean writeSong(File file, RecordingInstance recording) {
-        return ArpgUtility.tryWriteObject(file, SongArpgUtility.writeSong(toSong(recording, false)));
+    boolean writeSong(File file, RecordingInstance recordingInstance) {
+        return ArpgUtility.tryWriteObject(file, SongArpgUtility.writeSong(toSong(recordingInstance, false)));
     }
 
     // Song \\
 
-    // The media file as a song: its tempo map, meter, key, lanes and clips; with playable alone, only the clips that
-    // can sound now — a notes clip's instrument loaded, a song clip's song found
-    SongData toSong(RecordingInstance recording, boolean playable) {
+    SongData toSong(RecordingInstance recordingInstance, boolean playable) {
 
-        SongLaneStruct[] lanes = new SongLaneStruct[recording.getLaneCount()];
+        SongLaneStruct[] lanes = new SongLaneStruct[recordingInstance.getLaneCount()];
 
         for (int i = 0; i < lanes.length; i++)
-            lanes[i] = recording.getLane(i).toSongLane();
+            lanes[i] = recordingInstance.getLane(i).toSongLane();
 
         clipScratch.clear();
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            SongClipStruct songClip = toSongClip(recording, clips.get(i));
+            SongClipStruct songClipStruct = toSongClip(recordingInstance, clips.get(i));
 
-            if (songClip != null && (!playable || isPlayable(songClip)))
-                clipScratch.add(songClip);
+            if (songClipStruct != null && (!playable || isPlayable(songClipStruct)))
+                clipScratch.add(songClipStruct);
         }
 
         return new SongData(
-                recording.getRecordingName(),
+                recordingInstance.getRecordingName(),
                 MusicSetting.SONG_NONE,
-                recording.getDisplayName(),
-                recording.getTempo(),
-                recording.getBeatsPerBar(),
-                recording.getBeatUnit(),
-                recording.getKeyRoot(),
-                recording.getKeyScale(),
+                recordingInstance.getDisplayName(),
+                recordingInstance.getTempo(),
+                recordingInstance.getBeatsPerBar(),
+                recordingInstance.getBeatUnit(),
+                recordingInstance.getKeyRoot(),
+                recordingInstance.getKeyScale(),
                 lanes,
                 clipScratch.toArray(new SongClipStruct[clipScratch.size()]));
     }
 
-    private boolean isPlayable(SongClipStruct songClip) {
-        return switch (songClip.getKind()) {
-            case NOTES -> songClip.getInstrumentID() != MusicSetting.INSTRUMENT_NONE;
-            case SONG -> songClip.getSongHandle() != null;
-            case SOUND -> soundManager.hasSoundFile(songClip.getSoundName());
+    private boolean isPlayable(SongClipStruct songClipStruct) {
+        return switch (songClipStruct.getKind()) {
+            case NOTES -> songClipStruct.getInstrumentID() != MusicSetting.INSTRUMENT_NONE;
+            case SONG -> songClipStruct.getSongHandle() != null;
+            case SOUND -> soundManager.hasSoundFile(songClipStruct.getSoundName());
         };
     }
 
-    // The timeline's clip as the song codec writes it, its span turned into ticks of the tempo map; null for a clip a
-    // song cannot hold
-    private SongClipStruct toSongClip(RecordingInstance recording, RecordingClipStruct clip) {
+    private SongClipStruct toSongClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance) {
 
-        SongTempoStruct tempo = recording.getTempo();
-        int startTick = toTick(tempo, clip.getStart());
-        int length = Math.max(1, toTick(tempo, clip.getEnd()) - startTick);
-        int offset = Math.max(0, startTick - toTick(tempo, clip.getOrigin()));
-        SongClipStruct codec = clip.getSongClip();
+        SongTempoStruct songTempoStruct = recordingInstance.getTempo();
+        int startTick = toTick(songTempoStruct, recordingClipInstance.getStart());
+        int length = Math.max(1, toTick(songTempoStruct, recordingClipInstance.getEnd()) - startTick);
+        int offset = Math.max(0, startTick - toTick(songTempoStruct, recordingClipInstance.getOrigin()));
+        SongClipStruct codecSongClipStruct = recordingClipInstance.getSongClip();
 
-        return switch (clip.getSourceKind()) {
-            case NOTES -> toNotesClip(clip, codec, startTick, length, offset);
-            case SONG -> toSongOfClip(clip, codec, startTick, length, offset);
-            case TAKE -> toSoundOfClip(clip, startTick, length, offset);
+        return switch (recordingClipInstance.getSourceKind()) {
+            case NOTES -> toNotesClip(recordingClipInstance, codecSongClipStruct, startTick, length, offset);
+            case SONG -> toSongOfClip(recordingClipInstance, codecSongClipStruct, startTick, length, offset);
+            case TAKE -> toSoundOfClip(recordingClipInstance, startTick, length, offset);
             case RECORDING -> null;
         };
     }
 
-    // A notes clip from its start with no offset, holding only the notes heard within it, each cut to it
     private SongClipStruct toNotesClip(
-            RecordingClipStruct clip,
-            SongClipStruct codec,
+            RecordingClipInstance recordingClipInstance,
+            SongClipStruct codecSongClipStruct,
             int startTick,
             int length,
             int offset) {
 
         noteScratch.clear();
 
-        for (int note = 0; note < codec.getNoteCount(); note++) {
+        for (int note = 0; note < codecSongClipStruct.getNoteCount(); note++) {
 
-            int noteStart = codec.getNoteStart(note) - offset;
-            int noteEnd = Math.min(noteStart + codec.getNoteLength(note), length);
+            int noteStart = codecSongClipStruct.getNoteStart(note) - offset;
+            int noteEnd = Math.min(noteStart + codecSongClipStruct.getNoteLength(note), length);
 
             noteStart = Math.max(0, noteStart);
 
@@ -148,73 +143,77 @@ class RecordingMusicBranch extends BranchPackage {
 
             noteScratch.add(noteStart);
             noteScratch.add(noteEnd - noteStart);
-            noteScratch.add(codec.getNotePitch(note));
-            noteScratch.add(codec.getNoteVelocity(note));
+            noteScratch.add(codecSongClipStruct.getNotePitch(note));
+            noteScratch.add(codecSongClipStruct.getNoteVelocity(note));
         }
 
         int[] notes = noteScratch.toIntArray();
 
         SongArpgUtility.sortNotes(notes);
 
-        SongClipStruct written = new SongClipStruct(
+        SongClipStruct writtenSongClipStruct = new SongClipStruct(
                 SongClipKind.NOTES,
-                clip.getLane(),
+                recordingClipInstance.getLane(),
                 startTick,
                 length,
                 MusicSetting.DEFAULT_SONG_CLIP_OFFSET,
-                clip.isMuted(),
-                codec.getVolume(),
-                codec.getTranspose(),
-                codec.getInstrumentName(),
+                recordingClipInstance.isMuted(),
+                codecSongClipStruct.getVolume(),
+                codecSongClipStruct.getTranspose(),
+                codecSongClipStruct.getInstrumentName(),
                 notes,
                 MusicSetting.SONG_REFERENCE_NONE,
                 MusicSetting.SONG_REFERENCE_NONE);
 
-        written.resolveInstrument(codec.getInstrumentID());
-        return written;
+        writtenSongClipStruct.resolveInstrument(codecSongClipStruct.getInstrumentID());
+
+        return writtenSongClipStruct;
     }
 
     private SongClipStruct toSongOfClip(
-            RecordingClipStruct clip,
-            SongClipStruct codec,
+            RecordingClipInstance recordingClipInstance,
+            SongClipStruct codecSongClipStruct,
             int startTick,
             int length,
             int offset) {
 
-        SongClipStruct written = new SongClipStruct(
-                SongClipKind.SONG,
-                clip.getLane(),
-                startTick,
-                length,
-                offset,
-                clip.isMuted(),
-                codec != null ? codec.getVolume() : MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
-                codec != null ? codec.getTranspose() : MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
-                MusicSetting.SONG_REFERENCE_NONE,
-                SongArpgUtility.NO_NOTES,
-                clip.getSourceName(),
+        SongClipStruct writtenSongClipStruct = new SongClipStruct(
+                SongClipKind.SONG, recordingClipInstance.getLane(), startTick, length, offset,
+                recordingClipInstance.isMuted(),
+                codecSongClipStruct != null
+                        ? codecSongClipStruct.getVolume()
+                        : MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
+                codecSongClipStruct != null
+                        ? codecSongClipStruct.getTranspose()
+                        : MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
+                MusicSetting.SONG_REFERENCE_NONE, SongArpgUtility.NO_NOTES, recordingClipInstance.getSourceName(),
                 MusicSetting.SONG_REFERENCE_NONE);
-        if (clip.getSong() != null)
-            written.resolveSong(songManager.getSongHandleFromSongName(clip.getSourceName()));
 
-        return written;
+        if (recordingClipInstance.getSong() != null)
+            writtenSongClipStruct.resolveSong(
+                    songManager.getSongHandleFromSongName(recordingClipInstance.getSourceName()));
+
+        return writtenSongClipStruct;
     }
 
-    // A take of one sound alone as a sound clip; null for any other take, which a song cannot hold
-    private SongClipStruct toSoundOfClip(RecordingClipStruct clip, int startTick, int length, int offset) {
+    private SongClipStruct toSoundOfClip(
+            RecordingClipInstance recordingClipInstance,
+            int startTick,
+            int length,
+            int offset) {
 
-        String soundName = recordingSoundBranch.findSoleSound(clip.getTake());
+        String soundName = recordingSoundBranch.findSoleSound(recordingClipInstance.getTake());
 
         if (soundName == null)
             return null;
 
         return new SongClipStruct(
                 SongClipKind.SOUND,
-                clip.getLane(),
+                recordingClipInstance.getLane(),
                 startTick,
                 length,
                 offset,
-                clip.isMuted(),
+                recordingClipInstance.isMuted(),
                 MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
                 MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
                 MusicSetting.SONG_REFERENCE_NONE,
@@ -225,7 +224,7 @@ class RecordingMusicBranch extends BranchPackage {
 
     // Utility \\
 
-    private int toTick(SongTempoStruct tempo, float seconds) {
-        return (int) Math.round(tempo.toTicks(seconds));
+    private int toTick(SongTempoStruct songTempoStruct, float seconds) {
+        return (int) Math.round(songTempoStruct.toTicks(seconds));
     }
 }

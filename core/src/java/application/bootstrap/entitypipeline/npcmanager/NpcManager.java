@@ -24,6 +24,7 @@ import application.bootstrap.entitypipeline.npc.NpcRoamStruct;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
@@ -988,7 +989,7 @@ public class NpcManager extends ManagerPackage {
         AppearanceData appearanceData = entityInstance.getRaceData().getAppearanceData();
         AppearanceHandle appearanceHandle = entityInstance.getAppearanceHandle();
 
-        for (int i = 0; i < SkinnedColor.VALUES.length; i++) {
+        for (int i = 0; i < GeometrySetting.SKINNED_COLOR_COUNT; i++) {
             Color color = appearanceData.getPalette(SkinnedColor.VALUES[i])[npcLineageStruct.getColorIndex(i)];
 
             appearanceHandle.setColor(SkinnedColor.VALUES[i], color.r, color.g, color.b);

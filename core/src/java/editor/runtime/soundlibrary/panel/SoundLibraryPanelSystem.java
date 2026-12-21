@@ -1,15 +1,15 @@
 package editor.runtime.soundlibrary.panel;
 
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.element.DimensionValueStruct;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.soundlibrarypipeline.SoundLibrarySetting;
 import editor.bootstrap.soundlibrarypipeline.soundlibrarymanager.SoundLibraryManager;
 import editor.runtime.EditorSetting;
@@ -85,7 +85,7 @@ public class SoundLibraryPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.libraryMenu = menuManager.openMenu(EditorSetting.SOUND_LIBRARY_MENU, window);
 
         this.statusLabel = requireEntryPoint(SoundLibrarySetting.ENTRY_STATUS);

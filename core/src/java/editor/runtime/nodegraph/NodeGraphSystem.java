@@ -1,16 +1,16 @@
 package editor.runtime.nodegraph;
 
-import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.runtime.EditorSetting;
 import engine.input.Buttons;
 import engine.root.EngineSetting;
@@ -140,7 +140,7 @@ public class NodeGraphSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.graphMenu = menuManager.openMenu(EditorSetting.MENU_NODE_GRAPH, window);
         this.linkLayer = graphMenu.getEntryPoint(EditorSetting.ENTRY_NODE_GRAPH_LINKS);
         this.nodeLayer = graphMenu.getEntryPoint(EditorSetting.ENTRY_NODE_GRAPH_NODES);

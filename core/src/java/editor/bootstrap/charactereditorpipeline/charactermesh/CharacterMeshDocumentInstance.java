@@ -37,14 +37,14 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     private ArpgObjectStruct sourceArpg;
 
     // Mesh
-    private RiggedMeshStruct mesh;
+    private RiggedMeshStruct riggedMeshStruct;
 
     // Selection
     private BooleanArrayList selection;
     private FloatArrayList selectionWeights;
     private int activeVertex;
 
-    // UV Selection — one flag per face corner, four a face
+    // UV Selection
     private BooleanArrayList cornerSelection;
 
     // Hidden
@@ -62,7 +62,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     // History
     private ObjectArrayList<CharacterMeshHistoryStruct> undoSteps;
     private ObjectArrayList<CharacterMeshHistoryStruct> redoSteps;
-    private CharacterMeshHistoryStruct openStep;
+    private CharacterMeshHistoryStruct openStepCharacterMeshHistoryStruct;
 
     // State
     private boolean dirty;
@@ -70,7 +70,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(MeshHandle meshHandle, ArpgObjectStruct sourceArpg, RiggedMeshStruct mesh) {
+    public void constructor(MeshHandle meshHandle, ArpgObjectStruct sourceArpg, RiggedMeshStruct riggedMeshStruct) {
 
         // Identity
         this.meshName = meshHandle.getMeshName();
@@ -96,16 +96,15 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         this.undoSteps = new ObjectArrayList<>();
         this.redoSteps = new ObjectArrayList<>();
 
-        replace(sourceArpg, mesh);
+        replace(sourceArpg, riggedMeshStruct);
     }
 
     // Management \\
 
-    // Takes the file as read from disk again, dropping the selection and every unsaved change
-    public void replace(ArpgObjectStruct sourceArpg, RiggedMeshStruct mesh) {
+    public void replace(ArpgObjectStruct sourceArpg, RiggedMeshStruct riggedMeshStruct) {
 
         this.sourceArpg = sourceArpg;
-        this.mesh = mesh;
+        this.riggedMeshStruct = riggedMeshStruct;
         this.activeVertex = EngineSetting.INDEX_NOT_FOUND;
         this.mirrorStale = true;
         this.dirty = false;
@@ -121,50 +120,47 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     }
 
     public void markSaved(ArpgObjectStruct sourceArpg) {
+
         this.sourceArpg = sourceArpg;
         this.dirty = false;
         this.revision++;
     }
 
-    // Geometry changed: the mesh needs saving, viewports redrawing and the mirror pairs finding again
     public void markEdited() {
+
         this.dirty = true;
         this.mirrorStale = true;
         this.revision++;
     }
 
-    // Puts one side of an undo step back: its mesh, its selection and whether it held unsaved changes
-    public void restore(CharacterMeshHistoryStruct step) {
+    public void restore(CharacterMeshHistoryStruct stepCharacterMeshHistoryStruct) {
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
-        mesh.set(step.getMesh());
+        riggedMeshStruct.set(stepCharacterMeshHistoryStruct.getMesh());
 
-        if (mesh.getVertexCount() != vertexCount)
+        if (riggedMeshStruct.getVertexCount() != vertexCount)
             hidden.clear();
 
         selection.clear();
-        selection.addAll(step.getSelection());
+        selection.addAll(stepCharacterMeshHistoryStruct.getSelection());
         selectionWeights.clear();
-        selectionWeights.addAll(step.getSelectionWeights());
+        selectionWeights.addAll(stepCharacterMeshHistoryStruct.getSelectionWeights());
         cornerSelection.clear();
         syncSelection();
 
-        this.dirty = step.isDirty();
+        this.dirty = stepCharacterMeshHistoryStruct.isDirty();
         this.mirrorStale = true;
         this.revision++;
     }
 
-    // Selection changed
     public void markSelectionChanged() {
         this.revision++;
     }
 
-    // Keeps one selection flag, weight and hidden flag per vertex, new vertices unselected and shown, after the vertex
-    // count changes; every vertex outside the selection is held whole again
     public void syncSelection() {
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         selection.size(vertexCount);
         selectionWeights.size(vertexCount);
@@ -186,10 +182,9 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         syncCornerSelection();
     }
 
-    // One flag per face corner; a change in the face count renumbers the faces, so the corners selected are dropped
     private void syncCornerSelection() {
 
-        int cornerCount = mesh.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT;
+        int cornerCount = riggedMeshStruct.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT;
 
         if (cornerSelection.size() == cornerCount)
             return;
@@ -203,7 +198,6 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     }
 
     public void clearCornerSelection() {
-
         for (int i = 0; i < cornerSelection.size(); i++)
             cornerSelection.set(i, false);
     }
@@ -212,7 +206,6 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         this.activeVertex = activeVertex;
     }
 
-    // Hides a vertex or shows it again; a hidden vertex leaves the selection
     public void setHidden(int vertexIndex, boolean hide) {
 
         if (hidden.getBoolean(vertexIndex) == hide)
@@ -225,22 +218,22 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
             selection.set(vertexIndex, false);
     }
 
-    // The hidden flags just written in place over a renumbering, counted again
     public void markHiddenRemapped() {
+
         syncSelection();
         this.revision++;
     }
 
-    public void setOpenStep(CharacterMeshHistoryStruct openStep) {
-        this.openStep = openStep;
+    public void setOpenStep(CharacterMeshHistoryStruct openStepCharacterMeshHistoryStruct) {
+        this.openStepCharacterMeshHistoryStruct = openStepCharacterMeshHistoryStruct;
     }
 
     public void markMirrorResolved() {
         this.mirrorStale = false;
     }
 
-    // The shape key being sculpted changed; its base positions are held in getShapeBase()
     public void setEditShape(int editShape) {
+
         this.editShape = editShape;
         this.revision++;
     }
@@ -260,7 +253,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     }
 
     public RiggedMeshStruct getMesh() {
-        return mesh;
+        return riggedMeshStruct;
     }
 
     public BooleanArrayList getSelection() {
@@ -279,7 +272,6 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         return selectionWeights;
     }
 
-    // How much of a vertex the selection holds, none when it is not selected
     public float getSelectionWeight(int vertexIndex) {
         return selection.getBoolean(vertexIndex) ? selectionWeights.getFloat(vertexIndex) : 0f;
     }
@@ -304,14 +296,13 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         return hiddenCount;
     }
 
-    // Whether a face stands on a hidden vertex, so it is left out of the preview and hides nothing behind it
     public boolean isFaceHidden(int faceIndex) {
 
         if (hiddenCount == 0)
             return false;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (hidden.getBoolean(mesh.getFaceVertex(faceIndex, c)))
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (hidden.getBoolean(riggedMeshStruct.getFaceVertex(faceIndex, c)))
                 return true;
 
         return false;
@@ -334,11 +325,11 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     }
 
     public CharacterMeshHistoryStruct getOpenStep() {
-        return openStep;
+        return openStepCharacterMeshHistoryStruct;
     }
 
     public boolean hasOpenStep() {
-        return openStep != null;
+        return openStepCharacterMeshHistoryStruct != null;
     }
 
     public int getEditShape() {

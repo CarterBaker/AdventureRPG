@@ -21,7 +21,7 @@ public class AnimationDocumentInstance extends InstancePackage {
 
     // Preview
     private RigHandle rigHandle;
-    private AnimationClipHandle previewClip;
+    private AnimationClipHandle previewAnimationClipHandle;
     private String previewError;
     private int previewRevision;
 
@@ -35,10 +35,10 @@ public class AnimationDocumentInstance extends InstancePackage {
 
     // Management \\
 
-    public void setPreview(RigHandle rigHandle, AnimationClipHandle previewClip) {
+    public void setPreview(RigHandle rigHandle, AnimationClipHandle previewAnimationClipHandle) {
 
         this.rigHandle = rigHandle;
-        this.previewClip = previewClip;
+        this.previewAnimationClipHandle = previewAnimationClipHandle;
         this.previewError = null;
         this.previewRevision++;
     }
@@ -46,7 +46,7 @@ public class AnimationDocumentInstance extends InstancePackage {
     public void refusePreview(RigHandle rigHandle, String previewError) {
 
         this.rigHandle = rigHandle;
-        this.previewClip = null;
+        this.previewAnimationClipHandle = null;
         this.previewError = previewError;
         this.previewRevision++;
     }
@@ -66,15 +66,15 @@ public class AnimationDocumentInstance extends InstancePackage {
     }
 
     public boolean hasPreviewClip() {
-        return previewClip != null;
+        return previewAnimationClipHandle != null;
     }
 
     public AnimationClipHandle getPreviewClip() {
-        return previewClip;
+        return previewAnimationClipHandle;
     }
 
     public float getDuration() {
-        return previewClip != null ? previewClip.getDuration() : 0f;
+        return previewAnimationClipHandle != null ? previewAnimationClipHandle.getDuration() : 0f;
     }
 
     public boolean hasPreviewError() {

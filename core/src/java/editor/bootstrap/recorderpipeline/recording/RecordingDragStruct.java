@@ -27,7 +27,7 @@ public class RecordingDragStruct extends StructPackage {
     private int index;
     private int node;
     private String name;
-    private WindowInstance window;
+    private WindowInstance windowInstance;
 
     // Press
     private float pressX;
@@ -69,7 +69,7 @@ public class RecordingDragStruct extends StructPackage {
             RecorderDragKind kind,
             int index,
             int node,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY,
             float pressTime,
@@ -81,7 +81,7 @@ public class RecordingDragStruct extends StructPackage {
         this.index = index;
         this.node = node;
         this.name = null;
-        this.window = window;
+        this.windowInstance = windowInstance;
 
         // Press
         this.pressX = pressX;
@@ -98,42 +98,41 @@ public class RecordingDragStruct extends StructPackage {
         this.target = EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // What is carried named rather than counted, as a saved recording is
     public void carry(String name) {
         this.name = name;
     }
 
-    // The key taken hold of as it stood, and the value under the cursor, so a drag moves it by how far it travels
     public void anchorKey(float keyTime, double keyValue, double pressValue) {
+
         this.keyTime = keyTime;
         this.keyValue = keyValue;
         this.pressValue = pressValue;
     }
 
-    // The value under the cursor where a press on nothing on the graph began, so the graph can follow the cursor
     public void anchorValue(double pressValue) {
         this.pressValue = pressValue;
     }
 
-    // Whether the press adds to the keys selected or takes from them, and whether the key pressed was selected already
     public void anchorSelection(boolean extending, boolean subtracting, boolean keySelected) {
+
         this.extending = extending;
         this.subtracting = subtracting;
         this.keySelected = keySelected;
     }
 
-    // The moment and value a box reaches to from where it began
     public void reach(float reachTime, double reachValue) {
+
         this.reachTime = reachTime;
         this.reachValue = reachValue;
     }
 
     public void clear() {
+
         this.kind = RecorderDragKind.NONE;
         this.index = EngineSetting.INDEX_NOT_FOUND;
         this.node = EngineSetting.INDEX_NOT_FOUND;
         this.name = null;
-        this.window = null;
+        this.windowInstance = null;
         this.overLanes = false;
         this.overKeys = false;
         this.moved = false;
@@ -143,12 +142,10 @@ public class RecordingDragStruct extends StructPackage {
         this.target = EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The clip edge what is carried is aimed at, -1 for none
     public void aim(int target) {
         this.target = target;
     }
 
-    // Travel past the threshold from where the press began makes it a drag for good
     public void travel(float x, float y, float threshold) {
 
         this.reachY = y;
@@ -158,14 +155,15 @@ public class RecordingDragStruct extends StructPackage {
     }
 
     public void land(boolean overLanes, float landingStart, int landingLane) {
+
         this.overLanes = overLanes;
         this.overKeys = false;
         this.landingStart = landingStart;
         this.landingLane = landingLane;
     }
 
-    // Over the Keys pane's rows rather than the lanes, at the moment under the cursor
     public void landOnKeys(float landingStart) {
+
         this.overLanes = false;
         this.overKeys = true;
         this.landingStart = landingStart;
@@ -190,13 +188,12 @@ public class RecordingDragStruct extends StructPackage {
         return node;
     }
 
-    // The name of what is carried, null for what is counted instead
     public String getName() {
         return name;
     }
 
     public WindowInstance getWindow() {
-        return window;
+        return windowInstance;
     }
 
     public float getPressX() {
@@ -207,7 +204,6 @@ public class RecordingDragStruct extends StructPackage {
         return pressY;
     }
 
-    // How high the cursor stands now, as it last travelled
     public float getReachY() {
         return reachY;
     }
@@ -226,10 +222,6 @@ public class RecordingDragStruct extends StructPackage {
 
     public float getKeyTime() {
         return keyTime;
-    }
-
-    public double getKeyValue() {
-        return keyValue;
     }
 
     public double getPressValue() {

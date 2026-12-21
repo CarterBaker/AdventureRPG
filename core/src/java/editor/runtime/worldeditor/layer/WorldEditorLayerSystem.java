@@ -1,7 +1,7 @@
 package editor.runtime.worldeditor.layer;
 
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import engine.root.SystemPackage;
 import engine.util.arpg.ArpgUtility;

@@ -16,6 +16,9 @@ public class CurveUtility extends EngineUtility {
      * four weights of a uniform cubic B-spline. None of it allocates.
      */
 
+    // Bezier
+    private static final float BEZIER_HANDLE_DIVISOR = 3f;
+
     // Hermite
     private static final float HERMITE_CUBIC = 2f;
     private static final float HERMITE_SQUARE = 3f;
@@ -109,6 +112,14 @@ public class CurveUtility extends EngineUtility {
         return u;
     }
 
+    public static float toHandleOffset(float reach) {
+        return reach / BEZIER_HANDLE_DIVISOR;
+    }
+
+    public static double toHandleOffset(double reach) {
+        return reach / BEZIER_HANDLE_DIVISOR;
+    }
+
     // Slopes \\
 
     public static double resolveSmoothSlope(double before, double after, double spanBefore, double spanAfter) {
@@ -133,6 +144,34 @@ public class CurveUtility extends EngineUtility {
                 + (cube - HERMITE_TANGENT_SQUARE * square + share) * span * startTangent
                 + (HERMITE_SQUARE * square - HERMITE_CUBIC * cube) * end
                 + (cube - square) * span * endTangent;
+    }
+
+    public static double hermiteStartWeight(double share) {
+
+        double square = share * share;
+
+        return HERMITE_CUBIC * square * share - HERMITE_SQUARE * square + 1.0;
+    }
+
+    public static double hermiteStartTangentWeight(double share) {
+
+        double square = share * share;
+
+        return square * share - HERMITE_TANGENT_SQUARE * square + share;
+    }
+
+    public static double hermiteEndWeight(double share) {
+
+        double square = share * share;
+
+        return HERMITE_SQUARE * square - HERMITE_CUBIC * square * share;
+    }
+
+    public static double hermiteEndTangentWeight(double share) {
+
+        double square = share * share;
+
+        return square * share - square;
     }
 
     // Easing \\

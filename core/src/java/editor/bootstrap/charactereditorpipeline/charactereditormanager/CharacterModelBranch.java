@@ -10,13 +10,13 @@ import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
+import editor.bootstrap.charactereditorpipeline.gltf.GltfImportStruct;
 import editor.bootstrap.charactereditorpipeline.util.GltfExportUtility;
-import editor.bootstrap.charactereditorpipeline.util.GltfImportStruct;
 import editor.bootstrap.charactereditorpipeline.util.GltfImportUtility;
 import editor.bootstrap.charactereditorpipeline.util.GltfReadUtility;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -48,23 +48,24 @@ public class CharacterModelBranch extends BranchPackage {
     private File modelRoot;
 
     // Import
-    private GltfImportStruct model;
+    private GltfImportStruct modelGltfImportStruct;
     private String modelName;
     private String[] textures;
     private MeshZone[] zones;
     private String hangBone;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Directory
-        this.modelRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.MODEL_USER_DIRECTORY);
+        this.modelRoot = WorkspaceUtility.resolveFolder(internal.path, CharacterEditorSetting.MODEL_USER_DIRECTORY);
     }
 
     @Override
     protected void get() {
+
         this.meshManager = get(MeshManager.class);
         this.textureManager = get(TextureManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
@@ -76,27 +77,30 @@ public class CharacterModelBranch extends BranchPackage {
 
     public void exportModel() {
 
-        CharacterMeshDocumentInstance document = characterEditorManager.getActiveMeshDocument();
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = characterEditorManager.getActiveMeshDocument();
 
-        if (document == null) {
-            characterEditorManager.setStatusMessage(EditorSetting.MODEL_MESSAGE_NO_MESH);
+        if (characterMeshDocumentInstance == null) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.MODEL_MESSAGE_NO_MESH);
             return;
         }
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int[] normals = new int[mesh.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT];
-        String name = new File(document.getMeshName()).getName();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int[] normals = new int[riggedMeshStruct.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT];
+        String name = new File(characterMeshDocumentInstance.getMeshName()).getName();
         File file = resolveModelFile(name);
 
-        meshManager.packRiggedNormals(mesh, normals);
+        meshManager.packRiggedNormals(riggedMeshStruct, normals);
 
         try {
             modelRoot.mkdirs();
-            Files.write(file.toPath(), GltfExportUtility.export(mesh, mesh.getRigHandle(), name, normals));
-            characterEditorManager.setStatusMessage(EditorSetting.MODEL_MESSAGE_EXPORTED + file.getAbsolutePath());
+            Files.write(
+                    file.toPath(),
+                    GltfExportUtility.export(riggedMeshStruct, riggedMeshStruct.getRigHandle(), name, normals));
+            characterEditorManager.setStatusMessage(
+                    CharacterEditorSetting.MODEL_MESSAGE_EXPORTED + file.getAbsolutePath());
         } catch (IOException e) {
             characterEditorManager.setStatusMessage(
-                    EditorSetting.MODEL_MESSAGE_EXPORT_FAILED + file.getAbsolutePath());
+                    CharacterEditorSetting.MODEL_MESSAGE_EXPORT_FAILED + file.getAbsolutePath());
         }
     }
 
@@ -104,43 +108,46 @@ public class CharacterModelBranch extends BranchPackage {
 
     private File resolveModelFile(String name) {
 
-        String extension = "." + EditorSetting.GLTF_FILE_EXTENSION;
+        String extension = EngineSetting.EXTENSION_SEPARATOR + CharacterEditorSetting.GLTF_FILE_EXTENSION;
+
         return new File(modelRoot, name.toLowerCase().endsWith(extension) ? name : name + extension);
     }
 
     // Import \\
 
-    // Opens the .glb picked and reads what it holds; a refusal is left in the status line and nothing is imported
     public void beginImport(File file) {
 
-        this.model = null;
+        this.modelGltfImportStruct = null;
         this.hangBone = null;
         this.modelName = file.getName();
 
         if (characterEditorManager.getActiveMeshDocument() == null) {
-            characterEditorManager.setStatusMessage(EditorSetting.MODEL_MESSAGE_NO_MESH);
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.MODEL_MESSAGE_NO_MESH);
             return;
         }
 
         try {
-            this.model = GltfImportUtility.inspect(
+            this.modelGltfImportStruct = GltfImportUtility.inspect(
                     GltfReadUtility.read(Files.readAllBytes(file.toPath())));
         } catch (IOException | InternalException e) {
             refuse(e);
             return;
         }
 
-        this.textures = new String[model.getMaterialCount()];
-        this.zones = new MeshZone[model.getMaterialCount()];
+        this.textures = new String[modelGltfImportStruct.getMaterialCount()];
+        this.zones = new MeshZone[modelGltfImportStruct.getMaterialCount()];
 
         for (int m = 0; m < textures.length; m++) {
-            textures[m] = isTexture(model.getMaterialTexture(m)) ? model.getMaterialTexture(m) : null;
-            zones[m] = findZone(model.getMaterialZone(m));
+            textures[m] =
+                    isTexture(modelGltfImportStruct.getMaterialTexture(m))
+                            ? modelGltfImportStruct.getMaterialTexture(m)
+                            : null;
+            zones[m] = findZone(modelGltfImportStruct.getMaterialZone(m));
         }
     }
 
     public boolean isImporting() {
-        return model != null;
+        return modelGltfImportStruct != null;
     }
 
     private RigHandle getRigHandle() {
@@ -149,40 +156,40 @@ public class CharacterModelBranch extends BranchPackage {
 
     private void refuse(Exception failure) {
 
-        this.model = null;
-        characterEditorManager.setStatusMessage(EditorSetting.MODEL_MESSAGE_REFUSED + failure.getMessage());
+        this.modelGltfImportStruct = null;
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.MODEL_MESSAGE_REFUSED + failure.getMessage());
     }
 
     // Bones \\
 
     public boolean hasMissingBones() {
-        return !GltfImportUtility.findMissingBones(model, getRigHandle()).isEmpty();
+        return !GltfImportUtility.findMissingBones(modelGltfImportStruct, getRigHandle()).isEmpty();
     }
 
     public String describeMissingBones() {
-        return String.join(", ", GltfImportUtility.findMissingBones(model, getRigHandle()));
+        return String.join(", ", GltfImportUtility.findMissingBones(modelGltfImportStruct, getRigHandle()));
     }
 
-    // Adds the bones the model weighs onto and the rig lacks, each under the joint it hangs from in the file; the
-    // import ends here and is run again against the rig as it now stands
     public void addMissingBones() {
 
-        ObjectArrayList<String> names = GltfImportUtility.findMissingBones(model, getRigHandle());
+        ObjectArrayList<String> names = GltfImportUtility.findMissingBones(modelGltfImportStruct, getRigHandle());
         ObjectArrayList<String> parents = new ObjectArrayList<>(names.size());
-        float[] points = new float[names.size() * 3];
+        float[] points = new float[names.size() * EngineSetting.AXIS_COUNT];
 
         for (int i = 0; i < names.size(); i++) {
-            parents.add(model.getJointParent(names.get(i)));
-            System.arraycopy(model.getJointPoints(), model.getJointPointOffset(names.get(i)), points, i * 3, 3);
+            parents.add(modelGltfImportStruct.getJointParent(names.get(i)));
+            System.arraycopy(
+                    modelGltfImportStruct.getJointPoints(), modelGltfImportStruct.getJointPointOffset(names.get(i)),
+                    points, i * EngineSetting.AXIS_COUNT, EngineSetting.AXIS_COUNT);
         }
 
-        this.model = null;
+        this.modelGltfImportStruct = null;
         characterEditorManager.addRigBones(names, parents, points);
-        characterEditorManager.setStatusMessage(names.size() + EditorSetting.MODEL_MESSAGE_BONES_ADDED);
+        characterEditorManager.setStatusMessage(names.size() + CharacterEditorSetting.MODEL_MESSAGE_BONES_ADDED);
     }
 
     public boolean needsHangBone() {
-        return !model.isSkinned() && hangBone == null;
+        return !modelGltfImportStruct.isSkinned() && hangBone == null;
     }
 
     public boolean isBone(String boneName) {
@@ -203,11 +210,11 @@ public class CharacterModelBranch extends BranchPackage {
         return findOpenMaterial() != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The name of the material the next texture or zone is asked for
     public String getOpenMaterialName() {
 
-        String name = model.getMaterialName(findOpenMaterial());
-        return name.isEmpty() ? EditorSetting.MODEL_UNNAMED_MATERIAL : name;
+        String name = modelGltfImportStruct.getMaterialName(findOpenMaterial());
+
+        return name.isEmpty() ? CharacterEditorSetting.MODEL_UNNAMED_MATERIAL : name;
     }
 
     public boolean isTexture(String textureName) {
@@ -226,11 +233,10 @@ public class CharacterModelBranch extends BranchPackage {
         zones[findOpenMaterial()] = findZone(zoneName);
     }
 
-    // The first material a face uses that still lacks its texture or its zone
     private int findOpenMaterial() {
 
         for (int m = 0; m < textures.length; m++)
-            if (model.isMaterialUsed(m) && (textures[m] == null || zones[m] == null))
+            if (modelGltfImportStruct.isMaterialUsed(m) && (textures[m] == null || zones[m] == null))
                 return m;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -247,25 +253,26 @@ public class CharacterModelBranch extends BranchPackage {
 
     // Finish \\
 
-    // The model takes the open mesh's place as one edit, refused like any edit that would pass the mesh's limits
     public void finishImport() {
 
-        CharacterMeshDocumentInstance document = characterEditorManager.getActiveMeshDocument();
-        RiggedMeshStruct mesh;
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = characterEditorManager.getActiveMeshDocument();
+        RiggedMeshStruct riggedMeshStruct;
 
         try {
-            mesh = GltfImportUtility.build(model, getRigHandle(), textures, zones, hangBone);
+            riggedMeshStruct =
+                    GltfImportUtility.build(modelGltfImportStruct, getRigHandle(), textures, zones, hangBone);
         } catch (InternalException e) {
             refuse(e);
             return;
         }
 
-        this.model = null;
-        characterHistoryBranch.begin(document);
-        document.getMesh().set(mesh);
+        this.modelGltfImportStruct = null;
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
+        characterMeshDocumentInstance.getMesh().set(riggedMeshStruct);
 
-        if (characterMeshBranch.finishEdit(document))
-            characterEditorManager.setStatusMessage(EditorSetting.MODEL_MESSAGE_IMPORTED + mesh.getFaceCount()
-                    + EditorSetting.MODEL_MESSAGE_IMPORTED_QUADS + modelName);
+        if (characterMeshBranch.finishEdit(characterMeshDocumentInstance))
+            characterEditorManager.setStatusMessage(
+                    CharacterEditorSetting.MODEL_MESSAGE_IMPORTED + riggedMeshStruct.getFaceCount()
+                            + CharacterEditorSetting.MODEL_MESSAGE_IMPORTED_QUADS + modelName);
     }
 }

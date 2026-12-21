@@ -3,6 +3,7 @@ package editor.runtime.worldmap.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -11,9 +12,8 @@ import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurface
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import editor.runtime.input.EditorInputSystem;
 import editor.runtime.EditorSetting;
+import editor.runtime.input.EditorInputSystem;
 import editor.runtime.worldmap.WorldMapSetting;
 import editor.runtime.worldmap.view.WorldMapViewSystem;
 import engine.root.SystemPackage;
@@ -71,7 +71,7 @@ public class WorldMapMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.statusMenu = menuManager.openMenu(WorldMapSetting.MENU_STATUS, window);
     }
 

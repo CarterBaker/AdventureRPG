@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigIkChainStruct;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.infopipeline.InfoSetting;
@@ -60,13 +61,13 @@ public class AnimationEditorManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, AnimationDocumentInstance> clipName2AnimationDocument;
 
     // Active
-    private AnimationDocumentInstance activeDocument;
+    private AnimationDocumentInstance activeAnimationDocumentInstance;
     private int selectedBoneIndex;
     private String characterName;
 
     // Clipboard
     private ObjectArrayList<float[]> clipboardPoses;
-    private RigHandle clipboardRig;
+    private RigHandle clipboardRigHandle;
 
     // Pose
     private float[] poseStart;
@@ -79,10 +80,11 @@ public class AnimationEditorManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Scratch — the clips the Palette tab lists, in its order
+    // Scratch
     private ObjectArrayList<String> paletteClipNames;
+    private StringBuilder statusStringBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -96,23 +98,25 @@ public class AnimationEditorManager extends ManagerPackage {
         // Palette
         this.clipName2AnimationDocument = new Object2ObjectOpenHashMap<>();
 
+        // Active
+        this.characterName = EntitySetting.DEFAULT_PLAYER_RACE;
+
         // Clipboard
         this.clipboardPoses = new ObjectArrayList<>();
 
         // Pose
         this.poseBoneNames = new ObjectArrayList<>();
         this.posePoses = new ObjectArrayList<>();
-        this.chainPoseStarts = new float[2][];
+        this.chainPoseStarts = new float[AnimationEditorSetting.ANIMATION_EDITOR_CHAIN_POSED_LINKS][];
 
         // Scratch
         this.paletteClipNames = new ObjectArrayList<>();
-
-        // Active
-        this.characterName = EntitySetting.DEFAULT_PLAYER_RACE;
+        this.statusStringBuilder = new StringBuilder();
     }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.entityManager = get(EntityManager.class);
         this.toolManager = get(ToolManager.class);
@@ -122,6 +126,7 @@ public class AnimationEditorManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::openEntry);
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::refreshEntry);
         infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::closeEntry);
@@ -129,15 +134,15 @@ public class AnimationEditorManager extends ManagerPackage {
 
     // Update \\
 
-    // The bone the recorder's Keys tab shows is the bone selected here
     @Override
     protected void update() {
 
-        if (activeDocument == null || !activeDocument.hasRig() || posing || !isOnTimeline())
+        if (activeAnimationDocumentInstance == null || !activeAnimationDocumentInstance.hasRig() || posing
+                || !isOnTimeline())
             return;
 
         String boneName = recorderManager.getSelectedBoneName();
-        RigHandle rigHandle = activeDocument.getRigHandle();
+        RigHandle rigHandle = activeAnimationDocumentInstance.getRigHandle();
 
         if (boneName == null || !rigHandle.hasBone(boneName))
             return;
@@ -153,51 +158,54 @@ public class AnimationEditorManager extends ManagerPackage {
 
     // Clips \\
 
-    private void openEntry(InfoEntryStruct entry) {
+    private void openEntry(InfoEntryStruct infoEntryStruct) {
 
-        AnimationDocumentInstance document = clipName2AnimationDocument.get(entry.getEntryName());
+        AnimationDocumentInstance animationDocumentInstance =
+                clipName2AnimationDocument.get(infoEntryStruct.getEntryName());
 
-        if (document == null) {
-            document = create(AnimationDocumentInstance.class);
-            document.constructor(entry.getEntryName());
-            clipName2AnimationDocument.put(entry.getEntryName(), document);
-            animationPreviewBranch.rebuild(document, entry.getArpg());
+        if (animationDocumentInstance == null) {
+            animationDocumentInstance = create(AnimationDocumentInstance.class);
+            animationDocumentInstance.constructor(infoEntryStruct.getEntryName());
+            clipName2AnimationDocument.put(infoEntryStruct.getEntryName(), animationDocumentInstance);
+            animationPreviewBranch.rebuild(animationDocumentInstance, infoEntryStruct.getArpg());
         }
 
-        if (document != activeDocument)
-            activate(document);
+        if (animationDocumentInstance != activeAnimationDocumentInstance)
+            activate(animationDocumentInstance);
     }
 
-    private void refreshEntry(InfoEntryStruct entry) {
+    private void refreshEntry(InfoEntryStruct infoEntryStruct) {
 
-        AnimationDocumentInstance document = clipName2AnimationDocument.get(entry.getEntryName());
+        AnimationDocumentInstance animationDocumentInstance =
+                clipName2AnimationDocument.get(infoEntryStruct.getEntryName());
 
-        if (document == null)
+        if (animationDocumentInstance == null)
             return;
 
-        animationPreviewBranch.rebuild(document, entry.getArpg());
+        animationPreviewBranch.rebuild(animationDocumentInstance, infoEntryStruct.getArpg());
 
-        if (document == activeDocument)
+        if (animationDocumentInstance == activeAnimationDocumentInstance)
             resolveSelection();
 
         notifyChanged();
     }
 
-    private void closeEntry(InfoEntryStruct entry) {
+    private void closeEntry(InfoEntryStruct infoEntryStruct) {
 
-        AnimationDocumentInstance document = clipName2AnimationDocument.remove(entry.getEntryName());
+        AnimationDocumentInstance animationDocumentInstance =
+                clipName2AnimationDocument.remove(infoEntryStruct.getEntryName());
 
-        if (document != null && document == activeDocument)
+        if (animationDocumentInstance != null && animationDocumentInstance == activeAnimationDocumentInstance)
             activate(null);
     }
 
-    private void activate(AnimationDocumentInstance document) {
+    private void activate(AnimationDocumentInstance animationDocumentInstance) {
 
-        this.activeDocument = document;
+        this.activeAnimationDocumentInstance = animationDocumentInstance;
         this.selectedBoneIndex = 0;
         this.statusMessage = null;
 
-        if (document != null) {
+        if (animationDocumentInstance != null) {
             resolveSelection();
             openCharacterRace();
             claimTimeline();
@@ -206,40 +214,38 @@ public class AnimationEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The clip picked to be opened here and on the timeline, through InfoManager so every window follows
     public void openClip(String clipName) {
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
     }
 
-    // The active clip made the one the recorder's timeline holds, so its keys, playhead and history are this
-    // editor's; false while no clip is active or it cannot be opened there
     private boolean claimTimeline() {
 
-        if (activeDocument == null)
+        if (activeAnimationDocumentInstance == null)
             return false;
 
-        recorderManager.openAnimation(activeDocument.getClipName());
+        recorderManager.openAnimation(activeAnimationDocumentInstance.getClipName());
+
         return isOnTimeline();
     }
 
-    // True while the Recorder records keys; otherwise the status says to press Record
     private boolean isRecordingKeys() {
 
         if (recorderManager.isAutoKeying())
             return true;
 
-        setStatusMessage(EditorSetting.ANIMATION_EDITOR_STATUS_NOT_RECORDING);
+        setStatusMessage(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NOT_RECORDING);
+
         return false;
     }
 
     private boolean isOnTimeline() {
-        return activeDocument != null && recorderManager.isAnimationOpen(activeDocument.getClipName());
+        return activeAnimationDocumentInstance != null
+                && recorderManager.isAnimationOpen(activeAnimationDocumentInstance.getClipName());
     }
 
-    // Keeps the selected bone and the character on the rig the clip names now
     private void resolveSelection() {
 
-        RigHandle rigHandle = activeDocument.getRigHandle();
+        RigHandle rigHandle = activeAnimationDocumentInstance.getRigHandle();
 
         if (rigHandle == null || selectedBoneIndex >= rigHandle.getBoneCount())
             this.selectedBoneIndex = 0;
@@ -260,51 +266,58 @@ public class AnimationEditorManager extends ManagerPackage {
         if (!isClipNameAvailable(localName))
             return;
 
-        RigHandle characterRig = getCharacterRig();
-        String rigName = activeDocument != null
-                ? ArpgUtility.getString(
-                        getClipArpg(),
-                        EditorSetting.ANIMATION_EDITOR_FIELD_RIG,
-                        EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG)
-                : characterRig != null ? characterRig.getRigName() : EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG;
+        RigHandle characterRigHandle = getCharacterRig();
+        String rigName =
+                activeAnimationDocumentInstance != null
+                        ? ArpgUtility.getString(
+                                getClipArpg(), AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG,
+                                AnimationEditorSetting.ANIMATION_EDITOR_DEFAULT_RIG)
+                        : characterRigHandle != null
+                        ? characterRigHandle.getRigName()
+                        : AnimationEditorSetting.ANIMATION_EDITOR_DEFAULT_RIG;
 
         infoManager.createDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, toSiblingName(localName), root -> {
-            root.addProperty(EditorSetting.ANIMATION_EDITOR_FIELD_RIG, rigName);
-            root.addProperty(EditorSetting.ANIMATION_EDITOR_FIELD_LOOP, false);
-            root.add(EditorSetting.ANIMATION_EDITOR_FIELD_TRACKS, new ArpgObjectStruct());
+            root.addProperty(AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG, rigName);
+            root.addProperty(AnimationEditorSetting.ANIMATION_EDITOR_FIELD_LOOP, false);
+            root.add(AnimationEditorSetting.ANIMATION_EDITOR_FIELD_TRACKS, new ArpgObjectStruct());
         });
-        setStatusMessage(EditorSetting.ANIMATION_EDITOR_MESSAGE_CREATED + localName);
+        setStatusMessage(AnimationEditorSetting.ANIMATION_EDITOR_MESSAGE_CREATED + localName);
     }
 
     public void saveActiveClip() {
 
-        if (activeDocument == null)
+        if (activeAnimationDocumentInstance == null)
             return;
 
-        setStatusMessage(infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName())
-                ? EditorSetting.ANIMATION_EDITOR_MESSAGE_SAVED + activeDocument.getClipName()
-                : infoManager.getRefusal());
+        setStatusMessage(
+                infoManager.saveDocument(
+                        InfoSetting.INFO_SCHEMA_ANIMATIONS, activeAnimationDocumentInstance.getClipName())
+                        ? AnimationEditorSetting.ANIMATION_EDITOR_MESSAGE_SAVED
+                                + activeAnimationDocumentInstance.getClipName()
+                        : infoManager.getRefusal());
     }
 
     public void revertActiveClip() {
 
-        if (activeDocument == null)
+        if (activeAnimationDocumentInstance == null)
             return;
 
         cancelPose();
-        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName());
-        setStatusMessage(EditorSetting.ANIMATION_EDITOR_MESSAGE_REVERTED + activeDocument.getClipName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeAnimationDocumentInstance.getClipName());
+        setStatusMessage(
+                AnimationEditorSetting.ANIMATION_EDITOR_MESSAGE_REVERTED
+                        + activeAnimationDocumentInstance.getClipName());
     }
 
     public void deleteActiveClip() {
 
-        if (activeDocument == null)
+        if (activeAnimationDocumentInstance == null)
             return;
 
-        String clipName = activeDocument.getClipName();
+        String clipName = activeAnimationDocumentInstance.getClipName();
 
         setStatusMessage(infoManager.deleteDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName)
-                ? EditorSetting.ANIMATION_EDITOR_MESSAGE_DELETED + clipName
+                ? AnimationEditorSetting.ANIMATION_EDITOR_MESSAGE_DELETED + clipName
                 : infoManager.getRefusal());
     }
 
@@ -314,20 +327,22 @@ public class AnimationEditorManager extends ManagerPackage {
     }
 
     public boolean isActiveClipName(String localName) {
-        return activeDocument != null && toLocalName(activeDocument.getClipName()).equals(localName);
+        return activeAnimationDocumentInstance != null
+                && toLocalName(activeAnimationDocumentInstance.getClipName()).equals(localName);
     }
 
     public String getActiveLocalName() {
-        return activeDocument != null ? toLocalName(activeDocument.getClipName()) : "";
+        return activeAnimationDocumentInstance != null
+                ? toLocalName(activeAnimationDocumentInstance.getClipName())
+                : "";
     }
 
-    // A new clip beside the active one, in the same folder, or at the top when none is open
     private String toSiblingName(String localName) {
 
-        if (activeDocument == null)
+        if (activeAnimationDocumentInstance == null)
             return localName;
 
-        String clipName = activeDocument.getClipName();
+        String clipName = activeAnimationDocumentInstance.getClipName();
         int separator = clipName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         return separator == EngineSetting.INDEX_NOT_FOUND
@@ -346,7 +361,6 @@ public class AnimationEditorManager extends ManagerPackage {
             recorderManager.togglePlayback();
     }
 
-    // Stops on the frame the playhead had reached
     void pause() {
         if (isPlaying())
             recorderManager.pause();
@@ -361,16 +375,15 @@ public class AnimationEditorManager extends ManagerPackage {
     }
 
     public void stepFrame(int direction) {
-        setTime(getTime() + direction / EditorSetting.ANIMATION_EDITOR_FRAME_RATE);
+        setTime(getTime() + direction / AnimationEditorSetting.ANIMATION_EDITOR_FRAME_RATE);
     }
 
-    // Snaps the timeline's playhead to the nearest whole frame within the clip
     void setTime(float time) {
 
         if (!claimTimeline())
             return;
 
-        float frameRate = EditorSetting.ANIMATION_EDITOR_FRAME_RATE;
+        float frameRate = AnimationEditorSetting.ANIMATION_EDITOR_FRAME_RATE;
         float snapped = Math.round(CharacterViewUtility.clamp(time, 0f, getTimelineSpan()) * frameRate) / frameRate;
 
         pause();
@@ -382,12 +395,12 @@ public class AnimationEditorManager extends ManagerPackage {
 
     public ObjectArrayList<String> getCharacterNames() {
 
-        RigHandle rigHandle = activeDocument != null ? activeDocument.getRigHandle() : null;
+        RigHandle rigHandle =
+                activeAnimationDocumentInstance != null ? activeAnimationDocumentInstance.getRigHandle() : null;
 
         return rigHandle != null ? entityManager.getTemplateNamesForRig(rigHandle) : new ObjectArrayList<>();
     }
 
-    // The rig the character chosen is posed on, whose clips the Palette tab lists; null with none chosen
     public RigHandle getCharacterRig() {
         return characterName != null && entityManager.hasTemplate(characterName)
                 ? entityManager.getEntityHandleFromTemplateName(characterName).getEntityData().getRaceData()
@@ -395,7 +408,6 @@ public class AnimationEditorManager extends ManagerPackage {
                 : null;
     }
 
-    // The clips posed on the rig of the character chosen, folder by folder and by name within each
     private void collectCharacterClips(ObjectArrayList<String> clipNames) {
 
         clipNames.clear();
@@ -409,7 +421,7 @@ public class AnimationEditorManager extends ManagerPackage {
 
         for (int i = 0; i < entries.size(); i++)
             if (rigHandle.getRigName().equals(ArpgUtility.getString(
-                    entries.get(i).getArpg(), EditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
+                    entries.get(i).getArpg(), AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
                 clipNames.add(entries.get(i).getEntryName());
 
         clipNames.sort(AnimationEditorManager::compareClipNames);
@@ -438,15 +450,12 @@ public class AnimationEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The one setter of the character posed, its race opened in the modelling tabs with it
     private void setCharacter(String templateName) {
 
         this.characterName = templateName;
         openCharacterRace();
     }
 
-    // The race of the character posed opened in the modelling tabs, so the model posed here is the model they edit, as
-    // opening anything anywhere opens it everywhere: done as a clip opens and as the character changes
     private void openCharacterRace() {
         if (characterName != null && entityManager.hasTemplate(characterName))
             characterEditorManager.openRace(entityManager.getEntityHandleFromTemplateName(characterName)
@@ -455,34 +464,28 @@ public class AnimationEditorManager extends ManagerPackage {
 
     // Panel \\
 
-    // A Palette row opens its clip; any other row picks what it names in the clip open
     public void select(String key) {
-
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.ANIMATION_EDITOR_KEY_CLIP))
+        if (CharacterViewUtility.getKeyName(key).equals(AnimationEditorSetting.ANIMATION_EDITOR_KEY_CLIP))
             openClip(paletteClipNames.get(CharacterViewUtility.getKeyIndex(key)));
-        else if (activeDocument != null)
-            animationPropertyBranch.select(activeDocument, key);
+        else if (activeAnimationDocumentInstance != null)
+            animationPropertyBranch.select(activeAnimationDocumentInstance, key);
     }
 
     public void step(String key, int direction) {
-
         if (claimTimeline())
-            animationPropertyBranch.step(activeDocument, key, direction);
+            animationPropertyBranch.step(activeAnimationDocumentInstance, key, direction);
     }
 
-    // A choice stepped: how the bones are drawn, shared with every character viewport, or one of the clip's
     public void cycle(String key, int direction) {
-
         if (characterEditorManager.isBoneDisplayKey(key))
             characterEditorManager.cycleBoneDisplay(key, direction);
         else if (claimTimeline())
-            animationPropertyBranch.cycle(activeDocument, key, direction);
+            animationPropertyBranch.cycle(activeAnimationDocumentInstance, key, direction);
     }
 
     public void act(String key) {
-
         if (claimTimeline())
-            animationPropertyBranch.act(activeDocument, key);
+            animationPropertyBranch.act(activeAnimationDocumentInstance, key);
     }
 
     public String getValueText(String key) {
@@ -490,52 +493,54 @@ public class AnimationEditorManager extends ManagerPackage {
         if (characterEditorManager.isBoneDisplayKey(key))
             return characterEditorManager.getValueText(key);
 
-        return activeDocument != null ? animationPropertyBranch.getValueText(activeDocument, key) : "";
+        return activeAnimationDocumentInstance != null
+                ? animationPropertyBranch.getValueText(activeAnimationDocumentInstance, key)
+                : "";
     }
 
     public boolean isValueValid(String key, String text) {
-        return activeDocument != null && animationPropertyBranch.isValueValid(activeDocument, key, text);
+        return activeAnimationDocumentInstance != null
+                && animationPropertyBranch.isValueValid(activeAnimationDocumentInstance, key, text);
     }
 
     public void setValue(String key, String text) {
-
         if (isValueValid(key, text) && claimTimeline())
-            animationPropertyBranch.setValue(activeDocument, key, text);
+            animationPropertyBranch.setValue(activeAnimationDocumentInstance, key, text);
     }
 
     public void buildClipRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (activeDocument != null)
-            animationRowBranch.buildClipRows(activeDocument, rows);
+        if (activeAnimationDocumentInstance != null)
+            animationRowBranch.buildClipRows(activeAnimationDocumentInstance, rows);
     }
 
     public void buildPickRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
         collectCharacterClips(paletteClipNames);
         animationRowBranch.buildPickRows(
-                paletteClipNames, activeDocument != null ? activeDocument.getClipName() : null, rows);
+                paletteClipNames,
+                activeAnimationDocumentInstance != null ? activeAnimationDocumentInstance.getClipName() : null, rows);
     }
 
     public void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (activeDocument != null)
-            animationRowBranch.buildPropertyRows(activeDocument, rows);
+        if (activeAnimationDocumentInstance != null)
+            animationRowBranch.buildPropertyRows(activeAnimationDocumentInstance, rows);
     }
 
     public String getBoneName(int boneIndex) {
-        return activeDocument.getRigHandle().getBone(boneIndex).getName();
+        return activeAnimationDocumentInstance.getRigHandle().getBone(boneIndex).getName();
     }
 
-    // Whether a clip keys a bone of its rig: every bone but those a spring chain simulates
     public boolean isKeyedBone(int boneIndex) {
-        return !activeDocument.getRigHandle().isSpringBone(boneIndex);
+        return !activeAnimationDocumentInstance.getRigHandle().isSpringBone(boneIndex);
     }
 
     // Selection \\
 
     public void selectBone(int boneIndex) {
 
-        if (activeDocument == null || !activeDocument.hasRig() || posing || boneIndex == selectedBoneIndex
-                || boneIndex < 0 || boneIndex >= activeDocument.getRigHandle().getBoneCount()
+        if (activeAnimationDocumentInstance == null || !activeAnimationDocumentInstance.hasRig() || posing
+                || boneIndex == selectedBoneIndex || boneIndex < 0
+                || boneIndex >= activeAnimationDocumentInstance.getRigHandle().getBoneCount()
                 || !isKeyedBone(boneIndex))
             return;
 
@@ -549,7 +554,6 @@ public class AnimationEditorManager extends ManagerPackage {
 
     // Pose \\
 
-    // Opens a drag posing the selected bone at the playhead from how it stands there; false with nothing to pose
     public boolean beginPose() {
 
         if (getToolCanvas() == null || posing || !claimTimeline() || !isRecordingKeys())
@@ -558,14 +562,13 @@ public class AnimationEditorManager extends ManagerPackage {
         pause();
         recorderManager.beginGesture();
 
-        this.poseStart = animationPropertyBranch.samplePose(activeDocument, selectedBoneIndex);
+        this.poseStart = animationPropertyBranch.samplePose(activeAnimationDocumentInstance, selectedBoneIndex);
         this.posing = true;
 
         return true;
     }
 
-    // Opens a drag posing an IK handle's root and middle bones at the playhead from how they stand there
-    public boolean beginChainPose(RigIkChainStruct chain) {
+    public boolean beginChainPose(RigIkChainStruct rigIkChainStruct) {
 
         if (getToolCanvas() == null || posing || !claimTimeline() || !isRecordingKeys())
             return false;
@@ -573,44 +576,45 @@ public class AnimationEditorManager extends ManagerPackage {
         pause();
         recorderManager.beginGesture();
 
-        chainPoseStarts[0] = animationPropertyBranch.samplePose(activeDocument, chain.getRootBone());
-        chainPoseStarts[1] = animationPropertyBranch.samplePose(activeDocument, chain.getMiddleBone());
+        chainPoseStarts[0] =
+                animationPropertyBranch.samplePose(activeAnimationDocumentInstance, rigIkChainStruct.getRootBone());
+        chainPoseStarts[1] =
+                animationPropertyBranch.samplePose(activeAnimationDocumentInstance, rigIkChainStruct.getMiddleBone());
         this.posing = true;
 
         return true;
     }
 
-    // An IK handle's root and middle bones keyed together at the playhead, one pose each
-    public void writeChainPose(RigIkChainStruct chain, float[] rootPose, float[] middlePose) {
+    public void writeChainPose(RigIkChainStruct rigIkChainStruct, float[] rootPose, float[] middlePose) {
 
         if (!posing)
             return;
 
         poseBoneNames.clear();
-        poseBoneNames.add(activeDocument.getRigHandle().getBone(chain.getRootBone()).getName());
-        poseBoneNames.add(activeDocument.getRigHandle().getBone(chain.getMiddleBone()).getName());
+        poseBoneNames.add(
+                activeAnimationDocumentInstance.getRigHandle().getBone(rigIkChainStruct.getRootBone()).getName());
+        poseBoneNames.add(
+                activeAnimationDocumentInstance.getRigHandle().getBone(rigIkChainStruct.getMiddleBone()).getName());
         posePoses.clear();
         posePoses.add(rootPose);
         posePoses.add(middlePose);
-        animationEditBranch.writeKeys(activeDocument, poseBoneNames, getTime(), posePoses);
+        animationEditBranch.writeKeys(activeAnimationDocumentInstance, poseBoneNames, getTime(), posePoses);
     }
 
-    // A handle's root (0) or middle (1) bone's pose at the playhead when its drag began
     public float[] getChainPoseStart(int link) {
         return chainPoseStarts[link];
     }
 
-    // The selected bone keyed at the playhead holding a pose of every channel
     public void writePose(float[] pose) {
 
         if (!posing)
             return;
 
         poseBoneNames.clear();
-        poseBoneNames.add(activeDocument.getRigHandle().getBone(selectedBoneIndex).getName());
+        poseBoneNames.add(activeAnimationDocumentInstance.getRigHandle().getBone(selectedBoneIndex).getName());
         posePoses.clear();
         posePoses.add(pose);
-        animationEditBranch.writeKeys(activeDocument, poseBoneNames, getTime(), posePoses);
+        animationEditBranch.writeKeys(activeAnimationDocumentInstance, poseBoneNames, getTime(), posePoses);
     }
 
     public void endPose() {
@@ -631,18 +635,12 @@ public class AnimationEditorManager extends ManagerPackage {
         recorderManager.cancelGesture();
     }
 
-    public boolean isPosing() {
-        return posing;
-    }
-
-    // The selected bone's rotation, position and scale at the playhead when the drag began
     public float[] getPoseStart() {
         return poseStart;
     }
 
     // History \\
 
-    // The recorder's history undoes and redoes every edit of the clip, made here or anywhere else
     public void undo() {
         if (!posing && claimTimeline())
             recorderManager.undo();
@@ -657,14 +655,14 @@ public class AnimationEditorManager extends ManagerPackage {
 
     void setClipboard(RigHandle rigHandle, ObjectArrayList<float[]> poses) {
 
-        this.clipboardRig = rigHandle;
+        this.clipboardRigHandle = rigHandle;
         clipboardPoses.clear();
         clipboardPoses.addAll(poses);
         notifyChanged();
     }
 
     boolean hasClipboard(RigHandle rigHandle) {
-        return clipboardRig != null && clipboardRig == rigHandle;
+        return clipboardRigHandle != null && clipboardRigHandle == rigHandle;
     }
 
     ObjectArrayList<float[]> getClipboardPoses() {
@@ -686,22 +684,21 @@ public class AnimationEditorManager extends ManagerPackage {
     // Accessible \\
 
     public AnimationDocumentInstance getActiveDocument() {
-        return activeDocument;
+        return activeAnimationDocumentInstance;
     }
 
     public boolean hasActiveDocument() {
-        return activeDocument != null;
+        return activeAnimationDocumentInstance != null;
     }
 
-    // The active clip's live ARPG, as InfoManager holds it
     ArpgObjectStruct getClipArpg() {
 
-        InfoEntryStruct entry = infoManager.findEntry(
+        InfoEntryStruct infoEntryStruct = infoManager.findEntry(
                 InfoSetting.INFO_SCHEMA_ANIMATIONS,
-                activeDocument.getClipName(),
-                activeDocument.getClipName());
+                activeAnimationDocumentInstance.getClipName(),
+                activeAnimationDocumentInstance.getClipName());
 
-        return entry != null ? entry.getArpg() : null;
+        return infoEntryStruct != null ? infoEntryStruct.getArpg() : null;
     }
 
     public int getSelectedBoneIndex() {
@@ -712,7 +709,6 @@ public class AnimationEditorManager extends ManagerPackage {
         return characterName;
     }
 
-    // The timeline's playhead while it holds the active clip
     public float getTime() {
         return isOnTimeline() ? Math.min(recorderManager.getPlayhead(), getTimelineSpan()) : 0f;
     }
@@ -721,16 +717,16 @@ public class AnimationEditorManager extends ManagerPackage {
         return isOnTimeline() && recorderManager.getState() == RecorderState.PLAYING;
     }
 
-    // The clip's length, or a floor that leaves room to key a clip that has none yet
     public float getTimelineSpan() {
 
-        float duration = activeDocument != null ? activeDocument.getDuration() : 0f;
-        return Math.max(duration, EditorSetting.ANIMATION_EDITOR_TIMELINE_MIN_SPAN);
+        float duration = activeAnimationDocumentInstance != null ? activeAnimationDocumentInstance.getDuration() : 0f;
+
+        return Math.max(duration, AnimationEditorSetting.ANIMATION_EDITOR_TIMELINE_MIN_SPAN);
     }
 
-    // What the viewport's tools work on: the pose while a clip with a rig plays on a character, nothing otherwise
     public ToolCanvas getToolCanvas() {
-        return activeDocument != null && activeDocument.hasRig() && characterName != null
+        return activeAnimationDocumentInstance != null && activeAnimationDocumentInstance.hasRig()
+                && characterName != null
                 ? ToolCanvas.ANIMATION_POSE
                 : null;
     }
@@ -743,57 +739,56 @@ public class AnimationEditorManager extends ManagerPackage {
         return revision;
     }
 
-    // Moves whenever the clips the Palette tab lists may have changed: the clip open, the character or the clips
     public int getPaletteRevision() {
         return revision + infoManager.getRevision();
     }
 
     public String getStatusText() {
 
-        StringBuilder status = new StringBuilder();
+        statusStringBuilder.setLength(0);
 
-        if (activeDocument == null)
-            status.append(EditorSetting.ANIMATION_EDITOR_STATUS_NO_CLIP);
+        if (activeAnimationDocumentInstance == null)
+            statusStringBuilder.append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_CLIP);
         else
-            appendDocumentStatus(status);
+            appendDocumentStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
 
-        return status.toString();
+        return statusStringBuilder.toString();
     }
 
-    private void appendDocumentStatus(StringBuilder status) {
+    private void appendDocumentStatus(StringBuilder statusStringBuilder) {
 
-        status.append(activeDocument.getClipName());
+        statusStringBuilder.append(activeAnimationDocumentInstance.getClipName());
 
-        if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName()))
-            status.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+        if (infoManager.isDocumentDirty(
+                InfoSetting.INFO_SCHEMA_ANIMATIONS, activeAnimationDocumentInstance.getClipName()))
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
-        status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                 .append(CharacterViewUtility.formatNumber(getTime()))
-                .append(EditorSetting.ANIMATION_EDITOR_TIME_SEPARATOR)
-                .append(CharacterViewUtility.formatNumber(activeDocument.getDuration()))
-                .append(EditorSetting.ANIMATION_EDITOR_TIME_SUFFIX);
-        status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                .append(AnimationEditorSetting.ANIMATION_EDITOR_TIME_SEPARATOR)
+                .append(CharacterViewUtility.formatNumber(activeAnimationDocumentInstance.getDuration()))
+                .append(AnimationEditorSetting.ANIMATION_EDITOR_TIME_SUFFIX);
+        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                 .append(isPlaying()
-                        ? EditorSetting.ANIMATION_EDITOR_STATUS_PLAYING
-                        : EditorSetting.ANIMATION_EDITOR_STATUS_PAUSED);
+                        ? AnimationEditorSetting.ANIMATION_EDITOR_STATUS_PLAYING
+                        : AnimationEditorSetting.ANIMATION_EDITOR_STATUS_PAUSED);
 
-        if (!activeDocument.hasRig())
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.ANIMATION_EDITOR_STATUS_NO_RIG);
+        if (!activeAnimationDocumentInstance.hasRig())
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_RIG);
         else if (characterName == null)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.ANIMATION_EDITOR_STATUS_NO_CHARACTER);
-
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_CHARACTER);
         else
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.ANIMATION_EDITOR_STATUS_POSE_HINT);
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_POSE_HINT);
 
-        if (activeDocument.hasPreviewError())
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+        if (activeAnimationDocumentInstance.hasPreviewError())
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(EditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
-                    .append(activeDocument.getPreviewError());
+                    .append(activeAnimationDocumentInstance.getPreviewError());
     }
 }

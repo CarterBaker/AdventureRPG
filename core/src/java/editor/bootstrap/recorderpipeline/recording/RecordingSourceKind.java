@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 
 public enum RecordingSourceKind {
 
@@ -13,10 +13,10 @@ public enum RecordingSourceKind {
      * lower-case constant name.
      */
 
-    TAKE(EditorSetting.RECORDER_SOURCE_LABEL_TAKE),
-    RECORDING(EditorSetting.RECORDER_SOURCE_LABEL_RECORDING),
-    SONG(EditorSetting.RECORDER_SOURCE_LABEL_SONG),
-    NOTES(EditorSetting.RECORDER_SOURCE_LABEL_NOTES);
+    TAKE(RecorderSetting.RECORDER_SOURCE_LABEL_TAKE),
+    RECORDING(RecorderSetting.RECORDER_SOURCE_LABEL_RECORDING),
+    SONG(RecorderSetting.RECORDER_SOURCE_LABEL_SONG),
+    NOTES(RecorderSetting.RECORDER_SOURCE_LABEL_NOTES);
 
     // Values
     public static final RecordingSourceKind[] VALUES = values();

@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 
 public enum RecorderChannel {
 
@@ -25,23 +25,18 @@ public enum RecorderChannel {
      * Preview's layer eyes hide.
      */
 
-    CAMERA(EditorSetting.RECORDER_CHANNEL_LABEL_CAMERA),
-    PLAYER(EditorSetting.RECORDER_CHANNEL_LABEL_PLAYER),
-    CHARACTERS(EditorSetting.RECORDER_CHANNEL_LABEL_CHARACTERS),
-    ITEMS(EditorSetting.RECORDER_CHANNEL_LABEL_ITEMS),
-    VEHICLES(EditorSetting.RECORDER_CHANNEL_LABEL_VEHICLES),
-    WEATHER(EditorSetting.RECORDER_CHANNEL_LABEL_WEATHER),
-    TIME(EditorSetting.RECORDER_CHANNEL_LABEL_TIME),
-    INTERFACE(EditorSetting.RECORDER_CHANNEL_LABEL_INTERFACE),
-    SOUND(EditorSetting.RECORDER_CHANNEL_LABEL_SOUND);
+    CAMERA(RecorderSetting.RECORDER_CHANNEL_LABEL_CAMERA),
+    PLAYER(RecorderSetting.RECORDER_CHANNEL_LABEL_PLAYER),
+    CHARACTERS(RecorderSetting.RECORDER_CHANNEL_LABEL_CHARACTERS),
+    ITEMS(RecorderSetting.RECORDER_CHANNEL_LABEL_ITEMS),
+    VEHICLES(RecorderSetting.RECORDER_CHANNEL_LABEL_VEHICLES),
+    WEATHER(RecorderSetting.RECORDER_CHANNEL_LABEL_WEATHER),
+    TIME(RecorderSetting.RECORDER_CHANNEL_LABEL_TIME),
+    INTERFACE(RecorderSetting.RECORDER_CHANNEL_LABEL_INTERFACE),
+    SOUND(RecorderSetting.RECORDER_CHANNEL_LABEL_SOUND);
 
     // Values
     public static final RecorderChannel[] VALUES = values();
-    public static final int ALL = (1 << VALUES.length) - 1;
-    public static final int NONE = 0;
-    public static final int PICTURE = ALL & ~SOUND.getBit();
-    public static final int HIDEABLE = PLAYER.getBit() | CHARACTERS.getBit() | ITEMS.getBit() | VEHICLES.getBit()
-            | INTERFACE.getBit() | SOUND.getBit();
 
     // Internal
     private final String label;
@@ -50,6 +45,7 @@ public enum RecorderChannel {
     // Constructor \\
 
     RecorderChannel(String label) {
+
         this.label = label;
         this.key = name().toLowerCase();
     }
@@ -72,7 +68,6 @@ public enum RecorderChannel {
         return key;
     }
 
-    // The channel a key names, null for none
     public static RecorderChannel findByKey(String key) {
 
         for (int i = 0; i < VALUES.length; i++)

@@ -1,6 +1,6 @@
 package editor.runtime.charactereditor;
 
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;

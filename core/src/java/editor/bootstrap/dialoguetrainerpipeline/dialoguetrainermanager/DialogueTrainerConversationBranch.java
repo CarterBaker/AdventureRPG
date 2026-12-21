@@ -4,10 +4,10 @@ import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerAnswerStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerConversationStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerTurnStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -32,7 +32,7 @@ class DialogueTrainerConversationBranch extends BranchPackage {
     // Scratch
     private Object2ObjectOpenHashMap<String, DialogueTrainerConversationStruct> talkName2Conversation;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,13 +43,13 @@ class DialogueTrainerConversationBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.dialogueManager = get(DialogueManager.class);
         this.verdictManager = get(VerdictManager.class);
     }
 
     // Gather \\
 
-    // Every talk the lessons hold, newest first
     void gather(ObjectArrayList<DialogueTrainerConversationStruct> conversations) {
 
         conversations.clear();
@@ -62,34 +62,35 @@ class DialogueTrainerConversationBranch extends BranchPackage {
             conversations.set(high, conversations.set(low, conversations.get(high)));
     }
 
-    private void file(LessonStruct lesson, ObjectArrayList<DialogueTrainerConversationStruct> conversations) {
+    private void file(LessonStruct lessonStruct, ObjectArrayList<DialogueTrainerConversationStruct> conversations) {
 
-        DialogueTrainerConversationStruct conversation = talkName2Conversation.get(lesson.getTalkName());
+        DialogueTrainerConversationStruct dialogueTrainerConversationStruct =
+                talkName2Conversation.get(lessonStruct.getTalkName());
 
-        if (conversation == null) {
+        if (dialogueTrainerConversationStruct == null) {
 
-            conversation = new DialogueTrainerConversationStruct(
-                    lesson.getTalkName(), DialogueSetting.DIALOGUE_TEXT_NONE, DialogueSetting.DIALOGUE_TEXT_NONE);
-            talkName2Conversation.put(lesson.getTalkName(), conversation);
-            conversations.add(conversation);
+            dialogueTrainerConversationStruct = new DialogueTrainerConversationStruct(
+                    lessonStruct.getTalkName(), DialogueSetting.DIALOGUE_TEXT_NONE, DialogueSetting.DIALOGUE_TEXT_NONE);
+            talkName2Conversation.put(lessonStruct.getTalkName(), dialogueTrainerConversationStruct);
+            conversations.add(dialogueTrainerConversationStruct);
         }
 
-        conversation.fileUnder(lesson.getTopicName());
-        conversation.nameBeing(lesson.getBeingName());
+        dialogueTrainerConversationStruct.fileUnder(lessonStruct.getTopicName());
+        dialogueTrainerConversationStruct.nameBeing(lessonStruct.getBeingName());
 
-        DialogueTrainerTurnStruct turn = conversation.resolveTurn(
-                toTurnKey(lesson.getTalkName(), conversation.getTurns().size()),
-                lesson.getTurn(),
-                lesson.getHeard());
+        DialogueTrainerTurnStruct dialogueTrainerTurnStruct = dialogueTrainerConversationStruct.resolveTurn(
+                toTurnKey(lessonStruct.getTalkName(), dialogueTrainerConversationStruct.getTurns().size()),
+                lessonStruct.getTurn(),
+                lessonStruct.getHeard());
 
-        turn.addAnswer(new DialogueTrainerAnswerStruct(
-                toAnswerKey(turn.getKey(), turn.getAnswers().size()),
-                lesson.getSaid(),
-                lesson.getReplyName(),
-                lesson.getIntentName(),
-                lesson.getVerdictName(),
-                isRejecting(lesson.getVerdictName()),
-                lesson));
+        dialogueTrainerTurnStruct.addAnswer(new DialogueTrainerAnswerStruct(
+                toAnswerKey(dialogueTrainerTurnStruct.getKey(), dialogueTrainerTurnStruct.getAnswers().size()),
+                lessonStruct.getSaid(),
+                lessonStruct.getReplyName(),
+                lessonStruct.getIntentName(),
+                lessonStruct.getVerdictName(),
+                isRejecting(lessonStruct.getVerdictName()),
+                lessonStruct));
     }
 
     private boolean isRejecting(String verdictName) {
@@ -99,12 +100,11 @@ class DialogueTrainerConversationBranch extends BranchPackage {
 
     // Keys \\
 
-    // A turn's key in the Layers tab, stable while its talk's lessons stand
     String toTurnKey(String talkName, int turnIndex) {
-        return talkName + EditorSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + turnIndex;
+        return talkName + DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + turnIndex;
     }
 
     String toAnswerKey(String turnKey, int answerIndex) {
-        return turnKey + EditorSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + answerIndex;
+        return turnKey + DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + answerIndex;
     }
 }

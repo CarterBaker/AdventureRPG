@@ -2,10 +2,10 @@ package launcher.runtime.menueventsmanager.menus;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsMenuBranch;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.menueventsmanager.menus.settings.SettingsMenuBranch;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import launcher.bootstrap.launcherpipeline.launchermanager.LauncherManager;

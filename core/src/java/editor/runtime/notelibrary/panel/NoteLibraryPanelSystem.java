@@ -5,9 +5,9 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.musicpipeline.instrument.InstrumentHandle;
 import application.bootstrap.musicpipeline.util.NoteUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.notelibrarypipeline.NoteLibrarySetting;
 import editor.bootstrap.notelibrarypipeline.notelibrarymanager.NoteLibraryManager;
 import editor.runtime.EditorSetting;
@@ -60,7 +60,7 @@ public class NoteLibraryPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.libraryMenu = menuManager.openMenu(EditorSetting.NOTE_LIBRARY_MENU, window);
 
         this.statusLabel = requireEntryPoint(NoteLibrarySetting.ENTRY_STATUS);

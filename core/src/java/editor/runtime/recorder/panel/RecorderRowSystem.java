@@ -1,18 +1,18 @@
 package editor.runtime.recorder.panel;
 
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.element.DimensionValueStruct;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderPane;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
-import editor.runtime.recorder.RecorderSetting;
 import editor.runtime.recorder.RecorderTabProvider;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -96,7 +96,7 @@ public class RecorderRowSystem extends SystemPackage {
         this.menuName = provider.getRecorderMenu();
         this.pane = provider.getRecorderPane();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.menu = menuManager.openMenu(menuName, window);
     }
 

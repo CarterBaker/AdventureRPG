@@ -1,13 +1,13 @@
 package editor.runtime.shipwright;
 
+import application.bootstrap.menupipeline.menueventsmanager.menus.shipwright.ShipwrightBranch;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightCatalogueSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightDialogSystem;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
-import application.runtime.menueventsmanager.menus.shipwright.ShipwrightBranch;
-import application.runtime.shipwright.ShipwrightCatalogueSystem;
-import application.runtime.shipwright.ShipwrightDialogSystem;
-import application.runtime.shipwright.ShipwrightRenderSystem;
-import application.runtime.shipwright.ShipwrightSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightRenderSystem;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightSystem;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;

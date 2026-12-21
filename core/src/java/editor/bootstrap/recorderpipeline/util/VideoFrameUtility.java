@@ -2,9 +2,9 @@ package editor.bootstrap.recorderpipeline.util;
 
 import java.nio.ByteBuffer;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import org.jcodec.common.model.Picture;
 
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
@@ -39,7 +39,7 @@ public class VideoFrameUtility extends EngineUtility {
 
         for (int y = 0; y < outputHeight; y++) {
 
-            int outputRow = y * outputWidth * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+            int outputRow = y * outputWidth * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
 
             for (int sampleY = 0; sampleY < scale; sampleY++) {
 
@@ -47,16 +47,18 @@ public class VideoFrameUtility extends EngineUtility {
 
                 for (int x = 0; x < outputWidth; x++) {
 
-                    int target = outputRow + x * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                    int target = outputRow + x * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
                     int sourcePixel = sourceRow + x * sampleStride;
 
                     for (int sampleX = 0; sampleX < scale; sampleX++) {
 
                         int pixel = sourcePixel + sampleX * EngineSetting.BYTES_PER_PIXEL_BGRA;
 
-                        sum[target] += source.get(pixel) & EditorSetting.RECORDER_BYTE_MASK;
-                        sum[target + 1] += source.get(pixel + 1) & EditorSetting.RECORDER_BYTE_MASK;
-                        sum[target + 2] += source.get(pixel + 2) & EditorSetting.RECORDER_BYTE_MASK;
+                        sum[target] += source.get(pixel) & RecorderSetting.RECORDER_BYTE_MASK;
+                        sum[target + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET] += source.get(
+                                pixel + EngineSetting.BGRA_GREEN_OFFSET) & RecorderSetting.RECORDER_BYTE_MASK;
+                        sum[target + RecorderSetting.RECORDER_FRAME_RED_OFFSET] += source.get(
+                                pixel + EngineSetting.BGRA_RED_OFFSET) & RecorderSetting.RECORDER_BYTE_MASK;
                     }
                 }
             }
@@ -65,7 +67,7 @@ public class VideoFrameUtility extends EngineUtility {
 
     public static void resolve(int[] sum, int divisor, byte[] frame) {
 
-        int rounding = divisor / 2;
+        int rounding = divisor / RecorderSetting.RECORDER_FRAME_ROUNDING_DIVISOR;
 
         for (int i = 0; i < frame.length; i++) {
             frame[i] = (byte) ((sum[i] + rounding) / divisor);
@@ -75,17 +77,16 @@ public class VideoFrameUtility extends EngineUtility {
 
     // YUV \\
 
-    // Luma for every pixel, chroma for every square of two by two
     public static void toYuv420(byte[] frame, int width, int height, Picture picture) {
 
-        byte[] luma = picture.getPlaneData(0);
-        byte[] blue = picture.getPlaneData(1);
-        byte[] red = picture.getPlaneData(2);
-        int lumaStride = picture.getPlaneWidth(0);
-        int chromaStride = picture.getPlaneWidth(1);
-        int rowBytes = width * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+        byte[] luma = picture.getPlaneData(RecorderSetting.RECORDER_YUV_PLANE_LUMA);
+        byte[] blue = picture.getPlaneData(RecorderSetting.RECORDER_YUV_PLANE_BLUE);
+        byte[] red = picture.getPlaneData(RecorderSetting.RECORDER_YUV_PLANE_RED);
+        int lumaStride = picture.getPlaneWidth(RecorderSetting.RECORDER_YUV_PLANE_LUMA);
+        int chromaStride = picture.getPlaneWidth(RecorderSetting.RECORDER_YUV_PLANE_BLUE);
+        int rowBytes = width * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
 
-        for (int y = 0; y < height; y += 2) {
+        for (int y = 0; y < height; y += RecorderSetting.RECORDER_YUV_CHROMA_SPAN) {
 
             int topRow = y * rowBytes;
             int bottomRow = topRow + rowBytes;
@@ -93,12 +94,12 @@ public class VideoFrameUtility extends EngineUtility {
             int bottomLuma = topLuma + lumaStride;
             int chromaRow = (y >> 1) * chromaStride;
 
-            for (int x = 0; x < width; x += 2) {
+            for (int x = 0; x < width; x += RecorderSetting.RECORDER_YUV_CHROMA_SPAN) {
 
-                int topLeft = topRow + x * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
-                int topRight = topLeft + EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
-                int bottomLeft = bottomRow + x * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
-                int bottomRight = bottomLeft + EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                int topLeft = topRow + x * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                int topRight = topLeft + RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                int bottomLeft = bottomRow + x * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                int bottomRight = bottomLeft + RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
 
                 luma[topLuma + x] = toLuma(frame, topLeft);
                 luma[topLuma + x + 1] = toLuma(frame, topRight);
@@ -107,33 +108,46 @@ public class VideoFrameUtility extends EngineUtility {
 
                 int b = toByte(frame[topLeft]) + toByte(frame[topRight])
                         + toByte(frame[bottomLeft]) + toByte(frame[bottomRight]);
-                int g = toByte(frame[topLeft + 1]) + toByte(frame[topRight + 1])
-                        + toByte(frame[bottomLeft + 1]) + toByte(frame[bottomRight + 1]);
-                int r = toByte(frame[topLeft + 2]) + toByte(frame[topRight + 2])
-                        + toByte(frame[bottomLeft + 2]) + toByte(frame[bottomRight + 2]);
+                int g =
+                        toByte(frame[topLeft + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET])
+                                + toByte(frame[topRight + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET])
+                                + toByte(frame[bottomLeft + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET])
+                                + toByte(frame[bottomRight + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET]);
+                int r =
+                        toByte(frame[topLeft + RecorderSetting.RECORDER_FRAME_RED_OFFSET])
+                                + toByte(frame[topRight + RecorderSetting.RECORDER_FRAME_RED_OFFSET])
+                                + toByte(frame[bottomLeft + RecorderSetting.RECORDER_FRAME_RED_OFFSET])
+                                + toByte(frame[bottomRight + RecorderSetting.RECORDER_FRAME_RED_OFFSET]);
                 int chroma = chromaRow + (x >> 1);
 
-                blue[chroma] = toChroma(EditorSetting.RECORDER_YUV_BLUE_RED * r
-                        + EditorSetting.RECORDER_YUV_BLUE_GREEN * g + EditorSetting.RECORDER_YUV_BLUE_BLUE * b, 2);
-                red[chroma] = toChroma(EditorSetting.RECORDER_YUV_RED_RED * r
-                        + EditorSetting.RECORDER_YUV_RED_GREEN * g + EditorSetting.RECORDER_YUV_RED_BLUE * b, 2);
+                blue[chroma] = toChroma(
+                        RecorderSetting.RECORDER_YUV_BLUE_RED * r + RecorderSetting.RECORDER_YUV_BLUE_GREEN * g
+                                + RecorderSetting.RECORDER_YUV_BLUE_BLUE * b,
+                        RecorderSetting.RECORDER_YUV420_AVERAGE_SHIFT);
+                red[chroma] = toChroma(
+                        RecorderSetting.RECORDER_YUV_RED_RED * r + RecorderSetting.RECORDER_YUV_RED_GREEN * g
+                                + RecorderSetting.RECORDER_YUV_RED_BLUE * b,
+                        RecorderSetting.RECORDER_YUV420_AVERAGE_SHIFT);
             }
         }
 
-        padPlane(luma, width, height, lumaStride, picture.getPlaneHeight(0));
-        padPlane(blue, width >> 1, height >> 1, chromaStride, picture.getPlaneHeight(1));
-        padPlane(red, width >> 1, height >> 1, chromaStride, picture.getPlaneHeight(2));
+        padPlane(luma, width, height, lumaStride, picture.getPlaneHeight(RecorderSetting.RECORDER_YUV_PLANE_LUMA));
+        padPlane(
+                blue, width >> 1, height >> 1, chromaStride,
+                picture.getPlaneHeight(RecorderSetting.RECORDER_YUV_PLANE_BLUE));
+        padPlane(
+                red, width >> 1, height >> 1, chromaStride,
+                picture.getPlaneHeight(RecorderSetting.RECORDER_YUV_PLANE_RED));
     }
 
-    // Luma for every pixel, chroma for every pair side by side
     public static void toYuv422(byte[] frame, int width, int height, Picture picture) {
 
-        byte[] luma = picture.getPlaneData(0);
-        byte[] blue = picture.getPlaneData(1);
-        byte[] red = picture.getPlaneData(2);
-        int lumaStride = picture.getPlaneWidth(0);
-        int chromaStride = picture.getPlaneWidth(1);
-        int rowBytes = width * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+        byte[] luma = picture.getPlaneData(RecorderSetting.RECORDER_YUV_PLANE_LUMA);
+        byte[] blue = picture.getPlaneData(RecorderSetting.RECORDER_YUV_PLANE_BLUE);
+        byte[] red = picture.getPlaneData(RecorderSetting.RECORDER_YUV_PLANE_RED);
+        int lumaStride = picture.getPlaneWidth(RecorderSetting.RECORDER_YUV_PLANE_LUMA);
+        int chromaStride = picture.getPlaneWidth(RecorderSetting.RECORDER_YUV_PLANE_BLUE);
+        int rowBytes = width * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
 
         for (int y = 0; y < height; y++) {
 
@@ -141,54 +155,65 @@ public class VideoFrameUtility extends EngineUtility {
             int lumaRow = y * lumaStride;
             int chromaRow = y * chromaStride;
 
-            for (int x = 0; x < width; x += 2) {
+            for (int x = 0; x < width; x += RecorderSetting.RECORDER_YUV_CHROMA_SPAN) {
 
-                int left = row + x * EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
-                int right = left + EditorSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                int left = row + x * RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
+                int right = left + RecorderSetting.RECORDER_FRAME_BYTES_PER_PIXEL;
 
                 luma[lumaRow + x] = toLuma(frame, left);
                 luma[lumaRow + x + 1] = toLuma(frame, right);
 
                 int b = toByte(frame[left]) + toByte(frame[right]);
-                int g = toByte(frame[left + 1]) + toByte(frame[right + 1]);
-                int r = toByte(frame[left + 2]) + toByte(frame[right + 2]);
+                int g =
+                        toByte(frame[left + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET])
+                                + toByte(frame[right + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET]);
+                int r =
+                        toByte(frame[left + RecorderSetting.RECORDER_FRAME_RED_OFFSET])
+                                + toByte(frame[right + RecorderSetting.RECORDER_FRAME_RED_OFFSET]);
                 int chroma = chromaRow + (x >> 1);
 
-                blue[chroma] = toChroma(EditorSetting.RECORDER_YUV_BLUE_RED * r
-                        + EditorSetting.RECORDER_YUV_BLUE_GREEN * g + EditorSetting.RECORDER_YUV_BLUE_BLUE * b, 1);
-                red[chroma] = toChroma(EditorSetting.RECORDER_YUV_RED_RED * r
-                        + EditorSetting.RECORDER_YUV_RED_GREEN * g + EditorSetting.RECORDER_YUV_RED_BLUE * b, 1);
+                blue[chroma] = toChroma(
+                        RecorderSetting.RECORDER_YUV_BLUE_RED * r + RecorderSetting.RECORDER_YUV_BLUE_GREEN * g
+                                + RecorderSetting.RECORDER_YUV_BLUE_BLUE * b,
+                        RecorderSetting.RECORDER_YUV422_AVERAGE_SHIFT);
+                red[chroma] = toChroma(
+                        RecorderSetting.RECORDER_YUV_RED_RED * r + RecorderSetting.RECORDER_YUV_RED_GREEN * g
+                                + RecorderSetting.RECORDER_YUV_RED_BLUE * b,
+                        RecorderSetting.RECORDER_YUV422_AVERAGE_SHIFT);
             }
         }
 
-        padPlane(luma, width, height, lumaStride, picture.getPlaneHeight(0));
-        padPlane(blue, width >> 1, height, chromaStride, picture.getPlaneHeight(1));
-        padPlane(red, width >> 1, height, chromaStride, picture.getPlaneHeight(2));
+        padPlane(luma, width, height, lumaStride, picture.getPlaneHeight(RecorderSetting.RECORDER_YUV_PLANE_LUMA));
+        padPlane(
+                blue, width >> 1, height, chromaStride,
+                picture.getPlaneHeight(RecorderSetting.RECORDER_YUV_PLANE_BLUE));
+        padPlane(red, width >> 1, height, chromaStride, picture.getPlaneHeight(RecorderSetting.RECORDER_YUV_PLANE_RED));
     }
 
     private static byte toLuma(byte[] frame, int pixel) {
 
-        int weighted = EditorSetting.RECORDER_YUV_LUMA_BLUE * toByte(frame[pixel])
-                + EditorSetting.RECORDER_YUV_LUMA_GREEN * toByte(frame[pixel + 1])
-                + EditorSetting.RECORDER_YUV_LUMA_RED * toByte(frame[pixel + 2]);
+        int weighted =
+                RecorderSetting.RECORDER_YUV_LUMA_BLUE * toByte(frame[pixel])
+                        + RecorderSetting.RECORDER_YUV_LUMA_GREEN * toByte(
+                                frame[pixel + RecorderSetting.RECORDER_FRAME_GREEN_OFFSET])
+                        + RecorderSetting.RECORDER_YUV_LUMA_RED * toByte(
+                                frame[pixel + RecorderSetting.RECORDER_FRAME_RED_OFFSET]);
 
-        return (byte) (((weighted + EditorSetting.RECORDER_YUV_ROUNDING) >> EditorSetting.RECORDER_YUV_SHIFT)
-                + EditorSetting.RECORDER_YUV_LUMA_BLACK - EditorSetting.RECORDER_YUV_PLANE_OFFSET);
+        return (byte) (((weighted + RecorderSetting.RECORDER_YUV_ROUNDING) >> RecorderSetting.RECORDER_YUV_SHIFT)
+                + RecorderSetting.RECORDER_YUV_LUMA_BLACK - RecorderSetting.RECORDER_YUV_PLANE_OFFSET);
     }
 
-    // A chroma sample from weights summed over the 2 to the power given of pixels it covers, centred on zero
     private static byte toChroma(int weighted, int samplesShift) {
 
-        int shift = EditorSetting.RECORDER_YUV_SHIFT + samplesShift;
+        int shift = RecorderSetting.RECORDER_YUV_SHIFT + samplesShift;
 
         return (byte) ((weighted + (1 << (shift - 1))) >> shift);
     }
 
     private static int toByte(byte value) {
-        return value & EditorSetting.RECORDER_BYTE_MASK;
+        return value & RecorderSetting.RECORDER_BYTE_MASK;
     }
 
-    // Repeats the last column across the padding of each row, then the last row down the padding below it
     private static void padPlane(byte[] plane, int width, int height, int stride, int planeHeight) {
 
         if (width < stride)

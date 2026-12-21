@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import org.jcodec.common.AudioFormat;
 import org.jcodec.common.Codec;
 import org.jcodec.common.VideoCodecMeta;
@@ -23,8 +24,6 @@ import org.jcodec.containers.mp4.boxes.ColorExtension;
 import org.jcodec.containers.mp4.muxer.CodecMP4MuxerTrack;
 import org.jcodec.containers.mp4.muxer.MP4Muxer;
 import org.jcodec.containers.mp4.muxer.PCMMP4MuxerTrack;
-
-import editor.runtime.EditorSetting;
 
 public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance {
 
@@ -67,7 +66,7 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
 
         this.picture = Picture.createCropped(codedWidth, codedHeight, getColorSpace(), new Rect(0, 0, width, height));
         this.packetBuffer = ByteBuffer.allocate(
-                codedWidth * codedHeight * EditorSetting.RECORDER_PACKET_BYTES_PER_PIXEL);
+                codedWidth * codedHeight * RecorderSetting.RECORDER_PACKET_BYTES_PER_PIXEL);
         this.packet = Packet.createPacket(null, 0L, frameRate, 1L, 0L, FrameType.KEY, null);
         this.frameNumber = 0L;
 
@@ -77,13 +76,13 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
             this.track = (CodecMP4MuxerTrack) muxer.addVideoTrack(
                     getCodec(),
                     VideoCodecMeta.createSimpleVideoCodecMeta(new Size(width, height), getColorSpace()));
-            track.setTgtChunkDuration(new Rational(EditorSetting.RECORDER_FRAMES_PER_CHUNK, 1), Unit.FRAME);
+            track.setTgtChunkDuration(new Rational(RecorderSetting.RECORDER_FRAMES_PER_CHUNK, 1), Unit.FRAME);
             describeColor();
             openAudio();
             openEncoder();
             return true;
         } catch (IOException e) {
-            fail(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
+            fail(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
             abort();
             return false;
         }
@@ -109,7 +108,7 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
             track.addFrame(packet);
             frameNumber++;
         } catch (IOException e) {
-            fail(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
+            fail(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
         }
     }
 
@@ -126,7 +125,7 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
         try {
             audioTrack.addSamples(audioBuffer);
         } catch (IOException e) {
-            fail(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
+            fail(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
         }
     }
 
@@ -142,7 +141,7 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
             muxer.finish();
             channel.close();
         } catch (IOException e) {
-            fail(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
+            fail(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
             abort();
         }
 
@@ -151,12 +150,11 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
 
     @Override
     public void abort() {
-
         try {
             if (channel != null && channel.isOpen())
                 channel.close();
         } catch (IOException e) {
-            fail(EditorSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
+            fail(RecorderSetting.RECORDER_MESSAGE_WRITE_FAILED + e.getMessage());
         }
     }
 
@@ -176,27 +174,26 @@ public abstract class QuickTimeVideoEncoderInstance extends VideoEncoderInstance
 
     // Utility \\
 
-    // The sound track, its chunks one video frame's stretch long so each is written as soon as it is given
     private void openAudio() {
 
         if (!audio)
             return;
 
-        this.audioTrack = muxer.addPCMAudioTrack(AudioFormat.STEREO_S16_LE(EditorSetting.RECORDER_AUDIO_SAMPLE_RATE));
+        this.audioTrack = muxer.addPCMAudioTrack(AudioFormat.STEREO_S16_LE(RecorderSetting.RECORDER_AUDIO_SAMPLE_RATE));
         audioTrack.setTgtChunkDuration(new Rational(audioFramesPerFrame, 1), Unit.FRAME);
-        this.audioBuffer = ByteBuffer.allocate(audioFramesPerFrame * EditorSetting.RECORDER_AUDIO_CHANNELS
-                * EditorSetting.RECORDER_AUDIO_SAMPLE_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        this.audioBuffer = ByteBuffer.allocate(audioFramesPerFrame * RecorderSetting.RECORDER_AUDIO_CHANNELS
+                * RecorderSetting.RECORDER_AUDIO_SAMPLE_BYTES).order(ByteOrder.LITTLE_ENDIAN);
     }
 
     private void describeColor() {
         track.getEntries().get(0).add(ColorExtension.createColorExtension(
-                (short) EditorSetting.RECORDER_COLOR_BT709,
-                (short) EditorSetting.RECORDER_COLOR_BT709,
-                (short) EditorSetting.RECORDER_COLOR_BT709));
+                (short) RecorderSetting.RECORDER_COLOR_BT709,
+                (short) RecorderSetting.RECORDER_COLOR_BT709,
+                (short) RecorderSetting.RECORDER_COLOR_BT709));
     }
 
     private int toMacroblocks(int pixels) {
-        return (pixels + EditorSetting.RECORDER_MACROBLOCK_PIXELS - 1)
-                / EditorSetting.RECORDER_MACROBLOCK_PIXELS * EditorSetting.RECORDER_MACROBLOCK_PIXELS;
+        return (pixels + RecorderSetting.RECORDER_MACROBLOCK_PIXELS - 1)
+                / RecorderSetting.RECORDER_MACROBLOCK_PIXELS * RecorderSetting.RECORDER_MACROBLOCK_PIXELS;
     }
 }

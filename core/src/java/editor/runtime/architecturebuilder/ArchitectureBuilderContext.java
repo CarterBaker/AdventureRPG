@@ -1,5 +1,6 @@
 package editor.runtime.architecturebuilder;
 
+import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderManager;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;

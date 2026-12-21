@@ -2,13 +2,14 @@ package editor.runtime.profiler.panel;
 
 import java.util.Comparator;
 
-import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.profilerpipeline.profiler.ProfilerGpuStruct;
 import application.kernel.profilerpipeline.profiler.ProfilerPhase;
@@ -18,7 +19,6 @@ import application.kernel.profilerpipeline.profiler.ProfilerSystemStruct;
 import application.kernel.profilerpipeline.profiler.ProfilerThreadStruct;
 import application.kernel.profilerpipeline.profilermanager.ProfilerManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.runtime.profiler.ProfilerSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -128,7 +128,7 @@ public class ProfilerPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.profilerMenu = menuManager.openMenu(ProfilerSetting.MENU_PROFILER, window);
 
         this.statusLabel = requireEntryPoint(ProfilerSetting.ENTRY_STATUS);

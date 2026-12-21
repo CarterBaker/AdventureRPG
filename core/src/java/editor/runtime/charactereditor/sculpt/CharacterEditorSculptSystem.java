@@ -1,17 +1,17 @@
 package editor.runtime.charactereditor.sculpt;
 
-import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
-import application.kernel.inputpipeline.input.RawInputHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.charactereditor.CharacterEditorSetting;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
 import editor.runtime.characterview.gizmo.CharacterGizmoSource;
 import editor.runtime.characterview.gizmo.CharacterGizmoSystem;
@@ -741,7 +741,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         float e = rayDirection.x * wx + rayDirection.y * wy + rayDirection.z * wz;
         float denominator = 1f - b * b;
 
-        if (denominator < EditorSetting.CHARACTER_VIEW_RAY_EPSILON)
+        if (denominator < CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON)
             return 0f;
 
         return (b * e - d) / denominator;

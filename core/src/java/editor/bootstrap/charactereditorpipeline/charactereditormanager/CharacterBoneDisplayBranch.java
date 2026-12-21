@@ -1,8 +1,8 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
-import editor.bootstrap.charactereditorpipeline.util.CharacterBoneDisplay;
-import editor.bootstrap.charactereditorpipeline.util.CharacterBoneKind;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneDisplay;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneKind;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -28,7 +28,7 @@ class CharacterBoneDisplayBranch extends BranchPackage {
     // Revision
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -49,25 +49,24 @@ class CharacterBoneDisplayBranch extends BranchPackage {
 
     void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.BONE_DISPLAY_HEADER));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.BONE_DISPLAY_HEADER));
         rows.add(CharacterViewRowStruct.choice(
-                EditorSetting.BONE_DISPLAY_KEY_STYLE,
-                EditorSetting.BONE_DISPLAY_LABEL_STYLE,
+                CharacterEditorSetting.BONE_DISPLAY_KEY_STYLE,
+                CharacterEditorSetting.BONE_DISPLAY_LABEL_STYLE,
                 display.getLabel()));
 
         for (CharacterBoneKind kind : CharacterBoneKind.VALUES)
             rows.add(CharacterViewRowStruct.choice(
                     kind.getKey(),
                     kind.getLabel(),
-                    EditorSetting.BONE_DISPLAY_COLOR_NAMES[kindColors[kind.ordinal()]]));
+                    CharacterEditorSetting.BONE_DISPLAY_COLOR_NAMES[kindColors[kind.ordinal()]]));
     }
 
     boolean isKey(String key) {
-        return EditorSetting.BONE_DISPLAY_KEY_STYLE.equals(CharacterViewUtility.getKeyName(key))
+        return CharacterEditorSetting.BONE_DISPLAY_KEY_STYLE.equals(CharacterViewUtility.getKeyName(key))
                 || findKind(key) != null;
     }
 
-    // The style, or a kind's colour, stepped round its choices
     void cycle(String key, int direction) {
 
         CharacterBoneKind kind = findKind(key);
@@ -76,7 +75,9 @@ class CharacterBoneDisplayBranch extends BranchPackage {
             this.display = display.step(direction);
         else {
             int k = kind.ordinal();
-            kindColors[k] = Math.floorMod(kindColors[k] + direction, EditorSetting.BONE_DISPLAY_COLOR_NAMES.length);
+
+            kindColors[k] =
+                    Math.floorMod(kindColors[k] + direction, CharacterEditorSetting.BONE_DISPLAY_COLOR_NAMES.length);
             resolveColor(k);
         }
 
@@ -89,7 +90,7 @@ class CharacterBoneDisplayBranch extends BranchPackage {
 
         return kind == null
                 ? display.getLabel()
-                : EditorSetting.BONE_DISPLAY_COLOR_NAMES[kindColors[kind.ordinal()]];
+                : CharacterEditorSetting.BONE_DISPLAY_COLOR_NAMES[kindColors[kind.ordinal()]];
     }
 
     private CharacterBoneKind findKind(String key) {
@@ -105,9 +106,9 @@ class CharacterBoneDisplayBranch extends BranchPackage {
 
     private void resolveColor(int kind) {
 
-        float[] rgb = EditorSetting.BONE_DISPLAY_COLORS[kindColors[kind]];
+        float[] rgb = CharacterEditorSetting.BONE_DISPLAY_COLORS[kindColors[kind]];
 
-        colors[kind].set(rgb[0], rgb[1], rgb[2], EditorSetting.BONE_DISPLAY_ALPHA);
+        colors[kind].set(rgb[0], rgb[1], rgb[2], CharacterEditorSetting.BONE_DISPLAY_ALPHA);
     }
 
     // Accessible \\
@@ -116,7 +117,6 @@ class CharacterBoneDisplayBranch extends BranchPackage {
         return display;
     }
 
-    // Each kind's colour, by its ordinal
     Vector4[] getColors() {
         return colors;
     }

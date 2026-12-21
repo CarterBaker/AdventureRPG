@@ -6,7 +6,8 @@ public class WeatherSetting {
 
     /*
      * Every constant the weather pipeline owns: season, cloud and weather keys, weather patterns, clouds, wind,
-     * precipitation, temperature, seasons, the sky and atmosphere and the weather map buffer.
+     * precipitation, temperature, seasons, the sky and atmosphere, the weather map buffer, the sky bodies,
+     * precipitation pictures, wind lines, falling leaves and the squint.
      */
 
     // Cloud Builder
@@ -301,4 +302,132 @@ public class WeatherSetting {
     public static final String UNIFORM_WEATHER_LAYER_COLOR = "u_weatherLayerColor";
     public static final String UNIFORM_WEATHER_LAYER_PRECIPITATION = "u_weatherLayerPrecipitation";
     public static final String UNIFORM_WEATHER_LAYER_SURFACE = "u_weatherLayerSurface";
+
+    // Sky Bodies
+    public static final String SPRITE_SKY_SUN = "sky/Sun";
+    public static final String SPRITE_SKY_SUN_FLAMES = "sky/SunFlames";
+    public static final String SPRITE_SKY_MOON = "sky/Moon";
+    public static final String SPRITE_SKY_STAR = "sky/Star";
+    public static final String UNIFORM_SKY_SUN_TEXTURE = "u_sunTexture";
+    public static final String UNIFORM_SKY_SUN_FLAME_TEXTURE = "u_sunFlameTexture";
+    public static final String UNIFORM_SKY_MOON_TEXTURE = "u_moonTexture";
+    public static final String UNIFORM_SKY_STAR_TEXTURE = "u_starTexture";
+
+    // Precipitation System
+    public static final String SPRITE_WEATHER_SNOWFLAKE = "weather/Snowflake";
+    public static final String SPRITE_WEATHER_RAINDROP = "weather/Raindrop";
+    public static final String UNIFORM_SNOWFLAKE_TEXTURE = "u_snowflakeTexture";
+    public static final String UNIFORM_RAINDROP_TEXTURE = "u_raindropTexture";
+
+    // Wind Line System
+    public static final String WIND_LINE_MATERIAL = "particles/WindLineMaterial";
+    public static final long WIND_LINE_RANDOM_SEED = 0x57494E44L;
+    public static final int WIND_LINE_CAPACITY = 24;
+    public static final float WIND_LINE_RATE = 2.5f;
+    public static final float WIND_LINE_LIFE_MIN = 2.2f;
+    public static final float WIND_LINE_LIFE_MAX = 3.4f;
+    public static final float WIND_LINE_REACH_MIN = 5f;
+    public static final float WIND_LINE_REACH_MAX = 26f;
+    public static final float WIND_LINE_RETIRE_REACH = 48f;
+    public static final float WIND_LINE_SPREAD_RADIANS = 1.2f;
+    public static final float WIND_LINE_HEIGHT_MIN = -1.5f;
+    public static final float WIND_LINE_HEIGHT_MAX = 4f;
+    public static final float WIND_LINE_CLEARANCE = 0.8f;
+    public static final float WIND_LINE_CLEARANCE_SPREAD = 2.5f;
+    public static final float WIND_LINE_SHELTER = 1f;
+    public static final float WIND_LINE_STRAIGHT_MIN = 3.5f;
+    public static final float WIND_LINE_STRAIGHT_MAX = 6.5f;
+    public static final float WIND_LINE_RADIUS_MIN = 0.35f;
+    public static final float WIND_LINE_RADIUS_MAX = 0.7f;
+    public static final float WIND_LINE_LOOP_AT_MIN = 0.35f;
+    public static final float WIND_LINE_LOOP_AT_MAX = 0.65f;
+    public static final float WIND_LINE_WAVE_MIN = 0.08f;
+    public static final float WIND_LINE_WAVE_MAX = 0.25f;
+    public static final float WIND_LINE_OPACITY = 0.85f;
+    public static final float WIND_LINE_OPACITY_MIN_SHARE = 0.6f;
+    public static final float WIND_LINE_DRIFT_SHARE = 0.45f;
+    public static final float WIND_LINE_MIN_HEADING = 0.0001f;
+    public static final int WIND_LINE_AGE = 0;
+    public static final int WIND_LINE_LIFE = 1;
+    public static final int WIND_LINE_HEADING_X = 2;
+    public static final int WIND_LINE_HEADING_Z = 3;
+    public static final int WIND_LINE_STRAIGHT = 4;
+    public static final int WIND_LINE_RADIUS = 5;
+    public static final int WIND_LINE_LOOP_AT = 6;
+    public static final int WIND_LINE_WAVE = 7;
+    public static final int WIND_LINE_SEED = 8;
+    public static final int WIND_LINE_OPACITY_SHARE = 9;
+    public static final int WIND_LINE_FLOATS = 10;
+    public static final int[] WIND_LINE_INSTANCE_ATTR_SIZES = { 4, 4, 4 };
+    public static final int WIND_LINE_INSTANCE_FLOATS = 12;
+
+    // Falling Leaf System
+    public static final String LEAF_MATERIAL = "particles/LeafMaterial";
+    public static final String SPRITE_WEATHER_LEAF = "weather/Leaf";
+    public static final String UNIFORM_LEAF_TEXTURE = "u_leafTexture";
+    public static final long LEAF_RANDOM_SEED = 0x4C454146L;
+    public static final int LEAF_CAPACITY = 160;
+    public static final int LEAF_SOURCE_CHUNKS = 2;
+    public static final float LEAF_SOURCE_REACH = 36f;
+    public static final float LEAF_SOURCE_SECONDS = 1f;
+    public static final int LEAF_SOURCE_FULL = 6;
+    public static final float LEAF_RATE_CALM = 1.2f;
+    public static final float LEAF_RATE_GUST = 9f;
+    public static final float LEAF_RETIRE_REACH = 56f;
+    public static final float LEAF_LIFE_MAX = 30f;
+    public static final float LEAF_FALL_SPEED = 0.8f;
+    public static final float LEAF_GUST_FALL_SHARE = 0.45f;
+    public static final float LEAF_DRIFT_SHARE = 0.6f;
+    public static final float LEAF_DRAG = 1.5f;
+    public static final float LEAF_SHELL_MIN = 0.55f;
+    public static final float LEAF_SIZE_MIN = 0.14f;
+    public static final float LEAF_SIZE_MAX = 0.22f;
+    public static final float LEAF_SPIN_MIN = 0.6f;
+    public static final float LEAF_SPIN_MAX = 2.2f;
+    public static final float LEAF_SHADE_MIN = 0.85f;
+    public static final float LEAF_SHADE_MAX = 1.1f;
+    public static final float LEAF_DRY_SHARE = 0.2f;
+    public static final float LEAF_DRY_MIX = 0.6f;
+    public static final float LEAF_DRY_RED = 0.86f;
+    public static final float LEAF_DRY_GREEN = 0.55f;
+    public static final float LEAF_DRY_BLUE = 0.18f;
+    public static final float LEAF_COLOR_SCALE = 1f / 255f;
+    public static final float LEAF_FADE_IN_SECONDS = 0.4f;
+    public static final float LEAF_REST_SECONDS = 6f;
+    public static final float LEAF_SETTLE_SECONDS = 0.35f;
+    public static final float LEAF_FADE_OUT_SECONDS = 1.5f;
+    public static final float LEAF_REST_LIFT = 0.03f;
+    public static final float LEAF_REST_SNAP_LIFTS = 2f;
+    public static final float LEAF_AIRBORNE = -1f;
+    public static final int LEAF_AGE = 0;
+    public static final int LEAF_VELOCITY_X = 1;
+    public static final int LEAF_VELOCITY_Z = 2;
+    public static final int LEAF_SEED = 3;
+    public static final int LEAF_RED = 4;
+    public static final int LEAF_GREEN = 5;
+    public static final int LEAF_BLUE = 6;
+    public static final int LEAF_GROUND = 7;
+    public static final int LEAF_COLUMN_X = 8;
+    public static final int LEAF_COLUMN_Z = 9;
+    public static final int LEAF_REST = 10;
+    public static final int LEAF_SIZE = 11;
+    public static final int LEAF_SPIN = 12;
+    public static final int LEAF_FLOATS = 13;
+    public static final int[] LEAF_INSTANCE_ATTR_SIZES = { 4, 4, 4 };
+    public static final int LEAF_INSTANCE_FLOATS = 12;
+
+    // Squint System
+    public static final String UNIFORM_SQUINT = "u_squint";
+    public static final String UNIFORM_SQUINT_SUN_SCREEN = "u_sunScreen";
+    public static final float SQUINT_LOOK_INNER_DEGREES = 6f;
+    public static final float SQUINT_LOOK_OUTER_DEGREES = 28f;
+    public static final float SQUINT_SUN_ELEVATION_START = 0f;
+    public static final float SQUINT_SUN_ELEVATION_END = 0.25f;
+    public static final float SQUINT_OVERCAST_RELIEF = 0.9f;
+    public static final float SQUINT_OCCLUSION_DISTANCE = 96f;
+    public static final float SQUINT_SCREEN_EDGE_START = 0.7f;
+    public static final float SQUINT_SCREEN_EDGE_END = 1f;
+    public static final float SQUINT_CLOSE_RATE = 6f;
+    public static final float SQUINT_OPEN_RATE = 2.5f;
+    public static final float SQUINT_VISIBLE_THRESHOLD = 0.005f;
 }

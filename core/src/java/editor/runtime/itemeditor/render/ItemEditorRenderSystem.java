@@ -1,30 +1,30 @@
 package editor.runtime.itemeditor.render;
 
+import java.util.Arrays;
+
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
-import java.util.Arrays;
-
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
-import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.runtime.itemeditor.ItemEditorSetting;
-import editor.runtime.itemeditor.tool.ItemEditorToolSystem;
 import editor.runtime.EditorSetting;
+import editor.runtime.itemeditor.tool.ItemEditorToolSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
@@ -160,7 +160,7 @@ public class ItemEditorRenderSystem extends SystemPackage {
         renderManager.pushRenderCall(gridModel, sceneFbo, ItemEditorSetting.DEPTH_GRID, window);
         pushCursor(window);
 
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
     }
 
     // Item Mesh \\

@@ -1,6 +1,7 @@
 package editor.bootstrap.charactereditorpipeline.charactermesh;
 
 import application.bootstrap.renderpipeline.RenderSetting;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -22,13 +23,14 @@ public class CharacterPaintStampStruct extends StructPackage {
     private float centerY;
     private float radius;
 
-    // Faces — each face's index, and its corners' window pixels, eight floats per face
+    // Faces
     private final IntArrayList faces;
     private final FloatArrayList corners;
 
     // Constructor \\
 
     public CharacterPaintStampStruct() {
+
         this.faces = new IntArrayList();
         this.corners = new FloatArrayList();
     }
@@ -50,6 +52,7 @@ public class CharacterPaintStampStruct extends StructPackage {
     }
 
     public void addCorner(float x, float y) {
+
         corners.add(x);
         corners.add(y);
     }
@@ -77,11 +80,13 @@ public class CharacterPaintStampStruct extends StructPackage {
     }
 
     public float getCornerX(int index, int corner) {
-        return corners.getFloat((index * RenderSetting.QUAD_VERTEX_COUNT + corner) * 2);
+        return corners.getFloat(
+                (index * RenderSetting.QUAD_VERTEX_COUNT + corner) * EngineSetting.VECTOR2_COMPONENT_COUNT);
     }
 
     public float getCornerY(int index, int corner) {
-        return corners.getFloat((index * RenderSetting.QUAD_VERTEX_COUNT + corner) * 2 + 1);
+        return corners.getFloat(
+                (index * RenderSetting.QUAD_VERTEX_COUNT + corner) * EngineSetting.VECTOR2_COMPONENT_COUNT + 1);
     }
 
     public boolean isEmpty() {

@@ -3,6 +3,7 @@ package editor.runtime.menueventsmanager.menus;
 import java.io.File;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterModelBranch;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
@@ -138,7 +139,7 @@ public class CharacterEditorBranch extends BranchPackage {
         if (file == null)
             return;
 
-        if (!FileUtility.hasExtension(file, EditorSetting.GLTF_FILE_EXTENSION)) {
+        if (!FileUtility.hasExtension(file, CharacterEditorSetting.GLTF_FILE_EXTENSION)) {
             characterEditorManager.openModelFile(file);
             return;
         }

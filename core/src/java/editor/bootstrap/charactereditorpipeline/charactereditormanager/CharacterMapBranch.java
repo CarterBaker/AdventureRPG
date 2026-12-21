@@ -2,12 +2,12 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.Arrays;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -30,10 +30,10 @@ class CharacterMapBranch extends BranchPackage {
     private CharacterPaintBranch characterPaintBranch;
     private ImageManager imageManager;
 
-    // Settings — per texture, per ImageMap ordinal
+    // Settings
     private Object2ObjectOpenHashMap<String, float[][]> textureName2Settings;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -42,6 +42,7 @@ class CharacterMapBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterPaintBranch = get(CharacterPaintBranch.class);
         this.imageManager = get(ImageManager.class);
@@ -49,7 +50,6 @@ class CharacterMapBranch extends BranchPackage {
 
     // Settings \\
 
-    // The settings of a texture's map painted, each map its own, at their defaults until first changed
     float[] getSettings(String textureName) {
 
         float[][] settings = textureName2Settings.get(textureName);
@@ -68,18 +68,17 @@ class CharacterMapBranch extends BranchPackage {
     }
 
     void setValue(String textureName, MapGenerateOption option, float value) {
+
         getSettings(textureName)[option.ordinal()] = option.clamp(value);
         characterEditorManager.notifyChanged();
     }
 
-    // The map painted, as the Maps tab names it
     ImageMap getPaintedMap() {
-        return EditorSetting.CHARACTER_PAINT_IMAGE_MAPS[characterPaintBranch.getMapIndex()];
+        return CharacterEditorSetting.CHARACTER_PAINT_IMAGE_MAPS[characterPaintBranch.getMapIndex()];
     }
 
     // Generate \\
 
-    // The map painted worked out of the albedo as painted and laid over its layer as one undo step
     void generate(String textureName) {
 
         ImageMap map = getPaintedMap();
@@ -97,7 +96,6 @@ class CharacterMapBranch extends BranchPackage {
         characterEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_GENERATED + map.getLabel());
     }
 
-    // The map painted laid back to its default everywhere, as one undo step
     void clear(String textureName) {
 
         ImageMap map = getPaintedMap();
@@ -107,12 +105,12 @@ class CharacterMapBranch extends BranchPackage {
             return;
         }
 
-        CharacterPaintCanvasInstance canvas = characterPaintBranch.resolveCanvas(
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = characterPaintBranch.resolveCanvas(
                 textureName,
                 characterPaintBranch.getMapIndex());
-        int[] pixels = new int[canvas.getWidth() * canvas.getHeight()];
+        int[] pixels = new int[characterPaintCanvasInstance.getWidth() * characterPaintCanvasInstance.getHeight()];
 
-        Arrays.fill(pixels, canvas.getDefaultColor());
+        Arrays.fill(pixels, characterPaintCanvasInstance.getDefaultColor());
         characterPaintBranch.writeMap(textureName, characterPaintBranch.getMapIndex(), pixels);
         characterEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_CLEARED + map.getLabel());
     }

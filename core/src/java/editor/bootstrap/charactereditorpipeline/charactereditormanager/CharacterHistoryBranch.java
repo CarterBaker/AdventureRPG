@@ -1,8 +1,8 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshHistoryStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -28,128 +28,130 @@ class CharacterHistoryBranch extends BranchPackage {
     private CharacterRigBranch characterRigBranch;
     private CharacterMeshBranch characterMeshBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.characterRigBranch = get(CharacterRigBranch.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
     }
 
+    // Management \\
+
+    void clear(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        characterMeshDocumentInstance.setOpenStep(null);
+        characterMeshDocumentInstance.getUndoSteps().clear();
+        characterMeshDocumentInstance.getRedoSteps().clear();
+    }
+
+    private CharacterMeshHistoryStruct snapshot(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            ArpgObjectStruct rigRestore,
+            ArpgObjectStruct rigExpected) {
+        return new CharacterMeshHistoryStruct(
+                characterMeshDocumentInstance.getMesh(),
+                characterMeshDocumentInstance.getSelection(),
+                characterMeshDocumentInstance.getSelectionWeights(),
+                characterMeshDocumentInstance.isDirty(),
+                rigRestore,
+                rigExpected);
+    }
+
     // Step \\
 
-    void begin(CharacterMeshDocumentInstance document) {
-
-        if (!document.hasOpenStep())
-            document.setOpenStep(snapshot(document, null, null));
+    void begin(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        if (!characterMeshDocumentInstance.hasOpenStep())
+            characterMeshDocumentInstance.setOpenStep(snapshot(characterMeshDocumentInstance, null, null));
     }
 
-    // Opens the step of a part being joined, the rig as it stood before and as the joining leaves it
-    void begin(CharacterMeshDocumentInstance document, ArpgObjectStruct rigBefore, ArpgObjectStruct rigAfter) {
-
-        if (!document.hasOpenStep())
-            document.setOpenStep(snapshot(document, rigBefore, rigAfter));
+    void begin(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            ArpgObjectStruct rigBefore,
+            ArpgObjectStruct rigAfter) {
+        if (!characterMeshDocumentInstance.hasOpenStep())
+            characterMeshDocumentInstance.setOpenStep(snapshot(characterMeshDocumentInstance, rigBefore, rigAfter));
     }
 
-    void commit(CharacterMeshDocumentInstance document) {
+    void commit(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        CharacterMeshHistoryStruct step = document.getOpenStep();
+        CharacterMeshHistoryStruct stepCharacterMeshHistoryStruct = characterMeshDocumentInstance.getOpenStep();
 
-        if (step == null)
+        if (stepCharacterMeshHistoryStruct == null)
             return;
 
-        ObjectArrayList<CharacterMeshHistoryStruct> undoSteps = document.getUndoSteps();
+        ObjectArrayList<CharacterMeshHistoryStruct> undoSteps = characterMeshDocumentInstance.getUndoSteps();
 
-        document.setOpenStep(null);
-        document.getRedoSteps().clear();
-        undoSteps.push(step);
+        characterMeshDocumentInstance.setOpenStep(null);
+        characterMeshDocumentInstance.getRedoSteps().clear();
+        undoSteps.push(stepCharacterMeshHistoryStruct);
 
-        while (undoSteps.size() > EditorSetting.CHARACTER_MESH_HISTORY_MAX_STEPS)
+        while (undoSteps.size() > CharacterEditorSetting.CHARACTER_MESH_HISTORY_MAX_STEPS)
             undoSteps.remove(0);
     }
 
-    void cancel(CharacterMeshDocumentInstance document) {
+    void cancel(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        CharacterMeshHistoryStruct step = document.getOpenStep();
+        CharacterMeshHistoryStruct stepCharacterMeshHistoryStruct = characterMeshDocumentInstance.getOpenStep();
 
-        if (step == null)
+        if (stepCharacterMeshHistoryStruct == null)
             return;
 
-        document.setOpenStep(null);
-        document.restore(step);
+        characterMeshDocumentInstance.setOpenStep(null);
+        characterMeshDocumentInstance.restore(stepCharacterMeshHistoryStruct);
     }
 
     // Undo \\
 
-    boolean undo(CharacterMeshDocumentInstance document) {
-        return swap(document, document.getUndoSteps(), document.getRedoSteps());
+    boolean undo(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        return swap(
+                characterMeshDocumentInstance, characterMeshDocumentInstance.getUndoSteps(),
+                characterMeshDocumentInstance.getRedoSteps());
     }
 
-    boolean redo(CharacterMeshDocumentInstance document) {
-        return swap(document, document.getRedoSteps(), document.getUndoSteps());
+    boolean redo(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        return swap(
+                characterMeshDocumentInstance, characterMeshDocumentInstance.getRedoSteps(),
+                characterMeshDocumentInstance.getUndoSteps());
     }
 
     private boolean swap(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             ObjectArrayList<CharacterMeshHistoryStruct> from,
             ObjectArrayList<CharacterMeshHistoryStruct> to) {
 
-        if (document.hasOpenStep() || from.isEmpty())
+        if (characterMeshDocumentInstance.hasOpenStep() || from.isEmpty())
             return false;
 
-        CharacterMeshHistoryStruct step = from.top();
-        boolean paired = step.holdsRig() && characterRigBranch.matchesRig(step.getRigExpected());
+        CharacterMeshHistoryStruct stepCharacterMeshHistoryStruct = from.top();
+        boolean paired =
+                stepCharacterMeshHistoryStruct.holdsRig()
+                        && characterRigBranch.matchesRig(stepCharacterMeshHistoryStruct.getRigExpected());
 
-        if (step.holdsRig() && !paired && from == document.getRedoSteps()) {
+        if (stepCharacterMeshHistoryStruct.holdsRig() && !paired
+                && from == characterMeshDocumentInstance.getRedoSteps()) {
             from.clear();
             return false;
         }
 
         from.pop();
-        to.push(paired
-                ? snapshot(document, step.getRigExpected(), step.getRigRestore())
-                : snapshot(document, null, null));
+        to.push(
+                paired
+                        ? snapshot(
+                                characterMeshDocumentInstance, stepCharacterMeshHistoryStruct.getRigExpected(),
+                                stepCharacterMeshHistoryStruct.getRigRestore())
+                        : snapshot(characterMeshDocumentInstance, null, null));
 
         if (paired) {
-            characterMeshBranch.holdHistory(document);
-            characterRigBranch.replaceRig(step.getRigRestore());
+            characterMeshBranch.holdHistory(characterMeshDocumentInstance);
+            characterRigBranch.replaceRig(stepCharacterMeshHistoryStruct.getRigRestore());
             characterMeshBranch.releaseHistory();
         }
 
-        document.restore(step);
-        document.markEdited();
+        characterMeshDocumentInstance.restore(stepCharacterMeshHistoryStruct);
+        characterMeshDocumentInstance.markEdited();
 
         return true;
-    }
-
-    // Management \\
-
-    void clear(CharacterMeshDocumentInstance document) {
-        document.setOpenStep(null);
-        document.getUndoSteps().clear();
-        document.getRedoSteps().clear();
-    }
-
-    private CharacterMeshHistoryStruct snapshot(
-            CharacterMeshDocumentInstance document,
-            ArpgObjectStruct rigRestore,
-            ArpgObjectStruct rigExpected) {
-        return new CharacterMeshHistoryStruct(
-                document.getMesh(),
-                document.getSelection(),
-                document.getSelectionWeights(),
-                document.isDirty(),
-                rigRestore,
-                rigExpected);
-    }
-
-    // Accessible \\
-
-    boolean canUndo(CharacterMeshDocumentInstance document) {
-        return !document.getUndoSteps().isEmpty();
-    }
-
-    boolean canRedo(CharacterMeshDocumentInstance document) {
-        return !document.getRedoSteps().isEmpty();
     }
 }

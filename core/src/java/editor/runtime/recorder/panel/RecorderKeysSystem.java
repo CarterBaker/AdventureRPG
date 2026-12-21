@@ -5,11 +5,12 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderDragKind;
 import editor.bootstrap.recorderpipeline.recording.RecorderNodeKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingBodyTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingDragStruct;
@@ -18,7 +19,6 @@ import editor.bootstrap.recorderpipeline.recording.RecordingNodeStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingSoundTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingViewStruct;
 import editor.runtime.EditorSetting;
-import editor.runtime.recorder.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -163,7 +163,7 @@ public class RecorderKeysSystem extends SystemPackage {
         this.shownViewSpan = view.getSpan();
         playhead.forget();
 
-        RecordingClipStruct clip = recorderManager.getKeyClip();
+        RecordingClipInstance clip = recorderManager.getKeyClip();
 
         keysTitle.setFontText(clip != null && clip.getTake() != null
                 ? String.format(RecorderSetting.FORMAT_KEYS_TITLE, resolveLayerLabel())
@@ -214,7 +214,7 @@ public class RecorderKeysSystem extends SystemPackage {
 
         int layer = recorderManager.getKeyLayer();
 
-        if (layer == EditorSetting.RECORDER_KEY_TRACK_SOUNDS)
+        if (layer == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS)
             return RecorderSetting.TEXT_LAYER_SOUNDS;
 
         return layer >= 0 && layer < recorderManager.getKeyTracks().size()
@@ -224,7 +224,7 @@ public class RecorderKeysSystem extends SystemPackage {
 
     // Rows \\
 
-    private void refreshRows(RecordingClipStruct clip) {
+    private void refreshRows(RecordingClipInstance clip) {
 
         menuManager.ejectAll(recorderMenu, EditorSetting.RECORDER_ENTRY_KEY_ROWS);
         selectedDiamonds.clear();
@@ -247,7 +247,7 @@ public class RecorderKeysSystem extends SystemPackage {
             return;
         }
 
-        if (layer == EditorSetting.RECORDER_KEY_TRACK_SOUNDS && soundTrack != null)
+        if (layer == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS && soundTrack != null)
             injectSounds(soundTrack, clip);
         else if (recorderManager.isDopeSheet())
             injectDopeSheet(tracks, layer, clip);
@@ -258,13 +258,13 @@ public class RecorderKeysSystem extends SystemPackage {
     }
 
     // The track's node rows and a row for every value it holds
-    private void injectTrack(RecordingCurveTrackStruct track, int trackIndex, RecordingClipStruct clip) {
+    private void injectTrack(RecordingCurveTrackStruct track, int trackIndex, RecordingClipInstance clip) {
 
         if (track instanceof RecordingBodyTrackStruct body) {
             injectNodes(injectRow(RecorderSetting.TEMPLATE_KEY_NODE_ROW, RecorderSetting.TEXT_ROW_MOVEMENT,
-                    toRowKey(trackIndex, EditorSetting.RECORDER_KEY_ROW_MOVEMENT)), body, RecorderNodeKind.MOVEMENT);
+                    toRowKey(trackIndex, RecorderSetting.RECORDER_KEY_ROW_MOVEMENT)), body, RecorderNodeKind.MOVEMENT);
             injectNodes(injectRow(RecorderSetting.TEMPLATE_KEY_NODE_ROW, RecorderSetting.TEXT_ROW_GESTURES,
-                    toRowKey(trackIndex, EditorSetting.RECORDER_KEY_ROW_GESTURES)), body, RecorderNodeKind.GESTURE);
+                    toRowKey(trackIndex, RecorderSetting.RECORDER_KEY_ROW_GESTURES)), body, RecorderNodeKind.GESTURE);
         }
 
         injectCurveRows(track, trackIndex, clip, RecorderSetting.FORMAT_CURVE_ROW);
@@ -274,7 +274,7 @@ public class RecorderKeysSystem extends SystemPackage {
     private void injectCurveRows(
             RecordingCurveTrackStruct track,
             int trackIndex,
-            RecordingClipStruct clip,
+            RecordingClipInstance clip,
             String labelFormat) {
 
         for (int slot = 0; slot < track.getCurveCount(); slot++) {
@@ -295,7 +295,7 @@ public class RecorderKeysSystem extends SystemPackage {
     private void injectDopeSheet(
             ObjectArrayList<RecordingCurveTrackStruct> tracks,
             int layer,
-            RecordingClipStruct clip) {
+            RecordingClipInstance clip) {
 
         for (int i = 0; i < tracks.size(); i++) {
 
@@ -303,7 +303,7 @@ public class RecorderKeysSystem extends SystemPackage {
             ElementInstance strip = injectRow(
                     i == layer ? RecorderSetting.TEMPLATE_KEY_CURVE_ROW_SELECTED : RecorderSetting.TEMPLATE_KEY_NODE_ROW,
                     track.getTrackLabel(),
-                    toRowKey(i, EditorSetting.RECORDER_KEY_ROW_SUMMARY));
+                    toRowKey(i, RecorderSetting.RECORDER_KEY_ROW_SUMMARY));
 
             injectSummaryKeys(strip, clip, track);
 
@@ -314,7 +314,7 @@ public class RecorderKeysSystem extends SystemPackage {
 
     // One mark for every step of the view where any value of the track holds a key, marked selected where any key
     // selected lies, and kept to follow that key while keys are dragged
-    private void injectSummaryKeys(ElementInstance strip, RecordingClipStruct clip, RecordingCurveTrackStruct track) {
+    private void injectSummaryKeys(ElementInstance strip, RecordingClipInstance clip, RecordingCurveTrackStruct track) {
 
         RecordingKeySelectionStruct selection = recorderManager.getKeySelection();
 
@@ -389,7 +389,7 @@ public class RecorderKeysSystem extends SystemPackage {
     // selected one always marked and kept so a drag can move them alone
     private void injectKeys(
             ElementInstance strip,
-            RecordingClipStruct clip,
+            RecordingClipInstance clip,
             RecordingCurveTrackStruct track,
             int slot) {
 
@@ -433,7 +433,7 @@ public class RecorderKeysSystem extends SystemPackage {
     }
 
     // Each selected key's mark follows its key along its strip, set aside while it lies outside the view
-    private void moveSelectedDiamonds(RecordingClipStruct clip) {
+    private void moveSelectedDiamonds(RecordingClipInstance clip) {
 
         if (clip == null)
             return;
@@ -456,7 +456,7 @@ public class RecorderKeysSystem extends SystemPackage {
     }
 
     // The step across the view a key of the take falls on, -1 outside the view
-    private int resolveKeyStep(RecordingClipStruct clip, float takeTime) {
+    private int resolveKeyStep(RecordingClipInstance clip, float takeTime) {
 
         float time = clip.toTimelineTime(takeTime);
         RecordingViewStruct view = recorderManager.getView();
@@ -523,20 +523,20 @@ public class RecorderKeysSystem extends SystemPackage {
     // Sounds \\
 
     // A row for each sound the Sounds layer names
-    private void injectSounds(RecordingSoundTrackStruct track, RecordingClipStruct clip) {
+    private void injectSounds(RecordingSoundTrackStruct track, RecordingClipInstance clip) {
         for (int nameIndex = 0; nameIndex < track.getSoundNames().size(); nameIndex++)
             injectSoundRow(track, clip, nameIndex);
     }
 
     // One sound's row with a bar across every time it is heard within the clip and the view, at least a step wide;
     // a bar lying wholly within one drawn before it is left out unless it is the one selected
-    private void injectSoundRow(RecordingSoundTrackStruct track, RecordingClipStruct clip, int nameIndex) {
+    private void injectSoundRow(RecordingSoundTrackStruct track, RecordingClipInstance clip, int nameIndex) {
 
         ElementInstance strip = injectRow(
                 RecorderSetting.TEMPLATE_KEY_NODE_ROW,
                 String.format(RecorderSetting.FORMAT_SOUND_ROW,
                         track.getSoundNames().get(nameIndex), recorderManager.countSounds(nameIndex)),
-                toRowKey(EditorSetting.RECORDER_KEY_TRACK_SOUNDS, nameIndex));
+                toRowKey(RecorderSetting.RECORDER_KEY_TRACK_SOUNDS, nameIndex));
         RecordingViewStruct view = recorderManager.getView();
         int selectedSound = recorderManager.getSelectedSound();
         int coveredStep = EngineSetting.INDEX_NOT_FOUND;

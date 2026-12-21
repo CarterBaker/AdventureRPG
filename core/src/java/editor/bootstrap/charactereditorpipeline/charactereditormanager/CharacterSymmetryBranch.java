@@ -1,11 +1,12 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -75,7 +76,7 @@ class CharacterSymmetryBranch extends BranchPackage {
     private float shiftU;
     private float shiftV;
 
-    // Removed Corners — every authored corner on the side removed, chained per vertex: its face, island, texture and UV
+    // Removed Corners
     private IntArrayList vertex2FirstCorner;
     private IntArrayList cornerNext;
     private IntArrayList cornerFaces;
@@ -83,7 +84,7 @@ class CharacterSymmetryBranch extends BranchPackage {
     private IntArrayList cornerTextures;
     private FloatArrayList cornerUVs;
 
-    // Fit — each kept corner's UV beside its old twin's UV in the island its twin answers in
+    // Fit
     private Int2IntOpenHashMap island2Votes;
     private FloatArrayList pairUVs;
     private FloatArrayList fitV;
@@ -94,7 +95,7 @@ class CharacterSymmetryBranch extends BranchPackage {
     private IntArrayList centreVertices;
     private IntOpenHashSet centreSet;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -143,6 +144,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
@@ -155,74 +157,73 @@ class CharacterSymmetryBranch extends BranchPackage {
 
     // Symmetrize \\
 
-    // The side of x named mirrored onto the other as one edit, refused while a shape key is sculpted
-    void symmetrize(CharacterMeshDocumentInstance document, boolean positiveToNegative) {
+    void symmetrize(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean positiveToNegative) {
 
-        if (document.isEditingShape()) {
-            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_TOPOLOGY_SHAPE);
+        if (characterMeshDocumentInstance.isEditingShape()) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_TOPOLOGY_SHAPE);
             return;
         }
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
         this.sign = positiveToNegative ? 1f : -1f;
-        this.originalVertexCount = mesh.getVertexCount();
+        this.originalVertexCount = riggedMeshStruct.getVertexCount();
         this.cutCount = 0;
         this.laidCount = 0;
         this.overlapCount = 0;
         this.unmatchedCount = 0;
 
         originalTwins.clear();
-        originalTwins.addAll(characterSelectionBranch.resolveMirror(document));
-        characterHistoryBranch.begin(document);
+        originalTwins.addAll(characterSelectionBranch.resolveMirror(characterMeshDocumentInstance));
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
 
-        layOnCentre(mesh);
-        resolveIslands(mesh);
-        recordRemovedCorners(mesh);
-        cutAcross(mesh);
-        removeSide(mesh);
+        layOnCentre(riggedMeshStruct);
+        resolveIslands(riggedMeshStruct);
+        recordRemovedCorners(riggedMeshStruct);
+        cutAcross(riggedMeshStruct);
+        removeSide(riggedMeshStruct);
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
 
-        addTwinVertices(mesh);
-        mirrorMorphs(mesh);
-        addTwinFaces(mesh, faceCount);
-        mirrorSeams(mesh);
-        mirrorUVs(mesh, faceCount);
-        characterSculptBranch.removeOrphans(document);
+        addTwinVertices(riggedMeshStruct);
+        mirrorMorphs(riggedMeshStruct);
+        addTwinFaces(riggedMeshStruct, faceCount);
+        mirrorSeams(riggedMeshStruct);
+        mirrorUVs(riggedMeshStruct, faceCount);
+        characterSculptBranch.removeOrphans(characterMeshDocumentInstance);
 
-        if (characterMeshBranch.finishEdit(document))
-            characterEditorManager.setStatusMessage(describe(document));
+        if (characterMeshBranch.finishEdit(characterMeshDocumentInstance))
+            characterEditorManager.setStatusMessage(describe(characterMeshDocumentInstance));
     }
 
     // Sides \\
 
-    private int classify(RiggedMeshStruct mesh, int vertexIndex) {
+    private int classify(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
-        float x = mesh.getX(vertexIndex) * sign;
+        float x = riggedMeshStruct.getX(vertexIndex) * sign;
 
-        if (x > EditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
-            return EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT;
+        if (x > CharacterEditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
+            return CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT;
 
-        if (x < -EditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
-            return EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED;
+        if (x < -CharacterEditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
+            return CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED;
 
-        return EditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE;
+        return CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE;
     }
 
-    // Every vertex within the centre tolerance laid exactly on the plane
-    private void layOnCentre(RiggedMeshStruct mesh) {
-        for (int i = 0; i < mesh.getVertexCount(); i++)
-            if (classify(mesh, i) == EditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE && mesh.getX(i) != 0f)
-                mesh.setPosition(i, 0f, mesh.getY(i), mesh.getZ(i));
+    private void layOnCentre(RiggedMeshStruct riggedMeshStruct) {
+        for (int i = 0; i < riggedMeshStruct.getVertexCount(); i++)
+            if (classify(riggedMeshStruct, i) == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE
+                    && riggedMeshStruct.getX(i) != 0f)
+                riggedMeshStruct.setPosition(i, 0f, riggedMeshStruct.getY(i), riggedMeshStruct.getZ(i));
     }
 
-    private int countSide(RiggedMeshStruct mesh, int faceIndex, int side) {
+    private int countSide(RiggedMeshStruct riggedMeshStruct, int faceIndex, int side) {
 
         int count = 0;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++)
-            if (classify(mesh, mesh.getFaceVertex(faceIndex, c)) == side)
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            if (classify(riggedMeshStruct, riggedMeshStruct.getFaceVertex(faceIndex, c)) == side)
                 count++;
 
         return count;
@@ -230,15 +231,14 @@ class CharacterSymmetryBranch extends BranchPackage {
 
     // Islands \\
 
-    // Each face's UV island before the cut, and whether each island holds faces on the side kept and the side removed
-    private void resolveIslands(RiggedMeshStruct mesh) {
+    private void resolveIslands(RiggedMeshStruct riggedMeshStruct) {
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
         int[] islands = new int[faceCount];
 
         fillFaces(faceCount);
 
-        int islandCount = characterUVBranch.resolveIslands(mesh, faceScratch, true, islands);
+        int islandCount = characterUVBranch.resolveIslands(riggedMeshStruct, faceScratch, true, islands);
 
         faceIslands.clear();
         faceIslands.addElements(0, islands);
@@ -251,10 +251,10 @@ class CharacterSymmetryBranch extends BranchPackage {
 
             int island = islands[f];
 
-            if (countSide(mesh, f, EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT) > 0)
+            if (countSide(riggedMeshStruct, f, CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT) > 0)
                 islandKept.set(island, true);
 
-            if (countSide(mesh, f, EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED) > 0)
+            if (countSide(riggedMeshStruct, f, CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED) > 0)
                 islandRemoved.set(island, true);
         }
     }
@@ -267,8 +267,7 @@ class CharacterSymmetryBranch extends BranchPackage {
             faceScratch.add(f);
     }
 
-    // Every authored corner on the side removed, with its face and the island, texture and UV that face gives it
-    private void recordRemovedCorners(RiggedMeshStruct mesh) {
+    private void recordRemovedCorners(RiggedMeshStruct riggedMeshStruct) {
 
         vertex2FirstCorner.clear();
         vertex2FirstCorner.size(originalVertexCount);
@@ -281,34 +280,32 @@ class CharacterSymmetryBranch extends BranchPackage {
         for (int i = 0; i < originalVertexCount; i++)
             vertex2FirstCorner.set(i, EngineSetting.INDEX_NOT_FOUND);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            if (!mesh.hasAuthoredUVs(f))
+            if (!riggedMeshStruct.hasAuthoredUVs(f))
                 continue;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int vertex = mesh.getFaceVertex(f, c);
+                int vertex = riggedMeshStruct.getFaceVertex(f, c);
 
-                if (classify(mesh, vertex) != EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED)
+                if (classify(riggedMeshStruct, vertex) != CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED)
                     continue;
 
                 cornerNext.add(vertex2FirstCorner.getInt(vertex));
                 vertex2FirstCorner.set(vertex, cornerIslands.size());
                 cornerFaces.add(f);
                 cornerIslands.add(faceIslands.getInt(f));
-                cornerTextures.add(mesh.getFaceTexture(f));
-                cornerUVs.add(mesh.getFaceU(f, c));
-                cornerUVs.add(mesh.getFaceV(f, c));
+                cornerTextures.add(riggedMeshStruct.getFaceTexture(f));
+                cornerUVs.add(riggedMeshStruct.getFaceU(f, c));
+                cornerUVs.add(riggedMeshStruct.getFaceV(f, c));
             }
         }
     }
 
     // Cut \\
 
-    // Every face holding corners on both sides cut or laid until none does; each pass leaves fewer corners off the
-    // plane in crossing faces, so it ends
-    private void cutAcross(RiggedMeshStruct mesh) {
+    private void cutAcross(RiggedMeshStruct riggedMeshStruct) {
 
         edge2Cut.clear();
 
@@ -318,97 +315,97 @@ class CharacterSymmetryBranch extends BranchPackage {
 
             crossing = false;
 
-            for (int f = 0; f < mesh.getFaceCount(); f++) {
+            for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-                int kept = countSide(mesh, f, EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT);
-                int removed = countSide(mesh, f, EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED);
+                int kept = countSide(riggedMeshStruct, f, CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT);
+                int removed = countSide(riggedMeshStruct, f, CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED);
 
                 if (kept == 0 || removed == 0)
                     continue;
 
-                // A crossing triangle is cut over its four slots, its last corner doubled, as a quad; the edit's end
-                // settles what is left of it back into a triangle
-                mesh.setFaceCornerCount(f, RenderSetting.QUAD_VERTEX_COUNT);
+                riggedMeshStruct.setFaceCornerCount(f, RenderSetting.QUAD_VERTEX_COUNT);
 
-                int lead = findCutLead(mesh, f);
+                int lead = findCutLead(riggedMeshStruct, f);
 
                 if (lead != EngineSetting.INDEX_NOT_FOUND)
-                    cutFace(mesh, f, lead);
+                    cutFace(riggedMeshStruct, f, lead);
                 else
-                    layMinority(mesh, f, kept, removed);
+                    layMinority(riggedMeshStruct, f, kept, removed);
 
                 crossing = true;
             }
         }
     }
 
-    // The corner leading two kept corners that are followed by two removed ones, so the face crosses along two edges
-    private int findCutLead(RiggedMeshStruct mesh, int faceIndex) {
+    private int findCutLead(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
-            if (sideAt(mesh, faceIndex, c) == EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
-                    && sideAt(mesh, faceIndex, c + 1) == EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
-                    && sideAt(mesh, faceIndex, c + 2) == EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED
-                    && sideAt(mesh, faceIndex, c + 3) == EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED)
+            if (sideAt(riggedMeshStruct, faceIndex, c) == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
+                    && sideAt(riggedMeshStruct, faceIndex, c + 1) == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
+                    && sideAt(riggedMeshStruct, faceIndex, c + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP)
+                            == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED
+                    && sideAt(riggedMeshStruct, faceIndex, c + CharacterEditorSetting.QUAD_PREVIOUS_CORNER_STEP)
+                            == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED)
                 return c;
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private int sideAt(RiggedMeshStruct mesh, int faceIndex, int corner) {
-        return classify(mesh, mesh.getFaceVertex(faceIndex, corner % RenderSetting.QUAD_VERTEX_COUNT));
+    private int sideAt(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
+        return classify(
+                riggedMeshStruct, riggedMeshStruct.getFaceVertex(faceIndex, corner % RenderSetting.QUAD_VERTEX_COUNT));
     }
 
-    // The face's kept half: its two removed corners replaced by the points where its crossing edges meet the plane
-    private void cutFace(RiggedMeshStruct mesh, int faceIndex, int lead) {
+    private void cutFace(RiggedMeshStruct riggedMeshStruct, int faceIndex, int lead) {
 
         int c1 = (lead + 1) % RenderSetting.QUAD_VERTEX_COUNT;
-        int c2 = (lead + 2) % RenderSetting.QUAD_VERTEX_COUNT;
-        int c3 = (lead + 3) % RenderSetting.QUAD_VERTEX_COUNT;
-        int v0 = mesh.getFaceVertex(faceIndex, lead);
-        int v1 = mesh.getFaceVertex(faceIndex, c1);
-        int v2 = mesh.getFaceVertex(faceIndex, c2);
-        int v3 = mesh.getFaceVertex(faceIndex, c3);
-        float share1 = resolveCrossShare(mesh, v1, v2);
-        float share0 = resolveCrossShare(mesh, v0, v3);
-        boolean seam1 = mesh.isSeam(v1, v2);
-        boolean seam0 = mesh.isSeam(v0, v3);
-        int cut1 = resolveCut(mesh, v1, v2, share1);
-        int cut0 = resolveCut(mesh, v0, v3, share0);
+        int c2 = (lead + CharacterEditorSetting.QUAD_OPPOSITE_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT;
+        int c3 = (lead + CharacterEditorSetting.QUAD_PREVIOUS_CORNER_STEP) % RenderSetting.QUAD_VERTEX_COUNT;
+        int v0 = riggedMeshStruct.getFaceVertex(faceIndex, lead);
+        int v1 = riggedMeshStruct.getFaceVertex(faceIndex, c1);
+        int v2 = riggedMeshStruct.getFaceVertex(faceIndex, c2);
+        int v3 = riggedMeshStruct.getFaceVertex(faceIndex, c3);
+        float share1 = resolveCrossShare(riggedMeshStruct, v1, v2);
+        float share0 = resolveCrossShare(riggedMeshStruct, v0, v3);
+        boolean seam1 = riggedMeshStruct.isSeam(v1, v2);
+        boolean seam0 = riggedMeshStruct.isSeam(v0, v3);
+        int cut1 = resolveCut(riggedMeshStruct, v1, v2, share1);
+        int cut0 = resolveCut(riggedMeshStruct, v0, v3, share0);
 
-        if (mesh.hasAuthoredUVs(faceIndex)) {
+        if (riggedMeshStruct.hasAuthoredUVs(faceIndex)) {
 
-            float u2 = lerp(mesh.getFaceU(faceIndex, c1), mesh.getFaceU(faceIndex, c2), share1);
-            float uv2 = lerp(mesh.getFaceV(faceIndex, c1), mesh.getFaceV(faceIndex, c2), share1);
-            float u3 = lerp(mesh.getFaceU(faceIndex, lead), mesh.getFaceU(faceIndex, c3), share0);
-            float uv3 = lerp(mesh.getFaceV(faceIndex, lead), mesh.getFaceV(faceIndex, c3), share0);
+            float u2 = lerp(riggedMeshStruct.getFaceU(faceIndex, c1), riggedMeshStruct.getFaceU(faceIndex, c2), share1);
+            float uv2 =
+                    lerp(riggedMeshStruct.getFaceV(faceIndex, c1), riggedMeshStruct.getFaceV(faceIndex, c2), share1);
+            float u3 =
+                    lerp(riggedMeshStruct.getFaceU(faceIndex, lead), riggedMeshStruct.getFaceU(faceIndex, c3), share0);
+            float uv3 =
+                    lerp(riggedMeshStruct.getFaceV(faceIndex, lead), riggedMeshStruct.getFaceV(faceIndex, c3), share0);
 
-            mesh.setFaceUV(faceIndex, c2, u2, uv2);
-            mesh.setFaceUV(faceIndex, c3, u3, uv3);
+            riggedMeshStruct.setFaceUV(faceIndex, c2, u2, uv2);
+            riggedMeshStruct.setFaceUV(faceIndex, c3, u3, uv3);
         }
 
         if (seam1)
-            mesh.setSeam(v1, cut1, true);
+            riggedMeshStruct.setSeam(v1, cut1, true);
 
         if (seam0)
-            mesh.setSeam(v0, cut0, true);
+            riggedMeshStruct.setSeam(v0, cut0, true);
 
-        mesh.setFaceVertex(faceIndex, c2, cut1);
-        mesh.setFaceVertex(faceIndex, c3, cut0);
-        mesh.setCornerPinned(faceIndex, c2, false);
-        mesh.setCornerPinned(faceIndex, c3, false);
+        riggedMeshStruct.setFaceVertex(faceIndex, c2, cut1);
+        riggedMeshStruct.setFaceVertex(faceIndex, c3, cut0);
+        riggedMeshStruct.setCornerPinned(faceIndex, c2, false);
+        riggedMeshStruct.setCornerPinned(faceIndex, c3, false);
     }
 
-    // How far along an edge from its kept end to its removed end the plane lies
-    private float resolveCrossShare(RiggedMeshStruct mesh, int kept, int removed) {
+    private float resolveCrossShare(RiggedMeshStruct riggedMeshStruct, int kept, int removed) {
 
-        float from = mesh.getX(kept);
+        float from = riggedMeshStruct.getX(kept);
 
-        return from / (from - mesh.getX(removed));
+        return from / (from - riggedMeshStruct.getX(removed));
     }
 
-    // The vertex where an edge meets the plane, made once and shared by both faces beside the edge
-    private int resolveCut(RiggedMeshStruct mesh, int kept, int removed, float share) {
+    private int resolveCut(RiggedMeshStruct riggedMeshStruct, int kept, int removed, float share) {
 
         long edgeKey = RiggedMeshStruct.toEdgeKey(kept, removed);
         int cut = edge2Cut.get(edgeKey);
@@ -416,59 +413,59 @@ class CharacterSymmetryBranch extends BranchPackage {
         if (cut != EngineSetting.INDEX_NOT_FOUND)
             return cut;
 
-        cut = characterTopologyBranch.addBetween(mesh, kept, removed, share);
-        mesh.setPosition(cut, 0f, mesh.getY(cut), mesh.getZ(cut));
+        cut = characterTopologyBranch.addBetween(riggedMeshStruct, kept, removed, share);
+        riggedMeshStruct.setPosition(cut, 0f, riggedMeshStruct.getY(cut), riggedMeshStruct.getZ(cut));
         edge2Cut.put(edgeKey, cut);
         cutCount++;
 
         return cut;
     }
 
-    // A face crossing the plane other than along two edges: the corners on the side it holds fewer of laid on the
-    // plane, the side nearer it on a tie
-    private void layMinority(RiggedMeshStruct mesh, int faceIndex, int kept, int removed) {
+    private void layMinority(RiggedMeshStruct riggedMeshStruct, int faceIndex, int kept, int removed) {
 
-        int side = kept < removed
-                ? EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
-                : removed < kept ? EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED : resolveNearerSide(mesh, faceIndex);
+        int side =
+                kept < removed
+                        ? CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
+                        : removed < kept
+                        ? CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED
+                        : resolveNearerSide(riggedMeshStruct, faceIndex);
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int vertex = mesh.getFaceVertex(faceIndex, c);
+            int vertex = riggedMeshStruct.getFaceVertex(faceIndex, c);
 
-            if (classify(mesh, vertex) != side)
+            if (classify(riggedMeshStruct, vertex) != side)
                 continue;
 
-            mesh.setPosition(vertex, 0f, mesh.getY(vertex), mesh.getZ(vertex));
+            riggedMeshStruct.setPosition(vertex, 0f, riggedMeshStruct.getY(vertex), riggedMeshStruct.getZ(vertex));
             laidCount++;
         }
     }
 
-    private int resolveNearerSide(RiggedMeshStruct mesh, int faceIndex) {
+    private int resolveNearerSide(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         float kept = 0f;
         float removed = 0f;
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int vertex = mesh.getFaceVertex(faceIndex, c);
-            int side = classify(mesh, vertex);
+            int vertex = riggedMeshStruct.getFaceVertex(faceIndex, c);
+            int side = classify(riggedMeshStruct, vertex);
 
-            if (side == EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT)
-                kept += Math.abs(mesh.getX(vertex));
-            else if (side == EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED)
-                removed += Math.abs(mesh.getX(vertex));
+            if (side == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT)
+                kept += Math.abs(riggedMeshStruct.getX(vertex));
+            else if (side == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED)
+                removed += Math.abs(riggedMeshStruct.getX(vertex));
         }
 
         return kept <= removed
-                ? EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
-                : EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED;
+                ? CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
+                : CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED;
     }
 
-    // Every face on the side removed taken out, the islands of the faces left kept in step
-    private void removeSide(RiggedMeshStruct mesh) {
+    private void removeSide(RiggedMeshStruct riggedMeshStruct) {
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
         int kept = 0;
 
         faceFlags.clear();
@@ -476,7 +473,8 @@ class CharacterSymmetryBranch extends BranchPackage {
 
         for (int f = 0; f < faceCount; f++) {
 
-            boolean removed = countSide(mesh, f, EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED) > 0;
+            boolean removed =
+                    countSide(riggedMeshStruct, f, CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED) > 0;
 
             faceFlags.set(f, removed);
 
@@ -485,17 +483,15 @@ class CharacterSymmetryBranch extends BranchPackage {
         }
 
         faceIslands.size(kept);
-        mesh.removeFaces(faceFlags);
+        riggedMeshStruct.removeFaces(faceFlags);
     }
 
     // Vertices \\
 
-    // A twin across the plane for every vertex on the side kept, its weights on the twin bones; every vertex on the
-    // plane is its own twin, its weights shared evenly with their mirror
-    private void addTwinVertices(RiggedMeshStruct mesh) {
+    private void addTwinVertices(RiggedMeshStruct riggedMeshStruct) {
 
-        int vertexCount = mesh.getVertexCount();
-        int[] mirrorBones = resolveTwinBones(mesh.getRigHandle());
+        int vertexCount = riggedMeshStruct.getVertexCount();
+        int[] mirrorBones = resolveTwinBones(riggedMeshStruct.getRigHandle());
 
         this.twinStart = vertexCount;
         twins.clear();
@@ -503,50 +499,49 @@ class CharacterSymmetryBranch extends BranchPackage {
 
         for (int i = 0; i < vertexCount; i++) {
 
-            int side = classify(mesh, i);
+            int side = classify(riggedMeshStruct, i);
 
-            if (side == EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED) {
+            if (side == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED) {
                 twins.set(i, EngineSetting.INDEX_NOT_FOUND);
                 continue;
             }
 
-            if (side == EditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE) {
+            if (side == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE) {
                 twins.set(i, i);
-                characterWeightBranch.symmetrizeWeights(mesh, i, mirrorBones);
+                characterWeightBranch.symmetrizeWeights(riggedMeshStruct, i, mirrorBones);
                 continue;
             }
 
-            int twin = mesh.duplicateVertex(i);
+            int twin = riggedMeshStruct.duplicateVertex(i);
 
-            noteUnmatched(mesh, i);
-            mesh.setPosition(twin, -mesh.getX(i), mesh.getY(i), mesh.getZ(i));
-            characterWeightBranch.copyMirrored(mesh, i, twin, mirrorBones);
+            noteUnmatched(riggedMeshStruct, i);
+            riggedMeshStruct.setPosition(
+                    twin, -riggedMeshStruct.getX(i), riggedMeshStruct.getY(i), riggedMeshStruct.getZ(i));
+            characterWeightBranch.copyMirrored(riggedMeshStruct, i, twin, mirrorBones);
             twins.set(i, twin);
         }
     }
 
-    // Counts each bone off the plane a kept vertex weighs onto that has no twin, so its mirrored side stays on it
-    private void noteUnmatched(RiggedMeshStruct mesh, int vertexIndex) {
-        for (int i = 0; i < mesh.getInfluenceCount(vertexIndex); i++) {
+    private void noteUnmatched(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
+        for (int i = 0; i < riggedMeshStruct.getInfluenceCount(vertexIndex); i++) {
 
-            int bone = mesh.getInfluenceBone(vertexIndex, i);
+            int bone = riggedMeshStruct.getInfluenceBone(vertexIndex, i);
 
             if (twinBones[bone] == bone && !unmatchedBones.getBoolean(bone)
-                    && Math.abs(mesh.getRigHandle().getBindWorldMatrix(bone).getM03())
-                            > EditorSetting.CHARACTER_MESH_CENTER_TOLERANCE) {
+                    && Math.abs(riggedMeshStruct.getRigHandle().getBindWorldMatrix(bone).getM03())
+                            > CharacterEditorSetting.CHARACTER_MESH_CENTER_TOLERANCE) {
                 unmatchedBones.set(bone, true);
                 unmatchedCount++;
             }
         }
     }
 
-    // Each bone's twin by name, or for an unsided bone off the plane the unsided bone whose joint lies nearest its
-    // mirrored joint within reach, as a hair chain has its twin chain; otherwise itself
     private int[] resolveTwinBones(RigHandle rigHandle) {
 
         int[] named = characterWeightBranch.resolveMirrorBones(rigHandle);
         int boneCount = named.length;
-        float reach = EditorSetting.CHARACTER_SYMMETRY_BONE_REACH * EditorSetting.CHARACTER_SYMMETRY_BONE_REACH;
+        float reach = CharacterEditorSetting.CHARACTER_SYMMETRY_BONE_REACH
+                * CharacterEditorSetting.CHARACTER_SYMMETRY_BONE_REACH;
 
         if (twinBones.length < boneCount)
             this.twinBones = new int[boneCount];
@@ -559,7 +554,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
             float x = rigHandle.getBindWorldMatrix(i).getM03();
 
-            if (named[i] != i || Math.abs(x) <= EditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
+            if (named[i] != i || Math.abs(x) <= CharacterEditorSetting.CHARACTER_MESH_CENTER_TOLERANCE)
                 continue;
 
             float y = rigHandle.getBindWorldMatrix(i).getM13();
@@ -588,90 +583,90 @@ class CharacterSymmetryBranch extends BranchPackage {
 
     // Morphs \\
 
-    // Every shape key made symmetric: a vertex on the plane takes the even blend of its delta and its mirror's, and
-    // a twin takes its vertex's delta mirrored, from the key's twin when the key is sided
-    private void mirrorMorphs(RiggedMeshStruct mesh) {
+    private void mirrorMorphs(RiggedMeshStruct riggedMeshStruct) {
 
-        int morphCount = mesh.getMorphCount();
+        int morphCount = riggedMeshStruct.getMorphCount();
 
         for (int m = 0; m < morphCount; m++) {
 
-            int twin = resolveTwinMorph(mesh, m);
+            int twin = resolveTwinMorph(riggedMeshStruct, m);
 
             if (twin >= m)
-                blendCentre(mesh, m, twin);
+                blendCentre(riggedMeshStruct, m, twin);
         }
 
         for (int m = 0; m < morphCount; m++) {
 
-            int source = resolveTwinMorph(mesh, m);
-            int entryCount = mesh.getMorphEntryCount(source);
+            int source = resolveTwinMorph(riggedMeshStruct, m);
+            int entryCount = riggedMeshStruct.getMorphEntryCount(source);
 
             for (int e = 0; e < entryCount; e++) {
 
-                int vertex = mesh.getMorphVertex(source, e);
+                int vertex = riggedMeshStruct.getMorphVertex(source, e);
 
-                if (vertex >= twinStart || classify(mesh, vertex) != EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT)
+                if (vertex >= twinStart
+                        || classify(riggedMeshStruct, vertex) != CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT)
                     continue;
 
-                mesh.addMorphDelta(
+                riggedMeshStruct.addMorphDelta(
                         m,
                         twins.getInt(vertex),
-                        -mesh.getMorphDelta(source, e, 0),
-                        mesh.getMorphDelta(source, e, 1),
-                        mesh.getMorphDelta(source, e, 2));
+                        -riggedMeshStruct.getMorphDelta(source, e, 0),
+                        riggedMeshStruct.getMorphDelta(source, e, 1),
+                        riggedMeshStruct.getMorphDelta(source, e, EngineSetting.AXIS_Z));
             }
         }
     }
 
-    private int resolveTwinMorph(RiggedMeshStruct mesh, int morphIndex) {
+    private int resolveTwinMorph(RiggedMeshStruct riggedMeshStruct, int morphIndex) {
 
-        int twin = mesh.getMorphIndex(CharacterMeshUtility.toMirrorBoneName(mesh.getMorphName(morphIndex)));
+        int twin = riggedMeshStruct.getMorphIndex(
+                CharacterMeshUtility.toMirrorBoneName(riggedMeshStruct.getMorphName(morphIndex)));
 
         return twin != EngineSetting.INDEX_NOT_FOUND ? twin : morphIndex;
     }
 
-    // The deltas two twin keys (or one unsided key twice) give the vertices on the plane, blended with their mirror
-    private void blendCentre(RiggedMeshStruct mesh, int morphA, int morphB) {
+    private void blendCentre(RiggedMeshStruct riggedMeshStruct, int morphA, int morphB) {
 
         centreVertices.clear();
         centreSet.clear();
-        collectCentre(mesh, morphA, vertex2EntryA);
-        collectCentre(mesh, morphB, vertex2EntryB);
+        collectCentre(riggedMeshStruct, morphA, vertex2EntryA);
+        collectCentre(riggedMeshStruct, morphB, vertex2EntryB);
 
-        float half = EditorSetting.CHARACTER_SYMMETRY_HALF;
+        float half = CharacterEditorSetting.CHARACTER_SYMMETRY_HALF;
 
         for (int i = 0; i < centreVertices.size(); i++) {
 
             int vertex = centreVertices.getInt(i);
             int entryA = vertex2EntryA.get(vertex);
             int entryB = vertex2EntryB.get(vertex);
-            float ax = readDelta(mesh, morphA, entryA, 0);
-            float ay = readDelta(mesh, morphA, entryA, 1);
-            float az = readDelta(mesh, morphA, entryA, 2);
-            float bx = readDelta(mesh, morphB, entryB, 0);
-            float by = readDelta(mesh, morphB, entryB, 1);
-            float bz = readDelta(mesh, morphB, entryB, 2);
+            float ax = readDelta(riggedMeshStruct, morphA, entryA, EngineSetting.AXIS_X);
+            float ay = readDelta(riggedMeshStruct, morphA, entryA, EngineSetting.AXIS_Y);
+            float az = readDelta(riggedMeshStruct, morphA, entryA, EngineSetting.AXIS_Z);
+            float bx = readDelta(riggedMeshStruct, morphB, entryB, EngineSetting.AXIS_X);
+            float by = readDelta(riggedMeshStruct, morphB, entryB, EngineSetting.AXIS_Y);
+            float bz = readDelta(riggedMeshStruct, morphB, entryB, EngineSetting.AXIS_Z);
             float x = (ax - bx) * half;
             float y = (ay + by) * half;
             float z = (az + bz) * half;
 
-            writeDelta(mesh, morphA, vertex, entryA, x, y, z);
+            writeDelta(riggedMeshStruct, morphA, vertex, entryA, x, y, z);
 
             if (morphB != morphA)
-                writeDelta(mesh, morphB, vertex, entryB, -x, y, z);
+                writeDelta(riggedMeshStruct, morphB, vertex, entryB, -x, y, z);
         }
     }
 
-    private void collectCentre(RiggedMeshStruct mesh, int morphIndex, Int2IntOpenHashMap vertex2Entry) {
+    private void collectCentre(RiggedMeshStruct riggedMeshStruct, int morphIndex, Int2IntOpenHashMap vertex2Entry) {
 
         vertex2Entry.clear();
 
-        for (int e = 0; e < mesh.getMorphEntryCount(morphIndex); e++) {
+        for (int e = 0; e < riggedMeshStruct.getMorphEntryCount(morphIndex); e++) {
 
-            int vertex = mesh.getMorphVertex(morphIndex, e);
+            int vertex = riggedMeshStruct.getMorphVertex(morphIndex, e);
 
-            if (vertex >= twinStart || classify(mesh, vertex) != EditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE)
+            if (vertex >= twinStart
+                    || classify(riggedMeshStruct, vertex) != CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE)
                 continue;
 
             vertex2Entry.put(vertex, e);
@@ -681,61 +676,67 @@ class CharacterSymmetryBranch extends BranchPackage {
         }
     }
 
-    private float readDelta(RiggedMeshStruct mesh, int morphIndex, int entry, int axis) {
-        return entry != EngineSetting.INDEX_NOT_FOUND ? mesh.getMorphDelta(morphIndex, entry, axis) : 0f;
+    private float readDelta(RiggedMeshStruct riggedMeshStruct, int morphIndex, int entry, int axis) {
+        return entry != EngineSetting.INDEX_NOT_FOUND ? riggedMeshStruct.getMorphDelta(morphIndex, entry, axis) : 0f;
     }
 
-    private void writeDelta(RiggedMeshStruct mesh, int morphIndex, int vertex, int entry, float x, float y, float z) {
+    private void writeDelta(
+            RiggedMeshStruct riggedMeshStruct,
+            int morphIndex,
+            int vertex,
+            int entry,
+            float x,
+            float y,
+            float z) {
         if (entry != EngineSetting.INDEX_NOT_FOUND)
-            mesh.setMorphEntryDelta(morphIndex, entry, x, y, z);
+            riggedMeshStruct.setMorphEntryDelta(morphIndex, entry, x, y, z);
         else
-            mesh.addMorphDelta(morphIndex, vertex, x, y, z);
+            riggedMeshStruct.addMorphDelta(morphIndex, vertex, x, y, z);
     }
 
     // Faces \\
 
-    // A twin for every face left off the plane over the twins of its corners, wound back so it faces outward
-    private void addTwinFaces(RiggedMeshStruct mesh, int faceCount) {
+    private void addTwinFaces(RiggedMeshStruct riggedMeshStruct, int faceCount) {
 
         faceTwins.clear();
         faceTwins.size(faceCount);
 
         for (int f = 0; f < faceCount; f++) {
 
-            if (countSide(mesh, f, EditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE) == mesh.getFaceCornerCount(f)) {
+            if (countSide(
+                    riggedMeshStruct, f,
+                    CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE) == riggedMeshStruct.getFaceCornerCount(f)) {
                 faceTwins.set(f, EngineSetting.INDEX_NOT_FOUND);
                 continue;
             }
 
-            int twin = mesh.addFace(
-                    twinCorner(mesh, f, 0),
-                    twinCorner(mesh, f, 1),
-                    twinCorner(mesh, f, 2),
-                    twinCorner(mesh, f, 3),
-                    mesh.getFaceTexture(f));
+            int twin = riggedMeshStruct.addFace(
+                    twinCorner(riggedMeshStruct, f, GeometrySetting.QUAD_CORNER_FIRST),
+                    twinCorner(riggedMeshStruct, f, GeometrySetting.QUAD_CORNER_SECOND),
+                    twinCorner(riggedMeshStruct, f, GeometrySetting.QUAD_CORNER_THIRD),
+                    twinCorner(riggedMeshStruct, f, GeometrySetting.QUAD_CORNER_FOURTH),
+                    riggedMeshStruct.getFaceTexture(f));
 
-            mesh.setFaceZone(twin, mesh.getFaceZone(f));
+            riggedMeshStruct.setFaceZone(twin, riggedMeshStruct.getFaceZone(f));
 
-            for (int c = 0; c < mesh.getFaceCornerCount(twin); c++)
-                mesh.setCornerPinned(twin, c, mesh.isCornerPinned(f, toSourceCorner(c)));
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(twin); c++)
+                riggedMeshStruct.setCornerPinned(twin, c, riggedMeshStruct.isCornerPinned(f, toSourceCorner(c)));
 
             faceTwins.set(f, twin);
         }
     }
 
-    private int twinCorner(RiggedMeshStruct mesh, int faceIndex, int corner) {
-        return twins.getInt(mesh.getFaceVertex(faceIndex, toSourceCorner(corner)));
+    private int twinCorner(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
+        return twins.getInt(riggedMeshStruct.getFaceVertex(faceIndex, toSourceCorner(corner)));
     }
 
-    // The corner of the source face a twin's corner stands over: the first stays, the rest run back
     private int toSourceCorner(int corner) {
         return (RenderSetting.QUAD_VERTEX_COUNT - corner) % RenderSetting.QUAD_VERTEX_COUNT;
     }
 
-    // Every seam on the side kept cut on its twin edge too
-    private void mirrorSeams(RiggedMeshStruct mesh) {
+    private void mirrorSeams(RiggedMeshStruct riggedMeshStruct) {
 
-        long[] seams = mesh.getSortedSeams();
+        long[] seams = riggedMeshStruct.getSortedSeams();
 
         for (int i = 0; i < seams.length; i++) {
 
@@ -750,16 +751,13 @@ class CharacterSymmetryBranch extends BranchPackage {
 
             if (twinA != EngineSetting.INDEX_NOT_FOUND && twinB != EngineSetting.INDEX_NOT_FOUND
                     && (twinA != a || twinB != b))
-                mesh.setSeam(twinA, twinB, true);
+                riggedMeshStruct.setSeam(twinA, twinB, true);
         }
     }
 
     // UVs \\
 
-    // Each island's twin faces given their UVs where the island's old twin stood: an island that crossed the plane
-    // made symmetric across its own centre line, any other mirrored into the place of the island its old twins
-    // stood in, or in place when nothing on the side removed answers it
-    private void mirrorUVs(RiggedMeshStruct mesh, int faceCount) {
+    private void mirrorUVs(RiggedMeshStruct riggedMeshStruct, int faceCount) {
 
         fillFaces(faceCount);
 
@@ -777,17 +775,16 @@ class CharacterSymmetryBranch extends BranchPackage {
 
             boolean crossing = islandKept.getBoolean(i) && islandRemoved.getBoolean(i);
 
-            collectPairs(mesh, faces, crossing ? i : resolveTwinIsland(mesh, faces));
+            collectPairs(riggedMeshStruct, faces, crossing ? i : resolveTwinIsland(riggedMeshStruct, faces));
 
             if (crossing && !pairUVs.isEmpty())
-                reflectAcrossAxis(mesh, faces);
+                reflectAcrossAxis(riggedMeshStruct, faces);
             else
-                placeMirrored(mesh, faces);
+                placeMirrored(riggedMeshStruct, faces);
         }
     }
 
-    // The island the old twin faces of the island's faces stood in most often, INDEX_NOT_FOUND when none did
-    private int resolveTwinIsland(RiggedMeshStruct mesh, IntArrayList faces) {
+    private int resolveTwinIsland(RiggedMeshStruct riggedMeshStruct, IntArrayList faces) {
 
         island2Votes.clear();
 
@@ -796,7 +793,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
         for (int i = 0; i < faces.size(); i++) {
 
-            int record = resolveTwinRecord(mesh, faces.getInt(i));
+            int record = resolveTwinRecord(riggedMeshStruct, faces.getInt(i));
 
             if (record == EngineSetting.INDEX_NOT_FOUND)
                 continue;
@@ -813,42 +810,39 @@ class CharacterSymmetryBranch extends BranchPackage {
         return best;
     }
 
-    // A removed corner of the face's old twin, the face on the side removed standing on the old twins of all its
-    // kept corners in its texture; INDEX_NOT_FOUND when it had none
-    private int resolveTwinRecord(RiggedMeshStruct mesh, int faceIndex) {
+    private int resolveTwinRecord(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
         int lead = EngineSetting.INDEX_NOT_FOUND;
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT && lead == EngineSetting.INDEX_NOT_FOUND; c++)
-            if (resolveFirstCorner(mesh, faceIndex, c) != EngineSetting.INDEX_NOT_FOUND)
+            if (resolveFirstCorner(riggedMeshStruct, faceIndex, c) != EngineSetting.INDEX_NOT_FOUND)
                 lead = c;
 
         if (lead == EngineSetting.INDEX_NOT_FOUND)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        for (int r = resolveFirstCorner(mesh, faceIndex, lead); r != EngineSetting.INDEX_NOT_FOUND;
+        for (int r = resolveFirstCorner(riggedMeshStruct, faceIndex, lead); r != EngineSetting.INDEX_NOT_FOUND;
                 r = cornerNext.getInt(r))
-            if (cornerTextures.getInt(r) == mesh.getFaceTexture(faceIndex)
-                    && standsOnTwins(mesh, faceIndex, cornerFaces.getInt(r)))
+            if (cornerTextures.getInt(r) == riggedMeshStruct.getFaceTexture(faceIndex)
+                    && standsOnTwins(riggedMeshStruct, faceIndex, cornerFaces.getInt(r)))
                 return r;
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private boolean standsOnTwins(RiggedMeshStruct mesh, int faceIndex, int oldFace) {
+    private boolean standsOnTwins(RiggedMeshStruct riggedMeshStruct, int faceIndex, int oldFace) {
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
-            if (resolveFirstCorner(mesh, faceIndex, c) != EngineSetting.INDEX_NOT_FOUND
-                    && findRecord(mesh, faceIndex, c, oldFace) == EngineSetting.INDEX_NOT_FOUND)
+            if (resolveFirstCorner(riggedMeshStruct, faceIndex, c) != EngineSetting.INDEX_NOT_FOUND
+                    && findRecord(riggedMeshStruct, faceIndex, c, oldFace) == EngineSetting.INDEX_NOT_FOUND)
                 return false;
 
         return true;
     }
 
-    // The removed corner a kept corner's old twin has in an old face, INDEX_NOT_FOUND when it has none there
-    private int findRecord(RiggedMeshStruct mesh, int faceIndex, int corner, int oldFace) {
+    private int findRecord(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner, int oldFace) {
 
-        for (int r = resolveFirstCorner(mesh, faceIndex, corner); r != EngineSetting.INDEX_NOT_FOUND;
+        for (int r = resolveFirstCorner(riggedMeshStruct, faceIndex, corner); r != EngineSetting.INDEX_NOT_FOUND;
                 r = cornerNext.getInt(r))
             if (cornerFaces.getInt(r) == oldFace)
                 return r;
@@ -856,16 +850,15 @@ class CharacterSymmetryBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The first removed corner of a kept corner's old twin, INDEX_NOT_FOUND when it had none
-    private int resolveFirstCorner(RiggedMeshStruct mesh, int faceIndex, int corner) {
+    private int resolveFirstCorner(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
 
-        if (!mesh.hasAuthoredUVs(faceIndex))
+        if (!riggedMeshStruct.hasAuthoredUVs(faceIndex))
             return EngineSetting.INDEX_NOT_FOUND;
 
-        int vertex = mesh.getFaceVertex(faceIndex, corner);
+        int vertex = riggedMeshStruct.getFaceVertex(faceIndex, corner);
 
         if (vertex >= originalVertexCount
-                || classify(mesh, vertex) != EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT)
+                || classify(riggedMeshStruct, vertex) != CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT)
             return EngineSetting.INDEX_NOT_FOUND;
 
         int old = originalTwins.getInt(vertex);
@@ -875,9 +868,7 @@ class CharacterSymmetryBranch extends BranchPackage {
                 : EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Each kept corner's UV beside the UV its old twin had in the face's old twin, where that stood in the island
-    // named; four floats a pair
-    private void collectPairs(RiggedMeshStruct mesh, IntArrayList faces, int island) {
+    private void collectPairs(RiggedMeshStruct riggedMeshStruct, IntArrayList faces, int island) {
 
         pairUVs.clear();
 
@@ -887,40 +878,39 @@ class CharacterSymmetryBranch extends BranchPackage {
         for (int i = 0; i < faces.size(); i++) {
 
             int face = faces.getInt(i);
-            int record = resolveTwinRecord(mesh, face);
+            int record = resolveTwinRecord(riggedMeshStruct, face);
 
             if (record == EngineSetting.INDEX_NOT_FOUND || cornerIslands.getInt(record) != island)
                 continue;
 
             int oldFace = cornerFaces.getInt(record);
 
-            for (int c = 0; c < mesh.getFaceCornerCount(face); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(face); c++) {
 
-                int corner = findRecord(mesh, face, c, oldFace);
+                int corner = findRecord(riggedMeshStruct, face, c, oldFace);
 
                 if (corner == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
-                pairUVs.add(mesh.getFaceU(face, c));
-                pairUVs.add(mesh.getFaceV(face, c));
-                pairUVs.add(cornerUVs.getFloat(corner * 2));
-                pairUVs.add(cornerUVs.getFloat(corner * 2 + 1));
+                pairUVs.add(riggedMeshStruct.getFaceU(face, c));
+                pairUVs.add(riggedMeshStruct.getFaceV(face, c));
+                pairUVs.add(cornerUVs.getFloat(corner * EngineSetting.VECTOR2_COMPONENT_COUNT));
+                pairUVs.add(cornerUVs.getFloat(corner * EngineSetting.VECTOR2_COMPONENT_COUNT + 1));
             }
         }
     }
 
-    // The glide reflection carrying the island's kept corners onto their old twins: its line's normal the direction
-    // their offsets vary along (u when they do not vary), its place the median of their midpoints along it, and with
-    // glide its slide the median of their offsets along the line
     private void fitReflection(boolean glide) {
 
-        int count = pairUVs.size() / 4;
+        int count = pairUVs.size() / CharacterEditorSetting.UV_PAIR_FLOATS;
         float meanU = 0f;
         float meanV = 0f;
 
-        for (int p = 0; p < pairUVs.size(); p += 4) {
-            meanU += pairUVs.getFloat(p + 2) - pairUVs.getFloat(p);
-            meanV += pairUVs.getFloat(p + 3) - pairUVs.getFloat(p + 1);
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS) {
+            meanU += pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_U)
+                    - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_U);
+            meanV += pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_V)
+                    - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_V);
         }
 
         meanU /= count;
@@ -930,19 +920,24 @@ class CharacterSymmetryBranch extends BranchPackage {
         float vv = 0f;
         float uv = 0f;
 
-        for (int p = 0; p < pairUVs.size(); p += 4) {
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS) {
 
-            float du = pairUVs.getFloat(p + 2) - pairUVs.getFloat(p) - meanU;
-            float dv = pairUVs.getFloat(p + 3) - pairUVs.getFloat(p + 1) - meanV;
+            float du =
+                    pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_U)
+                            - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_U) - meanU;
+            float dv =
+                    pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_V)
+                            - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_V) - meanV;
 
             uu += du * du;
             vv += dv * dv;
             uv += du * dv;
         }
 
-        float spread = EditorSetting.CHARACTER_SYMMETRY_AXIS_SPREAD_MIN;
+        float spread = CharacterEditorSetting.CHARACTER_SYMMETRY_AXIS_SPREAD_MIN;
         float angle = uu + vv > spread * spread * count
-                ? (float) Math.atan2(2f * uv, uu - vv) * EditorSetting.CHARACTER_SYMMETRY_HALF
+                ? (float) Math.atan2(CharacterEditorSetting.CHARACTER_SYMMETRY_DOUBLE_ANGLE * uv, uu - vv)
+                        * CharacterEditorSetting.CHARACTER_SYMMETRY_HALF
                 : 0f;
 
         this.axisNU = (float) Math.cos(angle);
@@ -950,10 +945,12 @@ class CharacterSymmetryBranch extends BranchPackage {
 
         fitV.clear();
 
-        for (int p = 0; p < pairUVs.size(); p += 4)
-            fitV.add(((pairUVs.getFloat(p) + pairUVs.getFloat(p + 2)) * axisNU
-                    + (pairUVs.getFloat(p + 1) + pairUVs.getFloat(p + 3)) * axisNV)
-                    * EditorSetting.CHARACTER_SYMMETRY_HALF);
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS)
+            fitV.add(((pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_U)
+                    + pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_U)) * axisNU
+                    + (pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_V)
+                            + pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_V)) * axisNV)
+                    * CharacterEditorSetting.CHARACTER_SYMMETRY_HALF);
 
         this.axisOffset = median(fitV);
         this.axisGlide = 0f;
@@ -963,9 +960,11 @@ class CharacterSymmetryBranch extends BranchPackage {
 
         fitV.clear();
 
-        for (int p = 0; p < pairUVs.size(); p += 4)
-            fitV.add((pairUVs.getFloat(p + 3) - pairUVs.getFloat(p + 1)) * axisNU
-                    - (pairUVs.getFloat(p + 2) - pairUVs.getFloat(p)) * axisNV);
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS)
+            fitV.add((pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_V)
+                    - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_V)) * axisNU
+                    - (pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_U)
+                            - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_U)) * axisNV);
 
         this.axisGlide = median(fitV);
     }
@@ -975,16 +974,14 @@ class CharacterSymmetryBranch extends BranchPackage {
     }
 
     private float reflectU(float u, float v) {
-        return u - 2f * acrossAxis(u, v) * axisNU - axisGlide * axisNV;
+        return u - CharacterEditorSetting.UV_MIRROR_FACTOR * acrossAxis(u, v) * axisNU - axisGlide * axisNV;
     }
 
     private float reflectV(float u, float v) {
-        return v - 2f * acrossAxis(u, v) * axisNV + axisGlide * axisNU;
+        return v - CharacterEditorSetting.UV_MIRROR_FACTOR * acrossAxis(u, v) * axisNV + axisGlide * axisNU;
     }
 
-    // An island that crossed the plane made symmetric across its own centre line, the kept corners on the plane that
-    // lie within a weld of the line laid on it first so both halves meet
-    private void reflectAcrossAxis(RiggedMeshStruct mesh, IntArrayList faces) {
+    private void reflectAcrossAxis(RiggedMeshStruct riggedMeshStruct, IntArrayList faces) {
 
         fitReflection(false);
 
@@ -992,96 +989,102 @@ class CharacterSymmetryBranch extends BranchPackage {
 
             int face = faces.getInt(i);
 
-            if (!mesh.hasAuthoredUVs(face))
+            if (!riggedMeshStruct.hasAuthoredUVs(face))
                 continue;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(face); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(face); c++) {
 
-                float u = mesh.getFaceU(face, c);
-                float v = mesh.getFaceV(face, c);
+                float u = riggedMeshStruct.getFaceU(face, c);
+                float v = riggedMeshStruct.getFaceV(face, c);
                 float across = acrossAxis(u, v);
 
-                if (classify(mesh, mesh.getFaceVertex(face, c)) == EditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE
-                        && Math.abs(across) <= EditorSetting.CHARACTER_SYMMETRY_AXIS_WELD)
-                    mesh.setFaceUV(face, c, u - across * axisNU, v - across * axisNV);
+                if (classify(
+                        riggedMeshStruct,
+                        riggedMeshStruct.getFaceVertex(
+                                face, c)) == CharacterEditorSetting.CHARACTER_SYMMETRY_SIDE_CENTRE
+                        && Math.abs(across) <= CharacterEditorSetting.CHARACTER_SYMMETRY_AXIS_WELD)
+                    riggedMeshStruct.setFaceUV(face, c, u - across * axisNU, v - across * axisNV);
             }
         }
 
-        layTwinUVs(mesh, faces, true);
+        layTwinUVs(riggedMeshStruct, faces, true);
     }
 
-    // The island's twin laid on its old twins' UVs: reflected for an island of its own, or moved for a layout that
-    // shared one, whichever fits them best; mirrored in u within its own span when no old twin answers it
-    private void placeMirrored(RiggedMeshStruct mesh, IntArrayList faces) {
+    private void placeMirrored(RiggedMeshStruct riggedMeshStruct, IntArrayList faces) {
 
         if (pairUVs.isEmpty()) {
 
             this.axisNU = 1f;
             this.axisNV = 0f;
-            this.axisOffset = resolveSpanU(mesh, faces) * EditorSetting.CHARACTER_SYMMETRY_HALF;
+            this.axisOffset = resolveSpanU(riggedMeshStruct, faces) * CharacterEditorSetting.CHARACTER_SYMMETRY_HALF;
             this.axisGlide = 0f;
             overlapCount++;
-            layTwinUVs(mesh, faces, true);
+            layTwinUVs(riggedMeshStruct, faces, true);
             return;
         }
 
         fitReflection(true);
         fitShift();
-        layTwinUVs(mesh, faces, resolveDeviation(true) <= resolveDeviation(false));
+        layTwinUVs(riggedMeshStruct, faces, resolveDeviation(true) <= resolveDeviation(false));
     }
 
-    // The move carrying the island's kept corners onto their old twins, as a shared layout lays them
     private void fitShift() {
 
         fitV.clear();
 
-        for (int p = 0; p < pairUVs.size(); p += 4)
-            fitV.add(pairUVs.getFloat(p + 2) - pairUVs.getFloat(p));
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS)
+            fitV.add(
+                    pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_U)
+                            - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_U));
 
         this.shiftU = median(fitV);
 
         fitV.clear();
 
-        for (int p = 0; p < pairUVs.size(); p += 4)
-            fitV.add(pairUVs.getFloat(p + 3) - pairUVs.getFloat(p + 1));
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS)
+            fitV.add(
+                    pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_V)
+                            - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_V));
 
         this.shiftV = median(fitV);
     }
 
-    // How far the reflection, or the move, leaves the island's kept corners from their old twins in all
     private float resolveDeviation(boolean reflect) {
 
         float total = 0f;
 
-        for (int p = 0; p < pairUVs.size(); p += 4) {
+        for (int p = 0; p < pairUVs.size(); p += CharacterEditorSetting.UV_PAIR_FLOATS) {
 
-            float u = pairUVs.getFloat(p);
-            float v = pairUVs.getFloat(p + 1);
+            float u = pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_U);
+            float v = pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_SOURCE_V);
 
-            total += Math.abs((reflect ? reflectU(u, v) : u + shiftU) - pairUVs.getFloat(p + 2))
-                    + Math.abs((reflect ? reflectV(u, v) : v + shiftV) - pairUVs.getFloat(p + 3));
+            total += Math.abs(
+                    (reflect ? reflectU(u, v) : u + shiftU)
+                            - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_U))
+                    + Math.abs(
+                            (reflect ? reflectV(u, v) : v + shiftV)
+                                    - pairUVs.getFloat(p + CharacterEditorSetting.UV_PAIR_TARGET_V));
         }
 
         return total;
     }
 
-    // Each twin face's corners its source's carried by the reflection, or by the move
-    private void layTwinUVs(RiggedMeshStruct mesh, IntArrayList faces, boolean reflect) {
+    private void layTwinUVs(RiggedMeshStruct riggedMeshStruct, IntArrayList faces, boolean reflect) {
         for (int i = 0; i < faces.size(); i++) {
 
             int face = faces.getInt(i);
             int twin = faceTwins.getInt(face);
 
-            if (twin == EngineSetting.INDEX_NOT_FOUND || !mesh.hasAuthoredUVs(face))
+            if (twin == EngineSetting.INDEX_NOT_FOUND || !riggedMeshStruct.hasAuthoredUVs(face))
                 continue;
 
-            for (int c = 0; c < mesh.getFaceCornerCount(faces.getInt(i)); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faces.getInt(i)); c++) {
 
                 int source = toSourceCorner(c);
-                float u = mesh.getFaceU(face, source);
-                float v = mesh.getFaceV(face, source);
+                float u = riggedMeshStruct.getFaceU(face, source);
+                float v = riggedMeshStruct.getFaceV(face, source);
 
-                mesh.setFaceUV(
+                riggedMeshStruct.setFaceUV(
                         twin,
                         c,
                         reflect ? reflectU(u, v) : u + shiftU,
@@ -1090,16 +1093,15 @@ class CharacterSymmetryBranch extends BranchPackage {
         }
     }
 
-    // The shift that mirrors an island in u within its own span
-    private float resolveSpanU(RiggedMeshStruct mesh, IntArrayList faces) {
+    private float resolveSpanU(RiggedMeshStruct riggedMeshStruct, IntArrayList faces) {
 
         float min = Float.MAX_VALUE;
         float max = -Float.MAX_VALUE;
 
         for (int i = 0; i < faces.size(); i++)
-            for (int c = 0; c < mesh.getFaceCornerCount(faces.getInt(i)); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faces.getInt(i)); c++) {
 
-                float u = mesh.getFaceU(faces.getInt(i), c);
+                float u = riggedMeshStruct.getFaceU(faces.getInt(i), c);
 
                 min = Math.min(min, u);
                 max = Math.max(max, u);
@@ -1111,7 +1113,8 @@ class CharacterSymmetryBranch extends BranchPackage {
     private float median(FloatArrayList values) {
 
         FloatArrays.quickSort(values.elements(), 0, values.size());
-        return values.getFloat(values.size() / 2);
+
+        return values.getFloat(values.size() / EngineSetting.HALVES_PER_WHOLE);
     }
 
     // Utility \\
@@ -1120,28 +1123,27 @@ class CharacterSymmetryBranch extends BranchPackage {
         return from + (to - from) * share;
     }
 
-    private String describe(CharacterMeshDocumentInstance document) {
+    private String describe(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        StringBuilder message = new StringBuilder(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRIZED)
-                .append(document.getMeshName())
-                .append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_SEPARATOR)
-                .append(document.getMesh().getFaceCount())
-                .append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_FACES)
-                .append(cutCount)
-                .append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_CUT)
-                .append(laidCount)
-                .append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_LAID);
+        StringBuilder messageStringBuilder =
+                new StringBuilder(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRIZED)
+                .append(characterMeshDocumentInstance.getMeshName())
+                .append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_SEPARATOR)
+                .append(characterMeshDocumentInstance.getMesh().getFaceCount())
+                .append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_FACES).append(cutCount)
+                .append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_CUT).append(laidCount)
+                .append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_LAID);
 
         if (overlapCount > 0)
-            message.append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_OVERLAP_START)
+            messageStringBuilder.append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_OVERLAP_START)
                     .append(overlapCount)
-                    .append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_OVERLAP);
+                    .append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_OVERLAP);
 
         if (unmatchedCount > 0)
-            message.append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_OVERLAP_START)
+            messageStringBuilder.append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_OVERLAP_START)
                     .append(unmatchedCount)
-                    .append(EditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_UNMATCHED);
+                    .append(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_SYMMETRY_UNMATCHED);
 
-        return message.toString();
+        return messageStringBuilder.toString();
     }
 }

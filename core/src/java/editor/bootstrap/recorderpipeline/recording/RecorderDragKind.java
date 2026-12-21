@@ -56,42 +56,34 @@ public enum RecorderDragKind {
 
     // Accessible \\
 
-    // True for what carries a whole span to lay on the lanes
     public boolean isSpan() {
         return this == TAKE || this == SOUND || this == RECORDING || this == NOTE || this == CLIP;
     }
 
-    // True for what is let go at a single moment of the timeline
     public boolean isMoment() {
         return this == TRIM_START || this == TRIM_END || this == CUT || this == NODE || this == TRANSITION_LENGTH;
     }
 
-    // True for what is let go on a clip or its edge, and lands only where there is one
     public boolean isAimed() {
         return this == TRANSITION || this == FILTER;
     }
 
-    // True for a key or a handle edited live on the Keys tab while it is dragged
     public boolean isKey() {
         return this == KEY || this == GRAPH_KEY || this == HANDLE_IN || this == HANDLE_OUT;
     }
 
-    // True for a press on nothing on the Keys pane, or the graph held to pan, which scrolls the view as it travels
     public boolean isPress() {
         return this == KEYS_PRESS || this == GRAPH_PRESS || this == GRAPH_PAN;
     }
 
-    // True for the graph scrolled, which moves its values along with the view
     public boolean isGraphPress() {
         return this == GRAPH_PRESS || this == GRAPH_PAN;
     }
 
-    // True for what follows the pan button rather than the left one
     public boolean isPanned() {
         return this == SCROLL || this == GRAPH_PAN;
     }
 
-    // True for a box drawn on the Keys pane to select keys by
     public boolean isBox() {
         return this == KEYS_BOX || this == GRAPH_BOX;
     }

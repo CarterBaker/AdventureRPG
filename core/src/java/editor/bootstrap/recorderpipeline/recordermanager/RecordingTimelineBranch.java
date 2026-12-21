@@ -1,10 +1,13 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import application.bootstrap.musicpipeline.song.SongClipStruct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
+import editor.bootstrap.recorderpipeline.recording.RecordingSourceKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -33,57 +36,57 @@ class RecordingTimelineBranch extends BranchPackage {
 
     // Lanes \\
 
-    // The lane asked for when the span lies clear on it, else the nearest clear lane above, then below
     int resolveLane(
-            RecordingInstance recording,
+            RecordingInstance recordingInstance,
             float start,
             float end,
             int lane,
-            RecordingClipStruct ignored) {
+            RecordingClipInstance ignoredRecordingClipInstance) {
 
-        int laneCount = recording.getLaneCount();
+        int laneCount = recordingInstance.getLaneCount();
         int asked = Math.clamp(lane, 0, laneCount - 1);
 
         for (int distance = 0; distance < laneCount; distance++) {
 
             if (asked + distance < laneCount
-                    && isClear(recording, start, end, asked + distance, ignored))
+                    && isClear(recordingInstance, start, end, asked + distance, ignoredRecordingClipInstance))
                 return asked + distance;
 
-            if (asked - distance >= 0 && isClear(recording, start, end, asked - distance, ignored))
+            if (asked - distance >= 0
+                    && isClear(recordingInstance, start, end, asked - distance, ignoredRecordingClipInstance))
                 return asked - distance;
         }
 
         return asked;
     }
 
-    // Just above every clip the span overlaps, so what lands there plays over them
-    int resolveTopLane(RecordingInstance recording, float start, float end) {
+    int resolveTopLane(RecordingInstance recordingInstance, float start, float end) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
         int lane = 0;
 
         for (int i = 0; i < clips.size(); i++)
             if (clips.get(i).overlaps(start, end))
                 lane = Math.max(lane, clips.get(i).getLane() + 1);
 
-        return resolveLane(recording, start, end, lane, null);
+        return resolveLane(recordingInstance, start, end, lane, null);
     }
 
     private boolean isClear(
-            RecordingInstance recording,
+            RecordingInstance recordingInstance,
             float start,
             float end,
             int lane,
-            RecordingClipStruct ignored) {
+            RecordingClipInstance ignoredRecordingClipInstance) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (clip != ignored && clip.getLane() == lane && clip.overlaps(start, end))
+            if (recordingClipInstance != ignoredRecordingClipInstance && recordingClipInstance.getLane() == lane
+                    && recordingClipInstance.overlaps(start, end))
                 return false;
         }
 
@@ -92,47 +95,107 @@ class RecordingTimelineBranch extends BranchPackage {
 
     // Place \\
 
-    // The whole take laid from the moment, on the lane asked for or the nearest clear one
-    int placeTake(RecordingInstance recording, RecordingTakeStruct take, float start, int lane) {
-        return placeClip(recording, RecordingClipStruct.ofTake(
-                take, 0f, take.getDuration(), lane, Math.max(0f, start), take.getChannelMask()));
+    int placeTake(RecordingInstance recordingInstance, RecordingTakeStruct recordingTakeStruct, float start, int lane) {
+        return placeClip(
+                recordingInstance,
+                createTakeClip(
+                        recordingTakeStruct, 0f, recordingTakeStruct.getDuration(), lane, Math.max(0f, start),
+                        recordingTakeStruct.getChannelMask()));
     }
 
-    // The whole take laid where it was recorded, over everything it was recorded against
-    int placeRecordedTake(RecordingInstance recording, RecordingTakeStruct take, float start) {
-        return recording.addClip(RecordingClipStruct.ofTake(
-                take, 0f, take.getDuration(), resolveTopLane(recording, start, start + take.getDuration()), start,
-                take.getChannelMask()));
+    int placeRecordedTake(RecordingInstance recordingInstance, RecordingTakeStruct recordingTakeStruct, float start) {
+        return recordingInstance.addClip(
+                createTakeClip(
+                        recordingTakeStruct, 0f, recordingTakeStruct.getDuration(),
+                        resolveTopLane(recordingInstance, start, start + recordingTakeStruct.getDuration()), start,
+                        recordingTakeStruct.getChannelMask()));
     }
 
-    // The clip laid from where it starts, kept at or after the timeline's start, on the lane it asks for or the
-    // nearest clear one
-    int placeClip(RecordingInstance recording, RecordingClipStruct clip) {
+    int placeClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance) {
 
-        clip.setStart(Math.max(0f, clip.getStart()));
-        recording.addClip(clip);
-        clip.setLane(resolveLane(recording, clip.getStart(), clip.getEnd(), clip.getLane(), clip));
+        recordingClipInstance.setStart(Math.max(0f, recordingClipInstance.getStart()));
+        recordingInstance.addClip(recordingClipInstance);
+        recordingClipInstance.setLane(
+                resolveLane(
+                        recordingInstance, recordingClipInstance.getStart(), recordingClipInstance.getEnd(),
+                        recordingClipInstance.getLane(), recordingClipInstance));
 
-        return recording.getClips().size() - 1;
+        return recordingInstance.getClips().size() - 1;
+    }
+
+    // Clips \\
+
+    RecordingClipInstance createTakeClip(
+            RecordingTakeStruct recordingTakeStruct,
+            float inPoint,
+            float outPoint,
+            int lane,
+            float start,
+            int channelMask) {
+        return createClip(RecordingSourceKind.TAKE, recordingTakeStruct, recordingTakeStruct.getName(), null, inPoint,
+                outPoint, lane, start, channelMask);
+    }
+
+    RecordingClipInstance createRecordingClip(
+            String recordingName,
+            float inPoint,
+            float outPoint,
+            int lane,
+            float start,
+            int channelMask) {
+        return createClip(RecordingSourceKind.RECORDING, null, recordingName, null, inPoint, outPoint, lane, start,
+                channelMask);
+    }
+
+    RecordingClipInstance createSongClip(String songName, float inPoint, float outPoint, int lane, float start) {
+        return createClip(RecordingSourceKind.SONG, null, songName, null, inPoint, outPoint, lane, start,
+                RecorderChannel.SOUND.getBit());
+    }
+
+    RecordingClipInstance createNotesClip(
+            SongClipStruct notesSongClipStruct,
+            float inPoint,
+            float outPoint,
+            int lane,
+            float start) {
+        return createClip(RecordingSourceKind.NOTES, null, notesSongClipStruct.getInstrumentName(),
+                notesSongClipStruct, inPoint, outPoint, lane, start, RecorderChannel.SOUND.getBit());
+    }
+
+    private RecordingClipInstance createClip(
+            RecordingSourceKind sourceKind,
+            RecordingTakeStruct recordingTakeStruct,
+            String sourceName,
+            SongClipStruct songClipStruct,
+            float inPoint,
+            float outPoint,
+            int lane,
+            float start,
+            int channelMask) {
+
+        RecordingClipInstance recordingClipInstance = create(RecordingClipInstance.class);
+
+        recordingClipInstance.constructor(sourceKind, recordingTakeStruct, sourceName, songClipStruct, inPoint, outPoint,
+                lane, start, channelMask);
+
+        return recordingClipInstance;
     }
 
     // Edges \\
 
-    // The clip on the lane whose start the press is on — within the tolerance of it outside, and inside within its
-    // edge, at most a share of its length — the nearest when two are; -1 for none
-    int findStartEdge(RecordingInstance recording, float time, int lane, float tolerance) {
+    int findStartEdge(RecordingInstance recordingInstance, float time, int lane, float tolerance) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
         int found = EngineSetting.INDEX_NOT_FOUND;
         float nearest = Float.MAX_VALUE;
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            float distance = clip.getStart() - time;
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            float distance = recordingClipInstance.getStart() - time;
 
-            if (clip.getLane() == lane && distance <= tolerance && -distance <= resolveEdgeZone(clip, tolerance)
-                    && Math.abs(distance) < nearest) {
+            if (recordingClipInstance.getLane() == lane && distance <= tolerance
+                    && -distance <= resolveEdgeZone(recordingClipInstance, tolerance) && Math.abs(distance) < nearest) {
                 found = i;
                 nearest = Math.abs(distance);
             }
@@ -141,20 +204,19 @@ class RecordingTimelineBranch extends BranchPackage {
         return found;
     }
 
-    // The clip on the lane whose end the press is on, as its start is found; -1 for none
-    int findEndEdge(RecordingInstance recording, float time, int lane, float tolerance) {
+    int findEndEdge(RecordingInstance recordingInstance, float time, int lane, float tolerance) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
         int found = EngineSetting.INDEX_NOT_FOUND;
         float nearest = Float.MAX_VALUE;
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            float distance = time - clip.getEnd();
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            float distance = time - recordingClipInstance.getEnd();
 
-            if (clip.getLane() == lane && distance <= tolerance && -distance <= resolveEdgeZone(clip, tolerance)
-                    && Math.abs(distance) < nearest) {
+            if (recordingClipInstance.getLane() == lane && distance <= tolerance
+                    && -distance <= resolveEdgeZone(recordingClipInstance, tolerance) && Math.abs(distance) < nearest) {
                 found = i;
                 nearest = Math.abs(distance);
             }
@@ -163,27 +225,24 @@ class RecordingTimelineBranch extends BranchPackage {
         return found;
     }
 
-    // How far inside a clip its edge reaches, so a short clip keeps a middle to take hold of
-    private float resolveEdgeZone(RecordingClipStruct clip, float tolerance) {
-        return Math.min(tolerance, clip.getLength() * EditorSetting.RECORDER_EDGE_GRAB_SHARE);
+    private float resolveEdgeZone(RecordingClipInstance recordingClipInstance, float tolerance) {
+        return Math.min(tolerance, recordingClipInstance.getLength() * RecorderSetting.RECORDER_EDGE_GRAB_SHARE);
     }
 
     // Snap \\
 
-    // The nearest edge of the timeline within the tolerance — its start, the playhead, or either end of any clip but
-    // the one ignored — else the moment itself
     float snapTime(
-            RecordingInstance recording,
+            RecordingInstance recordingInstance,
             float time,
             float playhead,
             float tolerance,
-            RecordingClipStruct ignored) {
+            RecordingClipInstance ignoredRecordingClipInstance) {
 
         float snapped = time;
         float nearest = tolerance;
 
-        if (!recording.hasPicture() && tolerance > 0f) {
-            snapped = recording.snapToGrid(time, recording.getBeatTicks());
+        if (!recordingInstance.hasPicture() && tolerance > 0f) {
+            snapped = recordingInstance.snapToGrid(time, recordingInstance.getBeatTicks());
             nearest = Math.abs(snapped - time);
         }
 
@@ -197,40 +256,41 @@ class RecordingTimelineBranch extends BranchPackage {
             nearest = Math.abs(playhead - time);
         }
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
 
-            if (clip == ignored)
+            if (recordingClipInstance == ignoredRecordingClipInstance)
                 continue;
 
-            if (Math.abs(clip.getStart() - time) <= nearest) {
-                snapped = clip.getStart();
-                nearest = Math.abs(clip.getStart() - time);
+            if (Math.abs(recordingClipInstance.getStart() - time) <= nearest) {
+                snapped = recordingClipInstance.getStart();
+                nearest = Math.abs(recordingClipInstance.getStart() - time);
             }
 
-            if (Math.abs(clip.getEnd() - time) <= nearest) {
-                snapped = clip.getEnd();
-                nearest = Math.abs(clip.getEnd() - time);
+            if (Math.abs(recordingClipInstance.getEnd() - time) <= nearest) {
+                snapped = recordingClipInstance.getEnd();
+                nearest = Math.abs(recordingClipInstance.getEnd() - time);
             }
         }
 
         return snapped;
     }
 
-    // A span's start moved so whichever of its ends lies nearer an edge of the timeline lands on it
     float snapSpan(
-            RecordingInstance recording,
+            RecordingInstance recordingInstance,
             float start,
             float length,
             float playhead,
             float tolerance,
-            RecordingClipStruct ignored) {
+            RecordingClipInstance ignoredRecordingClipInstance) {
 
-        float startShift = snapTime(recording, start, playhead, tolerance, ignored) - start;
-        float endShift = snapTime(recording, start + length, playhead, tolerance, ignored) - (start + length);
+        float startShift = snapTime(recordingInstance, start, playhead, tolerance, ignoredRecordingClipInstance) - start;
+        float endShift =
+                snapTime(recordingInstance, start + length, playhead, tolerance, ignoredRecordingClipInstance)
+                        - (start + length);
 
         if (startShift == 0f)
             return start + endShift;
@@ -243,131 +303,135 @@ class RecordingTimelineBranch extends BranchPackage {
 
     // Trim \\
 
-    // The moment a clip's start can be dragged to: no earlier than its source, the timeline or the clip before it on
-    // its lane, and no later than leaves it the shortest a take may be
-    float resolveTrimStart(RecordingInstance recording, RecordingClipStruct clip, float time) {
+    float resolveTrimStart(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float time) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
-        float earliest = Math.max(0f, clip.toTimelineTime(0f));
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
+        float earliest = Math.max(0f, recordingClipInstance.toTimelineTime(0f));
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct other = clips.get(i);
+            RecordingClipInstance otherRecordingClipInstance = clips.get(i);
 
-            if (other != clip && other.getLane() == clip.getLane() && other.getStart() < clip.getStart())
-                earliest = Math.max(earliest, other.getEnd());
+            if (otherRecordingClipInstance != recordingClipInstance
+                    && otherRecordingClipInstance.getLane() == recordingClipInstance.getLane()
+                    && otherRecordingClipInstance.getStart() < recordingClipInstance.getStart())
+                earliest = Math.max(earliest, otherRecordingClipInstance.getEnd());
         }
 
-        earliest = Math.min(earliest, clip.getStart());
+        earliest = Math.min(earliest, recordingClipInstance.getStart());
 
-        return Math.clamp(time, earliest, Math.max(earliest, clip.getEnd() - EditorSetting.RECORDER_MIN_TAKE_SECONDS));
+        return Math.clamp(
+                time, earliest,
+                Math.max(earliest, recordingClipInstance.getEnd() - RecorderSetting.RECORDER_MIN_TAKE_SECONDS));
     }
 
-    // The moment a clip's end can be dragged to: no later than its source as it now runs or the clip after it on its
-    // lane, and no earlier than leaves it the shortest a take may be
-    float resolveTrimEnd(RecordingInstance recording, RecordingClipStruct clip, float time) {
+    float resolveTrimEnd(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float time) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
-        float latest = clip.toTimelineTime(clip.resolveSourceDuration());
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
+        float latest = recordingClipInstance.toTimelineTime(recordingClipInstance.resolveSourceDuration());
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct other = clips.get(i);
+            RecordingClipInstance otherRecordingClipInstance = clips.get(i);
 
-            if (other != clip && other.getLane() == clip.getLane() && other.getStart() > clip.getStart())
-                latest = Math.min(latest, other.getStart());
+            if (otherRecordingClipInstance != recordingClipInstance
+                    && otherRecordingClipInstance.getLane() == recordingClipInstance.getLane()
+                    && otherRecordingClipInstance.getStart() > recordingClipInstance.getStart())
+                latest = Math.min(latest, otherRecordingClipInstance.getStart());
         }
 
-        latest = Math.max(latest, clip.getEnd());
+        latest = Math.max(latest, recordingClipInstance.getEnd());
 
-        return Math.clamp(time, Math.min(latest, clip.getStart() + EditorSetting.RECORDER_MIN_TAKE_SECONDS), latest);
+        return Math.clamp(
+                time, Math.min(latest, recordingClipInstance.getStart() + RecorderSetting.RECORDER_MIN_TAKE_SECONDS),
+                latest);
     }
 
-    // The clip's start brought to the moment, what plays after it left where it was
-    void trimStartTo(RecordingClipStruct clip, float time) {
-        clip.setInPoint(clip.toChildTime(time));
-        clip.setStart(time);
+    void trimStartTo(RecordingClipInstance recordingClipInstance, float time) {
+
+        recordingClipInstance.setInPoint(recordingClipInstance.toChildTime(time));
+        recordingClipInstance.setStart(time);
     }
 
-    void trimEndTo(RecordingClipStruct clip, float time) {
-        clip.setOutPoint(clip.toChildTime(time));
+    void trimEndTo(RecordingClipInstance recordingClipInstance, float time) {
+        recordingClipInstance.setOutPoint(recordingClipInstance.toChildTime(time));
     }
 
     // Edit \\
 
-    void moveClip(RecordingInstance recording, RecordingClipStruct clip, float start, int lane) {
+    void moveClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float start, int lane) {
 
         float clampedStart = Math.max(0f, start);
 
-        clip.setLane(resolveLane(recording, clampedStart, clampedStart + clip.getLength(), lane, clip));
-        clip.setStart(clampedStart);
+        recordingClipInstance.setLane(
+                resolveLane(
+                        recordingInstance, clampedStart, clampedStart + recordingClipInstance.getLength(), lane,
+                        recordingClipInstance));
+        recordingClipInstance.setStart(clampedStart);
     }
 
-    // The clip cut in two at the moment: a copy laid where it lies, the clip's end and the copy's start both
-    // trimmed to the moment, the clip keeping the transition into it and the copy the one out of it; the copy's
-    // index, -1 when the moment is not inside it
-    int splitClip(RecordingInstance recording, RecordingClipStruct clip, float time) {
+    int splitClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float time) {
 
-        if (!isInside(clip, time))
+        if (!isInside(recordingClipInstance, time))
             return EngineSetting.INDEX_NOT_FOUND;
 
-        RecordingClipStruct second = clip.copyTo(clip.getLane(), clip.getStart());
+        RecordingClipInstance secondRecordingClipInstance =
+                recordingClipInstance.copyTo(recordingClipInstance.getLane(), recordingClipInstance.getStart());
 
-        trimEndTo(clip, time);
-        trimStartTo(second, time);
-        clip.clearTransition(RecorderClipEdge.END);
-        second.clearTransition(RecorderClipEdge.START);
+        trimEndTo(recordingClipInstance, time);
+        trimStartTo(secondRecordingClipInstance, time);
+        recordingClipInstance.clearTransition(RecorderClipEdge.END);
+        secondRecordingClipInstance.clearTransition(RecorderClipEdge.START);
 
-        return recording.addClip(second);
+        return recordingInstance.addClip(secondRecordingClipInstance);
     }
 
-    // The moment a cut through the clip would land at: snapped to the timeline's edges, and kept far enough inside
-    // the clip that both pieces are at least the shortest a take may be
     float resolveCut(
-            RecordingInstance recording,
-            RecordingClipStruct clip,
+            RecordingInstance recordingInstance,
+            RecordingClipInstance recordingClipInstance,
             float time,
             float playhead,
             float tolerance) {
 
-        float snapped = snapTime(recording, time, playhead, tolerance, clip);
-        float earliest = clip.getStart() + EditorSetting.RECORDER_MIN_TAKE_SECONDS;
-        float latest = clip.getEnd() - EditorSetting.RECORDER_MIN_TAKE_SECONDS;
+        float snapped = snapTime(recordingInstance, time, playhead, tolerance, recordingClipInstance);
+        float earliest = recordingClipInstance.getStart() + RecorderSetting.RECORDER_MIN_TAKE_SECONDS;
+        float latest = recordingClipInstance.getEnd() - RecorderSetting.RECORDER_MIN_TAKE_SECONDS;
 
         return earliest <= latest ? Math.clamp(snapped, earliest, latest) : snapped;
     }
 
-    // The clip's start brought to the moment, what plays after it left where it was; false when not inside it
-    boolean trimStart(RecordingClipStruct clip, float time) {
+    boolean trimStart(RecordingClipInstance recordingClipInstance, float time) {
 
-        if (!isInside(clip, time))
+        if (!isInside(recordingClipInstance, time))
             return false;
 
-        trimStartTo(clip, time);
+        trimStartTo(recordingClipInstance, time);
+
         return true;
     }
 
-    // The clip's end brought to the moment; false when the moment is not inside it
-    boolean trimEnd(RecordingClipStruct clip, float time) {
+    boolean trimEnd(RecordingClipInstance recordingClipInstance, float time) {
 
-        if (!isInside(clip, time))
+        if (!isInside(recordingClipInstance, time))
             return false;
 
-        trimEndTo(clip, time);
+        trimEndTo(recordingClipInstance, time);
+
         return true;
     }
 
-    // A copy of the clip laid from the moment, on its lane or the nearest clear one
-    int stampClip(RecordingInstance recording, RecordingClipStruct clip, float time) {
+    int stampClip(RecordingInstance recordingInstance, RecordingClipInstance recordingClipInstance, float time) {
 
         float start = Math.max(0f, time);
-        int lane = resolveLane(recording, start, start + clip.getLength(), clip.getLane(), null);
+        int lane = resolveLane(
+                recordingInstance, start, start + recordingClipInstance.getLength(),
+                recordingClipInstance.getLane(), null);
 
-        return recording.addClip(clip.copyTo(lane, start));
+        return recordingInstance.addClip(recordingClipInstance.copyTo(lane, start));
     }
 
-    private boolean isInside(RecordingClipStruct clip, float time) {
-        return time >= clip.getStart() + EditorSetting.RECORDER_MIN_TAKE_SECONDS
-                && time <= clip.getEnd() - EditorSetting.RECORDER_MIN_TAKE_SECONDS;
+    private boolean isInside(RecordingClipInstance recordingClipInstance, float time) {
+        return time >= recordingClipInstance.getStart() + RecorderSetting.RECORDER_MIN_TAKE_SECONDS
+                && time <= recordingClipInstance.getEnd() - RecorderSetting.RECORDER_MIN_TAKE_SECONDS;
     }
 }

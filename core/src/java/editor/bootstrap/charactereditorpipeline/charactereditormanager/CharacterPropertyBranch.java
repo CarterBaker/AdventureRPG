@@ -3,24 +3,25 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
-import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorColor;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSide;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSide;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -60,10 +61,11 @@ class CharacterPropertyBranch extends BranchPackage {
     private FeatureManager featureManager;
     private GenderManager genderManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterEditBranch = get(CharacterEditBranch.class);
         this.characterMeshPropertyBranch = get(CharacterMeshPropertyBranch.class);
@@ -79,7 +81,7 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Selection \\
 
-    void select(CharacterDocumentInstance document, String key) {
+    void select(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         int index = CharacterViewUtility.getKeyIndex(key);
@@ -92,16 +94,15 @@ class CharacterPropertyBranch extends BranchPackage {
             characterPaintPropertyBranch.select(key);
         else if (characterSliderBranch.handles(keyName))
             characterSliderBranch.select(key);
-
-        else if (keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_BONE))
+        else if (keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_BONE))
             characterEditorManager.selectBone(index);
-        else if (keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR))
+        else if (keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR))
             characterEditorManager.selectAnchor(index);
     }
 
     // Values \\
 
-    String getValueText(CharacterDocumentInstance document, String key) {
+    String getValueText(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         if (isGroomKey(key))
             return characterGroomBranch.getValueText(key);
@@ -125,12 +126,12 @@ class CharacterPropertyBranch extends BranchPackage {
             return characterSliderBranch.getValueText(key);
 
         if (isNumberKey(key))
-            return CharacterViewUtility.formatNumber(getNumber(document, key));
+            return CharacterViewUtility.formatNumber(getNumber(characterDocumentInstance, key));
 
-        return getChoiceText(document, key);
+        return getChoiceText(characterDocumentInstance, key);
     }
 
-    boolean isValueValid(CharacterDocumentInstance document, String key, String text) {
+    boolean isValueValid(CharacterDocumentInstance characterDocumentInstance, String key, String text) {
 
         if (isGroomKey(key))
             return characterGroomBranch.isValueValid(key, text);
@@ -153,10 +154,10 @@ class CharacterPropertyBranch extends BranchPackage {
         if (isSliderKey(key))
             return characterSliderBranch.isValueValid(key, text);
 
-        return isNumberKey(key) && hasTarget(document, key) && CharacterViewUtility.isNumber(text);
+        return isNumberKey(key) && hasTarget(characterDocumentInstance, key) && CharacterViewUtility.isNumber(text);
     }
 
-    void setValue(CharacterDocumentInstance document, String key, String text) {
+    void setValue(CharacterDocumentInstance characterDocumentInstance, String key, String text) {
 
         if (isGroomKey(key)) {
             characterGroomBranch.setValue(key, text);
@@ -193,10 +194,10 @@ class CharacterPropertyBranch extends BranchPackage {
             return;
         }
 
-        writeNumber(document, key, CharacterViewUtility.parseNumber(text));
+        writeNumber(characterDocumentInstance, key, CharacterViewUtility.parseNumber(text));
     }
 
-    void step(CharacterDocumentInstance document, String key, int direction) {
+    void step(CharacterDocumentInstance characterDocumentInstance, String key, int direction) {
 
         if (isGroomKey(key)) {
             characterGroomBranch.step(key, direction);
@@ -233,8 +234,10 @@ class CharacterPropertyBranch extends BranchPackage {
             return;
         }
 
-        if (isNumberKey(key) && hasTarget(document, key))
-            writeNumber(document, key, getNumber(document, key) + direction * getStep(key));
+        if (isNumberKey(key) && hasTarget(characterDocumentInstance, key))
+            writeNumber(
+                    characterDocumentInstance, key,
+                    getNumber(characterDocumentInstance, key) + direction * getStep(key));
     }
 
     private boolean isGroomKey(String key) {
@@ -275,23 +278,22 @@ class CharacterPropertyBranch extends BranchPackage {
         if (color != null)
             return keyName.equals(color.getColorKey()) || keyName.equals(color.getToneColorKey());
 
-        return keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_THIN)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_HEAVY)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_DETAIL)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_SHAPE)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_SHAPE_MIN)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_SHAPE_MAX)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_BLINK)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_HEAD)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_GIRTH)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION)
-                || keyName.equals(EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SIZE);
+        return keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_SHAPE)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_SHAPE_MIN)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_SHAPE_MAX)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SIZE);
     }
 
-    // A key names a field of an appearance, a tone, a bone or an anchor that has to exist
-    private boolean hasTarget(CharacterDocumentInstance document, String key) {
+    private boolean hasTarget(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
@@ -304,18 +306,19 @@ class CharacterPropertyBranch extends BranchPackage {
             return appearance;
 
         return switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_THIN,
-                    EditorSetting.CHARACTER_EDITOR_KEY_HEAVY,
-                    EditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> appearance;
-            case EditorSetting.CHARACTER_EDITOR_KEY_GIRTH -> appearance && resolveRig(document) != null;
-            case EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT,
-                    EditorSetting.CHARACTER_EDITOR_KEY_HEAD,
-                    EditorSetting.CHARACTER_EDITOR_KEY_BLINK -> true;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> appearance;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH ->
+                    appearance && resolveRig(characterDocumentInstance) != null;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK -> true;
             default -> getSelectedAnchor() != null;
         };
     }
 
-    float getNumber(CharacterDocumentInstance document, String key) {
+    float getNumber(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         int axis = CharacterViewUtility.getKeyIndex(key);
@@ -324,33 +327,36 @@ class CharacterPropertyBranch extends BranchPackage {
 
         if (color != null && keyName.equals(color.getColorKey()))
             return CharacterViewUtility.getComponent(
-                    CharacterViewUtility.findObject(appearance, EditorSetting.CHARACTER_EDITOR_FIELD_COLORS),
+                    CharacterViewUtility.findObject(appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS),
                     color.getField(),
                     axis,
-                    EditorSetting.CHARACTER_EDITOR_COLOR_DEFAULT);
+                    CharacterEditorSetting.CHARACTER_EDITOR_COLOR_DEFAULT);
 
         if (color != null)
             return getToneArpg(color).get(axis).getAsFloat();
 
         return switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_THIN -> getBuildFactor(EditorSetting.CHARACTER_EDITOR_FIELD_THIN);
-            case EditorSetting.CHARACTER_EDITOR_KEY_HEAVY -> getBuildFactor(EditorSetting.CHARACTER_EDITOR_FIELD_HEAVY);
-            case EditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> getDetail(SkinnedDetail.VALUES[axis]);
-            case EditorSetting.CHARACTER_EDITOR_KEY_BLINK -> characterEditorManager.getBlink();
-            case EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT -> characterEditorManager.getWeightRatio();
-            case EditorSetting.CHARACTER_EDITOR_KEY_HEAD -> getAxis(characterEditorManager.getHeadProportion(), axis);
-            case EditorSetting.CHARACTER_EDITOR_KEY_GIRTH -> getGirth(document);
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION -> CharacterViewUtility.getComponent(
-                    getSelectedAnchor(), EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, axis, 0f);
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION -> CharacterViewUtility.getComponent(
-                    getSelectedAnchor(), EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, axis, 0f);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN ->
+                    getBuildFactor(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_THIN);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY ->
+                    getBuildFactor(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HEAVY);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> getDetail(SkinnedDetail.VALUES[axis]);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK -> characterEditorManager.getBlink();
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT -> characterEditorManager.getWeightRatio();
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD ->
+                    getAxis(characterEditorManager.getHeadProportion(), axis);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH -> getGirth(characterDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION -> CharacterViewUtility.getComponent(
+                    getSelectedAnchor(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, axis, 0f);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION -> CharacterViewUtility.getComponent(
+                    getSelectedAnchor(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, axis, 0f);
             default -> CharacterViewUtility.getComponent(
-                    getSelectedAnchor(), EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, axis,
+                    getSelectedAnchor(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, axis,
                     EntitySetting.DEFAULT_ENTITY_SIZE);
         };
     }
 
-    private void writeNumber(CharacterDocumentInstance document, String key, float value) {
+    private void writeNumber(CharacterDocumentInstance characterDocumentInstance, String key, float value) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         int axis = CharacterViewUtility.getKeyIndex(key);
@@ -358,55 +364,61 @@ class CharacterPropertyBranch extends BranchPackage {
         float channel = CharacterViewUtility.clamp(value, 0f, 1f);
 
         if (color != null && keyName.equals(color.getColorKey())) {
-            characterEditBranch.setColorChannel(document, color, axis, channel);
+            characterEditBranch.setColorChannel(characterDocumentInstance, color, axis, channel);
             return;
         }
 
         if (color != null) {
             characterEditBranch.setToneChannel(
-                    document, color, characterEditorManager.getToneIndex(color), axis, channel);
+                    characterDocumentInstance, color, characterEditorManager.getToneIndex(color), axis, channel);
             return;
         }
 
         switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_THIN -> characterEditBranch.setBuildFactor(
-                    document, EditorSetting.CHARACTER_EDITOR_FIELD_THIN, clampBuildFactor(value));
-            case EditorSetting.CHARACTER_EDITOR_KEY_HEAVY -> characterEditBranch.setBuildFactor(
-                    document, EditorSetting.CHARACTER_EDITOR_FIELD_HEAVY, clampBuildFactor(value));
-            case EditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> characterEditBranch.setDetail(
-                    document,
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN ->
+                    characterEditBranch.setBuildFactor(
+                            characterDocumentInstance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_THIN,
+                            clampBuildFactor(value));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY ->
+                    characterEditBranch.setBuildFactor(
+                            characterDocumentInstance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HEAVY,
+                            clampBuildFactor(value));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> characterEditBranch.setDetail(
+                    characterDocumentInstance,
                     SkinnedDetail.VALUES[axis],
                     CharacterViewUtility.clamp(
                             value,
-                            EditorSetting.CHARACTER_EDITOR_DETAIL_MIN,
-                            EditorSetting.CHARACTER_EDITOR_DETAIL_MAX));
-            case EditorSetting.CHARACTER_EDITOR_KEY_BLINK -> characterEditorManager.setBlink(
+                            CharacterEditorSetting.CHARACTER_EDITOR_DETAIL_MIN,
+                            CharacterEditorSetting.CHARACTER_EDITOR_DETAIL_MAX));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK -> characterEditorManager.setBlink(
                     CharacterViewUtility.round(channel));
-            case EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT -> characterEditorManager.setWeightRatio(
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT -> characterEditorManager.setWeightRatio(
                     CharacterViewUtility.round(channel));
-            case EditorSetting.CHARACTER_EDITOR_KEY_HEAD -> characterEditorManager.setHeadProportion(
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD -> characterEditorManager.setHeadProportion(
                     axis,
                     CharacterViewUtility.round(CharacterViewUtility.clamp(
                             value,
-                            RuntimeSetting.CREATOR_HEAD_PROPORTION_MIN,
-                            RuntimeSetting.CREATOR_HEAD_PROPORTION_MAX)));
-            case EditorSetting.CHARACTER_EDITOR_KEY_GIRTH -> characterEditBranch.setGirth(
-                    document,
-                    resolveRig(document).getBone(characterEditorManager.getSelectedBoneIndex()).getName(),
-                    CharacterViewUtility.clamp(
-                            value,
-                            EditorSetting.CHARACTER_EDITOR_GIRTH_MIN,
-                            EditorSetting.CHARACTER_EDITOR_GIRTH_MAX));
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION -> characterEditBranch.setAnchorComponent(
-                    document, characterEditorManager.getSelectedAnchorIndex(),
-                    EditorSetting.CHARACTER_EDITOR_FIELD_POSITION, axis, value, 0f);
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION -> characterEditBranch.setAnchorComponent(
-                    document, characterEditorManager.getSelectedAnchorIndex(),
-                    EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, axis, value, 0f);
+                            MenuSetting.CREATOR_HEAD_PROPORTION_MIN,
+                            MenuSetting.CREATOR_HEAD_PROPORTION_MAX)));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH ->
+                    characterEditBranch.setGirth(
+                            characterDocumentInstance,
+                            resolveRig(characterDocumentInstance)
+                                    .getBone(characterEditorManager.getSelectedBoneIndex())
+                                    .getName(),
+                            CharacterViewUtility.clamp(
+                                    value, CharacterEditorSetting.CHARACTER_EDITOR_GIRTH_MIN,
+                                    CharacterEditorSetting.CHARACTER_EDITOR_GIRTH_MAX));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION -> characterEditBranch.setAnchorComponent(
+                    characterDocumentInstance, characterEditorManager.getSelectedAnchorIndex(),
+                    CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION, axis, value, 0f);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION -> characterEditBranch.setAnchorComponent(
+                    characterDocumentInstance, characterEditorManager.getSelectedAnchorIndex(),
+                    CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, axis, value, 0f);
             default -> characterEditBranch.setAnchorComponent(
-                    document, characterEditorManager.getSelectedAnchorIndex(),
-                    EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, axis,
-                    Math.max(EditorSetting.CHARACTER_EDITOR_ANCHOR_SIZE_MIN, value),
+                    characterDocumentInstance, characterEditorManager.getSelectedAnchorIndex(),
+                    CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, axis,
+                    Math.max(CharacterEditorSetting.CHARACTER_EDITOR_ANCHOR_SIZE_MIN, value),
                     EntitySetting.DEFAULT_ENTITY_SIZE);
         }
     }
@@ -416,34 +428,40 @@ class CharacterPropertyBranch extends BranchPackage {
         String keyName = CharacterViewUtility.getKeyName(key);
 
         if (CharacterEditorColor.fromKeyName(keyName) != null)
-            return EditorSetting.CHARACTER_EDITOR_COLOR_STEP;
+            return CharacterEditorSetting.CHARACTER_EDITOR_COLOR_STEP;
 
         return switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_THIN,
-                    EditorSetting.CHARACTER_EDITOR_KEY_HEAVY -> EditorSetting.CHARACTER_EDITOR_BUILD_FACTOR_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT -> EditorSetting.CHARACTER_EDITOR_WEIGHT_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> EditorSetting.CHARACTER_EDITOR_DETAIL_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_BLINK -> EditorSetting.CHARACTER_EDITOR_SHAPE_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_HEAD -> EditorSetting.CHARACTER_EDITOR_HEAD_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_GIRTH -> EditorSetting.CHARACTER_EDITOR_GIRTH_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION -> EditorSetting.CHARACTER_EDITOR_POSITION_STEP;
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION -> EditorSetting.CHARACTER_EDITOR_ROTATION_STEP;
-            default -> EditorSetting.CHARACTER_EDITOR_SIZE_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN, CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_BUILD_FACTOR_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_WEIGHT_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_DETAIL_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_SHAPE_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD -> CharacterEditorSetting.CHARACTER_EDITOR_HEAD_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GIRTH ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_GIRTH_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_POSITION ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_POSITION_STEP;
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_ROTATION ->
+                    CharacterEditorSetting.CHARACTER_EDITOR_ROTATION_STEP;
+            default -> CharacterEditorSetting.CHARACTER_EDITOR_SIZE_STEP;
         };
     }
 
     private float clampBuildFactor(float value) {
         return CharacterViewUtility.clamp(
                 value,
-                EditorSetting.CHARACTER_EDITOR_BUILD_FACTOR_MIN,
-                EditorSetting.CHARACTER_EDITOR_BUILD_FACTOR_MAX);
+                CharacterEditorSetting.CHARACTER_EDITOR_BUILD_FACTOR_MIN,
+                CharacterEditorSetting.CHARACTER_EDITOR_BUILD_FACTOR_MAX);
     }
 
     private float getBuildFactor(String factorField) {
 
         ArpgObjectStruct build = CharacterViewUtility.findObject(
                 getAppearanceArpg(),
-                EditorSetting.CHARACTER_EDITOR_FIELD_BUILD);
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BUILD);
 
         return build != null
                 ? ArpgUtility.getFloat(build, factorField, EntitySetting.DEFAULT_BUILD_FACTOR)
@@ -454,20 +472,22 @@ class CharacterPropertyBranch extends BranchPackage {
 
         ArpgObjectStruct details = CharacterViewUtility.findObject(
                 getAppearanceArpg(),
-                EditorSetting.CHARACTER_EDITOR_FIELD_DETAILS);
-        float defaultValue = EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.ordinal()];
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS);
+        float defaultValue = EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.getIndex()];
 
         return details != null
                 ? ArpgUtility.getFloat(details, ArpgUtility.toEnumName(skinnedDetail), defaultValue)
                 : defaultValue;
     }
 
-    private float getGirth(CharacterDocumentInstance document) {
+    private float getGirth(CharacterDocumentInstance characterDocumentInstance) {
 
         ArpgObjectStruct bones = CharacterViewUtility.findObject(
-                CharacterViewUtility.findObject(getAppearanceArpg(), EditorSetting.CHARACTER_EDITOR_FIELD_BUILD),
-                EditorSetting.CHARACTER_EDITOR_FIELD_BONES);
-        String boneName = resolveRig(document).getBone(characterEditorManager.getSelectedBoneIndex()).getName();
+                CharacterViewUtility.findObject(
+                        getAppearanceArpg(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BUILD),
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONES);
+        String boneName =
+                resolveRig(characterDocumentInstance).getBone(characterEditorManager.getSelectedBoneIndex()).getName();
 
         return bones != null ? ArpgUtility.getFloat(bones, boneName, 0f) : 0f;
     }
@@ -478,7 +498,7 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Choices \\
 
-    void cycle(CharacterDocumentInstance document, String key, int direction) {
+    void cycle(CharacterDocumentInstance characterDocumentInstance, String key, int direction) {
 
         if (isGroomKey(key)) {
             characterGroomBranch.cycle(direction);
@@ -509,35 +529,42 @@ class CharacterPropertyBranch extends BranchPackage {
         }
 
         switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_POSE -> characterEditorManager.stepPose(direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_SIDE -> characterEditorManager.setSide(
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE -> characterEditorManager.stepPose(direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SIDE -> characterEditorManager.setSide(
                     characterEditorManager.getRegion(),
                     CharacterEditorSide.VALUES[Math.floorMod(
                             characterEditorManager.getSide(characterEditorManager.getRegion()).ordinal() + direction,
                             CharacterEditorSide.VALUES.length)]);
-            case EditorSetting.CHARACTER_EDITOR_KEY_GENDER -> cycleGender(document, direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_PLAYABLE -> togglePlayable(document);
-            case EditorSetting.CHARACTER_EDITOR_KEY_OFFERED -> toggleOffered(document, key);
-            case EditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE -> cycleOverlayStyle(
-                    document, ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class),
-                    direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_FEATURE -> cycleFeature(
-                    document, ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class),
-                    direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_FEATURE_VARIANT -> cycleFeatureVariant(
-                    document, ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class),
-                    direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_GEAR -> characterEditorManager.stepGear(
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GENDER ->
+                    cycleGender(characterDocumentInstance, direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_PLAYABLE -> togglePlayable(characterDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_OFFERED -> toggleOffered(characterDocumentInstance, key);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE ->
+                    cycleOverlayStyle(
+                            characterDocumentInstance,
+                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class),
+                            direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE ->
+                    cycleFeature(
+                            characterDocumentInstance,
+                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class), direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE_VARIANT ->
+                    cycleFeatureVariant(
+                            characterDocumentInstance,
+                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class), direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR -> characterEditorManager.stepGear(
                     ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), EquipmentSlot.class), direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT -> cycleAnchorSlot(document, direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE -> cycleAnchorBone(document, direction);
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD -> toggleAnchorHold(document);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT ->
+                    cycleAnchorSlot(characterDocumentInstance, direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE ->
+                    cycleAnchorBone(characterDocumentInstance, direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD -> toggleAnchorHold(characterDocumentInstance);
             default -> {
             }
         }
     }
 
-    private String getChoiceText(CharacterDocumentInstance document, String key) {
+    private String getChoiceText(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
@@ -548,96 +575,105 @@ class CharacterPropertyBranch extends BranchPackage {
         ArpgObjectStruct anchor = getSelectedAnchor();
 
         return switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_POSE -> characterEditorManager.getPoseLabel();
-            case EditorSetting.CHARACTER_EDITOR_KEY_SIDE -> characterEditorManager
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE -> characterEditorManager.getPoseLabel();
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SIDE -> characterEditorManager
                     .getSide(characterEditorManager.getRegion())
                     .getLabel();
-            case EditorSetting.CHARACTER_EDITOR_KEY_GENDER -> genderManager
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GENDER -> genderManager
                     .getGenderHandleFromGenderID(characterEditorManager.getPreviewGenderID())
                     .getDisplayName();
-            case EditorSetting.CHARACTER_EDITOR_KEY_PLAYABLE -> toSwitchText(
-                    document.hasPreview() && document.getPreviewData().isPlayable());
-            case EditorSetting.CHARACTER_EDITOR_KEY_OFFERED -> toSwitchText(isOffered(document, key));
-            case EditorSetting.CHARACTER_EDITOR_KEY_FEATURE -> getFeatureText(CharacterViewUtility.getKeyArgument(key));
-            case EditorSetting.CHARACTER_EDITOR_KEY_FEATURE_VARIANT -> getFeatureVariantText(
-                    document, ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class));
-            case EditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE -> getOverlayStyleText(
-                    document, ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class));
-            case EditorSetting.CHARACTER_EDITOR_KEY_GEAR -> getGearText(
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_PLAYABLE -> toSwitchText(
+                    characterDocumentInstance.hasPreview() && characterDocumentInstance.getPreviewData().isPlayable());
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_OFFERED ->
+                    toSwitchText(isOffered(characterDocumentInstance, key));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE ->
+                    getFeatureText(CharacterViewUtility.getKeyArgument(key));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE_VARIANT ->
+                    getFeatureVariantText(
+                            characterDocumentInstance,
+                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE ->
+                    getOverlayStyleText(
+                            characterDocumentInstance,
+                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR -> getGearText(
                     ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), EquipmentSlot.class));
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT -> anchor != null
-                    ? ArpgUtility.getString(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT -> anchor != null
+                    ? ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")
                     : "";
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE -> anchor != null
-                    ? ArpgUtility.getString(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_BONE, "")
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE -> anchor != null
+                    ? ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, "")
                     : "";
-            case EditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD -> isAnchorHeld(anchor)
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD -> isAnchorHeld(anchor)
                     ? EditorSetting.CHARACTER_VIEW_YES
                     : EditorSetting.CHARACTER_VIEW_NO;
             default -> "";
         };
     }
 
-    // The item a slot's preview wears, by its display name, or none
     private String getGearText(EquipmentSlot equipmentSlot) {
 
-        ItemDefinitionHandle item = characterEditorManager.getPreviewGear(equipmentSlot);
+        ItemDefinitionHandle itemDefinitionHandle = characterEditorManager.getPreviewGear(equipmentSlot);
 
-        return item != null ? item.getDisplayName() : EditorSetting.CHARACTER_VIEW_NONE;
+        return itemDefinitionHandle != null ? itemDefinitionHandle.getDisplayName() : EditorSetting.CHARACTER_VIEW_NONE;
     }
 
     // Creator \\
 
-    // The key of a color's, detail's, overlay's or feature's player flag
     static String toOfferedKey(AppearanceOptionKind kind, int index) {
         return CharacterViewUtility.toKey(
-                EditorSetting.CHARACTER_EDITOR_KEY_OFFERED,
-                kind.name() + EditorSetting.CHARACTER_EDITOR_OFFERED_SEPARATOR + index);
+                CharacterEditorSetting.CHARACTER_EDITOR_KEY_OFFERED,
+                kind.name() + CharacterEditorSetting.CHARACTER_EDITOR_OFFERED_SEPARATOR + index);
     }
 
-    private boolean isOffered(CharacterDocumentInstance document, String key) {
+    private boolean isOffered(CharacterDocumentInstance characterDocumentInstance, String key) {
 
-        if (!document.hasPreview() || !document.getPreviewData().hasAppearance())
+        if (!characterDocumentInstance.hasPreview() || !characterDocumentInstance.getPreviewData().hasAppearance())
             return false;
 
         String[] parts = CharacterViewUtility.getKeyArgument(key)
-                .split(EditorSetting.CHARACTER_EDITOR_OFFERED_SEPARATOR);
+                .split(CharacterEditorSetting.CHARACTER_EDITOR_OFFERED_SEPARATOR);
 
-        return document.getPreviewData().getAppearanceData().isOffered(
+        return characterDocumentInstance.getPreviewData().getAppearanceData().isOffered(
                 ArpgUtility.toEnum(parts[0], AppearanceOptionKind.class), Integer.parseInt(parts[1]));
     }
 
-    private void toggleOffered(CharacterDocumentInstance document, String key) {
+    private void toggleOffered(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         if (getAppearanceArpg() == null)
             return;
 
         String[] parts = CharacterViewUtility.getKeyArgument(key)
-                .split(EditorSetting.CHARACTER_EDITOR_OFFERED_SEPARATOR);
+                .split(CharacterEditorSetting.CHARACTER_EDITOR_OFFERED_SEPARATOR);
         AppearanceOptionKind kind = ArpgUtility.toEnum(parts[0], AppearanceOptionKind.class);
 
         characterEditBranch.setOffered(
-                document,
+                characterDocumentInstance,
                 kind.getFlagBlock(),
                 ArpgUtility.toEnumName(kind.getMembers()[Integer.parseInt(parts[1])]),
-                !isOffered(document, key));
+                !isOffered(characterDocumentInstance, key));
     }
 
-    private void togglePlayable(CharacterDocumentInstance document) {
-
-        if (document.hasPreview())
-            characterEditBranch.setPlayable(document, !document.getPreviewData().isPlayable());
+    private void togglePlayable(CharacterDocumentInstance characterDocumentInstance) {
+        if (characterDocumentInstance.hasPreview())
+            characterEditBranch.setPlayable(
+                    characterDocumentInstance, !characterDocumentInstance.getPreviewData().isPlayable());
     }
 
     private String toSwitchText(boolean on) {
-        return on ? EditorSetting.CHARACTER_EDITOR_SWITCH_ON : EditorSetting.CHARACTER_EDITOR_SWITCH_OFF;
+        return on
+                ? CharacterEditorSetting.CHARACTER_EDITOR_SWITCH_ON
+                : CharacterEditorSetting.CHARACTER_EDITOR_SWITCH_OFF;
     }
 
     // Genders \\
 
-    private void cycleGender(CharacterDocumentInstance document, int direction) {
+    private void cycleGender(CharacterDocumentInstance characterDocumentInstance, int direction) {
 
-        int count = document.hasPreview() ? document.getPreviewData().getGenderCount() : 0;
+        int count =
+                characterDocumentInstance.hasPreview()
+                        ? characterDocumentInstance.getPreviewData().getGenderCount()
+                        : 0;
 
         if (count > 0)
             characterEditorManager.setGenderIndex(Math.floorMod(characterEditorManager.getGenderIndex() + direction,
@@ -646,7 +682,6 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Tones \\
 
-    // The tone worn steps from the default color through every palette tone and back
     private void cycleTone(CharacterEditorColor color, int direction) {
 
         ArpgArrayStruct palette = getPaletteArpg(color);
@@ -661,7 +696,7 @@ class CharacterPropertyBranch extends BranchPackage {
         int toneIndex = characterEditorManager.getToneIndex(color);
 
         if (toneIndex == EngineSetting.INDEX_NOT_FOUND)
-            return EditorSetting.CHARACTER_EDITOR_TONE_DEFAULT;
+            return CharacterEditorSetting.CHARACTER_EDITOR_TONE_DEFAULT;
 
         return (toneIndex + 1) + EditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR + getPaletteArpg(color).size();
     }
@@ -670,7 +705,7 @@ class CharacterPropertyBranch extends BranchPackage {
 
         ArpgObjectStruct palettes = CharacterViewUtility.findObject(
                 getAppearanceArpg(),
-                EditorSetting.CHARACTER_EDITOR_FIELD_PALETTES);
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_PALETTES);
 
         return palettes != null && ArpgUtility.hasArray(palettes, color.getField())
                 ? palettes.getAsArray(color.getField())
@@ -681,8 +716,7 @@ class CharacterPropertyBranch extends BranchPackage {
         return getPaletteArpg(color).get(characterEditorManager.getToneIndex(color)).getAsArray();
     }
 
-    // A new tone copies the color worn, and is worn at once
-    private void addTone(CharacterDocumentInstance document, CharacterEditorColor color) {
+    private void addTone(CharacterDocumentInstance characterDocumentInstance, CharacterEditorColor color) {
 
         if (getAppearanceArpg() == null)
             return;
@@ -692,22 +726,26 @@ class CharacterPropertyBranch extends BranchPackage {
                 : color.getToneColorKey();
 
         characterEditBranch.addTone(
-                document,
-                color,
-                getNumber(document, CharacterViewUtility.toKey(colorKey, 0)),
-                getNumber(document, CharacterViewUtility.toKey(colorKey, 1)),
-                getNumber(document, CharacterViewUtility.toKey(colorKey, 2)));
+                characterDocumentInstance, color,
+                getNumber(
+                        characterDocumentInstance, CharacterViewUtility.toKey(colorKey, EngineSetting.RGBA_RED_OFFSET)),
+                getNumber(
+                        characterDocumentInstance,
+                        CharacterViewUtility.toKey(colorKey, EngineSetting.RGBA_GREEN_OFFSET)),
+                getNumber(
+                        characterDocumentInstance,
+                        CharacterViewUtility.toKey(colorKey, EngineSetting.RGBA_BLUE_OFFSET)));
         characterEditorManager.setToneIndex(color, getPaletteArpg(color).size() - 1);
     }
 
-    private void removeTone(CharacterDocumentInstance document, CharacterEditorColor color) {
+    private void removeTone(CharacterDocumentInstance characterDocumentInstance, CharacterEditorColor color) {
 
         int toneIndex = characterEditorManager.getToneIndex(color);
 
         if (toneIndex == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        characterEditBranch.removeTone(document, color, toneIndex);
+        characterEditBranch.removeTone(characterDocumentInstance, color, toneIndex);
 
         ArpgArrayStruct palette = getPaletteArpg(color);
         int remaining = palette != null ? palette.size() : 0;
@@ -717,8 +755,6 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Features \\
 
-    // The features the preview could wear in a slot, by name: the race's default first, then none where the default
-    // wears something, so a gender can go bald, then every feature that fits
     private ObjectArrayList<String> getFeatureOptions(FeatureSlot featureSlot) {
 
         ObjectArrayList<String> options = new ObjectArrayList<>();
@@ -739,7 +775,10 @@ class CharacterPropertyBranch extends BranchPackage {
         return options;
     }
 
-    private void cycleFeature(CharacterDocumentInstance document, FeatureSlot featureSlot, int direction) {
+    private void cycleFeature(
+            CharacterDocumentInstance characterDocumentInstance,
+            FeatureSlot featureSlot,
+            int direction) {
 
         ObjectArrayList<String> options = getFeatureOptions(featureSlot);
 
@@ -749,16 +788,16 @@ class CharacterPropertyBranch extends BranchPackage {
         int current = options.indexOf(getGenderFeatureName(featureSlot));
         int next = Math.floorMod(current + direction, options.size());
 
-        characterEditBranch.setFeature(document, getPreviewGenderName(), featureSlot, options.get(next));
+        characterEditBranch.setFeature(
+                characterDocumentInstance, getPreviewGenderName(), featureSlot, options.get(next));
     }
 
-    // The feature the previewed gender names for itself in a slot, null when it wears the race's default
     private String getGenderFeatureName(FeatureSlot featureSlot) {
         return findFeatureName(
                 CharacterViewUtility.findObject(
                         CharacterViewUtility.findObject(
                                 characterEditorManager.getTemplateArpg(),
-                                EditorSetting.CHARACTER_EDITOR_FIELD_GENDERS),
+                                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_GENDERS),
                         getPreviewGenderName()),
                 featureSlot);
     }
@@ -767,7 +806,7 @@ class CharacterPropertyBranch extends BranchPackage {
 
         ArpgObjectStruct features = CharacterViewUtility.findObject(
                 owner,
-                EditorSetting.CHARACTER_EDITOR_FIELD_FEATURES);
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_FEATURES);
         String slotKey = ArpgUtility.toEnumName(featureSlot);
 
         return features != null && ArpgUtility.hasString(features, slotKey)
@@ -777,65 +816,67 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Feature Variants \\
 
-    // Whether the feature the previewed gender starts with in a slot offers variants to start it in
-    boolean hasFeatureVariants(CharacterDocumentInstance document, FeatureSlot featureSlot) {
+    boolean hasFeatureVariants(CharacterDocumentInstance characterDocumentInstance, FeatureSlot featureSlot) {
 
-        FeatureHandle featureHandle = resolveStartingFeature(document, featureSlot);
+        FeatureHandle featureHandle = resolveStartingFeature(characterDocumentInstance, featureSlot);
+
         return featureHandle != null && featureHandle.hasVariants();
     }
 
-    // The variant the previewed gender starts its feature in stepped through the feature's own default, then each
-    // variant it offers, written as the gender's
-    private void cycleFeatureVariant(CharacterDocumentInstance document, FeatureSlot featureSlot, int direction) {
+    private void cycleFeatureVariant(
+            CharacterDocumentInstance characterDocumentInstance,
+            FeatureSlot featureSlot,
+            int direction) {
 
-        FeatureHandle featureHandle = resolveStartingFeature(document, featureSlot);
+        FeatureHandle featureHandle = resolveStartingFeature(characterDocumentInstance, featureSlot);
 
         if (featureHandle == null || !featureHandle.hasVariants())
             return;
 
-        SkinnedVariantStruct variants = featureHandle.getVariants();
+        SkinnedVariantStruct skinnedVariantStruct = featureHandle.getVariants();
         String variantName = getGenderVariantName(featureSlot);
-        int current = variantName != null ? variants.find(variantName) : EngineSetting.INDEX_NOT_FOUND;
-        int next = Math.floorMod(current + 1 + direction, variants.getCount() + 1) - 1;
+        int current = variantName != null ? skinnedVariantStruct.find(variantName) : EngineSetting.INDEX_NOT_FOUND;
+        int next = Math.floorMod(current + 1 + direction, skinnedVariantStruct.getCount() + 1) - 1;
 
         characterEditBranch.setFeatureVariant(
-                document, getPreviewGenderName(), featureSlot,
-                next == EngineSetting.INDEX_NOT_FOUND ? null : variants.getName(next));
+                characterDocumentInstance, getPreviewGenderName(), featureSlot,
+                next == EngineSetting.INDEX_NOT_FOUND ? null : skinnedVariantStruct.getName(next));
     }
 
-    // The previewed gender's own variant, else the feature's default marked as such
-    private String getFeatureVariantText(CharacterDocumentInstance document, FeatureSlot featureSlot) {
+    private String getFeatureVariantText(CharacterDocumentInstance characterDocumentInstance, FeatureSlot featureSlot) {
 
-        FeatureHandle featureHandle = resolveStartingFeature(document, featureSlot);
+        FeatureHandle featureHandle = resolveStartingFeature(characterDocumentInstance, featureSlot);
 
         if (featureHandle == null || !featureHandle.hasVariants())
             return EditorSetting.CHARACTER_VIEW_NONE;
 
         String variantName = getGenderVariantName(featureSlot);
-        SkinnedVariantStruct variants = featureHandle.getVariants();
+        SkinnedVariantStruct skinnedVariantStruct = featureHandle.getVariants();
 
         return variantName != null
                 ? variantName
-                : variants.getName(variants.getDefault()) + EditorSetting.CHARACTER_EDITOR_VARIANT_DEFAULT_SUFFIX;
+                : skinnedVariantStruct.getName(skinnedVariantStruct.getDefault())
+                        + CharacterEditorSetting.CHARACTER_EDITOR_VARIANT_DEFAULT_SUFFIX;
     }
 
-    private FeatureHandle resolveStartingFeature(CharacterDocumentInstance document, FeatureSlot featureSlot) {
-        return document.hasPreview() && document.getPreviewData().hasAppearance()
-                ? document.getPreviewData().getAppearanceData()
+    private FeatureHandle resolveStartingFeature(
+            CharacterDocumentInstance characterDocumentInstance,
+            FeatureSlot featureSlot) {
+        return characterDocumentInstance.hasPreview() && characterDocumentInstance.getPreviewData().hasAppearance()
+                ? characterDocumentInstance.getPreviewData().getAppearanceData()
                         .getStartingFeature(characterEditorManager.getPreviewGenderID(), featureSlot)
                 : null;
     }
 
-    // The variant the previewed gender names for itself in a slot, null when it keeps the feature's default
     private String getGenderVariantName(FeatureSlot featureSlot) {
 
         ArpgObjectStruct variants = CharacterViewUtility.findObject(
                 CharacterViewUtility.findObject(
                         CharacterViewUtility.findObject(
                                 characterEditorManager.getTemplateArpg(),
-                                EditorSetting.CHARACTER_EDITOR_FIELD_GENDERS),
+                                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_GENDERS),
                         getPreviewGenderName()),
-                EditorSetting.CHARACTER_EDITOR_FIELD_FEATURE_VARIANTS);
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_FEATURE_VARIANTS);
         String slotKey = ArpgUtility.toEnumName(featureSlot);
 
         return variants != null && ArpgUtility.hasString(variants, slotKey)
@@ -845,30 +886,40 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Overlay Styles \\
 
-    // The style an overlay starts in on the previewed gender's model stepped on, written as the model's default
-    private void cycleOverlayStyle(CharacterDocumentInstance document, SkinnedOverlay skinnedOverlay, int direction) {
+    private void cycleOverlayStyle(
+            CharacterDocumentInstance characterDocumentInstance,
+            SkinnedOverlay skinnedOverlay,
+            int direction) {
 
-        SkinnedOverlayStruct overlay = resolveOverlay(document, skinnedOverlay);
+        SkinnedOverlayStruct skinnedOverlayStruct = resolveOverlay(characterDocumentInstance, skinnedOverlay);
 
-        if (overlay == null)
+        if (skinnedOverlayStruct == null)
             return;
 
-        int styleIndex = Math.floorMod(overlay.getDefaultStyle() + direction, overlay.getStyleCount());
+        int styleIndex =
+                Math.floorMod(skinnedOverlayStruct.getDefaultStyle() + direction, skinnedOverlayStruct.getStyleCount());
 
         characterEditBranch.setOverlayDefault(
-                document, getPreviewGenderName(), ArpgUtility.toEnumName(skinnedOverlay),
-                overlay.getStyleName(styleIndex));
+                characterDocumentInstance, getPreviewGenderName(), ArpgUtility.toEnumName(skinnedOverlay),
+                skinnedOverlayStruct.getStyleName(styleIndex));
     }
 
-    private String getOverlayStyleText(CharacterDocumentInstance document, SkinnedOverlay skinnedOverlay) {
+    private String getOverlayStyleText(
+            CharacterDocumentInstance characterDocumentInstance,
+            SkinnedOverlay skinnedOverlay) {
 
-        SkinnedOverlayStruct overlay = resolveOverlay(document, skinnedOverlay);
-        return overlay != null ? overlay.getStyleName(overlay.getDefaultStyle()) : "";
+        SkinnedOverlayStruct skinnedOverlayStruct = resolveOverlay(characterDocumentInstance, skinnedOverlay);
+
+        return skinnedOverlayStruct != null
+                ? skinnedOverlayStruct.getStyleName(skinnedOverlayStruct.getDefaultStyle())
+                : "";
     }
 
-    private SkinnedOverlayStruct resolveOverlay(CharacterDocumentInstance document, SkinnedOverlay skinnedOverlay) {
-        return document.hasPreview()
-                ? document.getPreviewData().getGender(characterEditorManager.getPreviewGenderID())
+    private SkinnedOverlayStruct resolveOverlay(
+            CharacterDocumentInstance characterDocumentInstance,
+            SkinnedOverlay skinnedOverlay) {
+        return characterDocumentInstance.hasPreview()
+                ? characterDocumentInstance.getPreviewData().getGender(characterEditorManager.getPreviewGenderID())
                         .getOverlay(skinnedOverlay)
                 : null;
     }
@@ -877,7 +928,6 @@ class CharacterPropertyBranch extends BranchPackage {
         return genderManager.getGenderHandleFromGenderID(characterEditorManager.getPreviewGenderID()).getGenderName();
     }
 
-    // The previewed gender's own feature, else the race's default marked as such, else none
     private String getFeatureText(String slotKey) {
 
         FeatureSlot featureSlot = ArpgUtility.toEnum(slotKey, FeatureSlot.class);
@@ -885,19 +935,18 @@ class CharacterPropertyBranch extends BranchPackage {
         String defaultName = findFeatureName(getAppearanceArpg(), featureSlot);
 
         if (featureName == null && isWorn(defaultName))
-            return defaultName + EditorSetting.CHARACTER_EDITOR_FEATURE_DEFAULT_SUFFIX;
+            return defaultName + CharacterEditorSetting.CHARACTER_EDITOR_FEATURE_DEFAULT_SUFFIX;
 
         return isWorn(featureName) ? featureName : EditorSetting.CHARACTER_VIEW_NONE;
     }
 
-    // Whether a slot's feature name wears something, neither left out nor named none
     private boolean isWorn(String featureName) {
         return featureName != null && !featureName.equals(EntitySetting.APPEARANCE_FEATURE_NONE);
     }
 
     // Anchors \\
 
-    private void cycleAnchorSlot(CharacterDocumentInstance document, int direction) {
+    private void cycleAnchorSlot(CharacterDocumentInstance characterDocumentInstance, int direction) {
 
         ArpgObjectStruct anchor = getSelectedAnchor();
 
@@ -905,53 +954,53 @@ class CharacterPropertyBranch extends BranchPackage {
             return;
 
         EquipmentSlot current = CharacterViewUtility.toEnumOrDefault(
-                ArpgUtility.getString(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_SLOT, null),
+                ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, null),
                 EquipmentSlot.class,
                 EquipmentSlot.VALUES[0]);
 
         characterEditBranch.setAnchorSlot(
-                document,
+                characterDocumentInstance,
                 characterEditorManager.getSelectedAnchorIndex(),
                 EquipmentSlot.VALUES[Math.floorMod(current.ordinal() + direction, EquipmentSlot.VALUES.length)]);
     }
 
-    private void cycleAnchorBone(CharacterDocumentInstance document, int direction) {
+    private void cycleAnchorBone(CharacterDocumentInstance characterDocumentInstance, int direction) {
 
         ArpgObjectStruct anchor = getSelectedAnchor();
-        RigHandle rigHandle = resolveRig(document);
+        RigHandle rigHandle = resolveRig(characterDocumentInstance);
 
         if (anchor == null || rigHandle == null)
             return;
 
-        String boneName = ArpgUtility.getString(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_BONE, "");
+        String boneName = ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, "");
         int current = rigHandle.hasBone(boneName) ? rigHandle.getBoneIndex(boneName) : 0;
         int next = Math.floorMod(current + direction, rigHandle.getBoneCount());
 
         characterEditBranch.setAnchorBone(
-                document,
+                characterDocumentInstance,
                 characterEditorManager.getSelectedAnchorIndex(),
                 rigHandle.getBone(next).getName());
     }
 
-    private void toggleAnchorHold(CharacterDocumentInstance document) {
+    private void toggleAnchorHold(CharacterDocumentInstance characterDocumentInstance) {
 
         ArpgObjectStruct anchor = getSelectedAnchor();
 
         if (anchor != null)
             characterEditBranch.setAnchorHold(
-                    document,
+                    characterDocumentInstance,
                     characterEditorManager.getSelectedAnchorIndex(),
                     !isAnchorHeld(anchor));
     }
 
     private boolean isAnchorHeld(ArpgObjectStruct anchor) {
-        return anchor != null && ArpgUtility.getBoolean(anchor, EditorSetting.CHARACTER_EDITOR_FIELD_HOLD, false);
+        return anchor != null
+                && ArpgUtility.getBoolean(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HOLD, false);
     }
 
-    // A new anchor takes the first slot no anchor fills yet, at the joint of the bone selected or the root
-    private void addAnchor(CharacterDocumentInstance document) {
+    private void addAnchor(CharacterDocumentInstance characterDocumentInstance) {
 
-        RigHandle rigHandle = resolveRig(document);
+        RigHandle rigHandle = resolveRig(characterDocumentInstance);
 
         if (rigHandle == null)
             return;
@@ -959,21 +1008,22 @@ class CharacterPropertyBranch extends BranchPackage {
         EquipmentSlot equipmentSlot = resolveFreeSlot();
         int boneIndex = characterEditorManager.getSelectedBoneIndex();
         Matrix4 joint = rigHandle.getBindWorldMatrix(boneIndex);
-        float size = EditorSetting.CHARACTER_EDITOR_ANCHOR_SIZE_DEFAULT;
+        float size = CharacterEditorSetting.CHARACTER_EDITOR_ANCHOR_SIZE_DEFAULT;
         ArpgObjectStruct anchor = new ArpgObjectStruct();
 
-        anchor.addProperty(EditorSetting.CHARACTER_EDITOR_FIELD_SLOT, ArpgUtility.toEnumName(equipmentSlot));
-        anchor.addProperty(EditorSetting.CHARACTER_EDITOR_FIELD_BONE, rigHandle.getBone(boneIndex).getName());
-        anchor.add(EditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+        anchor.addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, ArpgUtility.toEnumName(equipmentSlot));
+        anchor.addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, rigHandle.getBone(boneIndex).getName());
+        anchor.add(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
                 CharacterViewUtility.toArray(joint.getM03(), joint.getM13(), joint.getM23()));
-        anchor.add(EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, CharacterViewUtility.toArray(0f, 0f, 0f));
+        anchor.add(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, CharacterViewUtility.toArray(0f, 0f, 0f));
 
         if (equipmentSlot.isHand())
-            anchor.addProperty(EditorSetting.CHARACTER_EDITOR_FIELD_HOLD, true);
+            anchor.addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HOLD, true);
         else
-            anchor.add(EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, CharacterViewUtility.toArray(size, size, size));
+            anchor.add(
+                    CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, CharacterViewUtility.toArray(size, size, size));
 
-        characterEditBranch.addAnchor(document, anchor);
+        characterEditBranch.addAnchor(characterDocumentInstance, anchor);
         characterEditorManager.selectAnchor(getAnchorCount() - 1);
     }
 
@@ -997,37 +1047,37 @@ class CharacterPropertyBranch extends BranchPackage {
 
         for (int i = 0; i < anchors.size(); i++)
             if (slotName.equals(ArpgUtility.getString(
-                    anchors.get(i).getAsObject(), EditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")))
+                    anchors.get(i).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")))
                 return true;
 
         return false;
     }
 
-    private void duplicateAnchor(CharacterDocumentInstance document) {
+    private void duplicateAnchor(CharacterDocumentInstance characterDocumentInstance) {
 
         ArpgObjectStruct anchor = getSelectedAnchor();
 
         if (anchor == null)
             return;
 
-        characterEditBranch.addAnchor(document, anchor.deepCopy());
+        characterEditBranch.addAnchor(characterDocumentInstance, anchor.deepCopy());
         characterEditorManager.selectAnchor(getAnchorCount() - 1);
     }
 
-    private void removeAnchor(CharacterDocumentInstance document) {
+    private void removeAnchor(CharacterDocumentInstance characterDocumentInstance) {
 
         int anchorIndex = characterEditorManager.getSelectedAnchorIndex();
 
         if (getSelectedAnchor() == null)
             return;
 
-        characterEditBranch.removeAnchor(document, anchorIndex);
+        characterEditBranch.removeAnchor(characterDocumentInstance, anchorIndex);
         characterEditorManager.selectAnchor(Math.min(anchorIndex, getAnchorCount() - 1));
     }
 
     // Actions \\
 
-    void act(CharacterDocumentInstance document, String key) {
+    void act(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         if (isGroomKey(key)) {
             characterGroomBranch.act(key);
@@ -1063,19 +1113,20 @@ class CharacterPropertyBranch extends BranchPackage {
         CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
 
         if (color != null && keyName.equals(color.getAddToneKey())) {
-            addTone(document, color);
+            addTone(characterDocumentInstance, color);
             return;
         }
 
         if (color != null && keyName.equals(color.getRemoveToneKey())) {
-            removeTone(document, color);
+            removeTone(characterDocumentInstance, color);
             return;
         }
 
         switch (keyName) {
-            case EditorSetting.CHARACTER_EDITOR_KEY_ADD_ANCHOR -> addAnchor(document);
-            case EditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE_ANCHOR -> duplicateAnchor(document);
-            case EditorSetting.CHARACTER_EDITOR_KEY_REMOVE_ANCHOR -> removeAnchor(document);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ADD_ANCHOR -> addAnchor(characterDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE_ANCHOR ->
+                    duplicateAnchor(characterDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_REMOVE_ANCHOR -> removeAnchor(characterDocumentInstance);
             default -> {
             }
         }
@@ -1086,21 +1137,22 @@ class CharacterPropertyBranch extends BranchPackage {
     ArpgObjectStruct getAppearanceArpg() {
         return CharacterViewUtility.findObject(
                 characterEditorManager.getTemplateArpg(),
-                EditorSetting.CHARACTER_EDITOR_FIELD_APPEARANCE);
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_APPEARANCE);
     }
 
     ArpgArrayStruct getAnchorsArpg() {
 
         ArpgObjectStruct race = characterEditorManager.getTemplateArpg();
 
-        return race != null && ArpgUtility.hasArray(race, EditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
-                ? race.getAsArray(EditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
+        return race != null && ArpgUtility.hasArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
+                ? race.getAsArray(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
                 : null;
     }
 
     int getAnchorCount() {
 
         ArpgArrayStruct anchors = getAnchorsArpg();
+
         return anchors != null ? anchors.size() : 0;
     }
 
@@ -1115,18 +1167,21 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Preview \\
 
-    RigHandle resolveRig(CharacterDocumentInstance document) {
-        return document.hasPreview() ? document.getPreviewData().getRigHandle() : null;
+    RigHandle resolveRig(CharacterDocumentInstance characterDocumentInstance) {
+        return characterDocumentInstance.hasPreview()
+                ? characterDocumentInstance.getPreviewData().getRigHandle()
+                : null;
     }
 
     private AppearanceData resolveAppearanceData() {
 
-        CharacterDocumentInstance document = characterEditorManager.getActiveDocument();
+        CharacterDocumentInstance characterDocumentInstance = characterEditorManager.getActiveDocument();
 
-        if (document == null || !document.hasPreview())
+        if (characterDocumentInstance == null || !characterDocumentInstance.hasPreview())
             return null;
 
-        RaceData raceData = document.getPreviewData();
+        RaceData raceData = characterDocumentInstance.getPreviewData();
+
         return raceData.hasAppearance() ? raceData.getAppearanceData() : null;
     }
 }

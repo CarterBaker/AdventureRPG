@@ -8,13 +8,13 @@ import application.bootstrap.menupipeline.menu.MenuHandle;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menu.MenuNodeStruct;
 import application.bootstrap.menupipeline.menulist.MenuListHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
-import application.runtime.RuntimeSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
@@ -101,7 +101,7 @@ public class MenuManager extends ManagerPackage {
                 MenuInstance menuInstance = menus.get(j);
 
                 menuInstance.advance(internal.getDeltaTime());
-                menuRenderSystem.renderMenu(menuInstance, menuTargetFboFBOInstance, RuntimeSetting.LAYER_UI);
+                menuRenderSystem.renderMenu(menuInstance, menuTargetFboFBOInstance, RenderSetting.LAYER_UI);
             }
         }
 
@@ -220,7 +220,7 @@ public class MenuManager extends ManagerPackage {
         windowInstance.setFocusIndependent(true);
         windowManager.bringToFront(windowInstance);
 
-        setMenuTargetFbo(windowInstance, fboManager.cloneFbo(RuntimeSetting.FBO_UI, windowInstance));
+        setMenuTargetFbo(windowInstance, fboManager.cloneFbo(RenderSetting.FBO_UI, windowInstance));
         windowInstance.place(0, 0, osWindowInstance.getWidth(), osWindowInstance.getHeight());
 
         return openMenu(menuName, windowInstance);

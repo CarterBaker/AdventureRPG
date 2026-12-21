@@ -16,52 +16,50 @@ public class RecordingPlayingStruct extends StructPackage {
      */
 
     // Playing
-    private RecordingClipStruct clip;
+    private RecordingClipInstance recordingClipInstance;
     private float takeTime;
 
     // Filter
-    private RecordingClipStruct filterClip;
+    private RecordingClipInstance filterRecordingClipInstance;
     private float filterTime;
 
     // Management \\
 
-    public void set(RecordingClipStruct clip, float takeTime) {
-        this.clip = clip;
+    public void set(RecordingClipInstance recordingClipInstance, float takeTime) {
+
+        this.recordingClipInstance = recordingClipInstance;
         this.takeTime = takeTime;
-        this.filterClip = null;
+        this.filterRecordingClipInstance = null;
     }
 
-    // A clip on the way down to what plays holds a filter; one further out takes the place of one within it
-    public void filterBy(RecordingClipStruct filtered, float time) {
-        this.filterClip = filtered;
+    public void filterBy(RecordingClipInstance filteredRecordingClipInstance, float time) {
+
+        this.filterRecordingClipInstance = filteredRecordingClipInstance;
         this.filterTime = time;
     }
 
     // Accessible \\
 
-    public RecordingClipStruct getClip() {
-        return clip;
+    public RecordingClipInstance getClip() {
+        return recordingClipInstance;
     }
 
     public RecordingTakeStruct getTake() {
-        return clip.getTake();
+        return recordingClipInstance.getTake();
     }
 
-    // The moment of the take the clip plays
     public float getTakeTime() {
         return takeTime;
     }
 
     public float getTimeRampSeconds() {
-        return clip.getTimeRampSeconds();
+        return recordingClipInstance.getTimeRampSeconds();
     }
 
-    // The outermost clip holding a filter on the way down, null when none does
-    public RecordingClipStruct getFilterClip() {
-        return filterClip;
+    public RecordingClipInstance getFilterClip() {
+        return filterRecordingClipInstance;
     }
 
-    // The moment of the timeline the filter's clip lies on
     public float getFilterTime() {
         return filterTime;
     }

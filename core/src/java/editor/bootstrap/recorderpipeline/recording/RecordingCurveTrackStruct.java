@@ -21,14 +21,12 @@ public abstract class RecordingCurveTrackStruct extends StructPackage {
 
     // Curves \\
 
-    // The words the Keys tab names this by
     public abstract String getTrackLabel();
 
     protected abstract RecorderCurveProperty[] getCurveProperties();
 
     public abstract FloatArrayList getTimes();
 
-    // What the slot held at the sample as it was recorded
     public abstract double readCurveSample(int slot, int sample);
 
     public int getCurveCount() {
@@ -39,7 +37,6 @@ public abstract class RecordingCurveTrackStruct extends StructPackage {
         return getCurveProperties()[slot];
     }
 
-    // Which mast, sail or door the slot is for, -1 for a property held once
     public int getCurvePart(int slot) {
         return EngineSetting.INDEX_NOT_FOUND;
     }
@@ -48,7 +45,6 @@ public abstract class RecordingCurveTrackStruct extends StructPackage {
         return getCurveProperty(slot).getLabel();
     }
 
-    // The slot holding the property for the part, -1 when this holds none
     public int findCurveSlot(RecorderCurveProperty property, int part) {
 
         for (int i = 0; i < getCurveCount(); i++)
@@ -66,29 +62,16 @@ public abstract class RecordingCurveTrackStruct extends StructPackage {
         return curves != null && slot >= 0 && slot < curves.length && curves[slot] != null;
     }
 
-    public boolean hasCurves() {
-
-        if (curves == null)
-            return false;
-
-        for (int i = 0; i < curves.length; i++)
-            if (curves[i] != null)
-                return true;
-
-        return false;
-    }
-
     public RecordingCurveStruct getCurve(int slot) {
         return hasCurve(slot) ? curves[slot] : null;
     }
 
-    // The slot given the curve, or played from its samples again for null
-    public void setCurve(int slot, RecordingCurveStruct curve) {
+    public void setCurve(int slot, RecordingCurveStruct recordingCurveStruct) {
 
         if (curves == null)
             curves = new RecordingCurveStruct[getCurveCount()];
 
-        curves[slot] = curve;
+        curves[slot] = recordingCurveStruct;
     }
 
     public int size() {
@@ -99,8 +82,6 @@ public abstract class RecordingCurveTrackStruct extends StructPackage {
         return getTimes().isEmpty();
     }
 
-    // True for a track made of keys alone, recording nothing, as an animation clip's bone is: always listed, never
-    // laid again from samples
     public boolean isKeyedOnly() {
         return false;
     }

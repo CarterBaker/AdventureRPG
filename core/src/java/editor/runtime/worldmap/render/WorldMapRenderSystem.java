@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.mappipeline.map.MapDrawStruct;
 import application.bootstrap.mappipeline.map.MapViewStruct;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -20,7 +21,6 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.runtime.EditorSetting;
 import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.placementicon.PlacementIconSystem;
@@ -175,7 +175,7 @@ public class WorldMapRenderSystem extends SystemPackage {
             renderMarker(window);
         }
 
-        fboRenderSystem.pushFbo(sceneFbo, RuntimeSetting.LAYER_WORLD, window);
+        fboRenderSystem.pushFbo(sceneFbo, RenderSetting.LAYER_WORLD, window);
     }
 
     // Tiles \\

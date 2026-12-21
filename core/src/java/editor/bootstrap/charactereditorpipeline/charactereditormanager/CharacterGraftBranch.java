@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.renderpipeline.RenderSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterLoopUtility;
@@ -64,8 +65,7 @@ class CharacterGraftBranch extends BranchPackage {
     private CharacterWeightBranch characterWeightBranch;
     private CharacterClipBranch characterClipBranch;
 
-    // Rig — the number every grafted name takes, the names the rig holds, each grafted bone's frame in the bind pose,
-    // each stamp bone's bone in the rig, the layers made for the part and the record of the bones it brought
+    // Rig
     private int number;
     private ObjectOpenHashSet<String> takenNames;
     private ObjectArrayList<Matrix4> graftWorlds;
@@ -73,12 +73,12 @@ class CharacterGraftBranch extends BranchPackage {
     private ObjectArrayList<ArpgObjectStruct> graftedParts;
     private ArpgObjectStruct graftedStamp;
 
-    // Hole — the faces cut, each directed edge's face, and the flood's queue
+    // Hole
     private BooleanArrayList faceFlags;
     private Long2IntOpenHashMap edgeFaces;
     private IntArrayList faceQueue;
 
-    // Loops — the body's rim in its faces' winding, the part's against its own, and how far along each rim lies
+    // Loops
     private LongOpenHashSet directedEdges;
     private IntArrayList loopNext;
     private ObjectArrayList<IntArrayList> loops;
@@ -87,7 +87,7 @@ class CharacterGraftBranch extends BranchPackage {
     private FloatArrayList hostLengths;
     private FloatArrayList stampLengths;
 
-    // Weld — each vertex's stand-in once welded, and the pair blended
+    // Weld
     private IntArrayList vertexReplace;
     private IntArrayList weldVertices;
     private FloatArrayList weldShares;
@@ -102,7 +102,7 @@ class CharacterGraftBranch extends BranchPackage {
     private Matrix4 localScratch;
     private Matrix4 rotationScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -146,6 +146,7 @@ class CharacterGraftBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterRigBranch = get(CharacterRigBranch.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
@@ -157,82 +158,80 @@ class CharacterGraftBranch extends BranchPackage {
 
     // Graft \\
 
-    // Joins a part, and its twin across the body when one is given, as one edit of the body and its rig; false, with
-    // the status saying why, when it could not join
     boolean graft(
-            CharacterMeshDocumentInstance document,
-            CharacterPartPlacementStruct placement,
-            CharacterPartPlacementStruct twin) {
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            CharacterPartPlacementStruct twinCharacterPartPlacementStruct) {
 
         ArpgObjectStruct rigBefore = characterRigBranch.copyRig();
 
         if (rigBefore == null)
             return false;
 
-        StampHandle stampHandle = placement.getStampHandle();
+        StampHandle stampHandle = characterPartPlacementStruct.getStampHandle();
         ArpgObjectStruct rigAfter = rigBefore.deepCopy();
 
-        this.number = resolveNumber(rigAfter, stampHandle, placement, twin);
+        this.number =
+                resolveNumber(rigAfter, stampHandle, characterPartPlacementStruct, twinCharacterPartPlacementStruct);
         graftedParts.clear();
-        graftRig(rigAfter, stampHandle, placement, false);
+        graftRig(rigAfter, stampHandle, characterPartPlacementStruct, false);
 
-        if (twin != null)
-            graftRig(rigAfter, stampHandle, twin, true);
+        if (twinCharacterPartPlacementStruct != null)
+            graftRig(rigAfter, stampHandle, twinCharacterPartPlacementStruct, true);
 
-        characterHistoryBranch.begin(document, rigBefore, rigAfter);
+        characterHistoryBranch.begin(characterMeshDocumentInstance, rigBefore, rigAfter);
         characterRigBranch.replaceRig(rigAfter);
 
         if (characterRigBranch.getRefusal() != null)
-            return refuse(document, rigBefore, characterRigBranch.getRefusal());
+            return refuse(characterMeshDocumentInstance, rigBefore, characterRigBranch.getRefusal());
 
-        String refusal = graftMesh(document, placement);
+        String refusal = graftMesh(characterMeshDocumentInstance, characterPartPlacementStruct);
 
-        if (refusal == null && twin != null)
-            refusal = graftMesh(document, twin);
+        if (refusal == null && twinCharacterPartPlacementStruct != null)
+            refusal = graftMesh(characterMeshDocumentInstance, twinCharacterPartPlacementStruct);
 
         if (refusal != null)
-            return refuse(document, rigBefore, refusal);
+            return refuse(characterMeshDocumentInstance, rigBefore, refusal);
 
-        characterSculptBranch.removeOrphans(document);
+        characterSculptBranch.removeOrphans(characterMeshDocumentInstance);
 
-        if (!characterMeshBranch.finishEdit(document)) {
+        if (!characterMeshBranch.finishEdit(characterMeshDocumentInstance)) {
             characterRigBranch.replaceRig(rigBefore);
             return false;
         }
 
-        int animated = characterClipBranch.join(stampHandle, placement, boneName -> rename(boneName, placement));
+        int animated = characterClipBranch.join(
+                stampHandle, characterPartPlacementStruct,
+                boneName -> rename(boneName, characterPartPlacementStruct));
 
-        if (twin != null)
-            characterClipBranch.join(stampHandle, twin, boneName -> rename(boneName, twin));
+        if (twinCharacterPartPlacementStruct != null)
+            characterClipBranch.join(
+                    stampHandle, twinCharacterPartPlacementStruct,
+                    boneName -> rename(boneName, twinCharacterPartPlacementStruct));
 
-        characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_STAMP_MESSAGE_PLACED
+        characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_PLACED
                 + stampHandle.getDisplayName()
-                + (animated > 0 ? EditorSetting.CHARACTER_STAMP_MESSAGE_ANIMATED + animated : ""));
+                + (animated > 0 ? CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_ANIMATED + animated : ""));
 
         return true;
     }
 
-    // A blank model's body started from a root part, laid alone as a body of its own; null, with the status saying
-    // why, when the rig would not take its bones. A part whose every bone the rig already holds by name, as a part cut
-    // from a body on that rig does, is bound to those bones where the rig holds them, the rig and its clips left as
-    // they are, the way a mesh is skinned to a shared skeleton; any other has its bones added at the rig's root, with
-    // the motion it brings
-    RiggedMeshStruct startBody(CharacterPartPlacementStruct placement) {
+    RiggedMeshStruct startBody(CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        if (holdsStampBones(placement.getStampHandle()))
-            return bindBody(placement);
+        if (holdsStampBones(characterPartPlacementStruct.getStampHandle()))
+            return bindBody(characterPartPlacementStruct);
 
         ArpgObjectStruct rigBefore = characterRigBranch.copyRig();
 
         if (rigBefore == null)
             return null;
 
-        StampHandle stampHandle = placement.getStampHandle();
+        StampHandle stampHandle = characterPartPlacementStruct.getStampHandle();
         ArpgObjectStruct rigAfter = rigBefore.deepCopy();
 
-        this.number = resolveNumber(rigAfter, stampHandle, placement, null);
+        this.number = resolveNumber(rigAfter, stampHandle, characterPartPlacementStruct, null);
         graftedParts.clear();
-        graftRig(rigAfter, stampHandle, placement, false);
+        graftRig(rigAfter, stampHandle, characterPartPlacementStruct, false);
         characterRigBranch.replaceRig(rigAfter);
 
         if (characterRigBranch.getRefusal() != null) {
@@ -241,18 +240,18 @@ class CharacterGraftBranch extends BranchPackage {
             return null;
         }
 
-        RiggedMeshStruct mesh = new RiggedMeshStruct(characterRigBranch.getRigHandle());
+        RiggedMeshStruct riggedMeshStruct = new RiggedMeshStruct(characterRigBranch.getRigHandle());
 
-        resolveStampBoneRemap(mesh.getRigHandle(), stampHandle, placement);
-        appendStamp(mesh, stampHandle.getMesh(), placement);
-        resetReplace(mesh);
-        appendSeams(mesh, stampHandle.getMesh(), 0);
-        characterClipBranch.join(stampHandle, placement, boneName -> rename(boneName, placement));
+        resolveStampBoneRemap(riggedMeshStruct.getRigHandle(), stampHandle, characterPartPlacementStruct);
+        appendStamp(riggedMeshStruct, stampHandle.getMesh(), characterPartPlacementStruct);
+        resetReplace(riggedMeshStruct);
+        appendSeams(riggedMeshStruct, stampHandle.getMesh(), 0);
+        characterClipBranch.join(
+                stampHandle, characterPartPlacementStruct, boneName -> rename(boneName, characterPartPlacementStruct));
 
-        return mesh;
+        return riggedMeshStruct;
     }
 
-    // Whether the rig holds every bone of the part by its own name
     private boolean holdsStampBones(StampHandle stampHandle) {
 
         ArpgArrayStruct stampBones = stampHandle.getBonesArpg();
@@ -264,36 +263,36 @@ class CharacterGraftBranch extends BranchPackage {
         return stampBones.size() > 0;
     }
 
-    // The part laid onto the rig's own bones of its names: carried so its first bone stands where the rig's does, and
-    // weighed onto them by name
-    private RiggedMeshStruct bindBody(CharacterPartPlacementStruct placement) {
+    private RiggedMeshStruct bindBody(CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        StampHandle stampHandle = placement.getStampHandle();
-        RigHandle stampRig = stampHandle.getRigHandle();
+        StampHandle stampHandle = characterPartPlacementStruct.getStampHandle();
+        RigHandle stampRigHandle = stampHandle.getRigHandle();
         String firstName = readName(stampHandle.getBonesArpg(), 0);
 
         this.number = 0;
-        inverseScratch.set(stampRig.getBindWorldMatrix(stampRig.getBoneIndex(firstName))).inverse();
-        placement.getTransform()
+        inverseScratch.set(stampRigHandle.getBindWorldMatrix(stampRigHandle.getBoneIndex(firstName))).inverse();
+        characterPartPlacementStruct.getTransform()
                 .set(characterRigBranch.getWorldMatrix(characterRigBranch.findBoneIndex(firstName)))
                 .multiply(inverseScratch);
 
-        RiggedMeshStruct mesh = new RiggedMeshStruct(characterRigBranch.getRigHandle());
+        RiggedMeshStruct riggedMeshStruct = new RiggedMeshStruct(characterRigBranch.getRigHandle());
 
-        resolveStampBoneRemap(mesh.getRigHandle(), stampHandle, placement);
-        appendStamp(mesh, stampHandle.getMesh(), placement);
-        resetReplace(mesh);
-        appendSeams(mesh, stampHandle.getMesh(), 0);
+        resolveStampBoneRemap(riggedMeshStruct.getRigHandle(), stampHandle, characterPartPlacementStruct);
+        appendStamp(riggedMeshStruct, stampHandle.getMesh(), characterPartPlacementStruct);
+        resetReplace(riggedMeshStruct);
+        appendSeams(riggedMeshStruct, stampHandle.getMesh(), 0);
 
-        return mesh;
+        return riggedMeshStruct;
     }
 
-    // The body and rig put back as they stood, and the reason said
-    private boolean refuse(CharacterMeshDocumentInstance document, ArpgObjectStruct rigBefore, String refusal) {
+    private boolean refuse(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            ArpgObjectStruct rigBefore,
+            String refusal) {
 
-        characterHistoryBranch.cancel(document);
+        characterHistoryBranch.cancel(characterMeshDocumentInstance);
         characterRigBranch.replaceRig(rigBefore);
-        characterMeshBranch.upload(document);
+        characterMeshBranch.upload(characterMeshDocumentInstance);
         characterEditorManager.setStatusMessage(refusal);
 
         return false;
@@ -301,13 +300,11 @@ class CharacterGraftBranch extends BranchPackage {
 
     // Names \\
 
-    // The first number, none at all before the rest, at which every bone the part and its twin bring is a name the
-    // rig does not hold
     private int resolveNumber(
             ArpgObjectStruct rigArpg,
             StampHandle stampHandle,
-            CharacterPartPlacementStruct placement,
-            CharacterPartPlacementStruct twin) {
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            CharacterPartPlacementStruct twinCharacterPartPlacementStruct) {
 
         ArpgArrayStruct bones = ArpgUtility.validateArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_BONES);
 
@@ -319,40 +316,43 @@ class CharacterGraftBranch extends BranchPackage {
 
         int candidate = 0;
 
-        while (!isFree(stampHandle, placement, candidate) || twin != null && !isFree(stampHandle, twin, candidate))
-            candidate = candidate == 0 ? EditorSetting.CHARACTER_STAMP_FIRST_NUMBER : candidate + 1;
+        while (!isFree(stampHandle, characterPartPlacementStruct, candidate)
+                || twinCharacterPartPlacementStruct != null
+                        && !isFree(stampHandle, twinCharacterPartPlacementStruct, candidate))
+            candidate = candidate == 0 ? CharacterEditorSetting.CHARACTER_STAMP_FIRST_NUMBER : candidate + 1;
 
         return candidate;
     }
 
-    private boolean isFree(StampHandle stampHandle, CharacterPartPlacementStruct placement, int candidate) {
+    private boolean isFree(
+            StampHandle stampHandle,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            int candidate) {
 
         ArpgArrayStruct stampBones = stampHandle.getBonesArpg();
 
         for (int i = 0; i < stampBones.size(); i++)
-            if (takenNames.contains(rename(readName(stampBones, i), placement, candidate)))
+            if (takenNames.contains(rename(readName(stampBones, i), characterPartPlacementStruct, candidate)))
                 return false;
 
         return true;
     }
 
-    // A stamp bone's name as it joins: its side swapped where the part is mirrored, or the side it joins on for a bone
-    // of no side, numbered before the side when the number is not none
-    private String rename(String boneName, CharacterPartPlacementStruct placement, int candidate) {
+    private String rename(String boneName, CharacterPartPlacementStruct characterPartPlacementStruct, int candidate) {
 
         String side = CharacterMeshUtility.toSideSuffix(boneName);
         String base = boneName.substring(0, boneName.length() - side.length());
         String joinedSide = side.isEmpty()
-                ? placement.getSide()
-                : placement.isMirrored() ? CharacterMeshUtility.toMirrorBoneName(side) : side;
+                ? characterPartPlacementStruct.getSide()
+                : characterPartPlacementStruct.isMirrored() ? CharacterMeshUtility.toMirrorBoneName(side) : side;
 
         return candidate == 0
                 ? base + joinedSide
-                : base + EditorSetting.CHARACTER_STAMP_NUMBER_SEPARATOR + candidate + joinedSide;
+                : base + CharacterEditorSetting.CHARACTER_STAMP_NUMBER_SEPARATOR + candidate + joinedSide;
     }
 
-    private String rename(String boneName, CharacterPartPlacementStruct placement) {
-        return rename(boneName, placement, number);
+    private String rename(String boneName, CharacterPartPlacementStruct characterPartPlacementStruct) {
+        return rename(boneName, characterPartPlacementStruct, number);
     }
 
     private static String readName(ArpgArrayStruct bones, int index) {
@@ -361,19 +361,17 @@ class CharacterGraftBranch extends BranchPackage {
 
     // Rig \\
 
-    // Every bone of the stamp added to the rig's entry where the placement carries it, then the part's layers; a twin
-    // adds its bones to the layers the part made
     private void graftRig(
             ArpgObjectStruct rigArpg,
             StampHandle stampHandle,
-            CharacterPartPlacementStruct placement,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
             boolean twinPass) {
 
         ArpgArrayStruct bones = ArpgUtility.validateArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_BONES);
         ArpgArrayStruct stampBones = stampHandle.getBonesArpg();
-        RigHandle stampRig = stampHandle.getRigHandle();
+        RigHandle stampRigHandle = stampHandle.getRigHandle();
         Matrix4 hostWorld = characterRigBranch.getWorldMatrix(
-                Math.max(0, characterRigBranch.findBoneIndex(placement.getHostBoneName())));
+                Math.max(0, characterRigBranch.findBoneIndex(characterPartPlacementStruct.getHostBoneName())));
 
         while (graftWorlds.size() < stampBones.size())
             graftWorlds.add(new Matrix4());
@@ -382,79 +380,90 @@ class CharacterGraftBranch extends BranchPackage {
 
             ArpgObjectStruct source = stampBones.get(i).getAsObject();
             String boneName = readName(stampBones, i);
-            String parentName = ArpgUtility.getString(source, EditorSetting.CHARACTER_RIG_FIELD_PARENT, "");
+            String parentName = ArpgUtility.getString(source, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "");
             int parent = findStampBone(stampBones, parentName);
             Matrix4 world = graftWorlds.get(i);
 
-            resolveGraftWorld(stampRig.getBindWorldMatrix(stampRig.getBoneIndex(boneName)), placement, world);
+            resolveGraftWorld(
+                    stampRigHandle.getBindWorldMatrix(stampRigHandle.getBoneIndex(boneName)),
+                    characterPartPlacementStruct, world);
             inverseScratch.set(parent == EngineSetting.INDEX_NOT_FOUND ? hostWorld : graftWorlds.get(parent))
                     .inverse();
             localScratch.set(inverseScratch).multiply(world);
             bones.add(writeBone(source, boneName, parent == EngineSetting.INDEX_NOT_FOUND
-                    ? placement.getHostBoneName()
-                    : rename(parentName, placement), placement));
+                    ? characterPartPlacementStruct.getHostBoneName()
+                    : rename(parentName, characterPartPlacementStruct), characterPartPlacementStruct));
         }
 
-        graftParts(rigArpg, stampHandle, placement, twinPass);
-        recordStamp(rigArpg, stampHandle, placement, twinPass);
+        graftParts(rigArpg, stampHandle, characterPartPlacementStruct, twinPass);
+        recordStamp(rigArpg, stampHandle, characterPartPlacementStruct, twinPass);
     }
 
-    // A stamp bone's frame in the bind pose: its turn reflected where the part is mirrored, then carried by the
-    // placement's turn, its joint carried by the whole placement
-    private void resolveGraftWorld(Matrix4 stampWorld, CharacterPartPlacementStruct placement, Matrix4 out) {
+    private void resolveGraftWorld(
+            Matrix4 stampWorld,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            Matrix4 out) {
 
         CharacterPoseUtility.extractRotation(stampWorld, rotationScratch);
 
-        if (placement.isMirrored())
+        if (characterPartPlacementStruct.isMirrored())
             CharacterPoseUtility.reflectX(rotationScratch, rotationScratch);
 
-        out.set(placement.getRotation()).multiply(rotationScratch);
+        out.set(characterPartPlacementStruct.getRotation()).multiply(rotationScratch);
         CharacterPoseUtility.transformPoint(
-                placement.getTransform(), stampWorld.val[12], stampWorld.val[13], stampWorld.val[14], pointScratch);
-        out.val[12] = pointScratch.x;
-        out.val[13] = pointScratch.y;
-        out.val[14] = pointScratch.z;
+                characterPartPlacementStruct.getTransform(),
+                stampWorld.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X],
+                stampWorld.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y],
+                stampWorld.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z], pointScratch);
+        out.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X] = pointScratch.x;
+        out.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y] = pointScratch.y;
+        out.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z] = pointScratch.z;
     }
 
-    // The stamp's bone entry as it joins: renamed, under its parent, placed and turned by the local frame just
-    // resolved and sized by the placement's scale, every other field kept
     private ArpgObjectStruct writeBone(
             ArpgObjectStruct source,
             String boneName,
             String parentName,
-            CharacterPartPlacementStruct placement) {
+            CharacterPartPlacementStruct characterPartPlacementStruct) {
 
         ArpgObjectStruct boneArpg = source.deepCopy();
-        String rotationKey = EditorSetting.CHARACTER_EDITOR_FIELD_ROTATION;
-        String sizeKey = EditorSetting.CHARACTER_EDITOR_FIELD_SIZE;
-        float scale = placement.getScale();
+        String rotationKey = CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION;
+        String sizeKey = CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE;
+        float scale = characterPartPlacementStruct.getScale();
 
         referenceScratch.set(
                 CharacterViewUtility.getComponent(source, rotationKey, 0, 0f),
                 CharacterViewUtility.getComponent(source, rotationKey, 1, 0f),
-                CharacterViewUtility.getComponent(source, rotationKey, 2, 0f));
+                CharacterViewUtility.getComponent(source, rotationKey, EngineSetting.AXIS_Z, 0f));
         CharacterPoseUtility.extractRotation(localScratch, rotationScratch);
         CharacterPoseUtility.toEuler(rotationScratch, referenceScratch, eulerScratch);
 
-        boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, rename(boneName, placement));
-        boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
-        boneArpg.add(EditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
-                CharacterViewUtility.toVector(localScratch.val[12], localScratch.val[13], localScratch.val[14]));
+        boneArpg.addProperty(EditorSetting.CHARACTER_RIG_FIELD_NAME, rename(boneName, characterPartPlacementStruct));
+        boneArpg.addProperty(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, parentName);
+        boneArpg.add(
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                CharacterViewUtility.toVector(
+                        localScratch.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X],
+                        localScratch.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y],
+                        localScratch.val[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z]));
         boneArpg.add(rotationKey, CharacterViewUtility.toVector(eulerScratch.x, eulerScratch.y, eulerScratch.z));
-        boneArpg.add(sizeKey, CharacterViewUtility.toVector(
-                CharacterViewUtility.getComponent(source, sizeKey, 0, GeometrySetting.DEFAULT_BONE_SIZE) * scale,
-                CharacterViewUtility.getComponent(source, sizeKey, 1, GeometrySetting.DEFAULT_BONE_SIZE) * scale,
-                CharacterViewUtility.getComponent(source, sizeKey, 2, GeometrySetting.DEFAULT_BONE_SIZE) * scale));
+        boneArpg.add(
+                sizeKey,
+                CharacterViewUtility.toVector(
+                        CharacterViewUtility.getComponent(
+                                source, sizeKey, 0, GeometrySetting.DEFAULT_BONE_SIZE) * scale,
+                        CharacterViewUtility.getComponent(
+                                source, sizeKey, 1, GeometrySetting.DEFAULT_BONE_SIZE) * scale,
+                        CharacterViewUtility.getComponent(
+                                source, sizeKey, EngineSetting.AXIS_Z, GeometrySetting.DEFAULT_BONE_SIZE) * scale));
 
         return boneArpg;
     }
 
-    // Each of the stamp's layers added under a name the rig does not hold, its bones renamed; a twin's bones join the
-    // layers the part made, so a pair of twins is one sided layer
     private void graftParts(
             ArpgObjectStruct rigArpg,
             StampHandle stampHandle,
-            CharacterPartPlacementStruct placement,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
             boolean twinPass) {
 
         ArpgArrayStruct stampParts = stampHandle.getPartsArpg();
@@ -462,10 +471,10 @@ class CharacterGraftBranch extends BranchPackage {
         if (stampParts.size() == 0)
             return;
 
-        if (!ArpgUtility.hasArray(rigArpg, EditorSetting.CHARACTER_RIG_FIELD_PARTS))
-            rigArpg.add(EditorSetting.CHARACTER_RIG_FIELD_PARTS, new ArpgArrayStruct());
+        if (!ArpgUtility.hasArray(rigArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS))
+            rigArpg.add(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS, new ArpgArrayStruct());
 
-        ArpgArrayStruct parts = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_PARTS);
+        ArpgArrayStruct parts = rigArpg.getAsArray(CharacterEditorSetting.CHARACTER_RIG_FIELD_PARTS);
 
         for (int p = 0; p < stampParts.size(); p++) {
 
@@ -487,16 +496,14 @@ class CharacterGraftBranch extends BranchPackage {
             ArpgArrayStruct partBones = partArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
 
             for (int b = 0; b < sourceBones.size(); b++)
-                partBones.add(rename(sourceBones.get(b).getAsString(), placement));
+                partBones.add(rename(sourceBones.get(b).getAsString(), characterPartPlacementStruct));
         }
     }
 
-    // The bones the part brought recorded under its name, numbered past any record of that name; a twin's bones join
-    // the record the part made, so a pair of twins is one record
     private void recordStamp(
             ArpgObjectStruct rigArpg,
             StampHandle stampHandle,
-            CharacterPartPlacementStruct placement,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
             boolean twinPass) {
 
         ArpgArrayStruct stampBones = stampHandle.getBonesArpg();
@@ -516,17 +523,16 @@ class CharacterGraftBranch extends BranchPackage {
         ArpgArrayStruct recordBones = graftedStamp.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES);
 
         for (int i = 0; i < stampBones.size(); i++)
-            recordBones.add(rename(readName(stampBones, i), placement));
+            recordBones.add(rename(readName(stampBones, i), characterPartPlacementStruct));
     }
 
-    // A layer's name with the part's number where the rig holds it already, counting on past any taken
     private String resolvePartName(ArpgArrayStruct parts, String partName) {
 
         String candidate = partName;
-        int next = Math.max(number, EditorSetting.CHARACTER_STAMP_FIRST_NUMBER);
+        int next = Math.max(number, CharacterEditorSetting.CHARACTER_STAMP_FIRST_NUMBER);
 
         while (hasPart(parts, candidate))
-            candidate = partName + EditorSetting.CHARACTER_STAMP_NUMBER_SEPARATOR + next++;
+            candidate = partName + CharacterEditorSetting.CHARACTER_STAMP_NUMBER_SEPARATOR + next++;
 
         return candidate;
     }
@@ -555,53 +561,57 @@ class CharacterGraftBranch extends BranchPackage {
 
     // Mesh \\
 
-    // The part joined to the body where the placement says; the reason it could not be, null when it was
-    private String graftMesh(CharacterMeshDocumentInstance document, CharacterPartPlacementStruct placement) {
+    private String graftMesh(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        StampHandle stampHandle = placement.getStampHandle();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        StampHandle stampHandle = characterPartPlacementStruct.getStampHandle();
 
-        resolveStampBoneRemap(mesh.getRigHandle(), stampHandle, placement);
+        resolveStampBoneRemap(riggedMeshStruct.getRigHandle(), stampHandle, characterPartPlacementStruct);
 
-        if (placement.isRoot()) {
+        if (characterPartPlacementStruct.isRoot()) {
 
-            int rootBase = mesh.getVertexCount();
+            int rootBase = riggedMeshStruct.getVertexCount();
 
-            flagFaces(mesh, 0, true);
-            mesh.removeFaces(faceFlags);
-            appendStamp(mesh, stampHandle.getMesh(), placement);
-            resetReplace(mesh);
-            appendSeams(mesh, stampHandle.getMesh(), rootBase);
+            flagFaces(riggedMeshStruct, 0, true);
+            riggedMeshStruct.removeFaces(faceFlags);
+            appendStamp(riggedMeshStruct, stampHandle.getMesh(), characterPartPlacementStruct);
+            resetReplace(riggedMeshStruct);
+            appendSeams(riggedMeshStruct, stampHandle.getMesh(), rootBase);
             return null;
         }
 
-        if (!placement.isOnLoop() && !cutHole(mesh, placement))
-            return EditorSetting.CHARACTER_STAMP_MESSAGE_NO_HOLE;
+        if (!characterPartPlacementStruct.isOnLoop() && !cutHole(riggedMeshStruct, characterPartPlacementStruct))
+            return CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_NO_HOLE;
 
-        int hostCount = CharacterLoopUtility.collectLoops(mesh, null, directedEdges, loopNext, loops);
-        int host = CharacterLoopUtility.findNearestLoop(mesh, loops, hostCount, placement.getPoint(), centreScratch);
+        int hostCount = CharacterLoopUtility.collectLoops(riggedMeshStruct, null, directedEdges, loopNext, loops);
+        int host = CharacterLoopUtility.findNearestLoop(
+                riggedMeshStruct, loops, hostCount, characterPartPlacementStruct.getPoint(), centreScratch);
 
         if (host == EngineSetting.INDEX_NOT_FOUND)
-            return EditorSetting.CHARACTER_STAMP_MESSAGE_NO_HOLE;
+            return CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_NO_HOLE;
 
         hostLoop.clear();
         hostLoop.addAll(loops.get(host));
 
-        int faceBase = mesh.getFaceCount();
-        int vertexBase = mesh.getVertexCount();
+        int faceBase = riggedMeshStruct.getFaceCount();
+        int vertexBase = riggedMeshStruct.getVertexCount();
 
-        appendStamp(mesh, stampHandle.getMesh(), placement);
-        flagFaces(mesh, faceBase, true);
+        appendStamp(riggedMeshStruct, stampHandle.getMesh(), characterPartPlacementStruct);
+        flagFaces(riggedMeshStruct, faceBase, true);
 
         Vector3 plug = stampHandle.getPlug().getPosition();
 
-        CharacterPoseUtility.transformPoint(placement.getTransform(), plug.x, plug.y, plug.z, pointScratch);
+        CharacterPoseUtility.transformPoint(
+                characterPartPlacementStruct.getTransform(), plug.x, plug.y, plug.z, pointScratch);
 
-        int stampCount = CharacterLoopUtility.collectLoops(mesh, faceFlags, directedEdges, loopNext, loops);
-        int stamp = CharacterLoopUtility.findNearestLoop(mesh, loops, stampCount, pointScratch, centreScratch);
+        int stampCount = CharacterLoopUtility.collectLoops(riggedMeshStruct, faceFlags, directedEdges, loopNext, loops);
+        int stamp =
+                CharacterLoopUtility.findNearestLoop(riggedMeshStruct, loops, stampCount, pointScratch, centreScratch);
 
         if (stamp == EngineSetting.INDEX_NOT_FOUND)
-            return EditorSetting.CHARACTER_STAMP_MESSAGE_NO_LOOP;
+            return CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_NO_LOOP;
 
         IntArrayList found = loops.get(stamp);
 
@@ -610,73 +620,70 @@ class CharacterGraftBranch extends BranchPackage {
         for (int i = found.size() - 1; i >= 0; i--)
             stampLoop.add(found.getInt(i));
 
-        resetReplace(mesh);
-        join(mesh, placement, faceBase);
-        appendSeams(mesh, stampHandle.getMesh(), vertexBase);
+        resetReplace(riggedMeshStruct);
+        join(riggedMeshStruct, characterPartPlacementStruct, faceBase);
+        appendSeams(riggedMeshStruct, stampHandle.getMesh(), vertexBase);
 
         return null;
     }
 
-    // Each of the stamp rig's bones as the body's rig now holds it: the host placeholder the bone joined, every other
-    // by the name it joined under
     private void resolveStampBoneRemap(
             RigHandle rigHandle,
             StampHandle stampHandle,
-            CharacterPartPlacementStruct placement) {
+            CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        RigHandle stampRig = stampHandle.getRigHandle();
+        RigHandle stampRigHandle = stampHandle.getRigHandle();
 
         stampBoneRemap.clear();
 
-        for (int i = 0; i < stampRig.getBoneCount(); i++) {
+        for (int i = 0; i < stampRigHandle.getBoneCount(); i++) {
 
             String boneName = i == 0
-                    ? placement.getHostBoneName()
-                    : rename(stampRig.getBone(i).getName(), placement);
+                    ? characterPartPlacementStruct.getHostBoneName()
+                    : rename(stampRigHandle.getBone(i).getName(), characterPartPlacementStruct);
 
             stampBoneRemap.add(rigHandle.hasBone(boneName) ? rigHandle.getBoneIndex(boneName) : 0);
         }
     }
 
-    // Every face from one on flagged as given, those before it the other way
-    private void flagFaces(RiggedMeshStruct mesh, int from, boolean flagged) {
+    private void flagFaces(RiggedMeshStruct riggedMeshStruct, int from, boolean flagged) {
 
         faceFlags.clear();
-        faceFlags.size(mesh.getFaceCount());
+        faceFlags.size(riggedMeshStruct.getFaceCount());
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             faceFlags.set(f, f >= from == flagged);
     }
 
     // Hole \\
 
-    // The faces facing out where the part joins, flooded across edges from the surface face nearest the point while
-    // within the hole's radius of it, any face left with only cut faces about it and any card standing in the hole,
-    // removed; false where no face faces it
-    private boolean cutHole(RiggedMeshStruct mesh, CharacterPartPlacementStruct placement) {
+    private boolean cutHole(
+            RiggedMeshStruct riggedMeshStruct,
+            CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        Vector3 point = placement.getPoint();
-        Vector3 normal = placement.getNormal();
-        float reach = placement.getRadius() * EditorSetting.CHARACTER_STAMP_HOLE_SHARE;
+        Vector3 point = characterPartPlacementStruct.getPoint();
+        Vector3 normal = characterPartPlacementStruct.getNormal();
+        float reach = characterPartPlacementStruct.getRadius() * CharacterEditorSetting.CHARACTER_STAMP_HOLE_SHARE;
         int start = EngineSetting.INDEX_NOT_FOUND;
         float nearest = Float.POSITIVE_INFINITY;
 
         edgeFaces.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int a = mesh.getFaceVertex(f, c);
-                int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                int a = riggedMeshStruct.getFaceVertex(f, c);
+                int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                 if (a != b)
                     edgeFaces.put(CharacterLoopUtility.toDirectedKey(a, b), f);
             }
 
-            float distance = measureFace(mesh, f, point);
+            float distance = measureFace(riggedMeshStruct, f, point);
 
-            if (distance < nearest && normalScratch.dot(normal) > 0f && CharacterLoopUtility.isSurface(mesh, f)) {
+            if (distance < nearest && normalScratch.dot(normal) > 0f
+                    && CharacterLoopUtility.isSurface(riggedMeshStruct, f)) {
                 nearest = distance;
                 start = f;
             }
@@ -685,7 +692,7 @@ class CharacterGraftBranch extends BranchPackage {
         if (start == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        flagFaces(mesh, mesh.getFaceCount(), true);
+        flagFaces(riggedMeshStruct, riggedMeshStruct.getFaceCount(), true);
         faceFlags.set(start, true);
         faceQueue.clear();
         faceQueue.add(start);
@@ -693,34 +700,33 @@ class CharacterGraftBranch extends BranchPackage {
         for (int q = 0; q < faceQueue.size(); q++)
             for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
-                int neighbour = findNeighbour(mesh, faceQueue.getInt(q), c);
+                int neighbour = findNeighbour(riggedMeshStruct, faceQueue.getInt(q), c);
 
                 if (neighbour == EngineSetting.INDEX_NOT_FOUND || faceFlags.getBoolean(neighbour))
                     continue;
 
-                if (measureFace(mesh, neighbour, point) <= reach && normalScratch.dot(normal) > 0f) {
+                if (measureFace(riggedMeshStruct, neighbour, point) <= reach && normalScratch.dot(normal) > 0f) {
                     faceFlags.set(neighbour, true);
                     faceQueue.add(neighbour);
                 }
             }
 
-        closeHole(mesh);
-        flagCards(mesh, point, reach);
-        mesh.removeFaces(faceFlags);
+        closeHole(riggedMeshStruct);
+        flagCards(riggedMeshStruct, point, reach);
+        riggedMeshStruct.removeFaces(faceFlags);
 
         return true;
     }
 
-    // Every card (hair or fur) standing within the hole's reach, cut with the surface it grew from
-    private void flagCards(RiggedMeshStruct mesh, Vector3 point, float reach) {
+    private void flagCards(RiggedMeshStruct riggedMeshStruct, Vector3 point, float reach) {
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            if (!CharacterLoopUtility.isSurface(mesh, f) && measureFace(mesh, f, point) <= reach)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            if (!CharacterLoopUtility.isSurface(riggedMeshStruct, f)
+                    && measureFace(riggedMeshStruct, f, point) <= reach)
                 faceFlags.set(f, true);
     }
 
-    // Any face whose every neighbour is cut is cut with them, until none is left inside the hole
-    private void closeHole(RiggedMeshStruct mesh) {
+    private void closeHole(RiggedMeshStruct riggedMeshStruct) {
 
         boolean changed = true;
 
@@ -728,7 +734,7 @@ class CharacterGraftBranch extends BranchPackage {
 
             changed = false;
 
-            for (int f = 0; f < mesh.getFaceCount(); f++) {
+            for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
                 if (faceFlags.getBoolean(f))
                     continue;
@@ -737,10 +743,11 @@ class CharacterGraftBranch extends BranchPackage {
 
                 for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT && enclosed; c++) {
 
-                    if (mesh.getFaceVertex(f, c) == mesh.getFaceVertex(f, mesh.getNextCorner(f, c)))
+                    if (riggedMeshStruct.getFaceVertex(
+                            f, c) == riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c)))
                         continue;
 
-                    int neighbour = findNeighbour(mesh, f, c);
+                    int neighbour = findNeighbour(riggedMeshStruct, f, c);
 
                     enclosed = neighbour != EngineSetting.INDEX_NOT_FOUND && faceFlags.getBoolean(neighbour);
                 }
@@ -753,31 +760,26 @@ class CharacterGraftBranch extends BranchPackage {
         }
     }
 
-    // The face across a face's edge from one corner to the next, INDEX_NOT_FOUND at an open edge
-    private int findNeighbour(RiggedMeshStruct mesh, int faceIndex, int corner) {
+    private int findNeighbour(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
 
-        int a = mesh.getFaceVertex(faceIndex, corner);
-        int b = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, corner));
+        int a = riggedMeshStruct.getFaceVertex(faceIndex, corner);
+        int b = riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, corner));
 
         return a == b ? EngineSetting.INDEX_NOT_FOUND : edgeFaces.get(CharacterLoopUtility.toDirectedKey(b, a));
     }
 
-    // How far a face's centre lies from a point, its Newell normal left in the normal scratch
-    private float measureFace(RiggedMeshStruct mesh, int faceIndex, Vector3 point) {
+    private float measureFace(RiggedMeshStruct riggedMeshStruct, int faceIndex, Vector3 point) {
 
         centreScratch.set(0f, 0f, 0f);
         normalScratch.set(0f, 0f, 0f);
 
-        for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
 
-            int a = mesh.getFaceVertex(faceIndex, c);
-            int b = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, c));
+            int a = riggedMeshStruct.getFaceVertex(faceIndex, c);
+            int b = riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, c));
 
-            centreScratch.add(mesh.getX(a), mesh.getY(a), mesh.getZ(a));
-            normalScratch.add(
-                    (mesh.getY(a) - mesh.getY(b)) * (mesh.getZ(a) + mesh.getZ(b)),
-                    (mesh.getZ(a) - mesh.getZ(b)) * (mesh.getX(a) + mesh.getX(b)),
-                    (mesh.getX(a) - mesh.getX(b)) * (mesh.getY(a) + mesh.getY(b)));
+            centreScratch.add(riggedMeshStruct.getX(a), riggedMeshStruct.getY(a), riggedMeshStruct.getZ(a));
+            CharacterMeshUtility.addNewellEdge(riggedMeshStruct, a, b, normalScratch);
         }
 
         centreScratch.divide(RenderSetting.QUAD_VERTEX_COUNT);
@@ -791,60 +793,62 @@ class CharacterGraftBranch extends BranchPackage {
 
     // Append \\
 
-    // Every vertex, face and shape key of the stamp brought into the body, carried by the placement
     private void appendStamp(
-            RiggedMeshStruct mesh,
-            RiggedMeshStruct stampMesh,
-            CharacterPartPlacementStruct placement) {
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshStruct stampRiggedMeshStruct,
+            CharacterPartPlacementStruct characterPartPlacementStruct) {
 
-        int vertexBase = mesh.getVertexCount();
-        float[] m = placement.getTransform().val;
+        int vertexBase = riggedMeshStruct.getVertexCount();
+        float[] m = characterPartPlacementStruct.getTransform().val;
 
-        for (int v = 0; v < stampMesh.getVertexCount(); v++) {
+        for (int v = 0; v < stampRiggedMeshStruct.getVertexCount(); v++) {
 
             CharacterPoseUtility.transformPoint(
-                    placement.getTransform(), stampMesh.getX(v), stampMesh.getY(v), stampMesh.getZ(v), pointScratch);
+                    characterPartPlacementStruct.getTransform(), stampRiggedMeshStruct.getX(v),
+                    stampRiggedMeshStruct.getY(v), stampRiggedMeshStruct.getZ(v), pointScratch);
 
-            int copy = mesh.addVertex(0f, 0f, 0f);
+            int copy = riggedMeshStruct.addVertex(0f, 0f, 0f);
 
-            CharacterMeshUtility.setRoundedPosition(mesh, copy, pointScratch.x, pointScratch.y, pointScratch.z);
+            CharacterMeshUtility.setRoundedPosition(
+                    riggedMeshStruct, copy, pointScratch.x, pointScratch.y, pointScratch.z);
 
-            for (int n = 0; n < stampMesh.getInfluenceCount(v); n++) {
+            for (int n = 0; n < stampRiggedMeshStruct.getInfluenceCount(v); n++) {
 
-                int bone = stampBoneRemap.getInt(stampMesh.getInfluenceBone(v, n));
-                int existing = mesh.findInfluence(copy, bone);
-                float weight = stampMesh.getInfluenceWeight(v, n);
+                int bone = stampBoneRemap.getInt(stampRiggedMeshStruct.getInfluenceBone(v, n));
+                int existing = riggedMeshStruct.findInfluence(copy, bone);
+                float weight = stampRiggedMeshStruct.getInfluenceWeight(v, n);
 
                 if (existing == EngineSetting.INDEX_NOT_FOUND)
-                    mesh.addInfluence(copy, bone, weight);
+                    riggedMeshStruct.addInfluence(copy, bone, weight);
                 else
-                    mesh.setInfluenceWeight(copy, existing, mesh.getInfluenceWeight(copy, existing) + weight);
+                    riggedMeshStruct.setInfluenceWeight(
+                            copy, existing, riggedMeshStruct.getInfluenceWeight(copy, existing) + weight);
             }
 
             for (int ch = 0; ch < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; ch++)
-                mesh.setMask(copy, ch, stampMesh.getMask(v, ch));
+                riggedMeshStruct.setMask(copy, ch, stampRiggedMeshStruct.getMask(v, ch));
         }
 
-        int[] order = placement.isMirrored()
-                ? EditorSetting.CHARACTER_STAMP_MIRRORED_CORNERS
-                : EditorSetting.CHARACTER_STAMP_CORNERS;
+        int[] order = characterPartPlacementStruct.isMirrored()
+                ? CharacterEditorSetting.CHARACTER_STAMP_MIRRORED_CORNERS
+                : CharacterEditorSetting.CHARACTER_STAMP_CORNERS;
 
-        for (int f = 0; f < stampMesh.getFaceCount(); f++)
-            appendFace(mesh, stampMesh, f, vertexBase, order);
+        for (int f = 0; f < stampRiggedMeshStruct.getFaceCount(); f++)
+            appendFace(riggedMeshStruct, stampRiggedMeshStruct, f, vertexBase, order);
 
-        for (int s = 0; s < stampMesh.getMorphCount(); s++) {
+        for (int s = 0; s < stampRiggedMeshStruct.getMorphCount(); s++) {
 
-            int morph = mesh.resolveMorph(stampMesh.getMorphName(s));
+            int morph = riggedMeshStruct.resolveMorph(stampRiggedMeshStruct.getMorphName(s));
 
-            for (int e = 0; e < stampMesh.getMorphEntryCount(s); e++) {
+            for (int e = 0; e < stampRiggedMeshStruct.getMorphEntryCount(s); e++) {
 
-                float dx = stampMesh.getMorphDelta(s, e, 0);
-                float dy = stampMesh.getMorphDelta(s, e, 1);
-                float dz = stampMesh.getMorphDelta(s, e, 2);
+                float dx = stampRiggedMeshStruct.getMorphDelta(s, e, 0);
+                float dy = stampRiggedMeshStruct.getMorphDelta(s, e, 1);
+                float dz = stampRiggedMeshStruct.getMorphDelta(s, e, 2);
 
-                mesh.setMorphDelta(
+                riggedMeshStruct.setMorphDelta(
                         morph,
-                        vertexBase + stampMesh.getMorphVertex(s, e),
+                        vertexBase + stampRiggedMeshStruct.getMorphVertex(s, e),
                         m[0] * dx + m[4] * dy + m[8] * dz,
                         m[1] * dx + m[5] * dy + m[9] * dz,
                         m[2] * dx + m[6] * dy + m[10] * dz);
@@ -852,68 +856,69 @@ class CharacterGraftBranch extends BranchPackage {
         }
     }
 
-    // One stamp face with its corners in the order given, so a mirrored part still faces out, its UVs and pins
-    // following its corners
     private void appendFace(
-            RiggedMeshStruct mesh,
-            RiggedMeshStruct stampMesh,
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshStruct stampRiggedMeshStruct,
             int faceIndex,
             int vertexBase,
             int[] order) {
 
-        int copy = mesh.addFace(
-                vertexBase + stampMesh.getFaceVertex(faceIndex, order[0]),
-                vertexBase + stampMesh.getFaceVertex(faceIndex, order[1]),
-                vertexBase + stampMesh.getFaceVertex(faceIndex, order[2]),
-                vertexBase + stampMesh.getFaceVertex(faceIndex, order[3]),
-                mesh.resolveTexture(stampMesh.getTextureName(stampMesh.getFaceTexture(faceIndex))));
-        int pins = stampMesh.getFacePins(faceIndex);
+        int copy = riggedMeshStruct.addFace(
+                vertexBase + stampRiggedMeshStruct.getFaceVertex(faceIndex, order[0]),
+                vertexBase + stampRiggedMeshStruct.getFaceVertex(faceIndex, order[1]),
+                vertexBase + stampRiggedMeshStruct.getFaceVertex(faceIndex, order[2]),
+                vertexBase + stampRiggedMeshStruct.getFaceVertex(faceIndex, order[3]),
+                riggedMeshStruct.resolveTexture(
+                        stampRiggedMeshStruct.getTextureName(stampRiggedMeshStruct.getFaceTexture(faceIndex))));
+        int pins = stampRiggedMeshStruct.getFacePins(faceIndex);
         int joinedPins = 0;
 
-        mesh.setFaceZone(copy, stampMesh.getFaceZone(faceIndex));
+        riggedMeshStruct.setFaceZone(copy, stampRiggedMeshStruct.getFaceZone(faceIndex));
 
         for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
-            if (stampMesh.hasAuthoredUVs(faceIndex))
-                mesh.setFaceUV(
+            if (stampRiggedMeshStruct.hasAuthoredUVs(faceIndex))
+                riggedMeshStruct.setFaceUV(
                         copy,
                         c,
-                        stampMesh.getFaceU(faceIndex, order[c]),
-                        stampMesh.getFaceV(faceIndex, order[c]));
+                        stampRiggedMeshStruct.getFaceU(faceIndex, order[c]),
+                        stampRiggedMeshStruct.getFaceV(faceIndex, order[c]));
 
             if ((pins >> order[c] & 1) != 0)
                 joinedPins |= 1 << c;
         }
 
-        mesh.setFacePins(copy, joinedPins);
+        riggedMeshStruct.setFacePins(copy, joinedPins);
     }
 
-    // Every seam of the stamp marked on the vertices it came in as, or those they were welded onto
-    private void appendSeams(RiggedMeshStruct mesh, RiggedMeshStruct stampMesh, int vertexBase) {
+    private void appendSeams(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshStruct stampRiggedMeshStruct,
+            int vertexBase) {
 
-        long[] seams = stampMesh.getSortedSeams();
+        long[] seams = stampRiggedMeshStruct.getSortedSeams();
 
         for (int i = 0; i < seams.length; i++)
-            mesh.setSeam(
+            riggedMeshStruct.setSeam(
                     vertexReplace.getInt(vertexBase + RiggedMeshStruct.getSeamVertex(seams[i], 0)),
                     vertexReplace.getInt(vertexBase + RiggedMeshStruct.getSeamVertex(seams[i], 1)),
                     true);
     }
 
-    // Every vertex its own stand-in until welded
-    private void resetReplace(RiggedMeshStruct mesh) {
+    private void resetReplace(RiggedMeshStruct riggedMeshStruct) {
 
         vertexReplace.clear();
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
             vertexReplace.add(v);
     }
 
     // Join \\
 
-    // The part's plug loop met to the body's rim: welded when both hold as many vertices lying close, bridged
-    // otherwise, the strip starting from the pair of vertices that lie nearest
-    private void join(RiggedMeshStruct mesh, CharacterPartPlacementStruct placement, int faceBase) {
+    private void join(
+            RiggedMeshStruct riggedMeshStruct,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            int faceBase) {
 
         int hostCount = hostLoop.size();
         int stampCount = stampLoop.size();
@@ -921,17 +926,17 @@ class CharacterGraftBranch extends BranchPackage {
         edgeFaces.clear();
 
         for (int f = 0; f < faceBase; f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int a = mesh.getFaceVertex(f, c);
-                int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                int a = riggedMeshStruct.getFaceVertex(f, c);
+                int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                 if (a != b)
                     edgeFaces.put(CharacterLoopUtility.toDirectedKey(a, b), f);
             }
 
         if (hostCount != stampCount) {
-            bridge(mesh, findNearestStampVertex(mesh, hostLoop.getInt(0)), false);
+            bridge(riggedMeshStruct, findNearestStampVertex(riggedMeshStruct, hostLoop.getInt(0)), false);
             return;
         }
 
@@ -944,7 +949,7 @@ class CharacterGraftBranch extends BranchPackage {
 
             for (int i = 0; i < hostCount && total < best; i++)
                 total += CharacterMeshUtility.distanceSquared(
-                        mesh, hostLoop.getInt(i), stampLoop.getInt((i + k) % stampCount));
+                        riggedMeshStruct, hostLoop.getInt(i), stampLoop.getInt((i + k) % stampCount));
 
             if (total < best) {
                 best = total;
@@ -952,19 +957,17 @@ class CharacterGraftBranch extends BranchPackage {
             }
         }
 
-        float weldReach = placement.getRadius() * EditorSetting.CHARACTER_STAMP_WELD_SHARE;
+        float weldReach = characterPartPlacementStruct.getRadius() * CharacterEditorSetting.CHARACTER_STAMP_WELD_SHARE;
 
         if (Math.sqrt(best / hostCount) <= weldReach) {
-            weld(mesh, offset, faceBase);
+            weld(riggedMeshStruct, offset, faceBase);
             return;
         }
 
-        bridge(mesh, offset, true);
+        bridge(riggedMeshStruct, offset, true);
     }
 
-    // Each rim vertex of the part merged into its partner on the body's rim, at their midpoint, their weights,
-    // masks and shape keys blended, the part's faces turned onto the body's vertices, and the rim marked as a seam
-    private void weld(RiggedMeshStruct mesh, int offset, int faceBase) {
+    private void weld(RiggedMeshStruct riggedMeshStruct, int offset, int faceBase) {
 
         int count = hostLoop.size();
 
@@ -974,71 +977,69 @@ class CharacterGraftBranch extends BranchPackage {
             int b = stampLoop.getInt((i + offset) % count);
 
             CharacterMeshUtility.setRoundedPosition(
-                    mesh,
+                    riggedMeshStruct,
                     a,
-                    (mesh.getX(a) + mesh.getX(b)) * 0.5f,
-                    (mesh.getY(a) + mesh.getY(b)) * 0.5f,
-                    (mesh.getZ(a) + mesh.getZ(b)) * 0.5f);
+                    (riggedMeshStruct.getX(a) + riggedMeshStruct.getX(b)) * 0.5f,
+                    (riggedMeshStruct.getY(a) + riggedMeshStruct.getY(b)) * 0.5f,
+                    (riggedMeshStruct.getZ(a) + riggedMeshStruct.getZ(b)) * 0.5f);
 
             for (int ch = 0; ch < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; ch++)
-                mesh.setMask(a, ch, (mesh.getMask(a, ch) + mesh.getMask(b, ch)) * 0.5f);
+                riggedMeshStruct.setMask(
+                        a, ch, (riggedMeshStruct.getMask(a, ch) + riggedMeshStruct.getMask(b, ch)) * 0.5f);
 
-            blendMorphs(mesh, a, b);
+            blendMorphs(riggedMeshStruct, a, b);
             weldVertices.clear();
             weldVertices.add(a);
             weldVertices.add(b);
             weldShares.clear();
             weldShares.add(0.5f);
             weldShares.add(0.5f);
-            characterWeightBranch.blend(mesh, weldVertices, weldShares, a);
+            characterWeightBranch.blend(riggedMeshStruct, weldVertices, weldShares, a);
             vertexReplace.set(b, a);
         }
 
-        for (int f = faceBase; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
-                mesh.setFaceVertex(f, c, vertexReplace.getInt(mesh.getFaceVertex(f, c)));
+        for (int f = faceBase; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
+                riggedMeshStruct.setFaceVertex(f, c, vertexReplace.getInt(riggedMeshStruct.getFaceVertex(f, c)));
 
         for (int i = 0; i < count; i++)
-            mesh.setSeam(hostLoop.getInt(i), hostLoop.getInt((i + 1) % count), true);
+            riggedMeshStruct.setSeam(hostLoop.getInt(i), hostLoop.getInt((i + 1) % count), true);
     }
 
-    // Every shape key moving either of two welded vertices moves the first by the mean of the two
-    private void blendMorphs(RiggedMeshStruct mesh, int a, int b) {
+    private void blendMorphs(RiggedMeshStruct riggedMeshStruct, int a, int b) {
 
-        for (int m = 0; m < mesh.getMorphCount(); m++) {
+        for (int m = 0; m < riggedMeshStruct.getMorphCount(); m++) {
 
-            int entryA = mesh.findMorphEntry(m, a);
-            int entryB = mesh.findMorphEntry(m, b);
+            int entryA = riggedMeshStruct.findMorphEntry(m, a);
+            int entryB = riggedMeshStruct.findMorphEntry(m, b);
 
             if (entryA == EngineSetting.INDEX_NOT_FOUND && entryB == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            mesh.setMorphDelta(
+            riggedMeshStruct.setMorphDelta(
                     m,
                     a,
-                    (readDelta(mesh, m, entryA, 0) + readDelta(mesh, m, entryB, 0)) * 0.5f,
-                    (readDelta(mesh, m, entryA, 1) + readDelta(mesh, m, entryB, 1)) * 0.5f,
-                    (readDelta(mesh, m, entryA, 2) + readDelta(mesh, m, entryB, 2)) * 0.5f);
+                    (readDelta(riggedMeshStruct, m, entryA, 0) + readDelta(riggedMeshStruct, m, entryB, 0)) * 0.5f,
+                    (readDelta(riggedMeshStruct, m, entryA, 1) + readDelta(riggedMeshStruct, m, entryB, 1)) * 0.5f,
+                    (readDelta(riggedMeshStruct, m, entryA, 2) + readDelta(riggedMeshStruct, m, entryB, 2)) * 0.5f);
         }
     }
 
-    private static float readDelta(RiggedMeshStruct mesh, int morph, int entry, int axis) {
-        return entry == EngineSetting.INDEX_NOT_FOUND ? 0f : mesh.getMorphDelta(morph, entry, axis);
+    private static float readDelta(RiggedMeshStruct riggedMeshStruct, int morph, int entry, int axis) {
+        return entry == EngineSetting.INDEX_NOT_FOUND ? 0f : riggedMeshStruct.getMorphDelta(morph, entry, axis);
     }
 
-    // A strip of faces between the two rims, walked along both by the share of each rim's length passed: a quad
-    // where both rims step on together, a triangle, held as a quad with one corner doubled, where one steps alone;
-    // even rims always step together. The rim of the part is marked as a seam, where its own UV island begins.
-    private void bridge(RiggedMeshStruct mesh, int offset, boolean even) {
+    private void bridge(RiggedMeshStruct riggedMeshStruct, int offset, boolean even) {
 
         int hostCount = hostLoop.size();
         int stampCount = stampLoop.size();
 
-        measureRim(mesh, hostLoop, 0, hostLengths);
-        measureRim(mesh, stampLoop, offset, stampLengths);
+        measureRim(riggedMeshStruct, hostLoop, 0, hostLengths);
+        measureRim(riggedMeshStruct, stampLoop, offset, stampLengths);
 
-        float hostTotal = Math.max(hostLengths.getFloat(hostCount), EditorSetting.CHARACTER_VIEW_RAY_EPSILON);
-        float stampTotal = Math.max(stampLengths.getFloat(stampCount), EditorSetting.CHARACTER_VIEW_RAY_EPSILON);
+        float hostTotal = Math.max(hostLengths.getFloat(hostCount), CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON);
+        float stampTotal =
+                Math.max(stampLengths.getFloat(stampCount), CharacterEditorSetting.CHARACTER_VIEW_RAY_EPSILON);
         int i = 0;
         int j = 0;
 
@@ -1057,27 +1058,26 @@ class CharacterGraftBranch extends BranchPackage {
             float stampStep = j < stampCount ? stampNext - stampLengths.getFloat(j) / stampTotal : 0f;
             boolean together = i < hostCount && j < stampCount
                     && (even || Math.abs(hostNext - stampNext)
-                    <= Math.min(hostStep, stampStep) * EditorSetting.CHARACTER_STAMP_PACE_SHARE);
+                    <= Math.min(hostStep, stampStep) * CharacterEditorSetting.CHARACTER_STAMP_PACE_SHARE);
 
             if (together) {
-                addBridgeFace(mesh, hostFace, a1, a0, s0, s1, a1, a0, a0, a1);
+                addBridgeFace(riggedMeshStruct, hostFace, a1, a0, s0, s1, a1, a0, a0, a1);
                 i++;
                 j++;
             } else if (j >= stampCount || i < hostCount && hostNext <= stampNext) {
-                addBridgeFace(mesh, hostFace, a1, a0, s0, s0, a1, a0, a0, a0);
+                addBridgeFace(riggedMeshStruct, hostFace, a1, a0, s0, s0, a1, a0, a0, a0);
                 i++;
             } else {
-                addBridgeFace(mesh, hostFace, a0, a0, s0, s1, a0, a0, a0, a0);
+                addBridgeFace(riggedMeshStruct, hostFace, a0, a0, s0, s1, a0, a0, a0, a0);
                 j++;
             }
         }
 
         for (int k = 0; k < stampCount; k++)
-            mesh.setSeam(stampLoop.getInt(k), stampLoop.getInt((k + 1) % stampCount), true);
+            riggedMeshStruct.setSeam(stampLoop.getInt(k), stampLoop.getInt((k + 1) % stampCount), true);
     }
 
-    // How far along a rim each of its vertices lies from the one it starts at, the whole length last
-    private void measureRim(RiggedMeshStruct mesh, IntArrayList rim, int offset, FloatArrayList lengths) {
+    private void measureRim(RiggedMeshStruct riggedMeshStruct, IntArrayList rim, int offset, FloatArrayList lengths) {
 
         int count = rim.size();
         float total = 0f;
@@ -1087,15 +1087,13 @@ class CharacterGraftBranch extends BranchPackage {
 
         for (int i = 0; i < count; i++) {
             total += (float) Math.sqrt(CharacterMeshUtility.distanceSquared(
-                    mesh, rim.getInt((i + offset) % count), rim.getInt((i + 1 + offset) % count)));
+                    riggedMeshStruct, rim.getInt((i + offset) % count), rim.getInt((i + 1 + offset) % count)));
             lengths.add(total);
         }
     }
 
-    // A face of the strip textured, zoned and laid out in UV as the body's face beside it is, each corner taking the
-    // UV that face gives the body vertex named for it
     private void addBridgeFace(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int hostFace,
             int v0,
             int v1,
@@ -1106,44 +1104,49 @@ class CharacterGraftBranch extends BranchPackage {
             int uv2,
             int uv3) {
 
-        int face = mesh.addFace(v0, v1, v2, v3, hostFace != EngineSetting.INDEX_NOT_FOUND
-                ? mesh.getFaceTexture(hostFace)
+        int face = riggedMeshStruct.addFace(v0, v1, v2, v3, hostFace != EngineSetting.INDEX_NOT_FOUND
+                ? riggedMeshStruct.getFaceTexture(hostFace)
                 : 0);
 
         if (hostFace == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        mesh.setFaceZone(face, mesh.getFaceZone(hostFace));
+        riggedMeshStruct.setFaceZone(face, riggedMeshStruct.getFaceZone(hostFace));
 
-        if (!mesh.hasAuthoredUVs(hostFace))
+        if (!riggedMeshStruct.hasAuthoredUVs(hostFace))
             return;
 
-        copyCornerUV(mesh, hostFace, uv0, face, 0);
-        copyCornerUV(mesh, hostFace, uv1, face, 1);
-        copyCornerUV(mesh, hostFace, uv2, face, 2);
-        copyCornerUV(mesh, hostFace, uv3, face, 3);
+        copyCornerUV(riggedMeshStruct, hostFace, uv0, face, 0);
+        copyCornerUV(riggedMeshStruct, hostFace, uv1, face, 1);
+        copyCornerUV(riggedMeshStruct, hostFace, uv2, face, 2);
+        copyCornerUV(riggedMeshStruct, hostFace, uv3, face, 3);
     }
 
-    private static void copyCornerUV(RiggedMeshStruct mesh, int fromFace, int vertexIndex, int toFace, int corner) {
+    private static void copyCornerUV(
+            RiggedMeshStruct riggedMeshStruct,
+            int fromFace,
+            int vertexIndex,
+            int toFace,
+            int corner) {
 
-        for (int c = 0; c < mesh.getFaceCornerCount(fromFace); c++)
-            if (mesh.getFaceVertex(fromFace, c) == vertexIndex) {
-                mesh.setFaceUV(toFace, corner, mesh.getFaceU(fromFace, c), mesh.getFaceV(fromFace, c));
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(fromFace); c++)
+            if (riggedMeshStruct.getFaceVertex(fromFace, c) == vertexIndex) {
+                riggedMeshStruct.setFaceUV(
+                        toFace, corner, riggedMeshStruct.getFaceU(fromFace, c), riggedMeshStruct.getFaceV(fromFace, c));
                 return;
             }
     }
 
     // Utility \\
 
-    // The place on the part's rim of the vertex lying nearest one of the body's
-    private int findNearestStampVertex(RiggedMeshStruct mesh, int vertexIndex) {
+    private int findNearestStampVertex(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
         int nearest = 0;
         float best = Float.POSITIVE_INFINITY;
 
         for (int k = 0; k < stampLoop.size(); k++) {
 
-            float distance = CharacterMeshUtility.distanceSquared(mesh, vertexIndex, stampLoop.getInt(k));
+            float distance = CharacterMeshUtility.distanceSquared(riggedMeshStruct, vertexIndex, stampLoop.getInt(k));
 
             if (distance < best) {
                 best = distance;

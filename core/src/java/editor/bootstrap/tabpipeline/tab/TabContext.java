@@ -1,19 +1,19 @@
 package editor.bootstrap.tabpipeline.tab;
 
 import application.bootstrap.menupipeline.MenuSetting;
-import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
-import application.bootstrap.menupipeline.util.StripLayoutUtility;
 import application.bootstrap.menupipeline.element.ThemeColor;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.menupipeline.util.StripLayoutUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
@@ -127,7 +127,7 @@ public class TabContext extends ContextPackage {
     @Override
     protected void awake() {
 
-        menuManager.setMenuTargetFbo(getWindow(), fboManager.cloneFbo(RuntimeSetting.FBO_UI, getWindow()));
+        menuManager.setMenuTargetFbo(getWindow(), fboManager.cloneFbo(RenderSetting.FBO_UI, getWindow()));
         chromeMenuInstance = menuManager.openMenu(TabSetting.MENU_TAB_SHELL, getWindow());
         headerElementInstance = findChromeElement(TabSetting.ELEMENT_TAB_TOOLBAR);
         outlineElementInstance = findChromeElement(TabSetting.ELEMENT_TAB_OUTLINE);

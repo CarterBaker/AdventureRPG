@@ -11,7 +11,7 @@ import editor.runtime.input.EditorInputSystem;
 import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.worldeditor.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3Double;
 

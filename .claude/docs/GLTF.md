@@ -20,12 +20,16 @@ All of it is in `editor.bootstrap.charactereditorpipeline`:
 - `util/GltfReadUtility`: opens a `.glb` (`read`), its JSON chunk parsed by `ArpgUtility.parseText` (never a JSON
   library), and reads accessors as floats or whole numbers through offset, stride, normalisation and sparse values.
 - `util/GltfImportUtility`: `inspect` (the model's vertices, quads, materials, joints and morph names, as a
-  `GltfImportStruct`), `findMissingBones`, `build` (a `RiggedMeshStruct` against a rig).
+  `gltf/GltfImportStruct`), `findMissingBones`, `build` (a `RiggedMeshStruct` against a rig). Node transforms
+  compose with the math library's `Matrix4` and `Quaternion`.
 - `util/GltfExportUtility`: `export(mesh, rig, name, normals)`, the `.glb` bytes.
+- `gltf/GltfDocumentStruct`, `gltf/GltfImportStruct`: a read file's contents and an inspected model, short-lived.
 - `charactereditormanager/CharacterModelBranch`: the two actions and the steps Import walks.
   `CharacterEditorBranch.openModel` (a `.glb` picked) and `exportModel` are the File menu's methods
   (`FileMenuAction.OPEN`, `EXPORT`, in `EditorSetting.FILE_MENU_CHARACTER`).
-- Constants: the `// glTF` and `// Model Import and Export` groups of `EditorSetting`.
+- Constants: `CharacterEditorSetting`, labels `// Gltf Export Utility`, `// Gltf Import Utility`,
+  `// Gltf Read Utility` (every JSON key and attribute name a `GLTF_KEY_*` or `GLTF_ATTRIBUTE_*` constant) and
+  `// Character Model Branch`.
 - Refusals are catchable `InternalException`s whose message is shown in the status line. Never `throwException`
   for a bad file: that halts the editor.
 
@@ -64,10 +68,10 @@ One vertex set is shared by every primitive. The same mesh always writes the sam
 
 - The first node with a mesh and a skin is the model (the first with a mesh when none is skinned). All its
   primitives are joined; each must be indexed or plain `TRIANGLES`.
-- **Faces.** With `FB_ngon_encoding`, consecutive triangles sharing their first index are one polygon; one is a
-  triangle face, two make a quad, more are refused. Without it, a triangle joins the one listed right after it when they share
-  an edge, and otherwise the next in the list that shares an edge and lies flat against it
-  (`GLTF_QUAD_FLAT_COSINE`); a triangle left alone is kept as a triangle face.
+- **Faces.** With `FB_ngon_encoding`, consecutive triangles sharing their first index are one polygon; one is a triangle
+  face, two make a quad, more are refused. Without it, a triangle joins the one listed right after it when they share an
+  edge, and otherwise the next in the list that shares an edge and lies flat against it (`GLTF_QUAD_FLAT_COSINE`); a
+  triangle left alone is kept as a triangle face.
 - **Vertices.** glTF vertices on one position with the same influences become one mesh vertex, as the mesh format
   merges corners. Weights are scaled to sum to one only when they are off by more than `BONE_WEIGHT_SUM_EPSILON`.
 - **Joints** become bones by node name. `JOINTS_1` (more than four influences) is refused.

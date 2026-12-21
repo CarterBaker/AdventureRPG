@@ -2,15 +2,15 @@ package editor.bootstrap.recorderpipeline.recordermanager;
 
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderNodeKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingBodyTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingNodeStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
 import editor.bootstrap.recorderpipeline.util.RecordingSampleUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -48,7 +48,7 @@ class RecordingNodeBranch extends BranchPackage {
     private FloatArrayList gesturePhases;
     private IntArrayList gestureSequences;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -74,94 +74,94 @@ class RecordingNodeBranch extends BranchPackage {
         this.gestureSequences = new IntArrayList();
     }
 
-    // An enum constant's name as words, its first letter upper case
     private String toLabel(String constantName) {
 
         String words = constantName.toLowerCase().replace(
-                EditorSetting.RECORDER_NODE_NAME_SEPARATOR,
-                EditorSetting.RECORDER_NODE_WORD_SEPARATOR);
+                RecorderSetting.RECORDER_NODE_NAME_SEPARATOR,
+                RecorderSetting.RECORDER_NODE_WORD_SEPARATOR);
 
         return Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 
     // Collect \\
 
-    // Every node of every character every clip of a take plays, the clips in timeline order and each character's
-    // nodes in time order; a nested recording's are edited inside it
-    void collectNodes(RecordingInstance recording, ObjectArrayList<RecordingNodeStruct> nodes) {
+    void collectNodes(RecordingInstance recordingInstance, ObjectArrayList<RecordingNodeStruct> nodes) {
 
         for (int i = 0; i < nodes.size(); i++)
             nodePool.add(nodes.get(i));
 
         nodes.clear();
 
-        if (recording == null)
+        if (recordingInstance == null)
             return;
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            RecordingTakeStruct take = clip.getTake();
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            RecordingTakeStruct recordingTakeStruct = recordingClipInstance.getTake();
 
-            if (take == null || clip.getLength() <= 0f)
+            if (recordingTakeStruct == null || recordingClipInstance.getLength() <= 0f)
                 continue;
 
-            if (clip.holds(RecorderChannel.PLAYER) && take.hasPlayerTrack())
-                collectTrack(clip, i, take.getPlayerTrack(), nodes);
+            if (recordingClipInstance.holds(RecorderChannel.PLAYER) && recordingTakeStruct.hasPlayerTrack())
+                collectTrack(recordingClipInstance, i, recordingTakeStruct.getPlayerTrack(), nodes);
 
-            if (!clip.holds(RecorderChannel.CHARACTERS))
+            if (!recordingClipInstance.holds(RecorderChannel.CHARACTERS))
                 continue;
 
-            ObjectArrayList<RecordingBodyTrackStruct> residentTracks = take.getResidentTracks();
+            ObjectArrayList<RecordingBodyTrackStruct> residentTracks = recordingTakeStruct.getResidentTracks();
 
             for (int j = 0; j < residentTracks.size(); j++)
-                collectTrack(clip, i, residentTracks.get(j), nodes);
+                collectTrack(recordingClipInstance, i, residentTracks.get(j), nodes);
         }
     }
 
     private void collectTrack(
-            RecordingClipStruct clip,
+            RecordingClipInstance recordingClipInstance,
             int clipIndex,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             ObjectArrayList<RecordingNodeStruct> nodes) {
 
-        if (track.isEmpty())
+        if (recordingBodyTrackStruct.isEmpty())
             return;
 
-        collectMovements(clip, clipIndex, track, nodes);
-        collectGestures(clip, clipIndex, track, nodes);
+        collectMovements(recordingClipInstance, clipIndex, recordingBodyTrackStruct, nodes);
+        collectGestures(recordingClipInstance, clipIndex, recordingBodyTrackStruct, nodes);
     }
 
-    // One node for each run of one movement state the clip plays, the first from wherever its run began
     private void collectMovements(
-            RecordingClipStruct clip,
+            RecordingClipInstance recordingClipInstance,
             int clipIndex,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             ObjectArrayList<RecordingNodeStruct> nodes) {
 
-        IntArrayList states = track.getStates();
-        int run = findRunStart(states, Math.max(0, track.findSample(clip.getInPoint())));
+        IntArrayList states = recordingBodyTrackStruct.getStates();
+        int run = findRunStart(
+                states, Math.max(0, recordingBodyTrackStruct.findSample(recordingClipInstance.getInPoint())));
         int previousValue = run > 0 ? states.getInt(run - 1) : EngineSetting.INDEX_NOT_FOUND;
         int previousRun = run > 0 ? findRunStart(states, run - 1) : EngineSetting.INDEX_NOT_FOUND;
 
-        while (run < track.size() && track.getTime(run) < clip.getOutPoint()) {
+        while (run < recordingBodyTrackStruct.size()
+                && recordingBodyTrackStruct.getTime(run) < recordingClipInstance.getOutPoint()) {
 
             int value = states.getInt(run);
             int end = findRunEnd(states, run);
-            float takeStart = track.getTime(run);
-            RecordingNodeStruct node = nextNode(nodes);
+            float takeStart = recordingBodyTrackStruct.getTime(run);
+            RecordingNodeStruct recordingNodeStruct = nextNode(nodes);
 
-            node.set(clipIndex, track, RecorderNodeKind.MOVEMENT, value, stateLabels[value],
-                    run, end, takeStart, resolveRunEnd(clip, track, end), clip);
-            node.setEditing(
+            recordingNodeStruct.set(
+                    clipIndex, recordingBodyTrackStruct, RecorderNodeKind.MOVEMENT, value, stateLabels[value], run, end,
+                    takeStart, resolveRunEnd(recordingClipInstance, recordingBodyTrackStruct, end), recordingClipInstance);
+            recordingNodeStruct.setEditing(
                     previousValue,
                     previousRun != EngineSetting.INDEX_NOT_FOUND
-                            ? Math.max(clip.getInPoint(), track.getTime(previousRun + 1))
+                            ? Math.max(
+                                    recordingClipInstance.getInPoint(), recordingBodyTrackStruct.getTime(previousRun + 1))
                             : takeStart,
-                    Math.min(clip.getOutPoint(), track.getTime(end - 1)),
-                    previousRun != EngineSetting.INDEX_NOT_FOUND && takeStart > clip.getInPoint());
+                    Math.min(recordingClipInstance.getOutPoint(), recordingBodyTrackStruct.getTime(end - 1)),
+                    previousRun != EngineSetting.INDEX_NOT_FOUND && takeStart > recordingClipInstance.getInPoint());
 
             previousValue = value;
             previousRun = run;
@@ -169,19 +169,21 @@ class RecordingNodeBranch extends BranchPackage {
         }
     }
 
-    // One node for each action of the hands the clip plays, each free to move only as far as its neighbours
     private void collectGestures(
-            RecordingClipStruct clip,
+            RecordingClipInstance recordingClipInstance,
             int clipIndex,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             ObjectArrayList<RecordingNodeStruct> nodes) {
 
-        IntArrayList actions = track.getActions();
-        int sample = findGestureStart(track, Math.max(0, track.findSample(clip.getInPoint())));
-        float previousEnd = clip.getInPoint();
-        RecordingNodeStruct previous = null;
+        IntArrayList actions = recordingBodyTrackStruct.getActions();
+        int sample = findGestureStart(
+                recordingBodyTrackStruct,
+                Math.max(0, recordingBodyTrackStruct.findSample(recordingClipInstance.getInPoint())));
+        float previousEnd = recordingClipInstance.getInPoint();
+        RecordingNodeStruct previousRecordingNodeStruct = null;
 
-        while (sample < track.size() && track.getTime(sample) < clip.getOutPoint()) {
+        while (sample < recordingBodyTrackStruct.size()
+                && recordingBodyTrackStruct.getTime(sample) < recordingClipInstance.getOutPoint()) {
 
             int action = actions.getInt(sample);
 
@@ -190,33 +192,39 @@ class RecordingNodeBranch extends BranchPackage {
                 continue;
             }
 
-            int end = findGestureEnd(track, sample);
-            float takeStart = track.getTime(sample);
-            float takeEnd = resolveRunEnd(clip, track, end);
-            RecordingNodeStruct node = nextNode(nodes);
+            int end = findGestureEnd(recordingBodyTrackStruct, sample);
+            float takeStart = recordingBodyTrackStruct.getTime(sample);
+            float takeEnd = resolveRunEnd(recordingClipInstance, recordingBodyTrackStruct, end);
+            RecordingNodeStruct recordingNodeStruct = nextNode(nodes);
 
-            node.set(clipIndex, track, RecorderNodeKind.GESTURE, action, actionLabels[action],
-                    sample, end, takeStart, takeEnd, clip);
-            node.setEditing(
+            recordingNodeStruct.set(
+                    clipIndex, recordingBodyTrackStruct, RecorderNodeKind.GESTURE, action, actionLabels[action], sample,
+                    end, takeStart, takeEnd, recordingClipInstance);
+            recordingNodeStruct.setEditing(
                     EngineSetting.INDEX_NOT_FOUND,
                     previousEnd,
-                    clip.getOutPoint() - node.getTakeLength(),
-                    takeStart >= clip.getInPoint() && takeEnd <= clip.getOutPoint());
+                    recordingClipInstance.getOutPoint() - recordingNodeStruct.getTakeLength(),
+                    takeStart >= recordingClipInstance.getInPoint() && takeEnd <= recordingClipInstance.getOutPoint());
 
-            if (previous != null)
-                previous.setLatestStart(Math.min(previous.getLatestStart(), takeStart - previous.getTakeLength()));
+            if (previousRecordingNodeStruct != null)
+                previousRecordingNodeStruct.setLatestStart(
+                        Math.min(
+                                previousRecordingNodeStruct.getLatestStart(),
+                                takeStart - previousRecordingNodeStruct.getTakeLength()));
 
             previousEnd = Math.max(previousEnd, takeEnd);
-            previous = node;
+            previousRecordingNodeStruct = recordingNodeStruct;
             sample = end;
         }
     }
 
-    // A run ends at the next sample, or when it runs to the last, where the take does
-    private float resolveRunEnd(RecordingClipStruct clip, RecordingBodyTrackStruct track, int end) {
-        return end < track.size()
-                ? track.getTime(end)
-                : Math.max(track.getEndTime(), clip.getTake().getDuration());
+    private float resolveRunEnd(
+            RecordingClipInstance recordingClipInstance,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
+            int end) {
+        return end < recordingBodyTrackStruct.size()
+                ? recordingBodyTrackStruct.getTime(end)
+                : Math.max(recordingBodyTrackStruct.getEndTime(), recordingClipInstance.getTake().getDuration());
     }
 
     private int findRunStart(IntArrayList column, int sample) {
@@ -239,54 +247,53 @@ class RecordingNodeBranch extends BranchPackage {
         return end;
     }
 
-    // The first sample of the action the sample is in, the sample itself when its hands are free
-    private int findGestureStart(RecordingBodyTrackStruct track, int sample) {
+    private int findGestureStart(RecordingBodyTrackStruct recordingBodyTrackStruct, int sample) {
 
-        if (track.getActions().getInt(sample) == EntityAction.NONE.ordinal())
+        if (recordingBodyTrackStruct.getActions().getInt(sample) == EntityAction.NONE.ordinal())
             return sample;
 
         int start = sample;
 
-        while (start > 0 && isSameGesture(track, start - 1, sample))
+        while (start > 0 && isSameGesture(recordingBodyTrackStruct, start - 1, sample))
             start--;
 
         return start;
     }
 
-    private int findGestureEnd(RecordingBodyTrackStruct track, int sample) {
+    private int findGestureEnd(RecordingBodyTrackStruct recordingBodyTrackStruct, int sample) {
 
         int end = sample + 1;
 
-        while (end < track.size() && isSameGesture(track, end, sample))
+        while (end < recordingBodyTrackStruct.size() && isSameGesture(recordingBodyTrackStruct, end, sample))
             end++;
 
         return end;
     }
 
-    // One action carries on while both its action and its sequence hold
-    private boolean isSameGesture(RecordingBodyTrackStruct track, int sample, int other) {
-        return track.getActions().getInt(sample) == track.getActions().getInt(other)
-                && track.getSequences().getInt(sample) == track.getSequences().getInt(other);
+    private boolean isSameGesture(RecordingBodyTrackStruct recordingBodyTrackStruct, int sample, int other) {
+        return recordingBodyTrackStruct.getActions().getInt(
+                sample) == recordingBodyTrackStruct.getActions().getInt(other)
+                && recordingBodyTrackStruct.getSequences().getInt(
+                        sample) == recordingBodyTrackStruct.getSequences().getInt(other);
     }
 
     private RecordingNodeStruct nextNode(ObjectArrayList<RecordingNodeStruct> nodes) {
 
-        RecordingNodeStruct node = nodePool.isEmpty()
+        RecordingNodeStruct recordingNodeStruct = nodePool.isEmpty()
                 ? new RecordingNodeStruct()
                 : nodePool.remove(nodePool.size() - 1);
 
-        nodes.add(node);
-        return node;
+        nodes.add(recordingNodeStruct);
+
+        return recordingNodeStruct;
     }
 
     // Find \\
 
-    // The node of the character on the clip a press lies on: in the upper row the gesture under it, below the
-    // movement under it, a movement's notch within the tolerance taking precedence; -1 for none
     int findNodeAt(
             ObjectArrayList<RecordingNodeStruct> nodes,
             int clipIndex,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             float time,
             boolean nameRow,
             float tolerance) {
@@ -295,140 +302,155 @@ class RecordingNodeBranch extends BranchPackage {
 
         for (int i = 0; i < nodes.size(); i++) {
 
-            RecordingNodeStruct node = nodes.get(i);
+            RecordingNodeStruct recordingNodeStruct = nodes.get(i);
 
-            if (node.getClipIndex() != clipIndex || node.getTrack() != track)
+            if (recordingNodeStruct.getClipIndex() != clipIndex
+                    || recordingNodeStruct.getTrack() != recordingBodyTrackStruct)
                 continue;
 
             if (nameRow) {
 
-                if (node.getKind() == RecorderNodeKind.GESTURE
-                        && time >= node.getStart() - tolerance && time <= node.getEnd() + tolerance)
+                if (recordingNodeStruct.getKind() == RecorderNodeKind.GESTURE
+                        && time >= recordingNodeStruct.getStart() - tolerance
+                        && time <= recordingNodeStruct.getEnd() + tolerance)
                     return i;
 
                 continue;
             }
 
-            if (node.getKind() != RecorderNodeKind.MOVEMENT)
+            if (recordingNodeStruct.getKind() != RecorderNodeKind.MOVEMENT)
                 continue;
 
-            if (isOnNotch(node, time, tolerance))
+            if (isOnNotch(recordingNodeStruct, time, tolerance))
                 return i;
 
-            if (found == EngineSetting.INDEX_NOT_FOUND && node.contains(time))
+            if (found == EngineSetting.INDEX_NOT_FOUND && recordingNodeStruct.contains(time))
                 found = i;
         }
 
         return found;
     }
 
-    // True when the moment is on the notch a movement opens with, and that notch can be dragged
-    boolean isOnNotch(RecordingNodeStruct node, float time, float tolerance) {
-        return node.getKind() == RecorderNodeKind.MOVEMENT
-                && node.isMovable()
-                && Math.abs(time - node.getStart()) <= tolerance;
+    boolean isOnNotch(RecordingNodeStruct recordingNodeStruct, float time, float tolerance) {
+        return recordingNodeStruct.getKind() == RecorderNodeKind.MOVEMENT
+                && recordingNodeStruct.isMovable()
+                && Math.abs(time - recordingNodeStruct.getStart()) <= tolerance;
     }
 
-    // The node of the kind of the character on the clip whose run holds the take's moment, -1 for none
     int findNode(
             ObjectArrayList<RecordingNodeStruct> nodes,
             int clipIndex,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             RecorderNodeKind kind,
             float takeTime) {
 
         for (int i = 0; i < nodes.size(); i++) {
 
-            RecordingNodeStruct node = nodes.get(i);
+            RecordingNodeStruct recordingNodeStruct = nodes.get(i);
 
-            if (node.getClipIndex() == clipIndex && node.getTrack() == track && node.getKind() == kind
-                    && takeTime >= node.getTakeStart() && takeTime < node.getTakeEnd())
+            if (recordingNodeStruct.getClipIndex() == clipIndex
+                    && recordingNodeStruct.getTrack() == recordingBodyTrackStruct
+                    && recordingNodeStruct.getKind() == kind && takeTime >= recordingNodeStruct.getTakeStart()
+                    && takeTime < recordingNodeStruct.getTakeEnd())
                 return i;
         }
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The moment of the timeline a movable node's start would be dragged to, kept where its samples allow
-    float resolveLanding(RecordingNodeStruct node, RecordingClipStruct clip, float time) {
-        return clip.toTimelineTime(Math.clamp(clip.toChildTime(time), node.getEarliestStart(), node.getLatestStart()));
+    float resolveLanding(RecordingNodeStruct recordingNodeStruct, RecordingClipInstance recordingClipInstance, float time) {
+        return recordingClipInstance.toTimelineTime(
+                Math.clamp(
+                        recordingClipInstance.toChildTime(time), recordingNodeStruct.getEarliestStart(),
+                        recordingNodeStruct.getLatestStart()));
     }
 
     // Movement \\
 
-    // The movement's run moves the number of states along, wrapping round
-    void stepState(RecordingBodyTrackStruct track, RecordingNodeStruct node, int step) {
-        track.markEdited();
-        fill(track.getStates(), node.getFirstSample(), node.getEndSample(),
-                Math.floorMod(node.getValue() + step, EntityState.VALUES.length));
+    void stepState(
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
+            RecordingNodeStruct recordingNodeStruct,
+            int step) {
+
+        recordingBodyTrackStruct.markEdited();
+        fill(
+                recordingBodyTrackStruct.getStates(), recordingNodeStruct.getFirstSample(),
+                recordingNodeStruct.getEndSample(),
+                Math.floorMod(recordingNodeStruct.getValue() + step, EntityState.VALUES.length));
     }
 
-    // The movement's run carries on what came before it, or what comes after when nothing did; false when the take
-    // moves only one way throughout
-    boolean removeMovement(RecordingBodyTrackStruct track, RecordingNodeStruct node) {
+    boolean removeMovement(RecordingBodyTrackStruct recordingBodyTrackStruct, RecordingNodeStruct recordingNodeStruct) {
 
-        IntArrayList states = track.getStates();
-        int replacement = node.getPreviousValue() != EngineSetting.INDEX_NOT_FOUND
-                ? node.getPreviousValue()
-                : node.getEndSample() < track.size()
-                        ? states.getInt(node.getEndSample())
+        IntArrayList states = recordingBodyTrackStruct.getStates();
+        int replacement = recordingNodeStruct.getPreviousValue() != EngineSetting.INDEX_NOT_FOUND
+                ? recordingNodeStruct.getPreviousValue()
+                : recordingNodeStruct.getEndSample() < recordingBodyTrackStruct.size()
+                        ? states.getInt(recordingNodeStruct.getEndSample())
                         : EngineSetting.INDEX_NOT_FOUND;
 
         if (replacement == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        track.markEdited();
-        fill(states, node.getFirstSample(), node.getEndSample(), replacement);
+        recordingBodyTrackStruct.markEdited();
+        fill(states, recordingNodeStruct.getFirstSample(), recordingNodeStruct.getEndSample(), replacement);
+
         return true;
     }
 
-    // The movement opens at the take's moment instead, what came before it ending there
-    void retimeMovement(RecordingBodyTrackStruct track, RecordingNodeStruct node, float takeTime) {
+    void retimeMovement(
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
+            RecordingNodeStruct recordingNodeStruct,
+            float takeTime) {
 
-        IntArrayList states = track.getStates();
-        int boundary = findSampleFrom(track, takeTime);
+        IntArrayList states = recordingBodyTrackStruct.getStates();
+        int boundary = findSampleFrom(recordingBodyTrackStruct, takeTime);
 
-        track.markEdited();
+        recordingBodyTrackStruct.markEdited();
 
-        if (boundary < node.getFirstSample())
-            fill(states, boundary, node.getFirstSample(), node.getValue());
+        if (boundary < recordingNodeStruct.getFirstSample())
+            fill(states, boundary, recordingNodeStruct.getFirstSample(), recordingNodeStruct.getValue());
         else
-            fill(states, node.getFirstSample(), boundary, node.getPreviousValue());
+            fill(states, recordingNodeStruct.getFirstSample(), boundary, recordingNodeStruct.getPreviousValue());
     }
 
     // Gesture \\
 
-    void removeGesture(RecordingBodyTrackStruct track, RecordingNodeStruct node) {
-        track.markEdited();
-        clearGesture(track, node.getFirstSample(), node.getEndSample());
+    void removeGesture(RecordingBodyTrackStruct recordingBodyTrackStruct, RecordingNodeStruct recordingNodeStruct) {
+
+        recordingBodyTrackStruct.markEdited();
+        clearGesture(
+                recordingBodyTrackStruct, recordingNodeStruct.getFirstSample(), recordingNodeStruct.getEndSample());
     }
 
-    // The gesture played from the take's moment instead, each sample taking the action as it stood that far into it
-    void moveGesture(RecordingBodyTrackStruct track, RecordingNodeStruct node, float takeStart) {
+    void moveGesture(
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
+            RecordingNodeStruct recordingNodeStruct,
+            float takeStart) {
 
-        float shift = takeStart - node.getTakeStart();
-        float takeEnd = node.getTakeEnd() + shift;
+        float shift = takeStart - recordingNodeStruct.getTakeStart();
+        float takeEnd = recordingNodeStruct.getTakeEnd() + shift;
 
-        track.markEdited();
-        copyGesture(track, node.getFirstSample(), node.getEndSample());
-        clearGesture(track, node.getFirstSample(), node.getEndSample());
+        recordingBodyTrackStruct.markEdited();
+        copyGesture(recordingBodyTrackStruct, recordingNodeStruct.getFirstSample(), recordingNodeStruct.getEndSample());
+        clearGesture(
+                recordingBodyTrackStruct, recordingNodeStruct.getFirstSample(), recordingNodeStruct.getEndSample());
 
-        for (int sample = findSampleFrom(track, takeStart);
-                sample < track.size() && track.getTime(sample) < takeEnd;
+        for (int sample = findSampleFrom(recordingBodyTrackStruct, takeStart);
+                sample < recordingBodyTrackStruct.size() && recordingBodyTrackStruct.getTime(sample) < takeEnd;
                 sample++) {
 
-            float sourceTime = track.getTime(sample) - shift;
+            float sourceTime = recordingBodyTrackStruct.getTime(sample) - shift;
             int source = Math.max(0, RecordingSampleUtility.findSample(gestureTimes, sourceTime));
 
-            track.getActions().set(sample, gestureActions.getInt(source));
-            track.getClips().set(sample, gestureClips.getInt(source));
-            track.getPhases().set(sample, RecordingSampleUtility.blend(
+            recordingBodyTrackStruct.getActions().set(sample, gestureActions.getInt(source));
+            recordingBodyTrackStruct.getClips().set(sample, gestureClips.getInt(source));
+            recordingBodyTrackStruct.getPhases().set(sample, RecordingSampleUtility.blend(
                     gesturePhases, source, RecordingSampleUtility.resolveBlend(gestureTimes, source, sourceTime)));
-            track.getSequences().set(sample, gestureSequences.getInt(source));
+            recordingBodyTrackStruct.getSequences().set(sample, gestureSequences.getInt(source));
         }
     }
 
-    private void copyGesture(RecordingBodyTrackStruct track, int firstSample, int endSample) {
+    private void copyGesture(RecordingBodyTrackStruct recordingBodyTrackStruct, int firstSample, int endSample) {
 
         gestureTimes.clear();
         gestureActions.clear();
@@ -437,35 +459,33 @@ class RecordingNodeBranch extends BranchPackage {
         gestureSequences.clear();
 
         for (int sample = firstSample; sample < endSample; sample++) {
-            gestureTimes.add(track.getTime(sample));
-            gestureActions.add(track.getActions().getInt(sample));
-            gestureClips.add(track.getClips().getInt(sample));
-            gesturePhases.add(track.getPhases().getFloat(sample));
-            gestureSequences.add(track.getSequences().getInt(sample));
+            gestureTimes.add(recordingBodyTrackStruct.getTime(sample));
+            gestureActions.add(recordingBodyTrackStruct.getActions().getInt(sample));
+            gestureClips.add(recordingBodyTrackStruct.getClips().getInt(sample));
+            gesturePhases.add(recordingBodyTrackStruct.getPhases().getFloat(sample));
+            gestureSequences.add(recordingBodyTrackStruct.getSequences().getInt(sample));
         }
     }
 
-    // The hands free over the samples, as though no action had been taken there
-    private void clearGesture(RecordingBodyTrackStruct track, int firstSample, int endSample) {
+    private void clearGesture(RecordingBodyTrackStruct recordingBodyTrackStruct, int firstSample, int endSample) {
 
-        fill(track.getActions(), firstSample, endSample, EntityAction.NONE.ordinal());
-        fill(track.getClips(), firstSample, endSample, EditorSetting.RECORDER_NO_CLIP);
+        fill(recordingBodyTrackStruct.getActions(), firstSample, endSample, EntityAction.NONE.ordinal());
+        fill(recordingBodyTrackStruct.getClips(), firstSample, endSample, RecorderSetting.RECORDER_NO_CLIP);
 
         for (int sample = firstSample; sample < endSample; sample++)
-            track.getPhases().set(sample, 0f);
+            recordingBodyTrackStruct.getPhases().set(sample, 0f);
     }
 
     // Utility \\
 
-    // The first sample at or after the take's moment
-    private int findSampleFrom(RecordingBodyTrackStruct track, float takeTime) {
+    private int findSampleFrom(RecordingBodyTrackStruct recordingBodyTrackStruct, float takeTime) {
 
-        int sample = track.findSample(takeTime);
+        int sample = recordingBodyTrackStruct.findSample(takeTime);
 
         if (sample < 0)
             return 0;
 
-        return track.getTime(sample) < takeTime ? sample + 1 : sample;
+        return recordingBodyTrackStruct.getTime(sample) < takeTime ? sample + 1 : sample;
     }
 
     private void fill(IntArrayList column, int firstSample, int endSample, int value) {

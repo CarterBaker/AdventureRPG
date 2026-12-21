@@ -3,9 +3,9 @@ package editor.runtime.hierarchy.panel;
 import application.bootstrap.menupipeline.hierarchy.HierarchyInstance;
 import application.bootstrap.menupipeline.hierarchymanager.HierarchyManager;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import engine.root.SystemPackage;
 
 public class HierarchyPanelSystem extends SystemPackage {
@@ -37,7 +37,7 @@ public class HierarchyPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.hierarchy = hierarchyManager.openHierarchy(window);
     }
 

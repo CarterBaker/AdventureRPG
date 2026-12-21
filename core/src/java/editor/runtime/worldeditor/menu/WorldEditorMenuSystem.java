@@ -3,12 +3,12 @@ package editor.runtime.worldeditor.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.worldeditor.WorldEditorSetting;
 import editor.runtime.worldeditor.tool.WorldEditorToolSystem;
 import engine.root.SystemPackage;
 
@@ -50,7 +50,7 @@ public class WorldEditorMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.toolbarMenu = menuManager.openMenu(WorldEditorSetting.MENU_TOOLBAR, window);
     }
 

@@ -31,10 +31,12 @@ class SubCellSampleBranch extends BranchPackage {
 
     // Internal
     private DynamicGeometryManager dynamicGeometryManager;
+
+    // Sources
     private BlockManager blockManager;
     private BiomeManager biomeManager;
     private BlockHandle airBlockHandle;
-    private DynamicGeometryType airGeometry;
+    private DynamicGeometryType airDynamicGeometryType;
 
     // Settings
     private int chunkSize;
@@ -73,7 +75,7 @@ class SubCellSampleBranch extends BranchPackage {
         this.blockManager = dynamicGeometryManager.getBlockManager();
         this.biomeManager = dynamicGeometryManager.getBiomeManager();
         this.airBlockHandle = dynamicGeometryManager.getAirBlockHandle();
-        this.airGeometry = airBlockHandle.getGeometry();
+        this.airDynamicGeometryType = dynamicGeometryManager.getAirDynamicGeometryType();
     }
 
     // Gather \\
@@ -219,7 +221,7 @@ class SubCellSampleBranch extends BranchPackage {
             return null;
 
         if (!SubBlockUtility.hasOctant(subCellGridStruct.getMask(index), octant))
-            return airGeometry;
+            return airDynamicGeometryType;
 
         return geometry;
     }

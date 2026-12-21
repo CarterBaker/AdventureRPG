@@ -10,7 +10,7 @@ import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.stylebuilderpipeline.StyleBuilderSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.label.LabelUtility;
 import engine.root.ManagerPackage;
@@ -52,13 +52,13 @@ public class StyleBuilderManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Choice
-        this.layerKey = EditorSetting.STYLE_BUILDER_LAYER_HULL;
+        this.layerKey = StyleBuilderSetting.STYLE_BUILDER_LAYER_HULL;
 
         // Scratch
         this.materialScratch = new ObjectOpenHashSet<>();
@@ -69,12 +69,14 @@ public class StyleBuilderManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.textureManager = get(TextureManager.class);
     }
 
     @Override
     protected void awake() {
+
         infoManager.addSelectionListener(
                 InfoSetting.INFO_SCHEMA_SHIP_STYLES, entry -> applySelection(entry.getEntryName()));
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_SHIP_STYLES, this::applyChange);
@@ -83,8 +85,8 @@ public class StyleBuilderManager extends ManagerPackage {
 
     // Selection \\
 
-    // A style picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectStyle(String selectedName) {
+
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, selectedName, selectedName);
         applySelection(selectedName);
     }
@@ -99,21 +101,20 @@ public class StyleBuilderManager extends ManagerPackage {
         notifyChanged();
     }
 
-    private void applyChange(InfoEntryStruct entry) {
-        if (entry.getEntryName().equals(styleName))
+    private void applyChange(InfoEntryStruct infoEntryStruct) {
+        if (infoEntryStruct.getEntryName().equals(styleName))
             notifyChanged();
     }
 
-    private void applyDelete(InfoEntryStruct entry) {
+    private void applyDelete(InfoEntryStruct infoEntryStruct) {
 
-        if (!entry.getEntryName().equals(styleName))
+        if (!infoEntryStruct.getEntryName().equals(styleName))
             return;
 
         this.styleName = null;
         notifyChanged();
     }
 
-    // The slot or the Hull picked in the Layers tab
     public void selectLayer(String selectedKey) {
 
         if (selectedKey.equals(layerKey))
@@ -124,44 +125,44 @@ public class StyleBuilderManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The style opened in the Hierarchy so the Info Panel's own New and Duplicate act on it — false with none
     public boolean focusStyle() {
 
         if (styleName == null) {
-            setStatusMessage(EditorSetting.STYLE_BUILDER_MESSAGE_NONE);
+            setStatusMessage(StyleBuilderSetting.STYLE_BUILDER_MESSAGE_NONE);
             return false;
         }
 
         infoManager.selectEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName);
+
         return true;
     }
 
     // Layers \\
 
-    // The Hull holding its four bands from the keel up, then every other slot, each labelled with what paints it
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        LayerNodeStruct hull = new LayerNodeStruct(EditorSetting.STYLE_BUILDER_LAYER_HULL,
-                EditorSetting.STYLE_BUILDER_LABEL_HULL, holdsBand());
+        LayerNodeStruct hullLayerNodeStruct = new LayerNodeStruct(StyleBuilderSetting.STYLE_BUILDER_LAYER_HULL,
+                StyleBuilderSetting.STYLE_BUILDER_LABEL_HULL, holdsBand());
 
-        markChosen(hull, EditorSetting.STYLE_BUILDER_LAYER_HULL);
-        roots.add(hull);
+        markChosen(hullLayerNodeStruct, StyleBuilderSetting.STYLE_BUILDER_LAYER_HULL);
+        roots.add(hullLayerNodeStruct);
 
         for (int i = 0; i < ShipStyleSlot.VALUES.length; i++) {
 
             ShipStyleSlot slot = ShipStyleSlot.VALUES[i];
-            LayerNodeStruct layer = new LayerNodeStruct(slot.name(), toLayerLabel(slot), slot.name().equals(layerKey));
+            LayerNodeStruct layerNodeStruct =
+                    new LayerNodeStruct(slot.name(), toLayerLabel(slot), slot.name().equals(layerKey));
 
             if (slot.isHullBand())
-                hull.addChild(layer);
+                hullLayerNodeStruct.addChild(layerNodeStruct);
             else
-                roots.add(layer);
+                roots.add(layerNodeStruct);
         }
     }
 
-    private void markChosen(LayerNodeStruct layer, String key) {
+    private void markChosen(LayerNodeStruct layerNodeStruct, String key) {
         if (key.equals(layerKey))
-            layer.markChosen();
+            layerNodeStruct.markChosen();
     }
 
     private boolean holdsBand() {
@@ -172,19 +173,18 @@ public class StyleBuilderManager extends ManagerPackage {
     }
 
     private String toLayerLabel(ShipStyleSlot slot) {
-        return toSlotLabel(slot) + EditorSetting.STYLE_BUILDER_LABEL_SEPARATOR + toFillLabel(slot);
+        return toSlotLabel(slot) + StyleBuilderSetting.STYLE_BUILDER_LABEL_SEPARATOR + toFillLabel(slot);
     }
 
     // Palette \\
 
-    // Every style, then the slot picked with the choice to leave it as built
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.STYLE_BUILDER_PALETTE_STYLES));
+        rows.add(CharacterViewRowStruct.header(StyleBuilderSetting.STYLE_BUILDER_PALETTE_STYLES));
 
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, InfoSetting.INFO_SCHEMA_SHIP_STYLES,
-                EditorSetting.STYLE_BUILDER_ROW_STYLE, styleName);
+                StyleBuilderSetting.STYLE_BUILDER_ROW_STYLE, styleName);
 
         ShipStyleSlot slot = getSlot();
 
@@ -192,15 +192,16 @@ public class StyleBuilderManager extends ManagerPackage {
             return;
 
         rows.add(CharacterViewRowStruct.header(toSlotLabel(slot)));
-        rows.add(CharacterViewRowStruct.item(
-                EditorSetting.STYLE_BUILDER_ROW_AS_BUILT, EditorSetting.STYLE_BUILDER_AS_BUILT, read(slot) == null));
+        rows.add(
+                CharacterViewRowStruct.item(
+                        StyleBuilderSetting.STYLE_BUILDER_ROW_AS_BUILT, StyleBuilderSetting.STYLE_BUILDER_AS_BUILT,
+                        read(slot) == null));
     }
 
-    // A Palette row chosen: a style to work on, or the slot picked left as built
     public void choosePaletteRow(String rowKey) {
 
-        if (rowKey.startsWith(EditorSetting.STYLE_BUILDER_ROW_STYLE)) {
-            selectStyle(rowKey.substring(EditorSetting.STYLE_BUILDER_ROW_STYLE.length()));
+        if (rowKey.startsWith(StyleBuilderSetting.STYLE_BUILDER_ROW_STYLE)) {
+            selectStyle(rowKey.substring(StyleBuilderSetting.STYLE_BUILDER_ROW_STYLE.length()));
             return;
         }
 
@@ -212,18 +213,17 @@ public class StyleBuilderManager extends ManagerPackage {
 
     // Drop \\
 
-    // A material let go over the builder fills the slot picked; false when there is no slot or it is no game texture
     public boolean dropMaterial(String materialName) {
 
         ShipStyleSlot slot = getSlot();
 
         if (styleName == null || slot == null) {
-            setStatusMessage(EditorSetting.STYLE_BUILDER_MESSAGE_PICK_SLOT);
+            setStatusMessage(StyleBuilderSetting.STYLE_BUILDER_MESSAGE_PICK_SLOT);
             return false;
         }
 
         if (!textureManager.hasTexture(materialName)) {
-            setStatusMessage(EditorSetting.STYLE_BUILDER_MESSAGE_NOT_TEXTURE);
+            setStatusMessage(StyleBuilderSetting.STYLE_BUILDER_MESSAGE_NOT_TEXTURE);
             return false;
         }
 
@@ -234,22 +234,19 @@ public class StyleBuilderManager extends ManagerPackage {
 
     // Entry \\
 
-    // The texture a style paints a slot with, null while the slot is left as built or there is no entry
     String read(ShipStyleSlot slot) {
 
-        InfoEntryStruct entry = findEntry();
+        InfoEntryStruct infoEntryStruct = findEntry();
 
-        if (entry == null || !ArpgUtility.hasString(entry.getArpg(), slot.getKey()))
+        if (infoEntryStruct == null || !ArpgUtility.hasString(infoEntryStruct.getArpg(), slot.getKey()))
             return null;
 
-        String texture = entry.getArpg().get(slot.getKey()).getAsString();
+        String texture = infoEntryStruct.getArpg().get(slot.getKey()).getAsString();
 
         return texture.isEmpty() ? null : texture;
     }
 
-    // A slot painted with a texture, or left as built for none, through the Info Panel's own edit
     private void edit(ShipStyleSlot slot, String texture) {
-
         infoManager.editEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName, styleArpg -> {
             if (texture == null)
                 styleArpg.remove(slot.getKey());
@@ -266,17 +263,16 @@ public class StyleBuilderManager extends ManagerPackage {
         return infoManager.findEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName);
     }
 
-    // How many different textures the style paints its slots with
     public int countMaterials() {
 
-        InfoEntryStruct entry = findEntry();
+        InfoEntryStruct infoEntryStruct = findEntry();
 
         materialScratch.clear();
 
-        if (entry == null)
+        if (infoEntryStruct == null)
             return 0;
 
-        ArpgObjectStruct styleArpg = entry.getArpg();
+        ArpgObjectStruct styleArpg = infoEntryStruct.getArpg();
 
         for (int i = 0; i < ShipStyleSlot.VALUES.length; i++) {
 
@@ -289,7 +285,6 @@ public class StyleBuilderManager extends ManagerPackage {
         return materialScratch.size();
     }
 
-    // The texture a slot shows in: the style's, or the one it is built with
     public String resolveTexture(ShipStyleSlot slot) {
 
         String texture = read(slot);
@@ -305,8 +300,8 @@ public class StyleBuilderManager extends ManagerPackage {
             return;
 
         String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName)
-                ? EditorSetting.STYLE_BUILDER_MESSAGE_SAVED
-                : EditorSetting.STYLE_BUILDER_MESSAGE_SAVE_FAILED;
+                ? StyleBuilderSetting.STYLE_BUILDER_MESSAGE_SAVED
+                : StyleBuilderSetting.STYLE_BUILDER_MESSAGE_SAVE_FAILED;
 
         setStatusMessage(message + styleName);
     }
@@ -317,7 +312,7 @@ public class StyleBuilderManager extends ManagerPackage {
             return;
 
         infoManager.revertDocument(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName);
-        setStatusMessage(EditorSetting.STYLE_BUILDER_MESSAGE_REVERTED + styleName);
+        setStatusMessage(StyleBuilderSetting.STYLE_BUILDER_MESSAGE_REVERTED + styleName);
     }
 
     // Labels \\
@@ -326,19 +321,19 @@ public class StyleBuilderManager extends ManagerPackage {
         return LabelUtility.toWords(slot.getKey());
     }
 
-    // What paints a slot read as the texture's name, or that it is left as built
     private String toFillLabel(ShipStyleSlot slot) {
 
         String texture = read(slot);
 
         return texture == null
-                ? EditorSetting.STYLE_BUILDER_AS_BUILT
+                ? StyleBuilderSetting.STYLE_BUILDER_AS_BUILT
                 : texture.substring(texture.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
     }
 
     // Status \\
 
     private void setStatusMessage(String message) {
+
         this.statusMessage = message;
         this.revision++;
     }
@@ -349,12 +344,10 @@ public class StyleBuilderManager extends ManagerPackage {
 
     // Accessible \\
 
-    // The style worked on, null before one is chosen
     public String getStyleName() {
         return styleName;
     }
 
-    // The slot picked, null while the Hull is
     public ShipStyleSlot getSlot() {
 
         for (int i = 0; i < ShipStyleSlot.VALUES.length; i++)
@@ -364,12 +357,11 @@ public class StyleBuilderManager extends ManagerPackage {
         return null;
     }
 
-    // The layer picked read as words, with what paints it
     public String describeLayer() {
 
         ShipStyleSlot slot = getSlot();
 
-        return slot == null ? EditorSetting.STYLE_BUILDER_LABEL_HULL : toLayerLabel(slot);
+        return slot == null ? StyleBuilderSetting.STYLE_BUILDER_LABEL_HULL : toLayerLabel(slot);
     }
 
     public String getStatusMessage() {

@@ -3,7 +3,7 @@ package editor.runtime.stylebuilder.view;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleSlot;
 import editor.bootstrap.stylebuilderpipeline.stylebuildermanager.StyleBuilderManager;
-import editor.runtime.stylebuilder.StyleBuilderSetting;
+import editor.bootstrap.stylebuilderpipeline.StyleBuilderSetting;
 import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;

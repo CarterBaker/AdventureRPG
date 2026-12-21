@@ -2,12 +2,12 @@ package editor.runtime.shipdesign;
 
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignDialogSystem;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import application.runtime.shipdesign.ShipDesignDialogSystem;
-import application.runtime.shipdesign.ShipDesignSystem;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.runtime.EditorSetting;
@@ -48,7 +48,7 @@ public class ShipDesignTabSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         shipDesignManager.setAssetLayerRoot(
                 WorkspaceUtility.resolveFolder(internal.path, EditorSetting.SHIP_DESIGN_USER_DIRECTORY));
         shipDesignDialogSystem.setCloseAction(() -> tabManager.closeTabOf(window));

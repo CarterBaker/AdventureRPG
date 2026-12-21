@@ -1,6 +1,7 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class RecordingViewStruct extends StructPackage {
@@ -22,7 +23,8 @@ public class RecordingViewStruct extends StructPackage {
     // Constructor \\
 
     public RecordingViewStruct() {
-        this.span = EditorSetting.RECORDER_MIN_TIMELINE_SECONDS;
+
+        this.span = RecorderSetting.RECORDER_MIN_TIMELINE_SECONDS;
         this.fitted = true;
     }
 
@@ -32,7 +34,6 @@ public class RecordingViewStruct extends StructPackage {
         this.fitted = true;
     }
 
-    // Kept within the timeline, and fitted again once it shows all of it
     public void resolve(float timelineSpan) {
 
         if (fitted || span >= timelineSpan) {
@@ -45,14 +46,13 @@ public class RecordingViewStruct extends StructPackage {
         this.start = Math.clamp(start, 0f, timelineSpan - span);
     }
 
-    // Zoomed by the factor about the moment, which stays where it is drawn
     public boolean zoom(float time, float factor, float timelineSpan) {
 
         float previousStart = start;
         float previousSpan = span;
         float zoomed = Math.clamp(
                 span * factor,
-                Math.min(EditorSetting.RECORDER_MIN_VIEW_SECONDS, timelineSpan),
+                Math.min(RecorderSetting.RECORDER_MIN_VIEW_SECONDS, timelineSpan),
                 timelineSpan);
 
         this.start = time - (time - start) * zoomed / span;
@@ -63,7 +63,6 @@ public class RecordingViewStruct extends StructPackage {
         return start != previousStart || span != previousSpan;
     }
 
-    // Shows the stretch from one moment to another, as far as the timeline and the closest zoom allow
     public boolean frame(float from, float to, float timelineSpan) {
 
         float previousStart = start;
@@ -71,7 +70,7 @@ public class RecordingViewStruct extends StructPackage {
 
         this.span = Math.clamp(
                 to - from,
-                Math.min(EditorSetting.RECORDER_MIN_VIEW_SECONDS, timelineSpan),
+                Math.min(RecorderSetting.RECORDER_MIN_VIEW_SECONDS, timelineSpan),
                 timelineSpan);
         this.start = from;
         this.fitted = false;
@@ -80,7 +79,6 @@ public class RecordingViewStruct extends StructPackage {
         return start != previousStart || span != previousSpan;
     }
 
-    // A fitted view already shows everything, so only a zoomed view moves along
     public boolean scrollTo(float start, float timelineSpan) {
 
         if (fitted)
@@ -94,25 +92,22 @@ public class RecordingViewStruct extends StructPackage {
         return this.start != previousStart;
     }
 
-    // Brings a moment outside the view in, a little way from the left edge
     public boolean reveal(float time, float timelineSpan) {
 
         if (fitted || contains(time))
             return false;
 
-        return scrollTo(time - span * EditorSetting.RECORDER_REVEAL_SHARE, timelineSpan);
+        return scrollTo(time - span * RecorderSetting.RECORDER_REVEAL_SHARE, timelineSpan);
     }
 
     public boolean contains(float time) {
         return time >= start && time <= getEnd();
     }
 
-    // The moment at a share of the way across the view
     public float toTime(float fraction) {
         return start + fraction * span;
     }
 
-    // How far across the view a moment lies, below 0 before it and above 1 after it
     public float toFraction(float time) {
         return (time - start) / span;
     }
@@ -132,7 +127,7 @@ public class RecordingViewStruct extends StructPackage {
     }
 
     public float getMiddle() {
-        return start + span / 2f;
+        return start + span * EngineSetting.HALF;
     }
 
     public boolean isFitted() {

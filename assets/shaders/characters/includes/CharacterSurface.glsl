@@ -144,7 +144,7 @@ vec3 shadeOverlays(int instance, vec3 skin, vec2 rawUV, vec3 viewPosition, Chara
     vec3 viewDir = normalize(-viewPosition);
     vec3 viewTS  = vec3(dot(viewDir, frame.basis[0]), dot(viewDir, frame.basis[1]), dot(viewDir, frame.basis[2]));
 
-    for (int i = 0; i < CHARACTER_OVERLAY_COUNT; i++) {
+    for (int i = 0; i < ENGINE_SKINNED_OVERLAY_COUNT; i++) {
         float amount = fetchCharacterDetail(instance, CHARACTER_OVERLAY_DETAIL[i]);
         vec4  region = fetchOverlay(instance, i, 1);
         vec2  size   = region.zw - region.xy;
@@ -181,18 +181,18 @@ vec3 shadeOverlays(int instance, vec3 skin, vec2 rawUV, vec3 viewPosition, Chara
 }
 
 vec3 shadeSkin(int instance, vec3 base, vec4 masks, vec3 surfacePosition) {
-    vec3 skin = base * fetchCharacterColor(instance, CHARACTER_COLOR_SKIN);
+    vec3 skin = base * fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_SKIN);
 
-    float blemishes = fetchCharacterDetail(instance, CHARACTER_DETAIL_BLEMISHES);
+    float blemishes = fetchCharacterDetail(instance, ENGINE_SKINNED_DETAIL_BLEMISHES);
 
     if (blemishes > CHARACTER_DETAIL_EPSILON)
         skin = mix(skin, skin * CHARACTER_BLEMISH_TINT, CHARACTER_BLEMISH_STRENGTH
             * characterSpots(surfacePosition, CHARACTER_BLEMISH_CELLS, blemishes * CHARACTER_BLEMISH_DENSITY));
 
-    float freckles = masks.x * fetchCharacterDetail(instance, CHARACTER_DETAIL_FRECKLES);
+    float freckles = masks.x * fetchCharacterDetail(instance, ENGINE_SKINNED_DETAIL_FRECKLES);
 
     if (freckles > CHARACTER_DETAIL_EPSILON)
-        skin = mix(skin, fetchCharacterColor(instance, CHARACTER_COLOR_FRECKLES), CHARACTER_FRECKLE_STRENGTH
+        skin = mix(skin, fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_FRECKLES), CHARACTER_FRECKLE_STRENGTH
             * characterSpots(surfacePosition, CHARACTER_FRECKLE_CELLS,
                 clamp(freckles, 0.0, 1.0) * CHARACTER_FRECKLE_DENSITY));
 
@@ -207,7 +207,7 @@ vec3 shadeEye(int instance, vec2 rawUV, vec3 viewPosition, CharacterFrame frame)
 
     vec3  viewDir   = normalize(-viewPosition);
     vec3  viewTS    = vec3(dot(viewDir, frame.basis[0]), dot(viewDir, frame.basis[1]), dot(viewDir, frame.basis[2]));
-    float irisScale = max(fetchCharacterDetail(instance, CHARACTER_DETAIL_IRIS_SIZE), CHARACTER_IRIS_SCALE_MIN);
+    float irisScale = max(fetchCharacterDetail(instance, ENGINE_SKINNED_DETAIL_IRIS_SIZE), CHARACTER_IRIS_SCALE_MIN);
     vec2  offset    = rawUV - CHARACTER_IRIS_CENTRE;
     float inside    = 1.0 - smoothstep(1.0 - CHARACTER_IRIS_EDGE, 1.0 + CHARACTER_IRIS_EDGE,
         length(offset / (CHARACTER_IRIS_RADIUS * irisScale)));
@@ -217,7 +217,7 @@ vec3 shadeEye(int instance, vec2 rawUV, vec3 viewPosition, CharacterFrame frame)
 
     vec2  local  = offset / irisScale;
     float radius = length(local / CHARACTER_IRIS_RADIUS);
-    float pupil  = clamp(CHARACTER_PUPIL_RATIO * fetchCharacterDetail(instance, CHARACTER_DETAIL_PUPIL_SIZE),
+    float pupil  = clamp(CHARACTER_PUPIL_RATIO * fetchCharacterDetail(instance, ENGINE_SKINNED_DETAIL_PUPIL_SIZE),
         CHARACTER_PUPIL_MIN, CHARACTER_PUPIL_MAX);
     float drawn  = radius < pupil
         ? radius * CHARACTER_PUPIL_RATIO / pupil
@@ -232,7 +232,7 @@ vec3 shadeEye(int instance, vec2 rawUV, vec3 viewPosition, CharacterFrame frame)
     vec3     image = sampleTileAlbedo(tile, uv, dx, dy).rgb;
     float    tint  = sampleTileExtra(tile, uv, dx, dy).b;
 
-    return mix(image, image * fetchCharacterColor(instance, CHARACTER_COLOR_EYES), tint);
+    return mix(image, image * fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_EYES), tint);
 }
 
 vec2 clampCardUV(int zone, vec2 uv, vec2 dx, vec2 dy) {
@@ -244,7 +244,7 @@ vec2 clampCardUV(int zone, vec2 uv, vec2 dx, vec2 dy) {
 }
 
 vec3 shadeHair(int instance, vec3 base, vec2 strandUV, vec3 viewNormal) {
-    vec3  hair = base * fetchCharacterColor(instance, CHARACTER_COLOR_HAIR);
+    vec3  hair = base * fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_HAIR);
     float root = mix(CHARACTER_HAIR_ROOT_SHADE, 1.0, smoothstep(0.0, CHARACTER_HAIR_ROOT_REACH, strandUV.y));
     float tip  = mix(1.0, CHARACTER_HAIR_TIP_LIGHT, smoothstep(CHARACTER_HAIR_TIP_START, 1.0, strandUV.y));
     hair *= root * tip;
@@ -253,7 +253,7 @@ vec3 shadeHair(int instance, vec3 base, vec2 strandUV, vec3 viewNormal) {
     float jag   = dot(CHARACTER_HAIR_JAG, waves);
     float band  = smoothstep(CHARACTER_HAIR_BAND.x + jag, CHARACTER_HAIR_BAND.y + jag, viewNormal.y)
         * (1.0 - smoothstep(CHARACTER_HAIR_BAND.z + jag, CHARACTER_HAIR_BAND.w + jag, viewNormal.y));
-    float shine = fetchCharacterDetail(instance, CHARACTER_DETAIL_HAIR_SHINE) * band
+    float shine = fetchCharacterDetail(instance, ENGINE_SKINNED_DETAIL_HAIR_SHINE) * band
         * mix(CHARACTER_HAIR_SHINE_DARK, 1.0, base.r);
 
     return hair + (hair * CHARACTER_HAIR_SHINE_TINT + CHARACTER_HAIR_SHINE_LIFT) * shine;
@@ -284,13 +284,13 @@ CharacterSurface resolveCharacterSurface(
         surface.albedo   = shadeHair(instance, base, rawUV, viewNormal);
         surface.specular = CHARACTER_HAIR_SPECULAR;
     } else if (zone == CHARACTER_ZONE_BROW) {
-        surface.albedo = fetchCharacterColor(instance, CHARACTER_COLOR_BROWS);
+        surface.albedo = fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_BROWS);
     } else if (zone == CHARACTER_ZONE_TEETH) {
-        surface.albedo = base * fetchCharacterColor(instance, CHARACTER_COLOR_TEETH);
+        surface.albedo = base * fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_TEETH);
     } else if (zone == CHARACTER_ZONE_MOUTH) {
-        surface.albedo = fetchCharacterColor(instance, CHARACTER_COLOR_LIPS) * CHARACTER_MOUTH_SHADE;
+        surface.albedo = fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_LIPS) * CHARACTER_MOUTH_SHADE;
     } else if (zone == CHARACTER_ZONE_CLOTH) {
-        surface.albedo = base * fetchCharacterColor(instance, CHARACTER_COLOR_CLOTH);
+        surface.albedo = base * fetchCharacterColor(instance, ENGINE_SKINNED_COLOR_CLOTH);
     } else if (zone == CHARACTER_ZONE_GEAR) {
         surface.albedo = base;
     } else {

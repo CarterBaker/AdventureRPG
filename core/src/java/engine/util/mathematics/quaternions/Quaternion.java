@@ -251,6 +251,20 @@ public class Quaternion extends EngineUtility {
         return this;
     }
 
+    public double getYawDegrees() {
+        return Math.toDegrees(Math.atan2(2.0 * (val[1] * val[3] + val[0] * val[2]),
+                1.0 - 2.0 * (val[1] * val[1] + val[2] * val[2])));
+    }
+
+    public double getPitchDegrees() {
+        return Math.toDegrees(Math.asin(Math.clamp(-2.0 * (val[2] * val[3] - val[0] * val[1]), -1.0, 1.0)));
+    }
+
+    public double getRollDegrees() {
+        return Math.toDegrees(Math.atan2(2.0 * (val[1] * val[2] + val[0] * val[3]),
+                1.0 - 2.0 * (val[1] * val[1] + val[3] * val[3])));
+    }
+
     public Quaternion setFromAxisAngle(float x, float y, float z, float radians) {
 
         float length = (float) Math.sqrt(x * x + y * y + z * z);

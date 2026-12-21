@@ -9,15 +9,17 @@ import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.race.RaceData;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
+import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorSetting;
+import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditor.AnimationTreeEditorView;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
-import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import editor.runtime.nodegraph.NodeGraphStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -56,7 +58,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, TreeDocumentInstance> treeName2TreeDocument;
 
     // Active
-    private TreeDocumentInstance activeDocument;
+    private TreeDocumentInstance activeTreeDocumentInstance;
     private AnimationTreeEditorView view;
     private int selectedLayerIndex;
     private String selectedNodeName;
@@ -75,7 +77,10 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Scratch
+    private StringBuilder statusStringBuilder;
+
+    // Internal \\
 
     @Override
     protected void create() {
@@ -98,16 +103,21 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         this.parameters = new float[AnimationParameter.VALUES.length];
         this.chosenAction = EntityAction.ATTACK;
         this.playingAction = EntityAction.NONE;
+
+        // Scratch
+        this.statusStringBuilder = new StringBuilder();
     }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.entityManager = get(EntityManager.class);
     }
 
     @Override
     protected void awake() {
+
         infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, this::openEntry);
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, this::refreshEntry);
         infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, this::closeEntry);
@@ -133,59 +143,58 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
     // Trees \\
 
-    private void openEntry(InfoEntryStruct entry) {
+    private void openEntry(InfoEntryStruct infoEntryStruct) {
 
-        TreeDocumentInstance document = treeName2TreeDocument.get(entry.getEntryName());
+        TreeDocumentInstance treeDocumentInstance = treeName2TreeDocument.get(infoEntryStruct.getEntryName());
 
-        if (document == null) {
-            document = create(TreeDocumentInstance.class);
-            document.constructor(entry.getEntryName());
-            treeName2TreeDocument.put(entry.getEntryName(), document);
-            animationTreePreviewBranch.rebuild(document, entry.getArpg());
+        if (treeDocumentInstance == null) {
+            treeDocumentInstance = create(TreeDocumentInstance.class);
+            treeDocumentInstance.constructor(infoEntryStruct.getEntryName());
+            treeName2TreeDocument.put(infoEntryStruct.getEntryName(), treeDocumentInstance);
+            animationTreePreviewBranch.rebuild(treeDocumentInstance, infoEntryStruct.getArpg());
         }
 
-        if (document != activeDocument)
-            activate(document);
+        if (treeDocumentInstance != activeTreeDocumentInstance)
+            activate(treeDocumentInstance);
     }
 
-    private void refreshEntry(InfoEntryStruct entry) {
+    private void refreshEntry(InfoEntryStruct infoEntryStruct) {
 
-        TreeDocumentInstance document = treeName2TreeDocument.get(entry.getEntryName());
+        TreeDocumentInstance treeDocumentInstance = treeName2TreeDocument.get(infoEntryStruct.getEntryName());
 
-        if (document == null)
+        if (treeDocumentInstance == null)
             return;
 
-        animationTreePreviewBranch.rebuild(document, entry.getArpg());
+        animationTreePreviewBranch.rebuild(treeDocumentInstance, infoEntryStruct.getArpg());
 
-        if (document == activeDocument)
+        if (treeDocumentInstance == activeTreeDocumentInstance)
             resolveSelection();
 
         notifyChanged();
     }
 
-    private void closeEntry(InfoEntryStruct entry) {
+    private void closeEntry(InfoEntryStruct infoEntryStruct) {
 
-        TreeDocumentInstance document = treeName2TreeDocument.remove(entry.getEntryName());
+        TreeDocumentInstance treeDocumentInstance = treeName2TreeDocument.remove(infoEntryStruct.getEntryName());
 
-        if (document != null && document == activeDocument)
+        if (treeDocumentInstance != null && treeDocumentInstance == activeTreeDocumentInstance)
             activate(null);
     }
 
-    private void activate(TreeDocumentInstance document) {
+    private void activate(TreeDocumentInstance treeDocumentInstance) {
 
-        this.activeDocument = document;
+        this.activeTreeDocumentInstance = treeDocumentInstance;
         this.selectedLayerIndex = 0;
         this.selectedNodeName = null;
         this.playingAction = EntityAction.NONE;
         this.statusMessage = null;
 
-        if (document != null)
+        if (treeDocumentInstance != null)
             resolveSelection();
 
         notifyChanged();
     }
 
-    // Keeps the selected layer and node on ones the tree still has, and the character on its rig
     private void resolveSelection() {
 
         int layerCount = getLayerCount();
@@ -209,59 +218,65 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         if (!isTreeNameAvailable(localName))
             return;
 
-        String rigName = activeDocument != null
+        String rigName = activeTreeDocumentInstance != null
                 ? ArpgUtility.getString(
                         getTreeArpg(),
-                        EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG,
-                        EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG)
-                : EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG;
+                        AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG,
+                        AnimationEditorSetting.ANIMATION_EDITOR_DEFAULT_RIG)
+                : AnimationEditorSetting.ANIMATION_EDITOR_DEFAULT_RIG;
 
         infoManager.createDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, toSiblingName(localName), root -> {
 
             ArpgObjectStruct baseLayer = new ArpgObjectStruct();
+
             baseLayer.addProperty(
-                    EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NAME,
-                    EditorSetting.ANIMATION_TREE_EDITOR_BASE_LAYER);
-            baseLayer.add(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES, new ArpgObjectStruct());
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_NAME,
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_BASE_LAYER);
+            baseLayer.add(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES, new ArpgObjectStruct());
 
             ArpgArrayStruct layers = new ArpgArrayStruct();
+
             layers.add(baseLayer);
 
-            root.addProperty(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, rigName);
-            root.add(EditorSetting.ANIMATION_TREE_EDITOR_FIELD_LAYERS, layers);
+            root.addProperty(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, rigName);
+            root.add(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_LAYERS, layers);
         });
-        setStatusMessage(EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_CREATED + localName);
+        setStatusMessage(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_CREATED + localName);
     }
 
     public void saveActiveTree() {
 
-        if (activeDocument == null)
+        if (activeTreeDocumentInstance == null)
             return;
 
         setStatusMessage(
-                infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName())
-                        ? EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_SAVED + activeDocument.getTreeName()
+                infoManager.saveDocument(
+                        InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeTreeDocumentInstance.getTreeName())
+                        ? AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_SAVED
+                                + activeTreeDocumentInstance.getTreeName()
                         : infoManager.getRefusal());
     }
 
     public void revertActiveTree() {
 
-        if (activeDocument == null)
+        if (activeTreeDocumentInstance == null)
             return;
 
-        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName());
-        setStatusMessage(EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_REVERTED + activeDocument.getTreeName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeTreeDocumentInstance.getTreeName());
+        setStatusMessage(
+                AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_REVERTED
+                        + activeTreeDocumentInstance.getTreeName());
     }
 
     public void deleteActiveTree() {
 
-        if (activeDocument == null)
+        if (activeTreeDocumentInstance == null)
             return;
 
-        String treeName = activeDocument.getTreeName();
+        String treeName = activeTreeDocumentInstance.getTreeName();
 
         setStatusMessage(infoManager.deleteDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, treeName)
-                ? EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_DELETED + treeName
+                ? AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_DELETED + treeName
                 : infoManager.getRefusal());
     }
 
@@ -271,20 +286,20 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     }
 
     public boolean isActiveTreeName(String localName) {
-        return activeDocument != null && toLocalName(activeDocument.getTreeName()).equals(localName);
+        return activeTreeDocumentInstance != null
+                && toLocalName(activeTreeDocumentInstance.getTreeName()).equals(localName);
     }
 
     public String getActiveLocalName() {
-        return activeDocument != null ? toLocalName(activeDocument.getTreeName()) : "";
+        return activeTreeDocumentInstance != null ? toLocalName(activeTreeDocumentInstance.getTreeName()) : "";
     }
 
-    // A new tree beside the active one, in the same folder, or at the top when none is open
     private String toSiblingName(String localName) {
 
-        if (activeDocument == null)
+        if (activeTreeDocumentInstance == null)
             return localName;
 
-        String treeName = activeDocument.getTreeName();
+        String treeName = activeTreeDocumentInstance.getTreeName();
         int separator = treeName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         return separator == EngineSetting.INDEX_NOT_FOUND
@@ -299,7 +314,8 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     // Layers and Nodes \\
 
     public boolean isLayerNameValid(String layerName) {
-        return activeDocument != null && FileUtility.isValidFileName(layerName, EditorSetting.NAME_INPUT_MAX_LENGTH);
+        return activeTreeDocumentInstance != null
+                && FileUtility.isValidFileName(layerName, EditorSetting.NAME_INPUT_MAX_LENGTH);
     }
 
     public void addLayer(String layerName) {
@@ -307,30 +323,31 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         if (!isLayerNameValid(layerName))
             return;
 
-        animationTreeEditBranch.addLayer(activeDocument, layerName);
+        animationTreeEditBranch.addLayer(activeTreeDocumentInstance, layerName);
         selectLayer(getLayerCount() - 1);
     }
 
     public void renameSelectedLayer(String layerName) {
-
         if (isLayerNameValid(layerName) && selectedLayerIndex < getLayerCount())
-            animationTreeEditBranch.renameLayer(activeDocument, selectedLayerIndex, layerName);
+            animationTreeEditBranch.renameLayer(activeTreeDocumentInstance, selectedLayerIndex, layerName);
     }
 
     public String getSelectedLayerName() {
 
         ArpgObjectStruct layer = animationTreePropertyBranch.getLayerArpg();
-        return layer != null ? ArpgUtility.getString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NAME, "") : "";
+
+        return layer != null
+                ? ArpgUtility.getString(layer, AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_NAME, "")
+                : "";
     }
 
     public boolean isNodeNameAvailable(String nodeName) {
-        return activeDocument != null
+        return activeTreeDocumentInstance != null
                 && selectedLayerIndex < getLayerCount()
                 && FileUtility.isValidFileName(nodeName, EditorSetting.NAME_INPUT_MAX_LENGTH)
                 && !getNodeNames().contains(nodeName);
     }
 
-    // A new node plays the first clip made for the tree's rig, and is selected at once
     public void addNode(String nodeName) {
 
         if (!isNodeNameAvailable(nodeName))
@@ -339,7 +356,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         ObjectArrayList<String> clipNames = getClipNames();
 
         animationTreeEditBranch.addNode(
-                activeDocument,
+                activeTreeDocumentInstance,
                 selectedLayerIndex,
                 nodeName,
                 clipNames.isEmpty() ? "" : clipNames.get(0));
@@ -354,7 +371,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         String previous = selectedNodeName;
 
         this.selectedNodeName = nodeName;
-        animationTreeEditBranch.renameNode(activeDocument, selectedLayerIndex, previous, nodeName);
+        animationTreeEditBranch.renameNode(activeTreeDocumentInstance, selectedLayerIndex, previous, nodeName);
     }
 
     public String getSelectedNodeName() {
@@ -405,14 +422,14 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // Plays the chosen action once, for as long as the first node any layer plays it with runs
     void playAction() {
 
         float duration = resolveActionDuration(chosenAction);
 
         if (duration <= 0f) {
             setStatusMessage(
-                    EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_NO_ACTION + ArpgUtility.toEnumName(chosenAction));
+                    AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_NO_ACTION
+                            + ArpgUtility.toEnumName(chosenAction));
             return;
         }
 
@@ -425,20 +442,21 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
     private float resolveActionDuration(EntityAction action) {
 
-        if (activeDocument == null || !activeDocument.hasPreviewTree())
+        if (activeTreeDocumentInstance == null || !activeTreeDocumentInstance.hasPreviewTree())
             return 0f;
 
-        AnimationTreeHandle tree = activeDocument.getPreviewTree();
+        AnimationTreeHandle animationTreeHandle = activeTreeDocumentInstance.getPreviewTree();
 
-        for (int i = 0; i < tree.getLayerCount(); i++) {
+        for (int i = 0; i < animationTreeHandle.getLayerCount(); i++) {
 
-            AnimationLayerStruct layer = tree.getLayer(i);
+            AnimationLayerStruct animationLayerStruct = animationTreeHandle.getLayer(i);
 
-            if (!layer.hasActionNode(action.ordinal()))
+            if (!animationLayerStruct.hasActionNode(action.ordinal()))
                 continue;
 
-            AnimationNodeStruct node = layer.getNode(layer.getActionNode(action.ordinal()));
-            return node.getClip(0).getDuration() / node.getRate();
+            AnimationNodeStruct animationNodeStruct =
+                    animationLayerStruct.getNode(animationLayerStruct.getActionNode(action.ordinal()));
+            return animationNodeStruct.getClip(0).getDuration() / animationNodeStruct.getRate();
         }
 
         return 0f;
@@ -447,9 +465,8 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     // Character \\
 
     public ObjectArrayList<String> getCharacterNames() {
-
-        return activeDocument != null && activeDocument.hasRig()
-                ? entityManager.getTemplateNamesForRig(activeDocument.getRigHandle())
+        return activeTreeDocumentInstance != null && activeTreeDocumentInstance.hasRig()
+                ? entityManager.getTemplateNamesForRig(activeTreeDocumentInstance.getRigHandle())
                 : new ObjectArrayList<>();
     }
 
@@ -468,16 +485,15 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
     // Entities \\
 
-    // Every entity whose race moves by an animation tree
     public ObjectArrayList<String> getEntityNames() {
 
         ObjectArrayList<String> entityNames = entityManager.getTemplateNames();
 
         entityNames.removeIf(entityName -> resolveEntityTree(entityName) == null);
+
         return entityNames;
     }
 
-    // Opens the tree the entity's race moves by and plays it on the entity
     void pickEntity(String entityName) {
 
         String treeName = resolveEntityTree(entityName);
@@ -490,7 +506,6 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The tree the entity's race moves by, as its default gender wears it; null when it has none
     private String resolveEntityTree(String entityName) {
 
         EntityData entityData = entityManager.getEntityHandleFromTemplateName(entityName).getEntityData();
@@ -502,68 +517,62 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         return raceData.getGender(raceData.getDefaultGenderID()).getAnimationTreeHandle().getTreeName();
     }
 
-    // Every clip made for the tree's rig, by name, saved or not
     ObjectArrayList<String> getClipNames() {
 
         ObjectArrayList<String> clipNames = new ObjectArrayList<>();
-        String rigName = ArpgUtility.getString(getTreeArpg(), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, "");
+        String rigName =
+                ArpgUtility.getString(getTreeArpg(), AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, "");
         ObjectArrayList<InfoEntryStruct> clips = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ANIMATIONS);
 
         for (int i = 0; i < clips.size(); i++)
             if (rigName.equals(ArpgUtility.getString(
-                    clips.get(i).getArpg(), EditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
+                    clips.get(i).getArpg(), AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
                 clipNames.add(clips.get(i).getEntryName());
 
         clipNames.sort(String.CASE_INSENSITIVE_ORDER);
+
         return clipNames;
     }
 
     // Panel \\
 
-    // An entity is picked with no tree open as well; every other pick works on the open tree
     public void select(String key) {
-
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.ANIMATION_TREE_EDITOR_KEY_ENTITY))
+        if (CharacterViewUtility.getKeyName(key).equals(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_KEY_ENTITY))
             pickEntity(CharacterViewUtility.getKeyArgument(key));
-        else if (activeDocument != null)
+        else if (activeTreeDocumentInstance != null)
             animationTreePropertyBranch.select(key);
     }
 
     public void step(String key, int direction) {
-
-        if (activeDocument != null)
-            animationTreePropertyBranch.step(activeDocument, key, direction);
+        if (activeTreeDocumentInstance != null)
+            animationTreePropertyBranch.step(activeTreeDocumentInstance, key, direction);
     }
 
     public void cycle(String key, int direction) {
-
-        if (activeDocument != null)
-            animationTreePropertyBranch.cycle(activeDocument, key, direction);
+        if (activeTreeDocumentInstance != null)
+            animationTreePropertyBranch.cycle(activeTreeDocumentInstance, key, direction);
     }
 
     public void act(String key) {
-
-        if (activeDocument != null)
-            animationTreePropertyBranch.act(activeDocument, key);
+        if (activeTreeDocumentInstance != null)
+            animationTreePropertyBranch.act(activeTreeDocumentInstance, key);
     }
 
     public String getValueText(String key) {
-        return activeDocument != null ? animationTreePropertyBranch.getValueText(key) : "";
+        return activeTreeDocumentInstance != null ? animationTreePropertyBranch.getValueText(key) : "";
     }
 
     public boolean isValueValid(String key, String text) {
-        return activeDocument != null && animationTreePropertyBranch.isValueValid(key, text);
+        return activeTreeDocumentInstance != null && animationTreePropertyBranch.isValueValid(key, text);
     }
 
     public void setValue(String key, String text) {
-
         if (isValueValid(key, text))
-            animationTreePropertyBranch.setValue(activeDocument, key, text);
+            animationTreePropertyBranch.setValue(activeTreeDocumentInstance, key, text);
     }
 
     public void buildSimulationRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (activeDocument != null)
+        if (activeTreeDocumentInstance != null)
             animationTreeRowBranch.buildSimulationRows(rows);
     }
 
@@ -572,30 +581,26 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     }
 
     public void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (activeDocument != null)
-            animationTreeRowBranch.buildPropertyRows(activeDocument, rows);
+        if (activeTreeDocumentInstance != null)
+            animationTreeRowBranch.buildPropertyRows(activeTreeDocumentInstance, rows);
     }
 
     // Layers \\
 
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
-
-        if (activeDocument != null)
+        if (activeTreeDocumentInstance != null)
             animationTreeRowBranch.buildLayers(roots);
     }
 
     // Graph \\
 
-    public void buildGraph(NodeGraphStruct graph) {
-
-        if (activeDocument != null)
-            animationTreeGraphBranch.buildGraph(graph);
+    public void buildGraph(NodeGraphStruct nodeGraphStruct) {
+        if (activeTreeDocumentInstance != null)
+            animationTreeGraphBranch.buildGraph(nodeGraphStruct);
     }
 
     public void pickGraphNode(String nodeKey) {
-
-        if (activeDocument != null)
+        if (activeTreeDocumentInstance != null)
             animationTreeGraphBranch.pickNode(nodeKey);
     }
 
@@ -614,22 +619,21 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     // Accessible \\
 
     public TreeDocumentInstance getActiveDocument() {
-        return activeDocument;
+        return activeTreeDocumentInstance;
     }
 
     public boolean hasActiveDocument() {
-        return activeDocument != null;
+        return activeTreeDocumentInstance != null;
     }
 
-    // The active tree's live ARPG, as InfoManager holds it
     ArpgObjectStruct getTreeArpg() {
 
-        InfoEntryStruct entry = infoManager.findEntry(
+        InfoEntryStruct infoEntryStruct = infoManager.findEntry(
                 InfoSetting.INFO_SCHEMA_ANIMATION_TREES,
-                activeDocument.getTreeName(),
-                activeDocument.getTreeName());
+                activeTreeDocumentInstance.getTreeName(),
+                activeTreeDocumentInstance.getTreeName());
 
-        return entry != null ? entry.getArpg() : null;
+        return infoEntryStruct != null ? infoEntryStruct.getArpg() : null;
     }
 
     int getLayerCount() {
@@ -682,42 +686,45 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
     public String getStatusText() {
 
-        StringBuilder status = new StringBuilder();
+        statusStringBuilder.setLength(0);
 
-        if (activeDocument == null)
-            status.append(EditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_TREE);
+        if (activeTreeDocumentInstance == null)
+            statusStringBuilder.append(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_TREE);
         else
-            appendDocumentStatus(status);
+            appendDocumentStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(statusMessage);
 
-        return status.toString();
+        return statusStringBuilder.toString();
     }
 
-    private void appendDocumentStatus(StringBuilder status) {
+    private void appendDocumentStatus(StringBuilder statusStringBuilder) {
 
-        status.append(activeDocument.getTreeName());
+        statusStringBuilder.append(activeTreeDocumentInstance.getTreeName());
 
-        if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName()))
-            status.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
+        if (infoManager.isDocumentDirty(
+                InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeTreeDocumentInstance.getTreeName()))
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
-        status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(view.getLabel());
-        status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(movementState));
+        statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(view.getLabel());
+        statusStringBuilder.append(
+                EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(movementState));
 
         if (playingAction != EntityAction.NONE)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(playingAction));
+            statusStringBuilder.append(
+                    EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(ArpgUtility.toEnumName(playingAction));
 
-        if (!activeDocument.hasRig())
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_RIG);
+        if (!activeTreeDocumentInstance.hasRig())
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_RIG);
         else if (characterName == null)
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(EditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_CHARACTER);
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(AnimationTreeEditorSetting.ANIMATION_TREE_EDITOR_STATUS_NO_CHARACTER);
 
-        if (activeDocument.hasPreviewError())
-            status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+        if (activeTreeDocumentInstance.hasPreviewError())
+            statusStringBuilder.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(EditorSetting.CHARACTER_VIEW_MESSAGE_PREVIEW_REFUSED)
-                    .append(activeDocument.getPreviewError());
+                    .append(activeTreeDocumentInstance.getPreviewError());
     }
 }

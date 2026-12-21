@@ -1,6 +1,7 @@
 package editor.runtime.characterview.gizmo;
 
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.render.CharacterViewRenderSystem;
 import editor.runtime.characterview.util.CharacterPoseUtility;
@@ -227,7 +228,7 @@ public class CharacterGizmoSystem extends SystemPackage {
         if (transform == CharacterEditorTransform.SCALE) {
             resolveAxisPoint(axis, length, axisEnd);
             characterViewRenderSystem.addGizmoSegment(
-                    pivot, axisEnd, shaft, EditorSetting.CHARACTER_VIEW_MARKER_CUBE, color);
+                    pivot, axisEnd, shaft, CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, color);
             characterViewRenderSystem.addGizmoCube(
                     axisEnd, length * EditorSetting.TRANSFORM_GIZMO_CUBE_SHARE, color);
             return;
@@ -238,10 +239,10 @@ public class CharacterGizmoSystem extends SystemPackage {
         resolveAxisPoint(axis, length - head, pointA);
         resolveAxisPoint(axis, length, axisEnd);
         characterViewRenderSystem.addGizmoSegment(
-                pivot, pointA, shaft, EditorSetting.CHARACTER_VIEW_MARKER_CUBE, color);
+                pivot, pointA, shaft, CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, color);
         characterViewRenderSystem.addGizmoSegment(
                 pointA, axisEnd, head * EditorSetting.TRANSFORM_GIZMO_HEAD_WIDTH_SHARE,
-                EditorSetting.CHARACTER_VIEW_MARKER_OCTAHEDRAL, color);
+                CharacterEditorSetting.CHARACTER_VIEW_MARKER_OCTAHEDRAL, color);
     }
 
     private void drawRing(int axis, float length, Vector4 color) {
@@ -254,7 +255,7 @@ public class CharacterGizmoSystem extends SystemPackage {
 
             resolveRingPoint(axis, length, i, pointB);
             characterViewRenderSystem.addGizmoSegment(
-                    pointA, pointB, width, EditorSetting.CHARACTER_VIEW_MARKER_CUBE, color);
+                    pointA, pointB, width, CharacterEditorSetting.CHARACTER_VIEW_MARKER_CUBE, color);
             pointA.set(pointB.x, pointB.y, pointB.z);
         }
     }

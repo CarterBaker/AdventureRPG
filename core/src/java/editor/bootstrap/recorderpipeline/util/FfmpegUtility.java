@@ -4,7 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineUtility;
 import engine.root.UtilityPackage.InternalException;
 
@@ -22,10 +22,9 @@ public class FfmpegUtility extends EngineUtility {
 
     // Find \\
 
-    // The ffmpeg the editor runs, null when there is none
     public static File findFfmpeg() {
 
-        String path = System.getenv(EditorSetting.FFMPEG_PATH_VARIABLE);
+        String path = System.getenv(RecorderSetting.FFMPEG_PATH_VARIABLE);
 
         if (path != null)
             for (String directory : path.split(File.pathSeparator)) {
@@ -36,18 +35,18 @@ public class FfmpegUtility extends EngineUtility {
                     return found;
             }
 
-        String localAppData = System.getenv(EditorSetting.FFMPEG_LOCAL_APP_DATA_VARIABLE);
+        String localAppData = System.getenv(RecorderSetting.FFMPEG_LOCAL_APP_DATA_VARIABLE);
 
         return localAppData != null
-                ? findIn(new File(localAppData, EditorSetting.FFMPEG_PORTABLE_DIRECTORY))
+                ? findIn(new File(localAppData, RecorderSetting.FFMPEG_PORTABLE_DIRECTORY))
                 : null;
     }
 
     private static File findIn(File directory) {
 
-        for (int i = 0; i < EditorSetting.FFMPEG_FILE_NAMES.length; i++) {
+        for (int i = 0; i < RecorderSetting.FFMPEG_FILE_NAMES.length; i++) {
 
-            File candidate = new File(directory, EditorSetting.FFMPEG_FILE_NAMES[i]);
+            File candidate = new File(directory, RecorderSetting.FFMPEG_FILE_NAMES[i]);
 
             if (candidate.isFile() && candidate.canExecute())
                 return candidate;
@@ -58,31 +57,29 @@ public class FfmpegUtility extends EngineUtility {
 
     // Encode \\
 
-    // Raw 16-bit little-endian PCM of the rate and channels given encoded to an Ogg Vorbis file; throws a catchable
-    // InternalException carrying what ffmpeg said when it fails
     public static void encodeVorbis(File ffmpeg, File pcmFile, int sampleRate, int channels, File target) {
 
-        ProcessBuilder builder = new ProcessBuilder(
+        ProcessBuilder processBuilder = new ProcessBuilder(
                 ffmpeg.getAbsolutePath(),
-                EditorSetting.FFMPEG_ARG_NO_STDIN,
-                EditorSetting.FFMPEG_ARG_LOG_LEVEL, EditorSetting.FFMPEG_LOG_ERRORS,
-                EditorSetting.FFMPEG_ARG_OVERWRITE,
-                EditorSetting.FFMPEG_ARG_FORMAT, EditorSetting.FFMPEG_FORMAT_PCM,
-                EditorSetting.FFMPEG_ARG_RATE, Integer.toString(sampleRate),
-                EditorSetting.FFMPEG_ARG_CHANNELS, Integer.toString(channels),
-                EditorSetting.FFMPEG_ARG_INPUT, pcmFile.getAbsolutePath(),
-                EditorSetting.FFMPEG_ARG_MAP, EditorSetting.FFMPEG_MAP_FIRST_AUDIO,
-                EditorSetting.FFMPEG_ARG_MAP_METADATA, EditorSetting.FFMPEG_MAP_METADATA_NONE,
-                EditorSetting.FFMPEG_ARG_AUDIO_CODEC, EditorSetting.FFMPEG_CODEC_VORBIS,
-                EditorSetting.FFMPEG_ARG_AUDIO_QUALITY, EditorSetting.FFMPEG_VORBIS_QUALITY,
-                EditorSetting.FFMPEG_ARG_RATE, Integer.toString(EditorSetting.FFMPEG_SOUND_RATE),
+                RecorderSetting.FFMPEG_ARG_NO_STDIN,
+                RecorderSetting.FFMPEG_ARG_LOG_LEVEL, RecorderSetting.FFMPEG_LOG_ERRORS,
+                RecorderSetting.FFMPEG_ARG_OVERWRITE,
+                RecorderSetting.FFMPEG_ARG_FORMAT, RecorderSetting.FFMPEG_FORMAT_PCM,
+                RecorderSetting.FFMPEG_ARG_RATE, Integer.toString(sampleRate),
+                RecorderSetting.FFMPEG_ARG_CHANNELS, Integer.toString(channels),
+                RecorderSetting.FFMPEG_ARG_INPUT, pcmFile.getAbsolutePath(),
+                RecorderSetting.FFMPEG_ARG_MAP, RecorderSetting.FFMPEG_MAP_FIRST_AUDIO,
+                RecorderSetting.FFMPEG_ARG_MAP_METADATA, RecorderSetting.FFMPEG_MAP_METADATA_NONE,
+                RecorderSetting.FFMPEG_ARG_AUDIO_CODEC, RecorderSetting.FFMPEG_CODEC_VORBIS,
+                RecorderSetting.FFMPEG_ARG_AUDIO_QUALITY, RecorderSetting.FFMPEG_VORBIS_QUALITY,
+                RecorderSetting.FFMPEG_ARG_RATE, Integer.toString(RecorderSetting.FFMPEG_SOUND_RATE),
                 target.getAbsolutePath());
 
-        builder.redirectErrorStream(true);
+        processBuilder.redirectErrorStream(true);
 
         try {
 
-            Process process = builder.start();
+            Process process = processBuilder.start();
             String output;
 
             try (InputStream stream = process.getInputStream()) {

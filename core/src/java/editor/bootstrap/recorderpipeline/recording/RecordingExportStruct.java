@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.StructPackage;
 
 public class RecordingExportStruct extends StructPackage {
@@ -32,13 +32,13 @@ public class RecordingExportStruct extends StructPackage {
     public RecordingExportStruct() {
 
         // Output
-        this.width = EditorSetting.RECORDER_EXPORT_DEFAULT_WIDTH;
-        this.height = EditorSetting.RECORDER_EXPORT_DEFAULT_HEIGHT;
-        this.frameRate = EditorSetting.RECORDER_EXPORT_DEFAULT_FRAME_RATE;
+        this.width = RecorderSetting.RECORDER_EXPORT_DEFAULT_WIDTH;
+        this.height = RecorderSetting.RECORDER_EXPORT_DEFAULT_HEIGHT;
+        this.frameRate = RecorderSetting.RECORDER_EXPORT_DEFAULT_FRAME_RATE;
         this.format = VideoFormat.MP4;
 
         // Quality
-        this.motionBlurSamples = EditorSetting.RECORDER_EXPORT_DEFAULT_MOTION_BLUR_SAMPLES;
+        this.motionBlurSamples = RecorderSetting.RECORDER_EXPORT_DEFAULT_MOTION_BLUR_SAMPLES;
 
         // Range
         clearRange();
@@ -47,8 +47,9 @@ public class RecordingExportStruct extends StructPackage {
     // Range \\
 
     public void clearRange() {
-        this.rangeStart = EditorSetting.RECORDER_TIME_UNSET;
-        this.rangeEnd = EditorSetting.RECORDER_TIME_UNSET;
+
+        this.rangeStart = RecorderSetting.RECORDER_TIME_UNSET;
+        this.rangeEnd = RecorderSetting.RECORDER_TIME_UNSET;
     }
 
     public boolean hasRangeStart() {
@@ -59,12 +60,10 @@ public class RecordingExportStruct extends StructPackage {
         return rangeEnd >= 0f;
     }
 
-    // Where the export starts on a recording of this length
     public float resolveStart(float duration) {
         return hasRangeStart() ? Math.min(rangeStart, duration) : 0f;
     }
 
-    // Where the export ends on a recording of this length, never before it starts
     public float resolveEnd(float duration) {
         return Math.max(resolveStart(duration), hasRangeEnd() ? Math.min(rangeEnd, duration) : duration);
     }
@@ -80,6 +79,7 @@ public class RecordingExportStruct extends StructPackage {
     }
 
     public void setSize(int width, int height) {
+
         this.width = width;
         this.height = height;
     }

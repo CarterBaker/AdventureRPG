@@ -1,13 +1,13 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecordingBoneTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -40,15 +40,15 @@ class RecordingLayerBranch extends BranchPackage {
     private RecorderManager recorderManager;
 
     // Scratch
-    private StringBuilder labelScratch;
+    private StringBuilder labelScratchStringBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.labelScratch = new StringBuilder();
+        this.labelScratchStringBuilder = new StringBuilder();
     }
 
     @Override
@@ -58,7 +58,6 @@ class RecordingLayerBranch extends BranchPackage {
 
     // Build \\
 
-    // Every channel as a layer whose eye is open while the mask holds it
     void buildChannels(ObjectArrayList<LayerNodeStruct> roots, int channelMask, int hideableMask) {
 
         RecorderChannel[] channels = RecorderChannel.VALUES;
@@ -70,43 +69,45 @@ class RecordingLayerBranch extends BranchPackage {
 
     String resolveTitle() {
 
-        RecordingClipStruct clip = recorderManager.getKeyClip();
+        RecordingClipInstance recordingClipInstance = recorderManager.getKeyClip();
 
-        return clip != null && clip.getTake() != null
-                ? String.format(EditorSetting.RECORDER_LAYERS_TITLE_TAKE_FORMAT, clip.getTake().getName())
-                : EditorSetting.RECORDER_LAYERS_TITLE_NO_CLIP;
+        return recordingClipInstance != null && recordingClipInstance.getTake() != null
+                ? String.format(
+                        RecorderSetting.RECORDER_LAYERS_TITLE_TAKE_FORMAT, recordingClipInstance.getTake().getName())
+                : RecorderSetting.RECORDER_LAYERS_TITLE_NO_CLIP;
     }
 
-    // Every track of the take the Keys tab shows, the characters, items and vehicles grouped, then its sounds
     void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        RecordingClipStruct clip = recorderManager.getKeyClip();
-        RecordingTakeStruct take = clip != null ? clip.getTake() : null;
+        RecordingClipInstance recordingClipInstance = recorderManager.getKeyClip();
+        RecordingTakeStruct recordingTakeStruct = recordingClipInstance != null ? recordingClipInstance.getTake() : null;
 
-        if (take == null)
+        if (recordingTakeStruct == null)
             return;
 
-        addTrack(roots, take.getCameraTrack());
-        addTrack(roots, take.getPlayerTrack());
-        addGroup(roots, EditorSetting.RECORDER_LAYER_KEY_CHARACTERS, EditorSetting.RECORDER_LAYER_LABEL_CHARACTERS,
-                take.getResidentTracks());
-        addGroup(roots, EditorSetting.RECORDER_LAYER_KEY_ITEMS, EditorSetting.RECORDER_LAYER_LABEL_ITEMS,
-                take.getProjectileTracks());
-        addGroup(roots, EditorSetting.RECORDER_LAYER_KEY_VEHICLES, EditorSetting.RECORDER_LAYER_LABEL_VEHICLES,
-                take.getVehicleTracks());
-        addTrack(roots, take.getWeatherTrack());
-        addTrack(roots, take.getClockTrack());
-        addBones(roots, take.getBoneTracks());
-        addTrack(roots, take.getMorphTrack());
+        addTrack(roots, recordingTakeStruct.getCameraTrack());
+        addTrack(roots, recordingTakeStruct.getPlayerTrack());
+        addGroup(roots, RecorderSetting.RECORDER_LAYER_KEY_CHARACTERS, RecorderSetting.RECORDER_LAYER_LABEL_CHARACTERS,
+                recordingTakeStruct.getResidentTracks());
+        addGroup(roots, RecorderSetting.RECORDER_LAYER_KEY_ITEMS, RecorderSetting.RECORDER_LAYER_LABEL_ITEMS,
+                recordingTakeStruct.getProjectileTracks());
+        addGroup(roots, RecorderSetting.RECORDER_LAYER_KEY_VEHICLES, RecorderSetting.RECORDER_LAYER_LABEL_VEHICLES,
+                recordingTakeStruct.getVehicleTracks());
+        addTrack(roots, recordingTakeStruct.getWeatherTrack());
+        addTrack(roots, recordingTakeStruct.getClockTrack());
+        addBones(roots, recordingTakeStruct.getBoneTracks());
+        addTrack(roots, recordingTakeStruct.getMorphTrack());
 
-        if (take.getSoundTrack() != null)
-            roots.add(new LayerNodeStruct(
-                    EditorSetting.RECORDER_LAYER_KEY_SOUNDS,
-                    String.format(EditorSetting.RECORDER_LAYER_SOUNDS_FORMAT, take.getSoundTrack().size()),
-                    recorderManager.getKeyLayer() == EditorSetting.RECORDER_KEY_TRACK_SOUNDS));
+        if (recordingTakeStruct.getSoundTrack() != null)
+            roots.add(
+                    new LayerNodeStruct(
+                            RecorderSetting.RECORDER_LAYER_KEY_SOUNDS,
+                            String.format(
+                                    RecorderSetting.RECORDER_LAYER_SOUNDS_FORMAT,
+                                    recordingTakeStruct.getSoundTrack().size()),
+                            recorderManager.getKeyLayer() == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS));
     }
 
-    // A group holding a layer for each of its tracks that recorded anything, left out when none did
     private void addGroup(
             ObjectArrayList<LayerNodeStruct> roots,
             String groupKey,
@@ -126,16 +127,14 @@ class RecordingLayerBranch extends BranchPackage {
         for (int i = 0; i < children.size(); i++)
             holding |= children.get(i).isActive();
 
-        LayerNodeStruct group = new LayerNodeStruct(groupKey, label, holding);
+        LayerNodeStruct groupLayerNodeStruct = new LayerNodeStruct(groupKey, label, holding);
 
         for (int i = 0; i < children.size(); i++)
-            group.addChild(children.get(i));
+            groupLayerNodeStruct.addChild(children.get(i));
 
-        roots.add(group);
+        roots.add(groupLayerNodeStruct);
     }
 
-    // An animation clip layer's bones under one group, each nested under the nearest bone above it the layer holds,
-    // a bone holding others still a layer of its own
     private void addBones(ObjectArrayList<LayerNodeStruct> roots, ObjectArrayList<RecordingBoneTrackStruct> bones) {
 
         if (bones.isEmpty())
@@ -147,21 +146,22 @@ class RecordingLayerBranch extends BranchPackage {
 
         for (int i = 0; i < bones.size(); i++) {
 
-            RecordingBoneTrackStruct bone = bones.get(i);
+            RecordingBoneTrackStruct recordingBoneTrackStruct = bones.get(i);
 
-            if (bone.getParentName() == null) {
-                tops.add(bone);
+            if (recordingBoneTrackStruct.getParentName() == null) {
+                tops.add(recordingBoneTrackStruct);
                 continue;
             }
 
-            ObjectArrayList<RecordingBoneTrackStruct> siblings = parent2Children.get(bone.getParentName());
+            ObjectArrayList<RecordingBoneTrackStruct> siblings =
+                    parent2Children.get(recordingBoneTrackStruct.getParentName());
 
             if (siblings == null) {
                 siblings = new ObjectArrayList<>();
-                parent2Children.put(bone.getParentName(), siblings);
+                parent2Children.put(recordingBoneTrackStruct.getParentName(), siblings);
             }
 
-            siblings.add(bone);
+            siblings.add(recordingBoneTrackStruct);
         }
 
         ObjectArrayList<LayerNodeStruct> children = new ObjectArrayList<>();
@@ -174,146 +174,144 @@ class RecordingLayerBranch extends BranchPackage {
         for (int i = 0; i < children.size(); i++)
             holding |= children.get(i).isActive();
 
-        LayerNodeStruct group = new LayerNodeStruct(
-                EditorSetting.RECORDER_LAYER_KEY_BONES, EditorSetting.RECORDER_LAYER_LABEL_BONES, holding);
+        LayerNodeStruct groupLayerNodeStruct = new LayerNodeStruct(
+                RecorderSetting.RECORDER_LAYER_KEY_BONES, RecorderSetting.RECORDER_LAYER_LABEL_BONES, holding);
 
         for (int i = 0; i < children.size(); i++)
-            group.addChild(children.get(i));
+            groupLayerNodeStruct.addChild(children.get(i));
 
-        roots.add(group);
+        roots.add(groupLayerNodeStruct);
     }
 
     private LayerNodeStruct buildBone(
-            RecordingBoneTrackStruct bone,
+            RecordingBoneTrackStruct recordingBoneTrackStruct,
             Object2ObjectOpenHashMap<String, ObjectArrayList<RecordingBoneTrackStruct>> parent2Children) {
 
-        ObjectArrayList<RecordingBoneTrackStruct> below = parent2Children.get(bone.getBoneName());
+        ObjectArrayList<RecordingBoneTrackStruct> below = parent2Children.get(recordingBoneTrackStruct.getBoneName());
         ObjectArrayList<LayerNodeStruct> children = new ObjectArrayList<>();
-        int trackIndex = recorderManager.getKeyTracks().indexOf(bone);
+        int trackIndex = recorderManager.getKeyTracks().indexOf(recordingBoneTrackStruct);
         boolean chosen = trackIndex != EngineSetting.INDEX_NOT_FOUND && recorderManager.getKeyLayer() == trackIndex;
         boolean holding = chosen;
 
         for (int i = 0; below != null && i < below.size(); i++) {
 
-            LayerNodeStruct child = buildBone(below.get(i), parent2Children);
+            LayerNodeStruct childLayerNodeStruct = buildBone(below.get(i), parent2Children);
 
-            children.add(child);
-            holding |= child.isActive();
+            children.add(childLayerNodeStruct);
+            holding |= childLayerNodeStruct.isActive();
         }
 
-        LayerNodeStruct node = new LayerNodeStruct(
-                EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex, bone.getTrackLabel(), holding);
+        LayerNodeStruct layerNodeStruct = new LayerNodeStruct(
+                RecorderSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex,
+                recordingBoneTrackStruct.getTrackLabel(), holding);
 
         for (int i = 0; i < children.size(); i++)
-            node.addChild(children.get(i));
+            layerNodeStruct.addChild(children.get(i));
 
         if (chosen && !children.isEmpty())
-            node.markChosen();
+            layerNodeStruct.markChosen();
 
-        return node;
+        return layerNodeStruct;
     }
 
-    // A track's layer, keyed by its place among the take's tracks; a track that recorded nothing is no layer
-    private void addTrack(ObjectArrayList<LayerNodeStruct> layers, RecordingCurveTrackStruct track) {
+    private void addTrack(
+            ObjectArrayList<LayerNodeStruct> layers,
+            RecordingCurveTrackStruct recordingCurveTrackStruct) {
 
-        int trackIndex = track != null
-                ? recorderManager.getKeyTracks().indexOf(track)
+        int trackIndex = recordingCurveTrackStruct != null
+                ? recorderManager.getKeyTracks().indexOf(recordingCurveTrackStruct)
                 : EngineSetting.INDEX_NOT_FOUND;
 
         if (trackIndex == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         layers.add(new LayerNodeStruct(
-                EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex,
-                track.getTrackLabel(),
+                RecorderSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex,
+                recordingCurveTrackStruct.getTrackLabel(),
                 recorderManager.getKeyLayer() == trackIndex));
     }
 
-    // The Palette tab's rows: every take in the bin with its channels and its length under the media file's name, the
-    // one picked marked
     void buildTakeRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RecordingInstance recording = recorderManager.getRecording();
+        RecordingInstance recordingInstance = recorderManager.getRecording();
 
-        buildMediaRows(recording, rows);
+        buildMediaRows(recordingInstance, rows);
 
-        if (recording == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_LAYERS_TITLE_NO_RECORDING));
+        if (recordingInstance == null) {
+            rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_LAYERS_TITLE_NO_RECORDING));
             return;
         }
 
-        ObjectArrayList<RecordingTakeStruct> takes = recording.getTakes();
+        ObjectArrayList<RecordingTakeStruct> takes = recordingInstance.getTakes();
 
         rows.add(CharacterViewRowStruct.header(
-                String.format(EditorSetting.RECORDER_PALETTE_TAKES_FORMAT, recording.getRecordingName())));
+                String.format(RecorderSetting.RECORDER_PALETTE_TAKES_FORMAT, recordingInstance.getRecordingName())));
 
         for (int i = 0; i < takes.size(); i++)
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.RECORDER_LAYER_KEY_TAKE_PREFIX + i,
+                    RecorderSetting.RECORDER_LAYER_KEY_TAKE_PREFIX + i,
                     describeTake(takes.get(i)),
                     i == recorderManager.getSelectedTake()));
     }
 
-    // Every media file under one folding header, the open one marked, keyed by its name
-    private void buildMediaRows(RecordingInstance recording, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void buildMediaRows(RecordingInstance recordingInstance, ObjectArrayList<CharacterViewRowStruct> rows) {
 
         ObjectArrayList<String> recordingNames = recorderManager.getRecordingNames();
-        String openName = recording != null && !recording.isAnimation() ? recording.getRecordingName() : null;
+        String openName =
+                recordingInstance != null && !recordingInstance.isAnimation()
+                        ? recordingInstance.getRecordingName()
+                        : null;
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_PALETTE_MEDIA_HEADER));
+        rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_PALETTE_MEDIA_HEADER));
 
         if (recordingNames.isEmpty())
-            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_PALETTE_NO_MEDIA));
+            rows.add(CharacterViewRowStruct.header(RecorderSetting.RECORDER_PALETTE_NO_MEDIA));
 
         for (int i = 0; i < recordingNames.size(); i++)
             rows.add(CharacterViewRowStruct.item(
-                    EditorSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX + recordingNames.get(i),
+                    RecorderSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX + recordingNames.get(i),
                     recordingNames.get(i),
                     recordingNames.get(i).equals(openName)));
     }
 
-    private String describeTake(RecordingTakeStruct take) {
+    private String describeTake(RecordingTakeStruct recordingTakeStruct) {
 
-        labelScratch.setLength(0);
+        labelScratchStringBuilder.setLength(0);
 
         for (RecorderChannel channel : RecorderChannel.VALUES) {
 
-            if (!channel.isIn(take.getChannelMask()))
+            if (!channel.isIn(recordingTakeStruct.getChannelMask()))
                 continue;
 
-            if (!labelScratch.isEmpty())
-                labelScratch.append(EditorSetting.RECORDER_LAYER_CHANNEL_SEPARATOR);
+            if (!labelScratchStringBuilder.isEmpty())
+                labelScratchStringBuilder.append(RecorderSetting.RECORDER_LAYER_CHANNEL_SEPARATOR);
 
-            labelScratch.append(channel.getLabel());
+            labelScratchStringBuilder.append(channel.getLabel());
         }
 
-        return String.format(EditorSetting.RECORDER_LAYER_TAKE_FORMAT,
-                take.getName(), labelScratch, take.getDuration());
+        return String.format(RecorderSetting.RECORDER_LAYER_TAKE_FORMAT,
+                recordingTakeStruct.getName(), labelScratchStringBuilder, recordingTakeStruct.getDuration());
     }
 
     // Select \\
 
-    // A track's layer shows its keys and the Sounds layer its sounds; a group only folds
     void selectLayer(String layerKey) {
-
-        if (layerKey.equals(EditorSetting.RECORDER_LAYER_KEY_SOUNDS))
-            recorderManager.selectKeyLayer(EditorSetting.RECORDER_KEY_TRACK_SOUNDS);
-        else if (layerKey.startsWith(EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX))
+        if (layerKey.equals(RecorderSetting.RECORDER_LAYER_KEY_SOUNDS))
+            recorderManager.selectKeyLayer(RecorderSetting.RECORDER_KEY_TRACK_SOUNDS);
+        else if (layerKey.startsWith(RecorderSetting.RECORDER_LAYER_KEY_TRACK_PREFIX))
             recorderManager.selectKeyLayer(Integer.parseInt(
-                    layerKey.substring(EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX.length())));
+                    layerKey.substring(RecorderSetting.RECORDER_LAYER_KEY_TRACK_PREFIX.length())));
     }
 
-    // The take a Palette row's key names, -1 for any other key
     int findTake(String layerKey) {
-        return layerKey.startsWith(EditorSetting.RECORDER_LAYER_KEY_TAKE_PREFIX)
-                ? Integer.parseInt(layerKey.substring(EditorSetting.RECORDER_LAYER_KEY_TAKE_PREFIX.length()))
+        return layerKey.startsWith(RecorderSetting.RECORDER_LAYER_KEY_TAKE_PREFIX)
+                ? Integer.parseInt(layerKey.substring(RecorderSetting.RECORDER_LAYER_KEY_TAKE_PREFIX.length()))
                 : EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The media file a Palette row's key names, null for any other row
     String findMedia(String rowKey) {
-        return rowKey.startsWith(EditorSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX)
-                ? rowKey.substring(EditorSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX.length())
+        return rowKey.startsWith(RecorderSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX)
+                ? rowKey.substring(RecorderSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX.length())
                 : null;
     }
 }

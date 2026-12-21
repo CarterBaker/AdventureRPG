@@ -40,16 +40,16 @@ public class CharacterPartPlacementStruct extends StructPackage {
     private boolean root;
     private int attachPoint;
 
-    // Transform — stamp space to the bind pose, and its turn alone
+    // Transform
     private final Matrix4 transform;
     private final Matrix4 rotation;
     private float scale;
     private boolean mirrored;
 
-    // Posed — the bind pose carried to where the view poses it: the host bone's skinning, the identity unposed
+    // Posed
     private final Matrix4 posed;
 
-    // Fur — each card's frame, the face it roots on and its place there (u then v), as many as the count
+    // Fur
     private final ObjectArrayList<Matrix4> furFrames;
     private final IntArrayList furFaces;
     private final FloatArrayList furShares;
@@ -85,8 +85,8 @@ public class CharacterPartPlacementStruct extends StructPackage {
 
     // Management \\
 
-    // Nothing shown: the pointer is off the body, or no part is chosen
     public void clear() {
+
         this.stampHandle = null;
         this.shown = false;
         this.refusal = null;
@@ -101,33 +101,35 @@ public class CharacterPartPlacementStruct extends StructPackage {
     }
 
     public void begin(StampHandle stampHandle, float scale) {
+
         clear();
         this.stampHandle = stampHandle;
         this.scale = scale;
         this.shown = true;
     }
 
-    // Takes every value of another placement but its fur cards, which are found again where it lies
-    public void set(CharacterPartPlacementStruct other) {
-        this.stampHandle = other.stampHandle;
-        this.point.set(other.point);
-        this.normal.set(other.normal);
-        this.radius = other.radius;
-        this.hostBoneName = other.hostBoneName;
-        this.side = other.side;
-        this.onLoop = other.onLoop;
-        this.root = other.root;
-        this.attachPoint = other.attachPoint;
-        this.transform.set(other.transform);
-        this.rotation.set(other.rotation);
-        this.scale = other.scale;
-        this.mirrored = other.mirrored;
-        this.posed.set(other.posed);
-        this.refusal = other.refusal;
-        this.shown = other.shown;
+    public void set(CharacterPartPlacementStruct otherCharacterPartPlacementStruct) {
+
+        this.stampHandle = otherCharacterPartPlacementStruct.stampHandle;
+        this.point.set(otherCharacterPartPlacementStruct.point);
+        this.normal.set(otherCharacterPartPlacementStruct.normal);
+        this.radius = otherCharacterPartPlacementStruct.radius;
+        this.hostBoneName = otherCharacterPartPlacementStruct.hostBoneName;
+        this.side = otherCharacterPartPlacementStruct.side;
+        this.onLoop = otherCharacterPartPlacementStruct.onLoop;
+        this.root = otherCharacterPartPlacementStruct.root;
+        this.attachPoint = otherCharacterPartPlacementStruct.attachPoint;
+        this.transform.set(otherCharacterPartPlacementStruct.transform);
+        this.rotation.set(otherCharacterPartPlacementStruct.rotation);
+        this.scale = otherCharacterPartPlacementStruct.scale;
+        this.mirrored = otherCharacterPartPlacementStruct.mirrored;
+        this.posed.set(otherCharacterPartPlacementStruct.posed);
+        this.refusal = otherCharacterPartPlacementStruct.refusal;
+        this.shown = otherCharacterPartPlacementStruct.shown;
     }
 
     public void setTarget(float x, float y, float z, float nx, float ny, float nz, float radius, boolean onLoop) {
+
         this.point.set(x, y, z);
         this.normal.set(nx, ny, nz);
         this.radius = radius;
@@ -135,6 +137,7 @@ public class CharacterPartPlacementStruct extends StructPackage {
     }
 
     public void setHost(String hostBoneName, String side, int attachPoint) {
+
         this.hostBoneName = hostBoneName;
         this.side = side;
         this.attachPoint = attachPoint;
@@ -148,9 +151,7 @@ public class CharacterPartPlacementStruct extends StructPackage {
         this.mirrored = mirrored;
     }
 
-    // The placement refused for a reason, the first given kept
     public void refuse(String refusal) {
-
         if (this.refusal == null)
             this.refusal = refusal;
     }
@@ -158,12 +159,12 @@ public class CharacterPartPlacementStruct extends StructPackage {
     // Fur \\
 
     public void clearFur() {
+
         this.furCount = 0;
         furFaces.clear();
         furShares.clear();
     }
 
-    // A card rooted on a face at a place on it, its frame handed back to be filled
     public Matrix4 addFurCard(int faceIndex, float u, float v) {
 
         if (furFrames.size() == furCount)
@@ -189,11 +190,11 @@ public class CharacterPartPlacementStruct extends StructPackage {
     }
 
     public float getFurU(int card) {
-        return furShares.getFloat(card * 2);
+        return furShares.getFloat(card * EngineSetting.VECTOR2_COMPONENT_COUNT);
     }
 
     public float getFurV(int card) {
-        return furShares.getFloat(card * 2 + 1);
+        return furShares.getFloat(card * EngineSetting.VECTOR2_COMPONENT_COUNT + 1);
     }
 
     // Accessible \\
@@ -266,7 +267,6 @@ public class CharacterPartPlacementStruct extends StructPackage {
         return shown && refusal == null;
     }
 
-    // Whether the placement joins at the first click rather than being set down and turned: a root part, or fur
     public boolean joinsAtOnce() {
         return root || stampHandle != null && stampHandle.hasFur();
     }

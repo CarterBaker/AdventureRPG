@@ -10,11 +10,11 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
@@ -58,14 +58,14 @@ class CharacterMeshBranch extends BranchPackage {
     private Object2ObjectOpenHashMap<String, File> meshName2File;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<String>> arrayName2TextureNames;
 
-    // History — the mesh whose undo and redo steps a rig change leaves as they are while it is held
-    private CharacterMeshDocumentInstance heldDocument;
+    // History
+    private CharacterMeshDocumentInstance heldCharacterMeshDocumentInstance;
 
-    // Preview — the mesh as shown while vertices are hidden, made again only for another rig
-    private RiggedMeshStruct shownMesh;
+    // Preview
+    private RiggedMeshStruct shownRiggedMeshStruct;
     private BooleanArrayList hiddenFaces;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -84,6 +84,7 @@ class CharacterMeshBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.meshManager = get(MeshManager.class);
         this.textureManager = get(TextureManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
@@ -93,14 +94,14 @@ class CharacterMeshBranch extends BranchPackage {
 
     // Parts \\
 
-    // The keys of every part the preview's gender wears a mesh for: the body, then each slot's starting feature
-    void collectPartKeys(CharacterDocumentInstance document, ObjectArrayList<String> partKeys) {
+    void collectPartKeys(CharacterDocumentInstance characterDocumentInstance, ObjectArrayList<String> partKeys) {
 
-        if (!document.hasPreview())
+        if (!characterDocumentInstance.hasPreview())
             return;
 
-        RaceData raceData = document.getPreviewData();
-        partKeys.add(EditorSetting.CHARACTER_EDITOR_PART_BODY);
+        RaceData raceData = characterDocumentInstance.getPreviewData();
+
+        partKeys.add(CharacterEditorSetting.CHARACTER_EDITOR_PART_BODY);
 
         if (!raceData.hasAppearance())
             return;
@@ -112,15 +113,15 @@ class CharacterMeshBranch extends BranchPackage {
                 partKeys.add(ArpgUtility.toEnumName(featureSlot));
     }
 
-    MeshHandle resolvePartMesh(CharacterDocumentInstance document, String partKey) {
+    MeshHandle resolvePartMesh(CharacterDocumentInstance characterDocumentInstance, String partKey) {
 
-        if (!document.hasPreview())
+        if (!characterDocumentInstance.hasPreview())
             return null;
 
-        RaceData raceData = document.getPreviewData();
+        RaceData raceData = characterDocumentInstance.getPreviewData();
         short genderID = characterEditorManager.getPreviewGenderID();
 
-        if (partKey.equals(EditorSetting.CHARACTER_EDITOR_PART_BODY))
+        if (partKey.equals(CharacterEditorSetting.CHARACTER_EDITOR_PART_BODY))
             return raceData.getGender(genderID).getMeshHandle();
 
         FeatureSlot featureSlot = CharacterViewUtility.toEnumOrDefault(partKey, FeatureSlot.class, null);
@@ -129,21 +130,22 @@ class CharacterMeshBranch extends BranchPackage {
             return null;
 
         FeatureHandle featureHandle = raceData.getAppearanceData().getStartingFeature(genderID, featureSlot);
+
         return featureHandle != null ? featureHandle.getMeshHandle() : null;
     }
 
     // Documents \\
 
-    // The open document of a mesh, opening its file the first time; null for a mesh with no rigged file of its own
     CharacterMeshDocumentInstance open(MeshHandle meshHandle) {
 
         if (meshHandle == null || !meshHandle.hasRig())
             return null;
 
-        CharacterMeshDocumentInstance document = meshName2MeshDocument.get(meshHandle.getMeshName());
+        CharacterMeshDocumentInstance characterMeshDocumentInstance =
+                meshName2MeshDocument.get(meshHandle.getMeshName());
 
-        if (document != null)
-            return document;
+        if (characterMeshDocumentInstance != null)
+            return characterMeshDocumentInstance;
 
         File meshFile = getMeshFile(meshHandle.getMeshName());
         ArpgObjectStruct meshArpg = meshFile.isFile() ? ArpgUtility.tryLoadObject(meshFile) : null;
@@ -151,174 +153,176 @@ class CharacterMeshBranch extends BranchPackage {
         if (meshArpg == null || !meshManager.isRiggedMesh(meshArpg))
             return null;
 
-        document = create(CharacterMeshDocumentInstance.class);
-        document.constructor(meshHandle, meshArpg, meshManager.parseRiggedMesh(meshArpg, meshFile.getName()));
-        meshName2MeshDocument.put(meshHandle.getMeshName(), document);
+        characterMeshDocumentInstance = create(CharacterMeshDocumentInstance.class);
+        characterMeshDocumentInstance.constructor(
+                meshHandle, meshArpg, meshManager.parseRiggedMesh(meshArpg, meshFile.getName()));
+        meshName2MeshDocument.put(meshHandle.getMeshName(), characterMeshDocumentInstance);
 
-        return document;
+        return characterMeshDocumentInstance;
     }
 
-    // Writes the mesh, a shape key being sculpted written back into its morph first
-    boolean save(CharacterMeshDocumentInstance document) {
+    boolean save(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (document.isEditingShape()) {
-            mesh = new RiggedMeshStruct(mesh);
-            CharacterMeshUtility.bakeShapeKey(mesh, document.getEditShape(), document.getShapeBase());
+        if (characterMeshDocumentInstance.isEditingShape()) {
+            riggedMeshStruct = new RiggedMeshStruct(riggedMeshStruct);
+            CharacterMeshUtility.bakeShapeKey(
+                    riggedMeshStruct, characterMeshDocumentInstance.getEditShape(),
+                    characterMeshDocumentInstance.getShapeBase());
         }
 
-        ArpgObjectStruct meshArpg = meshManager.toRiggedMeshArpg(mesh, document.getSourceArpg());
+        ArpgObjectStruct meshArpg =
+                meshManager.toRiggedMeshArpg(riggedMeshStruct, characterMeshDocumentInstance.getSourceArpg());
 
-        if (!ArpgUtility.tryWriteObject(getMeshFile(document.getMeshName()), meshArpg))
+        if (!ArpgUtility.tryWriteObject(getMeshFile(characterMeshDocumentInstance.getMeshName()), meshArpg))
             return false;
 
-        document.markSaved(meshArpg);
+        characterMeshDocumentInstance.markSaved(meshArpg);
+
         return true;
     }
 
-    // Reads the file back, dropping every unsaved change and the history with them
-    boolean revert(CharacterMeshDocumentInstance document) {
+    boolean revert(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        File meshFile = getMeshFile(document.getMeshName());
+        File meshFile = getMeshFile(characterMeshDocumentInstance.getMeshName());
         ArpgObjectStruct meshArpg = meshFile.isFile() ? ArpgUtility.tryLoadObject(meshFile) : null;
 
         if (meshArpg == null)
             return false;
 
-        RiggedMeshStruct mesh = meshManager.parseRiggedMesh(meshArpg, meshFile.getName());
+        RiggedMeshStruct riggedMeshStruct = meshManager.parseRiggedMesh(meshArpg, meshFile.getName());
 
-        document.replace(meshArpg, mesh);
-        characterHistoryBranch.clear(document);
-        upload(document);
+        characterMeshDocumentInstance.replace(meshArpg, riggedMeshStruct);
+        characterHistoryBranch.clear(characterMeshDocumentInstance);
+        upload(characterMeshDocumentInstance);
 
         return true;
     }
 
     // Shape Keys \\
 
-    // Sculpts a morph instead of the base: the morph is lifted into the positions every tool edits and baked back into
-    // its deltas when sculpting returns to the base, so each tool shapes it unchanged. The history is cleared on either
-    // side, since its steps hold the surface as it was being sculpted.
-    void editShape(CharacterMeshDocumentInstance document, int morphIndex) {
+    void editShape(CharacterMeshDocumentInstance characterMeshDocumentInstance, int morphIndex) {
 
-        if (document.getEditShape() == morphIndex)
+        if (characterMeshDocumentInstance.getEditShape() == morphIndex)
             return;
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (document.isEditingShape())
-            CharacterMeshUtility.bakeShapeKey(mesh, document.getEditShape(), document.getShapeBase());
+        if (characterMeshDocumentInstance.isEditingShape())
+            CharacterMeshUtility.bakeShapeKey(
+                    riggedMeshStruct, characterMeshDocumentInstance.getEditShape(),
+                    characterMeshDocumentInstance.getShapeBase());
 
         if (morphIndex != EngineSetting.INDEX_NOT_FOUND)
-            CharacterMeshUtility.liftShapeKey(mesh, morphIndex, document.getShapeBase());
+            CharacterMeshUtility.liftShapeKey(
+                    riggedMeshStruct, morphIndex, characterMeshDocumentInstance.getShapeBase());
 
-        document.setEditShape(morphIndex);
-        characterHistoryBranch.clear(document);
-        upload(document);
+        characterMeshDocumentInstance.setEditShape(morphIndex);
+        characterHistoryBranch.clear(characterMeshDocumentInstance);
+        upload(characterMeshDocumentInstance);
         characterEditorManager.notifyChanged();
     }
 
-    // A new, empty shape key under the first free numbered name, sculpted at once
-    void addShape(CharacterMeshDocumentInstance document) {
+    void addShape(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
-        int number = mesh.getMorphCount() + 1;
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        int number = riggedMeshStruct.getMorphCount() + 1;
 
-        while (mesh.getMorphIndex(EditorSetting.CHARACTER_EDITOR_SHAPE_NAME_PREFIX + number)
+        while (riggedMeshStruct.getMorphIndex(CharacterEditorSetting.CHARACTER_EDITOR_SHAPE_NAME_PREFIX + number)
                 != EngineSetting.INDEX_NOT_FOUND)
             number++;
 
-        int morphIndex = mesh.resolveMorph(EditorSetting.CHARACTER_EDITOR_SHAPE_NAME_PREFIX + number);
+        int morphIndex =
+                riggedMeshStruct.resolveMorph(CharacterEditorSetting.CHARACTER_EDITOR_SHAPE_NAME_PREFIX + number);
 
-        document.markEdited();
-        editShape(document, morphIndex);
+        characterMeshDocumentInstance.markEdited();
+        editShape(characterMeshDocumentInstance, morphIndex);
     }
 
-    // Every open mesh back to sculpting its base
     void endShapeEdits() {
-
-        for (CharacterMeshDocumentInstance document : meshName2MeshDocument.values())
-            editShape(document, EngineSetting.INDEX_NOT_FOUND);
+        for (CharacterMeshDocumentInstance characterMeshDocumentInstance : meshName2MeshDocument.values())
+            editShape(characterMeshDocumentInstance, EngineSetting.INDEX_NOT_FOUND);
     }
 
     // Edits \\
 
-    // Accepts an edit made since the history step opened, or puts the mesh back and says why it was refused
-    boolean finishEdit(CharacterMeshDocumentInstance document) {
+    boolean finishEdit(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (mesh.isEmpty())
-            return refuseEdit(document, EditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_EMPTY);
+        if (riggedMeshStruct.isEmpty())
+            return refuseEdit(
+                    characterMeshDocumentInstance, CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_EMPTY);
 
-        if (!meshManager.fitsRiggedMeshLimit(mesh))
-            return refuseEdit(document, EditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_LIMIT);
+        if (!meshManager.fitsRiggedMeshLimit(riggedMeshStruct))
+            return refuseEdit(
+                    characterMeshDocumentInstance, CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_MESH_LIMIT);
 
-        mesh.settleTriangles();
-        document.syncSelection();
-        document.markEdited();
-        characterHistoryBranch.commit(document);
-        upload(document);
+        riggedMeshStruct.settleTriangles();
+        characterMeshDocumentInstance.syncSelection();
+        characterMeshDocumentInstance.markEdited();
+        characterHistoryBranch.commit(characterMeshDocumentInstance);
+        upload(characterMeshDocumentInstance);
         characterEditorManager.notifyChanged();
 
         return true;
     }
 
-    private boolean refuseEdit(CharacterMeshDocumentInstance document, String message) {
+    private boolean refuseEdit(CharacterMeshDocumentInstance characterMeshDocumentInstance, String message) {
 
-        characterHistoryBranch.cancel(document);
-        upload(document);
+        characterHistoryBranch.cancel(characterMeshDocumentInstance);
+        upload(characterMeshDocumentInstance);
         characterEditorManager.setStatusMessage(message);
 
         return false;
     }
 
-    // A change still in progress — a held transform or a brush stroke — shown live without touching the history
-    void preview(CharacterMeshDocumentInstance document) {
-        document.markEdited();
-        upload(document);
+    void preview(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        characterMeshDocumentInstance.markEdited();
+        upload(characterMeshDocumentInstance);
     }
 
-    // The mesh rebuilt for the preview, without the faces standing on a hidden vertex
-    void upload(CharacterMeshDocumentInstance document) {
+    void upload(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        if (document.getMesh().isEmpty())
+        if (characterMeshDocumentInstance.getMesh().isEmpty())
             return;
 
-        if (!document.hasHidden()) {
-            meshManager.updateRiggedMesh(document.getMeshHandle(), document.getMesh());
+        if (!characterMeshDocumentInstance.hasHidden()) {
+            meshManager.updateRiggedMesh(
+                    characterMeshDocumentInstance.getMeshHandle(), characterMeshDocumentInstance.getMesh());
             return;
         }
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (shownMesh == null || shownMesh.getRigHandle() != mesh.getRigHandle())
-            this.shownMesh = new RiggedMeshStruct(mesh);
+        if (shownRiggedMeshStruct == null || shownRiggedMeshStruct.getRigHandle() != riggedMeshStruct.getRigHandle())
+            this.shownRiggedMeshStruct = new RiggedMeshStruct(riggedMeshStruct);
         else
-            shownMesh.set(mesh);
+            shownRiggedMeshStruct.set(riggedMeshStruct);
 
         hiddenFaces.clear();
-        hiddenFaces.size(mesh.getFaceCount());
+        hiddenFaces.size(riggedMeshStruct.getFaceCount());
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            hiddenFaces.set(f, document.isFaceHidden(f));
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            hiddenFaces.set(f, characterMeshDocumentInstance.isFaceHidden(f));
 
-        shownMesh.removeFaces(hiddenFaces);
-        meshManager.updateRiggedMesh(document.getMeshHandle(), shownMesh);
+        shownRiggedMeshStruct.removeFaces(hiddenFaces);
+        meshManager.updateRiggedMesh(characterMeshDocumentInstance.getMeshHandle(), shownRiggedMeshStruct);
     }
 
     // Textures \\
 
-    // Every texture sharing the array a mesh's first texture lives in, by name
-    ObjectArrayList<String> getTextureNames(CharacterMeshDocumentInstance document) {
+    ObjectArrayList<String> getTextureNames(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        RiggedMeshStruct mesh = document.getMesh();
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (mesh.getTextureCount() == 0)
+        if (riggedMeshStruct.getTextureCount() == 0)
             return new ObjectArrayList<>();
 
-        String arrayName = textureManager.getTextureHandleFromTextureName(mesh.getTextureName(0)).getArrayName();
+        String arrayName =
+                textureManager.getTextureHandleFromTextureName(riggedMeshStruct.getTextureName(0)).getArrayName();
         ObjectArrayList<String> textureNames = arrayName2TextureNames.get(arrayName);
 
         if (textureNames == null) {
@@ -329,9 +333,49 @@ class CharacterMeshBranch extends BranchPackage {
         return textureNames;
     }
 
+    // Bones \\
+
+    void relayBones(RigHandle rigHandle, int[] remap) {
+        for (CharacterMeshDocumentInstance characterMeshDocumentInstance : meshName2MeshDocument.values()) {
+
+            if (characterMeshDocumentInstance.getMesh().getRigHandle() != rigHandle)
+                continue;
+
+            characterWeightBranch.remapBones(characterMeshDocumentInstance.getMesh(), remap);
+
+            if (characterMeshDocumentInstance != heldCharacterMeshDocumentInstance)
+                relayHistory(characterMeshDocumentInstance, remap);
+
+            upload(characterMeshDocumentInstance);
+        }
+    }
+
+    private void relayHistory(CharacterMeshDocumentInstance characterMeshDocumentInstance, int[] remap) {
+
+        for (int i = 0; i < characterMeshDocumentInstance.getUndoSteps().size(); i++)
+            characterWeightBranch.remapBones(characterMeshDocumentInstance.getUndoSteps().get(i).getMesh(), remap);
+
+        for (int i = 0; i < characterMeshDocumentInstance.getRedoSteps().size(); i++)
+            if (!characterWeightBranch.fitsBones(
+                    characterMeshDocumentInstance.getRedoSteps().get(i).getMesh(), remap.length)) {
+                characterMeshDocumentInstance.getRedoSteps().clear();
+                return;
+            }
+
+        for (int i = 0; i < characterMeshDocumentInstance.getRedoSteps().size(); i++)
+            characterWeightBranch.remapBones(characterMeshDocumentInstance.getRedoSteps().get(i).getMesh(), remap);
+    }
+
+    void holdHistory(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        this.heldCharacterMeshDocumentInstance = characterMeshDocumentInstance;
+    }
+
+    void releaseHistory() {
+        this.heldCharacterMeshDocumentInstance = null;
+    }
+
     // Utility \\
 
-    // A mesh's file: the workspace file made known under its name, else its file below the mesh directory
     private File getMeshFile(String meshName) {
 
         File file = meshName2File.get(meshName);
@@ -339,62 +383,15 @@ class CharacterMeshBranch extends BranchPackage {
         return file != null ? file : ArpgUtility.resolveFile(meshRoot, meshName);
     }
 
-    // A workspace model's mesh file made known under the mesh's name
     void addMeshFile(String meshName, File file) {
         meshName2File.put(meshName, file);
-    }
-
-    // Bones \\
-
-    // Every open mesh on a rig whose bones changed, its undo steps with it, weighed onto its bones where they now
-    // stand, and shown again
-    void relayBones(RigHandle rigHandle, int[] remap) {
-
-        for (CharacterMeshDocumentInstance document : meshName2MeshDocument.values()) {
-
-            if (document.getMesh().getRigHandle() != rigHandle)
-                continue;
-
-            characterWeightBranch.remapBones(document.getMesh(), remap);
-
-            if (document != heldDocument)
-                relayHistory(document, remap);
-
-            upload(document);
-        }
-    }
-
-    private void relayHistory(CharacterMeshDocumentInstance document, int[] remap) {
-
-        for (int i = 0; i < document.getUndoSteps().size(); i++)
-            characterWeightBranch.remapBones(document.getUndoSteps().get(i).getMesh(), remap);
-
-        for (int i = 0; i < document.getRedoSteps().size(); i++)
-            if (!characterWeightBranch.fitsBones(document.getRedoSteps().get(i).getMesh(), remap.length)) {
-                document.getRedoSteps().clear();
-                return;
-            }
-
-        for (int i = 0; i < document.getRedoSteps().size(); i++)
-            characterWeightBranch.remapBones(document.getRedoSteps().get(i).getMesh(), remap);
-    }
-
-    // A mesh's undo and redo steps left as they are by rig changes until released, while its joined part is undone
-    // or redone with the rig the steps were recorded against
-    void holdHistory(CharacterMeshDocumentInstance document) {
-        this.heldDocument = document;
-    }
-
-    void releaseHistory() {
-        this.heldDocument = null;
     }
 
     // Accessible \\
 
     void collectDirtyDocuments(ObjectArrayList<CharacterMeshDocumentInstance> documents) {
-
-        for (CharacterMeshDocumentInstance document : meshName2MeshDocument.values())
-            if (document.isDirty())
-                documents.add(document);
+        for (CharacterMeshDocumentInstance characterMeshDocumentInstance : meshName2MeshDocument.values())
+            if (characterMeshDocumentInstance.isDirty())
+                documents.add(characterMeshDocumentInstance);
     }
 }

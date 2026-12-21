@@ -207,6 +207,21 @@ public class TransformUtility extends EngineUtility {
                 matrix.getM20() * x + matrix.getM21() * y + matrix.getM22() * z + matrix.getM23());
     }
 
+    public static float resolveClipDirectionW(Matrix4 matrix, float x, float y, float z) {
+        return matrix.getM30() * x + matrix.getM31() * y + matrix.getM32() * z;
+    }
+
+    public static float resolveClipW(Matrix4 matrix, float x, float y, float z) {
+        return matrix.getM30() * x + matrix.getM31() * y + matrix.getM32() * z + matrix.getM33();
+    }
+
+    public static Vector3 transformProjected(Matrix4 matrix, float x, float y, float z, Vector3 out) {
+
+        float clipW = resolveClipW(matrix, x, y, z);
+
+        return transformPoint(matrix, x, y, z, out).multiply(1f / clipW);
+    }
+
     // Scale \\
 
     public static void setScale(Matrix4 out, Vector3 scale) {

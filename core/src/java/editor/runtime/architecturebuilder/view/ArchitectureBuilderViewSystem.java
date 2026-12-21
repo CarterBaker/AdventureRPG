@@ -5,7 +5,7 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderManager;
-import editor.runtime.architecturebuilder.ArchitectureBuilderSetting;
+import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderSetting;
 import editor.runtime.voxelpreview.VoxelPreviewSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;

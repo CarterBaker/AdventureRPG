@@ -1,10 +1,10 @@
 package editor.runtime.dev.layers;
 
-import application.runtime.npc.NpcSystem;
-import application.runtime.player.PlayerRenderSystem;
-import application.runtime.projectile.ProjectileSystem;
-import application.runtime.sound.SoundListenerSystem;
-import application.runtime.vehicle.VehicleSystem;
+import application.bootstrap.combatpipeline.projectilemanager.ProjectileSystem;
+import application.bootstrap.entitypipeline.npcmanager.NpcSystem;
+import application.bootstrap.entitypipeline.playermanager.PlayerRenderSystem;
+import application.bootstrap.soundpipeline.soundmanager.SoundListenerSystem;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleSystem;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import engine.root.SystemPackage;

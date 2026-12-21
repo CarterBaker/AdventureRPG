@@ -2,10 +2,11 @@ package editor.bootstrap.animationeditorpipeline.animationeditormanager;
 
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
-import editor.bootstrap.animationeditorpipeline.util.AnimationEditorChannel;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.animationeditorpipeline.animationeditor.AnimationEditorChannel;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
@@ -29,88 +30,92 @@ class AnimationPropertyBranch extends BranchPackage {
     private AnimationEditorManager animationEditorManager;
     private AnimationEditBranch animationEditBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.animationEditorManager = get(AnimationEditorManager.class);
         this.animationEditBranch = get(AnimationEditBranch.class);
     }
 
     // Selection \\
 
-    void select(AnimationDocumentInstance document, String key) {
-
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.ANIMATION_EDITOR_KEY_BONE))
+    void select(AnimationDocumentInstance animationDocumentInstance, String key) {
+        if (CharacterViewUtility.getKeyName(key).equals(AnimationEditorSetting.ANIMATION_EDITOR_KEY_BONE))
             animationEditorManager.selectBone(CharacterViewUtility.getKeyIndex(key));
     }
 
     // Values \\
 
-    String getValueText(AnimationDocumentInstance document, String key) {
+    String getValueText(AnimationDocumentInstance animationDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         AnimationEditorChannel channel = AnimationEditorChannel.fromField(keyName);
 
         if (channel != null)
-            return document.hasRig() ? CharacterViewUtility.formatNumber(getChannelValue(document, key)) : "";
+            return animationDocumentInstance.hasRig()
+                    ? CharacterViewUtility.formatNumber(getChannelValue(animationDocumentInstance, key))
+                    : "";
 
         return switch (keyName) {
-            case EditorSetting.ANIMATION_EDITOR_KEY_CHARACTER -> animationEditorManager.getCharacterName() != null
-                    ? animationEditorManager.getCharacterName()
-                    : EditorSetting.CHARACTER_VIEW_NONE;
-            case EditorSetting.ANIMATION_EDITOR_KEY_LOOP -> isLooping()
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_CHARACTER ->
+                    animationEditorManager.getCharacterName() != null
+                            ? animationEditorManager.getCharacterName()
+                            : EditorSetting.CHARACTER_VIEW_NONE;
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_LOOP -> isLooping()
                     ? EditorSetting.CHARACTER_VIEW_YES
                     : EditorSetting.CHARACTER_VIEW_NO;
             default -> "";
         };
     }
 
-    boolean isValueValid(AnimationDocumentInstance document, String key, String text) {
+    boolean isValueValid(AnimationDocumentInstance animationDocumentInstance, String key, String text) {
         return AnimationEditorChannel.fromField(CharacterViewUtility.getKeyName(key)) != null
-                && document.hasRig()
+                && animationDocumentInstance.hasRig()
                 && CharacterViewUtility.isNumber(text);
     }
 
-    void setValue(AnimationDocumentInstance document, String key, String text) {
+    void setValue(AnimationDocumentInstance animationDocumentInstance, String key, String text) {
 
         animationEditorManager.pause();
-        writeComponent(document, key, CharacterViewUtility.parseNumber(text));
+        writeComponent(animationDocumentInstance, key, CharacterViewUtility.parseNumber(text));
     }
 
-    void step(AnimationDocumentInstance document, String key, int direction) {
+    void step(AnimationDocumentInstance animationDocumentInstance, String key, int direction) {
 
         AnimationEditorChannel channel = AnimationEditorChannel.fromField(CharacterViewUtility.getKeyName(key));
 
-        if (channel == null || !document.hasRig())
+        if (channel == null || !animationDocumentInstance.hasRig())
             return;
 
         animationEditorManager.pause();
-        writeComponent(document, key, getChannelValue(document, key) + direction * channel.getStep());
+        writeComponent(
+                animationDocumentInstance, key,
+                getChannelValue(animationDocumentInstance, key) + direction * channel.getStep());
     }
 
-    // One axis of one channel of the selected bone at the playhead
-    private float getChannelValue(AnimationDocumentInstance document, String key) {
+    private float getChannelValue(AnimationDocumentInstance animationDocumentInstance, String key) {
 
         AnimationEditorChannel channel = AnimationEditorChannel.fromField(CharacterViewUtility.getKeyName(key));
-        float[] pose = samplePose(document, animationEditorManager.getSelectedBoneIndex());
+        float[] pose = samplePose(animationDocumentInstance, animationEditorManager.getSelectedBoneIndex());
 
         return pose[channel.toPoseIndex(CharacterViewUtility.getKeyIndex(key))];
     }
 
-    private void writeComponent(AnimationDocumentInstance document, String key, float value) {
+    private void writeComponent(AnimationDocumentInstance animationDocumentInstance, String key, float value) {
 
         AnimationEditorChannel channel = AnimationEditorChannel.fromField(CharacterViewUtility.getKeyName(key));
         int boneIndex = animationEditorManager.getSelectedBoneIndex();
         float written = channel == AnimationEditorChannel.SCALE
-                ? Math.max(EditorSetting.ANIMATION_EDITOR_SCALE_MIN, value)
+                ? Math.max(AnimationEditorSetting.ANIMATION_EDITOR_SCALE_MIN, value)
                 : value;
 
         animationEditBranch.setKeyComponent(
-                document,
-                document.getRigHandle().getBone(boneIndex).getName(),
+                animationDocumentInstance,
+                animationDocumentInstance.getRigHandle().getBone(boneIndex).getName(),
                 animationEditorManager.getTime(),
-                samplePose(document, boneIndex),
+                samplePose(animationDocumentInstance, boneIndex),
                 channel.getChannel(),
                 CharacterViewUtility.getKeyIndex(key),
                 written);
@@ -118,13 +123,12 @@ class AnimationPropertyBranch extends BranchPackage {
 
     // Pose \\
 
-    // A bone's rotation, position and scale at the playhead, read from its curves there
-    float[] samplePose(AnimationDocumentInstance document, int boneIndex) {
+    float[] samplePose(AnimationDocumentInstance animationDocumentInstance, int boneIndex) {
 
         float[] pose = new float[AnimationEditorChannel.getPoseLength()];
         CurveStruct[] curves = animationEditBranch.findCurves(
                 animationEditorManager.getClipArpg(),
-                document.getRigHandle().getBone(boneIndex).getName());
+                animationDocumentInstance.getRigHandle().getBone(boneIndex).getName());
         float time = animationEditorManager.getTime();
 
         for (int slot = 0; slot < pose.length; slot++)
@@ -135,14 +139,12 @@ class AnimationPropertyBranch extends BranchPackage {
         return pose;
     }
 
-    // The same pose seen in a mirror down the body's middle: turns about the up-down axis and the facing axis
-    // reverse, and sideways moves reverse
     private float[] mirrorPose(float[] pose) {
 
         float[] mirrored = pose.clone();
-        int yaw = AnimationEditorChannel.ROTATION.toPoseIndex(1);
-        int roll = AnimationEditorChannel.ROTATION.toPoseIndex(2);
-        int sideways = AnimationEditorChannel.POSITION.toPoseIndex(0);
+        int yaw = AnimationEditorChannel.ROTATION.toPoseIndex(EngineSetting.AXIS_Y);
+        int roll = AnimationEditorChannel.ROTATION.toPoseIndex(EngineSetting.AXIS_Z);
+        int sideways = AnimationEditorChannel.POSITION.toPoseIndex(EngineSetting.AXIS_X);
 
         mirrored[yaw] = -pose[yaw];
         mirrored[roll] = -pose[roll];
@@ -163,11 +165,12 @@ class AnimationPropertyBranch extends BranchPackage {
 
     // Choices \\
 
-    void cycle(AnimationDocumentInstance document, String key, int direction) {
-
+    void cycle(AnimationDocumentInstance animationDocumentInstance, String key, int direction) {
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_EDITOR_KEY_CHARACTER -> animationEditorManager.cycleCharacter(direction);
-            case EditorSetting.ANIMATION_EDITOR_KEY_LOOP -> animationEditBranch.setLoop(document, !isLooping());
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_CHARACTER -> animationEditorManager.cycleCharacter(
+                    direction);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_LOOP -> animationEditBranch.setLoop(
+                    animationDocumentInstance, !isLooping());
             default -> {
             }
         }
@@ -176,61 +179,64 @@ class AnimationPropertyBranch extends BranchPackage {
     private boolean isLooping() {
         return ArpgUtility.getBoolean(
                 animationEditorManager.getClipArpg(),
-                EditorSetting.ANIMATION_EDITOR_FIELD_LOOP,
+                AnimationEditorSetting.ANIMATION_EDITOR_FIELD_LOOP,
                 false);
     }
 
     // Actions \\
 
-    void act(AnimationDocumentInstance document, String key) {
+    void act(AnimationDocumentInstance animationDocumentInstance, String key) {
 
-        if (!document.hasRig())
+        if (!animationDocumentInstance.hasRig())
             return;
 
         animationEditorManager.pause();
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.ANIMATION_EDITOR_KEY_ADD_KEY -> keyBones(document, collectSelectedBone(document));
-            case EditorSetting.ANIMATION_EDITOR_KEY_DELETE_KEY -> deleteKey(document);
-            case EditorSetting.ANIMATION_EDITOR_KEY_PREVIOUS_KEY -> jumpToKey(document, -1);
-            case EditorSetting.ANIMATION_EDITOR_KEY_NEXT_KEY -> jumpToKey(document, 1);
-            case EditorSetting.ANIMATION_EDITOR_KEY_KEY_EARLIER -> moveKey(document, -1);
-            case EditorSetting.ANIMATION_EDITOR_KEY_KEY_LATER -> moveKey(document, 1);
-            case EditorSetting.ANIMATION_EDITOR_KEY_KEY_POSE -> keyBones(document, collectKeyedBones(document));
-            case EditorSetting.ANIMATION_EDITOR_KEY_COPY_POSE -> copyPose(document);
-            case EditorSetting.ANIMATION_EDITOR_KEY_PASTE_POSE -> pastePose(document);
-            case EditorSetting.ANIMATION_EDITOR_KEY_MIRROR_POSE -> mirrorPose(document);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_ADD_KEY -> keyBones(
+                    animationDocumentInstance, collectSelectedBone(animationDocumentInstance));
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_DELETE_KEY -> deleteKey(animationDocumentInstance);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_PREVIOUS_KEY -> jumpToKey(animationDocumentInstance, -1);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_NEXT_KEY -> jumpToKey(animationDocumentInstance, 1);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_EARLIER -> moveKey(animationDocumentInstance, -1);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_LATER -> moveKey(animationDocumentInstance, 1);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_POSE -> keyBones(
+                    animationDocumentInstance, collectKeyedBones(animationDocumentInstance));
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_COPY_POSE -> copyPose(animationDocumentInstance);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_PASTE_POSE -> pastePose(animationDocumentInstance);
+            case AnimationEditorSetting.ANIMATION_EDITOR_KEY_MIRROR_POSE -> mirrorPose(animationDocumentInstance);
             default -> {
             }
         }
     }
 
-    private void keyBones(AnimationDocumentInstance document, ObjectArrayList<String> boneNames) {
+    private void keyBones(AnimationDocumentInstance animationDocumentInstance, ObjectArrayList<String> boneNames) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
         ObjectArrayList<float[]> poses = new ObjectArrayList<>(boneNames.size());
 
         for (int i = 0; i < boneNames.size(); i++)
-            poses.add(samplePose(document, rigHandle.getBoneIndex(boneNames.get(i))));
+            poses.add(samplePose(animationDocumentInstance, rigHandle.getBoneIndex(boneNames.get(i))));
 
-        animationEditBranch.writeKeys(document, boneNames, animationEditorManager.getTime(), poses);
+        animationEditBranch.writeKeys(animationDocumentInstance, boneNames, animationEditorManager.getTime(), poses);
     }
 
-    private void deleteKey(AnimationDocumentInstance document) {
+    private void deleteKey(AnimationDocumentInstance animationDocumentInstance) {
 
-        String boneName = document.getRigHandle().getBone(animationEditorManager.getSelectedBoneIndex()).getName();
+        String boneName = animationDocumentInstance.getRigHandle().getBone(
+                animationEditorManager.getSelectedBoneIndex()).getName();
         FloatArrayList keyTimes = collectKeyTimes(boneName);
         int keyIndex = animationEditBranch.findKeyIndex(keyTimes, animationEditorManager.getTime());
 
         if (keyIndex != EngineSetting.INDEX_NOT_FOUND)
-            animationEditBranch.deleteKey(document, boneName, keyTimes.getFloat(keyIndex));
+            animationEditBranch.deleteKey(animationDocumentInstance, boneName, keyTimes.getFloat(keyIndex));
     }
 
-    // Moves the playhead to the selected bone's nearest key before or after it
-    private void jumpToKey(AnimationDocumentInstance document, int direction) {
+    private void jumpToKey(AnimationDocumentInstance animationDocumentInstance, int direction) {
 
         FloatArrayList keyTimes = collectKeyTimes(
-                document.getRigHandle().getBone(animationEditorManager.getSelectedBoneIndex()).getName());
+                animationDocumentInstance.getRigHandle().getBone(
+                        animationEditorManager.getSelectedBoneIndex()).getName());
         float time = animationEditorManager.getTime();
         float target = Float.NaN;
 
@@ -238,8 +244,8 @@ class AnimationPropertyBranch extends BranchPackage {
 
             float keyTime = keyTimes.getFloat(i);
             boolean beyond = direction < 0
-                    ? keyTime < time - EditorSetting.ANIMATION_EDITOR_KEY_EPSILON
-                    : keyTime > time + EditorSetting.ANIMATION_EDITOR_KEY_EPSILON;
+                    ? keyTime < time - AnimationEditorSetting.ANIMATION_EDITOR_KEY_EPSILON
+                    : keyTime > time + AnimationEditorSetting.ANIMATION_EDITOR_KEY_EPSILON;
 
             if (beyond && (Float.isNaN(target) || (direction < 0 ? keyTime > target : keyTime < target)))
                 target = keyTime;
@@ -249,18 +255,18 @@ class AnimationPropertyBranch extends BranchPackage {
             animationEditorManager.setTime(target);
     }
 
-    // Moves the selected bone's key at the playhead one frame, never past its neighbours or before the start
-    private void moveKey(AnimationDocumentInstance document, int direction) {
+    private void moveKey(AnimationDocumentInstance animationDocumentInstance, int direction) {
 
-        String boneName = document.getRigHandle().getBone(animationEditorManager.getSelectedBoneIndex()).getName();
+        String boneName = animationDocumentInstance.getRigHandle().getBone(
+                animationEditorManager.getSelectedBoneIndex()).getName();
         FloatArrayList keyTimes = collectKeyTimes(boneName);
         int keyIndex = animationEditBranch.findKeyIndex(keyTimes, animationEditorManager.getTime());
 
         if (keyIndex == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        float frame = 1f / EditorSetting.ANIMATION_EDITOR_FRAME_RATE;
-        float epsilon = EditorSetting.ANIMATION_EDITOR_KEY_EPSILON;
+        float frame = 1f / AnimationEditorSetting.ANIMATION_EDITOR_FRAME_RATE;
+        float epsilon = AnimationEditorSetting.ANIMATION_EDITOR_KEY_EPSILON;
         float keyTime = keyTimes.getFloat(keyIndex);
         float time = CharacterViewUtility.round(keyTime + direction * frame);
         boolean afterPrevious = keyIndex == 0 || time > keyTimes.getFloat(keyIndex - 1) + epsilon;
@@ -269,26 +275,25 @@ class AnimationPropertyBranch extends BranchPackage {
         if (time < 0f || !afterPrevious || !beforeNext)
             return;
 
-        animationEditBranch.setKeyTime(document, boneName, keyTime, time);
+        animationEditBranch.setKeyTime(animationDocumentInstance, boneName, keyTime, time);
         animationEditorManager.setTime(time);
     }
 
-    private void copyPose(AnimationDocumentInstance document) {
+    private void copyPose(AnimationDocumentInstance animationDocumentInstance) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
         ObjectArrayList<float[]> poses = new ObjectArrayList<>(rigHandle.getBoneCount());
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++)
-            poses.add(samplePose(document, i));
+            poses.add(samplePose(animationDocumentInstance, i));
 
         animationEditorManager.setClipboard(rigHandle, poses);
-        animationEditorManager.setStatusMessage(EditorSetting.ANIMATION_EDITOR_MESSAGE_POSE_COPIED);
+        animationEditorManager.setStatusMessage(AnimationEditorSetting.ANIMATION_EDITOR_MESSAGE_POSE_COPIED);
     }
 
-    // Keys every bone the copied pose moves, and every bone already keyed, to the copied pose
-    private void pastePose(AnimationDocumentInstance document) {
+    private void pastePose(AnimationDocumentInstance animationDocumentInstance) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
 
         if (!animationEditorManager.hasClipboard(rigHandle))
             return;
@@ -307,19 +312,18 @@ class AnimationPropertyBranch extends BranchPackage {
             }
         }
 
-        animationEditBranch.writeKeys(document, boneNames, animationEditorManager.getTime(), poses);
+        animationEditBranch.writeKeys(animationDocumentInstance, boneNames, animationEditorManager.getTime(), poses);
     }
 
-    // Keys every bone that it or its mirror partner has keyed to its partner's pose, flipped
-    private void mirrorPose(AnimationDocumentInstance document) {
+    private void mirrorPose(AnimationDocumentInstance animationDocumentInstance) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
         ObjectArrayList<float[]> sampled = new ObjectArrayList<>(rigHandle.getBoneCount());
         ObjectArrayList<String> boneNames = new ObjectArrayList<>();
         ObjectArrayList<float[]> poses = new ObjectArrayList<>();
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++)
-            sampled.add(samplePose(document, i));
+            sampled.add(samplePose(animationDocumentInstance, i));
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++) {
 
@@ -333,23 +337,22 @@ class AnimationPropertyBranch extends BranchPackage {
             poses.add(mirrorPose(sampled.get(partner)));
         }
 
-        animationEditBranch.writeKeys(document, boneNames, animationEditorManager.getTime(), poses);
+        animationEditBranch.writeKeys(animationDocumentInstance, boneNames, animationEditorManager.getTime(), poses);
     }
 
-    // A left bone's partner is the right bone of the same name, and the other way round; a middle bone is its own
     private int resolveMirrorBone(RigHandle rigHandle, int boneIndex) {
 
         String boneName = rigHandle.getBone(boneIndex).getName();
         String partnerName = swapSuffix(
                 boneName,
-                EditorSetting.ANIMATION_EDITOR_LEFT_SUFFIX,
-                EditorSetting.ANIMATION_EDITOR_RIGHT_SUFFIX);
+                AnimationEditorSetting.ANIMATION_EDITOR_LEFT_SUFFIX,
+                AnimationEditorSetting.ANIMATION_EDITOR_RIGHT_SUFFIX);
 
         if (partnerName == null)
             partnerName = swapSuffix(
                     boneName,
-                    EditorSetting.ANIMATION_EDITOR_RIGHT_SUFFIX,
-                    EditorSetting.ANIMATION_EDITOR_LEFT_SUFFIX);
+                    AnimationEditorSetting.ANIMATION_EDITOR_RIGHT_SUFFIX,
+                    AnimationEditorSetting.ANIMATION_EDITOR_LEFT_SUFFIX);
 
         return partnerName != null && rigHandle.hasBone(partnerName) ? rigHandle.getBoneIndex(partnerName) : boneIndex;
     }
@@ -362,17 +365,20 @@ class AnimationPropertyBranch extends BranchPackage {
 
     // Keys \\
 
-    private ObjectArrayList<String> collectSelectedBone(AnimationDocumentInstance document) {
+    private ObjectArrayList<String> collectSelectedBone(AnimationDocumentInstance animationDocumentInstance) {
 
         ObjectArrayList<String> boneNames = new ObjectArrayList<>(1);
-        boneNames.add(document.getRigHandle().getBone(animationEditorManager.getSelectedBoneIndex()).getName());
+
+        boneNames.add(
+                animationDocumentInstance.getRigHandle().getBone(
+                        animationEditorManager.getSelectedBoneIndex()).getName());
+
         return boneNames;
     }
 
-    // Every bone with a track, in rig order, and the selected bone with them
-    private ObjectArrayList<String> collectKeyedBones(AnimationDocumentInstance document) {
+    private ObjectArrayList<String> collectKeyedBones(AnimationDocumentInstance animationDocumentInstance) {
 
-        RigHandle rigHandle = document.getRigHandle();
+        RigHandle rigHandle = animationDocumentInstance.getRigHandle();
         ObjectArrayList<String> boneNames = new ObjectArrayList<>();
 
         for (int i = 0; i < rigHandle.getBoneCount(); i++) {
@@ -394,9 +400,9 @@ class AnimationPropertyBranch extends BranchPackage {
         return collectKeyTimes(boneName).size();
     }
 
-    int findKeyIndexAt(AnimationDocumentInstance document, int boneIndex) {
+    int findKeyIndexAt(AnimationDocumentInstance animationDocumentInstance, int boneIndex) {
         return animationEditBranch.findKeyIndex(
-                collectKeyTimes(document.getRigHandle().getBone(boneIndex).getName()),
+                collectKeyTimes(animationDocumentInstance.getRigHandle().getBone(boneIndex).getName()),
                 animationEditorManager.getTime());
     }
 

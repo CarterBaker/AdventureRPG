@@ -1,5 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.RecordingCurveUtility;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
@@ -22,6 +23,9 @@ public class RecordingProjectileTrackStruct extends RecordingTrackStruct {
     private final FloatArrayList orientationsY;
     private final FloatArrayList orientationsZ;
 
+    // Scratch
+    private final Quaternion orientationScratch;
+
     // Constructor \\
 
     public RecordingProjectileTrackStruct(String itemName) {
@@ -34,6 +38,9 @@ public class RecordingProjectileTrackStruct extends RecordingTrackStruct {
         this.orientationsX = new FloatArrayList();
         this.orientationsY = new FloatArrayList();
         this.orientationsZ = new FloatArrayList();
+
+        // Scratch
+        this.orientationScratch = new Quaternion();
     }
 
     // Management \\
@@ -57,7 +64,7 @@ public class RecordingProjectileTrackStruct extends RecordingTrackStruct {
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.PROJECTILE;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_PROJECTILE;
     }
 
     @Override
@@ -68,12 +75,11 @@ public class RecordingProjectileTrackStruct extends RecordingTrackStruct {
         if (property.isPosition())
             return readPlaceSample(property, sample);
 
-        return RecordingCurveUtility.toEulerAngle(
-                property,
+        return RecordingCurveUtility.toEulerAngle(property, orientationScratch.set(
                 orientationsW.getFloat(sample),
                 orientationsX.getFloat(sample),
                 orientationsY.getFloat(sample),
-                orientationsZ.getFloat(sample));
+                orientationsZ.getFloat(sample)));
     }
 
     // Accessible \\

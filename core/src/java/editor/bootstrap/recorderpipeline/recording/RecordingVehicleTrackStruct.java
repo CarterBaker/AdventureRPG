@@ -1,8 +1,9 @@
 package editor.bootstrap.recorderpipeline.recording;
 
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.RecordingCurveUtility;
-import editor.runtime.EditorSetting;
+import engine.util.mathematics.quaternions.Quaternion;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -39,6 +40,9 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
     private final FloatArrayList sailHoists;
     private final FloatArrayList doorOpenings;
 
+    // Scratch
+    private final Quaternion orientationScratch;
+
     // Constructor \\
 
     public RecordingVehicleTrackStruct(String vehicleName, int mastCount, int sailCount, int doorCount) {
@@ -61,35 +65,37 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
         this.braceAngles = new FloatArrayList();
         this.sailHoists = new FloatArrayList();
         this.doorOpenings = new FloatArrayList();
+
+        // Scratch
+        this.orientationScratch = new Quaternion();
     }
 
     // Management \\
 
-    public void addSample(float time, VehicleInstance vehicle) {
+    public void addSample(float time, VehicleInstance vehicleInstance) {
 
-        addPlace(time, vehicle.getWorldPositionStruct().getChunkCoordinate(),
-                vehicle.getWorldPositionStruct().getPosition());
+        addPlace(time, vehicleInstance.getWorldPositionStruct().getChunkCoordinate(),
+                vehicleInstance.getWorldPositionStruct().getPosition());
 
-        orientationsW.add(vehicle.getOrientation().getW());
-        orientationsX.add(vehicle.getOrientation().getX());
-        orientationsY.add(vehicle.getOrientation().getY());
-        orientationsZ.add(vehicle.getOrientation().getZ());
-        rudderAngles.add(vehicle.getRudderAngle());
-        throttles.add(vehicle.getThrottle());
-        inflations.add(vehicle.getInflation());
-        anchored.add(vehicle.isAnchored() ? 1 : 0);
+        orientationsW.add(vehicleInstance.getOrientation().getW());
+        orientationsX.add(vehicleInstance.getOrientation().getX());
+        orientationsY.add(vehicleInstance.getOrientation().getY());
+        orientationsZ.add(vehicleInstance.getOrientation().getZ());
+        rudderAngles.add(vehicleInstance.getRudderAngle());
+        throttles.add(vehicleInstance.getThrottle());
+        inflations.add(vehicleInstance.getInflation());
+        anchored.add(vehicleInstance.isAnchored() ? 1 : 0);
 
         for (int i = 0; i < mastCount; i++)
-            braceAngles.add(vehicle.getBraceAngle(i));
+            braceAngles.add(vehicleInstance.getBraceAngle(i));
 
         for (int i = 0; i < sailCount; i++)
-            sailHoists.add(vehicle.getSailHoist(i));
+            sailHoists.add(vehicleInstance.getSailHoist(i));
 
         for (int i = 0; i < doorCount; i++)
-            doorOpenings.add(vehicle.getDoorOpening(i));
+            doorOpenings.add(vehicleInstance.getDoorOpening(i));
     }
 
-    // The value of one mast, sail or door at the sample blended toward the next
     public float blendPart(FloatArrayList column, int partCount, int partIndex, int sample, float blend) {
 
         float from = column.getFloat(sample * partCount + partIndex);
@@ -109,21 +115,21 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.VEHICLE;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_VEHICLE;
     }
 
     @Override
     public int getCurveCount() {
-        return RecorderCurveProperty.VEHICLE.length + mastCount + sailCount + doorCount;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_VEHICLE.length + mastCount + sailCount + doorCount;
     }
 
     @Override
     public RecorderCurveProperty getCurveProperty(int slot) {
 
-        int partSlot = slot - RecorderCurveProperty.VEHICLE.length;
+        int partSlot = slot - RecorderSetting.RECORDER_CURVE_PROPERTIES_VEHICLE.length;
 
         if (partSlot < 0)
-            return RecorderCurveProperty.VEHICLE[slot];
+            return RecorderSetting.RECORDER_CURVE_PROPERTIES_VEHICLE[slot];
 
         if (partSlot < mastCount)
             return RecorderCurveProperty.BRACE;
@@ -134,7 +140,7 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
     @Override
     public int getCurvePart(int slot) {
 
-        int partSlot = slot - RecorderCurveProperty.VEHICLE.length;
+        int partSlot = slot - RecorderSetting.RECORDER_CURVE_PROPERTIES_VEHICLE.length;
 
         if (partSlot < 0)
             return super.getCurvePart(slot);
@@ -145,7 +151,6 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
         return partSlot < mastCount + sailCount ? partSlot - mastCount : partSlot - mastCount - sailCount;
     }
 
-    // A mast, sail or door is named with its number, counted from one
     @Override
     public String getCurveLabel(int slot) {
 
@@ -153,7 +158,8 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
 
         return part < 0
                 ? super.getCurveLabel(slot)
-                : String.format(EditorSetting.RECORDER_CURVE_PART_FORMAT, getCurveProperty(slot).getLabel(), part + 1);
+                : String.format(
+                        RecorderSetting.RECORDER_CURVE_PART_FORMAT, getCurveProperty(slot).getLabel(), part + 1);
     }
 
     @Override
@@ -162,12 +168,11 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
         RecorderCurveProperty property = getCurveProperty(slot);
 
         return switch (property) {
-            case YAW, PITCH, ROLL -> RecordingCurveUtility.toEulerAngle(
-                    property,
+            case YAW, PITCH, ROLL -> RecordingCurveUtility.toEulerAngle(property, orientationScratch.set(
                     orientationsW.getFloat(sample),
                     orientationsX.getFloat(sample),
                     orientationsY.getFloat(sample),
-                    orientationsZ.getFloat(sample));
+                    orientationsZ.getFloat(sample)));
             case RUDDER -> rudderAngles.getFloat(sample);
             case THROTTLE -> throttles.getFloat(sample);
             case INFLATION -> inflations.getFloat(sample);

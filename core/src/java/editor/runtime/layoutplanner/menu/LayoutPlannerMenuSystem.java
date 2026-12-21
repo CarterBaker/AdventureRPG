@@ -3,12 +3,12 @@ package editor.runtime.layoutplanner.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 import editor.bootstrap.layoutplannerpipeline.layoutplannermanager.LayoutPlannerManager;
-import editor.runtime.layoutplanner.LayoutPlannerSetting;
 import editor.runtime.layoutplanner.view.LayoutPlannerViewSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -61,7 +61,7 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.viewerMenu = menuManager.openMenu(LayoutPlannerSetting.MENU_VIEWER, window);
     }
 

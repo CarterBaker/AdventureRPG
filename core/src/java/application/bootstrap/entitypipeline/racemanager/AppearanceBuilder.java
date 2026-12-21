@@ -151,7 +151,7 @@ class AppearanceBuilder extends BuilderPackage {
 
     private Color[] parseColors(ArpgObjectStruct appearanceArpg, String sourceName) {
 
-        Color[] colors = new Color[SkinnedColor.VALUES.length];
+        Color[] colors = new Color[GeometrySetting.SKINNED_COLOR_COUNT];
         ArpgObjectStruct colorsArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_COLORS)
                 ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_COLORS)
                 : new ArpgObjectStruct();
@@ -162,7 +162,7 @@ class AppearanceBuilder extends BuilderPackage {
 
             String key = ArpgUtility.toEnumName(skinnedColor);
 
-            colors[skinnedColor.ordinal()] = ArpgUtility.hasArray(colorsArpg, key)
+            colors[skinnedColor.getIndex()] = ArpgUtility.hasArray(colorsArpg, key)
                     ? toColor(ArpgUtility.validateArray(colorsArpg, key, EngineSetting.COLOR_RGB_CHANNEL_COUNT))
                     : new Color(EngineSetting.COLOR_WHITE);
         }
@@ -172,7 +172,7 @@ class AppearanceBuilder extends BuilderPackage {
 
     private Color[][] parsePalettes(ArpgObjectStruct appearanceArpg, Color[] colors, String sourceName) {
 
-        Color[][] palettes = new Color[SkinnedColor.VALUES.length][];
+        Color[][] palettes = new Color[GeometrySetting.SKINNED_COLOR_COUNT][];
         ArpgObjectStruct palettesArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_PALETTES)
                 ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_PALETTES)
                 : new ArpgObjectStruct();
@@ -180,10 +180,10 @@ class AppearanceBuilder extends BuilderPackage {
         validateKeys(palettesArpg, SkinnedColor.class, EntitySetting.APPEARANCE_KEY_PALETTES, sourceName);
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            palettes[skinnedColor.ordinal()] = parsePalette(
+            palettes[skinnedColor.getIndex()] = parsePalette(
                     palettesArpg,
                     ArpgUtility.toEnumName(skinnedColor),
-                    colors[skinnedColor.ordinal()],
+                    colors[skinnedColor.getIndex()],
                     sourceName);
 
         return palettes;
@@ -226,7 +226,7 @@ class AppearanceBuilder extends BuilderPackage {
 
     private float[] parseDetails(ArpgObjectStruct appearanceArpg, String sourceName) {
 
-        float[] details = new float[SkinnedDetail.VALUES.length];
+        float[] details = new float[GeometrySetting.SKINNED_DETAIL_COUNT];
         ArpgObjectStruct detailsArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_DETAILS)
                 ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_DETAILS)
                 : new ArpgObjectStruct();
@@ -234,10 +234,10 @@ class AppearanceBuilder extends BuilderPackage {
         validateKeys(detailsArpg, SkinnedDetail.class, EntitySetting.APPEARANCE_KEY_DETAILS, sourceName);
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            details[skinnedDetail.ordinal()] = ArpgUtility.getFloat(
+            details[skinnedDetail.getIndex()] = ArpgUtility.getFloat(
                     detailsArpg,
                     ArpgUtility.toEnumName(skinnedDetail),
-                    EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.ordinal()]);
+                    EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.getIndex()]);
 
         return details;
     }

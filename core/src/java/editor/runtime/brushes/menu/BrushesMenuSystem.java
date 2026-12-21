@@ -1,13 +1,13 @@
 package editor.runtime.brushes.menu;
 
+import application.bootstrap.brushpipeline.brush.BrushHandle;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
-import application.bootstrap.brushpipeline.brush.BrushHandle;
-import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import editor.runtime.brushes.BrushesSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -60,7 +60,7 @@ public class BrushesMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.brushesMenu = menuManager.openMenu(BrushesSetting.MENU_BRUSHES, window);
     }
 

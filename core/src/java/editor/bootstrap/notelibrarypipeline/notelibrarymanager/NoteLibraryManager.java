@@ -9,7 +9,7 @@ import application.bootstrap.musicpipeline.util.NoteUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.notelibrarypipeline.NoteLibrarySetting;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 
@@ -143,7 +143,7 @@ public class NoteLibraryManager extends ManagerPackage {
 
         letGoPreview();
         this.selectedPitch = pitch;
-        this.previewHandle = samplerManager.noteOn(instrumentID, pitch, EditorSetting.RECORDER_NOTE_VELOCITY);
+        this.previewHandle = samplerManager.noteOn(instrumentID, pitch, RecorderSetting.RECORDER_NOTE_VELOCITY);
         this.previewLeft = NoteLibrarySetting.NOTE_LIBRARY_PREVIEW_SECONDS;
         setStatus(NoteLibrarySetting.NOTE_LIBRARY_STATUS_PLAYING + NoteUtility.toNoteName(pitch));
     }

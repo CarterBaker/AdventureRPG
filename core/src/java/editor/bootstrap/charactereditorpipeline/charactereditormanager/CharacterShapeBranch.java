@@ -2,11 +2,11 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -53,17 +53,17 @@ class CharacterShapeBranch extends BranchPackage {
     private CharacterSelectionBranch characterSelectionBranch;
 
     // Stroke
-    private RiggedMeshStruct mesh;
-    private CharacterMeshDocumentInstance strokeDocument;
+    private RiggedMeshStruct riggedMeshStruct;
+    private CharacterMeshDocumentInstance strokeCharacterMeshDocumentInstance;
     private FloatArrayList positions;
     private IntArrayList mirrors;
     private boolean mirrored;
 
-    // Pose — the skinning the stroke works through, null in the bind pose, and the unrounded bind positions under it
+    // Pose
     private Matrix4[] skinningMatrices;
     private FloatArrayList bindPositions;
 
-    // Topology — each vertex's faces and neighbours, packed one run per vertex
+    // Topology
     private IntArrayList faceStarts;
     private IntArrayList vertexFaces;
     private IntArrayList neighbourStarts;
@@ -85,7 +85,7 @@ class CharacterShapeBranch extends BranchPackage {
     private Vector3 pointScratch;
     private Matrix4 blendScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -122,6 +122,7 @@ class CharacterShapeBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
@@ -130,18 +131,16 @@ class CharacterShapeBranch extends BranchPackage {
 
     // Stroke \\
 
-    // Opens a stroke on the surface the skinning matrices pose when given (the pose struck this frame), in the bind
-    // pose otherwise
-    void beginStroke(CharacterMeshDocumentInstance document, Matrix4[] skinningMatrices) {
+    void beginStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance, Matrix4[] skinningMatrices) {
 
-        this.mesh = document.getMesh();
-        this.strokeDocument = document;
+        this.riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        this.strokeCharacterMeshDocumentInstance = characterMeshDocumentInstance;
         this.skinningMatrices = skinningMatrices;
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
         int floats = vertexCount * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
-        characterHistoryBranch.begin(document);
+        characterHistoryBranch.begin(characterMeshDocumentInstance);
         positions.clear();
         positions.size(floats);
         bindPositions.clear();
@@ -152,19 +151,19 @@ class CharacterShapeBranch extends BranchPackage {
         for (int v = 0; v < vertexCount; v++) {
 
             if (skinningMatrices != null) {
-                bindPositions.add(mesh.getX(v));
-                bindPositions.add(mesh.getY(v));
-                bindPositions.add(mesh.getZ(v));
+                bindPositions.add(riggedMeshStruct.getX(v));
+                bindPositions.add(riggedMeshStruct.getY(v));
+                bindPositions.add(riggedMeshStruct.getZ(v));
             }
 
-            placeSurface(v, mesh.getX(v), mesh.getY(v), mesh.getZ(v));
+            placeSurface(v, riggedMeshStruct.getX(v), riggedMeshStruct.getY(v), riggedMeshStruct.getZ(v));
         }
 
         this.mirrored = characterEditorManager.isMirror();
         mirrors.clear();
 
         if (mirrored)
-            mirrors.addAll(characterSelectionBranch.resolveMirror(document));
+            mirrors.addAll(characterSelectionBranch.resolveMirror(characterMeshDocumentInstance));
 
         buildTopology();
 
@@ -174,22 +173,21 @@ class CharacterShapeBranch extends BranchPackage {
         shares.size(vertexCount);
     }
 
-    // One stamp of the tool over the vertices under the brush, each at the strength the brush has there
     void stroke(
-            CharacterMeshDocumentInstance document,
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
             EditorTool tool,
             IntArrayList vertices,
             FloatArrayList strengths,
-            CharacterStampStruct stamp) {
+            CharacterStampStruct characterStampStruct) {
 
-        if (vertices.isEmpty() || mesh != document.getMesh())
+        if (vertices.isEmpty() || riggedMeshStruct != characterMeshDocumentInstance.getMesh())
             return;
 
         resolveArea(vertices, strengths);
         moves.clear();
 
         for (int i = 0; i < vertices.size(); i++) {
-            resolveMove(tool, vertices.getInt(i), strengths.getFloat(i), stamp);
+            resolveMove(tool, vertices.getInt(i), strengths.getFloat(i), characterStampStruct);
             toBindMove(vertices.getInt(i));
             moves.add(move.x);
             moves.add(move.y);
@@ -197,18 +195,21 @@ class CharacterShapeBranch extends BranchPackage {
         }
 
         for (int i = 0; i < vertices.size(); i++)
-            share(vertices.getInt(i), moves.getFloat(i * 3), moves.getFloat(i * 3 + 1), moves.getFloat(i * 3 + 2));
+            share(
+                    vertices.getInt(i), moves.getFloat(i * EngineSetting.AXIS_COUNT),
+                    moves.getFloat(i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y),
+                    moves.getFloat(i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z));
 
         apply();
     }
 
-    void endStroke(CharacterMeshDocumentInstance document) {
+    void endStroke(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
-        if (document.hasOpenStep())
-            characterMeshBranch.finishEdit(document);
+        if (characterMeshDocumentInstance.hasOpenStep())
+            characterMeshBranch.finishEdit(characterMeshDocumentInstance);
 
-        this.mesh = null;
-        this.strokeDocument = null;
+        this.riggedMeshStruct = null;
+        this.strokeCharacterMeshDocumentInstance = null;
         this.skinningMatrices = null;
         positions.clear();
         bindPositions.clear();
@@ -217,78 +218,87 @@ class CharacterShapeBranch extends BranchPackage {
 
     // Moves \\
 
-    private void resolveMove(EditorTool tool, int vertexIndex, float strength, CharacterStampStruct stamp) {
+    private void resolveMove(
+            EditorTool tool,
+            int vertexIndex,
+            float strength,
+            CharacterStampStruct characterStampStruct) {
 
-        float reach = strength * stamp.getRadius() * stamp.getDirection();
+        float reach = strength * characterStampStruct.getRadius() * characterStampStruct.getDirection();
         int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float x = positions.getFloat(base);
-        float y = positions.getFloat(base + 1);
-        float z = positions.getFloat(base + 2);
+        float y = positions.getFloat(base + EngineSetting.AXIS_Y);
+        float z = positions.getFloat(base + EngineSetting.AXIS_Z);
 
         switch (tool) {
-            case BRUSH -> move.set(areaNormal).multiply(reach * EditorSetting.CHARACTER_SCULPT_DRAW_RATE);
+            case BRUSH -> move.set(areaNormal).multiply(reach * CharacterEditorSetting.CHARACTER_SCULPT_DRAW_RATE);
             case INFLATE -> {
                 resolveVertexNormal(vertexIndex, normal);
-                move.set(normal).multiply(reach * EditorSetting.CHARACTER_SCULPT_INFLATE_RATE);
+                move.set(normal).multiply(reach * CharacterEditorSetting.CHARACTER_SCULPT_INFLATE_RATE);
             }
             case SMOOTH -> {
                 resolveNeighbourAverage(vertexIndex, move);
-                move.subtract(x, y, z).multiply(strength * EditorSetting.CHARACTER_SCULPT_SMOOTH_RATE);
+                move.subtract(x, y, z).multiply(strength * CharacterEditorSetting.CHARACTER_SCULPT_SMOOTH_RATE);
             }
             case PINCH -> {
-                Vector3 view = stamp.getViewDirection();
-                Vector3 center = stamp.getCenter();
+                Vector3 view = characterStampStruct.getViewDirection();
+                Vector3 center = characterStampStruct.getCenter();
 
                 move.set(center.x - x, center.y - y, center.z - z);
+
                 float along = move.x * view.x + move.y * view.y + move.z * view.z;
+
                 move.subtract(view.x * along, view.y * along, view.z * along)
-                        .multiply(strength * stamp.getDirection() * EditorSetting.CHARACTER_SCULPT_PINCH_RATE);
+                        .multiply(strength * characterStampStruct.getDirection()
+                                * CharacterEditorSetting.CHARACTER_SCULPT_PINCH_RATE);
             }
             case CREASE -> {
-                Vector3 view = stamp.getViewDirection();
-                Vector3 center = stamp.getCenter();
+                Vector3 view = characterStampStruct.getViewDirection();
+                Vector3 center = characterStampStruct.getCenter();
 
                 move.set(center.x - x, center.y - y, center.z - z);
+
                 float along = move.x * view.x + move.y * view.y + move.z * view.z;
+
                 move.subtract(view.x * along, view.y * along, view.z * along)
-                        .multiply(strength * EditorSetting.CHARACTER_SCULPT_CREASE_PINCH_RATE)
-                        .add(areaNormal.x * -reach * EditorSetting.CHARACTER_SCULPT_CREASE_RATE,
-                                areaNormal.y * -reach * EditorSetting.CHARACTER_SCULPT_CREASE_RATE,
-                                areaNormal.z * -reach * EditorSetting.CHARACTER_SCULPT_CREASE_RATE);
+                        .multiply(strength * CharacterEditorSetting.CHARACTER_SCULPT_CREASE_PINCH_RATE)
+                        .add(areaNormal.x * -reach * CharacterEditorSetting.CHARACTER_SCULPT_CREASE_RATE,
+                                areaNormal.y * -reach * CharacterEditorSetting.CHARACTER_SCULPT_CREASE_RATE,
+                                areaNormal.z * -reach * CharacterEditorSetting.CHARACTER_SCULPT_CREASE_RATE);
             }
             case RELAX -> {
                 resolveNeighbourAverage(vertexIndex, move);
                 resolveVertexNormal(vertexIndex, normal);
                 move.subtract(x, y, z);
+
                 float along = move.x * normal.x + move.y * normal.y + move.z * normal.z;
+
                 move.subtract(normal.x * along, normal.y * along, normal.z * along)
-                        .multiply(strength * EditorSetting.CHARACTER_SCULPT_RELAX_RATE);
+                        .multiply(strength * CharacterEditorSetting.CHARACTER_SCULPT_RELAX_RATE);
             }
             case FLATTEN -> {
                 float distance = (x - areaCenter.x) * areaNormal.x
                         + (y - areaCenter.y) * areaNormal.y
                         + (z - areaCenter.z) * areaNormal.z;
-                move.set(areaNormal).multiply(
-                        -distance * strength * stamp.getDirection() * EditorSetting.CHARACTER_SCULPT_FLATTEN_RATE);
+
+                move.set(areaNormal).multiply(-distance * strength * characterStampStruct.getDirection()
+                        * CharacterEditorSetting.CHARACTER_SCULPT_FLATTEN_RATE);
             }
-            case NUDGE -> move.set(stamp.getDrag()).multiply(strength);
+            case NUDGE -> move.set(characterStampStruct.getDrag()).multiply(strength);
             default -> move.set(0f, 0f, 0f);
         }
     }
 
-    // A move made on the posed surface carried back to the bind pose through the linear part of its vertex's blended
-    // skinning matrix, so it is shared and mirrored where the mesh file holds the vertex
     private void toBindMove(int vertexIndex) {
 
         if (skinningMatrices == null)
             return;
 
-        CharacterMeshUtility.resolveBlend(mesh, vertexIndex, skinningMatrices, blendScratch);
+        CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
         blendScratch.inverse();
         CharacterPoseUtility.transformDirection(blendScratch, move.x, move.y, move.z, move);
     }
 
-    // A vertex's move, and with mirror on its mirror's, added to what each takes from this stamp
     private void share(int vertexIndex, float dx, float dy, float dz) {
 
         accumulate(vertexIndex, dx, dy, dz);
@@ -298,7 +308,8 @@ class CharacterShapeBranch extends BranchPackage {
 
         int mirror = mirrors.getInt(vertexIndex);
 
-        if (mirror != EngineSetting.INDEX_NOT_FOUND && characterEditorManager.isInRegion(strokeDocument, mirror))
+        if (mirror != EngineSetting.INDEX_NOT_FOUND
+                && characterEditorManager.isInRegion(strokeCharacterMeshDocumentInstance, mirror))
             accumulate(mirror, -dx, dy, dz);
     }
 
@@ -310,13 +321,11 @@ class CharacterShapeBranch extends BranchPackage {
             touched.add(vertexIndex);
 
         accumulated.set(base, accumulated.getFloat(base) + dx);
-        accumulated.set(base + 1, accumulated.getFloat(base + 1) + dy);
-        accumulated.set(base + 2, accumulated.getFloat(base + 2) + dz);
+        accumulated.set(base + 1, accumulated.getFloat(base + EngineSetting.AXIS_Y) + dy);
+        accumulated.set(base + EngineSetting.AXIS_Z, accumulated.getFloat(base + EngineSetting.AXIS_Z) + dz);
         shares.set(vertexIndex, shares.getFloat(vertexIndex) + 1f);
     }
 
-    // Every vertex the stamp reached moved in the bind pose by the mean of what it took, written rounded and laid
-    // again on the surface the stroke works on, the stamp's moves cleared
     private void apply() {
 
         FloatArrayList bind = skinningMatrices != null ? bindPositions : positions;
@@ -334,19 +343,19 @@ class CharacterShapeBranch extends BranchPackage {
 
             shares.set(vertexIndex, 0f);
             CharacterMeshUtility.setRoundedPosition(
-                    mesh,
+                    riggedMeshStruct,
                     vertexIndex,
                     bind.getFloat(base),
-                    bind.getFloat(base + 1),
-                    bind.getFloat(base + 2));
-            placeSurface(vertexIndex, bind.getFloat(base), bind.getFloat(base + 1), bind.getFloat(base + 2));
+                    bind.getFloat(base + EngineSetting.AXIS_Y),
+                    bind.getFloat(base + EngineSetting.AXIS_Z));
+            placeSurface(
+                    vertexIndex, bind.getFloat(base), bind.getFloat(base + EngineSetting.AXIS_Y),
+                    bind.getFloat(base + EngineSetting.AXIS_Z));
         }
 
         touched.clear();
     }
 
-    // Where a vertex at a bind position stands on the surface the stroke works on: posed by its blended skinning
-    // matrix while posed, the bind position itself otherwise
     private void placeSurface(int vertexIndex, float x, float y, float z) {
 
         int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
@@ -354,18 +363,17 @@ class CharacterShapeBranch extends BranchPackage {
         if (skinningMatrices == null)
             pointScratch.set(x, y, z);
         else {
-            CharacterMeshUtility.resolveBlend(mesh, vertexIndex, skinningMatrices, blendScratch);
+            CharacterMeshUtility.resolveBlend(riggedMeshStruct, vertexIndex, skinningMatrices, blendScratch);
             CharacterPoseUtility.transformPoint(blendScratch, x, y, z, pointScratch);
         }
 
         positions.set(base, pointScratch.x);
         positions.set(base + 1, pointScratch.y);
-        positions.set(base + 2, pointScratch.z);
+        positions.set(base + EngineSetting.AXIS_Z, pointScratch.z);
     }
 
     // Area \\
 
-    // The brushed area's centre and facing, each vertex counted by the strength the brush has on it
     private void resolveArea(IntArrayList vertices, FloatArrayList strengths) {
 
         float total = 0f;
@@ -381,8 +389,8 @@ class CharacterShapeBranch extends BranchPackage {
 
             areaCenter.add(
                     positions.getFloat(base) * strength,
-                    positions.getFloat(base + 1) * strength,
-                    positions.getFloat(base + 2) * strength);
+                    positions.getFloat(base + EngineSetting.AXIS_Y) * strength,
+                    positions.getFloat(base + EngineSetting.AXIS_Z) * strength);
             resolveVertexNormal(vertexIndex, normal);
             areaNormal.add(normal.x * strength, normal.y * strength, normal.z * strength);
             total += strength;
@@ -394,7 +402,6 @@ class CharacterShapeBranch extends BranchPackage {
         normalize(areaNormal);
     }
 
-    // The sum of the faces a vertex stands on, each by its own facing, as a unit vector
     private void resolveVertexNormal(int vertexIndex, Vector3 out) {
 
         out.set(0f, 0f, 0f);
@@ -407,13 +414,12 @@ class CharacterShapeBranch extends BranchPackage {
         normalize(out);
     }
 
-    // A quad's facing across its diagonals, as its winding gives it, scaled by its size
     private void resolveFaceNormal(int faceIndex, Vector3 out) {
 
-        int a = mesh.getFaceVertex(faceIndex, 0) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
-        int b = mesh.getFaceVertex(faceIndex, 1) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
-        int c = mesh.getFaceVertex(faceIndex, 2) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
-        int d = mesh.getFaceVertex(faceIndex, 3) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int a = riggedMeshStruct.getFaceVertex(faceIndex, 0) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int b = riggedMeshStruct.getFaceVertex(faceIndex, 1) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int c = riggedMeshStruct.getFaceVertex(faceIndex, 2) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int d = riggedMeshStruct.getFaceVertex(faceIndex, 3) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float ux = positions.getFloat(c) - positions.getFloat(a);
         float uy = positions.getFloat(c + 1) - positions.getFloat(a + 1);
         float uz = positions.getFloat(c + 2) - positions.getFloat(a + 2);
@@ -431,7 +437,9 @@ class CharacterShapeBranch extends BranchPackage {
         int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         if (start == end) {
-            out.set(positions.getFloat(base), positions.getFloat(base + 1), positions.getFloat(base + 2));
+            out.set(
+                    positions.getFloat(base), positions.getFloat(base + EngineSetting.AXIS_Y),
+                    positions.getFloat(base + EngineSetting.AXIS_Z));
             return;
         }
 
@@ -452,7 +460,7 @@ class CharacterShapeBranch extends BranchPackage {
 
     private void normalize(Vector3 vector) {
 
-        float epsilon = EditorSetting.CHARACTER_MESH_SPAN_EPSILON;
+        float epsilon = CharacterEditorSetting.CHARACTER_MESH_SPAN_EPSILON;
 
         if (vector.lengthSquared() > epsilon * epsilon)
             vector.normalize();
@@ -462,20 +470,19 @@ class CharacterShapeBranch extends BranchPackage {
 
     // Topology \\
 
-    // Each vertex's faces and its neighbours along their edges, one run per vertex in vertex order
     private void buildTopology() {
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         fill(faceStarts, vertexCount + 1);
         fill(neighbourStarts, vertexCount + 1);
         edges.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int a = mesh.getFaceVertex(f, c);
-                int b = mesh.getFaceVertex(f, mesh.getNextCorner(f, c));
+                int a = riggedMeshStruct.getFaceVertex(f, c);
+                int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                 if (!isRepeatedCorner(f, c))
                     faceStarts.set(a + 1, faceStarts.getInt(a + 1) + 1);
@@ -493,17 +500,17 @@ class CharacterShapeBranch extends BranchPackage {
 
     private void fillRuns() {
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
 
         fill(vertexFaces, faceStarts.getInt(vertexCount));
         fill(neighbours, neighbourStarts.getInt(vertexCount));
         shares.clear();
         shares.size(vertexCount * 2);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
                 if (!isRepeatedCorner(f, c))
-                    placeRun(vertexFaces, faceStarts, mesh.getFaceVertex(f, c), 0, f);
+                    placeRun(vertexFaces, faceStarts, riggedMeshStruct.getFaceVertex(f, c), 0, f);
 
         LongIterator edgeIterator = edges.iterator();
 
@@ -518,7 +525,6 @@ class CharacterShapeBranch extends BranchPackage {
         }
     }
 
-    // Writes one entry into a vertex's run, counting the run's fill in the shares scratch at an offset
     private void placeRun(IntArrayList runs, IntArrayList starts, int vertexIndex, int offset, int value) {
 
         int filled = (int) shares.getFloat(offset + vertexIndex);
@@ -527,11 +533,10 @@ class CharacterShapeBranch extends BranchPackage {
         shares.set(offset + vertexIndex, filled + 1);
     }
 
-    // A corner standing on the same vertex as an earlier one of its face, as a quad folded into a triangle has
     private boolean isRepeatedCorner(int faceIndex, int corner) {
 
         for (int c = 0; c < corner; c++)
-            if (mesh.getFaceVertex(faceIndex, c) == mesh.getFaceVertex(faceIndex, corner))
+            if (riggedMeshStruct.getFaceVertex(faceIndex, c) == riggedMeshStruct.getFaceVertex(faceIndex, corner))
                 return true;
 
         return false;

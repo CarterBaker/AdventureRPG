@@ -1,8 +1,9 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.util.RecordingSampleUtility;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
+import engine.util.mathematics.curves.CurveUtility;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 
@@ -49,7 +50,7 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
             long previousElapsed = elapsedMillis.getLong(elapsedMillis.size() - 1);
             long jump = elapsed - previousElapsed - Math.round((time - previousTime) * EngineSetting.MILLIS_PER_SECOND);
 
-            if (Math.abs(jump) >= EditorSetting.RECORDER_CLOCK_JUMP_MILLIS)
+            if (Math.abs(jump) >= RecorderSetting.RECORDER_CLOCK_JUMP_MILLIS)
                 addJump(time, jump);
         }
 
@@ -58,17 +59,11 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
     }
 
     public void addJump(float time, long millis) {
+
         jumpTimes.add(time);
         jumpMillis.add(millis);
     }
 
-    public void shiftTimes(float seconds) {
-        RecordingSampleUtility.shiftTimes(times, seconds);
-        RecordingSampleUtility.shiftTimes(jumpTimes, seconds);
-    }
-
-    // The clock at the time: along its curve when it has one, else blended between samples with every jump within
-    // the ramp before it eased in
     public long evaluate(float time, float rampSeconds) {
 
         int slot = findCurveSlot(RecorderCurveProperty.TIME);
@@ -79,7 +74,6 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
         return Math.round(resolveRecorded(time) - resolveRampedJumps(time, rampSeconds));
     }
 
-    // The clock as recorded at the time, a jump landing whole on the sample it was taken at
     private double resolveRecorded(float time) {
 
         int sample = RecordingSampleUtility.findSample(times, time);
@@ -98,7 +92,6 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
         return from + (to - jump - from) * (double) blend;
     }
 
-    // The jump that landed on the sample at this time, none when the clock ran on as real time did
     private long findJump(float time) {
 
         for (int i = 0; i < jumpTimes.size(); i++)
@@ -108,7 +101,6 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
         return 0L;
     }
 
-    // How much of every jump still easing in at the time is yet to be swept through
     private double resolveRampedJumps(float time, float rampSeconds) {
 
         if (rampSeconds <= 0f)
@@ -123,7 +115,7 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
             if (since < 0f || since >= rampSeconds)
                 continue;
 
-            remaining += jumpMillis.getLong(i) * (1.0 - RecordingSampleUtility.smoothStep(since / rampSeconds));
+            remaining += jumpMillis.getLong(i) * (1.0 - CurveUtility.smoothstepClamped(since / rampSeconds));
         }
 
         return remaining;
@@ -133,12 +125,12 @@ public class RecordingClockTrackStruct extends RecordingCurveTrackStruct {
 
     @Override
     public String getTrackLabel() {
-        return EditorSetting.RECORDER_TRACK_LABEL_CLOCK;
+        return RecorderSetting.RECORDER_TRACK_LABEL_CLOCK;
     }
 
     @Override
     protected RecorderCurveProperty[] getCurveProperties() {
-        return RecorderCurveProperty.CLOCK;
+        return RecorderSetting.RECORDER_CURVE_PROPERTIES_CLOCK;
     }
 
     @Override

@@ -1,14 +1,15 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.util.RecordingCurveUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.curves.CurveKeyMode;
+import engine.util.mathematics.curves.CurveUtility;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -41,7 +42,7 @@ class RecordingCurveBranch extends BranchPackage {
     private DoubleArrayList targets;
     private DoubleArrayList slopes;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -60,35 +61,38 @@ class RecordingCurveBranch extends BranchPackage {
 
     // Fit \\
 
-    // The slot's curve, laid from its samples the first time it is asked for; false when the track holds no samples
-    boolean ensureCurve(RecordingCurveTrackStruct track, int slot, WorldHandle worldHandle) {
+    boolean ensureCurve(RecordingCurveTrackStruct recordingCurveTrackStruct, int slot, WorldHandle worldHandle) {
 
-        if (track.hasCurve(slot))
+        if (recordingCurveTrackStruct.hasCurve(slot))
             return true;
 
-        if (track.isEmpty())
+        if (recordingCurveTrackStruct.isEmpty())
             return false;
 
-        track.setCurve(slot, fitCurve(track, slot, worldHandle));
+        recordingCurveTrackStruct.setCurve(slot, fitCurve(recordingCurveTrackStruct, slot, worldHandle));
+
         return true;
     }
 
-    // A curve laid again from what the slot recorded, whatever was done to it since
-    void refitCurve(RecordingCurveTrackStruct track, int slot, WorldHandle worldHandle) {
-        if (!track.isEmpty())
-            track.setCurve(slot, fitCurve(track, slot, worldHandle));
+    void refitCurve(RecordingCurveTrackStruct recordingCurveTrackStruct, int slot, WorldHandle worldHandle) {
+        if (!recordingCurveTrackStruct.isEmpty())
+            recordingCurveTrackStruct.setCurve(slot, fitCurve(recordingCurveTrackStruct, slot, worldHandle));
     }
 
-    private RecordingCurveStruct fitCurve(RecordingCurveTrackStruct track, int slot, WorldHandle worldHandle) {
+    private RecordingCurveStruct fitCurve(
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
+            int slot,
+            WorldHandle worldHandle) {
 
-        RecorderCurveKind kind = track.getCurveProperty(slot).getKind();
-        RecordingCurveStruct curve = new RecordingCurveStruct(track.getCurveProperty(slot), track.getCurvePart(slot));
+        RecorderCurveKind kind = recordingCurveTrackStruct.getCurveProperty(slot).getKind();
+        RecordingCurveStruct recordingCurveStruct = new RecordingCurveStruct(
+                recordingCurveTrackStruct.getCurveProperty(slot), recordingCurveTrackStruct.getCurvePart(slot));
 
-        readSamples(track, slot, worldHandle, kind.isWrapping());
+        readSamples(recordingCurveTrackStruct, slot, worldHandle, kind.isWrapping());
 
         int last = fitTimes.size() - 1;
-        int keyLimit = Math.max(EditorSetting.RECORDER_CURVE_MAX_KEYS, (int) Math.ceil(
-                (fitTimes.getFloat(last) - fitTimes.getFloat(0)) * EditorSetting.RECORDER_CURVE_MAX_KEYS_PER_SECOND));
+        int keyLimit = Math.max(RecorderSetting.RECORDER_CURVE_MAX_KEYS, (int) Math.ceil(
+                (fitTimes.getFloat(last) - fitTimes.getFloat(0)) * RecorderSetting.RECORDER_CURVE_MAX_KEYS_PER_SECOND));
 
         keySamples.clear();
         keySamples.add(0);
@@ -97,20 +101,19 @@ class RecordingCurveBranch extends BranchPackage {
             keySamples.add(last);
 
         do {
-            layKeys(curve);
-            measureSpans(curve);
+            layKeys(recordingCurveStruct);
+            measureSpans(recordingCurveStruct);
         } while (splitSpans(kind.getTolerance(), keyLimit));
 
-        return curve;
+        return recordingCurveStruct;
     }
 
-    // A key at every sample chosen, each aligned along the slope that keeps the curve nearest the samples about it
-    private void layKeys(RecordingCurveStruct curve) {
+    private void layKeys(RecordingCurveStruct recordingCurveStruct) {
 
         int count = keySamples.size();
 
         solveSlopes();
-        curve.clear();
+        recordingCurveStruct.clear();
 
         for (int i = 0; i < count; i++) {
 
@@ -119,15 +122,14 @@ class RecordingCurveBranch extends BranchPackage {
             float after = i < count - 1 ? fitTimes.getFloat(keySamples.getInt(i + 1)) - time : 0f;
             double slope = slopes.getDouble(i);
 
-            curve.appendKey(time, fitValues.getDouble(keySamples.getInt(i)), CurveKeyMode.ALIGNED,
-                    -before / 3f, -slope * before / 3.0, after / 3f, slope * after / 3.0);
+            recordingCurveStruct.appendKey(time, fitValues.getDouble(keySamples.getInt(i)), CurveKeyMode.ALIGNED,
+                    CurveUtility.toHandleOffset(-before), CurveUtility.toHandleOffset(-slope * before),
+                    CurveUtility.toHandleOffset(after), CurveUtility.toHandleOffset(slope * after));
         }
 
-        curve.resolveHandles();
+        recordingCurveStruct.resolveHandles();
     }
 
-    // The slope through every key that keeps the curve nearest every sample between the keys, solved for all keys at
-    // once; a slight pull toward the slope through each key's neighbours holds a key with no samples beside it steady
     private void solveSlopes() {
 
         int count = keySamples.size();
@@ -144,7 +146,7 @@ class RecordingCurveBranch extends BranchPackage {
             slopes.add(0.0);
         }
 
-        if (count < 2)
+        if (count < RecorderSetting.RECORDER_CURVE_FIT_MIN_KEYS)
             return;
 
         for (int span = 0; span < count - 1; span++)
@@ -155,7 +157,7 @@ class RecordingCurveBranch extends BranchPackage {
             int from = keySamples.getInt(Math.max(0, i - 1));
             int to = keySamples.getInt(Math.min(count - 1, i + 1));
             double reach = fitTimes.getFloat(to) - fitTimes.getFloat(from);
-            double steadiness = EditorSetting.RECORDER_CURVE_FIT_STEADINESS * reach * reach;
+            double steadiness = RecorderSetting.RECORDER_CURVE_FIT_STEADINESS * reach * reach;
 
             diagonals.set(i, diagonals.getDouble(i) + steadiness);
             targets.set(i, targets.getDouble(i)
@@ -170,14 +172,15 @@ class RecordingCurveBranch extends BranchPackage {
             targets.set(i, targets.getDouble(i) - factor * targets.getDouble(i - 1));
         }
 
-        slopes.set(count - 1, targets.getDouble(count - 1) / diagonals.getDouble(count - 1));
+        int last = count - 1;
 
-        for (int i = count - 2; i >= 0; i--)
+        slopes.set(last, targets.getDouble(last) / diagonals.getDouble(last));
+
+        for (int i = last - 1; i >= 0; i--)
             slopes.set(i, (targets.getDouble(i) - uppers.getDouble(i) * slopes.getDouble(i + 1))
                     / diagonals.getDouble(i));
     }
 
-    // How every sample between two keys pulls on the slopes at both, the curve between them a cubic through both keys
     private void accumulateSpan(int span) {
 
         int from = keySamples.getInt(span);
@@ -189,14 +192,12 @@ class RecordingCurveBranch extends BranchPackage {
 
         for (int sample = from + 1; sample < to; sample++) {
 
-            double u = (fitTimes.getFloat(sample) - startTime) / length;
-            double u2 = u * u;
-            double u3 = u2 * u;
-            double startPull = length * (u3 - 2.0 * u2 + u);
-            double endPull = length * (u3 - u2);
+            double share = (fitTimes.getFloat(sample) - startTime) / length;
+            double startPull = length * CurveUtility.hermiteStartTangentWeight(share);
+            double endPull = length * CurveUtility.hermiteEndTangentWeight(share);
             double rest = fitValues.getDouble(sample)
-                    - (2.0 * u3 - 3.0 * u2 + 1.0) * startValue
-                    - (3.0 * u2 - 2.0 * u3) * endValue;
+                    - CurveUtility.hermiteStartWeight(share) * startValue
+                    - CurveUtility.hermiteEndWeight(share) * endValue;
 
             diagonals.set(span, diagonals.getDouble(span) + startPull * startPull);
             uppers.set(span, uppers.getDouble(span) + startPull * endPull);
@@ -206,7 +207,7 @@ class RecordingCurveBranch extends BranchPackage {
         }
     }
 
-    private void measureSpans(RecordingCurveStruct curve) {
+    private void measureSpans(RecordingCurveStruct recordingCurveStruct) {
 
         spanErrors.clear();
         spanWorst.clear();
@@ -214,12 +215,10 @@ class RecordingCurveBranch extends BranchPackage {
         for (int span = 0; span < keySamples.size() - 1; span++) {
             spanErrors.add(0.0);
             spanWorst.add(EngineSetting.INDEX_NOT_FOUND);
-            measureSpan(curve, span);
+            measureSpan(recordingCurveStruct, span);
         }
     }
 
-    // A key made of the sample furthest out in every span past the tolerance that strays further than either span
-    // beside it, from the last span back so the places of those before stay true; false when none was made
     private boolean splitSpans(double tolerance, int keyLimit) {
 
         boolean split = false;
@@ -241,10 +240,13 @@ class RecordingCurveBranch extends BranchPackage {
         return split;
     }
 
-    // The slot's samples no closer together than the fit reads them, the first and last always among them
-    private void readSamples(RecordingCurveTrackStruct track, int slot, WorldHandle worldHandle, boolean wrapping) {
+    private void readSamples(
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
+            int slot,
+            WorldHandle worldHandle,
+            boolean wrapping) {
 
-        FloatArrayList times = track.getTimes();
+        FloatArrayList times = recordingCurveTrackStruct.getTimes();
         float lastTime = Float.NEGATIVE_INFINITY;
 
         fitTimes.clear();
@@ -254,13 +256,14 @@ class RecordingCurveBranch extends BranchPackage {
 
             float time = times.getFloat(sample);
 
-            if (sample != times.size() - 1 && time - lastTime < EditorSetting.RECORDER_CURVE_FIT_INTERVAL)
+            if (sample != times.size() - 1 && time - lastTime < RecorderSetting.RECORDER_CURVE_FIT_INTERVAL)
                 continue;
 
-            double value = RecordingCurveUtility.readSample(track, slot, sample, worldHandle);
+            double value = RecordingCurveUtility.readSample(recordingCurveTrackStruct, slot, sample, worldHandle);
 
             if (wrapping && !fitValues.isEmpty()) {
                 double previous = fitValues.getDouble(fitValues.size() - 1);
+
                 value = previous + RecordingCurveUtility.wrapDegrees(value - previous);
             }
 
@@ -270,15 +273,15 @@ class RecordingCurveBranch extends BranchPackage {
         }
     }
 
-    // How far the curve strays from the samples between two of its keys, and at which sample furthest
-    private void measureSpan(RecordingCurveStruct curve, int span) {
+    private void measureSpan(RecordingCurveStruct recordingCurveStruct, int span) {
 
         double worstError = 0.0;
         int worst = EngineSetting.INDEX_NOT_FOUND;
 
         for (int sample = keySamples.getInt(span) + 1; sample < keySamples.getInt(span + 1); sample++) {
 
-            double error = Math.abs(curve.evaluate(fitTimes.getFloat(sample)) - fitValues.getDouble(sample));
+            double error =
+                    Math.abs(recordingCurveStruct.evaluate(fitTimes.getFloat(sample)) - fitValues.getDouble(sample));
 
             if (error > worstError) {
                 worstError = error;
@@ -292,31 +295,33 @@ class RecordingCurveBranch extends BranchPackage {
 
     // Frame \\
 
-    // The least value the curve reaches across the stretch of the take, its keys and their handles there included
-    double resolveMinimum(RecordingCurveStruct curve, float from, float to) {
-        return resolveExtreme(curve, from, to, false);
+    double resolveMinimum(RecordingCurveStruct recordingCurveStruct, float from, float to) {
+        return resolveExtreme(recordingCurveStruct, from, to, false);
     }
 
-    double resolveMaximum(RecordingCurveStruct curve, float from, float to) {
-        return resolveExtreme(curve, from, to, true);
+    double resolveMaximum(RecordingCurveStruct recordingCurveStruct, float from, float to) {
+        return resolveExtreme(recordingCurveStruct, from, to, true);
     }
 
-    private double resolveExtreme(RecordingCurveStruct curve, float from, float to, boolean greatest) {
+    private double resolveExtreme(RecordingCurveStruct recordingCurveStruct, float from, float to, boolean greatest) {
 
-        double extreme = curve.evaluate(from);
+        double extreme = recordingCurveStruct.evaluate(from);
 
-        for (int i = 1; i <= EditorSetting.RECORDER_GRAPH_FRAME_SAMPLES; i++)
-            extreme = pick(extreme, curve.evaluate(from + (to - from) * i / EditorSetting.RECORDER_GRAPH_FRAME_SAMPLES),
+        for (int i = 1; i <= RecorderSetting.RECORDER_GRAPH_FRAME_SAMPLES; i++)
+            extreme = pick(
+                    extreme,
+                    recordingCurveStruct.evaluate(
+                            from + (to - from) * i / RecorderSetting.RECORDER_GRAPH_FRAME_SAMPLES),
                     greatest);
 
-        for (int i = 0; i < curve.size(); i++) {
+        for (int i = 0; i < recordingCurveStruct.size(); i++) {
 
-            if (curve.getTime(i) < from || curve.getTime(i) > to)
+            if (recordingCurveStruct.getTime(i) < from || recordingCurveStruct.getTime(i) > to)
                 continue;
 
-            extreme = pick(extreme, curve.getValue(i), greatest);
-            extreme = pick(extreme, curve.getValue(i) + curve.getInValue(i), greatest);
-            extreme = pick(extreme, curve.getValue(i) + curve.getOutValue(i), greatest);
+            extreme = pick(extreme, recordingCurveStruct.getValue(i), greatest);
+            extreme = pick(extreme, recordingCurveStruct.getValue(i) + recordingCurveStruct.getInValue(i), greatest);
+            extreme = pick(extreme, recordingCurveStruct.getValue(i) + recordingCurveStruct.getOutValue(i), greatest);
         }
 
         return extreme;

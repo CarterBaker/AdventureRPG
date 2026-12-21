@@ -37,7 +37,6 @@ public class DialogueTrainerQuestionStruct extends StructPackage {
 
     // Management \\
 
-    // A tag chosen, or chosen again to keep the word
     public void choose(int option) {
         this.chosen = option == chosen ? EngineSetting.INDEX_NOT_FOUND : option;
     }

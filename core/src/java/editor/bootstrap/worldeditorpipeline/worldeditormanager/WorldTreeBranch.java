@@ -4,7 +4,7 @@ import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import engine.root.BranchPackage;
 import engine.root.UtilityPackage.InternalException;
 
@@ -24,10 +24,11 @@ class WorldTreeBranch extends BranchPackage {
     private TreeManager treeManager;
     private WorldEditorManager worldEditorManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.treeManager = get(TreeManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
@@ -40,14 +41,14 @@ class WorldTreeBranch extends BranchPackage {
 
     // Live Edit \\
 
-    private void rebuildTree(InfoEntryStruct entry) {
-
+    private void rebuildTree(InfoEntryStruct infoEntryStruct) {
         try {
-            treeManager.rebuildSpecies(entry.getEntryName(), entry.getArpg());
-            worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_TREE_LIVE + entry.getEntryName());
+            treeManager.rebuildSpecies(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
+            worldEditorManager.setStatusMessage(
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_TREE_LIVE + infoEntryStruct.getEntryName());
         } catch (InternalException e) {
             errorLog(e.getMessage());
-            worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_TREE_REFUSED + e.getMessage());
+            worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_TREE_REFUSED + e.getMessage());
         }
     }
 }

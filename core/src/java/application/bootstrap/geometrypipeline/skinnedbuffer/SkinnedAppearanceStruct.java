@@ -60,14 +60,14 @@ public class SkinnedAppearanceStruct extends StructPackage {
 
     public void setBoneMask(SkinnedBoneMaskStruct skinnedBoneMaskStruct) {
 
-        texels[0] = skinnedBoneMaskStruct.getMode().ordinal();
+        texels[0] = skinnedBoneMaskStruct.getMode().getIndex();
         skinnedBoneMaskStruct.write(texels, getMaskTexel() * EngineSetting.COLOR_CHANNEL_COUNT);
     }
 
     public void setOverlay(SkinnedOverlay skinnedOverlay, SkinnedOverlayStruct skinnedOverlayStruct, int styleIndex) {
 
         int base = (getMaskTexel() + GeometrySetting.SKINNED_BONE_MASK_TEXELS
-                + skinnedOverlay.ordinal() * GeometrySetting.SKINNED_OVERLAY_TEXELS)
+                + skinnedOverlay.getIndex() * GeometrySetting.SKINNED_OVERLAY_TEXELS)
                 * EngineSetting.COLOR_CHANNEL_COUNT;
 
         if (skinnedOverlayStruct != null) {
@@ -97,7 +97,7 @@ public class SkinnedAppearanceStruct extends StructPackage {
 
     public void setColor(SkinnedColor skinnedColor, Color color) {
 
-        int base = (GeometrySetting.SKINNED_APPEARANCE_HEADER_TEXELS + skinnedColor.ordinal())
+        int base = (GeometrySetting.SKINNED_APPEARANCE_HEADER_TEXELS + skinnedColor.getIndex())
                 * EngineSetting.COLOR_CHANNEL_COUNT;
 
         texels[base + EngineSetting.RGBA_RED_OFFSET] = color.r;
@@ -107,8 +107,8 @@ public class SkinnedAppearanceStruct extends StructPackage {
     }
 
     public void setDetail(SkinnedDetail skinnedDetail, float amount) {
-        texels[(GeometrySetting.SKINNED_APPEARANCE_HEADER_TEXELS + SkinnedColor.VALUES.length)
-                * EngineSetting.COLOR_CHANNEL_COUNT + skinnedDetail.ordinal()] = amount;
+        texels[(GeometrySetting.SKINNED_APPEARANCE_HEADER_TEXELS + GeometrySetting.SKINNED_COLOR_COUNT)
+                * EngineSetting.COLOR_CHANNEL_COUNT + skinnedDetail.getIndex()] = amount;
     }
 
     public void setSpringBones(SkinnedBoneMaskStruct springSkinnedBoneMaskStruct) {
@@ -159,11 +159,11 @@ public class SkinnedAppearanceStruct extends StructPackage {
 
     private static int getVariantTexel() {
         return getMaskTexel() + GeometrySetting.SKINNED_BONE_MASK_TEXELS
-                + SkinnedOverlay.VALUES.length * GeometrySetting.SKINNED_OVERLAY_TEXELS;
+                + GeometrySetting.SKINNED_OVERLAY_COUNT * GeometrySetting.SKINNED_OVERLAY_TEXELS;
     }
 
     private static int getMaskTexel() {
-        return GeometrySetting.SKINNED_APPEARANCE_HEADER_TEXELS + SkinnedColor.VALUES.length
+        return GeometrySetting.SKINNED_APPEARANCE_HEADER_TEXELS + GeometrySetting.SKINNED_COLOR_COUNT
                 + GeometrySetting.SKINNED_APPEARANCE_DETAIL_TEXELS;
     }
 }

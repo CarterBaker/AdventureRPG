@@ -4,8 +4,8 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -37,9 +37,9 @@ class WorldSelectionBranch extends BranchPackage {
     private int shownPlacementRevision;
 
     // Point
-    private final WorldImagePointStruct imagePoint = new WorldImagePointStruct();
+    private WorldImagePointStruct worldImagePointStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -47,10 +47,14 @@ class WorldSelectionBranch extends BranchPackage {
         // Selection
         this.selected = new ObjectArrayList<>();
         this.shownPlacementRevision = EngineSetting.INDEX_NOT_FOUND;
+
+        // Point
+        this.worldImagePointStruct = new WorldImagePointStruct();
     }
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.worldPlacementBranch = get(WorldPlacementBranch.class);
@@ -58,7 +62,6 @@ class WorldSelectionBranch extends BranchPackage {
 
     // Sync \\
 
-    // Placements cleared or reloaded away from under the selection leave it
     void sync(WorldHandle worldHandle) {
 
         int placementRevision = worldManager.getPlacementRevision();
@@ -75,10 +78,10 @@ class WorldSelectionBranch extends BranchPackage {
                 selected.remove(i);
     }
 
-    private boolean stands(WorldPlacementStruct[] placements, WorldPlacementStruct placement) {
+    private boolean stands(WorldPlacementStruct[] placements, WorldPlacementStruct worldPlacementStruct) {
 
         for (int i = 0; i < placements.length; i++)
-            if (placements[i] == placement)
+            if (placements[i] == worldPlacementStruct)
                 return true;
 
         return false;
@@ -86,41 +89,39 @@ class WorldSelectionBranch extends BranchPackage {
 
     // Pick \\
 
-    // The placement the mode holds nearest an image position within a reach in image pixels, null when none is near
     WorldPlacementStruct findNear(WorldHandle worldHandle, double imageX, double imageY, double reachPixels) {
 
         WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
         WorldEditorMode mode = worldEditorManager.getMode();
         double nearestSq = reachPixels * reachPixels;
-        WorldPlacementStruct nearest = null;
+        WorldPlacementStruct nearestWorldPlacementStruct = null;
 
         for (int i = 0; i < placements.length; i++) {
 
             if (!mode.holds(placements[i].getKind()))
                 continue;
 
-            imagePoint.locateImage(worldHandle, placements[i].getWorldX(), placements[i].getWorldZ());
+            worldImagePointStruct.locateImage(worldHandle, placements[i].getWorldX(), placements[i].getWorldZ());
 
-            double deltaX = imagePoint.imageDeltaX(worldHandle, imagePoint.getImageX(), imageX);
-            double deltaY = imagePoint.imageDeltaY(worldHandle, imagePoint.getImageY(), imageY);
+            double deltaX = worldImagePointStruct.imageDeltaX(worldHandle, worldImagePointStruct.getImageX(), imageX);
+            double deltaY = worldImagePointStruct.imageDeltaY(worldHandle, worldImagePointStruct.getImageY(), imageY);
             double distanceSq = deltaX * deltaX + deltaY * deltaY;
 
             if (distanceSq > nearestSq)
                 continue;
 
             nearestSq = distanceSq;
-            nearest = placements[i];
+            nearestWorldPlacementStruct = placements[i];
         }
 
-        return nearest;
+        return nearestWorldPlacementStruct;
     }
 
     // Selection \\
 
-    // A click picks alone, Shift toggles, Ctrl takes out; a click on nothing clears unless a modifier is held
-    void click(WorldPlacementStruct placement, boolean add, boolean subtract) {
+    void click(WorldPlacementStruct worldPlacementStruct, boolean add, boolean subtract) {
 
-        if (placement == null) {
+        if (worldPlacementStruct == null) {
 
             if (!add && !subtract)
                 clear();
@@ -129,24 +130,23 @@ class WorldSelectionBranch extends BranchPackage {
         }
 
         if (subtract) {
-            deselect(placement);
+            deselect(worldPlacementStruct);
             return;
         }
 
-        if (add && selected.contains(placement)) {
-            deselect(placement);
+        if (add && selected.contains(worldPlacementStruct)) {
+            deselect(worldPlacementStruct);
             return;
         }
 
         if (!add)
             selected.clear();
 
-        selected.add(placement);
-        worldEditorManager.editPlacement(placement);
+        selected.add(worldPlacementStruct);
+        worldEditorManager.editPlacement(worldPlacementStruct);
         describe();
     }
 
-    // Every placement in an image rectangle joins, leaves, or alone becomes the selection
     void box(
             WorldHandle worldHandle,
             double minImageX,
@@ -167,10 +167,10 @@ class WorldSelectionBranch extends BranchPackage {
             if (!mode.holds(placements[i].getKind()))
                 continue;
 
-            imagePoint.locateImage(worldHandle, placements[i].getWorldX(), placements[i].getWorldZ());
+            worldImagePointStruct.locateImage(worldHandle, placements[i].getWorldX(), placements[i].getWorldZ());
 
-            double pixelX = imagePoint.getImageX();
-            double pixelY = imagePoint.getImageY();
+            double pixelX = worldImagePointStruct.getImageX();
+            double pixelY = worldImagePointStruct.getImageY();
 
             if (pixelX < minImageX || pixelX > maxImageX || pixelY < minImageY || pixelY > maxImageY)
                 continue;
@@ -187,11 +187,11 @@ class WorldSelectionBranch extends BranchPackage {
         describe();
     }
 
-    private void deselect(WorldPlacementStruct placement) {
+    private void deselect(WorldPlacementStruct worldPlacementStruct) {
 
-        selected.remove(placement);
+        selected.remove(worldPlacementStruct);
 
-        if (worldEditorManager.isPlacementEdited(placement))
+        if (worldEditorManager.isPlacementEdited(worldPlacementStruct))
             worldEditorManager.detachPlacement();
 
         describe();
@@ -209,24 +209,27 @@ class WorldSelectionBranch extends BranchPackage {
 
     // Edit \\
 
-    // Everything selected moved as far across the image, each refused move leaving its placement as it was
     void move(WorldHandle worldHandle, double deltaImageX, double deltaImageY) {
 
         String refusal = null;
 
         for (int i = 0; i < selected.size(); i++) {
 
-            WorldPlacementStruct previous = selected.get(i);
+            WorldPlacementStruct previousWorldPlacementStruct = selected.get(i);
 
-            imagePoint.locateImage(worldHandle, previous.getWorldX(), previous.getWorldZ());
-            imagePoint.locateBlock(
-                    worldHandle, imagePoint.getImageX() + deltaImageX, imagePoint.getImageY() + deltaImageY);
+            worldImagePointStruct.locateImage(
+                    worldHandle, previousWorldPlacementStruct.getWorldX(), previousWorldPlacementStruct.getWorldZ());
+            worldImagePointStruct.locateBlock(
+                    worldHandle, worldImagePointStruct.getImageX() + deltaImageX,
+                    worldImagePointStruct.getImageY() + deltaImageY);
 
-            WorldPlacementStruct moved = previous.moveTo(imagePoint.getBlockX(), imagePoint.getBlockZ());
-            String moveRefusal = worldPlacementBranch.replace(worldHandle, previous, moved);
+            WorldPlacementStruct movedWorldPlacementStruct = previousWorldPlacementStruct.moveTo(
+                    worldImagePointStruct.getBlockX(), worldImagePointStruct.getBlockZ());
+            String moveRefusal =
+                    worldPlacementBranch.replace(worldHandle, previousWorldPlacementStruct, movedWorldPlacementStruct);
 
             if (moveRefusal == null)
-                selected.set(i, moved);
+                selected.set(i, movedWorldPlacementStruct);
             else
                 refusal = moveRefusal;
         }
@@ -236,14 +239,13 @@ class WorldSelectionBranch extends BranchPackage {
         if (!selected.isEmpty())
             worldEditorManager.editPlacement(selected.get(selected.size() - 1));
 
-        worldEditorManager.setStatusMessage(refusal != null ? refusal : EditorSetting.WORLD_EDITOR_MESSAGE_MOVED);
+        worldEditorManager.setStatusMessage(refusal != null ? refusal : WorldEditorSetting.WORLD_EDITOR_MESSAGE_MOVED);
     }
 
-    // Everything selected taken away together
     void delete(WorldHandle worldHandle) {
 
         if (selected.isEmpty()) {
-            worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_SELECTED);
+            worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_SELECTED);
             return;
         }
 
@@ -255,20 +257,16 @@ class WorldSelectionBranch extends BranchPackage {
             worldPlacementBranch.remove(worldHandle, selected.get(i));
 
         selected.clear();
-        worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_DELETED + count);
+        worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_DELETED + count);
     }
 
     private void describe() {
-        worldEditorManager.setStatusMessage(selected.size() + EditorSetting.WORLD_EDITOR_MESSAGE_SELECTED);
+        worldEditorManager.setStatusMessage(selected.size() + WorldEditorSetting.WORLD_EDITOR_MESSAGE_SELECTED);
     }
 
     // Accessible \\
 
-    boolean isSelected(WorldPlacementStruct placement) {
-        return selected.contains(placement);
-    }
-
-    boolean hasSelection() {
-        return !selected.isEmpty();
+    boolean isSelected(WorldPlacementStruct worldPlacementStruct) {
+        return selected.contains(worldPlacementStruct);
     }
 }

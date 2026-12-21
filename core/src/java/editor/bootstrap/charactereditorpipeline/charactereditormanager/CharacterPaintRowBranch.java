@@ -1,10 +1,10 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import editor.bootstrap.imageeditorpipeline.util.MapRowUtility;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -26,10 +26,11 @@ class CharacterPaintRowBranch extends BranchPackage {
     private CharacterPaintPropertyBranch characterPaintPropertyBranch;
     private CharacterMapBranch characterMapBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.characterPaintPropertyBranch = get(CharacterPaintPropertyBranch.class);
         this.characterMapBranch = get(CharacterMapBranch.class);
     }
@@ -38,33 +39,36 @@ class CharacterPaintRowBranch extends BranchPackage {
 
     void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterPaintCanvasInstance canvas = characterPaintPropertyBranch.getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = characterPaintPropertyBranch.getCanvas();
 
-        if (canvas == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_NO_TEXTURE));
+        if (characterPaintCanvasInstance == null) {
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_PAINT_HEADER_NO_TEXTURE));
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_PAINT
-                + CharacterViewUtility.toResourceLabel(canvas.getTextureName())));
-        rows.add(CharacterViewRowStruct.header(canvas.getLayerName(canvas.getActiveLayer())));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_PAINT_HEADER_PAINT
+                + CharacterViewUtility.toResourceLabel(characterPaintCanvasInstance.getTextureName())));
+        rows.add(
+                CharacterViewRowStruct.header(
+                        characterPaintCanvasInstance.getLayerName(characterPaintCanvasInstance.getActiveLayer())));
 
-        if (canvas.getActiveLayer() > 0)
+        if (characterPaintCanvasInstance.getActiveLayer() > 0)
             rows.add(CharacterViewRowStruct.number(
-                    EditorSetting.CHARACTER_PAINT_KEY_OPACITY,
-                    EditorSetting.CHARACTER_PAINT_LABEL_OPACITY,
-                    characterPaintPropertyBranch.getValueText(EditorSetting.CHARACTER_PAINT_KEY_OPACITY)));
+                    CharacterEditorSetting.CHARACTER_PAINT_KEY_OPACITY,
+                    CharacterEditorSetting.CHARACTER_PAINT_LABEL_OPACITY,
+                    characterPaintPropertyBranch.getValueText(CharacterEditorSetting.CHARACTER_PAINT_KEY_OPACITY)));
     }
 
-    // The colour as the Color Wheel lists it: hue, saturation and brightness, then red, green and blue
     void buildColorRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_HSB));
-        addChannels(rows, EditorSetting.CHARACTER_PAINT_KEY_HSB, EditorSetting.CHARACTER_PAINT_HSB_LABELS,
-                EditorSetting.CHARACTER_PAINT_HSB_STEP);
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_RGB));
-        addChannels(rows, EditorSetting.CHARACTER_PAINT_KEY_COLOR, EditorSetting.CHARACTER_PAINT_COLOR_LABELS,
-                EditorSetting.CHARACTER_PAINT_COLOR_STEP);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_PAINT_HEADER_HSB));
+        addChannels(
+                rows, CharacterEditorSetting.CHARACTER_PAINT_KEY_HSB, CharacterEditorSetting.CHARACTER_PAINT_HSB_LABELS,
+                CharacterEditorSetting.CHARACTER_PAINT_HSB_STEP);
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_PAINT_HEADER_RGB));
+        addChannels(
+                rows, CharacterEditorSetting.CHARACTER_PAINT_KEY_COLOR,
+                CharacterEditorSetting.CHARACTER_PAINT_COLOR_LABELS, CharacterEditorSetting.CHARACTER_PAINT_COLOR_STEP);
     }
 
     private void addChannels(
@@ -72,7 +76,6 @@ class CharacterPaintRowBranch extends BranchPackage {
             String keyName,
             String[] labels,
             float step) {
-
         for (int channel = 0; channel < labels.length; channel++) {
 
             String key = CharacterViewUtility.toKey(keyName, channel);
@@ -83,36 +86,35 @@ class CharacterPaintRowBranch extends BranchPackage {
                     labels[channel],
                     text,
                     CharacterViewUtility.parseNumber(text),
-                    EditorSetting.CHARACTER_PAINT_CHANNEL_MIN,
-                    EditorSetting.CHARACTER_PAINT_CHANNEL_MAX,
+                    CharacterEditorSetting.CHARACTER_PAINT_CHANNEL_MIN,
+                    CharacterEditorSetting.CHARACTER_PAINT_CHANNEL_MAX,
                     step));
         }
     }
 
-    // Every map of the texture painted, as the Maps tab lists them, the one painted selected, and its settings
     void buildMapRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterPaintCanvasInstance canvas = characterPaintPropertyBranch.getCanvas();
+        CharacterPaintCanvasInstance characterPaintCanvasInstance = characterPaintPropertyBranch.getCanvas();
 
-        if (canvas == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_NO_TEXTURE));
+        if (characterPaintCanvasInstance == null) {
+            rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_PAINT_HEADER_NO_TEXTURE));
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_MAPS
-                + CharacterViewUtility.toResourceLabel(canvas.getTextureName())));
+        rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_PAINT_HEADER_MAPS
+                + CharacterViewUtility.toResourceLabel(characterPaintCanvasInstance.getTextureName())));
         MapRowUtility.addMapItems(
                 rows,
-                EditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM,
-                EditorSetting.CHARACTER_PAINT_IMAGE_MAPS,
+                CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM,
+                CharacterEditorSetting.CHARACTER_PAINT_IMAGE_MAPS,
                 characterMapBranch.getPaintedMap(),
                 0L);
         MapRowUtility.addSettingRows(
                 rows,
                 characterMapBranch.getPaintedMap(),
-                characterMapBranch.getSettings(canvas.getTextureName()),
-                EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING,
-                EditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE,
-                EditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR);
+                characterMapBranch.getSettings(characterPaintCanvasInstance.getTextureName()),
+                CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING,
+                CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE,
+                CharacterEditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR);
     }
 }

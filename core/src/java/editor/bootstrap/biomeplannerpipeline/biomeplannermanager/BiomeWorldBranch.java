@@ -2,8 +2,8 @@ package editor.bootstrap.biomeplannerpipeline.biomeplannermanager;
 
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import editor.bootstrap.biomeplannerpipeline.BiomePlannerSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 
@@ -26,12 +26,12 @@ class BiomeWorldBranch extends BranchPackage {
     private Pixmap world;
     private WorldHandle worldHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int side = EditorSetting.BIOME_PLANNER_GRID_SIDE * EditorSetting.BIOME_PLANNER_CELL_PIXELS;
+        int side = BiomePlannerSetting.BIOME_PLANNER_GRID_SIDE * BiomePlannerSetting.BIOME_PLANNER_CELL_PIXELS;
 
         // World
         this.world = new Pixmap(side, side, Pixmap.Format.RGBA8888);
@@ -39,13 +39,13 @@ class BiomeWorldBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
     }
 
     // Paint \\
 
-    // Every cell's square in its image color, cells laid row by row from the top left
     void paint(int[] cellColors) {
 
         boolean changed = false;
@@ -59,9 +59,9 @@ class BiomeWorldBranch extends BranchPackage {
 
     private boolean paintCell(int cell, int color) {
 
-        int pixels = EditorSetting.BIOME_PLANNER_CELL_PIXELS;
-        int left = cell % EditorSetting.BIOME_PLANNER_GRID_SIDE * pixels;
-        int top = cell / EditorSetting.BIOME_PLANNER_GRID_SIDE * pixels;
+        int pixels = BiomePlannerSetting.BIOME_PLANNER_CELL_PIXELS;
+        int left = cell % BiomePlannerSetting.BIOME_PLANNER_GRID_SIDE * pixels;
+        int top = cell / BiomePlannerSetting.BIOME_PLANNER_GRID_SIDE * pixels;
 
         if (world.getPixel(left, top) == color)
             return false;
@@ -78,7 +78,7 @@ class BiomeWorldBranch extends BranchPackage {
     WorldHandle getWorldHandle() {
 
         if (worldHandle == null)
-            this.worldHandle = worldManager.createVirtualWorld(EditorSetting.BIOME_PLANNER_WORLD_NAME, world);
+            this.worldHandle = worldManager.createVirtualWorld(BiomePlannerSetting.BIOME_PLANNER_WORLD_NAME, world);
 
         return worldHandle;
     }

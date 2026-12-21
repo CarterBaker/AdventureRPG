@@ -8,13 +8,14 @@ import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveProperty;
 import editor.bootstrap.recorderpipeline.recording.RecorderOverlay;
 import editor.bootstrap.recorderpipeline.recording.RecordingBodyTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCameraTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingClockTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
@@ -33,7 +34,6 @@ import editor.bootstrap.recorderpipeline.recording.RecordingWeatherTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.VideoFormat;
 import editor.bootstrap.recorderpipeline.util.RecordingArpgUtility;
 import editor.bootstrap.transitionpipeline.TransitionSetting;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -48,102 +48,97 @@ class RecordingFileBranch extends BranchPackage {
 
     /*
      * Writes a media file to its ARPG file and reads one back. The file keeps
-     * the world it was made in, its tempo map and meter through the song
-     * codec, its key and every lane's mix, the movement states and actions by name so a
-     * recording outlives either list changing, how it exports, its bin of
+     * the world it was made in, its tempo map and meter through the song codec,
+     * its key and every lane's mix, the movement states and actions by name so
+     * a recording outlives either list changing, how it exports, its bin of
      * takes with their tracks — each track's samples packed into one block by
      * RecordingArpgUtility, a character's identity, clips and looks written
      * plainly beside them, an overlay's frames as one block of frame sizes and
-     * one of their packed bytes, its sounds as the names they use and one
-     * block of every sound heard — and the clips on its timeline, each naming
-     * the kind of its source and its take by its place in the bin, its nested
-     * recording or song by name, or holding its notes clip written by the
-     * song codec, with the span, channels and transition on each edge it was
-     * given, kept as asked; a clip written before transitions were laid reads
-     * with none, one written before clips named their source plays a take,
-     * a file written before recordings kept a tempo map plays at
-     * RECORDER_DEFAULT_BPM in four four, and one written before they kept a
-     * key and lanes plays in C major with every lane at its default mix. Beside each track lie the curves it
-     * has been given, each naming its property and part with its keys packed
-     * into one block, their modes named once for the whole file as the states
-     * and actions are. A file written before sounds were recorded reads with
-     * every take silent. A file of the first version, which laid takes straight
-     * onto the timeline as layers, is read as a bin of those takes each placed
-     * once where it was recorded. A file of any older version is saved in
-     * the new form as soon as it is opened. A
-     * file that cannot be read, or no longer fits the game, is logged and
-     * comes back null without touching anything. The same tree is what the
-     * recorder's undo history keeps of each step, built and read back here;
-     * every packed block is kept by what it packs, so a track or curve no
-     * edit has touched since is written as the very block it was last written
-     * or read with, and the steps and saves of a recording share them. An
-     * animation clip open on the timeline is built as the clip's own ARPG
-     * (RecordingAnimationBranch), which is what its history keeps.
+     * one of their packed bytes, its sounds as the names they use and one block
+     * of every sound heard — and the clips on its timeline, each naming the
+     * kind of its source and its take by its place in the bin, its nested
+     * recording or song by name, or holding its notes clip written by the song
+     * codec, with the span, channels and transition on each edge it was given,
+     * kept as asked. Beside each track lie the curves it has been given, each
+     * naming its property and part with its keys packed into one block, their
+     * modes named once for the whole file as the states and actions are. A file
+     * of any other version, one missing any part, or one that no longer fits
+     * the game is logged and comes back null without touching anything. The
+     * same tree is what the recorder's undo history keeps of each step, built
+     * and read back here; every packed block is kept by what it packs, so a
+     * track or curve no edit has touched since is written as the very block it
+     * was last written or read with, and the steps and saves of a recording
+     * share them. An animation clip open on the timeline is built as the clip's
+     * own ARPG (RecordingAnimationBranch), which is what its history keeps.
      */
 
     // Internal
     private RecordingAnimationBranch recordingAnimationBranch;
+    private RecordingTimelineBranch recordingTimelineBranch;
 
     // Read
-    private boolean upgraded;
     private boolean seeding;
     private IntArrayList keyModes;
 
     // Cache
-    private RecordingPackCacheStruct packCache;
+    private RecordingPackCacheStruct recordingPackCacheStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Cache
-        this.packCache = new RecordingPackCacheStruct();
+        this.recordingPackCacheStruct = new RecordingPackCacheStruct();
     }
 
     @Override
     protected void get() {
+
         this.recordingAnimationBranch = get(RecordingAnimationBranch.class);
+        this.recordingTimelineBranch = get(RecordingTimelineBranch.class);
     }
 
     // Write \\
 
-    boolean write(File file, RecordingInstance recording) {
-        return ArpgUtility.tryWriteObject(file, build(recording));
+    boolean write(File file, RecordingInstance recordingInstance) {
+        return ArpgUtility.tryWriteObject(file, build(recordingInstance));
     }
 
-    // The recording as its file holds it, every block no edit has changed since given back as it was
-    ArpgObjectStruct build(RecordingInstance recording) {
+    ArpgObjectStruct build(RecordingInstance recordingInstance) {
 
-        if (recording.isAnimation())
-            return recordingAnimationBranch.build(recording);
+        if (recordingInstance.isAnimation())
+            return recordingAnimationBranch.build(recordingInstance);
 
         ArpgObjectStruct recordingArpg = new ArpgObjectStruct();
-        recordingArpg.addProperty("version", EditorSetting.RECORDER_FILE_VERSION);
-        recordingArpg.addProperty("world", recording.getWorldName());
-        recordingArpg.add("tempos", SongArpgUtility.writeTempo(recording.getTempo()));
-        recordingArpg.addProperty("beats_per_bar", recording.getBeatsPerBar());
-        recordingArpg.addProperty("beat_unit", recording.getBeatUnit());
-        recordingArpg.addProperty("key_root", recording.getKeyRoot());
-        recordingArpg.addProperty("key_scale", ArpgUtility.toEnumName(recording.getKeyScale()));
-        recordingArpg.add("lanes", buildLanes(recording));
-        recordingArpg.add("states", buildEnumNames(EntityState.VALUES));
-        recordingArpg.add("actions", buildEnumNames(EntityAction.VALUES));
-        recordingArpg.add("key_modes", buildEnumNames(CurveKeyMode.VALUES));
-        recordingArpg.add("export", buildExport(recording.getExportStruct()));
-        recordingArpg.add("takes", buildTakes(recording));
-        recordingArpg.add("clips", buildClips(recording));
-        packCache.finish();
+
+        recordingArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_VERSION, RecorderSetting.RECORDER_FILE_VERSION);
+        recordingArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_WORLD, recordingInstance.getWorldName());
+        recordingArpg.add(
+                RecorderSetting.RECORDER_FILE_KEY_TEMPOS, SongArpgUtility.writeTempo(recordingInstance.getTempo()));
+        recordingArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_BEATS_PER_BAR, recordingInstance.getBeatsPerBar());
+        recordingArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_BEAT_UNIT, recordingInstance.getBeatUnit());
+        recordingArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_KEY_ROOT, recordingInstance.getKeyRoot());
+        recordingArpg.addProperty(
+                RecorderSetting.RECORDER_FILE_KEY_KEY_SCALE, ArpgUtility.toEnumName(recordingInstance.getKeyScale()));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_LANES, buildLanes(recordingInstance));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_STATES, buildEnumNames(EntityState.VALUES));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_ACTIONS, buildEnumNames(EntityAction.VALUES));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_KEY_MODES, buildEnumNames(CurveKeyMode.VALUES));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_EXPORT, buildExport(recordingInstance.getExportStruct()));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_TAKES, buildTakes(recordingInstance));
+        recordingArpg.add(RecorderSetting.RECORDER_FILE_KEY_CLIPS, buildClips(recordingInstance));
+        recordingPackCacheStruct.finish();
 
         return recordingArpg;
     }
 
-    private ArpgArrayStruct buildLanes(RecordingInstance recording) {
+    private ArpgArrayStruct buildLanes(RecordingInstance recordingInstance) {
 
         ArpgArrayStruct lanesArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < recording.getLaneCount(); i++)
-            lanesArpg.add(SongArpgUtility.writeLane(recording.getLane(i).toSongLane()));
+        for (int i = 0; i < recordingInstance.getLaneCount(); i++)
+            lanesArpg.add(SongArpgUtility.writeLane(recordingInstance.getLane(i).toSongLane()));
 
         return lanesArpg;
     }
@@ -158,79 +153,88 @@ class RecordingFileBranch extends BranchPackage {
         return namesArpg;
     }
 
-    private ArpgObjectStruct buildExport(RecordingExportStruct exportStruct) {
+    private ArpgObjectStruct buildExport(RecordingExportStruct recordingExportStruct) {
 
         ArpgObjectStruct exportArpg = new ArpgObjectStruct();
-        exportArpg.addProperty("width", exportStruct.getWidth());
-        exportArpg.addProperty("height", exportStruct.getHeight());
-        exportArpg.addProperty("frame_rate", exportStruct.getFrameRate());
-        exportArpg.addProperty("format", ArpgUtility.toEnumName(exportStruct.getFormat()));
-        exportArpg.addProperty("motion_blur", exportStruct.getMotionBlurSamples());
-        exportArpg.addProperty("supersample", exportStruct.isSupersampled());
-        exportArpg.addProperty("range_start", exportStruct.getRangeStart());
-        exportArpg.addProperty("range_end", exportStruct.getRangeEnd());
+
+        exportArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_WIDTH, recordingExportStruct.getWidth());
+        exportArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_HEIGHT, recordingExportStruct.getHeight());
+        exportArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_FRAME_RATE, recordingExportStruct.getFrameRate());
+        exportArpg.addProperty(
+                RecorderSetting.RECORDER_FILE_KEY_FORMAT, ArpgUtility.toEnumName(recordingExportStruct.getFormat()));
+        exportArpg.addProperty(
+                RecorderSetting.RECORDER_FILE_KEY_MOTION_BLUR, recordingExportStruct.getMotionBlurSamples());
+        exportArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_SUPERSAMPLE, recordingExportStruct.isSupersampled());
+        exportArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_RANGE_START, recordingExportStruct.getRangeStart());
+        exportArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_RANGE_END, recordingExportStruct.getRangeEnd());
+
         return exportArpg;
     }
 
-    private ArpgArrayStruct buildTakes(RecordingInstance recording) {
+    private ArpgArrayStruct buildTakes(RecordingInstance recordingInstance) {
 
         ArpgArrayStruct takesArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < recording.getTakes().size(); i++)
-            takesArpg.add(buildTake(recording.getTakes().get(i)));
+        for (int i = 0; i < recordingInstance.getTakes().size(); i++)
+            takesArpg.add(buildTake(recordingInstance.getTakes().get(i)));
 
         return takesArpg;
     }
 
-    private ArpgObjectStruct buildTake(RecordingTakeStruct take) {
+    private ArpgObjectStruct buildTake(RecordingTakeStruct recordingTakeStruct) {
 
         ArpgObjectStruct takeArpg = new ArpgObjectStruct();
-        takeArpg.addProperty("name", take.getName());
-        takeArpg.add("channels", buildChannels(take.getChannelMask()));
-        takeArpg.addProperty("duration", take.getDuration());
 
-        if (take.getCameraTrack() != null) {
-            takeArpg.add("camera", packCamera(take.getCameraTrack()));
-            takeArpg.add("camera_curves", buildCurves(take.getCameraTrack()));
+        takeArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_NAME, recordingTakeStruct.getName());
+        takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_CHANNELS, buildChannels(recordingTakeStruct.getChannelMask()));
+        takeArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_DURATION, recordingTakeStruct.getDuration());
+
+        if (recordingTakeStruct.getCameraTrack() != null) {
+            takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_CAMERA, packCamera(recordingTakeStruct.getCameraTrack()));
+            takeArpg.add(
+                    RecorderSetting.RECORDER_FILE_KEY_CAMERA_CURVES, buildCurves(recordingTakeStruct.getCameraTrack()));
         }
 
-        if (take.hasPlayerTrack())
-            takeArpg.add("player", buildBody(take.getPlayerTrack()));
+        if (recordingTakeStruct.hasPlayerTrack())
+            takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_PLAYER, buildBody(recordingTakeStruct.getPlayerTrack()));
 
         ArpgArrayStruct residentsArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < take.getResidentTracks().size(); i++)
-            residentsArpg.add(buildBody(take.getResidentTracks().get(i)));
+        for (int i = 0; i < recordingTakeStruct.getResidentTracks().size(); i++)
+            residentsArpg.add(buildBody(recordingTakeStruct.getResidentTracks().get(i)));
 
-        takeArpg.add("residents", residentsArpg);
+        takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_RESIDENTS, residentsArpg);
 
         ArpgArrayStruct projectilesArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < take.getProjectileTracks().size(); i++)
-            projectilesArpg.add(buildProjectile(take.getProjectileTracks().get(i)));
+        for (int i = 0; i < recordingTakeStruct.getProjectileTracks().size(); i++)
+            projectilesArpg.add(buildProjectile(recordingTakeStruct.getProjectileTracks().get(i)));
 
-        takeArpg.add("projectiles", projectilesArpg);
+        takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_PROJECTILES, projectilesArpg);
 
         ArpgArrayStruct vehiclesArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < take.getVehicleTracks().size(); i++)
-            vehiclesArpg.add(buildVehicle(take.getVehicleTracks().get(i)));
+        for (int i = 0; i < recordingTakeStruct.getVehicleTracks().size(); i++)
+            vehiclesArpg.add(buildVehicle(recordingTakeStruct.getVehicleTracks().get(i)));
 
-        takeArpg.add("vehicles", vehiclesArpg);
+        takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_VEHICLES, vehiclesArpg);
 
-        if (take.getWeatherTrack() != null) {
-            takeArpg.add("weather", packWeather(take.getWeatherTrack()));
-            takeArpg.add("weather_curves", buildCurves(take.getWeatherTrack()));
+        if (recordingTakeStruct.getWeatherTrack() != null) {
+            takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_WEATHER, packWeather(recordingTakeStruct.getWeatherTrack()));
+            takeArpg.add(
+                    RecorderSetting.RECORDER_FILE_KEY_WEATHER_CURVES,
+                    buildCurves(recordingTakeStruct.getWeatherTrack()));
         }
 
-        if (take.getClockTrack() != null)
-            takeArpg.add("clock", buildClock(take.getClockTrack()));
+        if (recordingTakeStruct.getClockTrack() != null)
+            takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_CLOCK, buildClock(recordingTakeStruct.getClockTrack()));
 
-        if (take.getOverlayTrack() != null)
-            takeArpg.add("interface", buildOverlays(take.getOverlayTrack()));
+        if (recordingTakeStruct.getOverlayTrack() != null)
+            takeArpg.add(
+                    RecorderSetting.RECORDER_FILE_KEY_INTERFACE, buildOverlays(recordingTakeStruct.getOverlayTrack()));
 
-        if (take.getSoundTrack() != null)
-            takeArpg.add("sounds", buildSounds(take.getSoundTrack()));
+        if (recordingTakeStruct.getSoundTrack() != null)
+            takeArpg.add(RecorderSetting.RECORDER_FILE_KEY_SOUNDS, buildSounds(recordingTakeStruct.getSoundTrack()));
 
         return takeArpg;
     }
@@ -246,93 +250,107 @@ class RecordingFileBranch extends BranchPackage {
         return channelsArpg;
     }
 
-    private ArpgObjectStruct buildBody(RecordingBodyTrackStruct track) {
+    private ArpgObjectStruct buildBody(RecordingBodyTrackStruct recordingBodyTrackStruct) {
 
         ArpgObjectStruct bodyArpg = new ArpgObjectStruct();
-        bodyArpg.addProperty("template", track.getTemplateName());
-        bodyArpg.addProperty("gender", track.getGenderName());
-        bodyArpg.addProperty("name", track.getDisplayName());
+
+        bodyArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_TEMPLATE, recordingBodyTrackStruct.getTemplateName());
+        bodyArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_GENDER, recordingBodyTrackStruct.getGenderName());
+        bodyArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_NAME, recordingBodyTrackStruct.getDisplayName());
 
         ArpgArrayStruct clipsArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < track.getClipNames().size(); i++)
-            clipsArpg.add(track.getClipNames().get(i));
+        for (int i = 0; i < recordingBodyTrackStruct.getClipNames().size(); i++)
+            clipsArpg.add(recordingBodyTrackStruct.getClipNames().get(i));
 
-        bodyArpg.add("clips", clipsArpg);
+        bodyArpg.add(RecorderSetting.RECORDER_FILE_KEY_CLIPS, clipsArpg);
 
         ArpgArrayStruct looksArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < track.getLooks().size(); i++) {
+        for (int i = 0; i < recordingBodyTrackStruct.getLooks().size(); i++) {
 
             ArpgObjectStruct lookArpg = new ArpgObjectStruct();
-            lookArpg.addProperty("time", track.getLookTimes().getFloat(i));
-            lookArpg.add("look", track.getLooks().get(i));
+
+            lookArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_TIME, recordingBodyTrackStruct.getLookTimes().getFloat(i));
+            lookArpg.add(RecorderSetting.RECORDER_FILE_KEY_LOOK, recordingBodyTrackStruct.getLooks().get(i));
             looksArpg.add(lookArpg);
         }
 
-        bodyArpg.add("looks", looksArpg);
-        bodyArpg.add("samples", packBody(track));
-        bodyArpg.add("curves", buildCurves(track));
+        bodyArpg.add(RecorderSetting.RECORDER_FILE_KEY_LOOKS, looksArpg);
+        bodyArpg.add(RecorderSetting.RECORDER_FILE_KEY_SAMPLES, packBody(recordingBodyTrackStruct));
+        bodyArpg.add(RecorderSetting.RECORDER_FILE_KEY_CURVES, buildCurves(recordingBodyTrackStruct));
+
         return bodyArpg;
     }
 
-    private ArpgObjectStruct buildProjectile(RecordingProjectileTrackStruct track) {
+    private ArpgObjectStruct buildProjectile(RecordingProjectileTrackStruct recordingProjectileTrackStruct) {
 
         ArpgObjectStruct projectileArpg = new ArpgObjectStruct();
-        projectileArpg.addProperty("item", track.getItemName());
-        projectileArpg.add("samples", packProjectile(track));
-        projectileArpg.add("curves", buildCurves(track));
+
+        projectileArpg.addProperty(
+                RecorderSetting.RECORDER_FILE_KEY_ITEM, recordingProjectileTrackStruct.getItemName());
+        projectileArpg.add(RecorderSetting.RECORDER_FILE_KEY_SAMPLES, packProjectile(recordingProjectileTrackStruct));
+        projectileArpg.add(RecorderSetting.RECORDER_FILE_KEY_CURVES, buildCurves(recordingProjectileTrackStruct));
+
         return projectileArpg;
     }
 
-    private ArpgObjectStruct buildVehicle(RecordingVehicleTrackStruct track) {
+    private ArpgObjectStruct buildVehicle(RecordingVehicleTrackStruct recordingVehicleTrackStruct) {
 
         ArpgObjectStruct vehicleArpg = new ArpgObjectStruct();
-        vehicleArpg.addProperty("vehicle", track.getVehicleName());
-        vehicleArpg.addProperty("masts", track.getMastCount());
-        vehicleArpg.addProperty("sails", track.getSailCount());
-        vehicleArpg.addProperty("doors", track.getDoorCount());
-        vehicleArpg.add("samples", packVehicle(track));
-        vehicleArpg.add("drive", packVehicleDrive(track));
-        vehicleArpg.add("curves", buildCurves(track));
+
+        vehicleArpg.addProperty(
+                RecorderSetting.RECORDER_FILE_KEY_VEHICLE, recordingVehicleTrackStruct.getVehicleName());
+        vehicleArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_MASTS, recordingVehicleTrackStruct.getMastCount());
+        vehicleArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_SAILS, recordingVehicleTrackStruct.getSailCount());
+        vehicleArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_DOORS, recordingVehicleTrackStruct.getDoorCount());
+        vehicleArpg.add(RecorderSetting.RECORDER_FILE_KEY_SAMPLES, packVehicle(recordingVehicleTrackStruct));
+        vehicleArpg.add(RecorderSetting.RECORDER_FILE_KEY_DRIVE, packVehicleDrive(recordingVehicleTrackStruct));
+        vehicleArpg.add(RecorderSetting.RECORDER_FILE_KEY_CURVES, buildCurves(recordingVehicleTrackStruct));
+
         return vehicleArpg;
     }
 
-    private ArpgObjectStruct buildClock(RecordingClockTrackStruct track) {
+    private ArpgObjectStruct buildClock(RecordingClockTrackStruct recordingClockTrackStruct) {
 
         ArpgObjectStruct clockArpg = new ArpgObjectStruct();
-        clockArpg.add("samples", packClockSamples(track));
-        clockArpg.add("jumps", packClockJumps(track));
-        clockArpg.add("curves", buildCurves(track));
+
+        clockArpg.add(RecorderSetting.RECORDER_FILE_KEY_SAMPLES, packClockSamples(recordingClockTrackStruct));
+        clockArpg.add(RecorderSetting.RECORDER_FILE_KEY_JUMPS, packClockJumps(recordingClockTrackStruct));
+        clockArpg.add(RecorderSetting.RECORDER_FILE_KEY_CURVES, buildCurves(recordingClockTrackStruct));
+
         return clockArpg;
     }
 
-    // Every curve the track has been given, by its property's name and its part
-    private ArpgArrayStruct buildCurves(RecordingCurveTrackStruct track) {
+    private ArpgArrayStruct buildCurves(RecordingCurveTrackStruct recordingCurveTrackStruct) {
 
         ArpgArrayStruct curvesArpg = new ArpgArrayStruct();
 
-        for (int slot = 0; slot < track.getCurveCount(); slot++) {
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++) {
 
-            RecordingCurveStruct curve = track.getCurve(slot);
+            RecordingCurveStruct recordingCurveStruct = recordingCurveTrackStruct.getCurve(slot);
 
-            if (curve == null || curve.isEmpty())
+            if (recordingCurveStruct == null || recordingCurveStruct.isEmpty())
                 continue;
 
             ArpgObjectStruct curveArpg = new ArpgObjectStruct();
-            curveArpg.addProperty("property", ArpgUtility.toEnumName(curve.getProperty()));
-            curveArpg.addProperty("part", curve.getPart());
-            curveArpg.add("keys", packCurve(curve));
+
+            curveArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_PROPERTY,
+                    ArpgUtility.toEnumName(recordingCurveStruct.getProperty()));
+            curveArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_PART, recordingCurveStruct.getPart());
+            curveArpg.add(RecorderSetting.RECORDER_FILE_KEY_KEYS, packCurve(recordingCurveStruct));
             curvesArpg.add(curveArpg);
         }
 
         return curvesArpg;
     }
 
-    // Every stream of the interface the take recorded; a take's interface never changes once recorded
-    private ArpgElementStruct buildOverlays(RecordingOverlayTrackStruct track) {
+    private ArpgElementStruct buildOverlays(RecordingOverlayTrackStruct recordingOverlayTrackStruct) {
 
-        ArpgElementStruct packed = packCache.find(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingOverlayTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
 
         if (packed != null)
             return packed;
@@ -341,313 +359,363 @@ class RecordingFileBranch extends BranchPackage {
 
         for (RecorderOverlay overlay : RecorderOverlay.VALUES) {
 
-            RecordingOverlayStreamStruct stream = track.getStream(overlay);
+            RecordingOverlayStreamStruct recordingOverlayStreamStruct = recordingOverlayTrackStruct.getStream(overlay);
 
-            if (stream.isEmpty())
+            if (recordingOverlayStreamStruct.isEmpty())
                 continue;
 
             ArpgObjectStruct overlayArpg = new ArpgObjectStruct();
-            overlayArpg.addProperty("overlay", ArpgUtility.toEnumName(overlay));
-            overlayArpg.addProperty("frames", packOverlayFrames(stream));
-            overlayArpg.addProperty("data", RecordingArpgUtility.toText(packOverlayData(stream)));
+
+            overlayArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_OVERLAY, ArpgUtility.toEnumName(overlay));
+            overlayArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_FRAMES, packOverlayFrames(recordingOverlayStreamStruct));
+            overlayArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_DATA,
+                    RecordingArpgUtility.toText(packOverlayData(recordingOverlayStreamStruct)));
             overlaysArpg.add(overlayArpg);
         }
 
-        packCache.keep(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, overlaysArpg);
+        recordingPackCacheStruct.keep(
+                recordingOverlayTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION, overlaysArpg);
 
         return overlaysArpg;
     }
 
-    // The names the sounds use, and every sound heard naming its sound by its place among them
-    private ArpgObjectStruct buildSounds(RecordingSoundTrackStruct track) {
+    private ArpgObjectStruct buildSounds(RecordingSoundTrackStruct recordingSoundTrackStruct) {
 
         ArpgArrayStruct namesArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < track.getSoundNames().size(); i++)
-            namesArpg.add(track.getSoundNames().get(i));
+        for (int i = 0; i < recordingSoundTrackStruct.getSoundNames().size(); i++)
+            namesArpg.add(recordingSoundTrackStruct.getSoundNames().get(i));
 
         ArpgObjectStruct soundsArpg = new ArpgObjectStruct();
-        soundsArpg.add("names", namesArpg);
-        soundsArpg.addProperty("events", packSounds(track));
+
+        soundsArpg.add(RecorderSetting.RECORDER_FILE_KEY_NAMES, namesArpg);
+        soundsArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_EVENTS, packSounds(recordingSoundTrackStruct));
+
         return soundsArpg;
     }
 
-    private ArpgArrayStruct buildClips(RecordingInstance recording) {
+    private ArpgArrayStruct buildClips(RecordingInstance recordingInstance) {
 
         ArpgArrayStruct clipsArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < recording.getClips().size(); i++) {
+        for (int i = 0; i < recordingInstance.getClips().size(); i++) {
 
-            RecordingClipStruct clip = recording.getClips().get(i);
+            RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(i);
             ArpgObjectStruct clipArpg = new ArpgObjectStruct();
-            addSource(clipArpg, clip, recording);
-            clipArpg.addProperty("lane", clip.getLane());
-            clipArpg.addProperty("start", clip.getStart());
-            clipArpg.addProperty("in", clip.getStoredInPoint());
-            clipArpg.addProperty("out", clip.getStoredOutPoint());
-            clipArpg.add("channels", buildChannels(clip.getStoredChannelMask()));
-            clipArpg.addProperty("muted", clip.isMuted());
-            clipArpg.addProperty("time_ramp", clip.getTimeRampSeconds());
 
-            if (clip.hasFilter())
-                clipArpg.addProperty("filter", clip.getFilterName());
+            addSource(clipArpg, recordingClipInstance, recordingInstance);
+            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_LANE, recordingClipInstance.getLane());
+            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_START, recordingClipInstance.getStart());
+            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_IN, recordingClipInstance.getStoredInPoint());
+            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_OUT, recordingClipInstance.getStoredOutPoint());
+            clipArpg.add(
+                    RecorderSetting.RECORDER_FILE_KEY_CHANNELS,
+                    buildChannels(recordingClipInstance.getStoredChannelMask()));
+            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_MUTED, recordingClipInstance.isMuted());
+            clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_TIME_RAMP, recordingClipInstance.getTimeRampSeconds());
 
-            addTransitions(clipArpg, clip);
+            if (recordingClipInstance.hasFilter())
+                clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_FILTER, recordingClipInstance.getFilterName());
+
+            addTransitions(clipArpg, recordingClipInstance);
             clipsArpg.add(clipArpg);
         }
 
         return clipsArpg;
     }
 
-    // What the clip plays, by kind: a take by its place in the bin, a nested recording or a song by name, or a notes
-    // clip's instrument and notes through the song codec
-    private void addSource(ArpgObjectStruct clipArpg, RecordingClipStruct clip, RecordingInstance recording) {
+    private void addSource(
+            ArpgObjectStruct clipArpg,
+            RecordingClipInstance recordingClipInstance,
+            RecordingInstance recordingInstance) {
 
-        clipArpg.addProperty("source", ArpgUtility.toEnumName(clip.getSourceKind()));
+        clipArpg.addProperty(
+                RecorderSetting.RECORDER_FILE_KEY_SOURCE, ArpgUtility.toEnumName(recordingClipInstance.getSourceKind()));
 
-        switch (clip.getSourceKind()) {
-            case TAKE -> clipArpg.addProperty("take", recording.getTakes().indexOf(clip.getTake()));
-            case RECORDING -> clipArpg.addProperty("recording", clip.getSourceName());
-            case SONG -> clipArpg.addProperty("song", clip.getSourceName());
-            case NOTES -> clipArpg.add("notes", SongArpgUtility.writeClip(clip.getSongClip()));
+        switch (recordingClipInstance.getSourceKind()) {
+            case TAKE ->
+                    clipArpg.addProperty(
+                            RecorderSetting.RECORDER_FILE_KEY_TAKE,
+                            recordingInstance.getTakes().indexOf(recordingClipInstance.getTake()));
+            case RECORDING ->
+                    clipArpg.addProperty(
+                            RecorderSetting.RECORDER_FILE_KEY_RECORDING, recordingClipInstance.getSourceName());
+            case SONG ->
+                    clipArpg.addProperty(RecorderSetting.RECORDER_FILE_KEY_SONG, recordingClipInstance.getSourceName());
+            case NOTES ->
+                    clipArpg.add(
+                            RecorderSetting.RECORDER_FILE_KEY_NOTES,
+                            SongArpgUtility.writeClip(recordingClipInstance.getSongClip()));
         }
     }
 
-    // Each edge holding a transition written under its own key, its name and how long it was asked to run
-    private void addTransitions(ArpgObjectStruct clipArpg, RecordingClipStruct clip) {
-
+    private void addTransitions(ArpgObjectStruct clipArpg, RecordingClipInstance recordingClipInstance) {
         for (int i = 0; i < RecorderClipEdge.VALUES.length; i++) {
 
             RecorderClipEdge edge = RecorderClipEdge.VALUES[i];
 
-            if (!clip.hasTransition(edge))
+            if (!recordingClipInstance.hasTransition(edge))
                 continue;
 
             ArpgObjectStruct transitionArpg = new ArpgObjectStruct();
-            transitionArpg.addProperty("name", clip.getTransitionName(edge));
-            transitionArpg.addProperty("seconds", clip.getTransitionSeconds(edge));
-            clipArpg.add(EditorSetting.RECORDER_FILE_TRANSITION_PREFIX + edge.getKey(), transitionArpg);
+
+            transitionArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_NAME, recordingClipInstance.getTransitionName(edge));
+            transitionArpg.addProperty(
+                    RecorderSetting.RECORDER_FILE_KEY_SECONDS, recordingClipInstance.getTransitionSeconds(edge));
+            clipArpg.add(RecorderSetting.RECORDER_FILE_TRANSITION_PREFIX + edge.getKey(), transitionArpg);
         }
     }
 
     // Pack \\
 
-    // A block of samples that never change once recorded, or that move the source's revision when edited, is packed
-    // only when the cache does not already hold it at that revision
+    private ArpgElementStruct packCamera(RecordingCameraTrackStruct recordingCameraTrackStruct) {
 
-    private ArpgElementStruct packCamera(RecordingCameraTrackStruct track) {
-
-        ArpgElementStruct packed = packCache.find(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION);
-
-        if (packed != null)
-            return packed;
-
-        ByteBuffer block = RecordingArpgUtility.allocateBlock(track.size(), EditorSetting.RECORDER_CAMERA_SAMPLE_BYTES);
-        writePlaces(block, track);
-        RecordingArpgUtility.writeFloats(block, track.getDirectionsX());
-        RecordingArpgUtility.writeFloats(block, track.getDirectionsY());
-        RecordingArpgUtility.writeFloats(block, track.getDirectionsZ());
-        RecordingArpgUtility.writeFloats(block, track.getShakeYaws());
-        RecordingArpgUtility.writeFloats(block, track.getShakePitches());
-        RecordingArpgUtility.writeFloats(block, track.getShakeRolls());
-        RecordingArpgUtility.writeFloats(block, track.getFovs());
-        return keep(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
-    }
-
-    private ArpgElementStruct packCurve(RecordingCurveStruct curve) {
-
-        ArpgElementStruct packed = packCache.find(curve, curve.getRevision());
-
-        if (packed != null)
-            return packed;
-
-        ByteBuffer block = RecordingArpgUtility.allocateBlock(curve.size(), EditorSetting.RECORDER_CURVE_KEY_BYTES);
-        RecordingArpgUtility.writeFloats(block, curve.getTimes());
-        RecordingArpgUtility.writeDoubles(block, curve.getValues());
-        RecordingArpgUtility.writeInts(block, curve.getModes());
-        RecordingArpgUtility.writeFloats(block, curve.getInTimes());
-        RecordingArpgUtility.writeDoubles(block, curve.getInValues());
-        RecordingArpgUtility.writeFloats(block, curve.getOutTimes());
-        RecordingArpgUtility.writeDoubles(block, curve.getOutValues());
-        return keep(curve, curve.getRevision(), block);
-    }
-
-    private ArpgElementStruct packBody(RecordingBodyTrackStruct track) {
-
-        ArpgElementStruct packed = packCache.find(track, track.getRevision());
-
-        if (packed != null)
-            return packed;
-
-        ByteBuffer block = RecordingArpgUtility.allocateBlock(track.size(), EditorSetting.RECORDER_BODY_SAMPLE_BYTES);
-        writePlaces(block, track);
-        RecordingArpgUtility.writeInts(block, track.getStates());
-        RecordingArpgUtility.writeFloats(block, track.getHorizontalSpeeds());
-        RecordingArpgUtility.writeFloats(block, track.getVerticalSpeeds());
-        RecordingArpgUtility.writeFloats(block, track.getBodyYaws());
-        RecordingArpgUtility.writeFloats(block, track.getBodyYawRates());
-        RecordingArpgUtility.writeFloats(block, track.getLookPitches());
-        RecordingArpgUtility.writeFloats(block, track.getLookYaws());
-        RecordingArpgUtility.writeFloats(block, track.getGroundOffsets());
-        RecordingArpgUtility.writeInts(block, track.getActions());
-        RecordingArpgUtility.writeInts(block, track.getClips());
-        RecordingArpgUtility.writeFloats(block, track.getPhases());
-        RecordingArpgUtility.writeInts(block, track.getSequences());
-        return keep(track, track.getRevision(), block);
-    }
-
-    private ArpgElementStruct packProjectile(RecordingProjectileTrackStruct track) {
-
-        ArpgElementStruct packed = packCache.find(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingCameraTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
 
         if (packed != null)
             return packed;
 
         ByteBuffer block = RecordingArpgUtility.allocateBlock(
-                track.size(), EditorSetting.RECORDER_PROJECTILE_SAMPLE_BYTES);
-        writePlaces(block, track);
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsW());
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsX());
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsY());
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsZ());
-        return keep(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
+                recordingCameraTrackStruct.size(), RecorderSetting.RECORDER_CAMERA_SAMPLE_BYTES);
+
+        writePlaces(block, recordingCameraTrackStruct);
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getDirectionsX());
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getDirectionsY());
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getDirectionsZ());
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getShakeYaws());
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getShakePitches());
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getShakeRolls());
+        RecordingArpgUtility.writeFloats(block, recordingCameraTrackStruct.getFovs());
+
+        return keep(recordingCameraTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
     }
 
-    private ArpgElementStruct packVehicle(RecordingVehicleTrackStruct track) {
+    private ArpgElementStruct packCurve(RecordingCurveStruct recordingCurveStruct) {
 
-        ArpgElementStruct packed = packCache.find(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION);
-
-        if (packed != null)
-            return packed;
-
-        ByteBuffer block = RecordingArpgUtility.allocateBlock(track.size(), resolveVehicleSampleBytes(
-                track.getMastCount(), track.getSailCount(), track.getDoorCount()));
-        writePlaces(block, track);
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsW());
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsX());
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsY());
-        RecordingArpgUtility.writeFloats(block, track.getOrientationsZ());
-        RecordingArpgUtility.writeFloats(block, track.getRudderAngles());
-        RecordingArpgUtility.writeInts(block, track.getAnchored());
-        RecordingArpgUtility.writeFloats(block, track.getBraceAngles());
-        RecordingArpgUtility.writeFloats(block, track.getSailHoists());
-        RecordingArpgUtility.writeFloats(block, track.getDoorOpenings());
-        return keep(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
-    }
-
-    // The motors' throttle and the envelope's inflation, a block of their own so takes made before them still read
-    private ArpgElementStruct packVehicleDrive(RecordingVehicleTrackStruct track) {
-
-        ArpgElementStruct packed = packCache.find(track.getThrottles(), EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+        ArpgElementStruct packed =
+                recordingPackCacheStruct.find(recordingCurveStruct, recordingCurveStruct.getRevision());
 
         if (packed != null)
             return packed;
 
         ByteBuffer block = RecordingArpgUtility.allocateBlock(
-                track.size(), EditorSetting.RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES);
-        RecordingArpgUtility.writeFloats(block, track.getThrottles());
-        RecordingArpgUtility.writeFloats(block, track.getInflations());
-        return keep(track.getThrottles(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
+                recordingCurveStruct.size(), RecorderSetting.RECORDER_CURVE_KEY_BYTES);
+
+        RecordingArpgUtility.writeFloats(block, recordingCurveStruct.getTimes());
+        RecordingArpgUtility.writeDoubles(block, recordingCurveStruct.getValues());
+        RecordingArpgUtility.writeInts(block, recordingCurveStruct.getModes());
+        RecordingArpgUtility.writeFloats(block, recordingCurveStruct.getInTimes());
+        RecordingArpgUtility.writeDoubles(block, recordingCurveStruct.getInValues());
+        RecordingArpgUtility.writeFloats(block, recordingCurveStruct.getOutTimes());
+        RecordingArpgUtility.writeDoubles(block, recordingCurveStruct.getOutValues());
+
+        return keep(recordingCurveStruct, recordingCurveStruct.getRevision(), block);
     }
 
-    private ArpgElementStruct packWeather(RecordingWeatherTrackStruct track) {
+    private ArpgElementStruct packBody(RecordingBodyTrackStruct recordingBodyTrackStruct) {
 
-        ArpgElementStruct packed = packCache.find(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+        ArpgElementStruct packed =
+                recordingPackCacheStruct.find(recordingBodyTrackStruct, recordingBodyTrackStruct.getRevision());
 
         if (packed != null)
             return packed;
 
         ByteBuffer block = RecordingArpgUtility.allocateBlock(
-                track.size(), EditorSetting.RECORDER_WEATHER_SAMPLE_BYTES);
-        RecordingArpgUtility.writeFloats(block, track.getTimes());
-        RecordingArpgUtility.writeDoubles(block, track.getFlowsX());
-        RecordingArpgUtility.writeDoubles(block, track.getFlowsZ());
-        RecordingArpgUtility.writeFloats(block, track.getGustTimes());
-        return keep(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
+                recordingBodyTrackStruct.size(), RecorderSetting.RECORDER_BODY_SAMPLE_BYTES);
+
+        writePlaces(block, recordingBodyTrackStruct);
+        RecordingArpgUtility.writeInts(block, recordingBodyTrackStruct.getStates());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getHorizontalSpeeds());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getVerticalSpeeds());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getBodyYaws());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getBodyYawRates());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getLookPitches());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getLookYaws());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getGroundOffsets());
+        RecordingArpgUtility.writeInts(block, recordingBodyTrackStruct.getActions());
+        RecordingArpgUtility.writeInts(block, recordingBodyTrackStruct.getClips());
+        RecordingArpgUtility.writeFloats(block, recordingBodyTrackStruct.getPhases());
+        RecordingArpgUtility.writeInts(block, recordingBodyTrackStruct.getSequences());
+
+        return keep(recordingBodyTrackStruct, recordingBodyTrackStruct.getRevision(), block);
     }
 
-    // The clock's samples and its jumps, each kept by the column of moments it packs
-    private ArpgElementStruct packClockSamples(RecordingClockTrackStruct track) {
+    private ArpgElementStruct packProjectile(RecordingProjectileTrackStruct recordingProjectileTrackStruct) {
 
-        ArpgElementStruct packed = packCache.find(track.getTimes(), EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingProjectileTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
 
         if (packed != null)
             return packed;
 
         ByteBuffer block = RecordingArpgUtility.allocateBlock(
-                track.size(), EditorSetting.RECORDER_CLOCK_SAMPLE_BYTES);
-        RecordingArpgUtility.writeFloats(block, track.getTimes());
-        RecordingArpgUtility.writeLongs(block, track.getElapsedMillis());
-        return keep(track.getTimes(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
+                recordingProjectileTrackStruct.size(), RecorderSetting.RECORDER_PROJECTILE_SAMPLE_BYTES);
+
+        writePlaces(block, recordingProjectileTrackStruct);
+        RecordingArpgUtility.writeFloats(block, recordingProjectileTrackStruct.getOrientationsW());
+        RecordingArpgUtility.writeFloats(block, recordingProjectileTrackStruct.getOrientationsX());
+        RecordingArpgUtility.writeFloats(block, recordingProjectileTrackStruct.getOrientationsY());
+        RecordingArpgUtility.writeFloats(block, recordingProjectileTrackStruct.getOrientationsZ());
+
+        return keep(recordingProjectileTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
     }
 
-    private ArpgElementStruct packClockJumps(RecordingClockTrackStruct track) {
+    private ArpgElementStruct packVehicle(RecordingVehicleTrackStruct recordingVehicleTrackStruct) {
 
-        ArpgElementStruct packed = packCache.find(
-                track.getJumpTimes(), EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingVehicleTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
 
         if (packed != null)
             return packed;
 
         ByteBuffer block = RecordingArpgUtility.allocateBlock(
-                track.getJumpTimes().size(), EditorSetting.RECORDER_CLOCK_SAMPLE_BYTES);
-        RecordingArpgUtility.writeFloats(block, track.getJumpTimes());
-        RecordingArpgUtility.writeLongs(block, track.getJumpMillis());
-        return keep(track.getJumpTimes(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
+                recordingVehicleTrackStruct.size(),
+                resolveVehicleSampleBytes(
+                        recordingVehicleTrackStruct.getMastCount(), recordingVehicleTrackStruct.getSailCount(),
+                        recordingVehicleTrackStruct.getDoorCount()));
+
+        writePlaces(block, recordingVehicleTrackStruct);
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getOrientationsW());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getOrientationsX());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getOrientationsY());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getOrientationsZ());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getRudderAngles());
+        RecordingArpgUtility.writeInts(block, recordingVehicleTrackStruct.getAnchored());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getBraceAngles());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getSailHoists());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getDoorOpenings());
+
+        return keep(recordingVehicleTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
     }
 
-    // The block packed as text and kept by its source for the write under way
+    private ArpgElementStruct packVehicleDrive(RecordingVehicleTrackStruct recordingVehicleTrackStruct) {
+
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingVehicleTrackStruct.getThrottles(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
+
+        if (packed != null)
+            return packed;
+
+        ByteBuffer block = RecordingArpgUtility.allocateBlock(
+                recordingVehicleTrackStruct.size(), RecorderSetting.RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES);
+
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getThrottles());
+        RecordingArpgUtility.writeFloats(block, recordingVehicleTrackStruct.getInflations());
+
+        return keep(recordingVehicleTrackStruct.getThrottles(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
+    }
+
+    private ArpgElementStruct packWeather(RecordingWeatherTrackStruct recordingWeatherTrackStruct) {
+
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingWeatherTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
+
+        if (packed != null)
+            return packed;
+
+        ByteBuffer block = RecordingArpgUtility.allocateBlock(
+                recordingWeatherTrackStruct.size(), RecorderSetting.RECORDER_WEATHER_SAMPLE_BYTES);
+
+        RecordingArpgUtility.writeFloats(block, recordingWeatherTrackStruct.getTimes());
+        RecordingArpgUtility.writeDoubles(block, recordingWeatherTrackStruct.getFlowsX());
+        RecordingArpgUtility.writeDoubles(block, recordingWeatherTrackStruct.getFlowsZ());
+        RecordingArpgUtility.writeFloats(block, recordingWeatherTrackStruct.getGustTimes());
+
+        return keep(recordingWeatherTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
+    }
+
+    private ArpgElementStruct packClockSamples(RecordingClockTrackStruct recordingClockTrackStruct) {
+
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingClockTrackStruct.getTimes(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
+
+        if (packed != null)
+            return packed;
+
+        ByteBuffer block = RecordingArpgUtility.allocateBlock(
+                recordingClockTrackStruct.size(), RecorderSetting.RECORDER_CLOCK_SAMPLE_BYTES);
+
+        RecordingArpgUtility.writeFloats(block, recordingClockTrackStruct.getTimes());
+        RecordingArpgUtility.writeLongs(block, recordingClockTrackStruct.getElapsedMillis());
+
+        return keep(recordingClockTrackStruct.getTimes(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
+    }
+
+    private ArpgElementStruct packClockJumps(RecordingClockTrackStruct recordingClockTrackStruct) {
+
+        ArpgElementStruct packed = recordingPackCacheStruct.find(
+                recordingClockTrackStruct.getJumpTimes(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION);
+
+        if (packed != null)
+            return packed;
+
+        ByteBuffer block = RecordingArpgUtility.allocateBlock(
+                recordingClockTrackStruct.getJumpTimes().size(), RecorderSetting.RECORDER_CLOCK_SAMPLE_BYTES);
+
+        RecordingArpgUtility.writeFloats(block, recordingClockTrackStruct.getJumpTimes());
+        RecordingArpgUtility.writeLongs(block, recordingClockTrackStruct.getJumpMillis());
+
+        return keep(recordingClockTrackStruct.getJumpTimes(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION, block);
+    }
+
     private ArpgElementStruct keep(Object source, int revision, ByteBuffer block) {
 
         ArpgElementStruct packed = new ArpgValueStruct(RecordingArpgUtility.toText(block));
 
-        packCache.keep(source, revision, packed);
+        recordingPackCacheStruct.keep(source, revision, packed);
 
         return packed;
     }
 
-    private String packSounds(RecordingSoundTrackStruct track) {
-
-        ByteBuffer block = RecordingArpgUtility.allocateBlock(track.size(), EditorSetting.RECORDER_SOUND_EVENT_BYTES);
-        RecordingArpgUtility.writeFloats(block, track.getTimes());
-        RecordingArpgUtility.writeFloats(block, track.getDurations());
-        RecordingArpgUtility.writeInts(block, track.getNameIndices());
-        RecordingArpgUtility.writeFloats(block, track.getVolumes());
-        RecordingArpgUtility.writeFloats(block, track.getPitches());
-        RecordingArpgUtility.writeInts(block, track.getSpatials());
-        RecordingArpgUtility.writeLongs(block, track.getChunkCoordinates());
-        RecordingArpgUtility.writeFloats(block, track.getPositionsX());
-        RecordingArpgUtility.writeFloats(block, track.getPositionsY());
-        RecordingArpgUtility.writeFloats(block, track.getPositionsZ());
-        RecordingArpgUtility.writeFloats(block, track.getHeardGains());
-        RecordingArpgUtility.writeFloats(block, track.getHeardPans());
-        return RecordingArpgUtility.toText(block);
-    }
-
-    // Each frame's moment, size, kind and packed length, so the packed bytes beside it can be split back apart
-    private String packOverlayFrames(RecordingOverlayStreamStruct stream) {
+    private String packSounds(RecordingSoundTrackStruct recordingSoundTrackStruct) {
 
         ByteBuffer block = RecordingArpgUtility.allocateBlock(
-                stream.size(), EditorSetting.RECORDER_OVERLAY_FRAME_BYTES);
-        RecordingArpgUtility.writeFloats(block, stream.getTimes());
-        RecordingArpgUtility.writeInts(block, stream.getWidths());
-        RecordingArpgUtility.writeInts(block, stream.getHeights());
-        RecordingArpgUtility.writeInts(block, stream.getKeyframes());
+                recordingSoundTrackStruct.size(), RecorderSetting.RECORDER_SOUND_EVENT_BYTES);
 
-        for (int i = 0; i < stream.size(); i++)
-            block.putInt(stream.getFrame(i).length);
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getTimes());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getDurations());
+        RecordingArpgUtility.writeInts(block, recordingSoundTrackStruct.getNameIndices());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getVolumes());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getPitches());
+        RecordingArpgUtility.writeInts(block, recordingSoundTrackStruct.getSpatials());
+        RecordingArpgUtility.writeLongs(block, recordingSoundTrackStruct.getChunkCoordinates());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getPositionsX());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getPositionsY());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getPositionsZ());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getHeardGains());
+        RecordingArpgUtility.writeFloats(block, recordingSoundTrackStruct.getHeardPans());
 
         return RecordingArpgUtility.toText(block);
     }
 
-    private byte[] packOverlayData(RecordingOverlayStreamStruct stream) {
+    private String packOverlayFrames(RecordingOverlayStreamStruct recordingOverlayStreamStruct) {
 
-        byte[] data = new byte[Math.toIntExact(stream.getByteCount())];
+        ByteBuffer block = RecordingArpgUtility.allocateBlock(
+                recordingOverlayStreamStruct.size(), RecorderSetting.RECORDER_OVERLAY_FRAME_BYTES);
+
+        RecordingArpgUtility.writeFloats(block, recordingOverlayStreamStruct.getTimes());
+        RecordingArpgUtility.writeInts(block, recordingOverlayStreamStruct.getWidths());
+        RecordingArpgUtility.writeInts(block, recordingOverlayStreamStruct.getHeights());
+        RecordingArpgUtility.writeInts(block, recordingOverlayStreamStruct.getKeyframes());
+
+        for (int i = 0; i < recordingOverlayStreamStruct.size(); i++)
+            block.putInt(recordingOverlayStreamStruct.getFrame(i).length);
+
+        return RecordingArpgUtility.toText(block);
+    }
+
+    private byte[] packOverlayData(RecordingOverlayStreamStruct recordingOverlayStreamStruct) {
+
+        byte[] data = new byte[Math.toIntExact(recordingOverlayStreamStruct.getByteCount())];
         int offset = 0;
 
-        for (int i = 0; i < stream.size(); i++) {
+        for (int i = 0; i < recordingOverlayStreamStruct.size(); i++) {
 
-            byte[] frame = stream.getFrame(i);
+            byte[] frame = recordingOverlayStreamStruct.getFrame(i);
 
             System.arraycopy(frame, 0, data, offset, frame.length);
             offset += frame.length;
@@ -656,27 +724,25 @@ class RecordingFileBranch extends BranchPackage {
         return data;
     }
 
-    private void writePlaces(ByteBuffer block, RecordingTrackStruct track) {
-        RecordingArpgUtility.writeFloats(block, track.getTimes());
-        RecordingArpgUtility.writeLongs(block, track.getChunkCoordinates());
-        RecordingArpgUtility.writeFloats(block, track.getPositionsX());
-        RecordingArpgUtility.writeFloats(block, track.getPositionsY());
-        RecordingArpgUtility.writeFloats(block, track.getPositionsZ());
+    private void writePlaces(ByteBuffer block, RecordingTrackStruct recordingTrackStruct) {
+
+        RecordingArpgUtility.writeFloats(block, recordingTrackStruct.getTimes());
+        RecordingArpgUtility.writeLongs(block, recordingTrackStruct.getChunkCoordinates());
+        RecordingArpgUtility.writeFloats(block, recordingTrackStruct.getPositionsX());
+        RecordingArpgUtility.writeFloats(block, recordingTrackStruct.getPositionsY());
+        RecordingArpgUtility.writeFloats(block, recordingTrackStruct.getPositionsZ());
     }
 
     private int resolveVehicleSampleBytes(int mastCount, int sailCount, int doorCount) {
-        return EditorSetting.RECORDER_VEHICLE_SAMPLE_BYTES
-                + (mastCount + sailCount + doorCount) * EditorSetting.RECORDER_VEHICLE_PART_BYTES;
+        return RecorderSetting.RECORDER_VEHICLE_SAMPLE_BYTES
+                + (mastCount + sailCount + doorCount) * RecorderSetting.RECORDER_VEHICLE_PART_BYTES;
     }
 
     // Read \\
 
-    // The recording in the file, or null when it cannot be read or no longer fits the game
     RecordingInstance read(File file, String recordingName) {
 
         ArpgObjectStruct recordingArpg = ArpgUtility.tryLoadObject(file);
-
-        this.upgraded = false;
 
         if (recordingArpg == null)
             return null;
@@ -684,120 +750,96 @@ class RecordingFileBranch extends BranchPackage {
         return parse(recordingArpg, recordingName, file.getAbsolutePath());
     }
 
-    // The recording a tree holds, as its file or an undo step keeps it, or null, logged as read from where it came,
-    // when it cannot be read or no longer fits the game
     RecordingInstance parse(ArpgObjectStruct recordingArpg, String recordingName, String origin) {
-
         try {
             return parseRecording(recordingArpg, recordingName);
         } catch (InternalException e) {
-            errorLog(EditorSetting.RECORDER_MESSAGE_UNREADABLE + origin, e);
+            errorLog(RecorderSetting.RECORDER_MESSAGE_UNREADABLE + origin, e);
             return null;
         }
     }
 
-    // True when the last file read was of an older version, so it is saved in the new form at once
-    boolean isUpgraded() {
-        return upgraded;
-    }
-
     private RecordingInstance parseRecording(ArpgObjectStruct recordingArpg, String recordingName) {
 
-        int version = ArpgUtility.getInt(recordingArpg, "version", 0);
-        boolean layered = version == EditorSetting.RECORDER_FILE_VERSION_LAYERS;
-
-        this.upgraded = version != EditorSetting.RECORDER_FILE_VERSION;
-
-        if (version < EditorSetting.RECORDER_FILE_VERSION_LAYERS || version > EditorSetting.RECORDER_FILE_VERSION
-                || !ArpgUtility.hasString(recordingArpg, "world")
-                || !ArpgUtility.hasArray(recordingArpg, "states")
-                || !ArpgUtility.hasArray(recordingArpg, "actions")
-                || !ArpgUtility.hasArray(recordingArpg, layered ? "layers" : "takes"))
+        if (ArpgUtility.getInt(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_VERSION, EngineSetting.INDEX_NOT_FOUND)
+                != RecorderSetting.RECORDER_FILE_VERSION
+                || !ArpgUtility.hasString(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_WORLD)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_TEMPOS)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_LANES)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_STATES)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_ACTIONS)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_KEY_MODES)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_TAKES)
+                || !ArpgUtility.hasArray(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_CLIPS))
             return rejectFile(recordingName);
 
-        int beatsPerBar = ArpgUtility.getInt(recordingArpg, "beats_per_bar", MusicSetting.DEFAULT_SONG_BEATS_PER_BAR);
-        int beatUnit = ArpgUtility.getInt(recordingArpg, "beat_unit", MusicSetting.DEFAULT_SONG_BEAT_UNIT);
-        int keyRoot = ArpgUtility.getInt(recordingArpg, "key_root", MusicSetting.DEFAULT_SONG_KEY_ROOT);
-        String owner = EditorSetting.RECORDER_FILE_OWNER_PREFIX + recordingName;
+        int beatsPerBar = ArpgUtility.validateInt(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_BEATS_PER_BAR);
+        int beatUnit = ArpgUtility.validateInt(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_BEAT_UNIT);
+        int keyRoot = ArpgUtility.validateInt(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_KEY_ROOT);
+        String owner = RecorderSetting.RECORDER_FILE_OWNER_PREFIX + recordingName;
 
         SongArpgUtility.validateMeter(beatsPerBar, beatUnit, owner);
         SongArpgUtility.validateKeyRoot(keyRoot, owner);
 
-        RecordingInstance recording = create(RecordingInstance.class);
-        recording.constructor(
-                recordingName,
-                recordingArpg.get("world").getAsString(),
-                ArpgUtility.hasArray(recordingArpg, "tempos")
-                        ? SongArpgUtility.readTempo(recordingArpg.getAsArray("tempos"), owner)
-                        : SongArpgUtility.createTempo(EditorSetting.RECORDER_DEFAULT_BPM),
-                beatsPerBar,
-                beatUnit,
-                keyRoot,
-                ArpgUtility.getEnum(recordingArpg, "key_scale", NoteScale.class, NoteScale.MAJOR),
+        RecordingInstance recordingInstance = create(RecordingInstance.class);
+
+        recordingInstance.constructor(
+                recordingName, recordingArpg.get(RecorderSetting.RECORDER_FILE_KEY_WORLD).getAsString(),
+                SongArpgUtility.readTempo(recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_TEMPOS), owner),
+                beatsPerBar, beatUnit, keyRoot,
+                ArpgUtility.toEnum(
+                        ArpgUtility.validateString(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_KEY_SCALE),
+                        NoteScale.class),
                 parseExport(recordingArpg));
+        parseLanes(recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_LANES), recordingInstance, owner);
 
-        if (ArpgUtility.hasArray(recordingArpg, "lanes"))
-            parseLanes(recordingArpg.getAsArray("lanes"), recording, owner);
+        IntArrayList states = resolveEnumOrdinals(
+                recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_STATES), EntityState.class);
+        IntArrayList actions = resolveEnumOrdinals(
+                recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_ACTIONS), EntityAction.class);
 
-        IntArrayList states = resolveEnumOrdinals(recordingArpg.getAsArray("states"), EntityState.VALUES);
-        IntArrayList actions = resolveEnumOrdinals(recordingArpg.getAsArray("actions"), EntityAction.VALUES);
-
-        this.keyModes = ArpgUtility.hasArray(recordingArpg, "key_modes")
-                ? resolveEnumOrdinals(recordingArpg.getAsArray("key_modes"), CurveKeyMode.VALUES)
-                : new IntArrayList();
-
-        // A block is kept as read only when writing the recording again would write it the same
-        this.seeding = !upgraded
-                && isIdentity(states, EntityState.VALUES.length)
+        this.keyModes = resolveEnumOrdinals(
+                recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_KEY_MODES), CurveKeyMode.class);
+        this.seeding = isIdentity(states, EntityState.VALUES.length)
                 && isIdentity(actions, EntityAction.VALUES.length)
                 && isIdentity(keyModes, CurveKeyMode.VALUES.length);
 
-        boolean parsed = layered
-                ? parseLayers(recordingArpg.getAsArray("layers"), recording, states, actions)
-                : parseTakes(recordingArpg.getAsArray("takes"), recording, states, actions)
-                        && (!ArpgUtility.hasArray(recordingArpg, "clips")
-                                || parseClips(recordingArpg.getAsArray("clips"), recording, owner));
+        boolean parsed = parseTakes(
+                recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_TAKES), recordingInstance, states, actions)
+                && parseClips(recordingArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_CLIPS), recordingInstance,
+                        owner);
 
-        return parsed ? recording : rejectFile(recordingName);
+        return parsed ? recordingInstance : rejectFile(recordingName);
     }
 
-    // Every lane's mix the file keeps, read through the song codec; lanes past the recording's count are refused
-    private void parseLanes(ArpgArrayStruct lanesArpg, RecordingInstance recording, String owner) {
+    private void parseLanes(ArpgArrayStruct lanesArpg, RecordingInstance recordingInstance, String owner) {
 
-        if (lanesArpg.size() > recording.getLaneCount())
-            throwException(owner + " has " + lanesArpg.size() + " lanes, more than " + recording.getLaneCount() + ".");
+        if (lanesArpg.size() > recordingInstance.getLaneCount())
+            throwException(
+                    owner + " has " + lanesArpg.size() + " lanes, more than " + recordingInstance.getLaneCount() + ".");
 
         for (int i = 0; i < lanesArpg.size(); i++)
-            recording.getLane(i).readFrom(SongArpgUtility.readLane(lanesArpg.get(i).getAsObject(),
-                    owner + EditorSetting.RECORDER_FILE_LANE_OWNER + i));
+            recordingInstance.getLane(i).readFrom(SongArpgUtility.readLane(lanesArpg.get(i).getAsObject(),
+                    owner + RecorderSetting.RECORDER_FILE_LANE_OWNER + i));
     }
 
     private RecordingInstance rejectFile(String recordingName) {
-        errorLog(EditorSetting.RECORDER_MESSAGE_MALFORMED + recordingName);
+
+        errorLog(RecorderSetting.RECORDER_MESSAGE_MALFORMED + recordingName);
+
         return null;
     }
 
-    // Each name's place in the enum as it stands today, the first constant for a name it no longer has
-    private IntArrayList resolveEnumOrdinals(ArpgArrayStruct namesArpg, Enum<?>[] values) {
+    private <E extends Enum<E>> IntArrayList resolveEnumOrdinals(ArpgArrayStruct namesArpg, Class<E> enumClass) {
 
         IntArrayList ordinals = new IntArrayList(namesArpg.size());
 
-        for (int i = 0; i < namesArpg.size(); i++) {
-
-            String name = namesArpg.get(i).getAsString();
-            int ordinal = 0;
-
-            for (int j = 0; j < values.length; j++)
-                if (values[j].name().equalsIgnoreCase(name))
-                    ordinal = j;
-
-            ordinals.add(ordinal);
-        }
+        for (int i = 0; i < namesArpg.size(); i++)
+            ordinals.add(ArpgUtility.toEnum(namesArpg.get(i).getAsString(), enumClass).ordinal());
 
         return ordinals;
     }
 
-    // True when the file names every value in the game's own order, so its ordinals are read as they stand
     private boolean isIdentity(IntArrayList ordinals, int count) {
 
         if (ordinals.size() != count)
@@ -812,29 +854,46 @@ class RecordingFileBranch extends BranchPackage {
 
     private RecordingExportStruct parseExport(ArpgObjectStruct recordingArpg) {
 
-        RecordingExportStruct exportStruct = new RecordingExportStruct();
+        RecordingExportStruct recordingExportStruct = new RecordingExportStruct();
 
-        if (!ArpgUtility.hasObject(recordingArpg, "export"))
-            return exportStruct;
+        if (!ArpgUtility.hasObject(recordingArpg, RecorderSetting.RECORDER_FILE_KEY_EXPORT))
+            return recordingExportStruct;
 
-        ArpgObjectStruct exportArpg = recordingArpg.getAsObject("export");
+        ArpgObjectStruct exportArpg = recordingArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_EXPORT);
 
-        exportStruct.setSize(
-                ArpgUtility.getInt(exportArpg, "width", exportStruct.getWidth()),
-                ArpgUtility.getInt(exportArpg, "height", exportStruct.getHeight()));
-        exportStruct.setFrameRate(ArpgUtility.getInt(exportArpg, "frame_rate", exportStruct.getFrameRate()));
-        exportStruct.setFormat(ArpgUtility.getEnum(exportArpg, "format", VideoFormat.class, exportStruct.getFormat()));
-        exportStruct.setMotionBlurSamples(
-                ArpgUtility.getInt(exportArpg, "motion_blur", exportStruct.getMotionBlurSamples()));
-        exportStruct.setSupersampled(ArpgUtility.getBoolean(exportArpg, "supersample", false));
-        exportStruct.setRangeStart(ArpgUtility.getFloat(exportArpg, "range_start", EditorSetting.RECORDER_TIME_UNSET));
-        exportStruct.setRangeEnd(ArpgUtility.getFloat(exportArpg, "range_end", EditorSetting.RECORDER_TIME_UNSET));
-        return exportStruct;
+        recordingExportStruct.setSize(
+                ArpgUtility.getInt(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_WIDTH, recordingExportStruct.getWidth()),
+                ArpgUtility.getInt(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_HEIGHT, recordingExportStruct.getHeight()));
+        recordingExportStruct.setFrameRate(
+                ArpgUtility.getInt(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_FRAME_RATE,
+                        recordingExportStruct.getFrameRate()));
+        recordingExportStruct.setFormat(
+                ArpgUtility.getEnum(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_FORMAT, VideoFormat.class,
+                        recordingExportStruct.getFormat()));
+        recordingExportStruct.setMotionBlurSamples(
+                ArpgUtility.getInt(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_MOTION_BLUR,
+                        recordingExportStruct.getMotionBlurSamples()));
+        recordingExportStruct.setSupersampled(
+                ArpgUtility.getBoolean(exportArpg, RecorderSetting.RECORDER_FILE_KEY_SUPERSAMPLE, false));
+        recordingExportStruct.setRangeStart(
+                ArpgUtility.getFloat(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_RANGE_START,
+                        RecorderSetting.RECORDER_TIME_UNSET));
+        recordingExportStruct.setRangeEnd(
+                ArpgUtility.getFloat(
+                        exportArpg, RecorderSetting.RECORDER_FILE_KEY_RANGE_END, RecorderSetting.RECORDER_TIME_UNSET));
+
+        return recordingExportStruct;
     }
 
     private boolean parseTakes(
             ArpgArrayStruct takesArpg,
-            RecordingInstance recording,
+            RecordingInstance recordingInstance,
             IntArrayList states,
             IntArrayList actions) {
 
@@ -842,66 +901,68 @@ class RecordingFileBranch extends BranchPackage {
 
             ArpgObjectStruct takeArpg = takesArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasString(takeArpg, "name")
-                    || !ArpgUtility.hasArray(takeArpg, "channels")
-                    || !ArpgUtility.hasNumber(takeArpg, "duration"))
+            if (!ArpgUtility.hasString(takeArpg, RecorderSetting.RECORDER_FILE_KEY_NAME)
+                    || !ArpgUtility.hasArray(takeArpg, RecorderSetting.RECORDER_FILE_KEY_CHANNELS)
+                    || !ArpgUtility.hasNumber(takeArpg, RecorderSetting.RECORDER_FILE_KEY_DURATION))
                 return false;
 
-            RecordingTakeStruct take = new RecordingTakeStruct(
-                    takeArpg.get("name").getAsString(),
-                    parseChannels(takeArpg.getAsArray("channels")));
+            RecordingTakeStruct recordingTakeStruct = new RecordingTakeStruct(
+                    takeArpg.get(RecorderSetting.RECORDER_FILE_KEY_NAME).getAsString(),
+                    parseChannels(takeArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_CHANNELS)));
 
-            take.setDuration(takeArpg.get("duration").getAsFloat());
+            recordingTakeStruct.setDuration(takeArpg.get(RecorderSetting.RECORDER_FILE_KEY_DURATION).getAsFloat());
 
-            if (!parseTracks(takeArpg, take, states, actions))
+            if (!parseTracks(takeArpg, recordingTakeStruct, states, actions))
                 return false;
 
-            recording.addTake(take);
+            recordingInstance.addTake(recordingTakeStruct);
         }
 
         return true;
     }
 
-    // Every clip on the timeline; a clip written before clips named their source plays a take
-    private boolean parseClips(ArpgArrayStruct clipsArpg, RecordingInstance recording, String owner) {
+    private boolean parseClips(ArpgArrayStruct clipsArpg, RecordingInstance recordingInstance, String owner) {
 
         for (int i = 0; i < clipsArpg.size(); i++) {
 
             ArpgObjectStruct clipArpg = clipsArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasNumber(clipArpg, "start")
-                    || !ArpgUtility.hasNumber(clipArpg, "in")
-                    || !ArpgUtility.hasNumber(clipArpg, "out")
-                    || !ArpgUtility.hasArray(clipArpg, "channels"))
+            if (!ArpgUtility.hasNumber(clipArpg, RecorderSetting.RECORDER_FILE_KEY_START)
+                    || !ArpgUtility.hasNumber(clipArpg, RecorderSetting.RECORDER_FILE_KEY_IN)
+                    || !ArpgUtility.hasNumber(clipArpg, RecorderSetting.RECORDER_FILE_KEY_OUT)
+                    || !ArpgUtility.hasArray(clipArpg, RecorderSetting.RECORDER_FILE_KEY_CHANNELS))
                 return false;
 
-            RecordingClipStruct clip = parseSource(
-                    clipArpg,
-                    recording,
-                    clipArpg.get("in").getAsFloat(),
-                    clipArpg.get("out").getAsFloat(),
-                    Math.clamp(ArpgUtility.getInt(clipArpg, "lane", 0), 0, MusicSetting.SONG_LANE_COUNT - 1),
-                    clipArpg.get("start").getAsFloat(),
-                    parseChannels(clipArpg.getAsArray("channels")),
-                    owner + EditorSetting.RECORDER_FILE_CLIP_OWNER + i);
+            RecordingClipInstance recordingClipInstance = parseSource(
+                    clipArpg, recordingInstance,
+                    clipArpg.get(RecorderSetting.RECORDER_FILE_KEY_IN).getAsFloat(),
+                    clipArpg.get(RecorderSetting.RECORDER_FILE_KEY_OUT).getAsFloat(),
+                    Math.clamp(
+                            ArpgUtility.getInt(clipArpg, RecorderSetting.RECORDER_FILE_KEY_LANE, 0), 0,
+                            MusicSetting.SONG_LANE_COUNT - 1),
+                    clipArpg.get(RecorderSetting.RECORDER_FILE_KEY_START).getAsFloat(),
+                    parseChannels(clipArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_CHANNELS)),
+                    owner + RecorderSetting.RECORDER_FILE_CLIP_OWNER + i);
 
-            if (clip == null)
+            if (recordingClipInstance == null)
                 return false;
 
-            clip.setMuted(ArpgUtility.getBoolean(clipArpg, "muted", false));
-            clip.setTimeRampSeconds(ArpgUtility.getFloat(clipArpg, "time_ramp", 0f));
-            clip.setFilterName(ArpgUtility.getString(clipArpg, "filter", null));
-            parseTransitions(clipArpg, clip);
-            recording.addClip(clip);
+            recordingClipInstance.setMuted(
+                    ArpgUtility.getBoolean(clipArpg, RecorderSetting.RECORDER_FILE_KEY_MUTED, false));
+            recordingClipInstance.setTimeRampSeconds(
+                    ArpgUtility.getFloat(clipArpg, RecorderSetting.RECORDER_FILE_KEY_TIME_RAMP, 0f));
+            recordingClipInstance.setFilterName(
+                    ArpgUtility.getString(clipArpg, RecorderSetting.RECORDER_FILE_KEY_FILTER, null));
+            parseTransitions(clipArpg, recordingClipInstance);
+            recordingInstance.addClip(recordingClipInstance);
         }
 
         return true;
     }
 
-    // The clip of the source it names, null when what it names is missing from the file
-    private RecordingClipStruct parseSource(
+    private RecordingClipInstance parseSource(
             ArpgObjectStruct clipArpg,
-            RecordingInstance recording,
+            RecordingInstance recordingInstance,
             float inPoint,
             float outPoint,
             int lane,
@@ -909,111 +970,74 @@ class RecordingFileBranch extends BranchPackage {
             int channelMask,
             String owner) {
 
-        RecordingSourceKind kind = ArpgUtility.getEnum(clipArpg, "source", RecordingSourceKind.class,
-                RecordingSourceKind.TAKE);
+        RecordingSourceKind kind = ArpgUtility.toEnum(
+                ArpgUtility.validateString(clipArpg, RecorderSetting.RECORDER_FILE_KEY_SOURCE),
+                RecordingSourceKind.class);
 
         return switch (kind) {
             case TAKE -> {
-                int takeIndex = ArpgUtility.getInt(clipArpg, "take", EngineSetting.INDEX_NOT_FOUND);
+                int takeIndex = ArpgUtility.getInt(
+                        clipArpg, RecorderSetting.RECORDER_FILE_KEY_TAKE, EngineSetting.INDEX_NOT_FOUND);
 
-                yield takeIndex >= 0 && takeIndex < recording.getTakes().size()
-                        ? RecordingClipStruct.ofTake(recording.getTakes().get(takeIndex), inPoint, outPoint, lane,
-                                start, channelMask)
+                yield takeIndex >= 0 && takeIndex < recordingInstance.getTakes().size()
+                        ? recordingTimelineBranch.createTakeClip(
+                                recordingInstance.getTakes().get(takeIndex), inPoint, outPoint, lane, start,
+                                channelMask)
                         : null;
             }
-            case RECORDING -> ArpgUtility.hasString(clipArpg, "recording")
-                    ? RecordingClipStruct.ofRecording(clipArpg.get("recording").getAsString(), inPoint, outPoint,
-                            lane, start, channelMask)
-                    : null;
-            case SONG -> ArpgUtility.hasString(clipArpg, "song")
-                    ? RecordingClipStruct.ofSong(clipArpg.get("song").getAsString(), inPoint, outPoint, lane, start)
-                    : null;
-            case NOTES -> ArpgUtility.hasObject(clipArpg, "notes")
-                    ? RecordingClipStruct.ofNotes(
-                            SongArpgUtility.readClip(clipArpg.getAsObject("notes"), 1, owner),
-                            inPoint, outPoint, lane, start)
-                    : null;
+            case RECORDING ->
+                    ArpgUtility.hasString(clipArpg, RecorderSetting.RECORDER_FILE_KEY_RECORDING)
+                            ? recordingTimelineBranch.createRecordingClip(
+                                    clipArpg.get(RecorderSetting.RECORDER_FILE_KEY_RECORDING).getAsString(), inPoint,
+                                    outPoint, lane, start, channelMask)
+                            : null;
+            case SONG ->
+                    ArpgUtility.hasString(clipArpg, RecorderSetting.RECORDER_FILE_KEY_SONG)
+                            ? recordingTimelineBranch.createSongClip(
+                                    clipArpg.get(RecorderSetting.RECORDER_FILE_KEY_SONG).getAsString(), inPoint,
+                                    outPoint, lane, start)
+                            : null;
+            case NOTES ->
+                    ArpgUtility.hasObject(clipArpg, RecorderSetting.RECORDER_FILE_KEY_NOTES)
+                            ? recordingTimelineBranch.createNotesClip(
+                                    SongArpgUtility.readClip(
+                                            clipArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_NOTES), 1, owner),
+                                    inPoint, outPoint, lane, start)
+                            : null;
         };
     }
 
-    // Each edge's transition read back when it names one, every other edge left without
-    private void parseTransitions(ArpgObjectStruct clipArpg, RecordingClipStruct clip) {
-
+    private void parseTransitions(ArpgObjectStruct clipArpg, RecordingClipInstance recordingClipInstance) {
         for (int i = 0; i < RecorderClipEdge.VALUES.length; i++) {
 
             RecorderClipEdge edge = RecorderClipEdge.VALUES[i];
-            String key = EditorSetting.RECORDER_FILE_TRANSITION_PREFIX + edge.getKey();
+            String key = RecorderSetting.RECORDER_FILE_TRANSITION_PREFIX + edge.getKey();
 
             if (!ArpgUtility.hasObject(clipArpg, key))
                 continue;
 
             ArpgObjectStruct transitionArpg = clipArpg.getAsObject(key);
 
-            if (ArpgUtility.hasString(transitionArpg, "name"))
-                clip.setTransition(edge, transitionArpg.get("name").getAsString(), Math.clamp(
-                        ArpgUtility.getFloat(transitionArpg, "seconds", TransitionSetting.TRANSITION_DEFAULT_SECONDS),
-                        TransitionSetting.TRANSITION_MIN_SECONDS, TransitionSetting.TRANSITION_MAX_SECONDS));
+            if (ArpgUtility.hasString(transitionArpg, RecorderSetting.RECORDER_FILE_KEY_NAME))
+                recordingClipInstance.setTransition(
+                        edge, transitionArpg.get(RecorderSetting.RECORDER_FILE_KEY_NAME).getAsString(),
+                        Math.clamp(
+                                ArpgUtility.getFloat(
+                                        transitionArpg, RecorderSetting.RECORDER_FILE_KEY_SECONDS,
+                                        TransitionSetting.TRANSITION_DEFAULT_SECONDS),
+                                TransitionSetting.TRANSITION_MIN_SECONDS, TransitionSetting.TRANSITION_MAX_SECONDS));
         }
     }
 
-    // Each first-version layer becomes a take of its own, timed from its own start, and one clip of it laid where
-    // the layer stood, on a lane of its own as high as the timeline allows
-    private boolean parseLayers(
-            ArpgArrayStruct layersArpg,
-            RecordingInstance recording,
-            IntArrayList states,
-            IntArrayList actions) {
-
-        for (int i = 0; i < layersArpg.size(); i++) {
-
-            ArpgObjectStruct layerArpg = layersArpg.get(i).getAsObject();
-
-            if (!ArpgUtility.hasString(layerArpg, "name")
-                    || !ArpgUtility.hasArray(layerArpg, "channels")
-                    || !ArpgUtility.hasNumber(layerArpg, "start")
-                    || !ArpgUtility.hasNumber(layerArpg, "end"))
-                return false;
-
-            float start = layerArpg.get("start").getAsFloat();
-            float end = layerArpg.get("end").getAsFloat();
-            RecordingTakeStruct take = new RecordingTakeStruct(
-                    layerArpg.get("name").getAsString(),
-                    parseChannels(layerArpg.getAsArray("channels")));
-
-            take.setDuration(Math.max(0f, end - start));
-
-            if (!parseTracks(layerArpg, take, states, actions))
-                return false;
-
-            take.shiftTimes(-start);
-            recording.addTake(take);
-
-            RecordingClipStruct clip = RecordingClipStruct.ofTake(
-                    take,
-                    0f,
-                    take.getDuration(),
-                    Math.min(i, MusicSetting.SONG_LANE_COUNT - 1),
-                    start,
-                    take.getChannelMask());
-
-            clip.setMuted(ArpgUtility.getBoolean(layerArpg, "muted", false));
-            clip.setTimeRampSeconds(ArpgUtility.getFloat(layerArpg, "time_ramp", 0f));
-            recording.addClip(clip);
-        }
-
-        return true;
-    }
-
-    // Channels by name; the first version's world was the residents and the thrown items together
     private int parseChannels(ArpgArrayStruct channelsArpg) {
 
-        int channelMask = RecorderChannel.NONE;
+        int channelMask = RecorderSetting.RECORDER_CHANNEL_MASK_NONE;
 
         for (int i = 0; i < channelsArpg.size(); i++) {
 
             String channelName = channelsArpg.get(i).getAsString();
 
-            if (channelName.equalsIgnoreCase(EditorSetting.RECORDER_FILE_CHANNEL_WORLD))
+            if (channelName.equalsIgnoreCase(RecorderSetting.RECORDER_FILE_CHANNEL_WORLD))
                 channelMask |= RecorderChannel.CHARACTERS.getBit() | RecorderChannel.ITEMS.getBit();
             else
                 channelMask |= ArpgUtility.toEnum(channelName, RecorderChannel.class).getBit();
@@ -1024,185 +1048,236 @@ class RecordingFileBranch extends BranchPackage {
 
     private boolean parseTracks(
             ArpgObjectStruct takeArpg,
-            RecordingTakeStruct take,
+            RecordingTakeStruct recordingTakeStruct,
             IntArrayList states,
             IntArrayList actions) {
 
-        if (take.getCameraTrack() != null
-                && (!ArpgUtility.hasString(takeArpg, "camera")
-                        || !unpackCamera(takeArpg.get("camera").getAsString(), take.getCameraTrack())
-                        || !parseCurves(takeArpg, "camera_curves", take.getCameraTrack())))
+        if (recordingTakeStruct.getCameraTrack() != null
+                && (
+                        !ArpgUtility.hasString(takeArpg, RecorderSetting.RECORDER_FILE_KEY_CAMERA)
+                                || !unpackCamera(
+                                        takeArpg.get(RecorderSetting.RECORDER_FILE_KEY_CAMERA).getAsString(),
+                                        recordingTakeStruct.getCameraTrack())
+                                || !parseCurves(
+                                        takeArpg, RecorderSetting.RECORDER_FILE_KEY_CAMERA_CURVES,
+                                        recordingTakeStruct.getCameraTrack())))
             return false;
 
-        if (take.getCameraTrack() != null)
-            remember(take.getCameraTrack(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, takeArpg.get("camera"));
+        if (recordingTakeStruct.getCameraTrack() != null)
+            remember(
+                    recordingTakeStruct.getCameraTrack(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    takeArpg.get(RecorderSetting.RECORDER_FILE_KEY_CAMERA));
 
-        if (ArpgUtility.hasObject(takeArpg, "player")) {
+        if (ArpgUtility.hasObject(takeArpg, RecorderSetting.RECORDER_FILE_KEY_PLAYER)) {
 
-            RecordingBodyTrackStruct playerTrack = parseBody(takeArpg.getAsObject("player"), states, actions);
+            RecordingBodyTrackStruct playerRecordingBodyTrackStruct =
+                    parseBody(takeArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_PLAYER), states, actions);
 
-            if (playerTrack == null)
+            if (playerRecordingBodyTrackStruct == null)
                 return false;
 
-            take.setPlayerTrack(playerTrack);
+            recordingTakeStruct.setPlayerTrack(playerRecordingBodyTrackStruct);
         }
 
-        if (ArpgUtility.hasArray(takeArpg, "residents") && !parseResidents(takeArpg, take, states, actions))
+        if (ArpgUtility.hasArray(takeArpg, RecorderSetting.RECORDER_FILE_KEY_RESIDENTS)
+                && !parseResidents(takeArpg, recordingTakeStruct, states, actions))
             return false;
 
-        if (ArpgUtility.hasArray(takeArpg, "projectiles") && !parseProjectiles(takeArpg, take))
+        if (ArpgUtility.hasArray(takeArpg, RecorderSetting.RECORDER_FILE_KEY_PROJECTILES)
+                && !parseProjectiles(takeArpg, recordingTakeStruct))
             return false;
 
-        if (ArpgUtility.hasArray(takeArpg, "vehicles") && !parseVehicles(takeArpg, take))
+        if (ArpgUtility.hasArray(takeArpg, RecorderSetting.RECORDER_FILE_KEY_VEHICLES)
+                && !parseVehicles(takeArpg, recordingTakeStruct))
             return false;
 
-        if (take.getWeatherTrack() != null
-                && (!ArpgUtility.hasString(takeArpg, "weather")
-                        || !unpackWeather(takeArpg.get("weather").getAsString(), take.getWeatherTrack())
-                        || !parseCurves(takeArpg, "weather_curves", take.getWeatherTrack())))
+        if (recordingTakeStruct.getWeatherTrack() != null
+                && (
+                        !ArpgUtility.hasString(takeArpg, RecorderSetting.RECORDER_FILE_KEY_WEATHER)
+                                || !unpackWeather(
+                                        takeArpg.get(RecorderSetting.RECORDER_FILE_KEY_WEATHER).getAsString(),
+                                        recordingTakeStruct.getWeatherTrack())
+                                || !parseCurves(
+                                        takeArpg, RecorderSetting.RECORDER_FILE_KEY_WEATHER_CURVES,
+                                        recordingTakeStruct.getWeatherTrack())))
             return false;
 
-        if (take.getWeatherTrack() != null)
-            remember(take.getWeatherTrack(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, takeArpg.get("weather"));
+        if (recordingTakeStruct.getWeatherTrack() != null)
+            remember(
+                    recordingTakeStruct.getWeatherTrack(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    takeArpg.get(RecorderSetting.RECORDER_FILE_KEY_WEATHER));
 
-        if (take.getClockTrack() != null
-                && (!ArpgUtility.hasObject(takeArpg, "clock")
-                        || !unpackClock(takeArpg.getAsObject("clock"), take.getClockTrack())
-                        || !parseCurves(takeArpg.getAsObject("clock"), "curves", take.getClockTrack())))
+        if (recordingTakeStruct.getClockTrack() != null
+                && (
+                        !ArpgUtility.hasObject(takeArpg, RecorderSetting.RECORDER_FILE_KEY_CLOCK)
+                                || !unpackClock(
+                                        takeArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_CLOCK),
+                                        recordingTakeStruct.getClockTrack())
+                                || !parseCurves(
+                                        takeArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_CLOCK),
+                                        RecorderSetting.RECORDER_FILE_KEY_CURVES, recordingTakeStruct.getClockTrack())))
             return false;
 
-        if (take.getClockTrack() != null) {
-            remember(take.getClockTrack().getTimes(), EditorSetting.RECORDER_PACK_RECORDED_REVISION,
-                    takeArpg.getAsObject("clock").get("samples"));
-            remember(take.getClockTrack().getJumpTimes(), EditorSetting.RECORDER_PACK_RECORDED_REVISION,
-                    takeArpg.getAsObject("clock").get("jumps"));
+        if (recordingTakeStruct.getClockTrack() != null) {
+            remember(
+                    recordingTakeStruct.getClockTrack().getTimes(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    takeArpg.getAsObject(
+                            RecorderSetting.RECORDER_FILE_KEY_CLOCK).get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES));
+            remember(
+                    recordingTakeStruct.getClockTrack().getJumpTimes(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    takeArpg.getAsObject(
+                            RecorderSetting.RECORDER_FILE_KEY_CLOCK).get(RecorderSetting.RECORDER_FILE_KEY_JUMPS));
         }
 
-        if (take.getOverlayTrack() != null
-                && ArpgUtility.hasArray(takeArpg, "interface")
-                && !parseOverlays(takeArpg.getAsArray("interface"), take.getOverlayTrack()))
+        if (recordingTakeStruct.getOverlayTrack() != null
+                && ArpgUtility.hasArray(takeArpg, RecorderSetting.RECORDER_FILE_KEY_INTERFACE)
+                && !parseOverlays(
+                        takeArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_INTERFACE),
+                        recordingTakeStruct.getOverlayTrack()))
             return false;
 
-        if (take.getOverlayTrack() != null && ArpgUtility.hasArray(takeArpg, "interface"))
-            remember(take.getOverlayTrack(), EditorSetting.RECORDER_PACK_RECORDED_REVISION,
-                    takeArpg.getAsArray("interface"));
+        if (recordingTakeStruct.getOverlayTrack() != null
+                && ArpgUtility.hasArray(takeArpg, RecorderSetting.RECORDER_FILE_KEY_INTERFACE))
+            remember(recordingTakeStruct.getOverlayTrack(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    takeArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_INTERFACE));
 
-        return take.getSoundTrack() == null
-                || !ArpgUtility.hasObject(takeArpg, "sounds")
-                || parseSounds(takeArpg.getAsObject("sounds"), take.getSoundTrack());
+        return recordingTakeStruct.getSoundTrack() == null
+                || ArpgUtility.hasObject(takeArpg, RecorderSetting.RECORDER_FILE_KEY_SOUNDS) && parseSounds(
+                        takeArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_SOUNDS),
+                        recordingTakeStruct.getSoundTrack());
     }
 
-    // The sounds' names first, so every sound heard names one of them
-    private boolean parseSounds(ArpgObjectStruct soundsArpg, RecordingSoundTrackStruct track) {
+    private boolean parseSounds(ArpgObjectStruct soundsArpg, RecordingSoundTrackStruct recordingSoundTrackStruct) {
 
-        if (!ArpgUtility.hasArray(soundsArpg, "names") || !ArpgUtility.hasString(soundsArpg, "events"))
+        if (!ArpgUtility.hasArray(soundsArpg, RecorderSetting.RECORDER_FILE_KEY_NAMES)
+                || !ArpgUtility.hasString(soundsArpg, RecorderSetting.RECORDER_FILE_KEY_EVENTS))
             return false;
 
-        ArpgArrayStruct namesArpg = soundsArpg.getAsArray("names");
+        ArpgArrayStruct namesArpg = soundsArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_NAMES);
 
         for (int i = 0; i < namesArpg.size(); i++)
-            track.resolveNameIndex(namesArpg.get(i).getAsString());
+            recordingSoundTrackStruct.resolveNameIndex(namesArpg.get(i).getAsString());
 
-        return unpackSounds(soundsArpg.get("events").getAsString(), track);
+        return unpackSounds(
+                soundsArpg.get(RecorderSetting.RECORDER_FILE_KEY_EVENTS).getAsString(), recordingSoundTrackStruct);
     }
 
     private boolean parseResidents(
             ArpgObjectStruct takeArpg,
-            RecordingTakeStruct take,
+            RecordingTakeStruct recordingTakeStruct,
             IntArrayList states,
             IntArrayList actions) {
 
-        ArpgArrayStruct residentsArpg = takeArpg.getAsArray("residents");
+        ArpgArrayStruct residentsArpg = takeArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_RESIDENTS);
 
         for (int i = 0; i < residentsArpg.size(); i++) {
 
-            RecordingBodyTrackStruct track = parseBody(residentsArpg.get(i).getAsObject(), states, actions);
+            RecordingBodyTrackStruct recordingBodyTrackStruct =
+                    parseBody(residentsArpg.get(i).getAsObject(), states, actions);
 
-            if (track == null)
+            if (recordingBodyTrackStruct == null)
                 return false;
 
-            take.getResidentTracks().add(track);
+            recordingTakeStruct.getResidentTracks().add(recordingBodyTrackStruct);
         }
 
         return true;
     }
 
-    private boolean parseProjectiles(ArpgObjectStruct takeArpg, RecordingTakeStruct take) {
+    private boolean parseProjectiles(ArpgObjectStruct takeArpg, RecordingTakeStruct recordingTakeStruct) {
 
-        ArpgArrayStruct projectilesArpg = takeArpg.getAsArray("projectiles");
+        ArpgArrayStruct projectilesArpg = takeArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_PROJECTILES);
 
         for (int i = 0; i < projectilesArpg.size(); i++) {
 
             ArpgObjectStruct projectileArpg = projectilesArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasString(projectileArpg, "item") || !ArpgUtility.hasString(projectileArpg, "samples"))
+            if (!ArpgUtility.hasString(projectileArpg, RecorderSetting.RECORDER_FILE_KEY_ITEM)
+                    || !ArpgUtility.hasString(projectileArpg, RecorderSetting.RECORDER_FILE_KEY_SAMPLES))
                 return false;
 
-            RecordingProjectileTrackStruct track = new RecordingProjectileTrackStruct(
-                    projectileArpg.get("item").getAsString());
+            RecordingProjectileTrackStruct recordingProjectileTrackStruct = new RecordingProjectileTrackStruct(
+                    projectileArpg.get(RecorderSetting.RECORDER_FILE_KEY_ITEM).getAsString());
 
-            if (!unpackProjectile(projectileArpg.get("samples").getAsString(), track)
-                    || !parseCurves(projectileArpg, "curves", track))
+            if (!unpackProjectile(
+                    projectileArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES).getAsString(),
+                    recordingProjectileTrackStruct)
+                    || !parseCurves(
+                            projectileArpg, RecorderSetting.RECORDER_FILE_KEY_CURVES, recordingProjectileTrackStruct))
                 return false;
 
-            remember(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, projectileArpg.get("samples"));
+            remember(
+                    recordingProjectileTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    projectileArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES));
 
-            take.getProjectileTracks().add(track);
+            recordingTakeStruct.getProjectileTracks().add(recordingProjectileTrackStruct);
         }
 
         return true;
     }
 
-    private boolean parseVehicles(ArpgObjectStruct takeArpg, RecordingTakeStruct take) {
+    private boolean parseVehicles(ArpgObjectStruct takeArpg, RecordingTakeStruct recordingTakeStruct) {
 
-        ArpgArrayStruct vehiclesArpg = takeArpg.getAsArray("vehicles");
+        ArpgArrayStruct vehiclesArpg = takeArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_VEHICLES);
 
         for (int i = 0; i < vehiclesArpg.size(); i++) {
 
             ArpgObjectStruct vehicleArpg = vehiclesArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasString(vehicleArpg, "vehicle")
-                    || !ArpgUtility.hasNumber(vehicleArpg, "masts")
-                    || !ArpgUtility.hasNumber(vehicleArpg, "sails")
-                    || !ArpgUtility.hasNumber(vehicleArpg, "doors")
-                    || !ArpgUtility.hasString(vehicleArpg, "samples"))
+            if (!ArpgUtility.hasString(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_VEHICLE)
+                    || !ArpgUtility.hasNumber(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_MASTS)
+                    || !ArpgUtility.hasNumber(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_SAILS)
+                    || !ArpgUtility.hasNumber(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_DOORS)
+                    || !ArpgUtility.hasString(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_SAMPLES))
                 return false;
 
-            RecordingVehicleTrackStruct track = new RecordingVehicleTrackStruct(
-                    vehicleArpg.get("vehicle").getAsString(),
-                    vehicleArpg.get("masts").getAsInt(),
-                    vehicleArpg.get("sails").getAsInt(),
-                    vehicleArpg.get("doors").getAsInt());
+            RecordingVehicleTrackStruct recordingVehicleTrackStruct = new RecordingVehicleTrackStruct(
+                    vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_VEHICLE).getAsString(),
+                    vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_MASTS).getAsInt(),
+                    vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAILS).getAsInt(),
+                    vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_DOORS).getAsInt());
 
-            if (track.getMastCount() < 0 || track.getSailCount() < 0 || track.getDoorCount() < 0
-                    || !unpackVehicle(vehicleArpg.get("samples").getAsString(), track)
-                    || !unpackVehicleDrive(vehicleArpg, track)
-                    || !parseCurves(vehicleArpg, "curves", track))
+            if (recordingVehicleTrackStruct.getMastCount() < 0 || recordingVehicleTrackStruct.getSailCount() < 0
+                    || recordingVehicleTrackStruct.getDoorCount() < 0
+                    || !unpackVehicle(
+                            vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES).getAsString(),
+                            recordingVehicleTrackStruct)
+                    || !unpackVehicleDrive(vehicleArpg, recordingVehicleTrackStruct)
+                    || !parseCurves(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_CURVES, recordingVehicleTrackStruct))
                 return false;
 
-            remember(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, vehicleArpg.get("samples"));
+            remember(
+                    recordingVehicleTrackStruct, RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                    vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES));
 
-            take.getVehicleTracks().add(track);
+            recordingTakeStruct.getVehicleTracks().add(recordingVehicleTrackStruct);
         }
 
         return true;
     }
 
-    private boolean parseOverlays(ArpgArrayStruct overlaysArpg, RecordingOverlayTrackStruct track) {
+    private boolean parseOverlays(
+            ArpgArrayStruct overlaysArpg,
+            RecordingOverlayTrackStruct recordingOverlayTrackStruct) {
 
         for (int i = 0; i < overlaysArpg.size(); i++) {
 
             ArpgObjectStruct overlayArpg = overlaysArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasString(overlayArpg, "overlay")
-                    || !ArpgUtility.hasString(overlayArpg, "frames")
-                    || !ArpgUtility.hasString(overlayArpg, "data"))
+            if (!ArpgUtility.hasString(overlayArpg, RecorderSetting.RECORDER_FILE_KEY_OVERLAY)
+                    || !ArpgUtility.hasString(overlayArpg, RecorderSetting.RECORDER_FILE_KEY_FRAMES)
+                    || !ArpgUtility.hasString(overlayArpg, RecorderSetting.RECORDER_FILE_KEY_DATA))
                 return false;
 
-            RecordingOverlayStreamStruct stream = track.getStream(
-                    ArpgUtility.toEnum(overlayArpg.get("overlay").getAsString(), RecorderOverlay.class));
+            RecordingOverlayStreamStruct recordingOverlayStreamStruct = recordingOverlayTrackStruct.getStream(
+                    ArpgUtility.toEnum(
+                            overlayArpg.get(RecorderSetting.RECORDER_FILE_KEY_OVERLAY).getAsString(),
+                            RecorderOverlay.class));
 
-            if (!unpackOverlay(overlayArpg.get("frames").getAsString(), overlayArpg.get("data").getAsString(), stream))
+            if (!unpackOverlay(
+                    overlayArpg.get(RecorderSetting.RECORDER_FILE_KEY_FRAMES).getAsString(),
+                    overlayArpg.get(RecorderSetting.RECORDER_FILE_KEY_DATA).getAsString(),
+                    recordingOverlayStreamStruct))
                 return false;
         }
 
@@ -1211,48 +1286,56 @@ class RecordingFileBranch extends BranchPackage {
 
     private RecordingBodyTrackStruct parseBody(ArpgObjectStruct bodyArpg, IntArrayList states, IntArrayList actions) {
 
-        if (!ArpgUtility.hasString(bodyArpg, "template")
-                || !ArpgUtility.hasString(bodyArpg, "gender")
-                || !ArpgUtility.hasString(bodyArpg, "name")
-                || !ArpgUtility.hasArray(bodyArpg, "clips")
-                || !ArpgUtility.hasArray(bodyArpg, "looks")
-                || !ArpgUtility.hasString(bodyArpg, "samples"))
+        if (!ArpgUtility.hasString(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_TEMPLATE)
+                || !ArpgUtility.hasString(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_GENDER)
+                || !ArpgUtility.hasString(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_NAME)
+                || !ArpgUtility.hasArray(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_CLIPS)
+                || !ArpgUtility.hasArray(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_LOOKS)
+                || !ArpgUtility.hasString(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_SAMPLES))
             return null;
 
-        RecordingBodyTrackStruct track = new RecordingBodyTrackStruct(
-                bodyArpg.get("template").getAsString(),
-                bodyArpg.get("gender").getAsString(),
-                bodyArpg.get("name").getAsString());
+        RecordingBodyTrackStruct recordingBodyTrackStruct = new RecordingBodyTrackStruct(
+                bodyArpg.get(RecorderSetting.RECORDER_FILE_KEY_TEMPLATE).getAsString(),
+                bodyArpg.get(RecorderSetting.RECORDER_FILE_KEY_GENDER).getAsString(),
+                bodyArpg.get(RecorderSetting.RECORDER_FILE_KEY_NAME).getAsString());
 
-        ArpgArrayStruct clipsArpg = bodyArpg.getAsArray("clips");
+        ArpgArrayStruct clipsArpg = bodyArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_CLIPS);
 
         for (int i = 0; i < clipsArpg.size(); i++)
-            track.getClipNames().add(clipsArpg.get(i).getAsString());
+            recordingBodyTrackStruct.getClipNames().add(clipsArpg.get(i).getAsString());
 
-        ArpgArrayStruct looksArpg = bodyArpg.getAsArray("looks");
+        ArpgArrayStruct looksArpg = bodyArpg.getAsArray(RecorderSetting.RECORDER_FILE_KEY_LOOKS);
 
         for (int i = 0; i < looksArpg.size(); i++) {
 
             ArpgObjectStruct lookArpg = looksArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasNumber(lookArpg, "time") || !ArpgUtility.hasObject(lookArpg, "look"))
+            if (!ArpgUtility.hasNumber(lookArpg, RecorderSetting.RECORDER_FILE_KEY_TIME)
+                    || !ArpgUtility.hasObject(lookArpg, RecorderSetting.RECORDER_FILE_KEY_LOOK))
                 return null;
 
-            track.addLook(lookArpg.get("time").getAsFloat(), lookArpg.getAsObject("look"));
+            recordingBodyTrackStruct.addLook(
+                    lookArpg.get(RecorderSetting.RECORDER_FILE_KEY_TIME).getAsFloat(),
+                    lookArpg.getAsObject(RecorderSetting.RECORDER_FILE_KEY_LOOK));
         }
 
-        if (!unpackBody(bodyArpg.get("samples").getAsString(), track, states, actions)
-                || !parseCurves(bodyArpg, "curves", track))
+        if (!unpackBody(
+                bodyArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES).getAsString(), recordingBodyTrackStruct, states,
+                actions)
+                || !parseCurves(bodyArpg, RecorderSetting.RECORDER_FILE_KEY_CURVES, recordingBodyTrackStruct))
             return null;
 
-        remember(track, track.getRevision(), bodyArpg.get("samples"));
+        remember(
+                recordingBodyTrackStruct, recordingBodyTrackStruct.getRevision(),
+                bodyArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES));
 
-        return track;
+        return recordingBodyTrackStruct;
     }
 
-    // The curves the track was given, none for a file written before curves; one for a property or part the track
-    // no longer holds is left behind, and a malformed one fails the file
-    private boolean parseCurves(ArpgObjectStruct ownerArpg, String key, RecordingCurveTrackStruct track) {
+    private boolean parseCurves(
+            ArpgObjectStruct ownerArpg,
+            String key,
+            RecordingCurveTrackStruct recordingCurveTrackStruct) {
 
         if (!ArpgUtility.hasArray(ownerArpg, key))
             return true;
@@ -1263,33 +1346,40 @@ class RecordingFileBranch extends BranchPackage {
 
             ArpgObjectStruct curveArpg = curvesArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasString(curveArpg, "property") || !ArpgUtility.hasString(curveArpg, "keys"))
+            if (!ArpgUtility.hasString(curveArpg, RecorderSetting.RECORDER_FILE_KEY_PROPERTY)
+                    || !ArpgUtility.hasString(curveArpg, RecorderSetting.RECORDER_FILE_KEY_KEYS))
                 return false;
 
-            RecorderCurveProperty property = findCurveProperty(curveArpg.get("property").getAsString());
-            int part = ArpgUtility.getInt(curveArpg, "part", EngineSetting.INDEX_NOT_FOUND);
-            int slot = property != null ? track.findCurveSlot(property, part) : EngineSetting.INDEX_NOT_FOUND;
+            RecorderCurveProperty property =
+                    findCurveProperty(curveArpg.get(RecorderSetting.RECORDER_FILE_KEY_PROPERTY).getAsString());
+            int part = ArpgUtility.getInt(
+                    curveArpg, RecorderSetting.RECORDER_FILE_KEY_PART, EngineSetting.INDEX_NOT_FOUND);
+            int slot =
+                    property != null
+                            ? recordingCurveTrackStruct.findCurveSlot(property, part)
+                            : EngineSetting.INDEX_NOT_FOUND;
 
             if (slot == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            RecordingCurveStruct curve = new RecordingCurveStruct(property, part);
+            RecordingCurveStruct recordingCurveStruct = new RecordingCurveStruct(property, part);
 
-            if (!unpackCurve(curveArpg.get("keys").getAsString(), curve))
+            if (!unpackCurve(curveArpg.get(RecorderSetting.RECORDER_FILE_KEY_KEYS).getAsString(), recordingCurveStruct))
                 return false;
 
-            remember(curve, curve.getRevision(), curveArpg.get("keys"));
+            remember(
+                    recordingCurveStruct, recordingCurveStruct.getRevision(),
+                    curveArpg.get(RecorderSetting.RECORDER_FILE_KEY_KEYS));
 
-            track.setCurve(slot, curve);
+            recordingCurveTrackStruct.setCurve(slot, recordingCurveStruct);
         }
 
         return true;
     }
 
-    // A block just unpacked kept by what it was unpacked into, while the recording read would be written the same
     private void remember(Object source, int revision, ArpgElementStruct block) {
         if (seeding)
-            packCache.remember(source, revision, block);
+            recordingPackCacheStruct.remember(source, revision, block);
     }
 
     private RecorderCurveProperty findCurveProperty(String name) {
@@ -1303,59 +1393,59 @@ class RecordingFileBranch extends BranchPackage {
 
     // Unpack \\
 
-    private boolean unpackCamera(String text, RecordingCameraTrackStruct track) {
+    private boolean unpackCamera(String text, RecordingCameraTrackStruct recordingCameraTrackStruct) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(text, EditorSetting.RECORDER_CAMERA_SAMPLE_BYTES);
+        ByteBuffer block = RecordingArpgUtility.fromText(text, RecorderSetting.RECORDER_CAMERA_SAMPLE_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        readPlaces(block, count, track);
-        RecordingArpgUtility.readFloats(block, count, track.getDirectionsX());
-        RecordingArpgUtility.readFloats(block, count, track.getDirectionsY());
-        RecordingArpgUtility.readFloats(block, count, track.getDirectionsZ());
-        RecordingArpgUtility.readFloats(block, count, track.getShakeYaws());
-        RecordingArpgUtility.readFloats(block, count, track.getShakePitches());
-        RecordingArpgUtility.readFloats(block, count, track.getShakeRolls());
-        RecordingArpgUtility.readFloats(block, count, track.getFovs());
+        readPlaces(block, count, recordingCameraTrackStruct);
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getDirectionsX());
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getDirectionsY());
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getDirectionsZ());
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getShakeYaws());
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getShakePitches());
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getShakeRolls());
+        RecordingArpgUtility.readFloats(block, count, recordingCameraTrackStruct.getFovs());
+
         return true;
     }
 
     private boolean unpackBody(
             String text,
-            RecordingBodyTrackStruct track,
+            RecordingBodyTrackStruct recordingBodyTrackStruct,
             IntArrayList states,
             IntArrayList actions) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(text, EditorSetting.RECORDER_BODY_SAMPLE_BYTES);
+        ByteBuffer block = RecordingArpgUtility.fromText(text, RecorderSetting.RECORDER_BODY_SAMPLE_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        readPlaces(block, count, track);
-        RecordingArpgUtility.readInts(block, count, track.getStates());
-        RecordingArpgUtility.readFloats(block, count, track.getHorizontalSpeeds());
-        RecordingArpgUtility.readFloats(block, count, track.getVerticalSpeeds());
-        RecordingArpgUtility.readFloats(block, count, track.getBodyYaws());
-        RecordingArpgUtility.readFloats(block, count, track.getBodyYawRates());
-        RecordingArpgUtility.readFloats(block, count, track.getLookPitches());
-        RecordingArpgUtility.readFloats(block, count, track.getLookYaws());
-        RecordingArpgUtility.readFloats(block, count, track.getGroundOffsets());
-        RecordingArpgUtility.readInts(block, count, track.getActions());
-        RecordingArpgUtility.readInts(block, count, track.getClips());
-        RecordingArpgUtility.readFloats(block, count, track.getPhases());
-        RecordingArpgUtility.readInts(block, count, track.getSequences());
+        readPlaces(block, count, recordingBodyTrackStruct);
+        RecordingArpgUtility.readInts(block, count, recordingBodyTrackStruct.getStates());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getHorizontalSpeeds());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getVerticalSpeeds());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getBodyYaws());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getBodyYawRates());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getLookPitches());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getLookYaws());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getGroundOffsets());
+        RecordingArpgUtility.readInts(block, count, recordingBodyTrackStruct.getActions());
+        RecordingArpgUtility.readInts(block, count, recordingBodyTrackStruct.getClips());
+        RecordingArpgUtility.readFloats(block, count, recordingBodyTrackStruct.getPhases());
+        RecordingArpgUtility.readInts(block, count, recordingBodyTrackStruct.getSequences());
 
-        return remapOrdinals(track.getStates(), states)
-                && remapOrdinals(track.getActions(), actions)
-                && areClipsValid(track);
+        return remapOrdinals(recordingBodyTrackStruct.getStates(), states)
+                && remapOrdinals(recordingBodyTrackStruct.getActions(), actions)
+                && areClipsValid(recordingBodyTrackStruct);
     }
 
-    // Swaps each ordinal as the file wrote it for the constant of that name today
     private boolean remapOrdinals(IntArrayList column, IntArrayList ordinals) {
 
         for (int i = 0; i < column.size(); i++) {
@@ -1371,164 +1461,187 @@ class RecordingFileBranch extends BranchPackage {
         return true;
     }
 
-    private boolean areClipsValid(RecordingBodyTrackStruct track) {
+    private boolean areClipsValid(RecordingBodyTrackStruct recordingBodyTrackStruct) {
 
-        IntArrayList clips = track.getClips();
+        IntArrayList clips = recordingBodyTrackStruct.getClips();
 
         for (int i = 0; i < clips.size(); i++)
-            if (clips.getInt(i) < EditorSetting.RECORDER_NO_CLIP || clips.getInt(i) >= track.getClipNames().size())
+            if (clips.getInt(i) < RecorderSetting.RECORDER_NO_CLIP
+                    || clips.getInt(i) >= recordingBodyTrackStruct.getClipNames().size())
                 return false;
 
         return true;
     }
 
-    private boolean unpackCurve(String text, RecordingCurveStruct curve) {
+    private boolean unpackCurve(String text, RecordingCurveStruct recordingCurveStruct) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(text, EditorSetting.RECORDER_CURVE_KEY_BYTES);
-
-        if (block == null)
-            return false;
-
-        int count = RecordingArpgUtility.readSampleCount(block);
-
-        RecordingArpgUtility.readFloats(block, count, curve.getTimes());
-        RecordingArpgUtility.readDoubles(block, count, curve.getValues());
-        RecordingArpgUtility.readInts(block, count, curve.getModes());
-        RecordingArpgUtility.readFloats(block, count, curve.getInTimes());
-        RecordingArpgUtility.readDoubles(block, count, curve.getInValues());
-        RecordingArpgUtility.readFloats(block, count, curve.getOutTimes());
-        RecordingArpgUtility.readDoubles(block, count, curve.getOutValues());
-
-        if (count == 0 || !curve.isOrdered() || !remapOrdinals(curve.getModes(), keyModes))
-            return false;
-
-        curve.resolveHandles();
-        return true;
-    }
-
-    private boolean unpackProjectile(String text, RecordingProjectileTrackStruct track) {
-
-        ByteBuffer block = RecordingArpgUtility.fromText(text, EditorSetting.RECORDER_PROJECTILE_SAMPLE_BYTES);
+        ByteBuffer block = RecordingArpgUtility.fromText(text, RecorderSetting.RECORDER_CURVE_KEY_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        readPlaces(block, count, track);
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsW());
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsX());
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsY());
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsZ());
+        RecordingArpgUtility.readFloats(block, count, recordingCurveStruct.getTimes());
+        RecordingArpgUtility.readDoubles(block, count, recordingCurveStruct.getValues());
+        RecordingArpgUtility.readInts(block, count, recordingCurveStruct.getModes());
+        RecordingArpgUtility.readFloats(block, count, recordingCurveStruct.getInTimes());
+        RecordingArpgUtility.readDoubles(block, count, recordingCurveStruct.getInValues());
+        RecordingArpgUtility.readFloats(block, count, recordingCurveStruct.getOutTimes());
+        RecordingArpgUtility.readDoubles(block, count, recordingCurveStruct.getOutValues());
+
+        if (count == 0 || !recordingCurveStruct.isOrdered()
+                || !remapOrdinals(recordingCurveStruct.getModes(), keyModes))
+            return false;
+
+        recordingCurveStruct.resolveHandles();
+
         return true;
     }
 
-    private boolean unpackVehicle(String text, RecordingVehicleTrackStruct track) {
+    private boolean unpackProjectile(String text, RecordingProjectileTrackStruct recordingProjectileTrackStruct) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(text, resolveVehicleSampleBytes(
-                track.getMastCount(), track.getSailCount(), track.getDoorCount()));
+        ByteBuffer block = RecordingArpgUtility.fromText(text, RecorderSetting.RECORDER_PROJECTILE_SAMPLE_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        readPlaces(block, count, track);
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsW());
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsX());
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsY());
-        RecordingArpgUtility.readFloats(block, count, track.getOrientationsZ());
-        RecordingArpgUtility.readFloats(block, count, track.getRudderAngles());
-        RecordingArpgUtility.readInts(block, count, track.getAnchored());
-        RecordingArpgUtility.readFloats(block, count * track.getMastCount(), track.getBraceAngles());
-        RecordingArpgUtility.readFloats(block, count * track.getSailCount(), track.getSailHoists());
-        RecordingArpgUtility.readFloats(block, count * track.getDoorCount(), track.getDoorOpenings());
+        readPlaces(block, count, recordingProjectileTrackStruct);
+        RecordingArpgUtility.readFloats(block, count, recordingProjectileTrackStruct.getOrientationsW());
+        RecordingArpgUtility.readFloats(block, count, recordingProjectileTrackStruct.getOrientationsX());
+        RecordingArpgUtility.readFloats(block, count, recordingProjectileTrackStruct.getOrientationsY());
+        RecordingArpgUtility.readFloats(block, count, recordingProjectileTrackStruct.getOrientationsZ());
+
         return true;
     }
 
-    // A take made before motors and envelopes holds no drive block: every sample then reads idle and empty
-    private boolean unpackVehicleDrive(ArpgObjectStruct vehicleArpg, RecordingVehicleTrackStruct track) {
+    private boolean unpackVehicle(String text, RecordingVehicleTrackStruct recordingVehicleTrackStruct) {
 
-        if (!ArpgUtility.hasString(vehicleArpg, "drive")) {
+        ByteBuffer block = RecordingArpgUtility.fromText(
+                text,
+                resolveVehicleSampleBytes(
+                        recordingVehicleTrackStruct.getMastCount(), recordingVehicleTrackStruct.getSailCount(),
+                        recordingVehicleTrackStruct.getDoorCount()));
 
-            track.getThrottles().size(track.size());
-            track.getInflations().size(track.size());
+        if (block == null)
+            return false;
+
+        int count = RecordingArpgUtility.readSampleCount(block);
+
+        readPlaces(block, count, recordingVehicleTrackStruct);
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getOrientationsW());
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getOrientationsX());
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getOrientationsY());
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getOrientationsZ());
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getRudderAngles());
+        RecordingArpgUtility.readInts(block, count, recordingVehicleTrackStruct.getAnchored());
+        RecordingArpgUtility.readFloats(
+                block, count * recordingVehicleTrackStruct.getMastCount(),
+                recordingVehicleTrackStruct.getBraceAngles());
+        RecordingArpgUtility.readFloats(
+                block, count * recordingVehicleTrackStruct.getSailCount(), recordingVehicleTrackStruct.getSailHoists());
+        RecordingArpgUtility.readFloats(
+                block, count * recordingVehicleTrackStruct.getDoorCount(),
+                recordingVehicleTrackStruct.getDoorOpenings());
+
+        return true;
+    }
+
+    private boolean unpackVehicleDrive(
+            ArpgObjectStruct vehicleArpg,
+            RecordingVehicleTrackStruct recordingVehicleTrackStruct) {
+
+        if (!ArpgUtility.hasString(vehicleArpg, RecorderSetting.RECORDER_FILE_KEY_DRIVE)) {
+
+            recordingVehicleTrackStruct.getThrottles().size(recordingVehicleTrackStruct.size());
+            recordingVehicleTrackStruct.getInflations().size(recordingVehicleTrackStruct.size());
             return true;
         }
 
         ByteBuffer block = RecordingArpgUtility.fromText(
-                vehicleArpg.get("drive").getAsString(), EditorSetting.RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES);
+                vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_DRIVE).getAsString(),
+                RecorderSetting.RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        if (count != track.size())
+        if (count != recordingVehicleTrackStruct.size())
             return false;
 
-        RecordingArpgUtility.readFloats(block, count, track.getThrottles());
-        RecordingArpgUtility.readFloats(block, count, track.getInflations());
-        remember(track.getThrottles(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, vehicleArpg.get("drive"));
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getThrottles());
+        RecordingArpgUtility.readFloats(block, count, recordingVehicleTrackStruct.getInflations());
+        remember(
+                recordingVehicleTrackStruct.getThrottles(), RecorderSetting.RECORDER_PACK_RECORDED_REVISION,
+                vehicleArpg.get(RecorderSetting.RECORDER_FILE_KEY_DRIVE));
+
         return true;
     }
 
-    private boolean unpackSounds(String text, RecordingSoundTrackStruct track) {
+    private boolean unpackSounds(String text, RecordingSoundTrackStruct recordingSoundTrackStruct) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(text, EditorSetting.RECORDER_SOUND_EVENT_BYTES);
+        ByteBuffer block = RecordingArpgUtility.fromText(text, RecorderSetting.RECORDER_SOUND_EVENT_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        RecordingArpgUtility.readFloats(block, count, track.getTimes());
-        RecordingArpgUtility.readFloats(block, count, track.getDurations());
-        RecordingArpgUtility.readInts(block, count, track.getNameIndices());
-        RecordingArpgUtility.readFloats(block, count, track.getVolumes());
-        RecordingArpgUtility.readFloats(block, count, track.getPitches());
-        RecordingArpgUtility.readInts(block, count, track.getSpatials());
-        RecordingArpgUtility.readLongs(block, count, track.getChunkCoordinates());
-        RecordingArpgUtility.readFloats(block, count, track.getPositionsX());
-        RecordingArpgUtility.readFloats(block, count, track.getPositionsY());
-        RecordingArpgUtility.readFloats(block, count, track.getPositionsZ());
-        RecordingArpgUtility.readFloats(block, count, track.getHeardGains());
-        RecordingArpgUtility.readFloats(block, count, track.getHeardPans());
-        track.resolveLongestDuration();
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getTimes());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getDurations());
+        RecordingArpgUtility.readInts(block, count, recordingSoundTrackStruct.getNameIndices());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getVolumes());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getPitches());
+        RecordingArpgUtility.readInts(block, count, recordingSoundTrackStruct.getSpatials());
+        RecordingArpgUtility.readLongs(block, count, recordingSoundTrackStruct.getChunkCoordinates());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getPositionsX());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getPositionsY());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getPositionsZ());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getHeardGains());
+        RecordingArpgUtility.readFloats(block, count, recordingSoundTrackStruct.getHeardPans());
+        recordingSoundTrackStruct.resolveLongestDuration();
 
         for (int i = 0; i < count; i++)
-            if (track.getNameIndices().getInt(i) < 0
-                    || track.getNameIndices().getInt(i) >= track.getSoundNames().size())
+            if (recordingSoundTrackStruct.getNameIndices().getInt(i) < 0
+                    || recordingSoundTrackStruct.getNameIndices().getInt(
+                            i) >= recordingSoundTrackStruct.getSoundNames().size())
                 return false;
 
         return true;
     }
 
-    private boolean unpackWeather(String text, RecordingWeatherTrackStruct track) {
+    private boolean unpackWeather(String text, RecordingWeatherTrackStruct recordingWeatherTrackStruct) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(text, EditorSetting.RECORDER_WEATHER_SAMPLE_BYTES);
+        ByteBuffer block = RecordingArpgUtility.fromText(text, RecorderSetting.RECORDER_WEATHER_SAMPLE_BYTES);
 
         if (block == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
 
-        RecordingArpgUtility.readFloats(block, count, track.getTimes());
-        RecordingArpgUtility.readDoubles(block, count, track.getFlowsX());
-        RecordingArpgUtility.readDoubles(block, count, track.getFlowsZ());
-        RecordingArpgUtility.readFloats(block, count, track.getGustTimes());
+        RecordingArpgUtility.readFloats(block, count, recordingWeatherTrackStruct.getTimes());
+        RecordingArpgUtility.readDoubles(block, count, recordingWeatherTrackStruct.getFlowsX());
+        RecordingArpgUtility.readDoubles(block, count, recordingWeatherTrackStruct.getFlowsZ());
+        RecordingArpgUtility.readFloats(block, count, recordingWeatherTrackStruct.getGustTimes());
+
         return true;
     }
 
-    private boolean unpackClock(ArpgObjectStruct clockArpg, RecordingClockTrackStruct track) {
+    private boolean unpackClock(ArpgObjectStruct clockArpg, RecordingClockTrackStruct recordingClockTrackStruct) {
 
-        if (!ArpgUtility.hasString(clockArpg, "samples") || !ArpgUtility.hasString(clockArpg, "jumps"))
+        if (!ArpgUtility.hasString(clockArpg, RecorderSetting.RECORDER_FILE_KEY_SAMPLES)
+                || !ArpgUtility.hasString(clockArpg, RecorderSetting.RECORDER_FILE_KEY_JUMPS))
             return false;
 
         ByteBuffer samples = RecordingArpgUtility.fromText(
-                clockArpg.get("samples").getAsString(), EditorSetting.RECORDER_CLOCK_SAMPLE_BYTES);
+                clockArpg.get(RecorderSetting.RECORDER_FILE_KEY_SAMPLES).getAsString(),
+                RecorderSetting.RECORDER_CLOCK_SAMPLE_BYTES);
         ByteBuffer jumps = RecordingArpgUtility.fromText(
-                clockArpg.get("jumps").getAsString(), EditorSetting.RECORDER_CLOCK_SAMPLE_BYTES);
+                clockArpg.get(RecorderSetting.RECORDER_FILE_KEY_JUMPS).getAsString(),
+                RecorderSetting.RECORDER_CLOCK_SAMPLE_BYTES);
 
         if (samples == null || jumps == null)
             return false;
@@ -1536,24 +1649,27 @@ class RecordingFileBranch extends BranchPackage {
         int sampleCount = RecordingArpgUtility.readSampleCount(samples);
         int jumpCount = RecordingArpgUtility.readSampleCount(jumps);
 
-        RecordingArpgUtility.readFloats(samples, sampleCount, track.getTimes());
-        RecordingArpgUtility.readLongs(samples, sampleCount, track.getElapsedMillis());
-        RecordingArpgUtility.readFloats(jumps, jumpCount, track.getJumpTimes());
-        RecordingArpgUtility.readLongs(jumps, jumpCount, track.getJumpMillis());
+        RecordingArpgUtility.readFloats(samples, sampleCount, recordingClockTrackStruct.getTimes());
+        RecordingArpgUtility.readLongs(samples, sampleCount, recordingClockTrackStruct.getElapsedMillis());
+        RecordingArpgUtility.readFloats(jumps, jumpCount, recordingClockTrackStruct.getJumpTimes());
+        RecordingArpgUtility.readLongs(jumps, jumpCount, recordingClockTrackStruct.getJumpMillis());
+
         return true;
     }
 
-    // The frames split back apart from the packed bytes by their lengths, every byte accounted for
-    private boolean unpackOverlay(String framesText, String dataText, RecordingOverlayStreamStruct stream) {
+    private boolean unpackOverlay(
+            String framesText,
+            String dataText,
+            RecordingOverlayStreamStruct recordingOverlayStreamStruct) {
 
-        ByteBuffer block = RecordingArpgUtility.fromText(framesText, EditorSetting.RECORDER_OVERLAY_FRAME_BYTES);
+        ByteBuffer block = RecordingArpgUtility.fromText(framesText, RecorderSetting.RECORDER_OVERLAY_FRAME_BYTES);
         byte[] data = RecordingArpgUtility.fromText(dataText);
 
         if (block == null || data == null)
             return false;
 
         int count = RecordingArpgUtility.readSampleCount(block);
-        int timesAt = EditorSetting.RECORDER_BLOCK_HEADER_BYTES;
+        int timesAt = RecorderSetting.RECORDER_BLOCK_HEADER_BYTES;
         int widthsAt = timesAt + count * Float.BYTES;
         int heightsAt = widthsAt + count * Integer.BYTES;
         int keyframesAt = heightsAt + count * Integer.BYTES;
@@ -1572,7 +1688,7 @@ class RecordingFileBranch extends BranchPackage {
             System.arraycopy(data, offset, frame, 0, length);
             offset += length;
 
-            stream.addFrame(
+            recordingOverlayStreamStruct.addFrame(
                     block.getFloat(timesAt + i * Float.BYTES),
                     block.getInt(widthsAt + i * Integer.BYTES),
                     block.getInt(heightsAt + i * Integer.BYTES),
@@ -1583,11 +1699,12 @@ class RecordingFileBranch extends BranchPackage {
         return offset == data.length;
     }
 
-    private void readPlaces(ByteBuffer block, int count, RecordingTrackStruct track) {
-        RecordingArpgUtility.readFloats(block, count, track.getTimes());
-        RecordingArpgUtility.readLongs(block, count, track.getChunkCoordinates());
-        RecordingArpgUtility.readFloats(block, count, track.getPositionsX());
-        RecordingArpgUtility.readFloats(block, count, track.getPositionsY());
-        RecordingArpgUtility.readFloats(block, count, track.getPositionsZ());
+    private void readPlaces(ByteBuffer block, int count, RecordingTrackStruct recordingTrackStruct) {
+
+        RecordingArpgUtility.readFloats(block, count, recordingTrackStruct.getTimes());
+        RecordingArpgUtility.readLongs(block, count, recordingTrackStruct.getChunkCoordinates());
+        RecordingArpgUtility.readFloats(block, count, recordingTrackStruct.getPositionsX());
+        RecordingArpgUtility.readFloats(block, count, recordingTrackStruct.getPositionsY());
+        RecordingArpgUtility.readFloats(block, count, recordingTrackStruct.getPositionsZ());
     }
 }

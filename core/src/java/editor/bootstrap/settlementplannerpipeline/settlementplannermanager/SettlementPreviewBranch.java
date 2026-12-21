@@ -42,9 +42,9 @@ class SettlementPreviewBranch extends BranchPackage {
     private ArchitectureManager architectureManager;
     private SettlementPlannerManager settlementPlannerManager;
 
-    // Request — main thread
+    // Request
     private WorldHandle requestedWorldHandle;
-    private WorldPlacementStruct requestedPlacement;
+    private WorldPlacementStruct requestedWorldPlacementStruct;
     private boolean requestedShowing;
     private int requestRevision;
     private boolean pending;
@@ -53,8 +53,8 @@ class SettlementPreviewBranch extends BranchPackage {
     private WorldHandle planningWorldHandle;
     private boolean planningShowing;
 
-    // Result — written by the worker, read once finished is raised
-    private LayoutPlanStruct plannedLayout;
+    // Result
+    private LayoutPlanStruct plannedLayoutPlanStruct;
     private volatile boolean finished;
 
     // Summary
@@ -63,10 +63,11 @@ class SettlementPreviewBranch extends BranchPackage {
     private int pathCount;
     private boolean walled;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.threadHandle = getThreadHandleFromThreadName(MapSetting.MAP_THREAD_NAME);
         this.mapManager = get(MapManager.class);
         this.settlementManager = get(SettlementManager.class);
@@ -78,11 +79,10 @@ class SettlementPreviewBranch extends BranchPackage {
 
     // Request \\
 
-    // A design planned at its own column as soon as the pool has room, shown on the map unless it already stands
-    void request(WorldHandle worldHandle, WorldPlacementStruct placement, boolean showing) {
+    void request(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct, boolean showing) {
 
         this.requestedWorldHandle = worldHandle;
-        this.requestedPlacement = placement;
+        this.requestedWorldPlacementStruct = worldPlacementStruct;
         this.requestedShowing = showing;
         this.requestRevision++;
         this.pending = true;
@@ -92,10 +92,9 @@ class SettlementPreviewBranch extends BranchPackage {
             mapManager.setPreviewLayout(null, null);
     }
 
-    // Nothing previewed, any plan still running thrown away when it returns
     void clear() {
 
-        this.requestedPlacement = null;
+        this.requestedWorldPlacementStruct = null;
         this.requestRevision++;
         this.pending = false;
         this.summarized = false;
@@ -118,7 +117,7 @@ class SettlementPreviewBranch extends BranchPackage {
     private void submit() {
 
         WorldHandle worldHandle = requestedWorldHandle;
-        WorldPlacementStruct placement = requestedPlacement;
+        WorldPlacementStruct worldPlacementStruct = requestedWorldPlacementStruct;
 
         this.pending = false;
         this.planning = true;
@@ -129,74 +128,72 @@ class SettlementPreviewBranch extends BranchPackage {
 
         executeAsync(threadHandle, () -> {
             try {
-                plannedLayout = plan(worldHandle, placement);
+                plannedLayoutPlanStruct = plan(worldHandle, worldPlacementStruct);
             } finally {
                 finished = true;
             }
         });
     }
 
-    // A plan answering the newest request is shown; an older one is let go, the newest already waiting its turn
     private void publish() {
 
-        LayoutPlanStruct layout = plannedLayout;
+        LayoutPlanStruct layoutPlanStruct = plannedLayoutPlanStruct;
 
         this.planning = false;
-        this.plannedLayout = null;
+        this.plannedLayoutPlanStruct = null;
 
-        if (planningRevision != requestRevision || layout == null)
+        if (planningRevision != requestRevision || layoutPlanStruct == null)
             return;
 
         if (planningShowing)
-            mapManager.setPreviewLayout(planningWorldHandle, layout);
+            mapManager.setPreviewLayout(planningWorldHandle, layoutPlanStruct);
 
-        summarize(layout);
+        summarize(layoutPlanStruct);
         settlementPlannerManager.notifyChanged();
     }
 
     // Worker \\
 
-    private LayoutPlanStruct plan(WorldHandle worldHandle, WorldPlacementStruct placement) {
-        return placement.getKind() == WorldPlacementKind.SETTLEMENT
-                ? settlementManager.planPlacement(worldHandle, placement).getLayout()
-                : planConstruct(worldHandle, placement);
+    private LayoutPlanStruct plan(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementStruct.getKind() == WorldPlacementKind.SETTLEMENT
+                ? settlementManager.planPlacement(worldHandle, worldPlacementStruct).getLayout()
+                : planConstruct(worldHandle, worldPlacementStruct);
     }
 
-    // One construct on its own lot at the placement's column, turned as it will stand
-    private LayoutPlanStruct planConstruct(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    private LayoutPlanStruct planConstruct(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        long anchorX = WorldWrapUtility.wrapBlockX(worldHandle, placement.getWorldX());
-        long anchorZ = WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ());
-        LayoutDraftStruct draft = new LayoutDraftStruct(
+        long anchorX = WorldWrapUtility.wrapBlockX(worldHandle, worldPlacementStruct.getWorldX());
+        long anchorZ = WorldWrapUtility.wrapBlockZ(worldHandle, worldPlacementStruct.getWorldZ());
+        LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(
                 worldHandle,
                 anchorX + WorldSetting.BLOCK_CENTER_OFFSET,
                 anchorZ + WorldSetting.BLOCK_CENTER_OFFSET,
                 null,
-                placement.hasArchitecture()
+                worldPlacementStruct.hasArchitecture()
                         ? architectureManager.getArchitectureHandleFromArchitectureName(
-                                placement.getArchitectureName())
+                                worldPlacementStruct.getArchitectureName())
                         : null);
         int ground = layoutManager.probeGround(worldHandle, anchorX, anchorZ);
 
         layoutManager.placeLotAt(
-                draft,
-                constructManager.getConstructHandleFromConstructName(placement.getName()),
-                placement.getQuarterTurns(),
+                layoutDraftStruct,
+                constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName()),
+                worldPlacementStruct.getQuarterTurns(),
                 anchorX,
                 anchorZ,
                 ground == WorldSetting.LAYOUT_GROUND_FLOODED ? WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground);
 
-        return layoutManager.seal(draft);
+        return layoutManager.seal(layoutDraftStruct);
     }
 
     // Summary \\
 
-    private void summarize(LayoutPlanStruct layout) {
+    private void summarize(LayoutPlanStruct layoutPlanStruct) {
 
         this.summarized = true;
-        this.lotCount = layout.getLots().length;
-        this.pathCount = layout.getPaths().length;
-        this.walled = layout.getWalls().length > 0;
+        this.lotCount = layoutPlanStruct.getLots().length;
+        this.pathCount = layoutPlanStruct.getPaths().length;
+        this.walled = layoutPlanStruct.getWalls().length > 0;
     }
 
     boolean isSummarized() {

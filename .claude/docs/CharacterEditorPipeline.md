@@ -7,20 +7,44 @@ Editor, the Animation Editor, their docker windows, races and their genders' mod
 
 ---
 
+## Layout
+
+- **Folders.** `CharacterEditorPipeline` and `CharacterEditorSetting` at the top; `charactereditormanager/` the
+  manager and its branches; `charactereditor/` the editor's enums (`CharacterEditorMode`, `CharacterEditorColor`,
+  `CharacterBoneKind` and the rest) and `CharacterRegionStruct`; `charactermesh/` the mesh document, paint canvases,
+  the groom (`CharacterGroomInstance`) and the stroke and hair records; `characterdocument/` the character document;
+  `gltf/` the read file and inspected model; `util/` utilities only.
+- **Settings.** Every constant the pipeline and the character editor contexts own is in `CharacterEditorSetting`
+  (the runtime context's file was merged into it): first the shared `// Mesh Topology` (triangle and quad corner
+  steps, manifold edge) and `// UV Layout` (UV pair and bounds slots), then one label per class in creation order,
+  then the enums, the utilities and the context systems. Shared math (axes, halves, matrix slots
+  `MATRIX4_TRANSLATION_OFFSET`, `MATRIX4_COLUMN_*`) is `EngineSetting`'s; quad corners are `GeometrySetting`'s.
+- **The whole character** is a region like any other: `CharacterRegionBranch` builds it in `create()` from the rig
+  part key `AnimationSetting.RIG_PART_RESERVED_WHOLE`, `CharacterRegionStruct.isWhole()` answers for it, and the
+  manager hands it out with `getWholeRegion()`. Never a static.
+- **Shared helpers.** `CharacterMeshUtility.addNewellEdge` adds one edge to a Newell face normal (every face normal and
+  area test goes through it); falloffs and smoothsteps are `CurveUtility.smoothstepClamped`.
+- **Appearance numbering.** The color, detail, mask mode and overlay indices (`SkinnedColor`, `SkinnedDetail`,
+  `SkinnedMaskMode`, `SkinnedOverlay`, each with `getIndex()`) are `GeometrySetting.SKINNED_*` settings that the
+  character shaders read as `ENGINE_SKINNED_*` tokens; add a value to the setting, the enum and the GLSL together.
+- **Structs kept:** `CharacterDigitStruct`, `CharacterHairCardStruct`, `CharacterHairLockStruct` (analysis results),
+  `CharacterMeshHistoryStruct` (an undo snapshot), `CharacterPaintStampStruct`, `CharacterStampStruct` (per-stamp
+  scratch), `CharacterPartPlacementStruct` (a placement record), `CharacterStrandStruct` (a packed curve inside the
+  groom), `CharacterRegionStruct` (a layer descriptor), `GltfDocumentStruct`, `GltfImportStruct` (short-lived file
+  contents).
+
 ## Windows
 
 Every character tool is split into windows, the way Krita splits its dockers: every part of making a character is its
 own tool tab, laid out however the owner likes, each working the one character through the shared state (see
 `.claude/docs/Editor.md`). A viewport tab holds the status bar and the viewport; saving, reverting, copying, deleting,
-undoing and redoing are the editor's File and Edit menus' (`EditorSetting.FILE_MENU_CHARACTER`,
-`FILE_MENU_ANIMATION`), shared by each tool's viewport and docker tabs; everything else is its own tab, opened
-from the editor's Assets menu (its Entities section: Appearance, Equipment and Hair), the Animations menu (the Pose
-Editor, the Blend Tree and the Blend Preview), the Mesh menu (its Mesh section: Mesh, Topology, Sculpt, Paint, UV and the UV Editor; its
-Rigging section: Rig and Weights), the
-Tools menu (Properties; Tools, Brushes, Stamps and the Palette in its Canvas section), and restored by
-layouts like any other. Whatever the owner sees says
-Entity, never Character (the Animation Editor's row, the command console's Entity group,
-`assets/commands/Entity.arpg`); the code keeps its `Character*` names.
+undoing and redoing are the editor's File and Edit menus' (`EditorSetting.FILE_MENU_CHARACTER`, `FILE_MENU_ANIMATION`),
+shared by each tool's viewport and docker tabs; everything else is its own tab, opened from the editor's Assets menu
+(its Entities section: Appearance, Equipment and Hair), the Animations menu (the Pose Editor, the Blend Tree and the
+Blend Preview), the Mesh menu (its Mesh section: Mesh, Topology, Sculpt, Paint, UV and the UV Editor; its Rigging
+section: Rig and Weights), the Tools menu (Properties; Tools, Brushes, Stamps and the Palette in its Canvas section),
+and restored by layouts like any other. Whatever the owner sees says Entity, never Character (the Animation Editor's
+row, the command console's Entity group, `assets/commands/Entity.arpg`); the code keeps its `Character*` names.
 
 | Window | Context | Shows |
 |---|---|---|
@@ -42,12 +66,12 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
   (`EditorBranch.openCharacter<Tool>`, `TabManager.openCharacter<Tool>`). Add a tool as a mode with its flags, a
   context naming it and a menu button, never as a mode switch inside a tab. `CharacterEditorModeSystem` holds the
   tab's mode, read from its context, and its region (`getRegion`).
-- **Layers.** A tab lists layers only where its mode `listsLayers`, and creates its `LayersSourceSystem` only then:
-  a mode that `takesRegions` (Mesh, Sculpt, Weights, Rig, UV) lists the Body (`CharacterRegionStruct.WHOLE`) and every
-  region nested under it by `getParent`, keyed by region key; Paint lists the paint layers of the map painted, top
-  first, keyed by number, each above the base with an eye (`CharacterPaintCanvasInstance.isLayerVisible`; a hidden layer
-  stays out of the composite, so Save writes only what is shown), as Substance Painter and Krita list theirs. The look
-  tabs list none. Add a region as a rig part, never in code.
+- **Layers.** A tab lists layers only where its mode `listsLayers`, and creates its `LayersSourceSystem` only then: a
+  mode that `takesRegions` (Mesh, Sculpt, Weights, Rig, UV) lists the Body (`CharacterEditorManager.getWholeRegion()`)
+  and every region nested under it by `getParent`, keyed by region key; Paint lists the paint layers of the map painted,
+  top first, keyed by number, each above the base with an eye (`CharacterPaintCanvasInstance.isLayerVisible`; a hidden
+  layer stays out of the composite, so Save writes only what is shown), as Substance Painter and Krita list theirs. The
+  look tabs list none. Add a region as a rig part, never in code.
 - **Shared choices.** The region picked is one choice for every tab that takes regions
   (`CharacterEditorManager.pickRegion` / `getPickedRegion`, kept by key and found again whenever the regions are made
   again); the look tabs and Paint work on the whole character. A face is a region like any other, the rig's part that
@@ -65,21 +89,20 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
   context keys every tab built on it, `ShortcutManager.findShortcuts`) and kept to their tools by `canvases`; Undo, Redo
   and Save run the File menu's action (`FileMenuBranch.run`).
 
-- **The Appearance rows are the player's creator.** In Appearance the Properties tab lists first everything the game's creator
-  offers the player: whether the race is Playable (`playable`, `CharacterEditBranch.setPlayable`), the gender, the
-  features worn (Hair: the race default, none, or any style that fits), under each
-  worn feature that offers variants the variant the previewed gender starts it in (eyes, teeth: the feature's own
-  default, then each variant; `CharacterPropertyBranch.cycleFeatureVariant`, written as
-  `genders.<g>.feature_variants.<slot>` by `CharacterEditBranch.setFeatureVariant`, cleared when the gender's feature in
-  that slot changes), the marks (each overlay's style, then its Amount, the overlay's `SkinnedDetail`), every color
-  with the race's tones, the detail amounts no mark shows, every slider (below) and the body build of the bone selected
-  (Thin, Heavy, Girth). Each feature, mark, color and detail carries a Player row, the flag in the race's
-  `appearance.player` block (`colors`, `details`, `overlays`, `features`; true unless it says otherwise,
-  `CharacterEditBranch.setOffered`, read through `AppearanceData.isOffered`); a mark's amount is offered with the mark,
-  never flagged on its own (`SkinnedOverlay.findByDetail`). Appearance lists no pose: a mode names the pose
-  it stands in (`CharacterEditorMode.getStandingPose`, Appearance idles as the creator shows the player) or lets its
-  rows pick one (`picksPose`: Equipment, Weights). Blink, Weight and Head, preview controls, follow them as the
-  values.
+- **The Appearance rows are the player's creator.** In Appearance the Properties tab lists first everything the game's
+  creator offers the player: whether the race is Playable (`playable`, `CharacterEditBranch.setPlayable`), the gender,
+  the features worn (Hair: the race default, none, or any style that fits), under each worn feature that offers variants
+  the variant the previewed gender starts it in (eyes, teeth: the feature's own default, then each variant;
+  `CharacterPropertyBranch.cycleFeatureVariant`, written as `genders.<g>.feature_variants.<slot>` by
+  `CharacterEditBranch.setFeatureVariant`, cleared when the gender's feature in that slot changes), the marks (each
+  overlay's style, then its Amount, the overlay's `SkinnedDetail`), every color with the race's tones, the detail
+  amounts no mark shows, every slider (below) and the body build of the bone selected (Thin, Heavy, Girth). Each
+  feature, mark, color and detail carries a Player row, the flag in the race's `appearance.player` block (`colors`,
+  `details`, `overlays`, `features`; true unless it says otherwise, `CharacterEditBranch.setOffered`, read through
+  `AppearanceData.isOffered`); a mark's amount is offered with the mark, never flagged on its own
+  (`SkinnedOverlay.findByDetail`). Appearance lists no pose: a mode names the pose it stands in
+  (`CharacterEditorMode.getStandingPose`, Appearance idles as the creator shows the player) or lets its rows pick one
+  (`picksPose`: Equipment, Weights). Blink, Weight and Head, preview controls, follow them as the values.
 - **The game's creator is laid out by the race.** `appearance.creator` lists the creator's look tabs, each with its
   sections, each listing options by `kind` (`AppearanceOptionKind`: race, gender, build, head, color, detail, overlay,
   feature, sliders) and `name` (the member's lower-case enum name, or the slider group);
@@ -130,46 +153,43 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
   `EditorSetting.CHARACTER_VIEW_SLIDER_STEPS` of the value's own steps centred where the value stood when the row was
   listed, and hands the tool the steps it moves through the context's `CharacterViewStepTarget.stepRow`, the path the
   step buttons take; the value box still opens for typing. A ranged row spans its declared range instead, its knob set
-  where the value stands on every refill and refresh, a drag still handing over whole steps of the row's own step. A number row template carries the track and knob ids in
-  its `CharacterViewTemplateStruct`.
+  where the value stands on every refill and refresh, a drag still handing over whole steps of the row's own step. A
+  number row template carries the track and knob ids in its `CharacterViewTemplateStruct`.
 - **Two shared tabs, never a docker per tool.** What a tool picks from is the Palette tab's and the settings of what is
   picked the Properties tab's (see `.claude/docs/Editor.md`, The Palette tab): a viewport implements
-  `PropertiesProvider` with `PropertiesContent.ROWS` and `CharacterViewRowSource`, its `buildRows` listing the values
-  of what is picked and its own settings, and `PaletteRowSource`, its `buildPaletteRows` listing what it picks from,
-  each under a revision that moves with what it lists. `RowPropertiesSystem` fills the tab through `CharacterViewPanelSystem` only when that revision moves, and
-  the tab's File and Edit menus act on the tool whose rows it shows. Row templates stay in the tool's own menu
-  (`EditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES`, `ANIMATION_EDITOR_ROW_TEMPLATES`) so
+  `PropertiesProvider` with `PropertiesContent.ROWS` and `CharacterViewRowSource`, its `buildRows` listing the values of
+  what is picked and its own settings, and `PaletteRowSource`, its `buildPaletteRows` listing what it picks from, each
+  under a revision that moves with what it lists. `RowPropertiesSystem` fills the tab through `CharacterViewPanelSystem`
+  only when that revision moves, and the tab's File and Edit menus act on the tool whose rows it shows. Row templates
+  stay in the tool's own menu (`EditorSetting.CHARACTER_EDITOR_ROW_TEMPLATES`, `ANIMATION_EDITOR_ROW_TEMPLATES`) so
   their buttons route to the tool's branch. A tool without a text row template must never list a `TEXT` row.
 - Tools are the Tools window's (`ToolCanvas.CHARACTER_MESH`, `CHARACTER_TOPOLOGY`, `CHARACTER_SCULPT`,
   `CHARACTER_WEIGHTS`, `CHARACTER_RIG`, `CHARACTER_UV`, `CHARACTER_HAIR`, `UV_EDITOR`, `ANIMATION_POSE`); brushes the
-  Brushes window's. A tool strokes the
-  brush where the canvas sizes one and the tool carries Size (`ToolCanvas.strokes`), so on the mesh and the weights Select sweeps the
-  brush over vertices, each selected as much as the tip covers it (a hard brush whole, a soft one fading at its edge;
-  every stroke, box and click adds to the selection as Blender's circle select does and Ctrl takes away, a press where
-  the brush covers nothing still clears or boxes; see `.claude/docs/Shortcut.md`, Selection conventions). Move, Rotate,
-  Scale and the numeric transforms carry each vertex as far as it is selected, the proportional radius (O) resized
-  mid-transform by the wheel or Page Up and Down (`CharacterSculptBranch.resizeProportional`, which puts back what it
-  moved and holds the vertices within the new radius from distances measured once), and Assign, Add, Subtract and
-  Smooth weights reach
-  it as far. Add a tool to a canvas in `ToolCanvas`, never as a panel button. The mesh's one-off operations (transform,
-  geometry, weights, selection) are the canvas's action groups (`ToolActionGroupStruct`), shown in the Tools window
-  under the tools and run by `CharacterToolContext.runToolAction` through `CharacterEditorManager.act`, the same key
-  their shortcuts carry. Properties keeps values only.
-- Every viewport (Character, Animation, Animation Tree Editor) looks through the editor's `ViewCameraSystem`
-  (zoomed in as far as it goes, the wheel dollies the pivot forward, and the near plane follows the distance, so close
-  detail is never clipped),
-  framing `CharacterViewPoseSystem` (every character tool tab frames its region through `CharacterRegionFrameSystem`).
-  **Stacked modelling tabs share one view.** Every mode that takes tools (`CharacterEditorMode.sharesView`: Mesh, Sculpt,
-  Weights, Paint, Rig and UV) frames the region picked (`CharacterEditorModeSystem.getFramedRegion`, Paint's frame
-  included though it paints the whole character) and names `EditorSetting.VIEW_CAMERA_SHARE_CHARACTER` as its
-  `ViewCameraProvider` kind, so the modelling tabs stacked in one dock look through one camera: switching between
-  them keeps the same part in sight, while modelling tabs in separate docks each keep their own view. Appearance and
-  Equipment name none and keep a view of their own on the whole character.
-  A viewport
-  system takes a click only when it acts on something (a vertex, a joint, the mesh under the brush) and claims it with
-  `EditorInputSystem.claim`; any other left press orbits and a right press pans. Cancel clicks
-  (`CHARACTER_VIEW_BUTTON_CANCEL`) are claimed too. Test `ViewCameraSystem.isDragging`, never a held button, to stay
-  out of a camera drag.
+  Brushes window's. A tool strokes the brush where the canvas sizes one and the tool carries Size
+  (`ToolCanvas.strokes`), so on the mesh and the weights Select sweeps the brush over vertices, each selected as much as
+  the tip covers it (a hard brush whole, a soft one fading at its edge; every stroke, box and click adds to the
+  selection as Blender's circle select does and Ctrl takes away, a press where the brush covers nothing still clears or
+  boxes; see `.claude/docs/Shortcut.md`, Selection conventions). Move, Rotate, Scale and the numeric transforms carry
+  each vertex as far as it is selected, the proportional radius (O) resized mid-transform by the wheel or Page Up and
+  Down (`CharacterSculptBranch.resizeProportional`, which puts back what it moved and holds the vertices within the new
+  radius from distances measured once), and Assign, Add, Subtract and Smooth weights reach it as far. Add a tool to a
+  canvas in `ToolCanvas`, never as a panel button. The mesh's one-off operations (transform, geometry, weights,
+  selection) are the canvas's action groups (`ToolActionGroupStruct`), shown in the Tools window under the tools and run
+  by `CharacterToolContext.runToolAction` through `CharacterEditorManager.act`, the same key their shortcuts carry.
+  Properties keeps values only.
+- Every viewport (Character, Animation, Animation Tree Editor) looks through the editor's `ViewCameraSystem` (zoomed in
+  as far as it goes, the wheel dollies the pivot forward, and the near plane follows the distance, so close detail is
+  never clipped), framing `CharacterViewPoseSystem` (every character tool tab frames its region through
+  `CharacterRegionFrameSystem`). **Stacked modelling tabs share one view.** Every mode that takes tools
+  (`CharacterEditorMode.sharesView`: Mesh, Sculpt, Weights, Paint, Rig and UV) frames the region picked
+  (`CharacterEditorModeSystem.getFramedRegion`, Paint's frame included though it paints the whole character) and names
+  `EditorSetting.VIEW_CAMERA_SHARE_CHARACTER` as its `ViewCameraProvider` kind, so the modelling tabs stacked in one
+  dock look through one camera: switching between them keeps the same part in sight, while modelling tabs in separate
+  docks each keep their own view. Appearance and Equipment name none and keep a view of their own on the whole
+  character. A viewport system takes a click only when it acts on something (a vertex, a joint, the mesh under the
+  brush) and claims it with `EditorInputSystem.claim`; any other left press orbits and a right press pans. Cancel clicks
+  (`CHARACTER_VIEW_BUTTON_CANCEL`) are claimed too. Test `ViewCameraSystem.isDragging`, never a held button, to stay out
+  of a camera drag.
 
 ## Regions
 
@@ -186,11 +206,11 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
   holding it; the rig applies live, so the Layers tab follows at once. Bone membership is read only through
   `CharacterRegionBranch.holdsBone` / `holdsRigBone`. The active window hands its region to
   `CharacterEditorManager.setRegion`, which keeps the part picked while the region holds it, else picks its body, else
-  its feature. A region holding both lists only those two in the Properties tab's Parts (`holdsPartKey`), so the Eyes layers
-  sculpt the socket on the head and the eye itself, and the Mouth layers the lips and the teeth.
-- **Sides.** A region whose every part bone has a twin (`_l`/`_r`) is sided (`CharacterRegionBranch.isSided`, cached
-  per rig data): the Properties tab lists Side (`CharacterEditorSide`, kept per region in the manager), the window frames the
-  side's first part bone (`getRegionFrameBone`), shows and picks only that side (`isOnRegionSide`, `isBoneShown`,
+  its feature. A region holding both lists only those two in the Properties tab's Parts (`holdsPartKey`), so the Eyes
+  layers sculpt the socket on the head and the eye itself, and the Mouth layers the lips and the teeth.
+- **Sides.** A region whose every part bone has a twin (`_l`/`_r`) is sided (`CharacterRegionBranch.isSided`, cached per
+  rig data): the Properties tab lists Side (`CharacterEditorSide`, kept per region in the manager), the window frames
+  the side's first part bone (`getRegionFrameBone`), shows and picks only that side (`isOnRegionSide`, `isBoneShown`,
   `isRigBoneShown`), and `isMirror` is held on, so every edit is made to the hidden twin as well.
 - **Isolation.** `CharacterRegionIsolationSystem` fills the viewport's `AppearanceIsolationStruct`
   (`CharacterViewRenderSystem.getIsolation`): the body only where the region holds a part, drawn through a `SHOW`
@@ -270,23 +290,24 @@ is Sculpt, whose Brush places the part chosen in the Stamps tab instead of strok
   positiveToNegative)` is the one operation that makes a mesh exactly symmetric, the Mesh canvas's two Symmetrize
   actions (+X to -X, -X to +X) and the Command Console, whose view lists the commands whose `target` is `character`
   while a character tab was worked in after any Dev window (`CommandManager.resolveViewTarget`; the Entity group,
-  `assets/commands/Entity.arpg`: Mirror Body and Mirror Hair, Left onto Right or Right onto Left,
-  left being +x, run by `CharacterCommandBranch` on the open character's body or worn hair through
-  `CharacterEditorManager.executeCommand`) both calling it. It always mirrors, whatever the canvas's Mirror switch. It never moves one side's vertices onto the other's: the side given up is removed and the side kept
-  is mirrored and welded on x = 0, so every vertex gets an exact twin and every face a twin wound back. A face crossing
-  the plane along two edges is cut there (`CharacterTopologyBranch.addBetween`, the cut shared by both faces beside the
-  edge); one crossing any other way first has the corners on the side it holds fewer of laid on the plane. Twins take
-  their side's weights with sided bones swapped (`CharacterWeightBranch.copyMirrored`; an unsided bone off the plane,
-  a hair chain, swaps with the unsided bone whose joint is nearest its mirror within `CHARACTER_SYMMETRY_BONE_REACH`,
-  and the status line counts those left without one), so the rig and every clip stay as they are; a `_l`/`_r` shape
-  key swaps with its twin and the rest mirror; vertices on the plane take the even blend of their weights and deltas
-  and their mirror's (`symmetrizeWeights`); masks, seams, pins, textures and zones carry over. UV islands stay whole,
-  fitted from each kept face's old twin face (the face on the side removed over its corners' old twins,
-  `CharacterSelectionBranch.resolveMirror` taken before the edit): an island that crossed the plane is reflected
-  across the line fitted to its old pairs, its centre corners within `CHARACTER_SYMMETRY_AXIS_WELD` laid on it; any
-  other is laid where its old twin island stood, by a glide reflection or, for a layout that shared one, a move,
-  whichever fits; with no old twin it is mirrored in place and counted. One undo step, refused on a shape key and past
-  the mesh limit. Run on its own result it changes nothing.
+  `assets/commands/Entity.arpg`: Mirror Body and Mirror Hair, Left onto Right or Right onto Left, left being +x, run by
+  `CharacterCommandBranch` on the open character's body or worn hair through `CharacterEditorManager.executeCommand`)
+  both calling it. It always mirrors, whatever the canvas's Mirror switch. It never moves one side's vertices onto the
+  other's: the side given up is removed and the side kept is mirrored and welded on x = 0, so every vertex gets an exact
+  twin and every face a twin wound back. A face crossing the plane along two edges is cut there
+  (`CharacterTopologyBranch.addBetween`, the cut shared by both faces beside the edge); one crossing any other way first
+  has the corners on the side it holds fewer of laid on the plane. Twins take their side's weights with sided bones
+  swapped (`CharacterWeightBranch.copyMirrored`; an unsided bone off the plane, a hair chain, swaps with the unsided
+  bone whose joint is nearest its mirror within `CHARACTER_SYMMETRY_BONE_REACH`, and the status line counts those left
+  without one), so the rig and every clip stay as they are; a `_l`/`_r` shape key swaps with its twin and the rest
+  mirror; vertices on the plane take the even blend of their weights and deltas and their mirror's
+  (`symmetrizeWeights`); masks, seams, pins, textures and zones carry over. UV islands stay whole, fitted from each kept
+  face's old twin face (the face on the side removed over its corners' old twins,
+  `CharacterSelectionBranch.resolveMirror` taken before the edit): an island that crossed the plane is reflected across
+  the line fitted to its old pairs, its centre corners within `CHARACTER_SYMMETRY_AXIS_WELD` laid on it; any other is
+  laid where its old twin island stood, by a glide reflection or, for a layout that shared one, a move, whichever fits;
+  with no old twin it is mirrored in place and counted. One undo step, refused on a shape key and past the mesh limit.
+  Run on its own result it changes nothing.
 - **Canvas options.** Mirror, X-Ray, Wireframe and Bones are `ToolOption`s marked canvas-wide (`isCanvasWide`): every
   tool on a canvas that honours one lists it under its own options, last, in the Tools panel. Mirror (on by default) is
   honoured by the mesh, sculpt, weights, paint and rig canvases, X-Ray by the mesh and weights, Wireframe (the edges of
@@ -354,24 +375,26 @@ is Sculpt, whose Brush places the part chosen in the Stamps tab instead of strok
 - **Topology brush.** The Topology canvas's Topology tool (`D`) changes the faces, not the shape, where the mesh's
   vertices and edges are drawn (`CharacterTopologyBranch`, at the canvas's own Strength, honouring its Mirror; a stroke
   routes there from `CharacterEditorManager.beginStroke` before the mode's own stroke): a stroke opens one undo step,
-  gathers how far the brush covers each vertex (and its twin with Mirror on), and once a frame (`CharacterEditorManager.showStroke` calls `apply`) changes every face whose
-  corners it all covers and whose size (the side of a square of its area) is off the tool's Detail the way the stroke
-  goes: a plain stroke splits only faces above `CHARACTER_TOPOLOGY_SPLIT_ABOVE` times Detail, Ctrl merges only those
-  below `CHARACTER_TOPOLOGY_MERGE_BELOW` times it, so strokes even an area toward Detail and then stop changing it, as
-  Blender's dynamic topology does (Detail is in millimetres, `getTopologyDetail`; the body's faces run about 6 mm); an edge's two thirds are each measured from its nearer end, and a collapse's twin falls along
-  the same diagonal the face itself took, so a stroke with Mirror on leaves the two sides exact twins. Plain strokes
-  refine by Schneiders' 3-refinement, as adaptive all-quad meshing does: a face
-  splits into nine on a lattice of thirds and each face beside it takes the transition template its refined edges call
-  for (`EditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_*`: one edge, two at a corner, two opposite); a face left with three
-  or four refined edges joins the refined set until none is, so the mesh stays all quads with no hanging vertex.
-  Ctrl reduces by quad-mesh simplification (Tarini et al.): the smallest covered faces collapse across the diagonal
-  that leaves the merged vertex and the two beside it nearest four faces each (the shorter on a tie), walking the faces
-  about each vertex through an adjacency chained once a frame (never a scan of the mesh) with the vertices locked on
-  open edges and seams found once a stroke until a refine adds more, refused on an open edge or UV seam, where the rings would pinch (the link condition) or a face about them
-  would fold or shrink (`CHARACTER_TOPOLOGY_FLIP_COSINE`, `AREA_SHARE_MIN`), and a vertex left between two faces that
-  share both its edges dissolves with them. New vertices blend position, weights (`CharacterWeightBranch.blend`),
-  masks and shape-key deltas from the corners they lie between; faces keep their texture, zone and interpolated UVs;
-  a refined seam stays a seam. Faces a stroke made are not refined again by it; unused vertices go when it ends
+  gathers how far the brush covers each vertex (and its twin with Mirror on), and once a frame
+  (`CharacterEditorManager.showStroke` calls `apply`) changes every face whose corners it all covers and whose size (the
+  side of a square of its area) is off the tool's Detail the way the stroke goes: a plain stroke splits only faces above
+  `CHARACTER_TOPOLOGY_SPLIT_ABOVE` times Detail, Ctrl merges only those below `CHARACTER_TOPOLOGY_MERGE_BELOW` times it,
+  so strokes even an area toward Detail and then stop changing it, as Blender's dynamic topology does (Detail is in
+  millimetres, `getTopologyDetail`; the body's faces run about 6 mm); an edge's two thirds are each measured from its
+  nearer end, and a collapse's twin falls along the same diagonal the face itself took, so a stroke with Mirror on
+  leaves the two sides exact twins. Plain strokes refine by Schneiders' 3-refinement, as adaptive all-quad meshing does:
+  a face splits into nine on a lattice of thirds and each face beside it takes the transition template its refined edges
+  call for (`CharacterEditorSetting.CHARACTER_TOPOLOGY_TEMPLATE_*`: one edge, two at a corner, two opposite); a face
+  left with three or four refined edges joins the refined set until none is, so the mesh stays all quads with no hanging
+  vertex. Ctrl reduces by quad-mesh simplification (Tarini et al.): the smallest covered faces collapse across the
+  diagonal that leaves the merged vertex and the two beside it nearest four faces each (the shorter on a tie), walking
+  the faces about each vertex through an adjacency chained once a frame (never a scan of the mesh) with the vertices
+  locked on open edges and seams found once a stroke until a refine adds more, refused on an open edge or UV seam, where
+  the rings would pinch (the link condition) or a face about them would fold or shrink
+  (`CHARACTER_TOPOLOGY_FLIP_COSINE`, `AREA_SHARE_MIN`), and a vertex left between two faces that share both its edges
+  dissolves with them. New vertices blend position, weights (`CharacterWeightBranch.blend`), masks and shape-key deltas
+  from the corners they lie between; faces keep their texture, zone and interpolated UVs; a refined seam stays a seam.
+  Faces a stroke made are not refined again by it; unused vertices go when it ends
   (`CharacterSculptBranch.removeOrphans`). Refused while a shape key is sculpted and past the mesh limit.
 
 ## UV
@@ -415,9 +438,9 @@ Unwrap, Islands and Selection groups). Both work in the UV mode on the region pi
 
 ## Paint
 
-The Paint tab (`CharacterEditorMode.PAINT`, `ToolCanvas.CHARACTER_PAINT`: Brush, Material, Erase, Smooth, Fill, Pick, the
-Brushes tab's brush) paints the open part's texture maps on every region. It is a mesh mode that `paintsMaps`, so the
-mesh view skins the part in any pose and the sculpt system stays out of it.
+The Paint tab (`CharacterEditorMode.PAINT`, `ToolCanvas.CHARACTER_PAINT`: Brush, Material, Erase, Smooth, Fill, Pick,
+the Brushes tab's brush) paints the open part's texture maps on every region. It is a mesh mode that `paintsMaps`, so
+the mesh view skins the part in any pose and the sculpt system stays out of it.
 
 - **Projection painting**, as Blender and Substance paint: `CharacterEditorPaintSystem` lays a stamp every brush
   spacing and hands `CharacterPaintStampStruct` every face of the region under the brush whose middle the camera sees,
@@ -426,12 +449,12 @@ mesh view skins the part in any pose and the sculpt system stays out of it.
   seams; texels within `CHARACTER_PAINT_BLEED_PIXELS` of an island edge are painted too. Fill covers the island of
   faces joined corner to corner around the face clicked (`pickFace`), Pick takes the flattened map's colour there.
 - **Material painting** (Substance Painter's material brush): there is no material tool. While the Materials tab was
-  worked in after the Palette (`MaterialsManager.isPaintingMaterial`), Brush and Fill lay the material chosen in
-  place of the colour, stamping every map's canvas of each texture they reach (`CharacterPaintBranch.stamp`, `stampCanvas`), each texel mixed by the tip's
-  coverage toward `MaterialsManager.sampleMap` at the texel's UV, the material chosen in the Materials tab read from
-  its maps' textures or images, repeated by its Tiling and shaped by its parameters (see `.claude/docs/Editor.md`,
-  Materials).
-  The maps' images are read on first use and let go when the material laid changes (`MaterialSampleBranch.retain`).
+  worked in after the Palette (`MaterialsManager.isPaintingMaterial`), Brush and Fill lay the material chosen in place
+  of the colour, stamping every map's canvas of each texture they reach (`CharacterPaintBranch.stamp`, `stampCanvas`),
+  each texel mixed by the tip's coverage toward `MaterialsManager.sampleMap` at the texel's UV, the material chosen in
+  the Materials tab read from its maps' textures or images, repeated by its Tiling and shaped by its parameters (see
+  `.claude/docs/Editor.md`, Materials). The maps' images are read on first use and let go when the material laid changes
+  (`MaterialSampleBranch.retain`).
 - **One undo step per stroke.** The history is a list of steps, each the layers one stroke, fill or map write painted
   across every canvas (`undoSteps`, `redoSteps`); Undo and Redo take a whole step back, and a layer removed leaves
   every step, an empty step dropped (`forgetLayer`).
@@ -448,16 +471,16 @@ mesh view skins the part in any pose and the sculpt system stays out of it.
   of the layer it touched (the before colours of the pixels it changed), and each change is laid flat and uploaded
   into the atlas layer the map fills, only its rectangle, rows bottom first (`TextureManager.updateTextureArrayLayer`,
   `glTexSubImage3D`). The base keeps its own alpha; Erase wears the base to the default and a layer to nothing.
-- **Values.** The Layers tab picks the layer painted and shows or hides each above the base; the Properties tab names
-  it and holds its Opacity; the colour lives in the Palette tab's wheel, its sliders in the Properties tab while the Palette
-  was worked in last (Hue, Saturation and Brightness, `CHARACTER_PAINT_KEY_HSB`, a grey keeping the hue last chosen in `CharacterPaintBranch.getHue`; Red,
-  Green and Blue, `CHARACTER_PAINT_KEY_COLOR`, which work with no character open, since the Image Editor paints with
-  the same colour) and the map painted is picked in the Palette tab
+- **Values.** The Layers tab picks the layer painted and shows or hides each above the base; the Properties tab names it
+  and holds its Opacity; the colour lives in the Palette tab's wheel, its sliders in the Properties tab while the
+  Palette was worked in last (Hue, Saturation and Brightness, `CHARACTER_PAINT_KEY_HSB`, a grey keeping the hue last
+  chosen in `CharacterPaintBranch.getHue`; Red, Green and Blue, `CHARACTER_PAINT_KEY_COLOR`, which work with no
+  character open, since the Image Editor paints with the same colour) and the map painted is picked in the Palette tab
   (`CHARACTER_PAINT_KEY_MAP_ITEM`, `CharacterPaintBranch.setMapIndex`), every key read and written through
   `CharacterPaintPropertyBranch` and listed by `CharacterPaintRowBranch`; its paint layers are made, deleted, moved and
   renamed by the Layers tab's icons and keys (`CharacterPaintPropertyBranch.editLayers`). Save (File) writes every
-  changed map flat into its image, Revert puts the atlas back as the images hold it, Undo and Redo (Edit) step the
-  paint history in the Paint tab. Painted maps are the owner's art: never catalogue them.
+  changed map flat into its image, Revert puts the atlas back as the images hold it, Undo and Redo (Edit) step the paint
+  history in the Paint tab. Painted maps are the owner's art: never catalogue them.
 - **Maps** (the Palette tab, as Materialize or Bitmap2Material generate maps; the same tab and generators as the Image
   Editor's, see `.claude/docs/ImageEditorPipeline.md`): the texture's maps are `CHARACTER_PAINT_IMAGE_MAPS`, the
   `ImageMap`s its aliases fill. Picking one makes it the map painted; below it are that map's own settings
@@ -483,8 +506,9 @@ the race through `EntityData.getRaceData()`; `RaceManager` (`entitypipeline.race
 modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a texture swap.
 
 - **The character tools edit races.** A `CharacterDocumentInstance` is one race (`INFO_SCHEMA_RACES`), its preview a
-  `RaceHandle` from `RaceManager.buildPreviewRace`. Picking a race opens it; picking an entity in the Hierarchy, or changing
-  the race it names, opens its race through `CharacterEditorManager.openRace`, the one path that opens a race by name.
+  `RaceHandle` from `RaceManager.buildPreviewRace`. Picking a race opens it; picking an entity in the Hierarchy, or
+  changing the race it names, opens its race through `CharacterEditorManager.openRace`, the one path that opens a race
+  by name.
 - **Entities and races are edited in the Properties tab.** Pick an entity or a race in the Hierarchy; its `race`,
   each gender's `mesh`, `rig`, `material`, `animation_tree` and `features`, and every other reference are choice rows
   stepping through what they may name. Make, duplicate, save, revert and delete them through the File menu; copy a
@@ -492,25 +516,23 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
 - **Mesh format** (`RiggedMeshArpgUtility`): a rigged mesh file holds a `mesh` object of typed arrays (see
   `.claude/docs/ARPG.md`) of quads and triangles: `positions` (each distinct vertex once), `bones` (the bone names the
   file uses, resolved against the rig by name at load) with `influence_counts`, `influence_bones` and
-  `influence_weights`, `quads` (four vertex slots a face, a triangle's fourth repeating its third), `face_corners`
-  (each face's corner count, 3 or 4, written only for a mesh holding triangles, so an all-quad file is unchanged)
-  beside `quad_textures` and `quad_zones` (numbers into the
-  `textures` and `zones` name lists; `MeshZone`: skin, eye, brow, lash, hair, cloth (dyed the cloth color), mouth,
-  teeth, gear (its own texture untinted, for armor)), `quad_uv_flags`
-  (bit 0 the face authors its UVs, bits 1 to 4 its corners pinned for unwrapping,
-  `GeometrySetting.RIGGED_MESH_UV_*`; a build older than the pins reads any non-zero flag as authored) with the eight
-  `quad_uvs` floats of each face that authors them, the optional `seams` (vertex pairs, the edges cut for unwrapping,
-  written only when there are any), sparse `masks` (channels
-  `GeometrySetting.RIGGED_MESH_MASK_CHANNELS`) and `morphs` (`vertices` beside `values` or three `deltas` each), and
-  `normals`, every corner's packed smooth normal. Vertices are numbered as corners first appear, merged by position
-  and influences; writing renumbers through `resolveFileVertices`, so never index masks or morphs by
-  `RiggedMeshStruct` order in a file. It is the only rigged layout: a file in any other fails loudly at load. Stored normals
-  serve the load only (`MeshManager.parseRiggedNormals`); any rebuild of an edited mesh computes them. The finished
-  GPU blocks are never stored: they hold tile IDs and bone numbers assigned at run time, and building them takes a
-  few milliseconds. Static quad meshes take the same idea: `mesh.vertices` (every float of each distinct vertex) and
-  `mesh.quads`, expanded by `MeshBuilder`.
-- **Import and Export.** The File menu's Import and Export move the mesh being edited to and from a
-  `.glb` (`CharacterModelBranch`; see `.claude/docs/GLTF.md`). Import replaces the open mesh as one edit; Save writes it.
+  `influence_weights`, `quads` (four vertex slots a face, a triangle's fourth repeating its third), `face_corners` (each
+  face's corner count, 3 or 4, written only for a mesh holding triangles, so an all-quad file is unchanged) beside
+  `quad_textures` and `quad_zones` (numbers into the `textures` and `zones` name lists; `MeshZone`: skin, eye, brow,
+  lash, hair, cloth (dyed the cloth color), mouth, teeth, gear (its own texture untinted, for armor)), `quad_uv_flags`
+  (bit 0 the face authors its UVs, bits 1 to 4 its corners pinned for unwrapping, `GeometrySetting.RIGGED_MESH_UV_*`; a
+  build older than the pins reads any non-zero flag as authored) with the eight `quad_uvs` floats of each face that
+  authors them, the optional `seams` (vertex pairs, the edges cut for unwrapping, written only when there are any),
+  sparse `masks` (channels `GeometrySetting.RIGGED_MESH_MASK_CHANNELS`) and `morphs` (`vertices` beside `values` or
+  three `deltas` each), and `normals`, every corner's packed smooth normal. Vertices are numbered as corners first
+  appear, merged by position and influences; writing renumbers through `resolveFileVertices`, so never index masks or
+  morphs by `RiggedMeshStruct` order in a file. It is the only rigged layout: a file in any other fails loudly at load.
+  Stored normals serve the load only (`MeshManager.parseRiggedNormals`); any rebuild of an edited mesh computes them.
+  The finished GPU blocks are never stored: they hold tile IDs and bone numbers assigned at run time, and building them
+  takes a few milliseconds. Static quad meshes take the same idea: `mesh.vertices` (every float of each distinct vertex)
+  and `mesh.quads`, expanded by `MeshBuilder`.
+- **Import and Export.** The File menu's Import and Export move the mesh being edited to and from a `.glb`
+  (`CharacterModelBranch`; see `.claude/docs/GLTF.md`). Import replaces the open mesh as one edit; Save writes it.
 - **GPU path.** `RiggedMeshGeometryUtility` packs every corner into `RIGGED_MESH_VERTEX_INTS` words (44 bytes: float
   position, normalised-short UV, byte bone indices, normalised-byte weights summing to one, a 10-bit-per-axis normal,
   the morph entry run, zone with tile, normalised-byte masks; `GeometrySetting.RIGGED_MESH_ATTRIBUTE_SIZES`, `TYPES` and
@@ -523,12 +545,12 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   then its morph weights. The shaders read them through `characters/includes/CharacterAppearance.glsl` and shade by
   zone in `CharacterSurface.glsl`; keep the GLSL constants in step with the enums.
 - **Eyes and teeth are worn parts.** `FeatureSlot` holds `HAIR`, `EYES` and `TEETH`; each feature may name its own
-  `material` (`FeatureData.getMaterial`), drawn with it by `EntityRenderSystem.pushBody`, the body's otherwise; an editor
-  viewport draws it with its own copy (`CharacterViewRenderSystem`'s `featureMaterial2ViewMaterial`, cloned on first
-  use), since skinned batches are keyed by mesh and material and a shared one would draw every viewport's eyes and
-  teeth in every other viewport. A
-  removable slot (`FeatureSlot.isRemovable`, hair) is offered bare in the game's creator; eyes and teeth are not, and a
-  save that names none for them keeps the gender's. The head's sockets, lids, lips and mouth cavity are the body's.
+  `material` (`FeatureData.getMaterial`), drawn with it by `EntityRenderSystem.pushBody`, the body's otherwise; an
+  editor viewport draws it with its own copy (`CharacterViewRenderSystem`'s `featureMaterial2ViewMaterial`, cloned on
+  first use), since skinned batches are keyed by mesh and material and a shared one would draw every viewport's eyes and
+  teeth in every other viewport. A removable slot (`FeatureSlot.isRemovable`, hair) is offered bare in the game's
+  creator; eyes and teeth are not, and a save that names none for them keeps the gender's. The head's sockets, lids,
+  lips and mouth cavity are the body's.
 - **Gear is worn as models skinned to the body's rig** (the modular-outfit approach: every piece skinned to the
   skeleton of the body that wears it and posed by the body's own bones). An item lies in the world and in containers
   as its sub-voxel model; worn, an item whose equip type is worn on the body (`EquipmentType.isWornOnBody`: not a
@@ -585,22 +607,22 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   `SKINNED_BONE_MASK_CAPACITY` bones.
 - **Overlays.** Makeup (`SkinnedOverlay`: blush, eyeshadow, lips, eyeliner), brows, nipples and body hair (chest,
   stomach, pubic, underarm, arm, leg) are images painted over the skin in the body's own UV layout, never geometry:
-  UV-space decal layers, each laid over the ones before it in enum order. Each gender's model places
-  them (`genders.<g>.overlays`: the `region` of its UV layout the images cover, u0 v0 u1 v1, the `styles` it offers,
-  each a `name`, a `texture` in the character atlas and an optional `relief` in blocks, and the style worn by
-  `default`; `RaceGenderStruct.getOverlay`), written into each draw as three texels: the tile of the style worn, the
-  region and the relief (`SkinnedOverlayStruct.write`, `AppearanceHandle.getOverlayStyle`, `INDEX_NOT_FOUND` for the
-  model's default). The shader maps the corner UV into the region and samples the style's layers there
-  (`shadeOverlays`), tinted by the overlay's `SkinnedColor` (`BROWS`, `NIPPLES`, `BODY_HAIR`) and laid over at its
-  image's alpha times its `SkinnedDetail` amount, a layer's opacity. A style with relief (the nipples) rises from the skin through its height map by parallax occlusion
-  (`marchOverlayRelief`: the ray enters the relief's top and marches down to the skin, so bare skin never shifts) and
-  bends the normal through its normal map, both faded by the Character Detail distance. An overlay's images cover only
-  its region, so a style is a small image; paint a new style in the body's layout, crop it to the region, and every
-  map it carries (A, h, n, ...) goes beside it by suffix. Saves keep a chosen style by name (`overlay_styles`); the
-  creator lists a style row and an amount per overlay (Lips under Lip Color, Blush, Eyeshadow and Eyeliner under
-  Makeup), and the Appearance rows' Marks set the previewed gender's `default`. Each overlay's `region` is the
-  tight UV box of what its styles cover, so its image (at most 512 texels a side, the bake's top tier) spends its
-  texels on the mark; the head's UV shell gives the face few body texels, so face marks belong in overlays.
+  UV-space decal layers, each laid over the ones before it in enum order. Each gender's model places them
+  (`genders.<g>.overlays`: the `region` of its UV layout the images cover, u0 v0 u1 v1, the `styles` it offers, each a
+  `name`, a `texture` in the character atlas and an optional `relief` in blocks, and the style worn by `default`;
+  `RaceGenderStruct.getOverlay`), written into each draw as three texels: the tile of the style worn, the region and the
+  relief (`SkinnedOverlayStruct.write`, `AppearanceHandle.getOverlayStyle`, `INDEX_NOT_FOUND` for the model's default).
+  The shader maps the corner UV into the region and samples the style's layers there (`shadeOverlays`), tinted by the
+  overlay's `SkinnedColor` (`BROWS`, `NIPPLES`, `BODY_HAIR`) and laid over at its image's alpha times its
+  `SkinnedDetail` amount, a layer's opacity. A style with relief (the nipples) rises from the skin through its height
+  map by parallax occlusion (`marchOverlayRelief`: the ray enters the relief's top and marches down to the skin, so bare
+  skin never shifts) and bends the normal through its normal map, both faded by the Character Detail distance. An
+  overlay's images cover only its region, so a style is a small image; paint a new style in the body's layout, crop it
+  to the region, and every map it carries (A, h, n, ...) goes beside it by suffix. Saves keep a chosen style by name
+  (`overlay_styles`); the creator lists a style row and an amount per overlay (Lips under Lip Color, Blush, Eyeshadow
+  and Eyeliner under Makeup), and the Appearance rows' Marks set the previewed gender's `default`. Each overlay's
+  `region` is the tight UV box of what its styles cover, so its image (at most 512 texels a side, the bake's top tier)
+  spends its texels on the mark; the head's UV shell gives the face few body texels, so face marks belong in overlays.
 - **Makeup** replaced the vertex-mask lip colour, blush and liner: the `blush`, `lips` and `liner` mask channels stay
   in the mesh format but are no longer shaded (freckles still read theirs). Lips take `SkinnedColor.LIPS` and
   `SkinnedDetail.LIPS` (Natural, Full, Thin, Defined, Ombre), blush `BLUSH` (Apples, Sculpted, Sunkissed), eyeshadow
@@ -631,12 +653,13 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   (`texturealiases/`): albedo, normal, height, AO, metallic, roughness and tint, each its own image; a map no file
   provides is its alias's default color (flat normal, AO 1, metallic 0, roughness 0.5, tint 1), and `TextureLoader`
   seeds every layer the atlas's UBO declares (`ubos/CharactersStandard.arpg`).
-  `characters/includes/CharacterMaterial.glsl` samples them: the normal map through a tangent frame rebuilt from screen-space derivatives (meshes carry no tangents),
-  AO into the lighting's ambient, roughness and metallic into the highlight, and the tint mask choosing where the
-  player's colors reach (`resolveCharacterAlbedo`: 0 keeps the texture's own color, so gold or silver never takes the
-  teeth color). Fine detail fades out toward the Character Detail distance (`Settings.characterDetailDistance`, the
-  graphics menu's Character Detail row, pushed by `SettingsSystem.applyCharacterDetail` into `u_characterDetail` of
-  `SettingsData`); every detail feature reads `resolveCharacterDetail`, never a distance of its own.
+  `characters/includes/CharacterMaterial.glsl` samples them: the normal map through a tangent frame rebuilt from
+  screen-space derivatives (meshes carry no tangents), AO into the lighting's ambient, roughness and metallic into the
+  highlight, and the tint mask choosing where the player's colors reach (`resolveCharacterAlbedo`: 0 keeps the texture's
+  own color, so gold or silver never takes the teeth color). Fine detail fades out toward the Character Detail distance
+  (`Settings.characterDetailDistance`, the graphics menu's Character Detail row, pushed by
+  `SettingsSystem.applyCharacterDetail` into `u_characterDetail` of `SettingsData`); every detail feature reads
+  `resolveCharacterDetail`, never a distance of its own.
 - **Body UVs.** Each body is unwrapped into its own layout (`characters/standard/MaleBody`, `FemaleBody`: albedo
   near white, tinted by the skin color, with AO and normal maps). Shells: head (denser), torso front and back (side and
   shoulder seams), each arm (seam under the arm), each leg with its foot (seam up the inner leg and along the sole),
@@ -699,24 +722,23 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
 - **A-pose bind.** `HumanoidRig` binds the arms in an A-pose: each upper arm carries a bind `rotation` of 37 degrees
   about z (`upper_arm_r` -37), so the arms hang 45 degrees from vertical, and every mesh, anchor and arm or finger IK
   pole is laid out in that pose. A clip's rotation is added to the bind's and z composes outermost, so every clip
-  outside an additive layer keys each upper arm's z 37 degrees below what it would key against arms at the sides,
-  and lists an upper-arm track even when it holds the arm still (an override layer writes a missing track as zero,
-  the A-pose). Additive clips (Lean, Look) never key the arms. Key a new clip the same way; the Animation Editor's
-  pose and IK tools already work against the bind rotation. Both genders
-  wear `features/humanoid/eyes/HumanoidEyes` (`HumanoidEyesMesh`, drawn from the eye zone's raw UVs with
-  `CharacterEyeMaterial`) and `features/humanoid/teeth/HumanoidTeeth` (`HumanoidTeethMesh`: a single-sided UV-mapped
-  strip per row of teeth facing out, the upper on the head in front of the lower on the jaw, as teeth cards are made,
-  never a second surface behind them, which shows through the gaps between the teeth as a doubled row; and the tongue,
-  lofted inside the lower arch, widest at its root, rounded at its tip, domed with a shallow groove down its middle; `CharacterTeethMaterial`; nine
+  outside an additive layer keys each upper arm's z 37 degrees below what it would key against arms at the sides, and
+  lists an upper-arm track even when it holds the arm still (an override layer writes a missing track as zero, the
+  A-pose). Additive clips (Lean, Look) never key the arms. Key a new clip the same way; the Animation Editor's pose and
+  IK tools already work against the bind rotation. Both genders wear `features/humanoid/eyes/HumanoidEyes`
+  (`HumanoidEyesMesh`, drawn from the eye zone's raw UVs with `CharacterEyeMaterial`) and
+  `features/humanoid/teeth/HumanoidTeeth` (`HumanoidTeethMesh`: a single-sided UV-mapped strip per row of teeth facing
+  out, the upper on the head in front of the lower on the jaw, as teeth cards are made, never a second surface behind
+  them, which shows through the gaps between the teeth as a doubled row; and the tongue, lofted inside the lower arch,
+  widest at its root, rounded at its tip, domed with a shallow groove down its middle; `CharacterTeethMaterial`; nine
   variants, from Standard to Braces, each an image set whose tint mask keeps metal from taking the teeth color).
   `HumanoidRig` names its `parts` (head showing hair, eyes and teeth and taking the face; ears; eyes holding the eyes;
-  mouth holding the teeth; hands; feet) and seven
-  `poses` (`animations/humanoid/poses/`). All are generated (catalogued); the character tools edit a rigged
-  mesh of at most `RIGGED_MESH_VERT_LIMIT` corners. Their overlays (`CharacterEditorOverlaySystem`,
-  `UVEditorRenderSystem`) index by unsigned int (`MeshManager.createMesh` with an `IntArrayList`), so the wireframe of a
-  whole body, four overlay vertices to every edge, is never cut short. Each hand is one bone: hanging at the side its
-  palm faces the thigh with the
-  thumb forward (+z), so `hand_l` is a left hand at +x; keep that chirality on any hand you model or mirror.
+  mouth holding the teeth; hands; feet) and seven `poses` (`animations/humanoid/poses/`). All are generated
+  (catalogued); the character tools edit a rigged mesh of at most `RIGGED_MESH_VERT_LIMIT` corners. Their overlays
+  (`CharacterEditorOverlaySystem`, `UVEditorRenderSystem`) index by unsigned int (`MeshManager.createMesh` with an
+  `IntArrayList`), so the wireframe of a whole body, four overlay vertices to every edge, is never cut short. Each hand
+  is one bone: hanging at the side its palm faces the thigh with the thumb forward (+z), so `hand_l` is a left hand at
+  +x; keep that chirality on any hand you model or mirror.
 - **Features are the gender's.** The Properties tab's Features rows (Appearance mode) read and write the previewed
   gender's `genders.<gender>.features`, the features it is made with; a gender naming none wears the race's
   `appearance.features` default, shown with `CHARACTER_EDITOR_FEATURE_DEFAULT_SUFFIX`. A row steps through the default
@@ -782,39 +804,37 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   shader-only), joins cards rooted and hanging together into locks (`detectLocks`, matched point for point within
   `CHARACTER_HAIR_LOCK_RADIUS`) and lays one chain per lock from the bone its card roots weigh onto, one bone per
   `CHARACTER_HAIR_LOCK_SEGMENT` and a tip, named `hair_<lock>_<joint>`, its spring named `hair_<lock>` with
-  `CHARACTER_RIG_SPRING_DEFAULTS`; a lock rooted within the lock radius of a hair chain already rigged takes that
-  chain. The chains are laid on the hair's own rig: Rig Hair Locks refuses hair still on the character's rig, which
-  the Rig tab's **Rig Of Its Own** (`CharacterEditorManager.giveRigOfItsOwn`) gives a rig of its own following the
-  character's (`CharacterWorkspaceBranch.writeFollowerRig`, named after the mesh beside its folder,
-  `rigs/<folder>/<Name>Rig`), its mesh file then naming it, taken up once the editor starts again as any change to the
-  bones a mesh is laid out by is; on a workspace model it moves the model onto a follower of its rig, as New Rig For
-  The Model moves it onto a copy, so a garment modelled there is rigged with its own chains and imported as worn gear.
-  While the part edited stands on a follower, the modelling tabs list, show, pick and weigh onto that rig's bones
-  (`CharacterEditorManager.getBoneRig`), every part is skinned by its own rig
-  (`CharacterViewPoseSystem.getSkinningMatrices`, the appearance's follower or one of the preview's own), and the Rig
-  tab edits the follower: its shared bones are the character's, written back as the character's rig holds them after
-  every edit (`CharacterRigBranch.keepLeaderBones`), a drag or typed value on one refused. **Add Spring Chain** / **Remove Spring Chain** make or drop a chain from the
-  selected bone down its single children (and its twin), for hand-built chains. The Weights tab's **Weigh Onto Locks**
+  `CHARACTER_RIG_SPRING_DEFAULTS`; a lock rooted within the lock radius of a hair chain already rigged takes that chain.
+  The chains are laid on the hair's own rig: Rig Hair Locks refuses hair still on the character's rig, which the Rig
+  tab's **Rig Of Its Own** (`CharacterEditorManager.giveRigOfItsOwn`) gives a rig of its own following the character's
+  (`CharacterWorkspaceBranch.writeFollowerRig`, named after the mesh beside its folder, `rigs/<folder>/<Name>Rig`), its
+  mesh file then naming it, taken up once the editor starts again as any change to the bones a mesh is laid out by is;
+  on a workspace model it moves the model onto a follower of its rig, as New Rig For The Model moves it onto a copy, so
+  a garment modelled there is rigged with its own chains and imported as worn gear. While the part edited stands on a
+  follower, the modelling tabs list, show, pick and weigh onto that rig's bones (`CharacterEditorManager.getBoneRig`),
+  every part is skinned by its own rig (`CharacterViewPoseSystem.getSkinningMatrices`, the appearance's follower or one
+  of the preview's own), and the Rig tab edits the follower: its shared bones are the character's, written back as the
+  character's rig holds them after every edit (`CharacterRigBranch.keepLeaderBones`), a drag or typed value on one
+  refused. **Add Spring Chain** / **Remove Spring Chain** make or drop a chain from the selected bone down its single
+  children (and its twin), for hand-built chains. The Weights tab's **Weigh Onto Locks**
   (`CharacterWeightBranch.weighLocks`) hands each long card to the hair chain whose joints lie nearest its line
   (`CharacterHairBranch.findChain`, roots within `CHARACTER_HAIR_WEIGHT_REACH`), by how far down the card each vertex
   grows: the head near the root, then each segment's bone, blended at joints; spring weights held before are let go
-  first. The chains are added bones, so they apply live and the two run one after the other. The selected bone's
-  chain lists its five
-  settings (stiffness, damping, gravity, drag, radius) in the Properties tab (`CharacterRigRowBranch.addSpringRows`),
-  stepped and typed live, then a Yes or No per rig collider it rests against. **Add Collider** and **Remove Collider**
-  (The Rig tab's Colliders group, `CharacterColliderBranch`) add a sphere on the selected bone, halfway to its first
-  child, that every chain rests against, and remove the collider selected among the bone's; while mirroring is on a
-  sided bone's collider is added, removed, reshaped and moved with its twin (named as its mirror). The Rig canvas's
-  **Collider** tool does both in the viewport: a click on a bone adds one there, and Ctrl+click
-  (`CharacterEditor/EraseCollider`) takes the bone's first off, each through the same actions
-  (`CharacterEditorRigSystem.press`). The selected bone's
-  colliders are listed in the Properties tab; the selected one shows its Shape (a capsule runs from the joint out past
-  the sphere's centre as far again; back to a sphere at the capsule's middle), Radius, Offset or Start and End, and
-  Spring Chains (All or None). Rig mode draws every collider over the body as a wire sphere or capsule
-  (`CharacterEditorOverlaySystem`, the selected one in the selection colour), rebuilt only when the editor's state
-  moves. **Preview Springs**
-  (Rig and Weights) makes every modelling tab play the pose chosen (Idle at rest) with the springs simulated, until
-  pressed again. The Animation Editor never lists, picks or keys a spring bone (`AnimationEditorManager.isKeyedBone`).
+  first. The chains are added bones, so they apply live and the two run one after the other. The selected bone's chain
+  lists its five settings (stiffness, damping, gravity, drag, radius) in the Properties tab
+  (`CharacterRigRowBranch.addSpringRows`), stepped and typed live, then a Yes or No per rig collider it rests against.
+  **Add Collider** and **Remove Collider** (The Rig tab's Colliders group, `CharacterColliderBranch`) add a sphere on
+  the selected bone, halfway to its first child, that every chain rests against, and remove the collider selected among
+  the bone's; while mirroring is on a sided bone's collider is added, removed, reshaped and moved with its twin (named
+  as its mirror). The Rig canvas's **Collider** tool does both in the viewport: a click on a bone adds one there, and
+  Ctrl+click (`CharacterEditor/EraseCollider`) takes the bone's first off, each through the same actions
+  (`CharacterEditorRigSystem.press`). The selected bone's colliders are listed in the Properties tab; the selected one
+  shows its Shape (a capsule runs from the joint out past the sphere's centre as far again; back to a sphere at the
+  capsule's middle), Radius, Offset or Start and End, and Spring Chains (All or None). Rig mode draws every collider
+  over the body as a wire sphere or capsule (`CharacterEditorOverlaySystem`, the selected one in the selection colour),
+  rebuilt only when the editor's state moves. **Preview Springs** (Rig and Weights) makes every modelling tab play the
+  pose chosen (Idle at rest) with the springs simulated, until pressed again. The Animation Editor never lists, picks or
+  keys a spring bone (`AnimationEditorManager.isKeyedBone`).
 - **Assets.** `HumanoidRig` holds the body alone. `FemaleLongHairMesh` stands on `hair/FemaleLongHairRig` and
   `FemaleMediumHairMesh` on `hair/FemaleMediumHairRig`, each following `HumanoidRig` with 14 hair chains of its own
   (`hair_1` to `hair_14`, five joints each, radius 0.012, laid by Rig Hair Locks on the long hair) resting against its
@@ -829,12 +849,12 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
 
 The Hair tab (`CharacterEditorMode.HAIR`, `ToolCanvas.CHARACTER_HAIR`, `groomsHair`) grooms hair the industry's way,
 guide curves turned into game cards (Blender's hair curves, Maya XGen, Unreal's Groom): a **groom**
-(`CharacterGroomStruct`, its strands `CharacterStrandStruct`: points root to tip, the root's surface normal, the bone it
-grows from, its texture, its width at the root and the taper the tip narrows to) is a workspace file in
-`Assets/Hair/<Name>.arpg` (`rig`, `source`, `strands`, each strand's `points` a float32 typed array), owned by
-`CharacterGroomBranch` with its own undo history of whole copies. The tab works on the whole character, its mesh mode
-reaching the surface of the part picked in the Properties tab's Parts (the body), in the pose picked under Pose as
-every modelling tab is.
+(`CharacterGroomInstance`, made by `CharacterGroomBranch.createGroom(rig, source)`, its strands `CharacterStrandStruct`:
+points root to tip, the root's surface normal, the bone it grows from, its texture, its width at the root and the taper
+the tip narrows to) is a workspace file in `Assets/Hair/<Name>.arpg` (`rig`, `source`, `strands`, each strand's `points`
+a float32 typed array), owned by `CharacterGroomBranch` with its own undo history of whole copies
+(`CharacterGroomInstance.copy()`). The tab works on the whole character, its mesh mode reaching the surface of the part
+picked in the Properties tab's Parts (the body), in the pose picked under Pose as every modelling tab is.
 
 - **Tools** (`CharacterEditorGroomSystem`): Draw roots a strand on the surface pressed and carries it along the drag
   across the plane through the root facing the camera, a point every `CHARACTER_HAIR_POINT_SPACING`; Place grows a
@@ -882,9 +902,9 @@ every modelling tab is.
 ## Models
 
 The character tabs open two kinds of character (`CharacterDocumentInstance`): a race, picked in the Hierarchy, and a
-**model**, a skinned mesh in the workspace (`Documents/My Games/AdventureRPG/bin/Assets/Characters/<Name>.arpg`), the way
-a modelling tool's skeletal mesh is skinned to a shared skeleton. `CharacterWorkspaceBranch` owns them; the File menu's
-New, Open and Import reach them (`FILE_MENU_CHARACTER`: `newModel`, `openModel`, `importModel`).
+**model**, a skinned mesh in the workspace (`Documents/My Games/AdventureRPG/bin/Assets/Characters/<Name>.arpg`), the
+way a modelling tool's skeletal mesh is skinned to a shared skeleton. `CharacterWorkspaceBranch` owns them; the File
+menu's New, Open and Import reach them (`FILE_MENU_CHARACTER`: `newModel`, `openModel`, `importModel`).
 
 - **The file** is a rigged mesh file like any under `assets/mesh/` (`rig`, `vao`, `mesh`), naming one of the game's
   rigs. A new model holds only `rig` (New asks its name, then its rig, `HumanoidRig` offered): it is blank
@@ -914,9 +934,10 @@ New, Open and Import reach them (`FILE_MENU_CHARACTER`: `newModel`, `openModel`,
   Duplicate and Delete refuse it, and Save writes its mesh, the rig, controls, clips and paint, never a race.
 - **Import as worn gear.** Named an item's full name in place of a race (an item worn on the body,
   `CharacterWorkspaceBranch.isImportWorn`), Import then asks the gender whose body the model fits (empty for every
-  gender) and the side it is worn on (left, right, or empty for either) and writes the mesh to `assets/mesh/worn/<Name>.arpg`, listing it in the item's `worn` in place of any it
-  held for the same rig, gender and side (`importWorn`). Model a piece by opening a body model on the rig and shaping it
-  over the body, so it keeps the body's weights and morphs; set `hides` in the Properties tab.
+  gender) and the side it is worn on (left, right, or empty for either) and writes the mesh to
+  `assets/mesh/worn/<Name>.arpg`, listing it in the item's `worn` in place of any it held for the same rig, gender and
+  side (`importWorn`). Model a piece by opening a body model on the rig and shaping it over the body, so it keeps the
+  body's weights and morphs; set `hides` in the Properties tab.
 - **Import** (the open model, saved first) asks the race it joins (a race already on its rig, or a new name), the
   gender it is the model of (a registered gender) and an entity to make (empty for none). Its mesh is written to
   `assets/mesh/characters/<race in lower case>/<Name>.arpg`; an existing race's gender of that name wears it (a gender
@@ -990,20 +1011,19 @@ skinned mesh (the compact rigged layout, with UVs, seams, masks and morphs), rig
   joins and numbered past every name the rig holds (`upper_arm_2_l`), with the part's layers (a twin adding its bones to
   the same layers) and a record of the bones it brought (the rig's `stamps`: the part's name, numbered past any record
   of it, and its bones; a twin's bones join the same record, and Remove Bone and Rename Bone keep every record in step,
-  `CharacterRigBranch.followStampBone`); the rig is applied live (`CharacterRigBranch.replaceRig`). The body then opens where it joins: the
-  open loop aimed at, or a hole of the faces facing out within the plug's radius of the point, flooded across edges
-  from the nearest and closed over any face left enclosed. The stamp's vertices, faces, weights (onto the grafted bones
-  by name, the host placeholder onto the host), masks, shape keys (by name, their deltas turned), textures, zones, UVs,
-  pins and seams come in carried by the matrix. Its plug loop (the open loop of its faces nearest the plug) meets the
-  body's rim (`CharacterLoopUtility`: loops run as the faces beside them wind): rims of as many vertices pairing within
-  `CHARACTER_STAMP_WELD_SHARE` of the radius are welded vertex to vertex at their midpoints, weights, masks and shape
-  keys blended, the rim marked as a seam; any others are bridged, walked along both rims by length, quads where they
-  keep pace (`CHARACTER_STAMP_PACE_SHARE`) and triangles where one steps alone (laid with one corner doubled and
-  settled into triangles as the edit ends),
-  the strip textured and laid out in UV as the body's face beside it, the part's rim marked as a seam. A part cut from
-  the same body back into its own hole welds exactly. Cards (hair-zone faces) are strands over the surface, never the
-  surface: their rims are never loops (`CharacterLoopUtility.isSurface`), a hole never starts on one, and a hole cuts
-  away every card standing in it.
+  `CharacterRigBranch.followStampBone`); the rig is applied live (`CharacterRigBranch.replaceRig`). The body then opens
+  where it joins: the open loop aimed at, or a hole of the faces facing out within the plug's radius of the point,
+  flooded across edges from the nearest and closed over any face left enclosed. The stamp's vertices, faces, weights
+  (onto the grafted bones by name, the host placeholder onto the host), masks, shape keys (by name, their deltas
+  turned), textures, zones, UVs, pins and seams come in carried by the matrix. Its plug loop (the open loop of its faces
+  nearest the plug) meets the body's rim (`CharacterLoopUtility`: loops run as the faces beside them wind): rims of as
+  many vertices pairing within `CHARACTER_STAMP_WELD_SHARE` of the radius are welded vertex to vertex at their
+  midpoints, weights, masks and shape keys blended, the rim marked as a seam; any others are bridged, walked along both
+  rims by length, quads where they keep pace (`CHARACTER_STAMP_PACE_SHARE`) and triangles where one steps alone (laid
+  with one corner doubled and settled into triangles as the edit ends), the strip textured and laid out in UV as the
+  body's face beside it, the part's rim marked as a seam. A part cut from the same body back into its own hole welds
+  exactly. Cards (hair-zone faces) are strands over the surface, never the surface: their rims are never loops
+  (`CharacterLoopUtility.isSurface`), a hole never starts on one, and a hole cuts away every card standing in it.
 - **Animations** (`CharacterClipBranch`, the modular kit's animation layers): once joined, each clip the part names
   that plays on the character's rig gains one entry under `parts`, named after the part's top bone as it joined
   (`upper_arm_2_l`), holding its tracks on the renamed bones: the side's own group where the part brings one,
@@ -1030,6 +1050,9 @@ skinned mesh (the compact rigged layout, with UVs, seams, masks and morphs), rig
   in `CharacterEditorSculptSystem.placeStamp`. Stamps and weight strokes only move the CPU mesh; the sculpt system calls
   `CharacterEditorManager.showStroke` once its frame's stamps are laid, the one rebuild and upload of the part per
   frame (never per stamp: a rebuild re-skins every corner and remakes the morph texture).
+- Paint previews: `CharacterPaintBranch.flushPreviews` re-bakes a painted texture at most once per
+  `CHARACTER_PAINT_PREVIEW_NANOS`; unpainted source images are read from disk once and kept until Save
+  (`resolveSourceImage`), and the bake lists are reused.
 - Occlusion: `CharacterEditorMeshViewSystem.isVisible` answers each vertex once a frame. The frame's first test bins
   every worn face into `CharacterEditorSetting.OCCLUSION_CELL_PIXELS` window cells by its projected bounds, so a vertex
   is ray-tested only against the faces over its cell; never test a point against every face.
@@ -1174,25 +1197,24 @@ skinned mesh (the compact rigged layout, with UVs, seams, masks and morphs), rig
   motion of its own (`parts`, the modular kit's animation layers) in the clip's order, all spanning the clip's whole
   length so they read as the one clip they play as. A stamp's lane is the timeline's view only: its tracks are written
   back into the clip's own `tracks`. A layer holds a `RecordingBoneTrackStruct` for every bone it keys (Base: every bone
-  no other layer holds; never spring bones), each holding a curve for every slot and nested in the Layers tab under the nearest bone above it the layer
-  holds. The Keys tab lays the layer out as a dope sheet (`RecorderKeysSystem.injectDopeSheet`): a summary row for
-  every bone and morph track marking each step any of its curves keys, a press on its name picking it
-  (`RECORDER_KEY_ROW_SUMMARY`) and showing its first curve on the Keys Graph; the picked one's curves are the
-  Properties tab's rows (`RecordingRowBranch.buildValueRows`), each its value at the playhead, keyed there when
-  stepped or typed (`RecorderManager.stepCurveAtPlayhead`, `setCurveAtPlayhead`), and a Graph choice picking the one
-  the Keys Graph shows (`cycleGraphCurve`). A press on a lane picks its layer
-  (`pressAnimationLayer`), and a bone picked in the Animation Editor picks
-  the layer that keys it (`selectBoneLayer`); the pose tools and pose actions work across every layer at once, each
-  bone keyed in its own layer, and only while the Recorder's Record is lit (`RecorderManager.record` toggles
-  `isAutoKeying` on an animation clip; `AnimationEditorManager.beginPose` refuses otherwise). A click picks a bone
-  at its joint or anywhere along the segment drawn from it, in every character viewport alike
-  (`CharacterBonePickUtility`). Keys edited on
-  the Keys tabs are written back into the clip on the frame they change (`RecorderManager.writeAnimation`), every
-  other field and every track of a bone the timeline does not show kept as read; a change made anywhere else (the pose
-  tools, the Properties rows, the Info Panel) is read back as a step of the same history (`refreshAnimation`). The
-  playhead, playback, undo and redo are the recorder's; `AnimationEditorManager.getTime` reads its playhead. The
-  Animation Editor's Properties rows key a bone's pose at the playhead on every axis it keys or that leaves its
-  default (at least its first rotation axis), and its bone's keys are every moment any of its curves holds one.
+  no other layer holds; never spring bones), each holding a curve for every slot and nested in the Layers tab under the
+  nearest bone above it the layer holds. The Keys tab lays the layer out as a dope sheet
+  (`RecorderKeysSystem.injectDopeSheet`): a summary row for every bone and morph track marking each step any of its
+  curves keys, a press on its name picking it (`RECORDER_KEY_ROW_SUMMARY`) and showing its first curve on the Keys
+  Graph; the picked one's curves are the Properties tab's rows (`RecordingRowBranch.buildValueRows`), each its value at
+  the playhead, keyed there when stepped or typed (`RecorderManager.stepCurveAtPlayhead`, `setCurveAtPlayhead`), and a
+  Graph choice picking the one the Keys Graph shows (`cycleGraphCurve`). A press on a lane picks its layer
+  (`pressAnimationLayer`), and a bone picked in the Animation Editor picks the layer that keys it (`selectBoneLayer`);
+  the pose tools and pose actions work across every layer at once, each bone keyed in its own layer, and only while the
+  Recorder's Record is lit (`RecorderManager.record` toggles `isAutoKeying` on an animation clip;
+  `AnimationEditorManager.beginPose` refuses otherwise). A click picks a bone at its joint or anywhere along the segment
+  drawn from it, in every character viewport alike (`CharacterBonePickUtility`). Keys edited on the Keys tabs are
+  written back into the clip on the frame they change (`RecorderManager.writeAnimation`), every other field and every
+  track of a bone the timeline does not show kept as read; a change made anywhere else (the pose tools, the Properties
+  rows, the Info Panel) is read back as a step of the same history (`refreshAnimation`). The playhead, playback, undo
+  and redo are the recorder's; `AnimationEditorManager.getTime` reads its playhead. The Animation Editor's Properties
+  rows key a bone's pose at the playhead on every axis it keys or that leaves its default (at least its first rotation
+  axis), and its bone's keys are every moment any of its curves holds one.
 - **The Palette tab** lists the clips on the chosen character's rig while the Pose Editor is worked in
   (`AnimationEditorManager.buildPickRows`, `AnimationRowBranch.buildPickRows`): a folding header for each folder,
   the clips sorted folder by folder, each row keyed by its place in `paletteClipNames`. A row clicked runs

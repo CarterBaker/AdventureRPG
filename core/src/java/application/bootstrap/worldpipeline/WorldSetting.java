@@ -9,7 +9,8 @@ public class WorldSetting {
 
     /*
      * Every constant the world pipeline owns: the globe, blocks, grids, chunks and their streaming, ticks, liquids,
-     * coverings, world rendering, and the generation, settlement, construct and away life values.
+     * coverings, world rendering, the generation, settlement, construct and away life values, particles, waterfall
+     * spray, bubbles and the stream and flight benchmarks.
      */
 
     // Architecture
@@ -2180,4 +2181,140 @@ public class WorldSetting {
 
     // World Render Manager
     public static final int DEFAULT_RENDER_DEPTH = 0;
+
+    // Particles
+    public static final String PARTICLE_VAO = "util/vao/ParticleVAO";
+    public static final String PARTICLE_QUAD_MESH = "particles/ParticleQuad";
+    public static final String PARTICLE_RIBBON_MESH = "particles/ParticleRibbon";
+    public static final int PARTICLE_RIBBON_SEGMENTS = 64;
+    public static final float PARTICLE_GUST_START = 3f;
+    public static final float PARTICLE_GUST_FULL = 9f;
+    public static final float PARTICLE_FULL_TURN = (float) (Math.PI * 2.0);
+
+    // Waterfall Spray System
+    public static final String SPRAY_MATERIAL = "particles/WaterfallSprayMaterial";
+    public static final long SPRAY_RANDOM_SEED = 0x53505241L;
+    public static final int SPRAY_CAPACITY = 1536;
+    public static final int SPRAY_SOURCE_CAPACITY = 96;
+    public static final int SPRAY_SOURCE_CHUNKS = 3;
+    public static final float SPRAY_SOURCE_REACH = 64f;
+    public static final float SPRAY_SOURCE_SECONDS = 1f;
+    public static final float SPRAY_RETIRE_REACH = 80f;
+    public static final int SPRAY_KINDS = 3;
+    public static final float[] SPRAY_RATE_PER_BLOCK = { 4f, 0.7f, 0.9f };
+    public static final float[] SPRAY_RATE_PER_DROP = { 0.35f, 0.12f, 0.2f };
+    public static final float[] SPRAY_RATE_MAX_PER_BLOCK = { 40f, 6f, 6f };
+    public static final float[] SPRAY_SIZE_MIN = { 0.05f, 0.18f, 0.9f };
+    public static final float[] SPRAY_SIZE_MAX = { 0.12f, 0.34f, 1.6f };
+    public static final float[] SPRAY_SIZE_PER_DROP = { 0.012f, 0.03f, 0.18f };
+    public static final float[] SPRAY_SIZE_LIMIT = { 0.3f, 1.2f, 6f };
+    public static final float[] SPRAY_LIFE_MIN = { 0.6f, 2.5f, 2.2f };
+    public static final float[] SPRAY_LIFE_MAX = { 1.4f, 5f, 4.2f };
+    public static final float[] SPRAY_GRAVITY = { 22f, 0f, -0.6f };
+    public static final float[] SPRAY_DRAG = { 0.4f, 0.6f, 1.2f };
+    public static final float[] SPRAY_FADE_IN_SECONDS = { 0.05f, 0.3f, 0.6f };
+    public static final float[] SPRAY_FADE_OUT_SECONDS = { 0.15f, 1.2f, 1.6f };
+    public static final float[] SPRAY_DROP_MIN = { 0f, 0f, 2f };
+    public static final float[] SPRAY_DROP_FULL = { 1f, 1f, 14f };
+    public static final float[] SPRAY_SPEED_BASE = { 2.2f, 0.8f, 0.5f };
+    public static final float[] SPRAY_SPEED_PER_ROOT_DROP = { 1.6f, 0.35f, 0.25f };
+    public static final float[] SPRAY_SPEED_LIMIT = { 11f, 3f, 3f };
+    public static final float[] SPRAY_UPWARD = { 1f, 0f, 0.6f };
+    public static final float[] SPRAY_AWAY = { 0.3f, 1f, 0.8f };
+    public static final float[] SPRAY_SCATTER = { 0.55f, 0.45f, 0.5f };
+    public static final float[] SPRAY_LIFT = { 0.05f, 0.06f, 0.2f };
+    public static final float SPRAY_SPEED_JITTER_MIN = 0.5f;
+    public static final int SPRAY_AGE = 0;
+    public static final int SPRAY_LIFE = 1;
+    public static final int SPRAY_KIND = 2;
+    public static final int SPRAY_SIZE = 3;
+    public static final int SPRAY_SEED = 4;
+    public static final int SPRAY_VELOCITY_X = 5;
+    public static final int SPRAY_VELOCITY_Y = 6;
+    public static final int SPRAY_VELOCITY_Z = 7;
+    public static final int SPRAY_FLOOR = 8;
+    public static final int SPRAY_FLOATS = 9;
+    public static final int[] SPRAY_INSTANCE_ATTR_SIZES = { 4, 4 };
+    public static final int SPRAY_INSTANCE_FLOATS = 8;
+
+    // Bubble System
+    public static final String BUBBLE_MATERIAL = "particles/BubbleMaterial";
+    public static final String SPRITE_WATER_BUBBLE = "water/Bubble";
+    public static final String UNIFORM_BUBBLE_TEXTURE = "u_bubbleTexture";
+    public static final long BUBBLE_RANDOM_SEED = 0x42554242L;
+    public static final int BUBBLE_CAPACITY = 48;
+    public static final float BUBBLE_DEPTH_MIN = 0.15f;
+    public static final float BUBBLE_DEPTH_SHALLOW = 0.4f;
+    public static final float BUBBLE_DEPTH_DEEP = 4f;
+    public static final float BUBBLE_BREATH_SHALLOW_SECONDS = 7f;
+    public static final float BUBBLE_BREATH_DEEP_SECONDS = 2.6f;
+    public static final float BUBBLE_BREATH_JITTER = 0.25f;
+    public static final float BUBBLE_PUFF_SHALLOW = 1f;
+    public static final float BUBBLE_PUFF_DEEP = 4f;
+    public static final float BUBBLE_PUFF_EXTRA_SHALLOW = 1f;
+    public static final float BUBBLE_PUFF_EXTRA_DEEP = 4f;
+    public static final float BUBBLE_PUFF_GAP_SECONDS = 0.07f;
+    public static final float BUBBLE_FORWARD_MIN = 0.25f;
+    public static final float BUBBLE_FORWARD_MAX = 0.5f;
+    public static final float BUBBLE_SIDE_MIN = 0.28f;
+    public static final float BUBBLE_SIDE_MAX = 0.5f;
+    public static final float BUBBLE_DROP = 0.22f;
+    public static final float BUBBLE_RADIUS_MIN = 0.025f;
+    public static final float BUBBLE_RADIUS_MAX = 0.07f;
+    public static final float BUBBLE_RISE_BASE = 0.6f;
+    public static final float BUBBLE_RISE_PER_RADIUS = 12f;
+    public static final float BUBBLE_RISE_ACCELERATION = 0.4f;
+    public static final float BUBBLE_SPREAD_SPEED = 0.35f;
+    public static final float BUBBLE_DRAG = 2.5f;
+    public static final float BUBBLE_LIFE_MAX = 6f;
+    public static final float BUBBLE_RETIRE_REACH = 10f;
+    public static final float BUBBLE_FADE_IN_SECONDS = 0.12f;
+    public static final float BUBBLE_POP_BLOCKS = 0.08f;
+    public static final int BUBBLE_AGE = 0;
+    public static final int BUBBLE_RADIUS = 1;
+    public static final int BUBBLE_SEED = 2;
+    public static final int BUBBLE_RISE = 3;
+    public static final int BUBBLE_VELOCITY_X = 4;
+    public static final int BUBBLE_VELOCITY_Z = 5;
+    public static final int BUBBLE_FLOATS = 6;
+    public static final int[] BUBBLE_INSTANCE_ATTR_SIZES = { 4, 4 };
+    public static final int BUBBLE_INSTANCE_FLOATS = 8;
+
+    // Stream Benchmark System
+    public static final String BENCHMARK_WORLD_NAME = STARTING_WORLD;
+    public static final int[] BENCHMARK_CHUNK_COORDINATES = {
+            27664, 20496, 38928, 27664, 18192, 46096, 26640, 42512,
+            109072, 34320, 106000, 13328, 36368, 53264, 57360, 11792
+    };
+    public static final int BENCHMARK_CHUNK_COORDINATE_STRIDE = 2;
+    public static final int BENCHMARK_WARMUP_PASSES = 20;
+    public static final int BENCHMARK_MEASURED_PASSES = 40;
+    public static final double BENCHMARK_PERCENTILE = 0.95;
+    public static final long BENCHMARK_HASH_SEED = 0xCBF29CE484222325L;
+    public static final long BENCHMARK_HASH_PRIME = 0x100000001B3L;
+    public static final String BENCHMARK_ROUTINE_GENERATION_FORMAT = "Generation (kernel v%d)";
+    public static final String BENCHMARK_ROUTINE_MESHING = "Meshing (Java)";
+    public static final String BENCHMARK_HEADER_FORMAT = "%nWorld %s: %d corpus chunks, %d generated, "
+            + "%d warm-up and %d measured passes, kernels at x86-64-v%d. Times are per chunk.%n"
+            + "Routine                    Median ms     P95 ms   Bytes/call   Checksum%n";
+    public static final String BENCHMARK_ROW_FORMAT = "%-24s %11.3f %10.3f %12d   %016x%n";
+
+    // Flight Benchmark System
+    public static final int BENCHMARK_FLIGHT_START_CHUNK_X = 27664;
+    public static final int BENCHMARK_FLIGHT_START_CHUNK_Z = 20496;
+    public static final int BENCHMARK_FLIGHT_START_BLOCK_X = 0;
+    public static final int BENCHMARK_FLIGHT_START_BLOCK_Z = 0;
+    public static final int BENCHMARK_FLIGHT_SETTLE_FRAMES = 240;
+    public static final float BENCHMARK_FLIGHT_ALTITUDE_METERS = 24f;
+    public static final float BENCHMARK_FLIGHT_YAW_DEGREES = 90f;
+    public static final float BENCHMARK_FLIGHT_PITCH_DEGREES = -12f;
+    public static final int BENCHMARK_FLIGHT_MEASURED_FRAMES = 1200;
+    public static final float BENCHMARK_FLIGHT_STEP_METERS = 0.5f;
+    public static final double BENCHMARK_FLIGHT_PERCENTILE_MEDIAN = 0.5;
+    public static final double BENCHMARK_FLIGHT_PERCENTILE_HIGH = 0.99;
+    public static final String BENCHMARK_FLIGHT_HEADER_FORMAT = "%nFlight over %s from chunk (%d, %d): %d settle and "
+            + "%d measured frames, %.2f m a frame at %.0f m above the ground, kernels at x86-64-v%d.%n"
+            + "Frame                      Median ms     P95 ms     P99 ms     Max ms  Bytes/frame    GCs  GC ms%n";
+    public static final String BENCHMARK_FLIGHT_ROW_FORMAT = "%-24s %11.3f %10.3f %10.3f %10.3f %12d %6d %6d%n";
+    public static final String BENCHMARK_FLIGHT_ROUTINE = "Whole frame";
 }

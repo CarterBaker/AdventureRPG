@@ -3,11 +3,11 @@ package editor.runtime.animationeditor.menu;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
 import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorManager;
-import editor.runtime.animationeditor.AnimationEditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -52,7 +52,7 @@ public class AnimationEditorMenuSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.toolbarMenu = menuManager.openMenu(AnimationEditorSetting.MENU_TOOLBAR, window);
     }
 

@@ -4,18 +4,18 @@ import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
+import editor.bootstrap.dialoguetrainerpipeline.DialogueTrainerSetting;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerQuestionStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager.DialogueTrainerManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.dialoguetrainer.DialogueTrainerSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -79,7 +79,7 @@ public class DialogueTrainerPanelSystem extends SystemPackage {
 
         WindowInstance window = context.getWindow();
 
-        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RenderSetting.FBO_UI, window));
         this.trainerMenu = menuManager.openMenu(EditorSetting.DIALOGUE_TRAINER_MENU, window);
         this.statusLabel = requireEntryPoint(DialogueTrainerSetting.ENTRY_STATUS);
         this.playIcon = requireEntryPoint(DialogueTrainerSetting.ENTRY_PLAY_ICON);
@@ -172,7 +172,7 @@ public class DialogueTrainerPanelSystem extends SystemPackage {
                     ? DialogueTrainerSetting.TEMPLATE_OPTION_BUTTON_SELECTED
                     : DialogueTrainerSetting.TEMPLATE_OPTION_BUTTON, null);
 
-            button.setActionArgOverride(questionIndex + EditorSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + option);
+            button.setActionArgOverride(questionIndex + DialogueTrainerSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + option);
             button.findChildById(DialogueTrainerSetting.ELEMENT_OPTION_LABEL).setFontText(
                     DialogueSetting.DIALOGUE_HEARD_TAG_OPEN + tagNames[option]
                     + DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE);

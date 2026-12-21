@@ -328,15 +328,15 @@ public class AppearanceData extends DataPackage {
     }
 
     public Color getColor(SkinnedColor skinnedColor) {
-        return colors[skinnedColor.ordinal()];
+        return colors[skinnedColor.getIndex()];
     }
 
     public Color[] getPalette(SkinnedColor skinnedColor) {
-        return palettes[skinnedColor.ordinal()];
+        return palettes[skinnedColor.getIndex()];
     }
 
     public float getDetail(SkinnedDetail skinnedDetail) {
-        return details[skinnedDetail.ordinal()];
+        return details[skinnedDetail.getIndex()];
     }
 
     public int getExpressionCount() {

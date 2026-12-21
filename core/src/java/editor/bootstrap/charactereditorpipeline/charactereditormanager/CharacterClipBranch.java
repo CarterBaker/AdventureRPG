@@ -5,6 +5,8 @@ import java.util.function.UnaryOperator;
 import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
+import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
@@ -15,6 +17,7 @@ import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -44,11 +47,11 @@ class CharacterClipBranch extends BranchPackage {
     private InfoManager infoManager;
     private AnimationManager animationManager;
 
-    // Joined — the clips a part has joined since they were last written or reverted
+    // Joined
     private ObjectOpenHashSet<String> joinedClips;
     private ObjectArrayList<String> clipScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -60,6 +63,7 @@ class CharacterClipBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.infoManager = get(InfoManager.class);
         this.animationManager = get(AnimationManager.class);
@@ -67,8 +71,10 @@ class CharacterClipBranch extends BranchPackage {
 
     // Join \\
 
-    // Every animation the part brings joined to the rig's clip of its name; how many clips it joined
-    int join(StampHandle stampHandle, CharacterPartPlacementStruct placement, UnaryOperator<String> rename) {
+    int join(
+            StampHandle stampHandle,
+            CharacterPartPlacementStruct characterPartPlacementStruct,
+            UnaryOperator<String> rename) {
 
         ArpgObjectStruct animationsArpg = stampHandle.getAnimationsArpg();
         String rigName = characterEditorManager.getActiveRigName();
@@ -82,23 +88,28 @@ class CharacterClipBranch extends BranchPackage {
 
         for (String clipName : animationsArpg.keySet()) {
 
-            InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+            InfoEntryStruct infoEntryStruct =
+                    infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
 
-            if (entry == null || !rigName.equals(
-                    ArpgUtility.getString(entry.getArpg(), EditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
+            if (infoEntryStruct == null
+                    || !rigName.equals(
+                            ArpgUtility.getString(
+                                    infoEntryStruct.getArpg(), AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
                 continue;
 
             ArpgObjectStruct partArpg = new ArpgObjectStruct();
 
             partArpg.add(
-                    EditorSetting.ANIMATION_EDITOR_FIELD_TRACKS,
-                    resolveTracks(animationsArpg.getAsObject(clipName), sideGroup, placement.isMirrored(), rename));
+                    AnimationEditorSetting.ANIMATION_EDITOR_FIELD_TRACKS,
+                    resolveTracks(
+                            animationsArpg.getAsObject(clipName), sideGroup, characterPartPlacementStruct.isMirrored(),
+                            rename));
             infoManager.editEntry(
                     InfoSetting.INFO_SCHEMA_ANIMATIONS,
                     clipName,
                     clipName,
                     clip -> CharacterViewUtility
-                            .requireObject(clip, EditorSetting.ANIMATION_EDITOR_FIELD_PARTS)
+                            .requireObject(clip, AnimationEditorSetting.ANIMATION_EDITOR_FIELD_PARTS)
                             .add(partName, partArpg));
 
             joinedClips.add(clipName);
@@ -109,17 +120,16 @@ class CharacterClipBranch extends BranchPackage {
         return joined;
     }
 
-    // The group a part joining on a side takes its own tracks from, empty for a part on the centre
     private static String resolveSideGroup(String side) {
 
-        if (side.equals(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
+        if (side.equals(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
             return StampSetting.STAMP_FIELD_LEFT;
 
-        return side.equals(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT) ? StampSetting.STAMP_FIELD_RIGHT : "";
+        return side.equals(CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT)
+                ? StampSetting.STAMP_FIELD_RIGHT
+                : "";
     }
 
-    // The part's tracks for one clip on the bones they joined as: the side's own where the part brings them, else its
-    // tracks for either side, reflected across the body for a mirrored part
     private ArpgObjectStruct resolveTracks(
             ArpgObjectStruct animationArpg,
             String sideGroup,
@@ -148,15 +158,13 @@ class CharacterClipBranch extends BranchPackage {
         return tracksArpg;
     }
 
-    // A track reflected across the body's centre plane: a turn keeps its x and turns the other way about y and z, and
-    // a move crosses over in x
     private static void mirrorTrack(ArpgObjectStruct trackArpg) {
-        negate(trackArpg, AnimationChannel.ROTATION, 1);
-        negate(trackArpg, AnimationChannel.ROTATION, 2);
-        negate(trackArpg, AnimationChannel.POSITION, 0);
+
+        negate(trackArpg, AnimationChannel.ROTATION, EngineSetting.AXIS_Y);
+        negate(trackArpg, AnimationChannel.ROTATION, EngineSetting.AXIS_Z);
+        negate(trackArpg, AnimationChannel.POSITION, EngineSetting.AXIS_X);
     }
 
-    // Every key of one axis's curve, and both its handles, turned the other way
     private static void negate(ArpgObjectStruct trackArpg, AnimationChannel channel, int axis) {
 
         ArpgObjectStruct channelArpg = CharacterViewUtility.findObject(trackArpg, channel.getField());
@@ -188,7 +196,6 @@ class CharacterClipBranch extends BranchPackage {
         handleArpg.set(1, new ArpgValueStruct(-handleArpg.get(1).getAsDouble()));
     }
 
-    // The part's first bone, the one every other hangs below
     private static String readTopBone(StampHandle stampHandle) {
         return ArpgUtility.getString(
                 stampHandle.getBonesArpg().get(0).getAsObject(),
@@ -198,22 +205,20 @@ class CharacterClipBranch extends BranchPackage {
 
     // Live \\
 
-    // Every joined clip built again on the rig as it now stands, so a part whose bones were taken back stops playing
     void refresh() {
-
         for (String clipName : joinedClips)
             apply(clipName);
     }
 
     private void apply(String clipName) {
 
-        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+        InfoEntryStruct infoEntryStruct = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
 
-        if (entry == null)
+        if (infoEntryStruct == null)
             return;
 
         try {
-            animationManager.updateClip(clipName, entry.getArpg());
+            animationManager.updateClip(clipName, infoEntryStruct.getArpg());
         } catch (InternalException e) {
             errorLog(e.getMessage());
         }
@@ -221,7 +226,6 @@ class CharacterClipBranch extends BranchPackage {
 
     // Files \\
 
-    // Every joined clip written with the character; false, with the refusal said, when one could not be
     boolean save() {
 
         clipScratch.clear();
@@ -250,7 +254,6 @@ class CharacterClipBranch extends BranchPackage {
         return false;
     }
 
-    // Every joined clip put back as its file holds it, and played that way again
     void revert() {
 
         for (String clipName : joinedClips) {

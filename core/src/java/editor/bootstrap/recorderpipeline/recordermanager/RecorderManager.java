@@ -24,6 +24,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
 import editor.bootstrap.recorderpipeline.recording.RecorderCurveKind;
@@ -35,7 +36,7 @@ import editor.bootstrap.recorderpipeline.recording.RecorderPane;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
 import editor.bootstrap.recorderpipeline.recording.RecordingBodyTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingBoneTrackStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingDragStruct;
@@ -59,7 +60,6 @@ import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
 import editor.bootstrap.transitionpipeline.transitionmanager.TransitionManager;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.dev.DevContext;
-import editor.runtime.EditorSetting;
 import editor.runtime.recorder.RecorderSoundHost;
 import engine.root.ContextPackage;
 import engine.root.EngineSetting;
@@ -220,28 +220,27 @@ public class RecorderManager extends ManagerPackage {
     private InstrumentManager instrumentManager;
     private InfoManager infoManager;
 
-    // Directory — the media files beside the player's saves, and what they export to
+    // Directory
     private File mediaDirectory;
     private File exportDirectory;
 
     // Recording
-    private RecordingInstance recording;
+    private RecordingInstance recordingInstance;
     private boolean unsaved;
 
-    // Animation — how far the open clip's edits have gone and how far they were written into it, and how many
-    // gestures of another window have begun, each one step of its history
+    // Animation
     private int documentRevision;
     private int writtenRevision;
     private int gestureCount;
 
-    // Nesting — the recordings opened on the way down to the open one, outermost first
+    // Nesting
     private ObjectArrayList<String> parentNames;
 
     // Transport
     private RecorderState state;
     private float playhead;
     private int armedChannels;
-    private RecordingTakeStruct take;
+    private RecordingTakeStruct recordingTakeStruct;
     private float takeStart;
     private int takeCount;
     private DevContext devContext;
@@ -249,11 +248,10 @@ public class RecorderManager extends ManagerPackage {
     private boolean looping;
     private boolean autoKeying;
 
-    // Preview — the channels the Preview shows, its layers' eyes: shown, a channel is live or played from the
-    // timeline; hidden, it is neither drawn nor heard there
+    // Preview
     private int previewChannels;
 
-    // Music — the lane whose mix the Properties tab shows, and the share of a render last shown
+    // Music
     private int selectedLane;
     private int renderPercent;
 
@@ -261,8 +259,7 @@ public class RecorderManager extends ManagerPackage {
     private boolean suspended;
     private int resumeFrames;
 
-    // Selection — the clip picked last, every clip selected with it, and the clip last clicked and when, so a second
-    // click on it opens what it nests
+    // Selection
     private int selectedTake;
     private int selectedClip;
     private IntArrayList selectedClips;
@@ -270,51 +267,49 @@ public class RecorderManager extends ManagerPackage {
     private long clickedMillis;
     private int selectedNode;
     private int selectedNodeClip;
-    private RecordingBodyTrackStruct selectedNodeTrack;
+    private RecordingBodyTrackStruct selectedNodeRecordingBodyTrackStruct;
     private RecorderNodeKind selectedNodeKind;
     private float selectedNodeTime;
     private int selectedTransition;
 
-    // History — the clips and keys selected, the keys by their track's place, their curve's slot and their own,
-    // kept while a step of the history is put back
+    // History
     private IntArrayList keptClips;
     private IntArrayList keptKeyTracks;
     private IntArrayList keptKeySlots;
     private IntArrayList keptKeys;
 
-    // Transition — the one the picture passes through at the playhead, read again whenever it is asked for
-    private RecordingTransitionStruct transition;
+    // Transition
+    private RecordingTransitionStruct recordingTransitionStruct;
 
-    // Filter — the one the filters tool has picked, which Apply Filter lays on the selected clip
+    // Filter
     private String selectedFilterName;
 
     // Nodes
     private ObjectArrayList<RecordingNodeStruct> nodes;
 
     // Drag
-    private RecordingDragStruct drag;
+    private RecordingDragStruct recordingDragStruct;
 
     // Cut
     private int cutHoverClip;
     private float cutHoverTime;
 
     // View
-    private RecordingViewStruct view;
+    private RecordingViewStruct recordingViewStruct;
     private int viewRevision;
 
     // Pane
     private RecorderPane pane;
 
-    // Keys — the take shown and its tracks, the layer and the value shown, the key shown among the keys selected on
-    // every value, the keys a press took hold of, and the rows of the Keys tab a box drawn there reaches over
-    private RecordingTakeStruct keyTake;
+    // Keys
+    private RecordingTakeStruct keyRecordingTakeStruct;
     private ObjectArrayList<RecordingCurveTrackStruct> keyTracks;
     private int keyLayer;
-    private RecordingCurveTrackStruct selectedTrack;
+    private RecordingCurveTrackStruct selectedRecordingCurveTrackStruct;
     private int selectedSlot;
     private int selectedKey;
-    private RecordingKeySelectionStruct keySelection;
-    private RecordingKeySelectionStruct pressedKeys;
+    private RecordingKeySelectionStruct recordingKeySelectionStruct;
+    private RecordingKeySelectionStruct pressedRecordingKeySelectionStruct;
     private IntArrayList boxTracks;
     private IntArrayList boxRows;
     private double graphMinimum;
@@ -322,8 +317,7 @@ public class RecorderManager extends ManagerPackage {
     private int keysRevision;
     private int curveRevision;
 
-    // Copied — the keys Copy Keys holds for Paste Keys, by their track's place, curve slot and property, their moment
-    // from the earliest, value and mode
+    // Copied
     private IntArrayList copiedTracks;
     private IntArrayList copiedSlots;
     private ObjectArrayList<RecorderCurveProperty> copiedProperties;
@@ -331,16 +325,15 @@ public class RecorderManager extends ManagerPackage {
     private DoubleArrayList copiedValues;
     private ObjectArrayList<CurveKeyMode> copiedModes;
 
-    // Key Clicks — the key of the curve last clicked on the graph and when, so a second click on it frees or joins
-    // its handles
-    private RecordingCurveStruct clickedCurve;
+    // Key Clicks
+    private RecordingCurveStruct clickedRecordingCurveStruct;
     private int clickedKey;
     private long clickedKeyMillis;
 
-    // Layers — how often what the Layers and Palette tabs list changed
+    // Layers
     private int layerRevision;
 
-    // Sounds — the sound selected on the Sounds layer, and how often a sound was changed
+    // Sounds
     private int selectedSound;
     private int soundRevision;
 
@@ -359,7 +352,7 @@ public class RecorderManager extends ManagerPackage {
     private int revision;
     private String statusText;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -383,7 +376,7 @@ public class RecorderManager extends ManagerPackage {
 
         // Directory
         this.mediaDirectory = new File(internal.path, EngineSetting.MEDIA_USER_DIRECTORY);
-        this.exportDirectory = new File(mediaDirectory, EditorSetting.RECORDER_EXPORT_DIRECTORY);
+        this.exportDirectory = new File(mediaDirectory, RecorderSetting.RECORDER_EXPORT_DIRECTORY);
         recordingSourceBranch.setRecordingDirectory(mediaDirectory);
 
         // Nesting
@@ -391,10 +384,10 @@ public class RecorderManager extends ManagerPackage {
 
         // Transport
         this.state = RecorderState.IDLE;
-        this.armedChannels = RecorderChannel.ALL;
+        this.armedChannels = RecorderSetting.RECORDER_CHANNEL_MASK_ALL;
 
         // Preview
-        this.previewChannels = RecorderChannel.ALL;
+        this.previewChannels = RecorderSetting.RECORDER_CHANNEL_MASK_ALL;
 
         // Music
         this.renderPercent = EngineSetting.INDEX_NOT_FOUND;
@@ -411,28 +404,28 @@ public class RecorderManager extends ManagerPackage {
         clearSelection();
 
         // Transition
-        this.transition = new RecordingTransitionStruct();
+        this.recordingTransitionStruct = new RecordingTransitionStruct();
 
         // Nodes
         this.nodes = new ObjectArrayList<>();
 
         // Drag
-        this.drag = new RecordingDragStruct();
+        this.recordingDragStruct = new RecordingDragStruct();
 
         // Cut
         this.cutHoverClip = EngineSetting.INDEX_NOT_FOUND;
 
         // View
-        this.view = new RecordingViewStruct();
+        this.recordingViewStruct = new RecordingViewStruct();
 
         // Pane
         this.pane = RecorderPane.KEYS;
 
         // Keys
         this.keyTracks = new ObjectArrayList<>();
-        this.keyLayer = EditorSetting.RECORDER_KEY_LAYER_NONE;
-        this.keySelection = new RecordingKeySelectionStruct();
-        this.pressedKeys = new RecordingKeySelectionStruct();
+        this.keyLayer = RecorderSetting.RECORDER_KEY_LAYER_NONE;
+        this.recordingKeySelectionStruct = new RecordingKeySelectionStruct();
+        this.pressedRecordingKeySelectionStruct = new RecordingKeySelectionStruct();
         this.boxTracks = new IntArrayList();
         this.boxRows = new IntArrayList();
         clearCurveSelection();
@@ -458,11 +451,12 @@ public class RecorderManager extends ManagerPackage {
         this.exportResult = RecorderExportResult.NONE;
 
         // Status
-        this.statusText = EditorSetting.RECORDER_STATUS_READY;
+        this.statusText = RecorderSetting.RECORDER_STATUS_READY;
     }
 
     @Override
     protected void get() {
+
         this.tabManager = get(TabManager.class);
         this.toolManager = get(ToolManager.class);
         this.worldManager = get(WorldManager.class);
@@ -478,6 +472,7 @@ public class RecorderManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::refreshAnimation);
         infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::closeAnimation);
     }
@@ -486,6 +481,7 @@ public class RecorderManager extends ManagerPackage {
 
     @Override
     protected void update() {
+
         releaseCrashedDevContext();
         updateSuspension();
         advancePlayhead();
@@ -493,8 +489,7 @@ public class RecorderManager extends ManagerPackage {
         updateKeyTracks();
         layCurves();
         writeAnimation();
-        holdWorld();
-        holdSound();
+        holdPlayback();
         updateRender();
     }
 
@@ -503,14 +498,12 @@ public class RecorderManager extends ManagerPackage {
             endEverySession();
     }
 
-    // An export waits while the game is paused, and for a few frames after, so no paused frame reaches its video; a
-    // take and the timeline playing run on, so the pause menu that lets the cursor out never stops them
     private void updateSuspension() {
 
         boolean wanted = state == RecorderState.EXPORTING && clockManager.isPaused();
 
         if (wanted)
-            this.resumeFrames = EditorSetting.RECORDER_RESUME_FRAMES;
+            this.resumeFrames = RecorderSetting.RECORDER_RESUME_FRAMES;
         else if (resumeFrames > 0)
             this.resumeFrames--;
 
@@ -520,16 +513,16 @@ public class RecorderManager extends ManagerPackage {
             return;
 
         this.suspended = nowSuspended;
-        setStatus(suspended ? EditorSetting.RECORDER_STATUS_SUSPENDED : resolveRunningStatus());
+        setStatus(suspended ? RecorderSetting.RECORDER_STATUS_SUSPENDED : resolveRunningStatus());
     }
 
     private String resolveRunningStatus() {
         return switch (state) {
-            case RECORDING -> EditorSetting.RECORDER_STATUS_RECORDING + take.getName();
-            case PLAYING -> EditorSetting.RECORDER_STATUS_PLAYING;
-            case PAUSED -> EditorSetting.RECORDER_STATUS_PAUSED;
-            case EXPORTING -> EditorSetting.RECORDER_STATUS_EXPORTING + exportFile.getName();
-            case IDLE -> EditorSetting.RECORDER_STATUS_READY;
+            case RECORDING -> RecorderSetting.RECORDER_STATUS_RECORDING + recordingTakeStruct.getName();
+            case PLAYING -> RecorderSetting.RECORDER_STATUS_PLAYING;
+            case PAUSED -> RecorderSetting.RECORDER_STATUS_PAUSED;
+            case EXPORTING -> RecorderSetting.RECORDER_STATUS_EXPORTING + exportFile.getName();
+            case IDLE -> RecorderSetting.RECORDER_STATUS_READY;
         };
     }
 
@@ -554,55 +547,66 @@ public class RecorderManager extends ManagerPackage {
             return;
         }
 
-        if (playhead >= recording.getDuration()) {
-            playhead = recording.getDuration();
+        float duration = recordingInstance.getDuration();
+
+        if (playhead >= duration) {
+            playhead = duration;
             state = RecorderState.PAUSED;
             revision++;
         }
     }
 
-    // The stretch a looping playhead runs round: the range marked, else the whole media file
     private float resolveLoopStart() {
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
 
-        return exportStruct.hasRangeStart() ? exportStruct.getRangeStart() : 0f;
+        return recordingExportStruct.hasRangeStart() ? recordingExportStruct.getRangeStart() : 0f;
     }
 
     private float resolveLoopEnd() {
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
 
-        return exportStruct.hasRangeEnd() ? exportStruct.getRangeEnd() : recording.getDuration();
+        return recordingExportStruct.hasRangeEnd()
+                ? recordingExportStruct.getRangeEnd()
+                : recordingInstance.getDuration();
     }
 
-    // The view keeps to the timeline as it grows and shrinks, and pages along after a running playhead
     private void updateView() {
 
-        view.resolve(resolveTimelineSpan());
+        float timelineSpan = resolveTimelineSpan();
+
+        recordingViewStruct.resolve(timelineSpan);
 
         if (state == RecorderState.RECORDING || state == RecorderState.PLAYING || state == RecorderState.EXPORTING)
-            revealPlayhead();
+            revealPlayhead(timelineSpan);
     }
 
     private void revealPlayhead() {
-        if (view.reveal(playhead, resolveTimelineSpan()))
+        revealPlayhead(resolveTimelineSpan());
+    }
+
+    private void revealPlayhead(float timelineSpan) {
+        if (recordingViewStruct.reveal(playhead, timelineSpan))
             viewRevision++;
     }
 
-    // The world is held whenever a session plays it rather than recording it live
-    private void holdWorld() {
+    private void holdPlayback() {
 
-        int played = devContext != null ? getPlayedChannels() : RecorderChannel.NONE;
+        int playedChannels = devContext != null ? getPlayedChannels() : RecorderSetting.RECORDER_CHANNEL_MASK_NONE;
 
-        npcManager.setHeld(RecorderChannel.CHARACTERS.isIn(played));
-        projectileManager.setHeld(RecorderChannel.ITEMS.isIn(played));
-        vehicleManager.setHeld(RecorderChannel.VEHICLES.isIn(played));
+        holdWorld(playedChannels);
+        holdSound(playedChannels);
     }
 
-    // A session's Dev window is the one heard whatever has focus, and its own ambience, music and heartbeat hold
-    // silent while the timeline plays the sound channel in their place
-    private void holdSound() {
+    private void holdWorld(int playedChannels) {
+
+        npcManager.setHeld(RecorderChannel.CHARACTERS.isIn(playedChannels));
+        projectileManager.setHeld(RecorderChannel.ITEMS.isIn(playedChannels));
+        vehicleManager.setHeld(RecorderChannel.VEHICLES.isIn(playedChannels));
+    }
+
+    private void holdSound(int playedChannels) {
 
         if (devContext == null) {
             soundManager.unpinHeardWindow();
@@ -610,22 +614,19 @@ public class RecorderManager extends ManagerPackage {
         }
 
         soundManager.pinHeardWindow(devContext.getWindow().getWindowID(),
-                RecorderChannel.SOUND.isIn(getPlayedChannels()));
+                RecorderChannel.SOUND.isIn(playedChannels));
     }
 
     // Session \\
 
-    // Binds the session to the first Dev window still running, in the world a video was made in; music plays in any,
-    // and plays without one through the first Recorder tab that can sound it, though a take always records in one;
-    // an animation clip plays in no window, its playhead alone running
     private boolean bindSession(boolean needsDevWindow) {
 
-        if (recording.isAnimation())
+        if (recordingInstance.isAnimation())
             return true;
 
-        if (recording.hasPicture()
-                && !recording.getWorldName().equals(worldManager.getActiveWorld().getWorldName())) {
-            setStatus(EditorSetting.RECORDER_STATUS_WRONG_WORLD + recording.getWorldName());
+        if (recordingInstance.hasPicture()
+                && !recordingInstance.getWorldName().equals(worldManager.getActiveWorld().getWorldName())) {
+            setStatus(RecorderSetting.RECORDER_STATUS_WRONG_WORLD + recordingInstance.getWorldName());
             return false;
         }
 
@@ -646,17 +647,16 @@ public class RecorderManager extends ManagerPackage {
                 musicHost = content;
         }
 
-        if (!needsDevWindow && !recording.hasPicture() && musicHost != null) {
+        if (!needsDevWindow && !recordingInstance.hasPicture() && musicHost != null) {
             this.soundHost = musicHost;
             return true;
         }
 
-        setStatus(EditorSetting.RECORDER_STATUS_NO_DEV_WINDOW);
+        setStatus(RecorderSetting.RECORDER_STATUS_NO_DEV_WINDOW);
+
         return false;
     }
 
-    // Starts a session if none runs, true once one does; a take and an export need a Dev window, so a session
-    // sounding music through a Recorder tab gives way to one bound to a Dev window
     private boolean beginSession(boolean needsDevWindow) {
 
         if (state.isSession() && (devContext != null || !needsDevWindow))
@@ -668,7 +668,6 @@ public class RecorderManager extends ManagerPackage {
         return bindSession(needsDevWindow);
     }
 
-    // The window a session runs in leaving ends the session
     public void releaseSessionHost(ContextPackage context) {
         if (soundHost == context)
             endEverySession();
@@ -676,24 +675,21 @@ public class RecorderManager extends ManagerPackage {
 
     // Transport \\
 
-    // Records a take of every armed channel, in a new media file when none is open; on an animation clip it turns
-    // the recording of keys on or off, as Blender's record button does, every bone posed while it is on keyed at the
-    // playhead
     public void record() {
 
         if (state == RecorderState.RECORDING || state == RecorderState.EXPORTING)
             return;
 
-        if (recording != null && recording.isAnimation()) {
+        if (recordingInstance != null && recordingInstance.isAnimation()) {
             this.autoKeying = !autoKeying;
             setStatus(autoKeying
-                    ? EditorSetting.RECORDER_STATUS_AUTO_KEY_ON
-                    : EditorSetting.RECORDER_STATUS_AUTO_KEY_OFF);
+                    ? RecorderSetting.RECORDER_STATUS_AUTO_KEY_ON
+                    : RecorderSetting.RECORDER_STATUS_AUTO_KEY_OFF);
             return;
         }
 
-        if (armedChannels == RecorderChannel.NONE) {
-            setStatus(EditorSetting.RECORDER_STATUS_NOTHING_ARMED);
+        if (armedChannels == RecorderSetting.RECORDER_CHANNEL_MASK_NONE) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NOTHING_ARMED);
             return;
         }
 
@@ -704,11 +700,11 @@ public class RecorderManager extends ManagerPackage {
             return;
 
         cancelDrag();
-        this.take = new RecordingTakeStruct(resolveTakeName(), armedChannels);
+        this.recordingTakeStruct = new RecordingTakeStruct(resolveTakeName(), armedChannels);
         this.takeStart = playhead;
         this.takeCount++;
         this.state = RecorderState.RECORDING;
-        setStatus(EditorSetting.RECORDER_STATUS_RECORDING + take.getName());
+        setStatus(RecorderSetting.RECORDER_STATUS_RECORDING + recordingTakeStruct.getName());
     }
 
     public void play() {
@@ -719,19 +715,18 @@ public class RecorderManager extends ManagerPackage {
         if (!beginSession(false))
             return;
 
-        if (playhead >= recording.getDuration())
+        if (playhead >= recordingInstance.getDuration())
             playhead = 0f;
 
         this.state = RecorderState.PLAYING;
-        setStatus(EditorSetting.RECORDER_STATUS_PLAYING);
+        setStatus(RecorderSetting.RECORDER_STATUS_PLAYING);
     }
 
     public void pause() {
-
         switch (state) {
             case PLAYING -> {
                 this.state = RecorderState.PAUSED;
-                setStatus(EditorSetting.RECORDER_STATUS_PAUSED);
+                setStatus(RecorderSetting.RECORDER_STATUS_PAUSED);
             }
             case PAUSED -> play();
             case IDLE -> preview();
@@ -740,34 +735,28 @@ public class RecorderManager extends ManagerPackage {
         }
     }
 
-    // Plays on from the playhead, or pauses what is playing
     public void togglePlayback() {
-
         if (state == RecorderState.PLAYING)
             pause();
         else
             play();
     }
 
-    // Playing runs round the range marked, or the whole media file, until looping is turned off again
     public void toggleLoop() {
+
         this.looping = !looping;
-        setStatus(looping ? EditorSetting.RECORDER_STATUS_LOOP_ON : EditorSetting.RECORDER_STATUS_LOOP_OFF);
+        setStatus(looping ? RecorderSetting.RECORDER_STATUS_LOOP_ON : RecorderSetting.RECORDER_STATUS_LOOP_OFF);
     }
 
-    // Holds the Dev window at the playhead as the timeline stands there
     private void preview() {
 
         if (!hasClips() || !beginSession(false))
             return;
 
         this.state = RecorderState.PAUSED;
-        setStatus(EditorSetting.RECORDER_STATUS_PAUSED);
+        setStatus(RecorderSetting.RECORDER_STATUS_PAUSED);
     }
 
-    // Stopping a take or playback holds the Preview at the playhead, the take saved, so playing or recording picks up
-    // from where it stood and scrubbing shows the timeline there; stopped again while held, or while exporting, the
-    // session ends and the Dev window returns to just where it was before the session began
     public void stop() {
 
         if (state == RecorderState.RECORDING) {
@@ -778,14 +767,13 @@ public class RecorderManager extends ManagerPackage {
 
         if (state == RecorderState.PLAYING) {
             this.state = RecorderState.PAUSED;
-            setStatus(EditorSetting.RECORDER_STATUS_STOPPED_HELD);
+            setStatus(RecorderSetting.RECORDER_STATUS_STOPPED_HELD);
             return;
         }
 
         endEverySession();
     }
 
-    // The one way every session ends; the Dev window returns to just where it was before the session began
     private void endEverySession() {
 
         if (!state.isSession())
@@ -796,64 +784,63 @@ public class RecorderManager extends ManagerPackage {
 
         if (state == RecorderState.EXPORTING) {
             this.exportResult = RecorderExportResult.CANCELLED;
-            setStatus(EditorSetting.RECORDER_STATUS_EXPORT_CANCELLED);
+            setStatus(RecorderSetting.RECORDER_STATUS_EXPORT_CANCELLED);
         } else if (state != RecorderState.RECORDING)
-            setStatus(EditorSetting.RECORDER_STATUS_READY);
+            setStatus(RecorderSetting.RECORDER_STATUS_READY);
 
         endSession();
     }
 
     private void endSession() {
+
         this.state = RecorderState.IDLE;
         this.devContext = null;
         this.soundHost = null;
-        transition.clear();
+        recordingTransitionStruct.clear();
         this.suspended = false;
         this.resumeFrames = 0;
-        holdWorld();
-        holdSound();
+        holdPlayback();
     }
 
-    // The take joins the bin and is laid where it was recorded, once the Dev window has handed over all it holds
     private void finishTake() {
 
-        take.setDuration(playhead - takeStart);
+        recordingTakeStruct.setDuration(playhead - takeStart);
         devContext.finishTake();
 
-        if (take.getDuration() < EditorSetting.RECORDER_MIN_TAKE_SECONDS) {
-            setStatus(EditorSetting.RECORDER_STATUS_TAKE_TOO_SHORT);
-            this.take = null;
+        if (recordingTakeStruct.getDuration() < RecorderSetting.RECORDER_MIN_TAKE_SECONDS) {
+            setStatus(RecorderSetting.RECORDER_STATUS_TAKE_TOO_SHORT);
+            this.recordingTakeStruct = null;
             return;
         }
 
-        recording.addTake(take);
-        pickClip(recordingTimelineBranch.placeRecordedTake(recording, take, takeStart));
-        queueCurves(take);
+        recordingInstance.addTake(recordingTakeStruct);
+        pickClip(recordingTimelineBranch.placeRecordedTake(recordingInstance, recordingTakeStruct, takeStart));
+        queueCurves(recordingTakeStruct);
         this.saveWhenLaid = true;
-        this.take = null;
+        this.recordingTakeStruct = null;
         markUnsaved();
         saveRecording();
-        setStatus(EditorSetting.RECORDER_STATUS_TAKE_SAVED + recording.getTakes().get(selectedTake).getName());
+        setStatus(
+                RecorderSetting.RECORDER_STATUS_TAKE_SAVED + recordingInstance.getTakes().get(selectedTake).getName());
     }
 
     // Seek \\
 
     public void seek(float time) {
 
-        if (recording == null || state == RecorderState.RECORDING || state == RecorderState.EXPORTING)
+        if (recordingInstance == null || state == RecorderState.RECORDING || state == RecorderState.EXPORTING)
             return;
 
-        this.playhead = Math.clamp(time, 0f, recording.getDuration());
+        this.playhead = Math.clamp(time, 0f, recordingInstance.getDuration());
         revealPlayhead();
 
-        if (state == RecorderState.IDLE && !recording.isAnimation())
+        if (state == RecorderState.IDLE && !recordingInstance.isAnimation())
             preview();
     }
 
-    // The moment a share of the way across the view
     public void scrub(float fraction) {
-        if (recording != null)
-            seek(view.toTime(fraction));
+        if (recordingInstance != null)
+            seek(recordingViewStruct.toTime(fraction));
     }
 
     public void toStart() {
@@ -861,63 +848,59 @@ public class RecorderManager extends ManagerPackage {
     }
 
     public void toEnd() {
-        if (recording != null)
-            seek(recording.getDuration());
+        if (recordingInstance != null)
+            seek(recordingInstance.getDuration());
     }
 
-    // How long the recording runs, and on while a take records past it
     public float resolveLength() {
-        return recording != null ? Math.max(recording.getDuration(), playhead) : playhead;
+        return recordingInstance != null ? Math.max(recordingInstance.getDuration(), playhead) : playhead;
     }
 
-    // The timeline drawn runs the recording's length and a little past it, so a clip can be laid after the last
     public float resolveTimelineSpan() {
 
         float length = resolveLength();
 
         return Math.max(
-                EditorSetting.RECORDER_MIN_TIMELINE_SECONDS,
+                RecorderSetting.RECORDER_MIN_TIMELINE_SECONDS,
                 length + Math.max(
-                        EditorSetting.RECORDER_TIMELINE_TAIL_SECONDS,
-                        length * EditorSetting.RECORDER_TIMELINE_TAIL_SHARE));
+                        RecorderSetting.RECORDER_TIMELINE_TAIL_SECONDS,
+                        length * RecorderSetting.RECORDER_TIMELINE_TAIL_SHARE));
     }
 
     // View \\
 
-    // The view zoomed by the factor about the moment, which stays where it is drawn
     public void zoomView(float time, float factor) {
-        if (view.zoom(time, factor, resolveTimelineSpan()))
+        if (recordingViewStruct.zoom(time, factor, resolveTimelineSpan()))
             viewRevision++;
     }
 
-    // The buttons zoom about the playhead while it is in view, and about the middle of the view while it is not
     public void zoomViewIn() {
-        zoomView(resolveZoomAnchor(), 1f / EditorSetting.RECORDER_ZOOM_BUTTON_STEP);
+        zoomView(resolveZoomAnchor(), 1f / RecorderSetting.RECORDER_ZOOM_BUTTON_STEP);
     }
 
     public void zoomViewOut() {
-        zoomView(resolveZoomAnchor(), EditorSetting.RECORDER_ZOOM_BUTTON_STEP);
+        zoomView(resolveZoomAnchor(), RecorderSetting.RECORDER_ZOOM_BUTTON_STEP);
     }
 
     private float resolveZoomAnchor() {
-        return view.contains(playhead) ? playhead : view.getMiddle();
+        return recordingViewStruct.contains(playhead) ? playhead : recordingViewStruct.getMiddle();
     }
 
     public void fitView() {
-        view.fit();
-        view.resolve(resolveTimelineSpan());
+
+        recordingViewStruct.fit();
+        recordingViewStruct.resolve(resolveTimelineSpan());
         viewRevision++;
     }
 
-    // The view moved along by a share of its own length, back for a share below zero
     public void scrollView(float share) {
-        if (view.scrollTo(view.getStart() + share * view.getSpan(), resolveTimelineSpan()))
+        if (recordingViewStruct.scrollTo(
+                recordingViewStruct.getStart() + share * recordingViewStruct.getSpan(), resolveTimelineSpan()))
             viewRevision++;
     }
 
     // Arming \\
 
-    // The player follows the camera, so arming the player arms the camera and disarming the camera the player
     public void toggleArm(RecorderChannel channel) {
 
         if (state == RecorderState.RECORDING || state == RecorderState.EXPORTING)
@@ -935,11 +918,9 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // A channel shown in the Preview hidden, or shown again, as a layer's eye hides it; only a channel drawn or heard
-    // on its own hides, and the export renders what the Preview shows
     public void togglePreviewChannel(RecorderChannel channel) {
 
-        if (!channel.isIn(RecorderChannel.HIDEABLE))
+        if (!channel.isIn(RecorderSetting.RECORDER_CHANNEL_MASK_HIDEABLE))
             return;
 
         previewChannels ^= channel.getBit();
@@ -947,43 +928,38 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The channels as the Recorder's layers, open where armed for the next take, or as the Preview's, open where it
-    // shows them, only those that hide with an eye
     public void buildChannelLayers(ObjectArrayList<LayerNodeStruct> roots, boolean preview) {
         recordingLayerBranch.buildChannels(
                 roots,
                 preview ? previewChannels : armedChannels,
-                preview ? RecorderChannel.HIDEABLE : RecorderChannel.ALL);
+                preview ? RecorderSetting.RECORDER_CHANNEL_MASK_HIDEABLE : RecorderSetting.RECORDER_CHANNEL_MASK_ALL);
     }
 
-    // True while the Preview shows the channel: its eye open, or a channel no eye hides
     public boolean isShownInPreview(RecorderChannel channel) {
         return channel.isIn(previewChannels);
     }
 
-    // The channel a layer's key names, null for none
     public RecorderChannel resolveChannelLayer(String layerKey) {
         return RecorderChannel.findByKey(layerKey);
     }
 
     // Recordings \\
 
-    // A new media file opened in place of the open one and saved at once, made in the active world, in four four at
-    // RECORDER_DEFAULT_BPM in C major
     public boolean createRecording(String recordingName) {
 
         if (!isRecordingNameAvailable(recordingName)) {
-            setStatus(EditorSetting.RECORDER_STATUS_NAME_TAKEN + recordingName);
+            setStatus(RecorderSetting.RECORDER_STATUS_NAME_TAKEN + recordingName);
             return false;
         }
 
         closeRecording();
 
-        RecordingInstance created = create(RecordingInstance.class);
-        created.constructor(
+        RecordingInstance createdRecordingInstance = create(RecordingInstance.class);
+
+        createdRecordingInstance.constructor(
                 recordingName,
                 worldManager.getActiveWorld().getWorldName(),
-                SongArpgUtility.createTempo(EditorSetting.RECORDER_DEFAULT_BPM),
+                SongArpgUtility.createTempo(RecorderSetting.RECORDER_DEFAULT_BPM),
                 MusicSetting.DEFAULT_SONG_BEATS_PER_BAR,
                 MusicSetting.DEFAULT_SONG_BEAT_UNIT,
                 MusicSetting.DEFAULT_SONG_KEY_ROOT,
@@ -991,13 +967,13 @@ public class RecorderManager extends ManagerPackage {
                 new RecordingExportStruct());
 
         clearParents();
-        activateRecording(created);
+        activateRecording(createdRecordingInstance);
         markUnsaved();
         saveRecording();
+
         return true;
     }
 
-    // The media file opened from the list, every recording it was opened inside let go
     public void openRecording(String recordingName) {
 
         if (isOpen(recordingName))
@@ -1007,253 +983,231 @@ public class RecorderManager extends ManagerPackage {
         switchRecording(recordingName);
     }
 
-    // The one way a saved recording is opened in place of the open one, read and bound to all it nests; an older
-    // file is saved in the new form at once
     private boolean switchRecording(String recordingName) {
 
         File file = getRecordingFile(recordingName);
 
         if (!file.isFile()) {
-            setStatus(EditorSetting.RECORDER_STATUS_MISSING + recordingName);
+            setStatus(RecorderSetting.RECORDER_STATUS_MISSING + recordingName);
             return false;
         }
 
-        RecordingInstance opened = recordingFileBranch.read(file, recordingName);
+        RecordingInstance openedRecordingInstance = recordingFileBranch.read(file, recordingName);
 
-        if (opened == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_UNREADABLE + recordingName);
+        if (openedRecordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_UNREADABLE + recordingName);
             return false;
         }
-
-        boolean upgraded = recordingFileBranch.isUpgraded();
 
         closeRecording();
-        activateRecording(opened);
+        activateRecording(openedRecordingInstance);
+        setStatus(RecorderSetting.RECORDER_STATUS_OPENED + recordingName);
 
-        if (!upgraded) {
-            setStatus(EditorSetting.RECORDER_STATUS_OPENED + recordingName);
-            return true;
-        }
-
-        markUnsaved();
-        saveRecording();
-        setStatus(EditorSetting.RECORDER_STATUS_UPGRADED + recordingName);
         return true;
     }
 
-    // The open recording written to its file, refused while it nests itself at any depth; every recording kept
-    // for nesting it is read again, so it is nested as it now stands
     public void saveRecording() {
 
-        if (recording != null && recording.isAnimation()) {
+        if (recordingInstance != null && recordingInstance.isAnimation()) {
             saveAnimation();
             return;
         }
 
-        if (recording == null || !unsaved)
+        if (recordingInstance == null || !unsaved)
             return;
 
-        String loop = recordingSourceBranch.findLoopIn(recording);
+        String loop = recordingSourceBranch.findLoopIn(recordingInstance);
 
         if (loop != null) {
-            setStatus(EditorSetting.RECORDER_STATUS_LOOP_REFUSED + loop);
+            setStatus(RecorderSetting.RECORDER_STATUS_LOOP_REFUSED + loop);
             return;
         }
 
-        File file = getRecordingFile(recording.getRecordingName());
+        File file = getRecordingFile(recordingInstance.getRecordingName());
 
         file.getParentFile().mkdirs();
 
-        if (!recordingFileBranch.write(file, recording)) {
-            setStatus(EditorSetting.RECORDER_STATUS_SAVE_FAILED + recording.getRecordingName());
+        if (!recordingFileBranch.write(file, recordingInstance)) {
+            setStatus(RecorderSetting.RECORDER_STATUS_SAVE_FAILED + recordingInstance.getRecordingName());
             return;
         }
 
-        recordingSourceBranch.forget(recording.getRecordingName());
+        recordingSourceBranch.forget(recordingInstance.getRecordingName());
         this.unsaved = false;
         revision++;
     }
 
-    // A copy of the open recording saved under the name and opened in its place
     public void duplicateRecording(String recordingName) {
 
         releaseHeldPreview();
 
-        if (recording == null || state.isSession() || refuseAnimation() || !isRecordingNameAvailable(recordingName))
+        if (recordingInstance == null || state.isSession() || refuseAnimation()
+                || !isRecordingNameAvailable(recordingName))
             return;
 
         saveRecording();
 
-        String sourceName = recording.getRecordingName();
-        RecordingInstance copy = recordingFileBranch.read(getRecordingFile(sourceName), recordingName);
+        String sourceName = recordingInstance.getRecordingName();
+        RecordingInstance copyRecordingInstance = recordingFileBranch.read(getRecordingFile(sourceName), recordingName);
 
-        if (copy == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_UNREADABLE + sourceName);
+        if (copyRecordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_UNREADABLE + sourceName);
             return;
         }
 
         closeRecording();
         clearParents();
-        activateRecording(copy);
+        activateRecording(copyRecordingInstance);
         markUnsaved();
         saveRecording();
-        setStatus(EditorSetting.RECORDER_STATUS_DUPLICATED + recordingName);
+        setStatus(RecorderSetting.RECORDER_STATUS_DUPLICATED + recordingName);
     }
 
     public void deleteRecording() {
 
-        if (recording == null || refuseAnimation())
+        if (recordingInstance == null || refuseAnimation())
             return;
 
         endEverySession();
 
-        String recordingName = recording.getRecordingName();
+        String recordingName = recordingInstance.getRecordingName();
         File file = getRecordingFile(recordingName);
 
         if (file.exists() && !file.delete()) {
-            setStatus(EditorSetting.RECORDER_STATUS_DELETE_FAILED + recordingName);
+            setStatus(RecorderSetting.RECORDER_STATUS_DELETE_FAILED + recordingName);
             return;
         }
 
         recordingSourceBranch.forget(recordingName);
         dropRecording();
-        setStatus(EditorSetting.RECORDER_STATUS_DELETED + recordingName);
+        setStatus(RecorderSetting.RECORDER_STATUS_DELETED + recordingName);
     }
 
-    // The open recording let go with nothing open in its place
     private void dropRecording() {
+
         clearParents();
-        this.recording = null;
+        this.recordingInstance = null;
         this.unsaved = false;
         recordingHistoryBranch.reset(null);
         unlaidTracks.clear();
         cancelDrag();
         clearSelection();
-        transition.clear();
+        recordingTransitionStruct.clear();
         rebuildNodes();
     }
 
     private boolean isOpen(String recordingName) {
-        return recording != null && recording.getRecordingName().equals(recordingName);
+        return recordingInstance != null && recordingInstance.getRecordingName().equals(recordingName);
     }
 
-    // Every recording the open one was opened inside let go
     private void clearParents() {
         parentNames.clear();
     }
 
-    // Saves and lets go of the open recording, ending any session on it; an animation clip keeps its changes in
-    // InfoManager, saved with the content
     private void closeRecording() {
 
-        if (recording == null)
+        if (recordingInstance == null)
             return;
 
         endEverySession();
 
-        if (!recording.isAnimation())
+        if (!recordingInstance.isAnimation())
             saveRecording();
 
-        this.recording = null;
+        this.recordingInstance = null;
     }
 
-    // The recording opened with a history of its own, its first clip selected so the Keys pane shows its keys at
-    // once
-    private void activateRecording(RecordingInstance activated) {
+    private void activateRecording(RecordingInstance activatedRecordingInstance) {
 
-        adoptRecording(activated);
+        adoptRecording(activatedRecordingInstance);
         this.unsaved = false;
         this.playhead = 0f;
         clearSelection();
 
-        if (!activated.getClips().isEmpty())
+        if (!activatedRecordingInstance.getClips().isEmpty())
             pickClip(0);
 
         fitView();
         rebuildNodes();
-        recordingHistoryBranch.reset(activated);
+        recordingHistoryBranch.reset(activatedRecordingInstance);
         revision++;
     }
 
-    // The recording made the open one, as opened or as a step of its history brings it back: bound to everything it
-    // nests, with every take still without keys queued to be laid on them
-    private void adoptRecording(RecordingInstance adopted) {
+    private void adoptRecording(RecordingInstance adoptedRecordingInstance) {
 
-        recordingSourceBranch.bind(adopted);
-        this.recording = adopted;
+        recordingSourceBranch.bind(adoptedRecordingInstance);
+        this.recordingInstance = adoptedRecordingInstance;
         cancelDrag();
-        transition.clear();
+        recordingTransitionStruct.clear();
         unlaidTracks.clear();
         layerRevision++;
         this.curvesLaid = false;
         this.saveWhenLaid = false;
 
-        for (int i = 0; i < adopted.getTakes().size(); i++)
-            queueCurves(adopted.getTakes().get(i));
+        for (int i = 0; i < adoptedRecordingInstance.getTakes().size(); i++)
+            queueCurves(adoptedRecordingInstance.getTakes().get(i));
     }
 
     // Animation \\
 
-    // The animation clip opened on the timeline in place of the media file open, which is saved first
     public void openAnimation(String clipName) {
 
         if (isAnimationOpen(clipName))
             return;
 
-        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
-        RecordingInstance opened = entry != null ? recordingAnimationBranch.parse(entry.getArpg(), clipName) : null;
+        InfoEntryStruct infoEntryStruct = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+        RecordingInstance openedRecordingInstance =
+                infoEntryStruct != null ? recordingAnimationBranch.parse(infoEntryStruct.getArpg(), clipName) : null;
 
-        if (opened == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_ANIMATION_UNREADABLE + clipName);
+        if (openedRecordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_ANIMATION_UNREADABLE + clipName);
             return;
         }
 
         closeRecording();
         clearParents();
-        activateRecording(opened);
+        activateRecording(openedRecordingInstance);
         this.writtenRevision = documentRevision + curveRevision;
-        setStatus(EditorSetting.RECORDER_STATUS_ANIMATION_OPENED + clipName);
+        setStatus(RecorderSetting.RECORDER_STATUS_ANIMATION_OPENED + clipName);
     }
 
-    // A clip deleted while open on the timeline is let go
-    private void closeAnimation(InfoEntryStruct entry) {
+    private void closeAnimation(InfoEntryStruct infoEntryStruct) {
 
-        if (!isAnimationOpen(entry.getEntryName()))
+        if (!isAnimationOpen(infoEntryStruct.getEntryName()))
             return;
 
         endEverySession();
         dropRecording();
-        setStatus(EditorSetting.RECORDER_STATUS_ANIMATION_CLOSED + entry.getEntryName());
+        setStatus(RecorderSetting.RECORDER_STATUS_ANIMATION_CLOSED + infoEntryStruct.getEntryName());
     }
 
-    // A change made to the open clip anywhere but here read back in place of what the timeline holds, as a step of
-    // its history; a clip that cannot be read now keeps what the timeline holds and says why
-    private void refreshAnimation(InfoEntryStruct entry) {
+    private void refreshAnimation(InfoEntryStruct infoEntryStruct) {
 
-        if (recordingAnimationBranch.isWriting() || !isAnimationOpen(entry.getEntryName()))
+        if (recordingAnimationBranch.isWriting() || !isAnimationOpen(infoEntryStruct.getEntryName()))
             return;
 
-        RecordingInstance refreshed = recordingAnimationBranch.parse(entry.getArpg(), entry.getEntryName());
+        RecordingInstance refreshedRecordingInstance =
+                recordingAnimationBranch.parse(infoEntryStruct.getArpg(), infoEntryStruct.getEntryName());
 
-        if (refreshed == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_ANIMATION_UNREADABLE + recordingAnimationBranch.getRefusal());
+        if (refreshedRecordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_ANIMATION_UNREADABLE + recordingAnimationBranch.getRefusal());
             return;
         }
 
-        replaceRecording(refreshed, statusText);
+        replaceRecording(refreshedRecordingInstance, statusText);
         markUnsaved();
         this.writtenRevision = documentRevision + curveRevision;
     }
 
-    // The open clip written back on the frame its keys changed, and its clip laid again to run as long as they reach
     private void writeAnimation() {
 
-        if (recording == null || !recording.isAnimation() || documentRevision + curveRevision == writtenRevision)
+        if (recordingInstance == null || !recordingInstance.isAnimation()
+                || documentRevision + curveRevision == writtenRevision)
             return;
 
         this.writtenRevision = documentRevision + curveRevision;
-        recordingAnimationBranch.write(recording);
-        recordingAnimationBranch.fitSpan(recording);
+        recordingAnimationBranch.write(recordingInstance);
+        recordingAnimationBranch.fitSpan(recordingInstance);
         revision++;
     }
 
@@ -1261,50 +1215,46 @@ public class RecorderManager extends ManagerPackage {
 
         writeAnimation();
 
-        String clipName = recording.getAnimationName();
+        String clipName = recordingInstance.getAnimationName();
 
         setStatus(infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName)
-                ? EditorSetting.RECORDER_STATUS_ANIMATION_SAVED + clipName
+                ? RecorderSetting.RECORDER_STATUS_ANIMATION_SAVED + clipName
                 : infoManager.getRefusal());
     }
 
-    // A media file's own actions refused while an animation clip is open, saying where the clip is handled
     private boolean refuseAnimation() {
 
-        if (recording == null || !recording.isAnimation())
+        if (recordingInstance == null || !recordingInstance.isAnimation())
             return false;
 
-        setStatus(EditorSetting.RECORDER_STATUS_ANIMATION_CONTENT);
+        setStatus(RecorderSetting.RECORDER_STATUS_ANIMATION_CONTENT);
+
         return true;
     }
 
-    // Every change the gesture of another window makes to the open clip, from now until it ends, is one step
     public void beginGesture() {
-        recordingHistoryBranch.beginRow(EditorSetting.RECORDER_GESTURE_ROW_PREFIX + ++gestureCount);
+        recordingHistoryBranch.beginRow(RecorderSetting.RECORDER_GESTURE_ROW_PREFIX + ++gestureCount);
     }
 
     public void endGesture() {
         recordingHistoryBranch.endRow();
     }
 
-    // The gesture taken back whole, as though it was never made, leaving nothing to redo
     public void cancelGesture() {
 
         ArpgObjectStruct step = recordingHistoryBranch.cancelRow();
 
-        if (step != null && recording != null)
+        if (step != null && recordingInstance != null)
             restore(step, statusText);
     }
 
-    // The bone track the Keys tab shows picked by its bone, as the Animation Editor's bone selected is: the layer
-    // that keys the bone picked on the timeline first when another is
     public void selectBoneLayer(String boneName) {
 
-        if (recording == null || !recording.isAnimation())
+        if (recordingInstance == null || !recordingInstance.isAnimation())
             return;
 
-        for (int c = 0; c < recording.getClips().size(); c++)
-            if (holdsBone(recording.getClips().get(c).getTake(), boneName)) {
+        for (int c = 0; c < recordingInstance.getClips().size(); c++)
+            if (holdsBone(recordingInstance.getClips().get(c).getTake(), boneName)) {
 
                 if (c != selectedClip) {
                     pickClip(c);
@@ -1325,22 +1275,22 @@ public class RecorderManager extends ManagerPackage {
             }
     }
 
-    private static boolean holdsBone(RecordingTakeStruct layer, String boneName) {
+    private static boolean holdsBone(RecordingTakeStruct layerRecordingTakeStruct, String boneName) {
 
-        for (int i = 0; i < layer.getBoneTracks().size(); i++)
-            if (layer.getBoneTracks().get(i).getBoneName().equals(boneName))
+        for (int i = 0; i < layerRecordingTakeStruct.getBoneTracks().size(); i++)
+            if (layerRecordingTakeStruct.getBoneTracks().get(i).getBoneName().equals(boneName))
                 return true;
 
         return false;
     }
 
     public boolean isAnimationOpen(String clipName) {
-        return recording != null && recording.isAnimation() && recording.getAnimationName().equals(clipName);
+        return recordingInstance != null && recordingInstance.isAnimation()
+                && recordingInstance.getAnimationName().equals(clipName);
     }
 
-    // The bone whose track the Keys tab shows, null when it shows no bone
     public String getSelectedBoneName() {
-        return selectedTrack instanceof RecordingBoneTrackStruct bone ? bone.getBoneName() : null;
+        return selectedRecordingCurveTrackStruct instanceof RecordingBoneTrackStruct bone ? bone.getBoneName() : null;
     }
 
     // Takes \\
@@ -1354,13 +1304,13 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The take picked in the Palette tab, -1 after saying none is
     public int requireSelectedTake() {
 
         if (isTakeIndex(selectedTake))
             return selectedTake;
 
-        setStatus(EditorSetting.RECORDER_STATUS_NO_TAKE);
+        setStatus(RecorderSetting.RECORDER_STATUS_NO_TAKE);
+
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
@@ -1369,26 +1319,24 @@ public class RecorderManager extends ManagerPackage {
         if (!isTakeIndex(takeIndex) || !isLabelValid(takeName))
             return;
 
-        recording.getTakes().get(takeIndex).setName(takeName);
+        recordingInstance.getTakes().get(takeIndex).setName(takeName);
         markUnsaved();
     }
 
-    // The take leaves the bin and every clip of it the timeline
     public void deleteTake(int takeIndex) {
 
         if (!isTakeIndex(takeIndex) || !canArrangeTimeline())
             return;
 
-        String takeName = recording.getTakes().get(takeIndex).getName();
+        String takeName = recordingInstance.getTakes().get(takeIndex).getName();
 
-        recording.removeTake(takeIndex);
+        recordingInstance.removeTake(takeIndex);
         clearSelection();
-        this.playhead = Math.min(playhead, recording.getDuration());
+        this.playhead = Math.min(playhead, recordingInstance.getDuration());
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TAKE_DELETED + takeName);
+        setStatus(RecorderSetting.RECORDER_STATUS_TAKE_DELETED + takeName);
     }
 
-    // The whole take laid from the playhead, on the lowest clear lane
     public void placeTakeAtPlayhead(int takeIndex) {
         placeTake(takeIndex, playhead, 0);
     }
@@ -1398,33 +1346,32 @@ public class RecorderManager extends ManagerPackage {
         if (!isTakeIndex(takeIndex) || !canArrangeTimeline())
             return;
 
-        RecordingTakeStruct placed = recording.getTakes().get(takeIndex);
+        RecordingTakeStruct placedRecordingTakeStruct = recordingInstance.getTakes().get(takeIndex);
 
-        pickClip(recordingTimelineBranch.placeTake(recording, placed, start, lane));
+        pickClip(recordingTimelineBranch.placeTake(recordingInstance, placedRecordingTakeStruct, start, lane));
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_PLACED + placed.getName());
+        setStatus(RecorderSetting.RECORDER_STATUS_PLACED + placedRecordingTakeStruct.getName());
     }
 
     // Sounds \\
 
-    // The sound laid from the playhead, on the lowest clear lane
     public void placeSoundAtPlayhead(int soundID) {
         placeSound(soundID, playhead, 0);
     }
 
-    // The sound laid on the timeline as a take holding it alone, the take it was given before reused so the bin holds
-    // each sound once
     public void placeSound(int soundID, float start, int lane) {
 
-        if (recording == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_RECORDING_FOR_SOUND);
+        if (recordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_RECORDING_FOR_SOUND);
             return;
         }
 
         if (!canArrangeTimeline())
             return;
 
-        placeTake(recordingSoundBranch.requireSoundTake(recording, soundManager.getSoundHandleFromSoundID(soundID)),
+        placeTake(
+                recordingSoundBranch.requireSoundTake(
+                        recordingInstance, soundManager.getSoundHandleFromSoundID(soundID)),
                 start, lane);
     }
 
@@ -1446,16 +1393,14 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The clip selected with none of its nodes or transitions, as a click on it away from them selects it, and no
-    // other clip
     private void selectClipAlone(int clipIndex) {
+
         clearNodeSelection();
         clearTransitionSelection();
         pickClip(clipIndex);
         selectClip(clipIndex);
     }
 
-    // A clip clicked with Shift joins the clips selected, or leaves them when it was among them already
     private void toggleClipSelection(int clipIndex) {
 
         if (!isClipIndex(clipIndex))
@@ -1479,14 +1424,13 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The clip selected alone, its take the one the bin shows
     private void pickClip(int clipIndex) {
+
         selectedClips.clear();
         selectedClips.add(clipIndex);
         focusClip(clipIndex);
     }
 
-    // The clip made the one picked last, kept among those selected, or selected alone when it was not among them
     private void focusClip(int clipIndex) {
 
         if (!selectedClips.contains(clipIndex)) {
@@ -1495,15 +1439,15 @@ public class RecorderManager extends ManagerPackage {
         }
 
         this.selectedClip = clipIndex;
-        this.selectedLane = recording.getClips().get(clipIndex).getLane();
-        this.selectedTake = recording.getTakes().indexOf(recording.getClips().get(clipIndex).getTake());
+        this.selectedLane = recordingInstance.getClips().get(clipIndex).getLane();
+        this.selectedTake = recordingInstance.getTakes().indexOf(recordingInstance.getClips().get(clipIndex).getTake());
     }
 
-    // A clip clicked twice in quick succession opens the recording it nests; true when it did
     private boolean openOnSecondClick(int clipIndex) {
 
         long now = internal.getTime();
-        boolean second = clipIndex == clickedClip && now - clickedMillis <= EditorSetting.RECORDER_DOUBLE_CLICK_MILLIS;
+        boolean second =
+                clipIndex == clickedClip && now - clickedMillis <= RecorderSetting.RECORDER_DOUBLE_CLICK_MILLIS;
 
         this.clickedClip = second ? EngineSetting.INDEX_NOT_FOUND : clipIndex;
         this.clickedMillis = now;
@@ -1511,138 +1455,136 @@ public class RecorderManager extends ManagerPackage {
         return second && openNested(clipIndex);
     }
 
-    // The clip's start or end dragged to the moment, as far as its take and the clips beside it allow
     public void trimClipTo(int clipIndex, float time, boolean start) {
 
         if (!isClipIndex(clipIndex) || !canArrangeTimeline())
             return;
 
-        RecordingClipStruct clip = recording.getClips().get(clipIndex);
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(clipIndex);
 
         if (start)
-            recordingTimelineBranch.trimStartTo(clip, recordingTimelineBranch.resolveTrimStart(recording, clip, time));
+            recordingTimelineBranch.trimStartTo(
+                    recordingClipInstance,
+                    recordingTimelineBranch.resolveTrimStart(recordingInstance, recordingClipInstance, time));
         else
-            recordingTimelineBranch.trimEndTo(clip, recordingTimelineBranch.resolveTrimEnd(recording, clip, time));
+            recordingTimelineBranch.trimEndTo(
+                    recordingClipInstance,
+                    recordingTimelineBranch.resolveTrimEnd(recordingInstance, recordingClipInstance, time));
 
-        fitNoteClip(clip);
+        fitNoteClip(recordingClipInstance);
         focusClip(clipIndex);
-        this.playhead = Math.min(playhead, recording.getDuration());
+        this.playhead = Math.min(playhead, recordingInstance.getDuration());
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRIMMED + clip.getSourceName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TRIMMED + recordingClipInstance.getSourceName());
     }
 
-    // The clip moved to the moment and lane, and every other clip selected with it by as far, each landing on the
-    // nearest clear lane to the one it is carried to
     public void moveClip(int clipIndex, float start, int lane) {
 
         if (!isClipIndex(clipIndex) || !canArrangeTimeline())
             return;
 
-        RecordingClipStruct clip = recording.getClips().get(clipIndex);
-        float shift = start - clip.getStart();
-        int rise = lane - clip.getLane();
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(clipIndex);
+        float shift = start - recordingClipInstance.getStart();
+        int rise = lane - recordingClipInstance.getLane();
 
-        recordingTimelineBranch.moveClip(recording, clip, start, lane);
+        recordingTimelineBranch.moveClip(recordingInstance, recordingClipInstance, start, lane);
 
         if (selectedClips.contains(clipIndex))
             for (int i = 0; i < selectedClips.size(); i++) {
 
-                RecordingClipStruct carried = recording.getClips().get(selectedClips.getInt(i));
+                RecordingClipInstance carriedRecordingClipInstance =
+                        recordingInstance.getClips().get(selectedClips.getInt(i));
 
-                if (carried != clip)
-                    recordingTimelineBranch.moveClip(recording, carried, carried.getStart() + shift,
-                            carried.getLane() + rise);
+                if (carriedRecordingClipInstance != recordingClipInstance)
+                    recordingTimelineBranch.moveClip(
+                            recordingInstance, carriedRecordingClipInstance,
+                            carriedRecordingClipInstance.getStart() + shift, carriedRecordingClipInstance.getLane() + rise);
             }
 
         focusClip(clipIndex);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_MOVED + clip.getSourceName());
+        setStatus(RecorderSetting.RECORDER_STATUS_MOVED + recordingClipInstance.getSourceName());
     }
 
-    // The selected clip plays the channel or stops playing it; only a channel its source can play can be given
     public void toggleClipChannel(RecorderChannel channel) {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null || !channel.isIn(clip.resolveSourceChannelMask()))
+        if (recordingClipInstance == null || !channel.isIn(recordingClipInstance.resolveSourceChannelMask()))
             return;
 
-        clip.setChannelMask(clip.getStoredChannelMask() ^ channel.getBit());
+        recordingClipInstance.setChannelMask(recordingClipInstance.getStoredChannelMask() ^ channel.getBit());
         markUnsaved();
     }
 
     public void toggleClipMute() {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
-        clip.setMuted(!clip.isMuted());
+        recordingClipInstance.setMuted(!recordingClipInstance.isMuted());
         markUnsaved();
     }
 
-    // Steps the clip's clock jumps through each ramp in turn, back to a cut after the longest
-    // The clip's time ramp stepped to the one before or after it, round from the last to the first
     public void cycleClipTimeRamp(int direction) {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
-        float[] ramps = EditorSetting.RECORDER_TIME_RAMP_SECONDS;
+        float[] ramps = RecorderSetting.RECORDER_TIME_RAMP_SECONDS;
         int index = 0;
 
-        while (index < ramps.length && ramps[index] != clip.getTimeRampSeconds())
+        while (index < ramps.length && ramps[index] != recordingClipInstance.getTimeRampSeconds())
             index++;
 
-        clip.setTimeRampSeconds(ramps[Math.floorMod(index + direction, ramps.length)]);
+        recordingClipInstance.setTimeRampSeconds(ramps[Math.floorMod(index + direction, ramps.length)]);
         markUnsaved();
     }
 
-    // The selected clip cut in two at the playhead
     public void splitClip() {
         if (requireSelectedClip() != null && !cutClip(selectedClip, playhead))
-            setStatus(EditorSetting.RECORDER_STATUS_OUTSIDE_CLIP);
+            setStatus(RecorderSetting.RECORDER_STATUS_OUTSIDE_CLIP);
     }
 
-    // The one way a clip is cut in two; the piece after the cut is selected, and false when the moment is too near
-    // either end of the clip to cut there
     private boolean cutClip(int clipIndex, float time) {
 
         if (!isClipIndex(clipIndex) || !canArrangeTimeline())
             return false;
 
-        RecordingClipStruct clip = recording.getClips().get(clipIndex);
-        int cut = recordingTimelineBranch.splitClip(recording, clip, time);
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(clipIndex);
+        int cut = recordingTimelineBranch.splitClip(recordingInstance, recordingClipInstance, time);
 
         if (cut == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        fitNoteClip(clip);
-        fitNoteClip(recording.getClips().get(cut));
+        fitNoteClip(recordingClipInstance);
+        fitNoteClip(recordingInstance.getClips().get(cut));
         clearNodeSelection();
         pickClip(cut);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_CUT + clip.getSourceName());
+        setStatus(RecorderSetting.RECORDER_STATUS_CUT + recordingClipInstance.getSourceName());
+
         return true;
     }
 
     // Cut \\
 
-    // Where the cut tool would cut with the pointer where it is now, nowhere when it is over no clip
     public void hoverCut(float time, int lane, float secondsPerPixel, boolean snapping) {
 
         int clipIndex = isCutting() && canArrangeTimeline()
-                ? recording.findClipAt(time, lane)
+                ? recordingInstance.findClipAt(time, lane)
                 : EngineSetting.INDEX_NOT_FOUND;
 
         this.cutHoverClip = clipIndex;
 
         if (clipIndex != EngineSetting.INDEX_NOT_FOUND)
-            this.cutHoverTime = recordingTimelineBranch.resolveCut(recording, recording.getClips().get(clipIndex),
-                    time, playhead, snapping ? EditorSetting.RECORDER_SNAP_PIXELS * secondsPerPixel : 0f);
+            this.cutHoverTime = recordingTimelineBranch.resolveCut(
+                    recordingInstance, recordingInstance.getClips().get(clipIndex), time, playhead,
+                    snapping ? RecorderSetting.RECORDER_SNAP_PIXELS * secondsPerPixel : 0f);
     }
 
     public void clearCutHover() {
@@ -1659,72 +1601,66 @@ public class RecorderManager extends ManagerPackage {
 
     private void trimClip(boolean start) {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
         boolean trimmed = start
-                ? recordingTimelineBranch.trimStart(clip, playhead)
-                : recordingTimelineBranch.trimEnd(clip, playhead);
+                ? recordingTimelineBranch.trimStart(recordingClipInstance, playhead)
+                : recordingTimelineBranch.trimEnd(recordingClipInstance, playhead);
 
         if (!trimmed) {
-            setStatus(EditorSetting.RECORDER_STATUS_OUTSIDE_CLIP);
+            setStatus(RecorderSetting.RECORDER_STATUS_OUTSIDE_CLIP);
             return;
         }
 
-        fitNoteClip(clip);
+        fitNoteClip(recordingClipInstance);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRIMMED + clip.getSourceName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TRIMMED + recordingClipInstance.getSourceName());
     }
 
-    // A copy of the selected clip laid from the playhead
     public void stampClip() {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
-        pickClip(recordingTimelineBranch.stampClip(recording, clip, playhead));
+        pickClip(recordingTimelineBranch.stampClip(recordingInstance, recordingClipInstance, playhead));
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_STAMPED + clip.getSourceName());
+        setStatus(RecorderSetting.RECORDER_STATUS_STAMPED + recordingClipInstance.getSourceName());
     }
 
-    // Every selected clip leaves the timeline as one edit; their takes stay in the bin
     public void removeClip() {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
         removeSelectedClips();
-        this.playhead = Math.min(playhead, recording.getDuration());
+        this.playhead = Math.min(playhead, recordingInstance.getDuration());
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_CLIP_REMOVED + clip.getSourceName());
+        setStatus(RecorderSetting.RECORDER_STATUS_CLIP_REMOVED + recordingClipInstance.getSourceName());
     }
 
-    // Every selected clip taken off the timeline, the last laid first so the places of the rest hold
     private void removeSelectedClips() {
 
         sortSelectedClips();
 
         for (int i = selectedClips.size() - 1; i >= 0; i--)
-            recording.removeClip(selectedClips.getInt(i));
+            recordingInstance.removeClip(selectedClips.getInt(i));
 
         clearSelection();
     }
 
-    // The selected clips in the order they were laid, so a copy lays them as they were
     private void sortSelectedClips() {
         IntArrays.unstableSort(selectedClips.elements(), 0, selectedClips.size());
     }
 
     // Nesting \\
 
-    // The media file the clip nests opened in place of the open one, which it is opened inside, so Back returns to
-    // it; true when it was opened
     public boolean openNested(int clipIndex) {
 
         releaseHeldPreview();
@@ -1732,12 +1668,12 @@ public class RecorderManager extends ManagerPackage {
         if (!isClipIndex(clipIndex) || state.isSession())
             return false;
 
-        String nestedName = recording.getClips().get(clipIndex).getNestedName();
+        String nestedName = recordingInstance.getClips().get(clipIndex).getNestedName();
 
         if (nestedName == null)
             return false;
 
-        String parentName = recording.getRecordingName();
+        String parentName = recordingInstance.getRecordingName();
 
         saveRecording();
 
@@ -1746,10 +1682,10 @@ public class RecorderManager extends ManagerPackage {
 
         parentNames.add(parentName);
         revision++;
+
         return true;
     }
 
-    // The recording the open one was opened inside opened again, nesting it as it now stands
     public void backToParent() {
 
         releaseHeldPreview();
@@ -1764,296 +1700,287 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The selected clips moved into a new recording of the name, laid where they lay, and that recording laid
-    // where they were as one clip nesting it: Premiere's Nest, After Effects' Pre-compose
     public void nestSelection(String recordingName) {
 
-        RecordingClipStruct focused = requireSelectedClip();
+        RecordingClipInstance focusedRecordingClipInstance = requireSelectedClip();
 
-        if (focused == null)
+        if (focusedRecordingClipInstance == null)
             return;
 
         if (!isRecordingNameAvailable(recordingName)) {
-            setStatus(EditorSetting.RECORDER_STATUS_NAME_TAKEN + recordingName);
+            setStatus(RecorderSetting.RECORDER_STATUS_NAME_TAKEN + recordingName);
             return;
         }
 
         float start = Float.MAX_VALUE;
-        int lane = recording.getLaneCount();
+        int lane = recordingInstance.getLaneCount();
 
         for (int i = 0; i < selectedClips.size(); i++) {
 
-            RecordingClipStruct clip = recording.getClips().get(selectedClips.getInt(i));
+            RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(selectedClips.getInt(i));
 
-            start = Math.min(start, clip.getStart());
-            lane = Math.min(lane, clip.getLane());
+            start = Math.min(start, recordingClipInstance.getStart());
+            lane = Math.min(lane, recordingClipInstance.getLane());
         }
 
         mediaDirectory.mkdirs();
 
         if (!recordingFileBranch.write(getRecordingFile(recordingName),
                 collectSelection(recordingName, start, lane))) {
-            setStatus(EditorSetting.RECORDER_STATUS_SAVE_FAILED + recordingName);
+            setStatus(RecorderSetting.RECORDER_STATUS_SAVE_FAILED + recordingName);
             return;
         }
 
         removeSelectedClips();
         layRecording(recordingName, start, lane);
-        setStatus(EditorSetting.RECORDER_STATUS_NESTED + recordingName);
+        setStatus(RecorderSetting.RECORDER_STATUS_NESTED + recordingName);
     }
 
-    // A new recording holding a copy of every selected clip, laid from its own start and lowest lane as they lay
-    // against each other, with every take they play in its bin
     private RecordingInstance collectSelection(String recordingName, float start, int lane) {
 
-        RecordingInstance nested = create(RecordingInstance.class);
+        RecordingInstance nestedRecordingInstance = create(RecordingInstance.class);
 
-        nested.constructor(
+        nestedRecordingInstance.constructor(
                 recordingName,
-                recording.getWorldName(),
-                recording.getTempo(),
-                recording.getBeatsPerBar(),
-                recording.getBeatUnit(),
-                recording.getKeyRoot(),
-                recording.getKeyScale(),
+                recordingInstance.getWorldName(),
+                recordingInstance.getTempo(),
+                recordingInstance.getBeatsPerBar(),
+                recordingInstance.getBeatUnit(),
+                recordingInstance.getKeyRoot(),
+                recordingInstance.getKeyScale(),
                 new RecordingExportStruct());
 
         sortSelectedClips();
 
         for (int i = 0; i < selectedClips.size(); i++) {
 
-            RecordingClipStruct clip = recording.getClips().get(selectedClips.getInt(i));
-            RecordingTakeStruct clipTake = clip.getTake();
+            RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(selectedClips.getInt(i));
+            RecordingTakeStruct clipRecordingTakeStruct = recordingClipInstance.getTake();
 
-            if (clipTake != null && !nested.getTakes().contains(clipTake))
-                nested.addTake(clipTake);
+            if (clipRecordingTakeStruct != null
+                    && !nestedRecordingInstance.getTakes().contains(clipRecordingTakeStruct))
+                nestedRecordingInstance.addTake(clipRecordingTakeStruct);
 
-            nested.addClip(clip.copyTo(clip.getLane() - lane, clip.getStart() - start));
+            nestedRecordingInstance.addClip(
+                    recordingClipInstance.copyTo(
+                            recordingClipInstance.getLane() - lane, recordingClipInstance.getStart() - start));
         }
 
-        return nested;
+        return nestedRecordingInstance;
     }
 
     // Laying a recording \\
 
-    // A saved recording picked up from the Palette tab, to be laid where it is let go over the lanes, or opened
-    // when it is let go where it was pressed
-    public void beginRecordingDrag(String recordingName, WindowInstance window, float pressX, float pressY) {
+    public void beginRecordingDrag(String recordingName, WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || state == RecorderState.RECORDING || state == RecorderState.EXPORTING)
+        if (recordingDragStruct.isActive() || state == RecorderState.RECORDING || state == RecorderState.EXPORTING)
             return;
 
         beginDrag(RecorderDragKind.RECORDING, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, 0f, 0f);
-        drag.carry(recordingName);
+                windowInstance, pressX, pressY, 0f, 0f);
+        recordingDragStruct.carry(recordingName);
     }
 
-    // A note of an instrument picked up from the Note Library, to be laid where it is let go over the lanes as a note
-    // clip a beat long; nothing is picked up while no recording is open to lay it on
-    public void beginNoteDrag(String instrumentName, int pitch, WindowInstance window, float pressX, float pressY) {
+    public void beginNoteDrag(
+            String instrumentName,
+            int pitch,
+            WindowInstance windowInstance,
+            float pressX,
+            float pressY) {
 
-        if (drag.isActive() || !ensureRecording() || !canArrangeTimeline())
+        if (recordingDragStruct.isActive() || !ensureRecording() || !canArrangeTimeline())
             return;
 
-        beginDrag(RecorderDragKind.NOTE, pitch, EngineSetting.INDEX_NOT_FOUND, window, pressX, pressY, 0f, 0f);
-        drag.carry(instrumentName);
+        beginDrag(RecorderDragKind.NOTE, pitch, EngineSetting.INDEX_NOT_FOUND, windowInstance, pressX, pressY, 0f, 0f);
+        recordingDragStruct.carry(instrumentName);
     }
 
-    // The saved recording laid inside the open one from the moment, on the lane asked for or the nearest clear one;
-    // refused when it would nest the open recording in itself, at any depth, or shows a picture of another world
     public void placeRecording(String recordingName, float start, int lane) {
 
         if (!canArrangeTimeline())
             return;
 
         if (layRecording(recordingName, start, lane))
-            setStatus(EditorSetting.RECORDER_STATUS_PLACED + recordingName);
+            setStatus(RecorderSetting.RECORDER_STATUS_PLACED + recordingName);
     }
 
-    // The one way a nested recording is laid; true when it was, after saying why not when it was not
     private boolean layRecording(String recordingName, float start, int lane) {
 
-        RecordingInstance child = recordingSourceBranch.requireChild(recordingName);
+        RecordingInstance childRecordingInstance = recordingSourceBranch.requireChild(recordingName);
 
-        if (child == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_UNREADABLE + recordingName);
+        if (childRecordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_UNREADABLE + recordingName);
             return false;
         }
 
-        String loop = recordingSourceBranch.findLoopLaying(recording, child);
+        String loop = recordingSourceBranch.findLoopLaying(recordingInstance, childRecordingInstance);
 
         if (loop != null) {
-            setStatus(EditorSetting.RECORDER_STATUS_LOOP_REFUSED + loop);
+            setStatus(RecorderSetting.RECORDER_STATUS_LOOP_REFUSED + loop);
             return false;
         }
 
-        if (!recordingSourceBranch.isWorldShared(recording, child)) {
-            setStatus(EditorSetting.RECORDER_STATUS_OTHER_WORLD + child.getWorldName());
+        if (!recordingSourceBranch.isWorldShared(recordingInstance, childRecordingInstance)) {
+            setStatus(RecorderSetting.RECORDER_STATUS_OTHER_WORLD + childRecordingInstance.getWorldName());
             return false;
         }
 
-        RecordingClipStruct clip = RecordingClipStruct.ofRecording(
-                recordingName, 0f, child.getDuration(), lane, start, RecorderChannel.ALL);
+        RecordingClipInstance recordingClipInstance = recordingTimelineBranch.createRecordingClip(
+                recordingName, 0f, childRecordingInstance.getDuration(), lane, start,
+                RecorderSetting.RECORDER_CHANNEL_MASK_ALL);
 
-        clip.bindChild(child);
-        pickClip(recordingTimelineBranch.placeClip(recording, clip));
+        recordingClipInstance.bindChild(childRecordingInstance);
+        pickClip(recordingTimelineBranch.placeClip(recordingInstance, recordingClipInstance));
         markUnsaved();
+
         return true;
     }
 
-    // The selected clip when the timeline can be edited, null after saying why not
-    private RecordingClipStruct requireSelectedClip() {
+    private RecordingClipInstance requireSelectedClip() {
 
         if (!canArrangeTimeline())
             return null;
 
         if (!isClipIndex(selectedClip)) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_CLIP);
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_CLIP);
             return null;
         }
 
-        return recording.getClips().get(selectedClip);
+        return recordingInstance.getClips().get(selectedClip);
     }
 
-    // Nothing on the timeline changes under a take or an export
-    // The media file a take or a library's drag lays into: the one open, or a new one made for it
     private boolean ensureRecording() {
-        return recording != null || createRecording(resolveDefaultRecordingName());
+        return recordingInstance != null || createRecording(resolveDefaultRecordingName());
     }
 
     private boolean canEditTimeline() {
-        return recording != null && state != RecorderState.RECORDING && state != RecorderState.EXPORTING;
+        return recordingInstance != null && state != RecorderState.RECORDING && state != RecorderState.EXPORTING;
     }
 
-    // Clips laid, moved, cut and joined, and everything they carry, are for a media file: an animation clip's one
-    // clip only shows its keys
     private boolean canArrangeTimeline() {
-        return canEditTimeline() && !recording.isAnimation();
+        return canEditTimeline() && !recordingInstance.isAnimation();
     }
 
     // Drag \\
 
-    // A take picked up from the Palette tab, to be laid where it is let go over the lanes, or picked when
-    // it is let go where it was pressed
-    public void beginTakeDrag(int takeIndex, WindowInstance window, float pressX, float pressY) {
+    public void beginTakeDrag(int takeIndex, WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || !canArrangeTimeline() || !isTakeIndex(takeIndex))
+        if (recordingDragStruct.isActive() || !canArrangeTimeline() || !isTakeIndex(takeIndex))
             return;
 
-        beginDrag(RecorderDragKind.TAKE, takeIndex, EngineSetting.INDEX_NOT_FOUND, window, pressX, pressY, 0f, 0f);
+        beginDrag(
+                RecorderDragKind.TAKE, takeIndex, EngineSetting.INDEX_NOT_FOUND, windowInstance, pressX, pressY, 0f,
+                0f);
     }
 
-    // A sound picked up from the sound library in any window, to be laid where it is let go over the lanes; nothing
-    // is picked up while no recording is open to lay it on
-    public void beginSoundDrag(int soundID, WindowInstance window, float pressX, float pressY) {
+    public void beginSoundDrag(int soundID, WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || !ensureRecording() || !canArrangeTimeline())
+        if (recordingDragStruct.isActive() || !ensureRecording() || !canArrangeTimeline())
             return;
 
-        beginDrag(RecorderDragKind.SOUND, soundID, EngineSetting.INDEX_NOT_FOUND, window, pressX, pressY, 0f, 0f);
+        beginDrag(
+                RecorderDragKind.SOUND, soundID, EngineSetting.INDEX_NOT_FOUND, windowInstance, pressX, pressY, 0f, 0f);
     }
 
-    // A transition picked up from the transitions tool in any window, to be laid on the clip edge it is let go
-    // over; nothing is picked up while no recording is open to lay it on
-    public void beginTransitionDrag(int transitionID, WindowInstance window, float pressX, float pressY) {
+    public void beginTransitionDrag(int transitionID, WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || !canArrangeTimeline())
+        if (recordingDragStruct.isActive() || !canArrangeTimeline())
             return;
 
         beginDrag(RecorderDragKind.TRANSITION, transitionID, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, 0f, 0f);
+                windowInstance, pressX, pressY, 0f, 0f);
     }
 
-    // What a press on the lanes takes hold of, read once where it began: a clip's edge to trim it, a node's notch or a
-    // gesture to retime or move it, a clip to move it — with Shift, to add it to the clips selected or take it from
-    // them should the press not travel — or the empty lanes to scroll the view; the timeline can only be scrolled
-    // under a take or an export
     public void pressLanes(
             float time,
             int lane,
             boolean nameRow,
             boolean extending,
             float secondsPerPixel,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY) {
 
-        if (drag.isActive() || recording == null)
+        if (recordingDragStruct.isActive() || recordingInstance == null)
             return;
 
         if (isHanding()) {
             beginDrag(RecorderDragKind.PAN, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                    window, pressX, pressY, time, 0f);
+                    windowInstance, pressX, pressY, time, 0f);
             return;
         }
 
-        if (recording.isAnimation()) {
-            pressAnimationLayer(window, pressX, pressY, time, lane);
+        if (recordingInstance.isAnimation()) {
+            pressAnimationLayer(windowInstance, pressX, pressY, time, lane);
             return;
         }
 
-        int clipIndex = canArrangeTimeline() ? recording.findClipAt(time, lane) : EngineSetting.INDEX_NOT_FOUND;
+        int clipIndex = canArrangeTimeline() ? recordingInstance.findClipAt(time, lane) : EngineSetting.INDEX_NOT_FOUND;
 
         if (isCutting() && clipIndex != EngineSetting.INDEX_NOT_FOUND) {
             beginDrag(RecorderDragKind.CUT, clipIndex, EngineSetting.INDEX_NOT_FOUND,
-                    window, pressX, pressY, time, 0f);
-            landCut(time, EditorSetting.RECORDER_SNAP_PIXELS * secondsPerPixel);
+                    windowInstance, pressX, pressY, time, 0f);
+            landCut(time, RecorderSetting.RECORDER_SNAP_PIXELS * secondsPerPixel);
             return;
         }
 
         int startEdge = canArrangeTimeline() ? recordingTimelineBranch.findStartEdge(
-                recording, time, lane, EditorSetting.RECORDER_EDGE_GRAB_PIXELS * secondsPerPixel)
+                recordingInstance, time, lane, RecorderSetting.RECORDER_EDGE_GRAB_PIXELS * secondsPerPixel)
                 : EngineSetting.INDEX_NOT_FOUND;
         int endEdge = canArrangeTimeline() ? recordingTimelineBranch.findEndEdge(
-                recording, time, lane, EditorSetting.RECORDER_EDGE_GRAB_PIXELS * secondsPerPixel)
+                recordingInstance, time, lane, RecorderSetting.RECORDER_EDGE_GRAB_PIXELS * secondsPerPixel)
                 : EngineSetting.INDEX_NOT_FOUND;
 
         if (startEdge != EngineSetting.INDEX_NOT_FOUND || endEdge != EngineSetting.INDEX_NOT_FOUND) {
-            beginTrimDrag(time, startEdge, endEdge, clipIndex, window, pressX, pressY);
+            beginTrimDrag(time, startEdge, endEdge, clipIndex, windowInstance, pressX, pressY);
             return;
         }
 
         int transitionTarget = canArrangeTimeline()
-                ? recordingTransitionBranch.findTransitionAt(recording, time, lane, 0f)
+                ? recordingTransitionBranch.findTransitionAt(recordingInstance, time, lane, 0f)
                 : EngineSetting.INDEX_NOT_FOUND;
 
         if (transitionTarget != EngineSetting.INDEX_NOT_FOUND) {
             beginDrag(RecorderDragKind.TRANSITION_LENGTH, recordingTransitionBranch.toClipIndex(transitionTarget),
-                    EngineSetting.INDEX_NOT_FOUND, window, pressX, pressY, time, 0f);
-            drag.aim(transitionTarget);
+                    EngineSetting.INDEX_NOT_FOUND, windowInstance, pressX, pressY, time, 0f);
+            recordingDragStruct.aim(transitionTarget);
             return;
         }
 
         if (clipIndex == EngineSetting.INDEX_NOT_FOUND) {
             beginDrag(RecorderDragKind.PAN, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                    window, pressX, pressY, time, 0f);
+                    windowInstance, pressX, pressY, time, 0f);
             return;
         }
 
-        float notchTolerance = EditorSetting.RECORDER_NOTCH_GRAB_PIXELS * secondsPerPixel;
-        RecordingTakeStruct clipTake = recording.getClips().get(clipIndex).getTake();
-        int nodeIndex = clipTake != null
-                ? recordingNodeBranch.findNodeAt(nodes, clipIndex, clipTake.getPlayerTrack(), time, nameRow,
-                        notchTolerance)
-                : EngineSetting.INDEX_NOT_FOUND;
+        float notchTolerance = RecorderSetting.RECORDER_NOTCH_GRAB_PIXELS * secondsPerPixel;
+        RecordingTakeStruct clipRecordingTakeStruct = recordingInstance.getClips().get(clipIndex).getTake();
+        int nodeIndex =
+                clipRecordingTakeStruct != null
+                        ? recordingNodeBranch.findNodeAt(
+                                nodes, clipIndex, clipRecordingTakeStruct.getPlayerTrack(), time, nameRow,
+                                notchTolerance)
+                        : EngineSetting.INDEX_NOT_FOUND;
 
         if (nodeIndex != EngineSetting.INDEX_NOT_FOUND && isNodeGrabbed(nodes.get(nodeIndex), time, notchTolerance)) {
-            RecordingNodeStruct node = nodes.get(nodeIndex);
-            beginDrag(RecorderDragKind.NODE, clipIndex, nodeIndex, window, pressX, pressY, time,
-                    node.getKind() == RecorderNodeKind.GESTURE ? time - node.getStart() : 0f);
+            RecordingNodeStruct recordingNodeStruct = nodes.get(nodeIndex);
+
+            beginDrag(
+                    RecorderDragKind.NODE, clipIndex, nodeIndex, windowInstance, pressX, pressY, time,
+                    recordingNodeStruct.getKind() == RecorderNodeKind.GESTURE
+                            ? time - recordingNodeStruct.getStart()
+                            : 0f);
             return;
         }
 
-        beginDrag(RecorderDragKind.CLIP, clipIndex, nodeIndex, window, pressX, pressY, time,
-                time - recording.getClips().get(clipIndex).getStart());
-        drag.anchorSelection(extending, false, selectedClips.contains(clipIndex));
+        beginDrag(RecorderDragKind.CLIP, clipIndex, nodeIndex, windowInstance, pressX, pressY, time,
+                time - recordingInstance.getClips().get(clipIndex).getStart());
+        recordingDragStruct.anchorSelection(extending, false, selectedClips.contains(clipIndex));
     }
 
-    // A press on an animation clip's lanes picks the layer under it, its bones then the ones the Layers and Keys tabs
-    // show, and moves the playhead there once let go where it was pressed
-    private void pressAnimationLayer(WindowInstance window, float pressX, float pressY, float time, int lane) {
+    private void pressAnimationLayer(WindowInstance windowInstance, float pressX, float pressY, float time, int lane) {
 
-        int layerClip = recording.findClipAt(time, lane);
+        int layerClip = recordingInstance.findClipAt(time, lane);
 
         if (layerClip != EngineSetting.INDEX_NOT_FOUND && layerClip != selectedClip) {
             pickClip(layerClip);
@@ -2061,27 +1988,24 @@ public class RecorderManager extends ManagerPackage {
         }
 
         beginDrag(RecorderDragKind.PAN, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, time, 0f);
+                windowInstance, pressX, pressY, time, 0f);
     }
 
-    // The pan button pressed over the lanes or the ruler takes hold of the view, whatever lies under the press, and
-    // drags it along under the cursor until let go
-    public void pressViewScroll(WindowInstance window, float pressX, float pressY) {
+    public void pressViewScroll(WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || recording == null)
+        if (recordingDragStruct.isActive() || recordingInstance == null)
             return;
 
         beginDrag(RecorderDragKind.SCROLL, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, 0f, 0f);
+                windowInstance, pressX, pressY, 0f, 0f);
     }
 
-    // The edge of the clip under the press when it has one there, else the nearer of the two edges found
     private void beginTrimDrag(
             float time,
             int startEdge,
             int endEdge,
             int clipIndex,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY) {
 
@@ -2092,36 +2016,35 @@ public class RecorderManager extends ManagerPackage {
         else if (startEdge == EngineSetting.INDEX_NOT_FOUND || endEdge == EngineSetting.INDEX_NOT_FOUND)
             start = startEdge != EngineSetting.INDEX_NOT_FOUND;
         else
-            start = Math.abs(recording.getClips().get(startEdge).getStart() - time)
-                    <= Math.abs(recording.getClips().get(endEdge).getEnd() - time);
+            start = Math.abs(recordingInstance.getClips().get(startEdge).getStart() - time)
+                    <= Math.abs(recordingInstance.getClips().get(endEdge).getEnd() - time);
 
         beginDrag(start ? RecorderDragKind.TRIM_START : RecorderDragKind.TRIM_END, start ? startEdge : endEdge,
-                EngineSetting.INDEX_NOT_FOUND, window, pressX, pressY, time, 0f);
+                EngineSetting.INDEX_NOT_FOUND, windowInstance, pressX, pressY, time, 0f);
     }
 
-    // A gesture is taken hold of anywhere along it, a movement only at the notch it opens with
-    private boolean isNodeGrabbed(RecordingNodeStruct node, float time, float notchTolerance) {
-        return node.isMovable() && (node.getKind() == RecorderNodeKind.GESTURE
-                || recordingNodeBranch.isOnNotch(node, time, notchTolerance));
+    private boolean isNodeGrabbed(RecordingNodeStruct recordingNodeStruct, float time, float notchTolerance) {
+        return recordingNodeStruct.isMovable() && (recordingNodeStruct.getKind() == RecorderNodeKind.GESTURE
+                || recordingNodeBranch.isOnNotch(recordingNodeStruct, time, notchTolerance));
     }
 
     private void beginDrag(
             RecorderDragKind kind,
             int index,
             int nodeIndex,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY,
             float pressTime,
             float grabOffset) {
 
-        drag.begin(kind, index, nodeIndex, window, pressX, pressY, pressTime, grabOffset, view.getStart());
-        drag.land(false, pressTime, EngineSetting.INDEX_NOT_FOUND);
+        recordingDragStruct.begin(
+                kind, index, nodeIndex, windowInstance, pressX, pressY, pressTime, grabOffset,
+                recordingViewStruct.getStart());
+        recordingDragStruct.land(false, pressTime, EngineSetting.INDEX_NOT_FOUND);
         revision++;
     }
 
-    // Where what is carried would land with the cursor where it is now, snapped to the timeline's edges when asked;
-    // a scroll moves the view so the moment pressed stays under the cursor
     public void dragTo(
             float x,
             float y,
@@ -2131,21 +2054,21 @@ public class RecorderManager extends ManagerPackage {
             float secondsPerPixel,
             boolean snapping) {
 
-        if (!drag.isActive())
+        if (!recordingDragStruct.isActive())
             return;
 
-        drag.travel(x, y, EditorSetting.RECORDER_DRAG_THRESHOLD_PIXELS);
+        recordingDragStruct.travel(x, y, RecorderSetting.RECORDER_DRAG_THRESHOLD_PIXELS);
 
-        float tolerance = snapping ? EditorSetting.RECORDER_SNAP_PIXELS * secondsPerPixel : 0f;
+        float tolerance = snapping ? RecorderSetting.RECORDER_SNAP_PIXELS * secondsPerPixel : 0f;
 
-        switch (drag.getKind()) {
+        switch (recordingDragStruct.getKind()) {
             case TAKE, SOUND, RECORDING, NOTE, CLIP -> landSpan(overLanes, time, lane, tolerance);
             case TRIM_START, TRIM_END -> landEdge(time, tolerance);
             case CUT -> landCut(time, tolerance);
             case NODE -> landNode(time);
             case PAN, SCROLL -> panView(x, secondsPerPixel);
             case TRANSITION -> landTransition(overLanes, time, lane,
-                    EditorSetting.RECORDER_EDGE_GRAB_PIXELS * secondsPerPixel);
+                    RecorderSetting.RECORDER_EDGE_GRAB_PIXELS * secondsPerPixel);
             case TRANSITION_LENGTH -> landTransitionLength(time, tolerance);
             case FILTER -> landFilter(overLanes, time, lane);
             case KEY, GRAPH_KEY, HANDLE_IN, HANDLE_OUT, KEYS_PRESS, GRAPH_PRESS, GRAPH_PAN, KEYS_BOX, GRAPH_BOX,
@@ -2154,144 +2077,158 @@ public class RecorderManager extends ManagerPackage {
         }
     }
 
-    // A sound from the sound library carried over the Keys pane's rows, to be added to the take shown there at the
-    // moment under the cursor
     public void dragSoundOverKeys(float x, float y, float time) {
 
-        if (drag.getKind() != RecorderDragKind.SOUND)
+        if (recordingDragStruct.getKind() != RecorderDragKind.SOUND)
             return;
 
-        drag.travel(x, y, EditorSetting.RECORDER_DRAG_THRESHOLD_PIXELS);
-        drag.landOnKeys(time);
+        recordingDragStruct.travel(x, y, RecorderSetting.RECORDER_DRAG_THRESHOLD_PIXELS);
+        recordingDragStruct.landOnKeys(time);
     }
 
-    // The span lands on the lane it would really be laid on, which the tab shows before it is let go
     private void landSpan(boolean overLanes, float time, int lane, float tolerance) {
 
-        if (recording == null) {
-            drag.land(false, time, lane);
+        if (recordingInstance == null) {
+            recordingDragStruct.land(false, time, lane);
             return;
         }
 
-        RecordingClipStruct ignored = drag.getKind() == RecorderDragKind.CLIP
-                ? recording.getClips().get(drag.getIndex())
+        RecordingClipInstance ignoredRecordingClipInstance = recordingDragStruct.getKind() == RecorderDragKind.CLIP
+                ? recordingInstance.getClips().get(recordingDragStruct.getIndex())
                 : null;
         float length = resolveDragLength();
-        float start = Math.max(0f, recordingTimelineBranch.snapSpan(
-                recording, Math.max(0f, time - drag.getGrabOffset()), length, playhead, tolerance, ignored));
+        float start = Math.max(
+                0f,
+                recordingTimelineBranch.snapSpan(
+                        recordingInstance, Math.max(0f, time - recordingDragStruct.getGrabOffset()), length,
+                        playhead, tolerance, ignoredRecordingClipInstance));
 
-        drag.land(overLanes, start,
-                recordingTimelineBranch.resolveLane(recording, start, start + length, lane, ignored));
+        recordingDragStruct.land(
+                overLanes, start,
+                recordingTimelineBranch.resolveLane(
+                        recordingInstance, start, start + length, lane, ignoredRecordingClipInstance));
     }
 
     private void landEdge(float time, float tolerance) {
 
-        RecordingClipStruct clip = recording.getClips().get(drag.getIndex());
-        float snapped = recordingTimelineBranch.snapTime(recording, time, playhead, tolerance, clip);
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingDragStruct.getIndex());
+        float snapped =
+                recordingTimelineBranch.snapTime(recordingInstance, time, playhead, tolerance, recordingClipInstance);
 
-        drag.land(true, drag.getKind() == RecorderDragKind.TRIM_START
-                ? recordingTimelineBranch.resolveTrimStart(recording, clip, snapped)
-                : recordingTimelineBranch.resolveTrimEnd(recording, clip, snapped),
-                clip.getLane());
+        recordingDragStruct.land(true, recordingDragStruct.getKind() == RecorderDragKind.TRIM_START
+                ? recordingTimelineBranch.resolveTrimStart(recordingInstance, recordingClipInstance, snapped)
+                : recordingTimelineBranch.resolveTrimEnd(recordingInstance, recordingClipInstance, snapped),
+                recordingClipInstance.getLane());
     }
 
     private void landCut(float time, float tolerance) {
 
-        RecordingClipStruct clip = recording.getClips().get(drag.getIndex());
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingDragStruct.getIndex());
 
-        drag.land(true, recordingTimelineBranch.resolveCut(recording, clip, time, playhead, tolerance), clip.getLane());
+        recordingDragStruct.land(
+                true,
+                recordingTimelineBranch.resolveCut(recordingInstance, recordingClipInstance, time, playhead, tolerance),
+                recordingClipInstance.getLane());
     }
 
     private void landNode(float time) {
 
-        RecordingClipStruct clip = recording.getClips().get(drag.getIndex());
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingDragStruct.getIndex());
 
-        drag.land(true,
-                recordingNodeBranch.resolveLanding(nodes.get(drag.getNode()), clip, time - drag.getGrabOffset()),
-                clip.getLane());
+        recordingDragStruct.land(
+                true,
+                recordingNodeBranch.resolveLanding(
+                        nodes.get(recordingDragStruct.getNode()), recordingClipInstance,
+                        time - recordingDragStruct.getGrabOffset()),
+                recordingClipInstance.getLane());
     }
 
-    // A transition lands on the clip edge under the cursor, shown as a line at that edge; over no clip it lands
-    // nowhere
     private void landTransition(boolean overLanes, float time, int lane, float tolerance) {
 
         int target = overLanes && canArrangeTimeline()
-                ? recordingTransitionBranch.findDropTarget(recording, time, lane, tolerance)
+                ? recordingTransitionBranch.findDropTarget(recordingInstance, time, lane, tolerance)
                 : EngineSetting.INDEX_NOT_FOUND;
 
-        drag.aim(target);
+        recordingDragStruct.aim(target);
 
         if (target == EngineSetting.INDEX_NOT_FOUND) {
-            drag.land(false, time, lane);
+            recordingDragStruct.land(false, time, lane);
             return;
         }
 
-        RecordingClipStruct clip = recording.getClips().get(recordingTransitionBranch.toClipIndex(target));
+        RecordingClipInstance recordingClipInstance =
+                recordingInstance.getClips().get(recordingTransitionBranch.toClipIndex(target));
 
-        drag.land(true, recordingTransitionBranch.resolveEdgeTime(clip, recordingTransitionBranch.toEdge(target)),
-                clip.getLane());
+        recordingDragStruct.land(
+                true,
+                recordingTransitionBranch.resolveEdgeTime(
+                        recordingClipInstance, recordingTransitionBranch.toEdge(target)),
+                recordingClipInstance.getLane());
     }
 
-    // A filter carried over the lanes lands on the clip under the cursor that shows a picture, which the tab marks
     private void landFilter(boolean overLanes, float time, int lane) {
 
         int target = overLanes && canArrangeTimeline()
-                ? recordingFilterBranch.findDropTarget(recording, time, lane)
+                ? recordingFilterBranch.findDropTarget(recordingInstance, time, lane)
                 : EngineSetting.INDEX_NOT_FOUND;
 
-        drag.aim(target);
+        recordingDragStruct.aim(target);
 
         if (target == EngineSetting.INDEX_NOT_FOUND) {
-            drag.land(false, time, lane);
+            recordingDragStruct.land(false, time, lane);
             return;
         }
 
-        RecordingClipStruct clip = recording.getClips().get(target);
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(target);
 
-        drag.land(true, clip.getStart(), clip.getLane());
+        recordingDragStruct.land(true, recordingClipInstance.getStart(), recordingClipInstance.getLane());
     }
 
-    // The far side of a transition dragged to the moment, snapped as an edge is and held within its clip
     private void landTransitionLength(float time, float tolerance) {
 
-        RecordingClipStruct clip = recording.getClips().get(drag.getIndex());
-        RecorderClipEdge edge = recordingTransitionBranch.toEdge(drag.getTarget());
-        float snapped = recordingTimelineBranch.snapTime(recording, time, playhead, tolerance, clip);
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingDragStruct.getIndex());
+        RecorderClipEdge edge = recordingTransitionBranch.toEdge(recordingDragStruct.getTarget());
+        float snapped =
+                recordingTimelineBranch.snapTime(recordingInstance, time, playhead, tolerance, recordingClipInstance);
 
-        drag.land(true, recordingTransitionBranch.resolveFarSide(clip, edge,
-                recordingTransitionBranch.resolveSecondsTo(clip, edge, snapped)), clip.getLane());
+        recordingDragStruct.land(
+                true,
+                recordingTransitionBranch.resolveFarSide(
+                        recordingClipInstance, edge,
+                        recordingTransitionBranch.resolveSecondsTo(recordingClipInstance, edge, snapped)),
+                recordingClipInstance.getLane());
     }
 
     private void panView(float x, float secondsPerPixel) {
-        if (drag.isMoved() && view.scrollTo(
-                drag.getViewStart() - (x - drag.getPressX()) * secondsPerPixel, resolveTimelineSpan()))
+        if (recordingDragStruct.isMoved()
+                && recordingViewStruct.scrollTo(
+                        recordingDragStruct.getViewStart() - (x - recordingDragStruct.getPressX()) * secondsPerPixel,
+                        resolveTimelineSpan()))
             viewRevision++;
     }
 
-    // Letting go lays, moves, trims or retimes what was carried where it landed; a press that never travelled
-    // selects what it was on instead, or moves the playhead to an empty moment
     public void endDrag() {
 
-        if (!drag.isActive())
+        if (!recordingDragStruct.isActive())
             return;
 
-        RecorderDragKind kind = drag.getKind();
-        int index = drag.getIndex();
-        int nodeIndex = drag.getNode();
-        boolean moved = drag.isMoved();
-        boolean dropped = moved && drag.isOverLanes();
-        boolean droppedOnKeys = drag.isOverKeys();
-        float pressTime = drag.getPressTime();
-        float landingStart = drag.getLandingStart();
-        int landingLane = drag.getLandingLane();
-        boolean extending = drag.isExtending();
-        boolean subtracting = drag.isSubtracting();
-        boolean keySelected = drag.isKeySelected();
-        float reachTime = drag.getReachTime();
-        double pressValue = drag.getPressValue();
-        double reachValue = drag.getReachValue();
-        int target = drag.getTarget();
-        String carriedName = drag.getName();
+        RecorderDragKind kind = recordingDragStruct.getKind();
+        int index = recordingDragStruct.getIndex();
+        int nodeIndex = recordingDragStruct.getNode();
+        boolean moved = recordingDragStruct.isMoved();
+        boolean dropped = moved && recordingDragStruct.isOverLanes();
+        boolean droppedOnKeys = recordingDragStruct.isOverKeys();
+        float pressTime = recordingDragStruct.getPressTime();
+        float landingStart = recordingDragStruct.getLandingStart();
+        int landingLane = recordingDragStruct.getLandingLane();
+        boolean extending = recordingDragStruct.isExtending();
+        boolean subtracting = recordingDragStruct.isSubtracting();
+        boolean keySelected = recordingDragStruct.isKeySelected();
+        float reachTime = recordingDragStruct.getReachTime();
+        double pressValue = recordingDragStruct.getPressValue();
+        double reachValue = recordingDragStruct.getReachValue();
+        int target = recordingDragStruct.getTarget();
+        String carriedName = recordingDragStruct.getName();
         boolean handing = isHanding();
 
         cancelDrag();
@@ -2351,7 +2288,7 @@ public class RecorderManager extends ManagerPackage {
             }
             case CUT -> {
                 if (!cutClip(index, landingStart))
-                    setStatus(EditorSetting.RECORDER_STATUS_CUT_TOO_NEAR);
+                    setStatus(RecorderSetting.RECORDER_STATUS_CUT_TOO_NEAR);
             }
             case TRIM_START, TRIM_END -> {
                 if (moved)
@@ -2373,15 +2310,15 @@ public class RecorderManager extends ManagerPackage {
             }
             case KEY, GRAPH_KEY -> {
                 if (moved && !subtracting)
-                    finishKeyEdit(keySelection.size() == 1
-                            ? EditorSetting.RECORDER_STATUS_KEY_MOVED
-                            : EditorSetting.RECORDER_STATUS_KEYS_MOVED);
+                    finishKeyEdit(recordingKeySelectionStruct.size() == 1
+                            ? RecorderSetting.RECORDER_STATUS_KEY_MOVED
+                            : RecorderSetting.RECORDER_STATUS_KEYS_MOVED);
                 else if (!moved)
                     pickPressedKeys(extending, subtracting, keySelected);
             }
             case HANDLE_IN, HANDLE_OUT -> {
                 if (moved)
-                    finishKeyEdit(EditorSetting.RECORDER_STATUS_KEY_MOVED);
+                    finishKeyEdit(RecorderSetting.RECORDER_STATUS_KEY_MOVED);
                 else
                     selectKey(index);
             }
@@ -2412,47 +2349,44 @@ public class RecorderManager extends ManagerPackage {
 
     public void cancelDrag() {
 
-        if (!drag.isActive())
+        if (!recordingDragStruct.isActive())
             return;
 
-        drag.clear();
+        recordingDragStruct.clear();
         revision++;
     }
 
-    // How long what is carried runs, so the tab can draw where it would land; nothing for what lands at a moment
     public float resolveDragLength() {
-        return switch (drag.getKind()) {
-            case TAKE -> recording.getTakes().get(drag.getIndex()).getDuration();
-            case SOUND -> soundManager.getSoundHandleFromSoundID(drag.getIndex()).getPlayedLength();
-            case RECORDING -> resolveRecordingLength(drag.getName());
-            case NOTE -> (float) recording.getTempo().toSeconds(recording.getBeatTicks());
-            case CLIP -> recording.getClips().get(drag.getIndex()).getLength();
+        return switch (recordingDragStruct.getKind()) {
+            case TAKE -> recordingInstance.getTakes().get(recordingDragStruct.getIndex()).getDuration();
+            case SOUND -> soundManager.getSoundHandleFromSoundID(recordingDragStruct.getIndex()).getPlayedLength();
+            case RECORDING -> resolveRecordingLength(recordingDragStruct.getName());
+            case NOTE -> (float) recordingInstance.getTempo().toSeconds(recordingInstance.getBeatTicks());
+            case CLIP -> recordingInstance.getClips().get(recordingDragStruct.getIndex()).getLength();
             case TRIM_START, TRIM_END, CUT, NODE, PAN, SCROLL, KEY, GRAPH_KEY, HANDLE_IN, HANDLE_OUT, KEYS_PRESS,
                     GRAPH_PRESS, GRAPH_PAN, KEYS_BOX, GRAPH_BOX, SOUND_EVENT, TRANSITION, TRANSITION_LENGTH, FILTER,
                     NONE -> 0f;
         };
     }
 
-    // How long the saved recording of the name runs, nothing when it cannot be read
     private float resolveRecordingLength(String recordingName) {
 
-        RecordingInstance child = recordingSourceBranch.requireChild(recordingName);
+        RecordingInstance childRecordingInstance = recordingSourceBranch.requireChild(recordingName);
 
-        return child != null ? child.getDuration() : 0f;
+        return childRecordingInstance != null ? childRecordingInstance.getDuration() : 0f;
     }
 
     // Nodes \\
 
-    // Selecting a node selects the clip it lies on, and lets every selected key and any transition go
     public void selectNode(int nodeIndex) {
 
         if (!isNodeIndex(nodeIndex))
             return;
 
-        RecordingNodeStruct node = nodes.get(nodeIndex);
+        RecordingNodeStruct recordingNodeStruct = nodes.get(nodeIndex);
 
-        selectClip(node.getClipIndex());
-        anchorNode(node, node.getTakeStart());
+        selectClip(recordingNodeStruct.getClipIndex());
+        anchorNode(recordingNodeStruct, recordingNodeStruct.getTakeStart());
         this.selectedNode = nodeIndex;
         clearTransitionSelection();
         clearKeySelection();
@@ -2468,162 +2402,157 @@ public class RecorderManager extends ManagerPackage {
         stepNodeState(-1);
     }
 
-    // The selected movement does the next or the previous movement state over its run instead
     private void stepNodeState(int step) {
 
-        RecordingNodeStruct node = requireSelectedNode();
+        RecordingNodeStruct recordingNodeStruct = requireSelectedNode();
 
-        if (node == null || node.getKind() != RecorderNodeKind.MOVEMENT)
+        if (recordingNodeStruct == null || recordingNodeStruct.getKind() != RecorderNodeKind.MOVEMENT)
             return;
 
-        recordingNodeBranch.stepState(resolveNodeTrack(node), node, step);
+        recordingNodeBranch.stepState(resolveNodeTrack(recordingNodeStruct), recordingNodeStruct, step);
         markUnsaved();
 
         if (isNodeIndex(selectedNode))
-            setStatus(EditorSetting.RECORDER_STATUS_NODE_CHANGED + nodes.get(selectedNode).getLabel());
+            setStatus(RecorderSetting.RECORDER_STATUS_NODE_CHANGED + nodes.get(selectedNode).getLabel());
     }
 
-    // A movement removed carries on what came before it; a gesture removed leaves the hands free
     public void removeNode() {
 
-        RecordingNodeStruct node = requireSelectedNode();
+        RecordingNodeStruct recordingNodeStruct = requireSelectedNode();
 
-        if (node == null)
+        if (recordingNodeStruct == null)
             return;
 
-        String label = node.getLabel();
+        String label = recordingNodeStruct.getLabel();
 
-        if (node.getKind() == RecorderNodeKind.GESTURE) {
-            recordingNodeBranch.removeGesture(resolveNodeTrack(node), node);
+        if (recordingNodeStruct.getKind() == RecorderNodeKind.GESTURE) {
+            recordingNodeBranch.removeGesture(resolveNodeTrack(recordingNodeStruct), recordingNodeStruct);
             clearNodeSelection();
-        } else if (!recordingNodeBranch.removeMovement(resolveNodeTrack(node), node)) {
-            setStatus(EditorSetting.RECORDER_STATUS_ONLY_MOVEMENT);
+        } else if (!recordingNodeBranch.removeMovement(resolveNodeTrack(recordingNodeStruct), recordingNodeStruct)) {
+            setStatus(RecorderSetting.RECORDER_STATUS_ONLY_MOVEMENT);
             return;
         }
 
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_NODE_REMOVED + label);
+        setStatus(RecorderSetting.RECORDER_STATUS_NODE_REMOVED + label);
     }
 
-    // A movement dragged opens at the moment instead; a gesture dragged plays from it instead
     public void moveNode(int nodeIndex, float time) {
 
         if (!isNodeIndex(nodeIndex) || !canArrangeTimeline())
             return;
 
-        RecordingNodeStruct node = nodes.get(nodeIndex);
+        RecordingNodeStruct recordingNodeStruct = nodes.get(nodeIndex);
 
-        if (!node.isMovable())
+        if (!recordingNodeStruct.isMovable())
             return;
 
-        RecordingClipStruct clip = recording.getClips().get(node.getClipIndex());
-        float takeTime = clip.toChildTime(recordingNodeBranch.resolveLanding(node, clip, time));
-        String label = node.getLabel();
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingNodeStruct.getClipIndex());
+        float takeTime = recordingClipInstance.toChildTime(
+                recordingNodeBranch.resolveLanding(recordingNodeStruct, recordingClipInstance, time));
+        String label = recordingNodeStruct.getLabel();
 
-        if (node.getKind() == RecorderNodeKind.MOVEMENT)
-            recordingNodeBranch.retimeMovement(resolveNodeTrack(node), node, takeTime);
+        if (recordingNodeStruct.getKind() == RecorderNodeKind.MOVEMENT)
+            recordingNodeBranch.retimeMovement(resolveNodeTrack(recordingNodeStruct), recordingNodeStruct, takeTime);
         else
-            recordingNodeBranch.moveGesture(resolveNodeTrack(node), node, takeTime);
+            recordingNodeBranch.moveGesture(resolveNodeTrack(recordingNodeStruct), recordingNodeStruct, takeTime);
 
-        focusClip(node.getClipIndex());
-        anchorNode(node, takeTime);
+        focusClip(recordingNodeStruct.getClipIndex());
+        anchorNode(recordingNodeStruct, takeTime);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_RETIMED + label);
+        setStatus(RecorderSetting.RECORDER_STATUS_RETIMED + label);
     }
 
-    // The selected node when the timeline can be edited, null after saying why not
     private RecordingNodeStruct requireSelectedNode() {
 
         if (!canArrangeTimeline())
             return null;
 
         if (!isNodeIndex(selectedNode)) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_NODE);
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_NODE);
             return null;
         }
 
         return nodes.get(selectedNode);
     }
 
-    private RecordingBodyTrackStruct resolveNodeTrack(RecordingNodeStruct node) {
-        return node.getTrack();
+    private RecordingBodyTrackStruct resolveNodeTrack(RecordingNodeStruct recordingNodeStruct) {
+        return recordingNodeStruct.getTrack();
     }
 
-    // The selection follows a node through rebuilds by its clip, whose it is, its kind and a moment of its run
-    private void anchorNode(RecordingNodeStruct node, float takeTime) {
-        this.selectedNodeClip = node.getClipIndex();
-        this.selectedNodeTrack = node.getTrack();
-        this.selectedNodeKind = node.getKind();
+    private void anchorNode(RecordingNodeStruct recordingNodeStruct, float takeTime) {
+
+        this.selectedNodeClip = recordingNodeStruct.getClipIndex();
+        this.selectedNodeRecordingBodyTrackStruct = recordingNodeStruct.getTrack();
+        this.selectedNodeKind = recordingNodeStruct.getKind();
         this.selectedNodeTime = takeTime;
     }
 
     private void clearNodeSelection() {
+
         this.selectedNode = EngineSetting.INDEX_NOT_FOUND;
         this.selectedNodeClip = EngineSetting.INDEX_NOT_FOUND;
-        this.selectedNodeTrack = null;
+        this.selectedNodeRecordingBodyTrackStruct = null;
         this.selectedNodeKind = null;
     }
 
-    // Every clip's nodes read again from the takes, the selected node found again among them
     private void rebuildNodes() {
 
-        recordingNodeBranch.collectNodes(recording, nodes);
+        recordingNodeBranch.collectNodes(recordingInstance, nodes);
 
-        this.selectedNode = selectedNodeKind != null
-                ? recordingNodeBranch.findNode(
-                        nodes, selectedNodeClip, selectedNodeTrack, selectedNodeKind, selectedNodeTime)
-                : EngineSetting.INDEX_NOT_FOUND;
+        this.selectedNode =
+                selectedNodeKind != null
+                        ? recordingNodeBranch.findNode(
+                                nodes, selectedNodeClip, selectedNodeRecordingBodyTrackStruct, selectedNodeKind,
+                                selectedNodeTime)
+                        : EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Music \\
 
-    // A note clip laid from the moment on the lane: one note of the instrument at the pitch, a beat long, struck at
-    // RECORDER_NOTE_VELOCITY; it is stretched and cut on the timeline like any clip, its note always filling it
     public void placeNote(String instrumentName, int pitch, float start, int lane) {
 
         if (!canArrangeTimeline())
             return;
 
         int startTick = toTick(start);
-        float from = (float) recording.getTempo().toSeconds(startTick);
-        float to = (float) recording.getTempo().toSeconds(startTick + recording.getBeatTicks());
-        SongClipStruct note = createNoteClip(
+        float from = (float) recordingInstance.getTempo().toSeconds(startTick);
+        float to = (float) recordingInstance.getTempo().toSeconds(startTick + recordingInstance.getBeatTicks());
+        SongClipStruct noteSongClipStruct = createNoteClip(
                 instrumentName,
                 pitch,
-                EditorSetting.RECORDER_NOTE_VELOCITY,
-                recording.getBeatTicks(),
+                RecorderSetting.RECORDER_NOTE_VELOCITY,
+                recordingInstance.getBeatTicks(),
                 MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
                 MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE);
-        RecordingClipStruct clip = RecordingClipStruct.ofNotes(note, 0f, to - from, lane, from);
+        RecordingClipInstance recordingClipInstance =
+                recordingTimelineBranch.createNotesClip(noteSongClipStruct, 0f, to - from, lane, from);
 
-        recordingSourceBranch.bindClip(recording, clip);
-        pickClip(recordingTimelineBranch.placeClip(recording, clip));
+        recordingSourceBranch.bindClip(recordingInstance, recordingClipInstance);
+        pickClip(recordingTimelineBranch.placeClip(recordingInstance, recordingClipInstance));
         soundRevision++;
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_NOTE_PLACED + clip.resolveLabelName());
+        setStatus(RecorderSetting.RECORDER_STATUS_NOTE_PLACED + recordingClipInstance.resolveLabelName());
     }
 
-    // A note clip's note made to run its whole length again from its first tick, after its span changed: stretched,
-    // it holds the note longer and fades on release where it ends; cut, each piece strikes a note of its own
-    private void fitNoteClip(RecordingClipStruct clip) {
+    private void fitNoteClip(RecordingClipInstance recordingClipInstance) {
 
-        if (!clip.isNoteClip())
+        if (!recordingClipInstance.isNoteClip())
             return;
 
-        SongClipStruct note = clip.getSongClip();
-        int length = Math.max(1, toTick(clip.getEnd()) - toTick(clip.getStart()));
+        SongClipStruct noteSongClipStruct = recordingClipInstance.getSongClip();
+        int length = Math.max(1, toTick(recordingClipInstance.getEnd()) - toTick(recordingClipInstance.getStart()));
 
-        clip.setSpan(0f, clip.getLength());
-        replaceSongClip(clip, createNoteClip(
-                note.getInstrumentName(),
-                note.getNotePitch(0),
-                note.getNoteVelocity(0),
+        recordingClipInstance.setSpan(0f, recordingClipInstance.getLength());
+        replaceSongClip(recordingClipInstance, createNoteClip(
+                noteSongClipStruct.getInstrumentName(),
+                noteSongClipStruct.getNotePitch(0),
+                noteSongClipStruct.getNoteVelocity(0),
                 length,
-                note.getVolume(),
-                note.getTranspose()));
+                noteSongClipStruct.getVolume(),
+                noteSongClipStruct.getTranspose()));
     }
 
-    // The one way a note clip's codec clip is made: a notes clip holding one note from its first tick to its end
     private SongClipStruct createNoteClip(
             String instrumentName,
             int pitch,
@@ -2654,70 +2583,67 @@ public class RecorderManager extends ManagerPackage {
                 MusicSetting.SONG_REFERENCE_NONE);
     }
 
-    // The clip's codec clip replaced whole by an edit — its notes, instrument, volume or transpose — the clip bound
-    // again to play it and the timeline's voices stopped so it is heard as it now stands
-    public void replaceSongClip(RecordingClipStruct clip, SongClipStruct songClip) {
+    public void replaceSongClip(RecordingClipInstance recordingClipInstance, SongClipStruct songClipStruct) {
 
-        if (recording == null || !recording.getClips().contains(clip))
+        if (recordingInstance == null || !recordingInstance.getClips().contains(recordingClipInstance))
             return;
 
-        clip.setSongClip(songClip);
-        recordingSourceBranch.bindClip(recording, clip);
+        recordingClipInstance.setSongClip(songClipStruct);
+        recordingSourceBranch.bindClip(recordingInstance, recordingClipInstance);
         soundRevision++;
         markUnsaved();
     }
 
-    // The tick of the open recording's tempo map a moment falls on
     public int toTick(float time) {
-        return (int) Math.round(recording.getTempo().toTicks(time));
+        return (int) Math.round(recordingInstance.getTempo().toTicks(time));
     }
 
     // Tempo, Meter and Key \\
 
-    // The tempo the open recording starts at set, every later change kept; each clip timed by the tempo map keeps its
-    // place in bars and beats, every other keeps its moment
     public void setTempo(float bpm) {
 
         if (!canArrangeTimeline())
             return;
 
-        SongTempoStruct previous = recording.getTempo();
-        int[] ticks = new int[previous.getChangeCount()];
+        SongTempoStruct previousSongTempoStruct = recordingInstance.getTempo();
+        int[] ticks = new int[previousSongTempoStruct.getChangeCount()];
         float[] bpms = new float[ticks.length];
 
         for (int i = 0; i < ticks.length; i++) {
-            ticks[i] = previous.getTick(i);
-            bpms[i] = previous.getBpm(i);
+            ticks[i] = previousSongTempoStruct.getTick(i);
+            bpms[i] = previousSongTempoStruct.getBpm(i);
         }
 
-        bpms[0] = Math.clamp(Math.round(bpm * EditorSetting.RECORDER_BPM_PRECISION)
-                / EditorSetting.RECORDER_BPM_PRECISION, MusicSetting.SONG_BPM_MIN, MusicSetting.SONG_BPM_MAX);
-        retime(previous, new SongTempoStruct(ticks, bpms));
+        bpms[0] = Math.clamp(Math.round(bpm * RecorderSetting.RECORDER_BPM_PRECISION)
+                / RecorderSetting.RECORDER_BPM_PRECISION, MusicSetting.SONG_BPM_MIN, MusicSetting.SONG_BPM_MAX);
+        retime(previousSongTempoStruct, new SongTempoStruct(ticks, bpms));
     }
 
-    private void retime(SongTempoStruct previous, SongTempoStruct next) {
+    private void retime(SongTempoStruct previousSongTempoStruct, SongTempoStruct nextSongTempoStruct) {
 
-        ObjectArrayList<RecordingClipStruct> clips = recording.getClips();
+        ObjectArrayList<RecordingClipInstance> clips = recordingInstance.getClips();
 
         for (int i = 0; i < clips.size(); i++) {
 
-            RecordingClipStruct clip = clips.get(i);
-            double startTick = previous.toTicks(clip.getStart());
-            float start = (float) next.toSeconds(startTick);
+            RecordingClipInstance recordingClipInstance = clips.get(i);
+            double startTick = previousSongTempoStruct.toTicks(recordingClipInstance.getStart());
+            float start = (float) nextSongTempoStruct.toSeconds(startTick);
 
-            if (clip.getSongClip() != null) {
+            if (recordingClipInstance.getSongClip() != null) {
 
-                float origin = (float) next.toSeconds(previous.toTicks(clip.getOrigin()));
-                float end = (float) next.toSeconds(previous.toTicks(clip.getEnd()));
+                float origin = (float) nextSongTempoStruct.toSeconds(
+                        previousSongTempoStruct.toTicks(recordingClipInstance.getOrigin()));
+                float end = (float) nextSongTempoStruct.toSeconds(
+                        previousSongTempoStruct.toTicks(recordingClipInstance.getEnd()));
 
-                clip.setSpan(start - origin, end - origin);
+                recordingClipInstance.setSpan(start - origin, end - origin);
             }
 
-            clip.setStart(start);
+            recordingClipInstance.setStart(start);
         }
 
-        this.playhead = (float) next.toSeconds(previous.toTicks(playhead));
-        recording.setTempo(next);
+        this.playhead = (float) nextSongTempoStruct.toSeconds(previousSongTempoStruct.toTicks(playhead));
+        recordingInstance.setTempo(nextSongTempoStruct);
         rebindMusic();
     }
 
@@ -2727,22 +2653,22 @@ public class RecorderManager extends ManagerPackage {
                 || beatUnit < 1 || beatUnit > MusicSetting.SONG_BEAT_UNIT_MAX || Integer.bitCount(beatUnit) != 1)
             return;
 
-        recording.setMeter(beatsPerBar, beatUnit);
+        recordingInstance.setMeter(beatsPerBar, beatUnit);
         rebindMusic();
     }
 
     public void setKey(int keyRoot, NoteScale keyScale) {
 
-        if (recording == null)
+        if (recordingInstance == null)
             return;
 
-        recording.setKey(Math.floorMod(keyRoot, MusicSetting.NOTE_SEMITONES_PER_OCTAVE), keyScale);
+        recordingInstance.setKey(Math.floorMod(keyRoot, MusicSetting.NOTE_SEMITONES_PER_OCTAVE), keyScale);
         markUnsaved();
     }
 
-    // Every clip bound again after the tempo map or meter moves, and heard again as it now stands
     private void rebindMusic() {
-        recordingSourceBranch.bind(recording);
+
+        recordingSourceBranch.bind(recordingInstance);
         soundRevision++;
         viewRevision++;
         markUnsaved();
@@ -2750,10 +2676,9 @@ public class RecorderManager extends ManagerPackage {
 
     // Mixer \\
 
-    // The lane whose mix the Properties tab shows
     public void selectLane(int lane) {
 
-        if (recording == null || lane < 0 || lane >= recording.getLaneCount())
+        if (recordingInstance == null || lane < 0 || lane >= recordingInstance.getLaneCount())
             return;
 
         this.selectedLane = lane;
@@ -2762,42 +2687,41 @@ public class RecorderManager extends ManagerPackage {
 
     public void setLaneName(int lane, String name) {
         if (isLaneIndex(lane)) {
-            recording.getLane(lane).setName(name);
+            recordingInstance.getLane(lane).setName(name);
             markUnsaved();
         }
     }
 
     public void setLaneVolume(int lane, float volume) {
         if (isLaneIndex(lane)) {
-            recording.getLane(lane).setVolume(volume);
+            recordingInstance.getLane(lane).setVolume(volume);
             markUnsaved();
         }
     }
 
     public void setLanePan(int lane, float pan) {
         if (isLaneIndex(lane)) {
-            recording.getLane(lane).setPan(pan);
+            recordingInstance.getLane(lane).setPan(pan);
             markUnsaved();
         }
     }
 
     public void toggleLaneMute(int lane) {
         if (isLaneIndex(lane)) {
-            recording.getLane(lane).setMuted(!recording.getLane(lane).isMuted());
+            recordingInstance.getLane(lane).setMuted(!recordingInstance.getLane(lane).isMuted());
             markUnsaved();
         }
     }
 
     public void toggleLaneSolo(int lane) {
         if (isLaneIndex(lane)) {
-            recording.getLane(lane).setSolo(!recording.getLane(lane).isSolo());
+            recordingInstance.getLane(lane).setSolo(!recordingInstance.getLane(lane).isSolo());
             markUnsaved();
         }
     }
 
-    // The selected lane's name as the rename dialog opens on it
     public String formatLaneNameInput() {
-        return recording.getLane(selectedLane).getName();
+        return recordingInstance.getLane(selectedLane).getName();
     }
 
     public boolean isLaneNameValid(String text) {
@@ -2809,17 +2733,15 @@ public class RecorderManager extends ManagerPackage {
     }
 
     private boolean isLaneIndex(int lane) {
-        return recording != null && lane >= 0 && lane < recording.getLaneCount();
+        return recordingInstance != null && lane >= 0 && lane < recordingInstance.getLaneCount();
     }
 
-    // Export \\
+    // Music Export \\
 
-    // The open media file's music written as a Standard MIDI File among the player's songs; the sound clips MIDI
-    // cannot hold are counted in the status
     public void exportMidi() {
 
-        if (recording == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_RECORDING);
+        if (recordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_RECORDING);
             return;
         }
 
@@ -2827,31 +2749,29 @@ public class RecorderManager extends ManagerPackage {
             return;
 
         File file = new File(new File(internal.path, EngineSetting.MEDIA_USER_DIRECTORY),
-                recording.getRecordingName() + EditorSetting.RECORDER_EXTENSION_SEPARATOR
+                recordingInstance.getRecordingName() + RecorderSetting.RECORDER_EXTENSION_SEPARATOR
                         + MusicSetting.SONG_USER_FILE_EXTENSION);
 
         file.getParentFile().mkdirs();
 
         try {
-            int leftOut = SongMidiUtility.write(recordingMusicBranch.toSong(recording, true), file, instrumentManager);
+            int leftOut = SongMidiUtility.write(
+                    recordingMusicBranch.toSong(recordingInstance, true), file, instrumentManager);
 
             setStatus(leftOut == 0
-                    ? EditorSetting.RECORDER_STATUS_MIDI_EXPORTED + file.getAbsolutePath()
-                    : String.format(EditorSetting.RECORDER_STATUS_MIDI_EXPORTED_FORMAT, file.getAbsolutePath(),
+                    ? RecorderSetting.RECORDER_STATUS_MIDI_EXPORTED + file.getAbsolutePath()
+                    : String.format(RecorderSetting.RECORDER_STATUS_MIDI_EXPORTED_FORMAT, file.getAbsolutePath(),
                             leftOut));
         } catch (InternalException e) {
-            setStatus(EditorSetting.RECORDER_STATUS_MIDI_FAILED + e.getMessage());
+            setStatus(RecorderSetting.RECORDER_STATUS_MIDI_FAILED + e.getMessage());
         }
     }
 
-    // Music — a media file with no picture — exported as the game's own: its song written by the song codec and its
-    // sound rendered offline beside it, under the export directory laid out as the project's assets are, so both are
-    // dragged into the project as they lie; the render runs through the thread pipeline, its progress shown in the
-    // status line
+    // Music
     public void exportMusic() {
 
-        if (recording == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_RECORDING);
+        if (recordingInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_RECORDING);
             return;
         }
 
@@ -2859,29 +2779,28 @@ public class RecorderManager extends ManagerPackage {
             return;
 
         if (recordingRenderBranch.isRunning()) {
-            setStatus(EditorSetting.RECORDER_STATUS_RENDER_RUNNING);
+            setStatus(RecorderSetting.RECORDER_STATUS_RENDER_RUNNING);
             return;
         }
 
         saveRecording();
 
-        String recordingName = recording.getRecordingName();
+        String recordingName = recordingInstance.getRecordingName();
         File songFile = ArpgUtility.resolveFile(
-                new File(exportDirectory, EditorSetting.RECORDER_EXPORT_SONG_DIRECTORY), recordingName);
-        File soundFile = new File(new File(exportDirectory, EditorSetting.RECORDER_EXPORT_SOUND_DIRECTORY),
-                recordingName + EditorSetting.RECORDER_EXTENSION_SEPARATOR + EngineSetting.SOUND_FILE_EXTENSION);
+                new File(exportDirectory, RecorderSetting.RECORDER_EXPORT_SONG_DIRECTORY), recordingName);
+        File soundFile = new File(new File(exportDirectory, RecorderSetting.RECORDER_EXPORT_SOUND_DIRECTORY),
+                recordingName + RecorderSetting.RECORDER_EXTENSION_SEPARATOR + EngineSetting.SOUND_FILE_EXTENSION);
 
-        if (!recordingMusicBranch.writeSong(songFile, recording)) {
-            setStatus(EditorSetting.RECORDER_STATUS_SAVE_FAILED + songFile.getAbsolutePath());
+        if (!recordingMusicBranch.writeSong(songFile, recordingInstance)) {
+            setStatus(RecorderSetting.RECORDER_STATUS_SAVE_FAILED + songFile.getAbsolutePath());
             return;
         }
 
-        String refusal = recordingRenderBranch.begin(soundFile, recordingMusicBranch.toSong(recording, true));
+        String refusal = recordingRenderBranch.begin(soundFile, recordingMusicBranch.toSong(recordingInstance, true));
 
-        setStatus(refusal != null ? refusal : EditorSetting.RECORDER_STATUS_RENDERING_FORMAT.formatted(0));
+        setStatus(refusal != null ? refusal : RecorderSetting.RECORDER_STATUS_RENDERING_FORMAT.formatted(0));
     }
 
-    // While a render runs its progress is shown a step at a time, and its last word once it ends
     private void updateRender() {
 
         if (!recordingRenderBranch.isRunning() && !recordingRenderBranch.isFinished())
@@ -2896,14 +2815,12 @@ public class RecorderManager extends ManagerPackage {
 
         if (percent != renderPercent) {
             this.renderPercent = percent;
-            setStatus(EditorSetting.RECORDER_STATUS_RENDERING_FORMAT.formatted(percent));
+            setStatus(RecorderSetting.RECORDER_STATUS_RENDERING_FORMAT.formatted(percent));
         }
     }
 
     // Rows \\
 
-    // The rows a Recorder or Timeline tab shows in the Properties tab: the tempo, meter and key; or the
-    // lane selected's mix and the clip selected's instrument, volume and transpose
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows, boolean timeline) {
         if (timeline)
             recordingRowBranch.buildTimelineRows(rows);
@@ -2911,35 +2828,30 @@ public class RecorderManager extends ManagerPackage {
             recordingRowBranch.buildTransportRows(rows);
     }
 
-    // The rows the Properties tab lists first while a Recorder tab is worked in: the channels armed and the export
     public void buildSettingsRows(ObjectArrayList<CharacterViewRowStruct> rows) {
         recordingRowBranch.buildSettingsRows(rows);
     }
 
-    // The rows the Properties tab lists first while the Keys or Keys Graph tab is worked in: the keys selected
     public void buildKeyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
         recordingRowBranch.buildKeyRows(rows);
     }
 
-    // What the Properties tab is titled while the Keys tabs or the Timeline is worked in: the keys, or the lane's mix
-    // of a media file, which an animation clip's layer has none of
     public String getRowsTitle(boolean keys) {
 
         if (keys)
-            return EditorSetting.RECORDER_KEYS_PROPERTIES_TITLE;
+            return RecorderSetting.RECORDER_KEYS_PROPERTIES_TITLE;
 
-        return recording != null && recording.isAnimation()
-                ? EditorSetting.RECORDER_ANIMATION_PROPERTIES_TITLE
-                : EditorSetting.RECORDER_TIMELINE_PROPERTIES_TITLE;
+        return recordingInstance != null && recordingInstance.isAnimation()
+                ? RecorderSetting.RECORDER_ANIMATION_PROPERTIES_TITLE
+                : RecorderSetting.RECORDER_TIMELINE_PROPERTIES_TITLE;
     }
 
-    // Moves whenever the keys, the curve picked or anything else the recorder shows may have changed
     public int getKeyRowRevision() {
         return revision + keysRevision;
     }
 
-    // Every step of one row in a row is one step of the undo history, so a slider dragged undoes at once
     public void stepRow(String key, int steps) {
+
         recordingHistoryBranch.beginRow(key);
         recordingRowBranch.step(key, steps);
         recordingHistoryBranch.endRow();
@@ -2963,9 +2875,6 @@ public class RecorderManager extends ManagerPackage {
 
     // Selection \\
 
-    // What is selected in the pane worked in last removed as one: on the Keys pane the keys, else the sound, else
-    // the node; on the Timeline the transition, else the node, else every clip selected, so a clip whose take is a
-    // sound alone leaves the timeline rather than losing its sound
     public void deleteSelection() {
 
         if (pane == RecorderPane.KEYS) {
@@ -2986,15 +2895,14 @@ public class RecorderManager extends ManagerPackage {
         removeClip();
     }
 
-    // The keys selected, else the sound, else the node; with none of them, the status says no key is selected
     private void deleteKeysPaneSelection() {
 
-        if (keySelection.isEmpty() && isSoundIndex(selectedSound)) {
+        if (recordingKeySelectionStruct.isEmpty() && isSoundIndex(selectedSound)) {
             removeSound();
             return;
         }
 
-        if (keySelection.isEmpty() && isNodeIndex(selectedNode)) {
+        if (recordingKeySelectionStruct.isEmpty() && isNodeIndex(selectedNode)) {
             removeNode();
             return;
         }
@@ -3004,74 +2912,63 @@ public class RecorderManager extends ManagerPackage {
 
     // History \\
 
-    // True while a session runs the open media file in a window, playing, recording or exporting it, which is never
-    // changed under it; held at the playhead it is, the window playing it again as it now stands, and an animation clip
-    // plays in no window, so it is undone and redone while it plays
     private boolean isHeldBySession() {
-        return state.isSession() && state != RecorderState.PAUSED && !recording.isAnimation();
+        return state.isSession() && state != RecorderState.PAUSED && !recordingInstance.isAnimation();
     }
 
-    // A Preview held at the playhead let go, so what changes which media file is open runs as it does with none
     private void releaseHeldPreview() {
         if (state == RecorderState.PAUSED)
             endEverySession();
     }
 
-    // The open recording put back as it stood before the last edit, refused while a session plays it in a window
     public void undo() {
 
-        if (recording == null || isHeldBySession() || drag.isActive())
+        if (recordingInstance == null || isHeldBySession() || recordingDragStruct.isActive())
             return;
 
         ArpgObjectStruct step = recordingHistoryBranch.undo();
 
         if (step == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NOTHING_TO_UNDO);
+            setStatus(RecorderSetting.RECORDER_STATUS_NOTHING_TO_UNDO);
             return;
         }
 
-        restore(step, EditorSetting.RECORDER_STATUS_UNDONE);
+        restore(step, RecorderSetting.RECORDER_STATUS_UNDONE);
     }
 
     public void redo() {
 
-        if (recording == null || isHeldBySession() || drag.isActive())
+        if (recordingInstance == null || isHeldBySession() || recordingDragStruct.isActive())
             return;
 
         ArpgObjectStruct step = recordingHistoryBranch.redo();
 
         if (step == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NOTHING_TO_REDO);
+            setStatus(RecorderSetting.RECORDER_STATUS_NOTHING_TO_REDO);
             return;
         }
 
-        restore(step, EditorSetting.RECORDER_STATUS_REDONE);
+        restore(step, RecorderSetting.RECORDER_STATUS_REDONE);
     }
 
-    // The recording a step holds made the open one in place of the one open, unsaved, the playhead, the view, the
-    // clips, the layer, the curve and the keys selected kept wherever they still fit; a step that cannot be read
-    // leaves the recording as it is and the history begun again from it
     private void restore(ArpgObjectStruct step, String status) {
 
-        String recordingName = recording.getRecordingName();
-        RecordingInstance restored = recording.isAnimation()
+        String recordingName = recordingInstance.getRecordingName();
+        RecordingInstance restoredRecordingInstance = recordingInstance.isAnimation()
                 ? recordingAnimationBranch.parse(step, recordingName)
                 : recordingFileBranch.parse(
-                        step, recordingName, EditorSetting.RECORDER_HISTORY_ORIGIN_PREFIX + recordingName);
+                        step, recordingName, RecorderSetting.RECORDER_HISTORY_ORIGIN_PREFIX + recordingName);
 
-        if (restored == null) {
-            recordingHistoryBranch.reset(recording);
-            setStatus(EditorSetting.RECORDER_STATUS_UNREADABLE + recordingName);
+        if (restoredRecordingInstance == null) {
+            recordingHistoryBranch.reset(recordingInstance);
+            setStatus(RecorderSetting.RECORDER_STATUS_UNREADABLE + recordingName);
             return;
         }
 
-        replaceRecording(restored, status);
+        replaceRecording(restoredRecordingInstance, status);
     }
 
-    // A recording made the open one in place of the one open, as a step of the history or a change made to an open
-    // animation clip elsewhere brings it back: unsaved, the playhead, the view, the clips, the layer, the curve and
-    // the keys selected kept wherever they still fit
-    private void replaceRecording(RecordingInstance restored, String status) {
+    private void replaceRecording(RecordingInstance restoredRecordingInstance, String status) {
 
         int keptClip = selectedClip;
         int keptLayer = keyLayer;
@@ -3085,11 +2982,11 @@ public class RecorderManager extends ManagerPackage {
         keptClips.addAll(selectedClips);
         keepKeySelection();
 
-        adoptRecording(restored);
+        adoptRecording(restoredRecordingInstance);
         clearSelection();
         restoreClipSelection(keptClip);
         this.unsaved = true;
-        this.playhead = Math.min(playhead, recording.getDuration());
+        this.playhead = Math.min(playhead, recordingInstance.getDuration());
         rebuildNodes();
         updateKeyTracks();
         restoreKeySelection(keptLayer, keptSlot, keptKey, keptSound);
@@ -3112,15 +3009,14 @@ public class RecorderManager extends ManagerPackage {
             focusClip(selectedClips.getInt(selectedClips.size() - 1));
     }
 
-    // The layer and curve picked again, and the keys or the sound selected on it that it still holds
     private void restoreKeySelection(int keptLayer, int keptSlot, int keptKey, int keptSound) {
 
-        if (keptLayer == EditorSetting.RECORDER_KEY_LAYER_NONE)
+        if (keptLayer == RecorderSetting.RECORDER_KEY_LAYER_NONE)
             return;
 
         selectCurve(keptLayer, keptSlot);
 
-        if (keptLayer == EditorSetting.RECORDER_KEY_TRACK_SOUNDS) {
+        if (keptLayer == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS) {
             selectSound(keptSound);
             return;
         }
@@ -3137,38 +3033,38 @@ public class RecorderManager extends ManagerPackage {
                     || keptKeys.getInt(i) >= keyTracks.get(trackIndex).getCurve(slot).size())
                 continue;
 
-            keySelection.add(keyTracks.get(trackIndex), slot, keptKeys.getInt(i));
+            recordingKeySelectionStruct.add(keyTracks.get(trackIndex), slot, keptKeys.getInt(i));
         }
 
-        this.selectedKey = keySelection.contains(selectedTrack, selectedSlot, keptKey)
-                ? keptKey
-                : keySelection.findLastOn(selectedTrack, selectedSlot);
+        this.selectedKey =
+                recordingKeySelectionStruct.contains(selectedRecordingCurveTrackStruct, selectedSlot, keptKey)
+                        ? keptKey
+                        : recordingKeySelectionStruct.findLastOn(selectedRecordingCurveTrackStruct, selectedSlot);
     }
 
-    // Every key selected kept by its track's place, its curve's slot and its own, which a recording put back keeps
     private void keepKeySelection() {
 
         keptKeyTracks.clear();
         keptKeySlots.clear();
         keptKeys.clear();
 
-        for (int i = 0; i < keySelection.size(); i++) {
-            keptKeyTracks.add(keyTracks.indexOf(keySelection.getTrack(i)));
-            keptKeySlots.add(keySelection.getSlot(i));
-            keptKeys.add(keySelection.getKey(i));
+        for (int i = 0; i < recordingKeySelectionStruct.size(); i++) {
+            keptKeyTracks.add(keyTracks.indexOf(recordingKeySelectionStruct.getTrack(i)));
+            keptKeySlots.add(recordingKeySelectionStruct.getSlot(i));
+            keptKeys.add(recordingKeySelectionStruct.getKey(i));
         }
     }
 
     // Pane \\
 
     public void showPane(RecorderPane shown) {
+
         this.pane = shown;
         revision++;
     }
 
     // Layers \\
 
-    // The stack the Layers tab lists while a pane is worked in: the tracks of the selected clip's take
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
         recordingLayerBranch.buildLayers(roots);
     }
@@ -3181,46 +3077,39 @@ public class RecorderManager extends ManagerPackage {
         recordingLayerBranch.selectLayer(layerKey);
     }
 
-    // The rows the Palette tab lists while any Recorder tab is worked in: every take of the open media file
     public void buildTakeRows(ObjectArrayList<CharacterViewRowStruct> rows) {
         recordingLayerBranch.buildTakeRows(rows);
     }
 
-    // The take a Palette row's key names, -1 for any other row
     public int findTakeRow(String rowKey) {
         return recordingLayerBranch.findTake(rowKey);
     }
 
-    // The media file a Palette row's key names, null for any other row
     public String findMediaRow(String rowKey) {
         return recordingLayerBranch.findMedia(rowKey);
     }
 
-    // Moves whenever the takes, the take shown or the layer picked may have changed
     public int getLayerRevision() {
         return revision + layerRevision;
     }
 
     // Curves \\
 
-    // Every track of the take that recorded anything, queued to have each value it holds laid on keys
-    private void queueCurves(RecordingTakeStruct queued) {
-        collectCurveTracks(queued, unlaidTracks);
+    private void queueCurves(RecordingTakeStruct queuedRecordingTakeStruct) {
+        collectCurveTracks(queuedRecordingTakeStruct, unlaidTracks);
     }
 
-    // One queued track laid on keys a frame, so a long take never stalls the editor; once the last is laid the
-    // recording keeps them, saved at once when they were laid for a take just recorded
     private void layCurves() {
 
         if (unlaidTracks.isEmpty() || !canEditTimeline())
             return;
 
-        RecordingCurveTrackStruct track = unlaidTracks.remove(0);
+        RecordingCurveTrackStruct recordingCurveTrackStruct = unlaidTracks.pop();
 
-        if (ensureCurves(track)) {
+        if (ensureCurves(recordingCurveTrackStruct)) {
             this.curvesLaid = true;
 
-            if (keyTracks.contains(track))
+            if (keyTracks.contains(recordingCurveTrackStruct))
                 keysRevision++;
         }
 
@@ -3237,83 +3126,79 @@ public class RecorderManager extends ManagerPackage {
         this.saveWhenLaid = false;
     }
 
-    // The tracks of the take that recorded anything, in the order the Keys pane lists them: the camera, the
-    // player, every resident, item and vehicle, the weather and the clock, whichever it holds, and an animation
-    // clip layer's bones and morphs
-    private void collectCurveTracks(RecordingTakeStruct collected, ObjectArrayList<RecordingCurveTrackStruct> tracks) {
+    private void collectCurveTracks(
+            RecordingTakeStruct collectedRecordingTakeStruct,
+            ObjectArrayList<RecordingCurveTrackStruct> tracks) {
 
-        addCurveTrack(collected.getCameraTrack(), tracks);
-        addCurveTrack(collected.getPlayerTrack(), tracks);
+        addCurveTrack(collectedRecordingTakeStruct.getCameraTrack(), tracks);
+        addCurveTrack(collectedRecordingTakeStruct.getPlayerTrack(), tracks);
 
-        for (int i = 0; i < collected.getResidentTracks().size(); i++)
-            addCurveTrack(collected.getResidentTracks().get(i), tracks);
+        for (int i = 0; i < collectedRecordingTakeStruct.getResidentTracks().size(); i++)
+            addCurveTrack(collectedRecordingTakeStruct.getResidentTracks().get(i), tracks);
 
-        for (int i = 0; i < collected.getProjectileTracks().size(); i++)
-            addCurveTrack(collected.getProjectileTracks().get(i), tracks);
+        for (int i = 0; i < collectedRecordingTakeStruct.getProjectileTracks().size(); i++)
+            addCurveTrack(collectedRecordingTakeStruct.getProjectileTracks().get(i), tracks);
 
-        for (int i = 0; i < collected.getVehicleTracks().size(); i++)
-            addCurveTrack(collected.getVehicleTracks().get(i), tracks);
+        for (int i = 0; i < collectedRecordingTakeStruct.getVehicleTracks().size(); i++)
+            addCurveTrack(collectedRecordingTakeStruct.getVehicleTracks().get(i), tracks);
 
-        addCurveTrack(collected.getWeatherTrack(), tracks);
-        addCurveTrack(collected.getClockTrack(), tracks);
+        addCurveTrack(collectedRecordingTakeStruct.getWeatherTrack(), tracks);
+        addCurveTrack(collectedRecordingTakeStruct.getClockTrack(), tracks);
 
-        for (int i = 0; i < collected.getBoneTracks().size(); i++)
-            addCurveTrack(collected.getBoneTracks().get(i), tracks);
+        for (int i = 0; i < collectedRecordingTakeStruct.getBoneTracks().size(); i++)
+            addCurveTrack(collectedRecordingTakeStruct.getBoneTracks().get(i), tracks);
 
-        addCurveTrack(collected.getMorphTrack(), tracks);
+        addCurveTrack(collectedRecordingTakeStruct.getMorphTrack(), tracks);
     }
 
-    private void addCurveTrack(RecordingCurveTrackStruct track, ObjectArrayList<RecordingCurveTrackStruct> tracks) {
-        if (track != null && (track.isKeyedOnly() || !track.isEmpty()))
-            tracks.add(track);
+    private void addCurveTrack(
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
+            ObjectArrayList<RecordingCurveTrackStruct> tracks) {
+        if (recordingCurveTrackStruct != null
+                && (recordingCurveTrackStruct.isKeyedOnly() || !recordingCurveTrackStruct.isEmpty()))
+            tracks.add(recordingCurveTrackStruct);
     }
 
     // Keys \\
 
-    // The tracks of the selected clip's take, listed again whenever another take's clip is selected; a take none of
-    // whose tracks is open opens its first, with its first value selected so its graph shows at once, and a take of
-    // sounds alone has its first sound within the clip selected so it is changed from the clip, unless a transition
-    // on the clip was what selected it
     private void updateKeyTracks() {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
-        RecordingTakeStruct take = clip != null ? clip.getTake() : null;
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
+        RecordingTakeStruct recordingTakeStruct = recordingClipInstance != null ? recordingClipInstance.getTake() : null;
 
-        if (take == keyTake)
+        if (recordingTakeStruct == keyRecordingTakeStruct)
             return;
 
-        this.keyTake = take;
-        this.keyLayer = EditorSetting.RECORDER_KEY_LAYER_NONE;
+        this.keyRecordingTakeStruct = recordingTakeStruct;
+        this.keyLayer = RecorderSetting.RECORDER_KEY_LAYER_NONE;
         keyTracks.clear();
         clearCurveSelection();
         clearSoundSelection();
         layerRevision++;
         keysRevision++;
 
-        if (take == null)
+        if (recordingTakeStruct == null)
             return;
 
-        collectCurveTracks(take, keyTracks);
+        collectCurveTracks(recordingTakeStruct, keyTracks);
 
         if (!keyTracks.isEmpty()) {
             selectKeyLayer(0);
             return;
         }
 
-        if (take.getSoundTrack() == null)
+        if (recordingTakeStruct.getSoundTrack() == null)
             return;
 
-        showKeyLayer(EditorSetting.RECORDER_KEY_TRACK_SOUNDS);
+        showKeyLayer(RecorderSetting.RECORDER_KEY_TRACK_SOUNDS);
 
-        if (take.isSoundAlone() && selectedTransition == EngineSetting.INDEX_NOT_FOUND)
+        if (recordingTakeStruct.isSoundAlone() && selectedTransition == EngineSetting.INDEX_NOT_FOUND)
             selectFirstSound(EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // The layer the Keys tab shows: a track of the take, each value it holds laid on a curve now if the queue has
-    // not reached it yet and its first value selected, or the take's Sounds layer, its first sound heard selected
     public void selectKeyLayer(int layer) {
 
-        if (layer == EditorSetting.RECORDER_KEY_TRACK_SOUNDS) {
+        if (layer == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS) {
 
             if (getKeySoundTrack() == null)
                 return;
@@ -3342,26 +3227,24 @@ public class RecorderManager extends ManagerPackage {
         keysRevision++;
     }
 
-    private boolean ensureCurves(RecordingCurveTrackStruct track) {
+    private boolean ensureCurves(RecordingCurveTrackStruct recordingCurveTrackStruct) {
 
         if (!canEditTimeline())
             return false;
 
         boolean laid = false;
 
-        for (int slot = 0; slot < track.getCurveCount(); slot++)
-            if (!track.hasCurve(slot) && recordingCurveBranch.ensureCurve(track, slot, resolveFitWorld()))
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++)
+            if (!recordingCurveTrackStruct.hasCurve(slot)
+                    && recordingCurveBranch.ensureCurve(recordingCurveTrackStruct, slot, resolveFitWorld()))
                 laid = true;
 
         return laid;
     }
 
-    // A curve shown for its keys to be edited and drawn on the graph, laid now if the queue has not reached it yet,
-    // every key selected on any curve kept and the key shown the last selected on it; on the Sounds layer the first
-    // time the sound is heard within the clip is selected instead
     public void selectCurve(int trackIndex, int slot) {
 
-        if (trackIndex == EditorSetting.RECORDER_KEY_TRACK_SOUNDS) {
+        if (trackIndex == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS) {
             showKeyLayer(trackIndex);
             selectFirstSound(slot);
             return;
@@ -3371,53 +3254,49 @@ public class RecorderManager extends ManagerPackage {
             keysRevision++;
     }
 
-    // The value of the track's slot shown on the graph and in the Properties tab, its layer shown, without letting any
-    // key go; false when the track holds no such value
     private boolean showCurve(int trackIndex, int slot) {
 
         if (!isKeyTrackIndex(trackIndex))
             return false;
 
-        RecordingCurveTrackStruct track = keyTracks.get(trackIndex);
+        RecordingCurveTrackStruct recordingCurveTrackStruct = keyTracks.get(trackIndex);
 
-        if (slot < 0 || slot >= track.getCurveCount())
+        if (slot < 0 || slot >= recordingCurveTrackStruct.getCurveCount())
             return false;
 
         showKeyLayer(trackIndex);
 
-        if (!track.hasCurve(slot) && canEditTimeline()
-                && recordingCurveBranch.ensureCurve(track, slot, resolveFitWorld()))
+        if (!recordingCurveTrackStruct.hasCurve(slot) && canEditTimeline()
+                && recordingCurveBranch.ensureCurve(recordingCurveTrackStruct, slot, resolveFitWorld()))
             markLaid();
 
-        if (track == selectedTrack && slot == selectedSlot)
+        if (recordingCurveTrackStruct == selectedRecordingCurveTrackStruct && slot == selectedSlot)
             return true;
 
-        this.selectedTrack = track;
+        this.selectedRecordingCurveTrackStruct = recordingCurveTrackStruct;
         this.selectedSlot = slot;
-        this.selectedKey = keySelection.findLastOn(track, slot);
+        this.selectedKey = recordingKeySelectionStruct.findLastOn(recordingCurveTrackStruct, slot);
         releaseSound();
         frameGraph();
+
         return true;
     }
 
-    // The key of the curve shown selected alone
     public void selectKey(int keyIndex) {
 
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        if (curve == null || keyIndex < 0 || keyIndex >= curve.size())
+        if (recordingCurveStruct == null || keyIndex < 0 || keyIndex >= recordingCurveStruct.size())
             return;
 
         clearKeySelection();
-        addKeyToSelection(selectedTrack, selectedSlot, keyIndex);
+        addKeyToSelection(selectedRecordingCurveTrackStruct, selectedSlot, keyIndex);
         keysRevision++;
     }
 
-    // Every key the Keys tab lists: every value of the track shown, or on the dope sheet every value of every bone
-    // and morph, the key shown still the one shown
     public void selectAllKeys() {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
         if (requireSelectedCurve() == null)
             return;
@@ -3428,20 +3307,20 @@ public class RecorderManager extends ManagerPackage {
         clearKeySelection();
 
         for (int i = 0; i < keyTracks.size(); i++)
-            if (dopeSheet || keyTracks.get(i) == selectedTrack)
-                boxTrack(clip, keyTracks.get(i), Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, false);
+            if (dopeSheet || keyTracks.get(i) == selectedRecordingCurveTrackStruct)
+                boxTrack(
+                        recordingClipInstance, keyTracks.get(i), Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, false);
 
-        this.selectedKey = keySelection.contains(selectedTrack, selectedSlot, shownKey)
-                ? shownKey
-                : keySelection.findLastOn(selectedTrack, selectedSlot);
+        this.selectedKey =
+                recordingKeySelectionStruct.contains(selectedRecordingCurveTrackStruct, selectedSlot, shownKey)
+                        ? shownKey
+                        : recordingKeySelectionStruct.findLastOn(selectedRecordingCurveTrackStruct, selectedSlot);
         keysRevision++;
     }
 
-    // The keys a press took hold of without moving: in place of those selected, or with Shift added to them or taken
-    // back out if every one was among them already, or with Ctrl taken out of them
     private void pickPressedKeys(boolean extending, boolean subtracting, boolean keySelected) {
 
-        if (pressedKeys.isEmpty())
+        if (pressedRecordingKeySelectionStruct.isEmpty())
             return;
 
         boolean removing = subtracting || extending && keySelected;
@@ -3449,20 +3328,21 @@ public class RecorderManager extends ManagerPackage {
         if (!extending && !subtracting)
             clearKeySelection();
 
-        for (int i = 0; i < pressedKeys.size(); i++) {
+        for (int i = 0; i < pressedRecordingKeySelectionStruct.size(); i++) {
 
             if (removing)
-                removeKeyFromSelection(pressedKeys.getTrack(i), pressedKeys.getSlot(i), pressedKeys.getKey(i));
+                removeKeyFromSelection(
+                        pressedRecordingKeySelectionStruct.getTrack(i), pressedRecordingKeySelectionStruct.getSlot(i),
+                        pressedRecordingKeySelectionStruct.getKey(i));
             else
-                addKeyToSelection(pressedKeys.getTrack(i), pressedKeys.getSlot(i), pressedKeys.getKey(i));
+                addKeyToSelection(
+                        pressedRecordingKeySelectionStruct.getTrack(i), pressedRecordingKeySelectionStruct.getSlot(i),
+                        pressedRecordingKeySelectionStruct.getKey(i));
         }
 
         keysRevision++;
     }
 
-    // Every key within the moments, and the values when boxed on the graph, selected in place of those selected, or
-    // with Shift added to them, or with Ctrl taken out of them. A box drawn on the Keys tab takes every row it reached
-    // over, a summary row every value of its bone or morph; one drawn on the graph takes the curve it shows
     private void boxKeys(
             float fromTime,
             float toTime,
@@ -3471,9 +3351,9 @@ public class RecorderManager extends ManagerPackage {
             boolean extending,
             boolean subtracting) {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
         float from = Math.min(fromTime, toTime);
@@ -3482,8 +3362,10 @@ public class RecorderManager extends ManagerPackage {
         if (!extending && !subtracting)
             clearKeySelection();
 
-        if (boxTracks.isEmpty() && selectedTrack != null)
-            boxCurve(clip, selectedTrack, selectedSlot, from, to, lowest, highest, subtracting);
+        if (boxTracks.isEmpty() && selectedRecordingCurveTrackStruct != null)
+            boxCurve(
+                    recordingClipInstance, selectedRecordingCurveTrackStruct, selectedSlot, from, to, lowest, highest,
+                    subtracting);
 
         for (int i = 0; i < boxTracks.size(); i++) {
 
@@ -3494,29 +3376,29 @@ public class RecorderManager extends ManagerPackage {
                 continue;
 
             if (row >= 0)
-                boxCurve(clip, keyTracks.get(trackIndex), row, from, to, lowest, highest, subtracting);
-            else if (row == EditorSetting.RECORDER_KEY_ROW_SUMMARY)
-                boxTrack(clip, keyTracks.get(trackIndex), from, to, subtracting);
+                boxCurve(recordingClipInstance, keyTracks.get(trackIndex), row, from, to, lowest, highest, subtracting);
+            else if (row == RecorderSetting.RECORDER_KEY_ROW_SUMMARY)
+                boxTrack(recordingClipInstance, keyTracks.get(trackIndex), from, to, subtracting);
         }
 
         keysRevision++;
     }
 
-    // Every key of every value of the track within the moments, added to the keys selected or taken out of them
     private void boxTrack(
-            RecordingClipStruct clip,
-            RecordingCurveTrackStruct track,
+            RecordingClipInstance recordingClipInstance,
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
             float from,
             float to,
             boolean subtracting) {
-
-        for (int slot = 0; slot < track.getCurveCount(); slot++)
-            boxCurve(clip, track, slot, from, to, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, subtracting);
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++)
+            boxCurve(
+                    recordingClipInstance, recordingCurveTrackStruct, slot, from, to, Double.NEGATIVE_INFINITY,
+                    Double.POSITIVE_INFINITY, subtracting);
     }
 
     private void boxCurve(
-            RecordingClipStruct clip,
-            RecordingCurveTrackStruct track,
+            RecordingClipInstance recordingClipInstance,
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
             int slot,
             float from,
             float to,
@@ -3524,42 +3406,38 @@ public class RecorderManager extends ManagerPackage {
             double highest,
             boolean subtracting) {
 
-        if (slot >= track.getCurveCount() || !track.hasCurve(slot))
+        if (slot >= recordingCurveTrackStruct.getCurveCount() || !recordingCurveTrackStruct.hasCurve(slot))
             return;
 
-        RecordingCurveStruct curve = track.getCurve(slot);
+        RecordingCurveStruct recordingCurveStruct = recordingCurveTrackStruct.getCurve(slot);
 
-        for (int i = 0; i < curve.size(); i++) {
+        for (int i = 0; i < recordingCurveStruct.size(); i++) {
 
-            float time = clip.toTimelineTime(curve.getTime(i));
-            double value = curve.getValue(i);
+            float time = recordingClipInstance.toTimelineTime(recordingCurveStruct.getTime(i));
+            double value = recordingCurveStruct.getValue(i);
 
             if (time < from || time > to || value < lowest || value > highest)
                 continue;
 
             if (subtracting)
-                removeKeyFromSelection(track, slot, i);
+                removeKeyFromSelection(recordingCurveTrackStruct, slot, i);
             else
-                addKeyToSelection(track, slot, i);
+                addKeyToSelection(recordingCurveTrackStruct, slot, i);
         }
     }
 
-    // The rows of the Keys tab a box drawn there reaches over, told again as it travels
     public void clearBoxRows() {
+
         boxTracks.clear();
         boxRows.clear();
     }
 
     public void addBoxRow(int trackIndex, int row) {
+
         boxTracks.add(trackIndex);
         boxRows.add(row);
     }
 
-    // What a press on a row of the Keys tab takes hold of: a key on a value's row, or on a bone's or morph's summary
-    // row every key it holds at the moment pressed, to retime them with every key selected; a node on a character's
-    // movement or gesture row to retime or move it; or a sound on the Sounds layer to retime it. On nothing on a
-    // value's or a summary row it boxes the keys of every row it travels over, and anywhere else it selects what it
-    // lies on, or with nothing there moves the playhead
     public void pressKeyRow(
             int trackIndex,
             int row,
@@ -3567,143 +3445,146 @@ public class RecorderManager extends ManagerPackage {
             float secondsPerPixel,
             boolean extending,
             boolean subtracting,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY) {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (drag.isActive() || clip == null)
+        if (recordingDragStruct.isActive() || recordingClipInstance == null)
             return;
 
         if (isHanding()) {
             beginDrag(RecorderDragKind.KEYS_PRESS, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                    window, pressX, pressY, time, 0f);
+                    windowInstance, pressX, pressY, time, 0f);
             return;
         }
 
-        if (trackIndex == EditorSetting.RECORDER_KEY_TRACK_SOUNDS) {
-            pressSoundRow(clip, row, time, secondsPerPixel, window, pressX, pressY);
+        if (trackIndex == RecorderSetting.RECORDER_KEY_TRACK_SOUNDS) {
+            pressSoundRow(recordingClipInstance, row, time, secondsPerPixel, windowInstance, pressX, pressY);
             return;
         }
 
         if (!isKeyTrackIndex(trackIndex))
             return;
 
-        RecordingCurveTrackStruct track = keyTracks.get(trackIndex);
-        boolean keyed = row >= 0 || row == EditorSetting.RECORDER_KEY_ROW_SUMMARY;
+        RecordingCurveTrackStruct recordingCurveTrackStruct = keyTracks.get(trackIndex);
+        boolean keyed = row >= 0 || row == RecorderSetting.RECORDER_KEY_ROW_SUMMARY;
 
         if (keyed && canEditTimeline()) {
 
-            if (collectPressedKeys(trackIndex, row, clip.toChildTime(time),
-                    EditorSetting.RECORDER_KEY_GRAB_PIXELS * secondsPerPixel)) {
-                beginKeyDrag(RecorderDragKind.KEY, 0.0, extending, subtracting, window, pressX, pressY, time);
+            if (collectPressedKeys(trackIndex, row, recordingClipInstance.toChildTime(time),
+                    RecorderSetting.RECORDER_KEY_GRAB_PIXELS * secondsPerPixel)) {
+                beginKeyDrag(RecorderDragKind.KEY, 0.0, extending, subtracting, windowInstance, pressX, pressY, time);
                 return;
             }
 
             if (row >= 0)
                 showCurve(trackIndex, row);
 
-            beginBoxDrag(RecorderDragKind.KEYS_BOX, time, 0.0, extending, subtracting, window, pressX, pressY);
+            beginBoxDrag(RecorderDragKind.KEYS_BOX, time, 0.0, extending, subtracting, windowInstance, pressX, pressY);
             addBoxRow(trackIndex, row);
             keysRevision++;
             return;
         }
 
-        if (row >= 0 && (track != selectedTrack || row != selectedSlot))
+        if (row >= 0 && (recordingCurveTrackStruct != selectedRecordingCurveTrackStruct || row != selectedSlot))
             selectCurve(trackIndex, row);
 
         int nodeIndex = EngineSetting.INDEX_NOT_FOUND;
 
-        if ((row == EditorSetting.RECORDER_KEY_ROW_MOVEMENT || row == EditorSetting.RECORDER_KEY_ROW_GESTURES)
-                && track instanceof RecordingBodyTrackStruct body) {
+        if ((row == RecorderSetting.RECORDER_KEY_ROW_MOVEMENT || row == RecorderSetting.RECORDER_KEY_ROW_GESTURES)
+                && recordingCurveTrackStruct instanceof RecordingBodyTrackStruct body) {
 
-            float notchTolerance = EditorSetting.RECORDER_NOTCH_GRAB_PIXELS * secondsPerPixel;
+            float notchTolerance = RecorderSetting.RECORDER_NOTCH_GRAB_PIXELS * secondsPerPixel;
 
             nodeIndex = recordingNodeBranch.findNodeAt(nodes, selectedClip, body, time,
-                    row == EditorSetting.RECORDER_KEY_ROW_GESTURES, notchTolerance);
+                    row == RecorderSetting.RECORDER_KEY_ROW_GESTURES, notchTolerance);
 
             if (nodeIndex != EngineSetting.INDEX_NOT_FOUND && canEditTimeline()
                     && isNodeGrabbed(nodes.get(nodeIndex), time, notchTolerance)) {
-                RecordingNodeStruct node = nodes.get(nodeIndex);
-                beginDrag(RecorderDragKind.NODE, selectedClip, nodeIndex, window, pressX, pressY, time,
-                        node.getKind() == RecorderNodeKind.GESTURE ? time - node.getStart() : 0f);
+                RecordingNodeStruct recordingNodeStruct = nodes.get(nodeIndex);
+
+                beginDrag(
+                        RecorderDragKind.NODE, selectedClip, nodeIndex, windowInstance, pressX, pressY, time,
+                        recordingNodeStruct.getKind() == RecorderNodeKind.GESTURE
+                                ? time - recordingNodeStruct.getStart()
+                                : 0f);
                 return;
             }
         }
 
         beginDrag(RecorderDragKind.KEYS_PRESS, EngineSetting.INDEX_NOT_FOUND, nodeIndex,
-                window, pressX, pressY, time, 0f);
+                windowInstance, pressX, pressY, time, 0f);
     }
 
-    // The keys a press on a row takes hold of, held as the keys pressed: on a value's row its key nearest the moment
-    // within reach, on a summary row the key of each of its values within reach of the nearest of them all, the first
-    // value holding one then the one shown. False when there are none
     private boolean collectPressedKeys(int trackIndex, int row, float takeTime, float tolerance) {
 
-        RecordingCurveTrackStruct track = keyTracks.get(trackIndex);
+        RecordingCurveTrackStruct recordingCurveTrackStruct = keyTracks.get(trackIndex);
 
-        pressedKeys.clear();
+        pressedRecordingKeySelectionStruct.clear();
 
         if (row >= 0) {
 
-            if (!showCurve(trackIndex, row) || !track.hasCurve(row))
+            if (!showCurve(trackIndex, row) || !recordingCurveTrackStruct.hasCurve(row))
                 return false;
 
-            int key = track.getCurve(row).findKey(takeTime, tolerance);
+            int key = recordingCurveTrackStruct.getCurve(row).findKey(takeTime, tolerance);
 
             if (key == EngineSetting.INDEX_NOT_FOUND)
                 return false;
 
-            pressedKeys.add(track, row, key);
+            pressedRecordingKeySelectionStruct.add(recordingCurveTrackStruct, row, key);
             return true;
         }
 
-        if (ensureCurves(track))
+        if (ensureCurves(recordingCurveTrackStruct))
             markLaid();
 
-        float nearest = findNearestKeyTime(track, takeTime, tolerance);
+        float nearest = findNearestKeyTime(recordingCurveTrackStruct, takeTime, tolerance);
 
         if (Float.isNaN(nearest))
             return false;
 
-        for (int slot = 0; slot < track.getCurveCount(); slot++) {
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++) {
 
-            int key = track.hasCurve(slot)
-                    ? track.getCurve(slot).findKey(nearest, tolerance)
+            int key = recordingCurveTrackStruct.hasCurve(slot)
+                    ? recordingCurveTrackStruct.getCurve(slot).findKey(nearest, tolerance)
                     : EngineSetting.INDEX_NOT_FOUND;
 
             if (key == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            if (pressedKeys.isEmpty())
+            if (pressedRecordingKeySelectionStruct.isEmpty())
                 showCurve(trackIndex, slot);
 
-            pressedKeys.add(track, slot, key);
+            pressedRecordingKeySelectionStruct.add(recordingCurveTrackStruct, slot, key);
         }
 
-        return !pressedKeys.isEmpty();
+        return !pressedRecordingKeySelectionStruct.isEmpty();
     }
 
-    // The moment of the track's key nearest the moment within the tolerance, across every value it holds; NaN for none
-    private float findNearestKeyTime(RecordingCurveTrackStruct track, float takeTime, float tolerance) {
+    private float findNearestKeyTime(
+            RecordingCurveTrackStruct recordingCurveTrackStruct,
+            float takeTime,
+            float tolerance) {
 
         float found = Float.NaN;
         float nearest = tolerance;
 
-        for (int slot = 0; slot < track.getCurveCount(); slot++) {
+        for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++) {
 
-            if (!track.hasCurve(slot))
+            if (!recordingCurveTrackStruct.hasCurve(slot))
                 continue;
 
-            RecordingCurveStruct curve = track.getCurve(slot);
+            RecordingCurveStruct recordingCurveStruct = recordingCurveTrackStruct.getCurve(slot);
 
-            for (int i = 0; i < curve.size(); i++) {
+            for (int i = 0; i < recordingCurveStruct.size(); i++) {
 
-                float distance = Math.abs(curve.getTime(i) - takeTime);
+                float distance = Math.abs(recordingCurveStruct.getTime(i) - takeTime);
 
                 if (distance <= nearest) {
-                    found = curve.getTime(i);
+                    found = recordingCurveStruct.getTime(i);
                     nearest = distance;
                 }
             }
@@ -3712,8 +3593,6 @@ public class RecorderManager extends ManagerPackage {
         return found;
     }
 
-    // What a press on the graph takes hold of: a handle of the key shown, else the key nearest it, each within reach
-    // in pixels; on nothing it boxes keys to select, with Shift to add or Ctrl to take away
     public void pressGraph(
             float time,
             double value,
@@ -3721,54 +3600,61 @@ public class RecorderManager extends ManagerPackage {
             double valuePerPixel,
             boolean extending,
             boolean subtracting,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY) {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        if (drag.isActive() || clip == null || curve == null)
+        if (recordingDragStruct.isActive() || recordingClipInstance == null || recordingCurveStruct == null)
             return;
 
         if (isHanding()) {
             beginDrag(RecorderDragKind.GRAPH_PRESS, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                    window, pressX, pressY, time, 0f);
-            drag.anchorValue(value);
+                    windowInstance, pressX, pressY, time, 0f);
+            recordingDragStruct.anchorValue(value);
             return;
         }
 
-        float takeTime = clip.toChildTime(time);
+        float takeTime = recordingClipInstance.toChildTime(time);
 
-        if (canEditTimeline() && !extending && !subtracting && selectedKey >= 0 && selectedKey < curve.size()
-                && curve.getMode(selectedKey) != CurveKeyMode.CONSTANT) {
+        if (canEditTimeline() && !extending && !subtracting && selectedKey >= 0
+                && selectedKey < recordingCurveStruct.size()
+                && recordingCurveStruct.getMode(selectedKey) != CurveKeyMode.CONSTANT) {
 
-            float keyTime = curve.getTime(selectedKey);
-            double keyValue = curve.getValue(selectedKey);
+            float keyTime = recordingCurveStruct.getTime(selectedKey);
+            double keyValue = recordingCurveStruct.getValue(selectedKey);
 
-            if (selectedKey > 0 && isWithinGrab(keyTime + curve.getInTime(selectedKey),
-                    keyValue + curve.getInValue(selectedKey), takeTime, value, secondsPerPixel, valuePerPixel)) {
+            if (selectedKey > 0
+                    && isWithinGrab(
+                            keyTime + recordingCurveStruct.getInTime(selectedKey),
+                            keyValue + recordingCurveStruct.getInValue(selectedKey), takeTime, value, secondsPerPixel,
+                            valuePerPixel)) {
                 pressShownKey(selectedKey);
-                beginKeyDrag(RecorderDragKind.HANDLE_IN, value, false, false, window, pressX, pressY, time);
+                beginKeyDrag(RecorderDragKind.HANDLE_IN, value, false, false, windowInstance, pressX, pressY, time);
                 return;
             }
 
-            if (selectedKey < curve.size() - 1 && isWithinGrab(keyTime + curve.getOutTime(selectedKey),
-                    keyValue + curve.getOutValue(selectedKey), takeTime, value, secondsPerPixel, valuePerPixel)) {
+            if (selectedKey < recordingCurveStruct.size() - 1
+                    && isWithinGrab(
+                            keyTime + recordingCurveStruct.getOutTime(selectedKey),
+                            keyValue + recordingCurveStruct.getOutValue(selectedKey), takeTime, value, secondsPerPixel,
+                            valuePerPixel)) {
                 pressShownKey(selectedKey);
-                beginKeyDrag(RecorderDragKind.HANDLE_OUT, value, false, false, window, pressX, pressY, time);
+                beginKeyDrag(RecorderDragKind.HANDLE_OUT, value, false, false, windowInstance, pressX, pressY, time);
                 return;
             }
         }
 
         int nearest = EngineSetting.INDEX_NOT_FOUND;
-        double nearestPixels = EditorSetting.RECORDER_GRAPH_GRAB_PIXELS;
+        double nearestPixels = RecorderSetting.RECORDER_GRAPH_GRAB_PIXELS;
 
-        for (int i = 0; canEditTimeline() && i < curve.size(); i++) {
+        for (int i = 0; canEditTimeline() && i < recordingCurveStruct.size(); i++) {
 
             double pixels = Math.hypot(
-                    (curve.getTime(i) - takeTime) / secondsPerPixel,
-                    (curve.getValue(i) - value) / valuePerPixel);
+                    (recordingCurveStruct.getTime(i) - takeTime) / secondsPerPixel,
+                    (recordingCurveStruct.getValue(i) - value) / valuePerPixel);
 
             if (pixels <= nearestPixels) {
                 nearest = i;
@@ -3778,69 +3664,69 @@ public class RecorderManager extends ManagerPackage {
 
         if (nearest != EngineSetting.INDEX_NOT_FOUND) {
 
-            if (!extending && !subtracting && toggleHandlesOnSecondClick(curve, nearest))
+            if (!extending && !subtracting && toggleHandlesOnSecondClick(recordingCurveStruct, nearest))
                 return;
 
             pressShownKey(nearest);
-            beginKeyDrag(RecorderDragKind.GRAPH_KEY, value, extending, subtracting, window, pressX, pressY, time);
+            beginKeyDrag(
+                    RecorderDragKind.GRAPH_KEY, value, extending, subtracting, windowInstance, pressX, pressY, time);
             return;
         }
 
         if (canEditTimeline()) {
             clearBoxRows();
-            beginBoxDrag(RecorderDragKind.GRAPH_BOX, time, value, extending, subtracting, window, pressX, pressY);
+            beginBoxDrag(
+                    RecorderDragKind.GRAPH_BOX, time, value, extending, subtracting, windowInstance, pressX, pressY);
             return;
         }
 
         beginDrag(RecorderDragKind.GRAPH_PRESS, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, time, 0f);
-        drag.anchorValue(value);
+                windowInstance, pressX, pressY, time, 0f);
+        recordingDragStruct.anchorValue(value);
     }
 
-    // The pan button pressed on the graph drags its moments and values along under the cursor until let go
-    public void pressGraphPan(float time, double value, WindowInstance window, float pressX, float pressY) {
+    public void pressGraphPan(float time, double value, WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || getSelectedCurve() == null)
+        if (recordingDragStruct.isActive() || getSelectedCurve() == null)
             return;
 
         beginDrag(RecorderDragKind.GRAPH_PAN, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, time, 0f);
-        drag.anchorValue(value);
+                windowInstance, pressX, pressY, time, 0f);
+        recordingDragStruct.anchorValue(value);
     }
 
-    // A key of the curve shown held as the one key pressed
     private void pressShownKey(int keyIndex) {
-        pressedKeys.clear();
-        pressedKeys.add(selectedTrack, selectedSlot, keyIndex);
+
+        pressedRecordingKeySelectionStruct.clear();
+        pressedRecordingKeySelectionStruct.add(selectedRecordingCurveTrackStruct, selectedSlot, keyIndex);
     }
 
-    // A key clicked twice in quick succession on the graph lets its handles go their own ways, so either side bends
-    // alone, or joins them on one line again; true when it did
-    private boolean toggleHandlesOnSecondClick(RecordingCurveStruct curve, int keyIndex) {
+    private boolean toggleHandlesOnSecondClick(RecordingCurveStruct recordingCurveStruct, int keyIndex) {
 
         long now = internal.getTime();
-        boolean second = curve == clickedCurve && keyIndex == clickedKey
-                && now - clickedKeyMillis <= EditorSetting.RECORDER_DOUBLE_CLICK_MILLIS;
+        boolean second = recordingCurveStruct == clickedRecordingCurveStruct && keyIndex == clickedKey
+                && now - clickedKeyMillis <= RecorderSetting.RECORDER_DOUBLE_CLICK_MILLIS;
 
-        this.clickedCurve = second ? null : curve;
+        this.clickedRecordingCurveStruct = second ? null : recordingCurveStruct;
         this.clickedKey = second ? EngineSetting.INDEX_NOT_FOUND : keyIndex;
         this.clickedKeyMillis = now;
 
         if (!second)
             return false;
 
-        boolean freeing = curve.getMode(keyIndex) != CurveKeyMode.FREE;
+        boolean freeing = recordingCurveStruct.getMode(keyIndex) != CurveKeyMode.FREE;
 
         if (freeing)
-            curve.setMode(keyIndex, CurveKeyMode.FREE);
+            recordingCurveStruct.setMode(keyIndex, CurveKeyMode.FREE);
         else
-            curve.joinHandles(keyIndex);
+            recordingCurveStruct.joinHandles(keyIndex);
 
         clearKeySelection();
-        addKeyToSelection(selectedTrack, selectedSlot, keyIndex);
+        addKeyToSelection(selectedRecordingCurveTrackStruct, selectedSlot, keyIndex);
         finishKeyEdit(freeing
-                ? EditorSetting.RECORDER_STATUS_HANDLES_FREED
-                : EditorSetting.RECORDER_STATUS_HANDLES_JOINED);
+                ? RecorderSetting.RECORDER_STATUS_HANDLES_FREED
+                : RecorderSetting.RECORDER_STATUS_HANDLES_JOINED);
+
         return true;
     }
 
@@ -3851,65 +3737,59 @@ public class RecorderManager extends ManagerPackage {
             double value,
             float secondsPerPixel,
             double valuePerPixel) {
-
         return Math.hypot((pointTime - time) / secondsPerPixel, (pointValue - value) / valuePerPixel)
-                <= EditorSetting.RECORDER_GRAPH_GRAB_PIXELS;
+                <= RecorderSetting.RECORDER_GRAPH_GRAB_PIXELS;
     }
 
-    // The keys pressed join the keys selected — in their place, or with Shift beside them — unless Ctrl is to take
-    // them out, and every key selected is held as it stood so they all move together by how far the cursor travels;
-    // the drag follows the first key pressed, on the curve shown
     private void beginKeyDrag(
             RecorderDragKind kind,
             double pressValue,
             boolean extending,
             boolean subtracting,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY,
             float time) {
 
-        boolean keySelected = keySelection.containsAll(pressedKeys);
+        boolean keySelected = recordingKeySelectionStruct.containsAll(pressedRecordingKeySelectionStruct);
 
         if (!keySelected && !subtracting && !extending)
             clearKeySelection();
 
-        for (int i = 0; !subtracting && i < pressedKeys.size(); i++)
-            addKeyToSelection(pressedKeys.getTrack(i), pressedKeys.getSlot(i), pressedKeys.getKey(i));
+        for (int i = 0; !subtracting && i < pressedRecordingKeySelectionStruct.size(); i++)
+            addKeyToSelection(
+                    pressedRecordingKeySelectionStruct.getTrack(i), pressedRecordingKeySelectionStruct.getSlot(i),
+                    pressedRecordingKeySelectionStruct.getKey(i));
 
-        RecordingCurveStruct curve = pressedKeys.getCurve(0);
-        int keyIndex = pressedKeys.getKey(0);
+        RecordingCurveStruct recordingCurveStruct = pressedRecordingKeySelectionStruct.getCurve(0);
+        int keyIndex = pressedRecordingKeySelectionStruct.getKey(0);
 
-        beginDrag(kind, keyIndex, EngineSetting.INDEX_NOT_FOUND, window, pressX, pressY, time, 0f);
-        drag.anchorKey(curve.getTime(keyIndex), curve.getValue(keyIndex), pressValue);
-        drag.anchorSelection(extending, subtracting, keySelected);
-        keySelection.anchor();
+        beginDrag(kind, keyIndex, EngineSetting.INDEX_NOT_FOUND, windowInstance, pressX, pressY, time, 0f);
+        recordingDragStruct.anchorKey(
+                recordingCurveStruct.getTime(keyIndex), recordingCurveStruct.getValue(keyIndex), pressValue);
+        recordingDragStruct.anchorSelection(extending, subtracting, keySelected);
+        recordingKeySelectionStruct.anchor();
         keysRevision++;
     }
 
-    // A box begun on nothing, carried to wherever the cursor travels
     private void beginBoxDrag(
             RecorderDragKind kind,
             float time,
             double value,
             boolean extending,
             boolean subtracting,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY) {
 
         clearBoxRows();
         beginDrag(kind, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, time, 0f);
-        drag.anchorValue(value);
-        drag.anchorSelection(extending, subtracting, false);
-        drag.reach(time, value);
+                windowInstance, pressX, pressY, time, 0f);
+        recordingDragStruct.anchorValue(value);
+        recordingDragStruct.anchorSelection(extending, subtracting, false);
+        recordingDragStruct.reach(time, value);
     }
 
-    // A key or handle carried on the Keys pane follows the cursor, its curve changing as it moves, and every other
-    // key selected moves with the key carried, on the graph those of its curve rising with it; a node carried there
-    // lands as it does on the lanes, a sound lands where it would begin, a box reaches to the cursor, and a press on
-    // nothing or the pan button scrolls the view, on the graph its values too
     public void dragKeysTo(
             float x,
             float y,
@@ -3919,223 +3799,235 @@ public class RecorderManager extends ManagerPackage {
             double valuePerPixel,
             boolean snapping) {
 
-        if (!drag.isActive())
+        if (!recordingDragStruct.isActive())
             return;
 
-        drag.travel(x, y, EditorSetting.RECORDER_DRAG_THRESHOLD_PIXELS);
+        recordingDragStruct.travel(x, y, RecorderSetting.RECORDER_DRAG_THRESHOLD_PIXELS);
 
-        RecordingClipStruct clip = getSelectedClipStruct();
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        if (drag.getKind() == RecorderDragKind.NODE) {
+        if (recordingDragStruct.getKind() == RecorderDragKind.NODE) {
             landNode(time);
             return;
         }
 
-        if (drag.getKind() == RecorderDragKind.SOUND_EVENT) {
+        if (recordingDragStruct.getKind() == RecorderDragKind.SOUND_EVENT) {
             landSound(time, secondsPerPixel, snapping);
             return;
         }
 
-        if (drag.getKind().isPress()) {
+        if (recordingDragStruct.getKind().isPress()) {
 
-            if (drag.isMoved())
+            if (recordingDragStruct.isMoved())
                 panView(x, secondsPerPixel);
 
-            if (drag.isMoved() && drag.getKind().isGraphPress())
-                panGraph(drag.getPressValue() - value);
+            if (recordingDragStruct.isMoved() && recordingDragStruct.getKind().isGraphPress())
+                panGraph(recordingDragStruct.getPressValue() - value);
 
             return;
         }
 
-        if (drag.getKind().isBox()) {
-            drag.reach(time, value);
+        if (recordingDragStruct.getKind().isBox()) {
+            recordingDragStruct.reach(time, value);
             curveRevision++;
             return;
         }
 
-        if (!drag.getKind().isKey() || !drag.isMoved() || drag.isSubtracting() || clip == null || curve == null
-                || drag.getIndex() >= curve.size())
+        if (!recordingDragStruct.getKind().isKey() || !recordingDragStruct.isMoved()
+                || recordingDragStruct.isSubtracting() || recordingClipInstance == null || recordingCurveStruct == null
+                || recordingDragStruct.getIndex() >= recordingCurveStruct.size())
             return;
 
-        int keyIndex = drag.getIndex();
+        int keyIndex = recordingDragStruct.getIndex();
 
-        if (drag.getKind() == RecorderDragKind.HANDLE_IN || drag.getKind() == RecorderDragKind.HANDLE_OUT) {
+        if (recordingDragStruct.getKind() == RecorderDragKind.HANDLE_IN
+                || recordingDragStruct.getKind() == RecorderDragKind.HANDLE_OUT) {
 
-            float handleTime = clip.toChildTime(time);
+            float handleTime = recordingClipInstance.toChildTime(time);
             double handleValue = value;
 
             if (snapping) {
-                handleTime = snapHandleTime(curve, keyIndex, handleTime, secondsPerPixel);
-                handleValue = snapHandleValue(curve, handleValue, valuePerPixel);
+                handleTime = snapHandleTime(recordingCurveStruct, keyIndex, handleTime, secondsPerPixel);
+                handleValue = snapHandleValue(recordingCurveStruct, handleValue, valuePerPixel);
             }
 
-            curve.setHandle(keyIndex, drag.getKind() == RecorderDragKind.HANDLE_OUT,
-                    handleTime - curve.getTime(keyIndex), handleValue - curve.getValue(keyIndex));
+            recordingCurveStruct.setHandle(
+                    keyIndex, recordingDragStruct.getKind() == RecorderDragKind.HANDLE_OUT,
+                    handleTime - recordingCurveStruct.getTime(keyIndex),
+                    handleValue - recordingCurveStruct.getValue(keyIndex));
             curveRevision++;
             return;
         }
 
-        float landing = clip.toTimelineTime(drag.getKeyTime()) + time - drag.getPressTime();
+        float landing =
+                recordingClipInstance.toTimelineTime(recordingDragStruct.getKeyTime()) + time
+                        - recordingDragStruct.getPressTime();
 
         if (snapping)
-            landing = recordingTimelineBranch.snapTime(recording, landing, playhead,
-                    EditorSetting.RECORDER_SNAP_PIXELS * secondsPerPixel, null);
+            landing = recordingTimelineBranch.snapTime(recordingInstance, landing, playhead,
+                    RecorderSetting.RECORDER_SNAP_PIXELS * secondsPerPixel, null);
 
-        moveSelectedKeys(clip.toChildTime(landing) - drag.getKeyTime(),
-                drag.getKind() == RecorderDragKind.GRAPH_KEY ? value - drag.getPressValue() : 0.0);
+        moveSelectedKeys(
+                recordingClipInstance.toChildTime(landing) - recordingDragStruct.getKeyTime(),
+                recordingDragStruct.getKind() == RecorderDragKind.GRAPH_KEY
+                        ? value - recordingDragStruct.getPressValue()
+                        : 0.0);
         curveRevision++;
     }
 
-    // A handle carried with snapping lands on the moment of any other key of its curve within reach
-    private float snapHandleTime(RecordingCurveStruct curve, int keyIndex, float time, float secondsPerPixel) {
+    private float snapHandleTime(
+            RecordingCurveStruct recordingCurveStruct,
+            int keyIndex,
+            float time,
+            float secondsPerPixel) {
 
-        float nearest = EditorSetting.RECORDER_SNAP_PIXELS * secondsPerPixel;
+        float nearest = RecorderSetting.RECORDER_SNAP_PIXELS * secondsPerPixel;
         float snapped = time;
 
-        for (int i = 0; i < curve.size(); i++) {
+        for (int i = 0; i < recordingCurveStruct.size(); i++) {
 
-            float distance = Math.abs(curve.getTime(i) - time);
+            float distance = Math.abs(recordingCurveStruct.getTime(i) - time);
 
             if (i != keyIndex && distance <= nearest) {
                 nearest = distance;
-                snapped = curve.getTime(i);
+                snapped = recordingCurveStruct.getTime(i);
             }
         }
 
         return snapped;
     }
 
-    // A handle carried with snapping lands level with the value of any key of its curve within reach, its own key's
-    // laying it flat
-    private double snapHandleValue(RecordingCurveStruct curve, double value, double valuePerPixel) {
+    private double snapHandleValue(RecordingCurveStruct recordingCurveStruct, double value, double valuePerPixel) {
 
-        double nearest = EditorSetting.RECORDER_SNAP_PIXELS * valuePerPixel;
+        double nearest = RecorderSetting.RECORDER_SNAP_PIXELS * valuePerPixel;
         double snapped = value;
 
-        for (int i = 0; i < curve.size(); i++) {
+        for (int i = 0; i < recordingCurveStruct.size(); i++) {
 
-            double distance = Math.abs(curve.getValue(i) - value);
+            double distance = Math.abs(recordingCurveStruct.getValue(i) - value);
 
             if (distance <= nearest) {
                 nearest = distance;
-                snapped = curve.getValue(i);
+                snapped = recordingCurveStruct.getValue(i);
             }
         }
 
         return snapped;
     }
 
-    // The selected keys moved together from where they were anchored, held as one within the take they belong to so
-    // none can be carried past its start or its end; keys already lying outside it may be brought back in, never
-    // carried further out. Only the keys of the curve shown rise with the value, the one the graph draws
     private void moveSelectedKeys(float shift, double rise) {
-        keySelection.moveAnchored(shift, rise, selectedTrack, selectedSlot, 0f,
+        recordingKeySelectionStruct.moveAnchored(shift, rise, selectedRecordingCurveTrackStruct, selectedSlot, 0f,
                 getSelectedClipStruct().getTake().getDuration());
     }
 
     // Curves At The Playhead \\
 
-    // A curve of the track picked, by its slot, laid if the queue has not reached it; null when none is picked
     private RecordingCurveStruct resolvePickedCurve(int slot) {
 
-        if (selectedTrack == null || slot < 0 || slot >= selectedTrack.getCurveCount())
+        if (selectedRecordingCurveTrackStruct == null || slot < 0
+                || slot >= selectedRecordingCurveTrackStruct.getCurveCount())
             return null;
 
         if (slot != selectedSlot)
             selectCurve(keyLayer, slot);
 
-        return selectedTrack.hasCurve(slot) ? selectedTrack.getCurve(slot) : null;
+        return selectedRecordingCurveTrackStruct.hasCurve(slot)
+                ? selectedRecordingCurveTrackStruct.getCurve(slot)
+                : null;
     }
 
-    // The moment within the clip selected the playhead stands at
-    private float resolvePlayheadTakeTime(RecordingClipStruct clip) {
-        return Math.clamp(clip.toChildTime(playhead), 0f, clip.getTake().getDuration());
+    private float resolvePlayheadTakeTime(RecordingClipInstance recordingClipInstance) {
+        return Math.clamp(recordingClipInstance.toChildTime(playhead), 0f, recordingClipInstance.getTake().getDuration());
     }
 
-    // The value a curve of the track picked holds at the playhead, as its row shows it
     public String formatCurveAtPlayhead(int slot) {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (selectedTrack == null || clip == null || slot < 0 || slot >= selectedTrack.getCurveCount()
-                || !selectedTrack.hasCurve(slot))
-            return EditorSetting.RECORDER_ROW_VALUE_NONE;
+        if (selectedRecordingCurveTrackStruct == null || recordingClipInstance == null || slot < 0
+                || slot >= selectedRecordingCurveTrackStruct.getCurveCount()
+                || !selectedRecordingCurveTrackStruct.hasCurve(slot))
+            return RecorderSetting.RECORDER_ROW_VALUE_NONE;
 
-        RecordingCurveStruct curve = selectedTrack.getCurve(slot);
+        RecordingCurveStruct recordingCurveStruct = selectedRecordingCurveTrackStruct.getCurve(slot);
 
-        return formatValue(curve.getProperty().getKind(), curve.evaluate(resolvePlayheadTakeTime(clip)));
+        return formatValue(
+                recordingCurveStruct.getProperty().getKind(),
+                recordingCurveStruct.evaluate(resolvePlayheadTakeTime(recordingClipInstance)));
     }
 
     public boolean isCurveValueValid(int slot, String text) {
 
-        if (selectedTrack == null || slot < 0 || slot >= selectedTrack.getCurveCount()
-                || !selectedTrack.hasCurve(slot))
+        if (selectedRecordingCurveTrackStruct == null || slot < 0
+                || slot >= selectedRecordingCurveTrackStruct.getCurveCount()
+                || !selectedRecordingCurveTrackStruct.hasCurve(slot))
             return false;
 
-        RecordingCurveStruct curve = selectedTrack.getCurve(slot);
+        RecordingCurveStruct recordingCurveStruct = selectedRecordingCurveTrackStruct.getCurve(slot);
 
-        return !Double.isNaN(RecordingCurveUtility.parseValue(curve.getProperty().getKind(), text,
-                curve.evaluate(0f), clockManager.getCalendarHandle()));
+        return !Double.isNaN(RecordingCurveUtility.parseValue(recordingCurveStruct.getProperty().getKind(), text,
+                recordingCurveStruct.evaluate(0f), clockManager.getCalendarHandle()));
     }
 
-    // A curve of the track picked keyed at the playhead to a typed value, and picked for the graph
     public void setCurveAtPlayhead(int slot, String text) {
 
         if (!isCurveValueValid(slot, text) || !canEditTimeline())
             return;
 
-        RecordingCurveStruct curve = resolvePickedCurve(slot);
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingCurveStruct recordingCurveStruct = resolvePickedCurve(slot);
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (curve == null || clip == null)
+        if (recordingCurveStruct == null || recordingClipInstance == null)
             return;
 
-        float takeTime = resolvePlayheadTakeTime(clip);
+        float takeTime = resolvePlayheadTakeTime(recordingClipInstance);
 
-        keyCurve(curve, takeTime, RecordingCurveUtility.parseValue(curve.getProperty().getKind(), text,
-                curve.evaluate(takeTime), clockManager.getCalendarHandle()));
+        keyCurve(
+                recordingCurveStruct, takeTime,
+                RecordingCurveUtility.parseValue(
+                        recordingCurveStruct.getProperty().getKind(), text, recordingCurveStruct.evaluate(takeTime),
+                        clockManager.getCalendarHandle()));
     }
 
-    // A curve of the track picked keyed at the playhead a number of its steps from what it holds there
     public void stepCurveAtPlayhead(int slot, int steps) {
 
         if (!canEditTimeline())
             return;
 
-        RecordingCurveStruct curve = resolvePickedCurve(slot);
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingCurveStruct recordingCurveStruct = resolvePickedCurve(slot);
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (curve == null || clip == null)
+        if (recordingCurveStruct == null || recordingClipInstance == null)
             return;
 
-        float takeTime = resolvePlayheadTakeTime(clip);
+        float takeTime = resolvePlayheadTakeTime(recordingClipInstance);
 
-        keyCurve(curve, takeTime, curve.evaluate(takeTime) + steps * resolveKeyValueStep());
+        keyCurve(
+                recordingCurveStruct, takeTime,
+                recordingCurveStruct.evaluate(takeTime) + steps * resolveKeyValueStep());
     }
 
-    // A curve of the track picked shown on the graph, the one after or before the curve shown now
     public void cycleGraphCurve(int direction) {
 
-        if (selectedTrack == null || selectedTrack.getCurveCount() == 0)
+        if (selectedRecordingCurveTrackStruct == null || selectedRecordingCurveTrackStruct.getCurveCount() == 0)
             return;
 
-        selectCurve(keyLayer, Math.floorMod(selectedSlot + direction, selectedTrack.getCurveCount()));
+        selectCurve(
+                keyLayer, Math.floorMod(selectedSlot + direction, selectedRecordingCurveTrackStruct.getCurveCount()));
     }
 
-    private void keyCurve(RecordingCurveStruct curve, float takeTime, double value) {
+    private void keyCurve(RecordingCurveStruct recordingCurveStruct, float takeTime, double value) {
 
-        int keyIndex = curve.addKey(takeTime, value, CurveKeyMode.AUTO);
+        int keyIndex = recordingCurveStruct.addKey(takeTime, value, CurveKeyMode.AUTO);
 
         clearKeySelection();
-        addKeyToSelection(selectedTrack, selectedSlot, keyIndex);
-        finishKeyEdit(EditorSetting.RECORDER_STATUS_KEY_ADDED);
+        addKeyToSelection(selectedRecordingCurveTrackStruct, selectedSlot, keyIndex);
+        finishKeyEdit(RecorderSetting.RECORDER_STATUS_KEY_ADDED);
     }
 
     // Key Edits \\
 
-    // Every selected key held to be pasted, on any curve, each by its track's place, its curve's slot and property,
-    // its moment from the earliest of them, its value and its mode
     public void copyKeys() {
 
         if (!requireSelectedKeys())
@@ -4143,8 +4035,10 @@ public class RecorderManager extends ManagerPackage {
 
         float earliest = Float.POSITIVE_INFINITY;
 
-        for (int i = 0; i < keySelection.size(); i++)
-            earliest = Math.min(earliest, keySelection.getCurve(i).getTime(keySelection.getKey(i)));
+        for (int i = 0; i < recordingKeySelectionStruct.size(); i++)
+            earliest = Math.min(
+                    earliest,
+                    recordingKeySelectionStruct.getCurve(i).getTime(recordingKeySelectionStruct.getKey(i)));
 
         copiedTracks.clear();
         copiedSlots.clear();
@@ -4153,54 +4047,53 @@ public class RecorderManager extends ManagerPackage {
         copiedValues.clear();
         copiedModes.clear();
 
-        for (int i = 0; i < keySelection.size(); i++) {
+        for (int i = 0; i < recordingKeySelectionStruct.size(); i++) {
 
-            RecordingCurveStruct curve = keySelection.getCurve(i);
-            int key = keySelection.getKey(i);
+            RecordingCurveStruct recordingCurveStruct = recordingKeySelectionStruct.getCurve(i);
+            int key = recordingKeySelectionStruct.getKey(i);
 
-            copiedTracks.add(keyTracks.indexOf(keySelection.getTrack(i)));
-            copiedSlots.add(keySelection.getSlot(i));
-            copiedProperties.add(curve.getProperty());
-            copiedTimes.add(curve.getTime(key) - earliest);
-            copiedValues.add(curve.getValue(key));
-            copiedModes.add(curve.getMode(key));
+            copiedTracks.add(keyTracks.indexOf(recordingKeySelectionStruct.getTrack(i)));
+            copiedSlots.add(recordingKeySelectionStruct.getSlot(i));
+            copiedProperties.add(recordingCurveStruct.getProperty());
+            copiedTimes.add(recordingCurveStruct.getTime(key) - earliest);
+            copiedValues.add(recordingCurveStruct.getValue(key));
+            copiedModes.add(recordingCurveStruct.getMode(key));
         }
 
-        setStatus(String.format(EditorSetting.RECORDER_STATUS_KEYS_COPIED_FORMAT, copiedTimes.size()));
+        setStatus(String.format(RecorderSetting.RECORDER_STATUS_KEYS_COPIED_FORMAT, copiedTimes.size()));
     }
 
-    // The keys copied laid from the playhead on, each on the value of the same place and property in the take shown,
-    // and selected in place of those selected; keys whose value the take does not hold are left out
     public void pasteKeys() {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (!canEditTimeline() || clip == null)
+        if (!canEditTimeline() || recordingClipInstance == null)
             return;
 
         if (copiedTimes.isEmpty()) {
-            setStatus(EditorSetting.RECORDER_STATUS_NOTHING_COPIED);
+            setStatus(RecorderSetting.RECORDER_STATUS_NOTHING_COPIED);
             return;
         }
 
-        float playheadTime = resolvePlayheadTakeTime(clip);
-        float duration = clip.getTake().getDuration();
+        float playheadTime = resolvePlayheadTakeTime(recordingClipInstance);
+        float duration = recordingClipInstance.getTake().getDuration();
         int pasted = 0;
 
         for (int i = 0; i < copiedTimes.size(); i++) {
 
-            RecordingCurveStruct curve = resolveCopiedCurve(i);
+            RecordingCurveStruct recordingCurveStruct = resolveCopiedCurve(i);
 
-            if (curve == null)
+            if (recordingCurveStruct == null)
                 continue;
 
-            curve.addKey(Math.min(playheadTime + copiedTimes.getFloat(i), duration), copiedValues.getDouble(i),
+            recordingCurveStruct.addKey(
+                    Math.min(playheadTime + copiedTimes.getFloat(i), duration), copiedValues.getDouble(i),
                     copiedModes.get(i));
             pasted++;
         }
 
         if (pasted == 0) {
-            setStatus(EditorSetting.RECORDER_STATUS_PASTE_NO_VALUE);
+            setStatus(RecorderSetting.RECORDER_STATUS_PASTE_NO_VALUE);
             return;
         }
 
@@ -4208,26 +4101,24 @@ public class RecorderManager extends ManagerPackage {
 
         for (int i = 0; i < copiedTimes.size(); i++) {
 
-            RecordingCurveStruct curve = resolveCopiedCurve(i);
+            RecordingCurveStruct recordingCurveStruct = resolveCopiedCurve(i);
 
-            if (curve == null)
+            if (recordingCurveStruct == null)
                 continue;
 
-            if (selectedTrack == null)
+            if (selectedRecordingCurveTrackStruct == null)
                 showCurve(copiedTracks.getInt(i), copiedSlots.getInt(i));
 
-            int key = curve.findKey(Math.min(playheadTime + copiedTimes.getFloat(i), duration),
+            int key = recordingCurveStruct.findKey(Math.min(playheadTime + copiedTimes.getFloat(i), duration),
                     EngineSetting.CURVE_KEY_MIN_GAP_SECONDS);
 
             if (key != EngineSetting.INDEX_NOT_FOUND)
                 addKeyToSelection(keyTracks.get(copiedTracks.getInt(i)), copiedSlots.getInt(i), key);
         }
 
-        finishKeyEdit(EditorSetting.RECORDER_STATUS_KEYS_PASTED);
+        finishKeyEdit(RecorderSetting.RECORDER_STATUS_KEYS_PASTED);
     }
 
-    // The curve a copied key lands on: the take shown's value at the same place holding the same property, laid if
-    // the queue has not reached it; null when there is none
     private RecordingCurveStruct resolveCopiedCurve(int copied) {
 
         int trackIndex = copiedTracks.getInt(copied);
@@ -4236,61 +4127,63 @@ public class RecorderManager extends ManagerPackage {
         if (!isKeyTrackIndex(trackIndex) || slot >= keyTracks.get(trackIndex).getCurveCount())
             return null;
 
-        RecordingCurveTrackStruct track = keyTracks.get(trackIndex);
+        RecordingCurveTrackStruct recordingCurveTrackStruct = keyTracks.get(trackIndex);
 
-        if (!track.hasCurve(slot) && recordingCurveBranch.ensureCurve(track, slot, resolveFitWorld()))
+        if (!recordingCurveTrackStruct.hasCurve(slot)
+                && recordingCurveBranch.ensureCurve(recordingCurveTrackStruct, slot, resolveFitWorld()))
             markLaid();
 
-        return track.hasCurve(slot) && track.getCurve(slot).getProperty() == copiedProperties.get(copied)
-                ? track.getCurve(slot)
+        return recordingCurveTrackStruct.hasCurve(slot)
+                && recordingCurveTrackStruct.getCurve(slot).getProperty() == copiedProperties.get(copied)
+                ? recordingCurveTrackStruct.getCurve(slot)
                 : null;
     }
 
     public void addKeyAtPlayhead() {
 
-        RecordingCurveStruct curve = requireSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = requireSelectedCurve();
 
-        if (curve == null)
+        if (recordingCurveStruct == null)
             return;
 
-        RecordingClipStruct clip = getSelectedClipStruct();
-        float takeTime = Math.clamp(clip.toChildTime(playhead), 0f, clip.getTake().getDuration());
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
+        float takeTime =
+                Math.clamp(recordingClipInstance.toChildTime(playhead), 0f, recordingClipInstance.getTake().getDuration());
 
-        int keyIndex = curve.addKey(takeTime, curve.evaluate(takeTime), CurveKeyMode.AUTO);
+        int keyIndex =
+                recordingCurveStruct.addKey(takeTime, recordingCurveStruct.evaluate(takeTime), CurveKeyMode.AUTO);
 
         clearKeySelection();
-        addKeyToSelection(selectedTrack, selectedSlot, keyIndex);
-        finishKeyEdit(EditorSetting.RECORDER_STATUS_KEY_ADDED);
+        addKeyToSelection(selectedRecordingCurveTrackStruct, selectedSlot, keyIndex);
+        finishKeyEdit(RecorderSetting.RECORDER_STATUS_KEY_ADDED);
     }
 
-    // Every selected key leaves its curve, each curve's last first so the rest keep their places; a curve keeps at
-    // least one key, so every value always plays from keys
     public void deleteKeys() {
 
         if (!requireSelectedKeys())
             return;
 
-        int count = keySelection.size();
+        int count = recordingKeySelectionStruct.size();
 
         for (int i = 0; i < count; i++) {
 
-            if (keySelection.countOn(keySelection.getTrack(i), keySelection.getSlot(i))
-                    >= keySelection.getCurve(i).size()) {
-                setStatus(EditorSetting.RECORDER_STATUS_LAST_KEY);
+            if (recordingKeySelectionStruct.countOn(
+                    recordingKeySelectionStruct.getTrack(i),
+                    recordingKeySelectionStruct.getSlot(i)) >= recordingKeySelectionStruct.getCurve(i).size()) {
+                setStatus(RecorderSetting.RECORDER_STATUS_LAST_KEY);
                 return;
             }
         }
 
         for (int i = count - 1; i >= 0; i--)
-            keySelection.getCurve(i).removeKey(keySelection.getKey(i));
+            recordingKeySelectionStruct.getCurve(i).removeKey(recordingKeySelectionStruct.getKey(i));
 
         clearKeySelection();
         finishKeyEdit(count == 1
-                ? EditorSetting.RECORDER_STATUS_KEY_DELETED
-                : EditorSetting.RECORDER_STATUS_KEYS_DELETED);
+                ? RecorderSetting.RECORDER_STATUS_KEY_DELETED
+                : RecorderSetting.RECORDER_STATUS_KEYS_DELETED);
     }
 
-    // Every selected key's handles stand in the mode after the shown key's, in turn
     public void cycleKeyMode() {
         cycleKeyMode(1);
     }
@@ -4300,101 +4193,98 @@ public class RecorderManager extends ManagerPackage {
         if (!requireSelectedKeys())
             return;
 
-        CurveKeyMode shown = keySelection.contains(selectedTrack, selectedSlot, selectedKey)
-                ? getSelectedCurve().getMode(selectedKey)
-                : keySelection.getCurve(0).getMode(keySelection.getKey(0));
+        CurveKeyMode shown =
+                recordingKeySelectionStruct.contains(selectedRecordingCurveTrackStruct, selectedSlot, selectedKey)
+                        ? getSelectedCurve().getMode(selectedKey)
+                        : recordingKeySelectionStruct.getCurve(0).getMode(recordingKeySelectionStruct.getKey(0));
 
         setKeyMode(CurveKeyMode.VALUES[Math.floorMod(shown.ordinal() + direction, CurveKeyMode.VALUES.length)]);
     }
 
-    // Every selected key's handles stand in the mode
     public void setKeyMode(CurveKeyMode mode) {
 
         if (!requireSelectedKeys())
             return;
 
-        for (int i = 0; i < keySelection.size(); i++)
-            keySelection.getCurve(i).setMode(keySelection.getKey(i), mode);
+        for (int i = 0; i < recordingKeySelectionStruct.size(); i++)
+            recordingKeySelectionStruct.getCurve(i).setMode(recordingKeySelectionStruct.getKey(i), mode);
 
-        finishKeyEdit(EditorSetting.RECORDER_STATUS_KEY_CHANGED);
+        finishKeyEdit(RecorderSetting.RECORDER_STATUS_KEY_CHANGED);
     }
 
-    // Every selected key moved along by the seconds, those of the curve shown up by the rise too, together as a drag
-    // moves them
     public void shiftKeys(float shift, double rise) {
 
         if (!requireSelectedKeys() || shift == 0f && rise == 0.0)
             return;
 
-        keySelection.anchor();
+        recordingKeySelectionStruct.anchor();
         moveSelectedKeys(shift, rise);
         frameGraph();
-        finishKeyEdit(EditorSetting.RECORDER_STATUS_KEY_MOVED);
+        finishKeyEdit(RecorderSetting.RECORDER_STATUS_KEY_MOVED);
     }
 
-    // The shown key moved to the moment of the timeline, every other selected key with it
     public void setKeyTime(float time) {
 
-        RecordingCurveStruct curve = requireSelectedKey();
+        RecordingCurveStruct recordingCurveStruct = requireSelectedKey();
 
-        if (curve == null)
+        if (recordingCurveStruct == null)
             return;
 
-        shiftKeys(getSelectedClipStruct().toChildTime(time) - curve.getTime(selectedKey), 0.0);
+        shiftKeys(getSelectedClipStruct().toChildTime(time) - recordingCurveStruct.getTime(selectedKey), 0.0);
     }
 
     public boolean isKeyValueValid(String text) {
 
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        return curve != null && selectedKey >= 0 && selectedKey < curve.size()
-                && !Double.isNaN(parseKeyValue(curve, text));
+        return recordingCurveStruct != null && selectedKey >= 0 && selectedKey < recordingCurveStruct.size()
+                && !Double.isNaN(parseKeyValue(recordingCurveStruct, text));
     }
 
-    // The shown key given the typed value, every other selected key rising or falling with it
     public void setKeyValue(String text) {
 
-        RecordingCurveStruct curve = requireSelectedKey();
+        RecordingCurveStruct recordingCurveStruct = requireSelectedKey();
 
-        if (curve == null || !isKeyValueValid(text))
+        if (recordingCurveStruct == null || !isKeyValueValid(text))
             return;
 
-        shiftKeys(0f, parseKeyValue(curve, text) - curve.getValue(selectedKey));
+        shiftKeys(0f, parseKeyValue(recordingCurveStruct, text) - recordingCurveStruct.getValue(selectedKey));
     }
 
-    // The value a step of the keys' value row moves the keys by, a share of the least span the curve frames
     public double resolveKeyValueStep() {
 
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        return curve != null
-                ? curve.getProperty().getKind().getMinimumSpan() * EditorSetting.RECORDER_ROW_KEYS_VALUE_STEP_SHARE
+        return recordingCurveStruct != null
+                ? recordingCurveStruct.getProperty().getKind().getMinimumSpan()
+                        * RecorderSetting.RECORDER_ROW_KEYS_VALUE_STEP_SHARE
                 : 0.0;
     }
 
-    // The shown key's moment on the timeline, or -1 when no key is shown
     public float resolveKeyTime() {
 
-        RecordingCurveStruct curve = getSelectedCurve();
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        return curve != null && clip != null && selectedKey >= 0 && selectedKey < curve.size()
-                ? clip.toTimelineTime(curve.getTime(selectedKey))
+        return recordingCurveStruct != null && recordingClipInstance != null && selectedKey >= 0
+                && selectedKey < recordingCurveStruct.size()
+                ? recordingClipInstance.toTimelineTime(recordingCurveStruct.getTime(selectedKey))
                 : EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private double parseKeyValue(RecordingCurveStruct curve, String text) {
-        return RecordingCurveUtility.parseValue(curve.getProperty().getKind(), text, curve.getValue(selectedKey),
+    private double parseKeyValue(RecordingCurveStruct recordingCurveStruct, String text) {
+        return RecordingCurveUtility.parseValue(
+                recordingCurveStruct.getProperty().getKind(), text, recordingCurveStruct.getValue(selectedKey),
                 clockManager.getCalendarHandle());
     }
 
-    // The selected key's value written so the value dialog can start from it
     public String formatKeyValueInput() {
 
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        return curve != null && selectedKey >= 0 && selectedKey < curve.size()
-                ? RecordingCurveUtility.formatInput(curve.getProperty().getKind(), curve.getValue(selectedKey),
+        return recordingCurveStruct != null && selectedKey >= 0 && selectedKey < recordingCurveStruct.size()
+                ? RecordingCurveUtility.formatInput(
+                        recordingCurveStruct.getProperty().getKind(), recordingCurveStruct.getValue(selectedKey),
                         clockManager.getCalendarHandle())
                 : "";
     }
@@ -4403,21 +4293,19 @@ public class RecorderManager extends ManagerPackage {
         return RecordingCurveUtility.formatValue(kind, value, clockManager.getCalendarHandle());
     }
 
-    // The selected curve laid again from what it recorded, every edit to it undone
     public void refitCurve() {
 
-        RecordingCurveStruct curve = requireSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = requireSelectedCurve();
 
-        if (curve == null)
+        if (recordingCurveStruct == null)
             return;
 
-        recordingCurveBranch.refitCurve(selectedTrack, selectedSlot, resolveFitWorld());
+        recordingCurveBranch.refitCurve(selectedRecordingCurveTrackStruct, selectedSlot, resolveFitWorld());
         clearKeySelection();
         frameGraph();
-        finishKeyEdit(EditorSetting.RECORDER_STATUS_CURVE_REFIT);
+        finishKeyEdit(RecorderSetting.RECORDER_STATUS_CURVE_REFIT);
     }
 
-    // The graph's values moved along together, so the value pressed on stays under the cursor
     private void panGraph(double shift) {
 
         if (shift == 0.0)
@@ -4428,7 +4316,6 @@ public class RecorderManager extends ManagerPackage {
         keysRevision++;
     }
 
-    // The graph's values zoomed by the factor about the value, which stays where it is drawn
     public void zoomGraph(double value, float factor) {
 
         if (getSelectedCurve() == null)
@@ -4439,50 +4326,52 @@ public class RecorderManager extends ManagerPackage {
         keysRevision++;
     }
 
-    // The view framed about the selected clip and the graph about everything its curve reaches there
     public void frameKeys() {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
-        if (view.frame(clip.getStart(), clip.getEnd(), resolveTimelineSpan()))
+        if (recordingViewStruct.frame(
+                recordingClipInstance.getStart(), recordingClipInstance.getEnd(), resolveTimelineSpan()))
             viewRevision++;
 
         frameGraph();
     }
 
-    // The graph's values framed about everything the selected curve reaches across the part of its clip in view
     public void frameGraph() {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        if (clip == null || curve == null || curve.isEmpty())
+        if (recordingClipInstance == null || recordingCurveStruct == null || recordingCurveStruct.isEmpty())
             return;
 
-        float from = Math.max(view.getStart(), clip.getStart());
-        float to = Math.min(view.getEnd(), clip.getEnd());
+        float from = Math.max(recordingViewStruct.getStart(), recordingClipInstance.getStart());
+        float to = Math.min(recordingViewStruct.getEnd(), recordingClipInstance.getEnd());
 
         if (to <= from) {
-            from = clip.getStart();
-            to = clip.getEnd();
+            from = recordingClipInstance.getStart();
+            to = recordingClipInstance.getEnd();
         }
 
-        double minimum = recordingCurveBranch.resolveMinimum(curve, clip.toChildTime(from), clip.toChildTime(to));
-        double maximum = recordingCurveBranch.resolveMaximum(curve, clip.toChildTime(from), clip.toChildTime(to));
-        double span = Math.max(maximum - minimum, curve.getProperty().getKind().getMinimumSpan());
-        double middle = (minimum + maximum) / 2.0;
-        double reach = span / 2.0 * (1.0 + 2.0 * EditorSetting.RECORDER_GRAPH_MARGIN_SHARE);
+        double minimum = recordingCurveBranch.resolveMinimum(
+                recordingCurveStruct, recordingClipInstance.toChildTime(from),
+                recordingClipInstance.toChildTime(to));
+        double maximum = recordingCurveBranch.resolveMaximum(
+                recordingCurveStruct, recordingClipInstance.toChildTime(from),
+                recordingClipInstance.toChildTime(to));
+        double span = Math.max(maximum - minimum, recordingCurveStruct.getProperty().getKind().getMinimumSpan());
+        double middle = (minimum + maximum) * EngineSetting.HALF_DOUBLE;
+        double reach = span * EngineSetting.HALF_DOUBLE
+                * (1.0 + EngineSetting.RANGE_ENDS * RecorderSetting.RECORDER_GRAPH_MARGIN_SHARE);
 
         this.graphMinimum = middle - reach;
         this.graphMaximum = middle + reach;
         keysRevision++;
     }
 
-    // Every value of the selected clip's take laid on keys again from what it recorded, whatever was done to them,
-    // a track a frame as a take just recorded is
     public void refitTake() {
 
         if (!canEditTimeline() || keyTracks.isEmpty())
@@ -4490,52 +4379,52 @@ public class RecorderManager extends ManagerPackage {
 
         for (int i = 0; i < keyTracks.size(); i++) {
 
-            RecordingCurveTrackStruct track = keyTracks.get(i);
+            RecordingCurveTrackStruct recordingCurveTrackStruct = keyTracks.get(i);
 
-            for (int slot = 0; slot < track.getCurveCount(); slot++)
-                track.setCurve(slot, null);
+            for (int slot = 0; slot < recordingCurveTrackStruct.getCurveCount(); slot++)
+                recordingCurveTrackStruct.setCurve(slot, null);
 
-            unlaidTracks.add(track);
+            unlaidTracks.add(recordingCurveTrackStruct);
         }
 
         clearKeySelection();
         keysRevision++;
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TAKE_REFIT + keyTake.getName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TAKE_REFIT + keyRecordingTakeStruct.getName());
     }
 
-    // Every key edit is saved with the recording and named on the status line
     private void finishKeyEdit(String status) {
+
         markUnsaved();
         keysRevision++;
-        setStatus(status + selectedTrack.getTrackLabel() + EditorSetting.RECORDER_KEY_STATUS_SEPARATOR
-                + selectedTrack.getCurveLabel(selectedSlot));
+        setStatus(
+                status + selectedRecordingCurveTrackStruct.getTrackLabel()
+                        + RecorderSetting.RECORDER_KEY_STATUS_SEPARATOR
+                        + selectedRecordingCurveTrackStruct.getCurveLabel(selectedSlot));
     }
 
-    // The selected curve when keys can be edited, null after saying why not
     private RecordingCurveStruct requireSelectedCurve() {
 
         if (!canEditTimeline())
             return null;
 
-        RecordingCurveStruct curve = getSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = getSelectedCurve();
 
-        if (curve == null || getSelectedClipStruct() == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_CURVE);
+        if (recordingCurveStruct == null || getSelectedClipStruct() == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_CURVE);
             return null;
         }
 
-        return curve;
+        return recordingCurveStruct;
     }
 
-    // True when keys can be edited and any is selected, after saying why not otherwise
     private boolean requireSelectedKeys() {
 
         if (requireSelectedCurve() == null)
             return false;
 
-        if (keySelection.isEmpty()) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_KEY);
+        if (recordingKeySelectionStruct.isEmpty()) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_KEY);
             return false;
         }
 
@@ -4544,21 +4433,21 @@ public class RecorderManager extends ManagerPackage {
 
     private RecordingCurveStruct requireSelectedKey() {
 
-        RecordingCurveStruct curve = requireSelectedCurve();
+        RecordingCurveStruct recordingCurveStruct = requireSelectedCurve();
 
-        if (curve == null)
+        if (recordingCurveStruct == null)
             return null;
 
-        if (selectedKey < 0 || selectedKey >= curve.size()) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_KEY);
+        if (selectedKey < 0 || selectedKey >= recordingCurveStruct.size()) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_KEY);
             return null;
         }
 
-        return curve;
+        return recordingCurveStruct;
     }
 
-    // A press on nothing lets the selected keys and sound go and moves the playhead to where it was
     private void releaseKeyAt(float time) {
+
         clearKeySelection();
         releaseSound();
         keysRevision++;
@@ -4566,25 +4455,23 @@ public class RecorderManager extends ManagerPackage {
     }
 
     private void clearCurveSelection() {
-        this.selectedTrack = null;
+
+        this.selectedRecordingCurveTrackStruct = null;
         this.selectedSlot = EngineSetting.INDEX_NOT_FOUND;
         clearKeySelection();
     }
 
-    // A key joins the keys selected; one on the curve shown becomes the key shown, and a key joining lets any node or
-    // sound go
-    private void addKeyToSelection(RecordingCurveTrackStruct track, int slot, int keyIndex) {
+    private void addKeyToSelection(RecordingCurveTrackStruct recordingCurveTrackStruct, int slot, int keyIndex) {
 
-        keySelection.add(track, slot, keyIndex);
+        recordingKeySelectionStruct.add(recordingCurveTrackStruct, slot, keyIndex);
 
-        if (track == selectedTrack && slot == selectedSlot)
+        if (recordingCurveTrackStruct == selectedRecordingCurveTrackStruct && slot == selectedSlot)
             this.selectedKey = keyIndex;
 
         releaseNode();
         releaseSound();
     }
 
-    // Keys selected let any selected node go, so Delete always knows which of them it removes
     private void releaseNode() {
 
         if (selectedNodeKind == null)
@@ -4594,36 +4481,36 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // A key taken out of the keys selected; the key shown, if it was the one, becomes the last of its curve's still
-    // selected
-    private void removeKeyFromSelection(RecordingCurveTrackStruct track, int slot, int keyIndex) {
+    private void removeKeyFromSelection(RecordingCurveTrackStruct recordingCurveTrackStruct, int slot, int keyIndex) {
 
-        keySelection.remove(track, slot, keyIndex);
+        recordingKeySelectionStruct.remove(recordingCurveTrackStruct, slot, keyIndex);
 
-        if (track == selectedTrack && slot == selectedSlot && selectedKey == keyIndex)
-            this.selectedKey = keySelection.findLastOn(track, slot);
+        if (recordingCurveTrackStruct == selectedRecordingCurveTrackStruct && slot == selectedSlot
+                && selectedKey == keyIndex)
+            this.selectedKey = recordingKeySelectionStruct.findLastOn(recordingCurveTrackStruct, slot);
     }
 
     private void clearKeySelection() {
+
         this.selectedKey = EngineSetting.INDEX_NOT_FOUND;
-        keySelection.clear();
+        recordingKeySelectionStruct.clear();
     }
 
-    // Positions are read across the world the recording was made in; in another world chunks are counted as they lie
     private WorldHandle resolveFitWorld() {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        return recording != null && recording.getWorldName().equals(activeWorld.getWorldName()) ? activeWorld : null;
+        return recordingInstance != null && recordingInstance.getWorldName().equals(activeWorldHandle.getWorldName())
+                ? activeWorldHandle
+                : null;
     }
 
-    // The selected clip when it plays a take, whose keys and sounds the Keys pane shows; null for none or for a clip
-    // of any other source, whose keys are edited where it lies
-    private RecordingClipStruct getSelectedClipStruct() {
+    private RecordingClipInstance getSelectedClipStruct() {
 
-        RecordingClipStruct clip = isClipIndex(selectedClip) ? recording.getClips().get(selectedClip) : null;
+        RecordingClipInstance recordingClipInstance =
+                isClipIndex(selectedClip) ? recordingInstance.getClips().get(selectedClip) : null;
 
-        return clip != null && clip.getTake() != null ? clip : null;
+        return recordingClipInstance != null && recordingClipInstance.getTake() != null ? recordingClipInstance : null;
     }
 
     private boolean isKeyTrackIndex(int trackIndex) {
@@ -4632,8 +4519,6 @@ public class RecorderManager extends ManagerPackage {
 
     // Sound Layer \\
 
-    // Selecting a sound lets every selected key, any node and any transition go, so Delete always knows what it
-    // removes
     public void selectSound(int soundIndex) {
 
         if (!isSoundIndex(soundIndex) || soundIndex == selectedSound)
@@ -4647,43 +4532,43 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The first sound heard within the selected clip — any sound when no name is given, else a sound of that name
     private void selectFirstSound(int nameIndex) {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
-        RecordingSoundTrackStruct track = getKeySoundTrack();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = getKeySoundTrack();
 
-        if (clip == null || track == null)
+        if (recordingClipInstance == null || recordingSoundTrackStruct == null)
             return;
 
-        for (int i = 0; i < track.size(); i++)
-            if ((nameIndex == EngineSetting.INDEX_NOT_FOUND || track.getNameIndex(i) == nameIndex)
-                    && recordingSoundBranch.isHeardIn(clip, track, i)) {
+        for (int i = 0; i < recordingSoundTrackStruct.size(); i++)
+            if ((nameIndex == EngineSetting.INDEX_NOT_FOUND || recordingSoundTrackStruct.getNameIndex(i) == nameIndex)
+                    && recordingSoundBranch.isHeardIn(recordingClipInstance, recordingSoundTrackStruct, i)) {
                 selectSound(i);
                 return;
             }
     }
 
-    // A press on the Sounds layer takes hold of the sound under it — any sound on the layer's own row, a sound of
-    // the row's own on a sound's row — selecting it and carrying it to retime it; on nothing it moves the playhead
     private void pressSoundRow(
-            RecordingClipStruct clip,
+            RecordingClipInstance recordingClipInstance,
             int row,
             float time,
             float secondsPerPixel,
-            WindowInstance window,
+            WindowInstance windowInstance,
             float pressX,
             float pressY) {
 
-        RecordingSoundTrackStruct track = clip.getTake().getSoundTrack();
-        int soundIndex = track != null
-                ? recordingSoundBranch.findSoundAt(clip, track, row >= 0 ? row : EngineSetting.INDEX_NOT_FOUND, time,
-                        EditorSetting.RECORDER_SOUND_GRAB_PIXELS * secondsPerPixel)
-                : EngineSetting.INDEX_NOT_FOUND;
+        RecordingSoundTrackStruct recordingSoundTrackStruct = recordingClipInstance.getTake().getSoundTrack();
+        int soundIndex =
+                recordingSoundTrackStruct != null
+                        ? recordingSoundBranch.findSoundAt(
+                                recordingClipInstance, recordingSoundTrackStruct,
+                                row >= 0 ? row : EngineSetting.INDEX_NOT_FOUND, time,
+                                RecorderSetting.RECORDER_SOUND_GRAB_PIXELS * secondsPerPixel)
+                        : EngineSetting.INDEX_NOT_FOUND;
 
         if (soundIndex == EngineSetting.INDEX_NOT_FOUND) {
             beginDrag(RecorderDragKind.KEYS_PRESS, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                    window, pressX, pressY, time, 0f);
+                    windowInstance, pressX, pressY, time, 0f);
             return;
         }
 
@@ -4692,277 +4577,274 @@ public class RecorderManager extends ManagerPackage {
         if (!canArrangeTimeline())
             return;
 
-        float start = clip.toTimelineTime(track.getTime(soundIndex));
+        float start = recordingClipInstance.toTimelineTime(recordingSoundTrackStruct.getTime(soundIndex));
 
-        beginDrag(RecorderDragKind.SOUND_EVENT, selectedClip, soundIndex, window, pressX, pressY, time, time - start);
-        drag.land(false, start, clip.getLane());
+        beginDrag(
+                RecorderDragKind.SOUND_EVENT, selectedClip, soundIndex, windowInstance, pressX, pressY, time,
+                time - start);
+        recordingDragStruct.land(false, start, recordingClipInstance.getLane());
     }
 
-    // A sound carried lands where it would begin with the cursor where it is now, within its clip, snapped to the
-    // timeline's edges when asked; the Keys pane moves its bar there
     private void landSound(float time, float secondsPerPixel, boolean snapping) {
 
-        RecordingClipStruct clip = recording.getClips().get(drag.getIndex());
-        float landing = time - drag.getGrabOffset();
+        RecordingClipInstance recordingClipInstance = recordingInstance.getClips().get(recordingDragStruct.getIndex());
+        float landing = time - recordingDragStruct.getGrabOffset();
 
         if (snapping)
-            landing = recordingTimelineBranch.snapTime(recording, landing, playhead,
-                    EditorSetting.RECORDER_SNAP_PIXELS * secondsPerPixel, null);
+            landing = recordingTimelineBranch.snapTime(recordingInstance, landing, playhead,
+                    RecorderSetting.RECORDER_SNAP_PIXELS * secondsPerPixel, null);
 
-        drag.land(false, recordingSoundBranch.resolveLanding(clip, landing), clip.getLane());
+        recordingDragStruct.land(
+                false, recordingSoundBranch.resolveLanding(recordingClipInstance, landing),
+                recordingClipInstance.getLane());
         curveRevision++;
     }
 
-    // The sound heard from the moment of its clip instead, still selected
     public void moveSound(int soundIndex, float time) {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (!canArrangeTimeline() || clip == null || !isSoundIndex(soundIndex))
+        if (!canArrangeTimeline() || recordingClipInstance == null || !isSoundIndex(soundIndex))
             return;
 
-        RecordingSoundTrackStruct track = clip.getTake().getSoundTrack();
-        String soundName = track.getSoundName(soundIndex);
+        RecordingSoundTrackStruct recordingSoundTrackStruct = recordingClipInstance.getTake().getSoundTrack();
+        String soundName = recordingSoundTrackStruct.getSoundName(soundIndex);
 
-        this.selectedSound = track.moveEvent(soundIndex,
-                clip.toChildTime(recordingSoundBranch.resolveLanding(clip, time)));
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_MOVED + soundName);
+        this.selectedSound = recordingSoundTrackStruct.moveEvent(soundIndex,
+                recordingClipInstance.toChildTime(recordingSoundBranch.resolveLanding(recordingClipInstance, time)));
+        finishSoundEdit(RecorderSetting.RECORDER_STATUS_SOUND_MOVED + soundName);
     }
 
-    // A sound from the sound library heard from the moment within the selected clip, the Sounds layer opened to show
-    // it selected
     public void addSound(int soundID, float time) {
 
         if (!canArrangeTimeline())
             return;
 
         if (soundID == EngineSetting.INDEX_NOT_FOUND) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_LIBRARY_SOUND);
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_LIBRARY_SOUND);
             return;
         }
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (clip == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_CLIP);
+        if (recordingClipInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_CLIP);
             return;
         }
 
-        RecordingSoundTrackStruct track = clip.getTake().getSoundTrack();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = recordingClipInstance.getTake().getSoundTrack();
 
-        if (track == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_SOUND_LAYER);
+        if (recordingSoundTrackStruct == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_SOUND_LAYER);
             return;
         }
 
         SoundHandle soundHandle = soundManager.getSoundHandleFromSoundID(soundID);
-        float takeTime = Math.clamp(clip.toChildTime(time), clip.getInPoint(), clip.getOutPoint());
+        float takeTime = Math.clamp(
+                recordingClipInstance.toChildTime(time), recordingClipInstance.getInPoint(),
+                recordingClipInstance.getOutPoint());
 
-        this.selectedSound = recordingSoundBranch.addSound(track, soundHandle, takeTime);
-        showKeyLayer(EditorSetting.RECORDER_KEY_TRACK_SOUNDS);
+        this.selectedSound = recordingSoundBranch.addSound(recordingSoundTrackStruct, soundHandle, takeTime);
+        showKeyLayer(RecorderSetting.RECORDER_KEY_TRACK_SOUNDS);
         clearKeySelection();
         releaseNode();
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_ADDED + soundHandle.getSoundName());
+        finishSoundEdit(RecorderSetting.RECORDER_STATUS_SOUND_ADDED + soundHandle.getSoundName());
     }
 
     public void addSoundAtPlayhead(int soundID) {
-
         if (requirePlayheadInClip())
             addSound(soundID, playhead);
     }
 
-    // A second hearing of the selected sound from the playhead, selected in its place
     public void copySoundToPlayhead() {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null || !requirePlayheadInClip())
+        if (recordingSoundTrackStruct == null || !requirePlayheadInClip())
             return;
 
-        String soundName = track.getSoundName(selectedSound);
+        String soundName = recordingSoundTrackStruct.getSoundName(selectedSound);
 
-        this.selectedSound = track.copyEvent(selectedSound, getSelectedClipStruct().toChildTime(playhead));
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_ADDED + soundName);
+        this.selectedSound =
+                recordingSoundTrackStruct.copyEvent(selectedSound, getSelectedClipStruct().toChildTime(playhead));
+        finishSoundEdit(RecorderSetting.RECORDER_STATUS_SOUND_ADDED + soundName);
     }
 
     public void seekSound() {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track != null)
-            seek(getSelectedClipStruct().toTimelineTime(track.getTime(selectedSound)));
+        if (recordingSoundTrackStruct != null)
+            seek(getSelectedClipStruct().toTimelineTime(recordingSoundTrackStruct.getTime(selectedSound)));
     }
 
-    // Another sound from the sound library heard in the selected one's place
     public void replaceSound(int soundID) {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null)
+        if (recordingSoundTrackStruct == null)
             return;
 
         if (soundID == EngineSetting.INDEX_NOT_FOUND) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_LIBRARY_SOUND);
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_LIBRARY_SOUND);
             return;
         }
 
         SoundHandle soundHandle = soundManager.getSoundHandleFromSoundID(soundID);
 
-        recordingSoundBranch.replaceSound(track, selectedSound, soundHandle);
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_REPLACED + soundHandle.getSoundName());
+        recordingSoundBranch.replaceSound(recordingSoundTrackStruct, selectedSound, soundHandle);
+        finishSoundEdit(RecorderSetting.RECORDER_STATUS_SOUND_REPLACED + soundHandle.getSoundName());
     }
 
     public void removeSound() {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null)
+        if (recordingSoundTrackStruct == null)
             return;
 
-        String soundName = track.getSoundName(selectedSound);
+        String soundName = recordingSoundTrackStruct.getSoundName(selectedSound);
 
-        track.removeEvent(selectedSound);
+        recordingSoundTrackStruct.removeEvent(selectedSound);
         clearSoundSelection();
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_REMOVED + soundName);
+        finishSoundEdit(RecorderSetting.RECORDER_STATUS_SOUND_REMOVED + soundName);
     }
 
-    // Every time the take heard the selected sound, removed at once
     public void removeEverySound() {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null)
+        if (recordingSoundTrackStruct == null)
             return;
 
-        String soundName = track.getSoundName(selectedSound);
+        String soundName = recordingSoundTrackStruct.getSoundName(selectedSound);
 
-        recordingSoundBranch.removeEvery(track, soundName);
+        recordingSoundBranch.removeEvery(recordingSoundTrackStruct, soundName);
         clearSoundSelection();
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUNDS_REMOVED + soundName);
+        finishSoundEdit(RecorderSetting.RECORDER_STATUS_SOUNDS_REMOVED + soundName);
     }
 
     public boolean isSoundVolumeValid(String text) {
         return isSoundIndex(selectedSound) && !Float.isNaN(recordingSoundBranch.parseAmount(text,
-                EditorSetting.RECORDER_SOUND_VOLUME_MIN_PERCENT, EditorSetting.RECORDER_SOUND_VOLUME_MAX_PERCENT));
+                RecorderSetting.RECORDER_SOUND_VOLUME_MIN_PERCENT, RecorderSetting.RECORDER_SOUND_VOLUME_MAX_PERCENT));
     }
 
-    // As loud as the percentage typed, reaching the camera louder or quieter by just as much
     public void setSoundVolume(String text) {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null || !isSoundVolumeValid(text))
+        if (recordingSoundTrackStruct == null || !isSoundVolumeValid(text))
             return;
 
-        track.setVolume(selectedSound, recordingSoundBranch.parseAmount(text,
-                EditorSetting.RECORDER_SOUND_VOLUME_MIN_PERCENT, EditorSetting.RECORDER_SOUND_VOLUME_MAX_PERCENT)
-                / EditorSetting.RECORDER_SOUND_PERCENT);
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_CHANGED + track.getSoundName(selectedSound));
+        recordingSoundTrackStruct.setVolume(selectedSound, recordingSoundBranch.parseAmount(text,
+                RecorderSetting.RECORDER_SOUND_VOLUME_MIN_PERCENT, RecorderSetting.RECORDER_SOUND_VOLUME_MAX_PERCENT)
+                / RecorderSetting.RECORDER_SOUND_PERCENT);
+        finishSoundEdit(
+                RecorderSetting.RECORDER_STATUS_SOUND_CHANGED + recordingSoundTrackStruct.getSoundName(selectedSound));
     }
 
     public String formatSoundVolumeInput() {
 
-        RecordingSoundTrackStruct track = getKeySoundTrack();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = getKeySoundTrack();
 
-        return isSoundIndex(selectedSound) ? String.format(EditorSetting.RECORDER_SOUND_PERCENT_FORMAT,
-                track.getVolume(selectedSound) * EditorSetting.RECORDER_SOUND_PERCENT) : "";
+        return isSoundIndex(selectedSound) ? String.format(RecorderSetting.RECORDER_SOUND_PERCENT_FORMAT,
+                recordingSoundTrackStruct.getVolume(selectedSound) * RecorderSetting.RECORDER_SOUND_PERCENT) : "";
     }
 
     public boolean isSoundPitchValid(String text) {
         return isSoundIndex(selectedSound) && !Float.isNaN(recordingSoundBranch.parseAmount(text,
-                EditorSetting.RECORDER_SOUND_PITCH_MIN_PERCENT, EditorSetting.RECORDER_SOUND_PITCH_MAX_PERCENT));
+                RecorderSetting.RECORDER_SOUND_PITCH_MIN_PERCENT, RecorderSetting.RECORDER_SOUND_PITCH_MAX_PERCENT));
     }
 
-    // Played at the percentage typed, a sound that plays through running shorter or longer with it
     public void setSoundPitch(String text) {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null || !isSoundPitchValid(text))
+        if (recordingSoundTrackStruct == null || !isSoundPitchValid(text))
             return;
 
-        recordingSoundBranch.setPitch(track, selectedSound, recordingSoundBranch.parseAmount(text,
-                EditorSetting.RECORDER_SOUND_PITCH_MIN_PERCENT, EditorSetting.RECORDER_SOUND_PITCH_MAX_PERCENT)
-                / EditorSetting.RECORDER_SOUND_PERCENT);
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_CHANGED + track.getSoundName(selectedSound));
+        recordingSoundBranch.setPitch(recordingSoundTrackStruct, selectedSound, recordingSoundBranch.parseAmount(text,
+                RecorderSetting.RECORDER_SOUND_PITCH_MIN_PERCENT, RecorderSetting.RECORDER_SOUND_PITCH_MAX_PERCENT)
+                / RecorderSetting.RECORDER_SOUND_PERCENT);
+        finishSoundEdit(
+                RecorderSetting.RECORDER_STATUS_SOUND_CHANGED + recordingSoundTrackStruct.getSoundName(selectedSound));
     }
 
     public String formatSoundPitchInput() {
 
-        RecordingSoundTrackStruct track = getKeySoundTrack();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = getKeySoundTrack();
 
-        return isSoundIndex(selectedSound) ? String.format(EditorSetting.RECORDER_SOUND_PERCENT_FORMAT,
-                track.getPitch(selectedSound) * EditorSetting.RECORDER_SOUND_PERCENT) : "";
+        return isSoundIndex(selectedSound) ? String.format(RecorderSetting.RECORDER_SOUND_PERCENT_FORMAT,
+                recordingSoundTrackStruct.getPitch(selectedSound) * RecorderSetting.RECORDER_SOUND_PERCENT) : "";
     }
 
     public boolean isSoundLengthValid(String text) {
         return isSoundIndex(selectedSound) && !Float.isNaN(recordingSoundBranch.parseAmount(text,
-                EditorSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS, Float.MAX_VALUE));
+                RecorderSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS, Float.MAX_VALUE));
     }
 
-    // Heard for the seconds typed, no longer than it can run unless it loops
     public void setSoundLength(String text) {
 
-        RecordingSoundTrackStruct track = requireSelectedSound();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = requireSelectedSound();
 
-        if (track == null || !isSoundLengthValid(text))
+        if (recordingSoundTrackStruct == null || !isSoundLengthValid(text))
             return;
 
-        recordingSoundBranch.setLength(track, selectedSound, recordingSoundBranch.parseAmount(
-                text, EditorSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS, Float.MAX_VALUE));
-        finishSoundEdit(EditorSetting.RECORDER_STATUS_SOUND_CHANGED + track.getSoundName(selectedSound));
+        recordingSoundBranch.setLength(recordingSoundTrackStruct, selectedSound, recordingSoundBranch.parseAmount(
+                text, RecorderSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS, Float.MAX_VALUE));
+        finishSoundEdit(
+                RecorderSetting.RECORDER_STATUS_SOUND_CHANGED + recordingSoundTrackStruct.getSoundName(selectedSound));
     }
 
     public String formatSoundLengthInput() {
 
-        RecordingSoundTrackStruct track = getKeySoundTrack();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = getKeySoundTrack();
 
         return isSoundIndex(selectedSound)
-                ? String.format(EditorSetting.RECORDER_SOUND_LENGTH_FORMAT, track.getDuration(selectedSound))
+                ? String.format(
+                        RecorderSetting.RECORDER_SOUND_LENGTH_FORMAT,
+                        recordingSoundTrackStruct.getDuration(selectedSound))
                 : "";
     }
 
-    // Every sound edit stops what the timeline was sounding and marks it unsaved
     private void finishSoundEdit(String status) {
+
         soundRevision++;
         markUnsaved();
         keysRevision++;
         setStatus(status);
     }
 
-    // The selected sound's track when sounds can be edited, null after saying why not
     private RecordingSoundTrackStruct requireSelectedSound() {
 
         if (!canArrangeTimeline())
             return null;
 
         if (!isSoundIndex(selectedSound)) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_SOUND);
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_SOUND);
             return null;
         }
 
         return getKeySoundTrack();
     }
 
-    // True when the playhead lies within the selected clip, after saying why not
     private boolean requirePlayheadInClip() {
 
-        RecordingClipStruct clip = getSelectedClipStruct();
+        RecordingClipInstance recordingClipInstance = getSelectedClipStruct();
 
-        if (clip == null) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_CLIP);
+        if (recordingClipInstance == null) {
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_CLIP);
             return false;
         }
 
-        if (playhead < clip.getStart() || playhead > clip.getEnd()) {
-            setStatus(EditorSetting.RECORDER_STATUS_OUTSIDE_CLIP);
+        if (playhead < recordingClipInstance.getStart() || playhead > recordingClipInstance.getEnd()) {
+            setStatus(RecorderSetting.RECORDER_STATUS_OUTSIDE_CLIP);
             return false;
         }
 
         return true;
     }
 
-    // A key or node selected lets the selected sound go
     private void releaseSound() {
 
         if (selectedSound == EngineSetting.INDEX_NOT_FOUND)
@@ -4978,51 +4860,48 @@ public class RecorderManager extends ManagerPackage {
 
     private boolean isSoundIndex(int soundIndex) {
 
-        RecordingSoundTrackStruct track = getKeySoundTrack();
+        RecordingSoundTrackStruct recordingSoundTrackStruct = getKeySoundTrack();
 
-        return track != null && soundIndex >= 0 && soundIndex < track.size();
+        return recordingSoundTrackStruct != null && soundIndex >= 0 && soundIndex < recordingSoundTrackStruct.size();
     }
 
     // Transitions \\
 
-    // The transition the picture passes through at the playhead while the timeline plays or exports; none while a
-    // take records or nothing plays
     public RecordingTransitionStruct resolveTransition() {
 
         if (state == RecorderState.IDLE || state == RecorderState.RECORDING) {
-            transition.clear();
-            return transition;
+            recordingTransitionStruct.clear();
+            return recordingTransitionStruct;
         }
 
-        recordingTransitionBranch.resolve(recording, playhead, transition);
-        return transition;
+        recordingTransitionBranch.resolve(recordingInstance, playhead, recordingTransitionStruct);
+
+        return recordingTransitionStruct;
     }
 
-    // Whether this frame plays the timeline without the transition's clip or with it
     public void setTransitionWithout(boolean without) {
-        transition.setWithoutPlayed(without);
+        recordingTransitionStruct.setWithoutPlayed(without);
     }
 
-    // The transition as it was last read, without reading it again
     public RecordingTransitionStruct getTransition() {
-        return transition;
+        return recordingTransitionStruct;
     }
 
-    // The clip playing the channel at the moment on the side of the transition this frame plays
-    // What plays the channel at the moment on the side of the transition this frame plays, walked down through
-    // nested recordings into the playing struct given; null when nothing does
-    public RecordingPlayingStruct findPlaying(RecorderChannel channel, float time, RecordingPlayingStruct playing) {
-        return transition.isWithoutPlayed()
-                ? recording.findPlaying(channel, time, transition.getClip(), transition.getCarried(), playing)
-                : recording.findPlaying(channel, time, null, null, playing);
+    public RecordingPlayingStruct findPlaying(
+            RecorderChannel channel,
+            float time,
+            RecordingPlayingStruct recordingPlayingStruct) {
+        return recordingTransitionStruct.isWithoutPlayed()
+                ? recordingInstance.findPlaying(
+                        channel, time, recordingTransitionStruct.getClip(), recordingTransitionStruct.getCarried(),
+                        recordingPlayingStruct)
+                : recordingInstance.findPlaying(channel, time, null, null, recordingPlayingStruct);
     }
 
-    // How loud the clip's own sounds are at the moment, faded across its transitions
-    public float resolveClipGain(RecordingClipStruct clip, float time) {
-        return recordingTransitionBranch.resolveGain(clip, time);
+    public float resolveClipGain(RecordingClipInstance recordingClipInstance, float time) {
+        return recordingTransitionBranch.resolveGain(recordingClipInstance, time);
     }
 
-    // The transition laid on the clip edge, as long as it runs when first laid
     public void placeTransition(int transitionID, int target) {
 
         if (!canArrangeTimeline() || !isClipIndex(recordingTransitionBranch.toClipIndex(target)))
@@ -5031,27 +4910,24 @@ public class RecorderManager extends ManagerPackage {
         TransitionHandle transitionHandle = transitionManager.getTransitionHandleFromTransitionID(transitionID);
 
         recordingTransitionBranch.setTransition(
-                recording.getClips().get(recordingTransitionBranch.toClipIndex(target)),
+                recordingInstance.getClips().get(recordingTransitionBranch.toClipIndex(target)),
                 recordingTransitionBranch.toEdge(target),
                 transitionHandle,
                 transitionHandle.getSeconds());
         selectTransition(target);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRANSITION_PLACED + transitionHandle.getDisplayName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TRANSITION_PLACED + transitionHandle.getDisplayName());
     }
 
-    // The transitions tool's selection laid on the selected clip's edge, or on the start of the clip following it
-    // when the edge is its end
     public void applyTransition(RecorderClipEdge edge) {
 
         if (requireSelectedClip() == null)
             return;
 
         placeTransition(transitionManager.getSelectedTransition().getTransitionID(),
-                recordingTransitionBranch.resolveEdgeTarget(recording, selectedClip, edge));
+                recordingTransitionBranch.resolveEdgeTarget(recordingInstance, selectedClip, edge));
     }
 
-    // Selecting a transition selects the clip it lies on, and lets every selected key, node and sound go
     public void selectTransition(int target) {
 
         if (!isTransitionTarget(target))
@@ -5066,101 +4942,99 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // The transition's far side dragged to the moment, so it runs from its edge to there
     private void stretchTransition(int target, float farSide) {
 
         if (!isTransitionTarget(target) || !canArrangeTimeline())
             return;
 
-        RecordingClipStruct clip = recording.getClips().get(recordingTransitionBranch.toClipIndex(target));
+        RecordingClipInstance recordingClipInstance =
+                recordingInstance.getClips().get(recordingTransitionBranch.toClipIndex(target));
         RecorderClipEdge edge = recordingTransitionBranch.toEdge(target);
 
         recordingTransitionBranch.setSeconds(
-                clip, edge, recordingTransitionBranch.resolveSecondsTo(clip, edge, farSide));
+                recordingClipInstance, edge,
+                recordingTransitionBranch.resolveSecondsTo(recordingClipInstance, edge, farSide));
         selectTransition(target);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRANSITION_CHANGED
-                + recordingTransitionBranch.resolveHandle(clip, edge).getDisplayName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TRANSITION_CHANGED
+                + recordingTransitionBranch.resolveHandle(recordingClipInstance, edge).getDisplayName());
     }
 
-    // The transitions tool's selection in the selected transition's place, running as long as it did
     public void replaceTransition() {
 
-        RecordingClipStruct clip = requireSelectedTransition();
+        RecordingClipInstance recordingClipInstance = requireSelectedTransition();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
         RecorderClipEdge edge = recordingTransitionBranch.toEdge(selectedTransition);
         TransitionHandle transitionHandle = transitionManager.getSelectedTransition();
 
-        recordingTransitionBranch.setTransition(clip, edge, transitionHandle, clip.getTransitionSeconds(edge));
+        recordingTransitionBranch.setTransition(
+                recordingClipInstance, edge, transitionHandle, recordingClipInstance.getTransitionSeconds(edge));
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRANSITION_CHANGED + transitionHandle.getDisplayName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TRANSITION_CHANGED + transitionHandle.getDisplayName());
     }
 
     public void removeTransition() {
 
-        RecordingClipStruct clip = requireSelectedTransition();
+        RecordingClipInstance recordingClipInstance = requireSelectedTransition();
 
-        if (clip == null)
+        if (recordingClipInstance == null)
             return;
 
         RecorderClipEdge edge = recordingTransitionBranch.toEdge(selectedTransition);
-        String displayName = recordingTransitionBranch.resolveHandle(clip, edge).getDisplayName();
+        String displayName = recordingTransitionBranch.resolveHandle(recordingClipInstance, edge).getDisplayName();
 
-        clip.clearTransition(edge);
+        recordingClipInstance.clearTransition(edge);
         clearTransitionSelection();
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRANSITION_REMOVED + displayName);
+        setStatus(RecorderSetting.RECORDER_STATUS_TRANSITION_REMOVED + displayName);
     }
 
     public boolean isTransitionLengthValid(String text) {
         return isTransitionTarget(selectedTransition) && !Float.isNaN(recordingTransitionBranch.parseSeconds(text));
     }
 
-    // As long as the seconds typed, within what its clip leaves it
     public void setTransitionLength(String text) {
 
-        RecordingClipStruct clip = requireSelectedTransition();
+        RecordingClipInstance recordingClipInstance = requireSelectedTransition();
 
-        if (clip == null || !isTransitionLengthValid(text))
+        if (recordingClipInstance == null || !isTransitionLengthValid(text))
             return;
 
         RecorderClipEdge edge = recordingTransitionBranch.toEdge(selectedTransition);
 
-        recordingTransitionBranch.setSeconds(clip, edge, recordingTransitionBranch.parseSeconds(text));
+        recordingTransitionBranch.setSeconds(recordingClipInstance, edge, recordingTransitionBranch.parseSeconds(text));
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_TRANSITION_CHANGED
-                + recordingTransitionBranch.resolveHandle(clip, edge).getDisplayName());
+        setStatus(RecorderSetting.RECORDER_STATUS_TRANSITION_CHANGED
+                + recordingTransitionBranch.resolveHandle(recordingClipInstance, edge).getDisplayName());
     }
 
     public String formatTransitionLengthInput() {
         return isTransitionTarget(selectedTransition)
-                ? String.format(EditorSetting.RECORDER_TRANSITION_SECONDS_FORMAT,
+                ? String.format(RecorderSetting.RECORDER_TRANSITION_SECONDS_FORMAT,
                         getSelectedTransitionClip().resolveTransitionSeconds(getSelectedTransitionEdge()))
                 : "";
     }
 
-    // The clip holding the selected transition when the timeline can be edited, null after saying why not
-    private RecordingClipStruct requireSelectedTransition() {
+    private RecordingClipInstance requireSelectedTransition() {
 
         if (!canArrangeTimeline())
             return null;
 
         if (!isTransitionTarget(selectedTransition)) {
-            setStatus(EditorSetting.RECORDER_STATUS_NO_TRANSITION);
+            setStatus(RecorderSetting.RECORDER_STATUS_NO_TRANSITION);
             return null;
         }
 
         return getSelectedTransitionClip();
     }
 
-    // True for a clip edge that holds a transition
     private boolean isTransitionTarget(int target) {
         return target != EngineSetting.INDEX_NOT_FOUND
                 && isClipIndex(recordingTransitionBranch.toClipIndex(target))
-                && recording.getClips().get(recordingTransitionBranch.toClipIndex(target))
+                && recordingInstance.getClips().get(recordingTransitionBranch.toClipIndex(target))
                         .hasTransition(recordingTransitionBranch.toEdge(target));
     }
 
@@ -5170,12 +5044,10 @@ public class RecorderManager extends ManagerPackage {
 
     // Filters \\
 
-    // Every filter a clip may hold, in palette order, as the filters tool lists them
     public ObjectArrayList<PhotoFilterHandle> getFilters() {
         return recordingFilterBranch.getFilters();
     }
 
-    // The filter the filters tool has picked, the first until one is
     public String getSelectedFilterName() {
 
         if (selectedFilterName == null && !getFilters().isEmpty())
@@ -5193,31 +5065,27 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // A filter picked up from the filters tool, to be laid on the clip it is let go over, or picked when let go where
-    // it was pressed
-    public void beginFilterDrag(String filterName, WindowInstance window, float pressX, float pressY) {
+    public void beginFilterDrag(String filterName, WindowInstance windowInstance, float pressX, float pressY) {
 
-        if (drag.isActive() || !recordingFilterBranch.isFilter(filterName))
+        if (recordingDragStruct.isActive() || !recordingFilterBranch.isFilter(filterName))
             return;
 
         beginDrag(RecorderDragKind.FILTER, EngineSetting.INDEX_NOT_FOUND, EngineSetting.INDEX_NOT_FOUND,
-                window, pressX, pressY, 0f, 0f);
-        drag.carry(filterName);
+                windowInstance, pressX, pressY, 0f, 0f);
+        recordingDragStruct.carry(filterName);
     }
 
-    // The one way a clip takes a filter, laid over everything its picture shows; the clip is selected
     public void placeFilter(String filterName, int clipIndex) {
 
         if (!canArrangeTimeline() || !isClipIndex(clipIndex) || !recordingFilterBranch.isFilter(filterName))
             return;
 
-        recording.getClips().get(clipIndex).setFilterName(filterName);
+        recordingInstance.getClips().get(clipIndex).setFilterName(filterName);
         selectClipAlone(clipIndex);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_FILTER_PLACED + recordingFilterBranch.describe(filterName));
+        setStatus(RecorderSetting.RECORDER_STATUS_FILTER_PLACED + recordingFilterBranch.describe(filterName));
     }
 
-    // The filters tool's pick laid on the selected clip
     public void applyFilter() {
         if (requireSelectedClip() != null)
             placeFilter(getSelectedFilterName(), selectedClip);
@@ -5225,27 +5093,26 @@ public class RecorderManager extends ManagerPackage {
 
     public void removeFilter() {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null || !clip.hasFilter())
+        if (recordingClipInstance == null || !recordingClipInstance.hasFilter())
             return;
 
-        String displayName = recordingFilterBranch.describe(clip.getFilterName());
+        String displayName = recordingFilterBranch.describe(recordingClipInstance.getFilterName());
 
-        clip.setFilterName(null);
+        recordingClipInstance.setFilterName(null);
         markUnsaved();
-        setStatus(EditorSetting.RECORDER_STATUS_FILTER_REMOVED + displayName);
+        setStatus(RecorderSetting.RECORDER_STATUS_FILTER_REMOVED + displayName);
     }
 
-    // The selected clip's filter stepped through none and then every filter, round from the last
     public void cycleClipFilter(int direction) {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null || direction == 0)
+        if (recordingClipInstance == null || direction == 0)
             return;
 
-        clip.setFilterName(recordingFilterBranch.step(clip.getFilterName(), direction));
+        recordingClipInstance.setFilterName(recordingFilterBranch.step(recordingClipInstance.getFilterName(), direction));
         markUnsaved();
     }
 
@@ -5253,42 +5120,38 @@ public class RecorderManager extends ManagerPackage {
         return recordingFilterBranch.isTyped(text);
     }
 
-    // The selected clip given the filter typed, or none
     public void setClipFilter(String text) {
 
-        RecordingClipStruct clip = requireSelectedClip();
+        RecordingClipInstance recordingClipInstance = requireSelectedClip();
 
-        if (clip == null || !isClipFilterValid(text))
+        if (recordingClipInstance == null || !isClipFilterValid(text))
             return;
 
-        clip.setFilterName(recordingFilterBranch.resolveTyped(text));
+        recordingClipInstance.setFilterName(recordingFilterBranch.resolveTyped(text));
         markUnsaved();
     }
 
-    // A filter's name as a row or a clip shows it, none when there is none
     public String describeFilter(String filterName) {
         return recordingFilterBranch.describe(filterName);
     }
 
-    // The look of the filter of the name, null for none
     public PhotoFilterHandle resolveFilterHandle(String filterName) {
         return recordingFilterBranch.resolveHandle(filterName);
     }
 
     // Export Settings \\
 
-    // Each export setting stepped to the value before or after it, round from the last to the first
-
     public void cycleResolution(int direction) {
 
         if (!canEditExport())
             return;
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        int index = findIndex(EditorSetting.RECORDER_EXPORT_HEIGHTS, exportStruct.getHeight());
-        int next = Math.floorMod(index + direction, EditorSetting.RECORDER_EXPORT_HEIGHTS.length);
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
+        int index = findIndex(RecorderSetting.RECORDER_EXPORT_HEIGHTS, recordingExportStruct.getHeight());
+        int next = Math.floorMod(index + direction, RecorderSetting.RECORDER_EXPORT_HEIGHTS.length);
 
-        exportStruct.setSize(EditorSetting.RECORDER_EXPORT_WIDTHS[next], EditorSetting.RECORDER_EXPORT_HEIGHTS[next]);
+        recordingExportStruct.setSize(
+                RecorderSetting.RECORDER_EXPORT_WIDTHS[next], RecorderSetting.RECORDER_EXPORT_HEIGHTS[next]);
         markUnsaved();
     }
 
@@ -5297,11 +5160,11 @@ public class RecorderManager extends ManagerPackage {
         if (!canEditExport())
             return;
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        int index = findIndex(EditorSetting.RECORDER_EXPORT_FRAME_RATES, exportStruct.getFrameRate());
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
+        int index = findIndex(RecorderSetting.RECORDER_EXPORT_FRAME_RATES, recordingExportStruct.getFrameRate());
 
-        exportStruct.setFrameRate(EditorSetting.RECORDER_EXPORT_FRAME_RATES[
-                Math.floorMod(index + direction, EditorSetting.RECORDER_EXPORT_FRAME_RATES.length)]);
+        recordingExportStruct.setFrameRate(RecorderSetting.RECORDER_EXPORT_FRAME_RATES[
+                Math.floorMod(index + direction, RecorderSetting.RECORDER_EXPORT_FRAME_RATES.length)]);
         markUnsaved();
     }
 
@@ -5310,10 +5173,10 @@ public class RecorderManager extends ManagerPackage {
         if (!canEditExport())
             return;
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
 
-        exportStruct.setFormat(VideoFormat.VALUES[
-                Math.floorMod(exportStruct.getFormat().ordinal() + direction, VideoFormat.VALUES.length)]);
+        recordingExportStruct.setFormat(VideoFormat.VALUES[
+                Math.floorMod(recordingExportStruct.getFormat().ordinal() + direction, VideoFormat.VALUES.length)]);
         markUnsaved();
     }
 
@@ -5322,11 +5185,13 @@ public class RecorderManager extends ManagerPackage {
         if (!canEditExport())
             return;
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        int index = findIndex(EditorSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES, exportStruct.getMotionBlurSamples());
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
+        int index = findIndex(
+                RecorderSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES,
+                recordingExportStruct.getMotionBlurSamples());
 
-        exportStruct.setMotionBlurSamples(EditorSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES[
-                Math.floorMod(index + direction, EditorSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES.length)]);
+        recordingExportStruct.setMotionBlurSamples(RecorderSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES[
+                Math.floorMod(index + direction, RecorderSetting.RECORDER_EXPORT_MOTION_BLUR_SAMPLES.length)]);
         markUnsaved();
     }
 
@@ -5335,14 +5200,14 @@ public class RecorderManager extends ManagerPackage {
         if (!canEditExport())
             return;
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        exportStruct.setSupersampled(!exportStruct.isSupersampled());
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
+
+        recordingExportStruct.setSupersampled(!recordingExportStruct.isSupersampled());
         markUnsaved();
     }
 
-    // The range a loop runs round and an export covers begins at the playhead, or at a moment typed
     public void setRangeStart() {
-        if (recording != null)
+        if (recordingInstance != null)
             setRangeStartAt(playhead);
     }
 
@@ -5351,18 +5216,19 @@ public class RecorderManager extends ManagerPackage {
         if (!canEditExport())
             return;
 
-        float start = Math.clamp(time, 0f, recording.getDuration());
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        exportStruct.setRangeStart(start);
+        float start = Math.clamp(time, 0f, recordingInstance.getDuration());
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
 
-        if (exportStruct.hasRangeEnd() && exportStruct.getRangeEnd() < start)
-            exportStruct.setRangeEnd(EditorSetting.RECORDER_TIME_UNSET);
+        recordingExportStruct.setRangeStart(start);
+
+        if (recordingExportStruct.hasRangeEnd() && recordingExportStruct.getRangeEnd() < start)
+            recordingExportStruct.setRangeEnd(RecorderSetting.RECORDER_TIME_UNSET);
 
         markUnsaved();
     }
 
     public void setRangeEnd() {
-        if (recording != null)
+        if (recordingInstance != null)
             setRangeEndAt(playhead);
     }
 
@@ -5371,18 +5237,19 @@ public class RecorderManager extends ManagerPackage {
         if (!canEditExport())
             return;
 
-        float end = Math.clamp(time, 0f, recording.getDuration());
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        exportStruct.setRangeEnd(end);
+        float end = Math.clamp(time, 0f, recordingInstance.getDuration());
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
 
-        if (exportStruct.hasRangeStart() && exportStruct.getRangeStart() > end)
-            exportStruct.setRangeStart(EditorSetting.RECORDER_TIME_UNSET);
+        recordingExportStruct.setRangeEnd(end);
+
+        if (recordingExportStruct.hasRangeStart() && recordingExportStruct.getRangeStart() > end)
+            recordingExportStruct.setRangeStart(RecorderSetting.RECORDER_TIME_UNSET);
 
         markUnsaved();
     }
 
     private boolean canEditExport() {
-        return recording != null && state != RecorderState.EXPORTING;
+        return recordingInstance != null && state != RecorderState.EXPORTING;
     }
 
     private int findIndex(int[] values, int value) {
@@ -5396,8 +5263,6 @@ public class RecorderManager extends ManagerPackage {
 
     // Export \\
 
-    // Renders the export range into a new video beside the recordings, frame by frame in the Dev window; a refusal
-    // says why in the status
     public void export() {
 
         if (state == RecorderState.EXPORTING || refuseAnimation())
@@ -5406,50 +5271,48 @@ public class RecorderManager extends ManagerPackage {
         this.exportResult = RecorderExportResult.REFUSED;
 
         if (state == RecorderState.RECORDING) {
-            setStatus(EditorSetting.RECORDER_STATUS_EXPORT_WHILE_RECORDING);
+            setStatus(RecorderSetting.RECORDER_STATUS_EXPORT_WHILE_RECORDING);
             return;
         }
 
         if (clockManager.isPaused()) {
-            setStatus(EditorSetting.RECORDER_STATUS_EXPORT_WHILE_PAUSED);
+            setStatus(RecorderSetting.RECORDER_STATUS_EXPORT_WHILE_PAUSED);
             return;
         }
 
         if (!hasClips() || !beginSession(true))
             return;
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
 
         cancelDrag();
         saveRecording();
         exportDirectory.mkdirs();
 
-        float duration = recording.getDuration();
-        float span = exportStruct.resolveEnd(duration) - exportStruct.resolveStart(duration);
+        float duration = recordingInstance.getDuration();
+        float span = recordingExportStruct.resolveEnd(duration) - recordingExportStruct.resolveStart(duration);
 
-        this.exportFile = resolveVideoFile(exportStruct.getFormat());
+        this.exportFile = resolveVideoFile(recordingExportStruct.getFormat());
         this.exportedFrames = 0;
-        this.exportFrameCount = Math.max(1, Math.round(span * exportStruct.getFrameRate()));
-        this.playhead = exportStruct.resolveStart(duration);
+        this.exportFrameCount = Math.max(1, Math.round(span * recordingExportStruct.getFrameRate()));
+        this.playhead = recordingExportStruct.resolveStart(duration);
         this.state = RecorderState.EXPORTING;
         this.exportResult = RecorderExportResult.EXPORTING;
-        setStatus(EditorSetting.RECORDER_STATUS_EXPORTING + exportFile.getName());
+        setStatus(RecorderSetting.RECORDER_STATUS_EXPORTING + exportFile.getName());
     }
 
-    // The sounds of the export range decoded for its mix, true when it holds any to be heard
     public boolean prepareExportMix(int sampleRate) {
 
-        RecordingExportStruct exportStruct = recording.getExportStruct();
-        float duration = recording.getDuration();
+        RecordingExportStruct recordingExportStruct = recordingInstance.getExportStruct();
+        float duration = recordingInstance.getDuration();
 
         return recordingMixBranch.prepare(
-                recording, exportStruct.resolveStart(duration), exportStruct.resolveEnd(duration), sampleRate);
+                recordingInstance, recordingExportStruct.resolveStart(duration),
+                recordingExportStruct.resolveEnd(duration), sampleRate);
     }
 
-    // Every sound the timeline holds mixed over the frames of sound from the moment, both sides of each frame
-    // side by side
     public void mixExportAudio(float time, short[] samples, int frameCount) {
-        recordingMixBranch.mix(recording, time, samples, frameCount);
+        recordingMixBranch.mix(recordingInstance, time, samples, frameCount);
     }
 
     public void releaseExportMix() {
@@ -5460,7 +5323,6 @@ public class RecorderManager extends ManagerPackage {
         this.exportedFrames = exportedFrames;
     }
 
-    // The export's last word — the session ends either way, and a failed video is never left behind
     public void finishExport(boolean succeeded, String message) {
 
         if (state != RecorderState.EXPORTING)
@@ -5473,20 +5335,19 @@ public class RecorderManager extends ManagerPackage {
             exportFile.delete();
 
         setStatus(succeeded
-                ? EditorSetting.RECORDER_STATUS_EXPORTED + exportFile.getAbsolutePath()
-                : EditorSetting.RECORDER_STATUS_EXPORT_FAILED + message);
+                ? RecorderSetting.RECORDER_STATUS_EXPORTED + exportFile.getAbsolutePath()
+                : RecorderSetting.RECORDER_STATUS_EXPORT_FAILED + message);
     }
 
-    // The next free video named after the recording
     private File resolveVideoFile(VideoFormat format) {
 
-        int number = EditorSetting.RECORDER_FIRST_NAME_NUMBER;
+        int number = RecorderSetting.RECORDER_FIRST_NAME_NUMBER;
         File file;
 
         do {
-            file = new File(exportDirectory, recording.getRecordingName()
-                    + EditorSetting.RECORDER_VIDEO_NAME_SEPARATOR + number
-                    + EditorSetting.RECORDER_EXTENSION_SEPARATOR + format.getExtension());
+            file = new File(exportDirectory, recordingInstance.getRecordingName()
+                    + RecorderSetting.RECORDER_VIDEO_NAME_SEPARATOR + number
+                    + RecorderSetting.RECORDER_EXTENSION_SEPARATOR + format.getExtension());
             number++;
         } while (file.exists());
 
@@ -5497,36 +5358,33 @@ public class RecorderManager extends ManagerPackage {
 
     private String resolveDefaultRecordingName() {
 
-        int number = EditorSetting.RECORDER_FIRST_NAME_NUMBER;
+        int number = RecorderSetting.RECORDER_FIRST_NAME_NUMBER;
 
-        while (!isRecordingNameAvailable(EditorSetting.RECORDER_DEFAULT_NAME_PREFIX + number))
+        while (!isRecordingNameAvailable(RecorderSetting.RECORDER_DEFAULT_NAME_PREFIX + number))
             number++;
 
-        return EditorSetting.RECORDER_DEFAULT_NAME_PREFIX + number;
+        return RecorderSetting.RECORDER_DEFAULT_NAME_PREFIX + number;
     }
 
     private String resolveTakeName() {
 
-        int number = recording.getTakes().size() + 1;
+        int number = recordingInstance.getTakes().size() + 1;
 
-        while (recording.hasTakeName(EditorSetting.RECORDER_TAKE_NAME_PREFIX + number))
+        while (recordingInstance.hasTakeName(RecorderSetting.RECORDER_TAKE_NAME_PREFIX + number))
             number++;
 
-        return EditorSetting.RECORDER_TAKE_NAME_PREFIX + number;
+        return RecorderSetting.RECORDER_TAKE_NAME_PREFIX + number;
     }
 
-    // Whether a new media file may take the name
     public boolean isRecordingNameAvailable(String recordingName) {
-        return FileUtility.isValidFileName(recordingName, EditorSetting.RECORDER_NAME_MAX_LENGTH)
+        return FileUtility.isValidFileName(recordingName, RecorderSetting.RECORDER_NAME_MAX_LENGTH)
                 && !getRecordingFile(recordingName).exists();
     }
 
     public boolean isLabelValid(String label) {
-        return !label.isBlank() && label.length() <= EditorSetting.RECORDER_LABEL_MAX_LENGTH;
+        return !label.isBlank() && label.length() <= RecorderSetting.RECORDER_LABEL_MAX_LENGTH;
     }
 
-    // Every media file in the player's Assets/Media folder, video and music alike, most recently
-    // changed first
     public ObjectArrayList<String> getRecordingNames() {
 
         ObjectArrayList<File> recordingFiles = new ObjectArrayList<>();
@@ -5555,26 +5413,28 @@ public class RecorderManager extends ManagerPackage {
 
     private boolean hasClips() {
 
-        if (recording != null && !recording.getClips().isEmpty())
+        if (recordingInstance != null && !recordingInstance.getClips().isEmpty())
             return true;
 
-        setStatus(EditorSetting.RECORDER_STATUS_NOTHING_RECORDED);
+        setStatus(RecorderSetting.RECORDER_STATUS_NOTHING_RECORDED);
+
         return false;
     }
 
     private boolean isTakeIndex(int takeIndex) {
-        return recording != null && takeIndex >= 0 && takeIndex < recording.getTakes().size();
+        return recordingInstance != null && takeIndex >= 0 && takeIndex < recordingInstance.getTakes().size();
     }
 
     private boolean isClipIndex(int clipIndex) {
-        return recording != null && clipIndex >= 0 && clipIndex < recording.getClips().size();
+        return recordingInstance != null && clipIndex >= 0 && clipIndex < recordingInstance.getClips().size();
     }
 
     private boolean isNodeIndex(int nodeIndex) {
-        return recording != null && nodeIndex >= 0 && nodeIndex < nodes.size();
+        return recordingInstance != null && nodeIndex >= 0 && nodeIndex < nodes.size();
     }
 
     private void clearSelection() {
+
         this.selectedTake = EngineSetting.INDEX_NOT_FOUND;
         this.selectedClip = EngineSetting.INDEX_NOT_FOUND;
         selectedClips.clear();
@@ -5582,25 +5442,25 @@ public class RecorderManager extends ManagerPackage {
         clearTransitionSelection();
     }
 
-    // Every edit moves the nodes with it and is a step of the undo history
     private void markUnsaved() {
+
         this.unsaved = true;
         this.documentRevision++;
         rebuildNodes();
         revision++;
-        recordingHistoryBranch.commit(recording);
+        recordingHistoryBranch.commit(recordingInstance);
     }
 
-    // Curves laid from what a take recorded are kept as an edit is, but are no step of their own: a step that brings
-    // back the recording without them has them laid the same way again
     private void markLaid() {
+
         this.unsaved = true;
         rebuildNodes();
         revision++;
-        recordingHistoryBranch.rebase(recording);
+        recordingHistoryBranch.rebase(recordingInstance);
     }
 
     private void setStatus(String statusText) {
+
         this.statusText = statusText;
         revision++;
     }
@@ -5611,8 +5471,6 @@ public class RecorderManager extends ManagerPackage {
         return devContext == context && state.isSession();
     }
 
-    // True for the window whose sound system carries the session's sound: its Dev window, or for music without one
-    // the Recorder tab it plays through
     public boolean isSoundHost(ContextPackage context) {
         return soundHost == context && state.isSession();
     }
@@ -5621,36 +5479,30 @@ public class RecorderManager extends ManagerPackage {
         return looping;
     }
 
-    // True while an animation clip is open and Record is on for it, so every bone posed is keyed
     public boolean isAutoKeying() {
-        return autoKeying && recording != null && recording.isAnimation();
+        return autoKeying && recordingInstance != null && recordingInstance.isAnimation();
     }
 
-    // True while Record is lit: a take recording, or keys recording on an animation clip
     public boolean isRecordLit() {
         return state == RecorderState.RECORDING || isAutoKeying();
     }
 
-    // True while the game is paused under a running session, and for the few frames after
     public boolean isSuspended() {
         return suspended;
     }
 
-    // True while the timeline's sounds are heard — playing or recording, and not suspended
     public boolean isSoundPlayed() {
         return (state == RecorderState.PLAYING || state == RecorderState.RECORDING) && !suspended;
     }
 
-    // The channels a session plays from the timeline — every one shown in the Preview but what a take records live
     public int getPlayedChannels() {
-        return state.isSession() ? previewChannels & ~getLiveChannels() : RecorderChannel.NONE;
+        return state.isSession() ? previewChannels & ~getLiveChannels() : RecorderSetting.RECORDER_CHANNEL_MASK_NONE;
     }
 
     public int getLiveChannels() {
-        return isTaking() ? take.getChannelMask() : RecorderChannel.NONE;
+        return isTaking() ? recordingTakeStruct.getChannelMask() : RecorderSetting.RECORDER_CHANNEL_MASK_NONE;
     }
 
-    // True while a take records the world live
     public boolean isTaking() {
         return state == RecorderState.RECORDING;
     }
@@ -5669,24 +5521,23 @@ public class RecorderManager extends ManagerPackage {
     }
 
     public boolean hasRecording() {
-        return recording != null;
+        return recordingInstance != null;
     }
 
     public RecordingInstance getRecording() {
-        return recording;
+        return recordingInstance;
     }
 
     public boolean isUnsaved() {
-        return recording != null && recording.isAnimation()
-                ? infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, recording.getAnimationName())
+        return recordingInstance != null && recordingInstance.isAnimation()
+                ? infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, recordingInstance.getAnimationName())
                 : unsaved;
     }
 
     public RecordingTakeStruct getTake() {
-        return take;
+        return recordingTakeStruct;
     }
 
-    // The take's own time at the playhead
     public float getTakeTime() {
         return playhead - takeStart;
     }
@@ -5703,19 +5554,16 @@ public class RecorderManager extends ManagerPackage {
         return selectedClip;
     }
 
-    // True when the clip is among those selected
     public boolean isClipSelected(int clipIndex) {
         return selectedClips.contains(clipIndex);
     }
 
-    // The recordings the open one was opened inside, outermost first
     public ObjectArrayList<String> getParentNames() {
         return parentNames;
     }
 
-    // How many lanes the open recording's timeline shows
     public int getLaneCount() {
-        return recording != null ? recording.getShownLaneCount() : EditorSetting.RECORDER_SHOWN_LANES;
+        return recordingInstance != null ? recordingInstance.getShownLaneCount() : RecorderSetting.RECORDER_SHOWN_LANES;
     }
 
     public int getSelectedLane() {
@@ -5726,10 +5574,9 @@ public class RecorderManager extends ManagerPackage {
         return selectedNode;
     }
 
-    // The clip holding the selected transition, null when none is selected
-    public RecordingClipStruct getSelectedTransitionClip() {
+    public RecordingClipInstance getSelectedTransitionClip() {
         return isTransitionTarget(selectedTransition)
-                ? recording.getClips().get(recordingTransitionBranch.toClipIndex(selectedTransition))
+                ? recordingInstance.getClips().get(recordingTransitionBranch.toClipIndex(selectedTransition))
                 : null;
     }
 
@@ -5737,9 +5584,8 @@ public class RecorderManager extends ManagerPackage {
         return isTransitionTarget(selectedTransition) ? recordingTransitionBranch.toEdge(selectedTransition) : null;
     }
 
-    // The transition the clip's edge plays, the default standing in for one that no longer exists
-    public TransitionHandle resolveTransitionHandle(RecordingClipStruct clip, RecorderClipEdge edge) {
-        return recordingTransitionBranch.resolveHandle(clip, edge);
+    public TransitionHandle resolveTransitionHandle(RecordingClipInstance recordingClipInstance, RecorderClipEdge edge) {
+        return recordingTransitionBranch.resolveHandle(recordingClipInstance, edge);
     }
 
     public ObjectArrayList<RecordingNodeStruct> getNodes() {
@@ -5747,31 +5593,25 @@ public class RecorderManager extends ManagerPackage {
     }
 
     public RecordingDragStruct getDrag() {
-        return drag;
+        return recordingDragStruct;
     }
 
-    // True while the Cut tool is chosen for the timeline; a press on a clip then cuts it instead of taking hold of it
     public boolean isCutting() {
         return toolManager.getTool(getToolCanvas()) == EditorTool.CUT;
     }
 
-    // True while the Hand is the Timeline's tool: every press on the lanes, the Keys rows or the graph only moves the
-    // view, as Premiere's and Photoshop's Hand does, and selects or edits nothing
     public boolean isHanding() {
         return toolManager.getTool(getToolCanvas()) == EditorTool.HAND;
     }
 
-    // What the Timeline's tools work on: the open media file's clips
     public ToolCanvas getToolCanvas() {
         return ToolCanvas.RECORDER;
     }
 
-    // True while the open media file is a video, so it exports as one; false for music, and while none is open
     public boolean hasPicture() {
-        return recording != null && recording.hasPicture();
+        return recordingInstance != null && recordingInstance.hasPicture();
     }
 
-    // The clip the cut tool is over, -1 for none or while it is not chosen
     public int getCutHoverClip() {
         return isCutting() ? cutHoverClip : EngineSetting.INDEX_NOT_FOUND;
     }
@@ -5781,7 +5621,7 @@ public class RecorderManager extends ManagerPackage {
     }
 
     public RecordingViewStruct getView() {
-        return view;
+        return recordingViewStruct;
     }
 
     public RecorderPane getPane() {
@@ -5792,14 +5632,12 @@ public class RecorderManager extends ManagerPackage {
         return keyTracks;
     }
 
-    // The track of the take the Keys tab shows, RECORDER_KEY_TRACK_SOUNDS for its Sounds layer, or
-    // RECORDER_KEY_LAYER_NONE
     public int getKeyLayer() {
         return keyLayer;
     }
 
     public RecordingCurveTrackStruct getSelectedTrack() {
-        return selectedTrack;
+        return selectedRecordingCurveTrackStruct;
     }
 
     public int getSelectedSlot() {
@@ -5807,47 +5645,44 @@ public class RecorderManager extends ManagerPackage {
     }
 
     public RecordingCurveStruct getSelectedCurve() {
-        return selectedTrack != null ? selectedTrack.getCurve(selectedSlot) : null;
+        return selectedRecordingCurveTrackStruct != null
+                ? selectedRecordingCurveTrackStruct.getCurve(selectedSlot)
+                : null;
     }
 
     public int getSelectedKey() {
         return selectedKey;
     }
 
-    // Every key selected, on any curve
     public RecordingKeySelectionStruct getKeySelection() {
-        return keySelection;
+        return recordingKeySelectionStruct;
     }
 
-    // True while an animation clip's layer is shown, whose Keys tab is a dope sheet: a summary row for every bone and
-    // morph, the values of the one shown listed under its own
     public boolean isDopeSheet() {
-        return recording != null && recording.isAnimation() && isKeyTrackIndex(keyLayer);
+        return recordingInstance != null && recordingInstance.isAnimation() && isKeyTrackIndex(keyLayer);
     }
 
-    // The sounds of the take the Keys pane shows, null when it holds no sound channel
     public RecordingSoundTrackStruct getKeySoundTrack() {
-        return keyTake != null ? keyTake.getSoundTrack() : null;
+        return keyRecordingTakeStruct != null ? keyRecordingTakeStruct.getSoundTrack() : null;
     }
 
     public int getSelectedSound() {
         return selectedSound;
     }
 
-    public boolean isSoundHeardIn(RecordingClipStruct clip, int soundIndex) {
-        return recordingSoundBranch.isHeardIn(clip, getKeySoundTrack(), soundIndex);
+    public boolean isSoundHeardIn(RecordingClipInstance recordingClipInstance, int soundIndex) {
+        return recordingSoundBranch.isHeardIn(recordingClipInstance, getKeySoundTrack(), soundIndex);
     }
 
     public int countSounds(int nameIndex) {
         return recordingSoundBranch.countSounds(getKeySoundTrack(), nameIndex);
     }
 
-    // Moves whenever a sound is changed, so whatever the timeline sounds is started again as it now stands
     public int getSoundRevision() {
         return soundRevision;
     }
 
-    public RecordingClipStruct getKeyClip() {
+    public RecordingClipInstance getKeyClip() {
         return getSelectedClipStruct();
     }
 

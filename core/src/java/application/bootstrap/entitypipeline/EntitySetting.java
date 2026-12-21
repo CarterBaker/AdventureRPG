@@ -7,7 +7,7 @@ public class EntitySetting {
     /*
      * Every constant the entity pipeline owns: the rig, appearance and creator values, the player's movement, camera,
      * camera shake, photo camera and placement preview, pathfinding, and the residents' lives, households, places,
-     * roaming, days, possessions, sight, speech, repair and combat minds.
+     * roaming, days, possessions, sight, speech, repair and combat minds, the player's discoveries and speech bubbles.
      */
     // Behavior Builder
     public static final String BEHAVIOR_KEY_JUMP_DURATION = "jump_duration";
@@ -653,4 +653,18 @@ public class EntitySetting {
     public static final float NPC_STRIKE_REACH_SHARE = 0.7f;
     public static final float NPC_THREAT_REACH_SCALE = 1.15f;
     public static final float NPC_TRADE_MARGIN_SECONDS = 0.08f;
+
+    // Player Discovery System
+    public static final float DISCOVERY_CHECK_SECONDS = 0.5f;
+
+    // Speech Bubble System
+    public static final String MENU_SPEECH_BUBBLE = "Dialogue/Bubble";
+    public static final int ENTRY_SPEECH_BUBBLE_ACROSS = 0;
+    public static final int ENTRY_SPEECH_BUBBLE_UP = 1;
+    public static final int ENTRY_SPEECH_BUBBLE_LINE = 2;
+    public static final int SPEECH_BUBBLE_LINES = 2;
+    public static final int SPEECH_BUBBLE_LINE_LENGTH = 30;
+    public static final int SPEECH_BUBBLE_POSITION_STEPS = 1000;
+    public static final float SPEECH_BUBBLE_RANGE_BLOCKS = 24f;
+    public static final float SPEECH_BUBBLE_HEAD_LIFT_BLOCKS = 0.3f;
 }

@@ -11,6 +11,7 @@ import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
@@ -131,13 +132,13 @@ public class AppearanceHandle extends HandlePackage {
         this.animationStateHandle = animationStateHandle;
 
         // Colors
-        this.colors = new Color[SkinnedColor.VALUES.length];
+        this.colors = new Color[GeometrySetting.SKINNED_COLOR_COUNT];
 
         for (int i = 0; i < colors.length; i++)
             colors[i] = new Color();
 
         // Details
-        this.details = new float[SkinnedDetail.VALUES.length];
+        this.details = new float[GeometrySetting.SKINNED_DETAIL_COUNT];
 
         // Shapes
         this.shapeValues = new float[appearanceData.getShapeCount()];
@@ -159,7 +160,7 @@ public class AppearanceHandle extends HandlePackage {
         // Features
         this.features = new FeatureHandle[FeatureSlot.VALUES.length];
         this.featureVariants = new int[FeatureSlot.VALUES.length];
-        this.overlayStyles = new int[SkinnedOverlay.VALUES.length];
+        this.overlayStyles = new int[GeometrySetting.SKINNED_OVERLAY_COUNT];
 
         // Worn
         this.wornModels = new ItemWornModelStruct[EquipmentSlot.VALUES.length];
@@ -199,10 +200,10 @@ public class AppearanceHandle extends HandlePackage {
     public void resetToDefaults() {
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            colors[skinnedColor.ordinal()].set(appearanceData.getColor(skinnedColor));
+            colors[skinnedColor.getIndex()].set(appearanceData.getColor(skinnedColor));
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            details[skinnedDetail.ordinal()] = appearanceData.getDetail(skinnedDetail);
+            details[skinnedDetail.getIndex()] = appearanceData.getDetail(skinnedDetail);
 
         Arrays.fill(overlayStyles, EngineSetting.INDEX_NOT_FOUND);
         Arrays.fill(featureVariants, EngineSetting.INDEX_NOT_FOUND);
@@ -263,31 +264,31 @@ public class AppearanceHandle extends HandlePackage {
     // Colors \\
 
     public Color getColor(SkinnedColor skinnedColor) {
-        return colors[skinnedColor.ordinal()];
+        return colors[skinnedColor.getIndex()];
     }
 
     public void setColor(SkinnedColor skinnedColor, float r, float g, float b) {
-        colors[skinnedColor.ordinal()].set(r, g, b, 1f);
+        colors[skinnedColor.getIndex()].set(r, g, b, 1f);
     }
 
     // Overlay Styles \\
 
     public int getOverlayStyle(SkinnedOverlay skinnedOverlay) {
-        return overlayStyles[skinnedOverlay.ordinal()];
+        return overlayStyles[skinnedOverlay.getIndex()];
     }
 
     public void setOverlayStyle(SkinnedOverlay skinnedOverlay, int styleIndex) {
-        overlayStyles[skinnedOverlay.ordinal()] = styleIndex;
+        overlayStyles[skinnedOverlay.getIndex()] = styleIndex;
     }
 
     // Details \\
 
     public float getDetail(SkinnedDetail skinnedDetail) {
-        return details[skinnedDetail.ordinal()];
+        return details[skinnedDetail.getIndex()];
     }
 
     public void setDetail(SkinnedDetail skinnedDetail, float amount) {
-        details[skinnedDetail.ordinal()] = amount;
+        details[skinnedDetail.getIndex()] = amount;
     }
 
     // Shapes \\
@@ -682,10 +683,10 @@ public class AppearanceHandle extends HandlePackage {
     public void writeAppearance(SkinnedAppearanceStruct skinnedAppearanceStruct) {
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            skinnedAppearanceStruct.setColor(skinnedColor, colors[skinnedColor.ordinal()]);
+            skinnedAppearanceStruct.setColor(skinnedColor, colors[skinnedColor.getIndex()]);
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            skinnedAppearanceStruct.setDetail(skinnedDetail, details[skinnedDetail.ordinal()]);
+            skinnedAppearanceStruct.setDetail(skinnedDetail, details[skinnedDetail.getIndex()]);
 
         skinnedAppearanceStruct.setMorphWeights(getBodyMesh(), morphWeights);
     }

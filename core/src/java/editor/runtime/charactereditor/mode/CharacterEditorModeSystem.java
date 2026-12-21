@@ -1,9 +1,9 @@
 package editor.runtime.charactereditor.mode;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import engine.root.SystemPackage;
@@ -86,7 +86,7 @@ public class CharacterEditorModeSystem extends SystemPackage {
         if (mode.paintsMaps())
             buildPaintLayers(roots);
         else
-            roots.add(buildRegion(CharacterRegionStruct.WHOLE));
+            roots.add(buildRegion(characterEditorManager.getWholeRegion()));
     }
 
     // Every layer of the map painted, the base an image that is never hidden, each above it with its eye
@@ -133,13 +133,13 @@ public class CharacterEditorModeSystem extends SystemPackage {
 
     // The region picked for a tab that takes regions, the whole character otherwise
     public CharacterRegionStruct getRegion() {
-        return mode.takesRegions() ? characterEditorManager.getPickedRegion() : CharacterRegionStruct.WHOLE;
+        return mode.takesRegions() ? characterEditorManager.getPickedRegion() : characterEditorManager.getWholeRegion();
     }
 
     // The region the view frames: the region picked for every tab that shares its view, Paint's among them, so tabs
     // handing a view on frame one part; the whole character otherwise
     public CharacterRegionStruct getFramedRegion() {
-        return mode.sharesView() ? characterEditorManager.getPickedRegion() : CharacterRegionStruct.WHOLE;
+        return mode.sharesView() ? characterEditorManager.getPickedRegion() : characterEditorManager.getWholeRegion();
     }
 
     // Moves whenever the layers listed or the layer picked change

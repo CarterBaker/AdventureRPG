@@ -3,9 +3,9 @@ package editor.runtime.dock;
 import application.bootstrap.menupipeline.canvas.CanvasInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.runtime.RuntimeSetting;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import engine.root.SystemPackage;
 
@@ -43,7 +43,7 @@ public class EditorDockSystem extends SystemPackage {
 
         WindowInstance osWindow = context.getWindow();
 
-        menuManager.setMenuTargetFbo(osWindow, fboManager.cloneFbo(RuntimeSetting.FBO_UI, osWindow));
+        menuManager.setMenuTargetFbo(osWindow, fboManager.cloneFbo(RenderSetting.FBO_UI, osWindow));
         this.baseMenu = menuManager.openMenu(menuName, osWindow);
     }
 

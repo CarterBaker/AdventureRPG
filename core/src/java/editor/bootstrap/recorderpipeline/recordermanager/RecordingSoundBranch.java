@@ -3,12 +3,12 @@ package editor.bootstrap.recorderpipeline.recordermanager;
 import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
-import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingClipInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingSoundTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -33,7 +33,7 @@ class RecordingSoundBranch extends BranchPackage {
     // Internal
     private SoundManager soundManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -42,26 +42,24 @@ class RecordingSoundBranch extends BranchPackage {
 
     // Sound Takes \\
 
-    // The bin's take of the sound alone, added when the bin has none yet; its place in the bin
-    int requireSoundTake(RecordingInstance recording, SoundHandle soundHandle) {
+    int requireSoundTake(RecordingInstance recordingInstance, SoundHandle soundHandle) {
 
-        ObjectArrayList<RecordingTakeStruct> takes = recording.getTakes();
+        ObjectArrayList<RecordingTakeStruct> takes = recordingInstance.getTakes();
 
         for (int i = 0; i < takes.size(); i++)
             if (takes.get(i).isSoundOf(soundHandle.getSoundName()))
                 return i;
 
-        return addSoundTake(recording, soundHandle);
+        return addSoundTake(recordingInstance, soundHandle);
     }
 
-    // A take of the sound alone, heard from its start as the sound library plays it, named after the sound
-    private int addSoundTake(RecordingInstance recording, SoundHandle soundHandle) {
+    private int addSoundTake(RecordingInstance recordingInstance, SoundHandle soundHandle) {
 
         float length = soundHandle.getPlayedLength();
-        RecordingTakeStruct soundTake = new RecordingTakeStruct(
-                resolveSoundTakeName(recording, soundHandle.getSoundName()), RecorderChannel.SOUND.getBit());
+        RecordingTakeStruct soundRecordingTakeStruct = new RecordingTakeStruct(
+                resolveSoundTakeName(recordingInstance, soundHandle.getSoundName()), RecorderChannel.SOUND.getBit());
 
-        soundTake.getSoundTrack().addEvent(
+        soundRecordingTakeStruct.getSoundTrack().addEvent(
                 0f,
                 length,
                 soundHandle.getSoundName(),
@@ -74,85 +72,86 @@ class RecordingSoundBranch extends BranchPackage {
                 0f,
                 soundHandle.getVolume(),
                 0f);
-        soundTake.setDuration(length);
-        recording.addTake(soundTake);
-        return recording.getTakes().size() - 1;
+        soundRecordingTakeStruct.setDuration(length);
+        recordingInstance.addTake(soundRecordingTakeStruct);
+
+        return recordingInstance.getTakes().size() - 1;
     }
 
-    // The last part of the sound's name, numbered on when a take already has it
-    private String resolveSoundTakeName(RecordingInstance recording, String soundName) {
+    private String resolveSoundTakeName(RecordingInstance recordingInstance, String soundName) {
 
         String baseName = soundName.substring(soundName.lastIndexOf(EngineSetting.PATH_SEPARATOR) + 1);
         String takeName = baseName;
-        int number = EditorSetting.RECORDER_SOUND_TAKE_FIRST_NUMBER;
+        int number = RecorderSetting.RECORDER_SOUND_TAKE_FIRST_NUMBER;
 
-        while (recording.hasTakeName(takeName))
-            takeName = baseName + EditorSetting.RECORDER_SOUND_TAKE_NAME_SEPARATOR + number++;
+        while (recordingInstance.hasTakeName(takeName))
+            takeName = baseName + RecorderSetting.RECORDER_SOUND_TAKE_NAME_SEPARATOR + number++;
 
         return takeName;
     }
 
-    // The sound a take of one sound alone holds, null for any other take
-    String findSoleSound(RecordingTakeStruct take) {
-        if (take.getSoundTrack().size() == 0)
+    String findSoleSound(RecordingTakeStruct recordingTakeStruct) {
+
+        if (recordingTakeStruct.getSoundTrack().size() == 0)
             return null;
 
-        String soundName = take.getSoundTrack().getSoundName(0);
+        String soundName = recordingTakeStruct.getSoundTrack().getSoundName(0);
 
-        return take.isSoundOf(soundName) ? soundName : null;
+        return recordingTakeStruct.isSoundOf(soundName) ? soundName : null;
     }
 
     // Find \\
 
-    // The sound under the moment within its clip — any sound when no name is given, else a sound of that name — the
-    // one begun last when several are, reached this near; -1 for none
     int findSoundAt(
-            RecordingClipStruct clip,
-            RecordingSoundTrackStruct track,
+            RecordingClipInstance recordingClipInstance,
+            RecordingSoundTrackStruct recordingSoundTrackStruct,
             int nameIndex,
             float time,
             float tolerance) {
 
-        float takeTime = clip.toChildTime(time);
+        float takeTime = recordingClipInstance.toChildTime(time);
         int found = EngineSetting.INDEX_NOT_FOUND;
 
-        for (int i = track.findFirstSounding(takeTime - tolerance);
-                i < track.size() && track.getTime(i) <= takeTime + tolerance; i++)
-            if ((nameIndex == EngineSetting.INDEX_NOT_FOUND || track.getNameIndex(i) == nameIndex)
-                    && takeTime <= track.getTime(i) + track.getDuration(i) + tolerance && isHeardIn(clip, track, i))
+        for (int i = recordingSoundTrackStruct.findFirstSounding(takeTime - tolerance);
+                i < recordingSoundTrackStruct.size()
+                        && recordingSoundTrackStruct.getTime(i) <= takeTime + tolerance; i++)
+            if ((nameIndex == EngineSetting.INDEX_NOT_FOUND || recordingSoundTrackStruct.getNameIndex(i) == nameIndex)
+                    && takeTime <= recordingSoundTrackStruct.getTime(i) + recordingSoundTrackStruct.getDuration(i)
+                            + tolerance
+                    && isHeardIn(recordingClipInstance, recordingSoundTrackStruct, i))
                 found = i;
 
         return found;
     }
 
-    // True when any of the sound lies within the span of the take its clip plays
-    boolean isHeardIn(RecordingClipStruct clip, RecordingSoundTrackStruct track, int index) {
-        return track.getTime(index) < clip.getOutPoint()
-                && track.getTime(index) + track.getDuration(index) > clip.getInPoint();
+    boolean isHeardIn(
+            RecordingClipInstance recordingClipInstance,
+            RecordingSoundTrackStruct recordingSoundTrackStruct,
+            int index) {
+        return recordingSoundTrackStruct.getTime(index) < recordingClipInstance.getOutPoint()
+                && recordingSoundTrackStruct.getTime(index)
+                        + recordingSoundTrackStruct.getDuration(index) > recordingClipInstance.getInPoint();
     }
 
-    // How many sounds of the name the track holds
-    int countSounds(RecordingSoundTrackStruct track, int nameIndex) {
+    int countSounds(RecordingSoundTrackStruct recordingSoundTrackStruct, int nameIndex) {
 
         int count = 0;
 
-        for (int i = 0; i < track.size(); i++)
-            if (track.getNameIndex(i) == nameIndex)
+        for (int i = 0; i < recordingSoundTrackStruct.size(); i++)
+            if (recordingSoundTrackStruct.getNameIndex(i) == nameIndex)
                 count++;
 
         return count;
     }
 
-    // The moment of the timeline a sound carried begins at, kept within its clip
-    float resolveLanding(RecordingClipStruct clip, float start) {
-        return Math.clamp(start, clip.getStart(), clip.getEnd());
+    float resolveLanding(RecordingClipInstance recordingClipInstance, float start) {
+        return Math.clamp(start, recordingClipInstance.getStart(), recordingClipInstance.getEnd());
     }
 
     // Add \\
 
-    // The sound heard from the moment as the sound library plays it, through once; its place comes back
-    int addSound(RecordingSoundTrackStruct track, SoundHandle soundHandle, float takeTime) {
-        return track.addEvent(
+    int addSound(RecordingSoundTrackStruct recordingSoundTrackStruct, SoundHandle soundHandle, float takeTime) {
+        return recordingSoundTrackStruct.addEvent(
                 takeTime,
                 soundHandle.getPlayedLength(),
                 soundHandle.getSoundName(),
@@ -169,47 +168,51 @@ class RecordingSoundBranch extends BranchPackage {
 
     // Change \\
 
-    // A sound that plays through runs as much shorter or longer as it is played faster or slower
-    void setPitch(RecordingSoundTrackStruct track, int index, float pitch) {
+    void setPitch(RecordingSoundTrackStruct recordingSoundTrackStruct, int index, float pitch) {
 
-        if (!isLooping(track, index))
-            track.setDuration(index, track.getDuration(index) * track.getPitch(index) / pitch);
+        if (!isLooping(recordingSoundTrackStruct, index))
+            recordingSoundTrackStruct.setDuration(
+                    index,
+                    recordingSoundTrackStruct.getDuration(index) * recordingSoundTrackStruct.getPitch(index) / pitch);
 
-        track.setPitch(index, pitch);
+        recordingSoundTrackStruct.setPitch(index, pitch);
     }
 
-    void setLength(RecordingSoundTrackStruct track, int index, float length) {
-        track.setDuration(index, Math.clamp(length, EditorSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS,
-                Math.max(EditorSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS, resolveLongestLength(track, index))));
+    void setLength(RecordingSoundTrackStruct recordingSoundTrackStruct, int index, float length) {
+        recordingSoundTrackStruct.setDuration(
+                index,
+                Math.clamp(
+                        length, RecorderSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS,
+                        Math.max(
+                                RecorderSetting.RECORDER_SOUND_MIN_LENGTH_SECONDS,
+                                resolveLongestLength(recordingSoundTrackStruct, index))));
     }
 
-    // Another sound heard in its place, as loud against the library's own volume as the old one was against its
-    // own, and through once unless it loops
-    void replaceSound(RecordingSoundTrackStruct track, int index, SoundHandle soundHandle) {
+    void replaceSound(RecordingSoundTrackStruct recordingSoundTrackStruct, int index, SoundHandle soundHandle) {
 
-        String previousName = track.getSoundName(index);
+        String previousName = recordingSoundTrackStruct.getSoundName(index);
         float heardGain = soundManager.hasSound(previousName)
-                ? track.getHeardGain(index) / soundManager.getSoundHandleFromSoundName(previousName).getVolume()
-                        * soundHandle.getVolume()
-                : track.getVolume(index) * soundHandle.getVolume();
+                ? recordingSoundTrackStruct.getHeardGain(index)
+                        / soundManager.getSoundHandleFromSoundName(previousName).getVolume() * soundHandle.getVolume()
+                : recordingSoundTrackStruct.getVolume(index) * soundHandle.getVolume();
 
-        track.setSound(index, soundHandle.getSoundName(), heardGain);
+        recordingSoundTrackStruct.setSound(index, soundHandle.getSoundName(), heardGain);
 
         if (!soundHandle.isLoop())
-            track.setDuration(index, soundHandle.getPlayedLength() / track.getPitch(index));
+            recordingSoundTrackStruct.setDuration(
+                    index, soundHandle.getPlayedLength() / recordingSoundTrackStruct.getPitch(index));
     }
 
-    // Every sound of the name gone from the track, the last first so the rest keep their places; how many comes back
-    int removeEvery(RecordingSoundTrackStruct track, String soundName) {
+    int removeEvery(RecordingSoundTrackStruct recordingSoundTrackStruct, String soundName) {
 
         int removed = 0;
 
-        for (int i = track.size() - 1; i >= 0; i--) {
+        for (int i = recordingSoundTrackStruct.size() - 1; i >= 0; i--) {
 
-            if (!track.getSoundName(i).equals(soundName))
+            if (!recordingSoundTrackStruct.getSoundName(i).equals(soundName))
                 continue;
 
-            track.removeEvent(i);
+            recordingSoundTrackStruct.removeEvent(i);
             removed++;
         }
 
@@ -218,23 +221,21 @@ class RecordingSoundBranch extends BranchPackage {
 
     // Utility \\
 
-    // How long the sound can run at its pitch: through once, or for as long as it is asked when it loops or the game
-    // no longer has it
-    float resolveLongestLength(RecordingSoundTrackStruct track, int index) {
-        return isLooping(track, index) || !soundManager.hasSound(track.getSoundName(index))
+    float resolveLongestLength(RecordingSoundTrackStruct recordingSoundTrackStruct, int index) {
+        return isLooping(recordingSoundTrackStruct, index)
+                || !soundManager.hasSound(recordingSoundTrackStruct.getSoundName(index))
                 ? Float.MAX_VALUE
-                : soundManager.getSoundHandleFromSoundName(track.getSoundName(index)).getPlayedLength()
-                        / track.getPitch(index);
+                : soundManager.getSoundHandleFromSoundName(
+                        recordingSoundTrackStruct.getSoundName(
+                                index)).getPlayedLength() / recordingSoundTrackStruct.getPitch(index);
     }
 
-    boolean isLooping(RecordingSoundTrackStruct track, int index) {
-        return soundManager.hasSound(track.getSoundName(index))
-                && soundManager.getSoundHandleFromSoundName(track.getSoundName(index)).isLoop();
+    boolean isLooping(RecordingSoundTrackStruct recordingSoundTrackStruct, int index) {
+        return soundManager.hasSound(recordingSoundTrackStruct.getSoundName(index))
+                && soundManager.getSoundHandleFromSoundName(recordingSoundTrackStruct.getSoundName(index)).isLoop();
     }
 
-    // The number typed, NaN when it is not one or lies outside the bounds
     float parseAmount(String text, float minimum, float maximum) {
-
         try {
             float value = Float.parseFloat(text.trim());
             return value >= minimum && value <= maximum ? value : Float.NaN;

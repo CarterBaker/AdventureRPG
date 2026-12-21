@@ -1,6 +1,6 @@
 package editor.bootstrap.recorderpipeline.recording;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.recorderpipeline.RecorderSetting;
 
 public enum VideoFormat {
 
@@ -11,9 +11,9 @@ public enum VideoFormat {
      * JPEG.
      */
 
-    MP4(EditorSetting.RECORDER_VIDEO_EXTENSION_MP4, EditorSetting.RECORDER_VIDEO_LABEL_MP4),
-    MOV(EditorSetting.RECORDER_VIDEO_EXTENSION_MOV, EditorSetting.RECORDER_VIDEO_LABEL_MOV),
-    AVI(EditorSetting.RECORDER_VIDEO_EXTENSION_AVI, EditorSetting.RECORDER_VIDEO_LABEL_AVI);
+    MP4(RecorderSetting.RECORDER_VIDEO_EXTENSION_MP4, RecorderSetting.RECORDER_VIDEO_LABEL_MP4),
+    MOV(RecorderSetting.RECORDER_VIDEO_EXTENSION_MOV, RecorderSetting.RECORDER_VIDEO_LABEL_MOV),
+    AVI(RecorderSetting.RECORDER_VIDEO_EXTENSION_AVI, RecorderSetting.RECORDER_VIDEO_LABEL_AVI);
 
     // Values
     public static final VideoFormat[] VALUES = values();
@@ -25,6 +25,7 @@ public enum VideoFormat {
     // Constructor \\
 
     VideoFormat(String extension, String label) {
+
         this.extension = extension;
         this.label = label;
     }

@@ -1,6 +1,6 @@
 package editor.runtime.charactereditor.mode;
 
-import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 
 public interface CharacterModeProvider {
 

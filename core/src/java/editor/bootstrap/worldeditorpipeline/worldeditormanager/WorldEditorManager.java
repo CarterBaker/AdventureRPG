@@ -23,10 +23,10 @@ import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
+import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -91,8 +91,8 @@ public class WorldEditorManager extends ManagerPackage {
 
     // World
     private WorldHandle worldHandle;
-    private ImageDocumentInstance worldImage;
-    private ImageDocumentInstance heightImage;
+    private ImageDocumentInstance worldImageDocumentInstance;
+    private ImageDocumentInstance heightImageDocumentInstance;
 
     // Palette
     private ObjectArrayList<WorldBiomeEntryStruct> palette;
@@ -107,10 +107,9 @@ public class WorldEditorManager extends ManagerPackage {
     // Brush
     private WorldEditorMode activeMode;
     private String selectedBiomeName;
-    private ImageBrushStruct brush;
+    private ImageBrushStruct imageBrushStruct;
 
-    // Tools — what each tool strokes onto each layer, by the layer's and the tool's ordinals, and what it strokes
-    // inverted (Ctrl held); null for a tool that does not stroke there
+    // Tools
     private ImageStroke[][] layer2Tool2Stroke;
     private ImageStroke[][] layer2Tool2InvertedStroke;
 
@@ -118,7 +117,10 @@ public class WorldEditorManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Scratch
+    private StringBuilder statusStringBuilder;
+
+    // Internal \\
 
     @Override
     protected void create() {
@@ -140,7 +142,7 @@ public class WorldEditorManager extends ManagerPackage {
 
         // Brush
         this.activeMode = WorldEditorMode.PAINT;
-        this.brush = new ImageBrushStruct();
+        this.imageBrushStruct = new ImageBrushStruct();
 
         // Tools
         this.layer2Tool2Stroke = new ImageStroke[WorldEditorLayer.VALUES.length][EditorTool.VALUES.length];
@@ -155,17 +157,20 @@ public class WorldEditorManager extends ManagerPackage {
         mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.SWIRL, ImageStroke.SWIRL, ImageStroke.SWIRL);
         mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.SCATTER, ImageStroke.SCATTER, ImageStroke.SCATTER);
         mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.ERASE, ImageStroke.PAINT, ImageStroke.PAINT);
+
+        // Scratch
+        this.statusStringBuilder = new StringBuilder();
     }
 
-    // What a tool strokes onto a layer, and inverted: the height layer's Brush raises the ground and lowers it
-    // inverted, the biome layer's paints the biome chosen
     private void mapStroke(WorldEditorLayer layer, EditorTool tool, ImageStroke stroke, ImageStroke invertedStroke) {
+
         layer2Tool2Stroke[layer.ordinal()][tool.ordinal()] = stroke;
         layer2Tool2InvertedStroke[layer.ordinal()][tool.ordinal()] = invertedStroke;
     }
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.mapManager = get(MapManager.class);
@@ -182,6 +187,7 @@ public class WorldEditorManager extends ManagerPackage {
 
     @Override
     protected void update() {
+
         syncPalette();
 
         if (worldHandle != null)
@@ -193,43 +199,42 @@ public class WorldEditorManager extends ManagerPackage {
     public ImageDocumentInstance getWorldImage() {
 
         syncWorld();
-        return worldImage;
+
+        return worldImageDocumentInstance;
     }
 
     public ImageDocumentInstance getHeightImage() {
 
         syncWorld();
-        return heightImage;
+
+        return heightImageDocumentInstance;
     }
 
-    // The image a layer paints
     public ImageDocumentInstance getImage(WorldEditorLayer layer) {
         return layer == WorldEditorLayer.HEIGHTS ? getHeightImage() : getWorldImage();
     }
 
     private void syncWorld() {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld == worldHandle)
+        if (activeWorldHandle == worldHandle)
             return;
 
-        this.worldHandle = activeWorld;
-        this.worldImage = openLayerImage(
-                activeWorld,
-                activeWorld.getWorldName(),
-                activeWorld.getWorldFile(),
-                activeWorld.getWorld());
-        this.heightImage = openLayerImage(
-                activeWorld,
-                activeWorld.getWorldName() + WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX,
-                activeWorld.getHeightFile(),
-                activeWorld.getHeightLayer());
+        this.worldHandle = activeWorldHandle;
+        this.worldImageDocumentInstance = openLayerImage(
+                activeWorldHandle,
+                activeWorldHandle.getWorldName(),
+                activeWorldHandle.getWorldFile(),
+                activeWorldHandle.getWorld());
+        this.heightImageDocumentInstance = openLayerImage(
+                activeWorldHandle,
+                activeWorldHandle.getWorldName() + WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX,
+                activeWorldHandle.getHeightFile(),
+                activeWorldHandle.getHeightLayer());
         notifyChanged();
     }
 
-    // A layer opened on the world's own pixels, every region edited on it restreamed; a globe's layers are cube map
-    // faces side by side, each as tall as the image, so every edit runs across their seams
     private ImageDocumentInstance openLayerImage(
             WorldHandle layerWorldHandle,
             String imageName,
@@ -240,45 +245,42 @@ public class WorldEditorManager extends ManagerPackage {
             imageManager.addEditListener(imageName, region -> restreamPixels(
                     layerWorldHandle, region.getMinX(), region.getMinY(), region.getMaxX(), region.getMaxY()));
 
-        ImageDocumentInstance document = imageManager.openImage(imageName, file, pixmap, true);
+        ImageDocumentInstance imageDocumentInstance = imageManager.openImage(imageName, file, pixmap, true);
 
         if (layerWorldHandle.isGlobe())
-            document.setCubeFaces(pixmap.getHeight());
+            imageDocumentInstance.setCubeFaces(pixmap.getHeight());
 
-        return document;
+        return imageDocumentInstance;
     }
 
-    // Every pixel of one map color on a world's image painted in another, one step of the image's history, and saved
     void replaceMapColor(String worldName, int mapColor, int replacementMapColor) {
 
         if (!worldManager.hasWorld(worldName))
             return;
 
-        WorldHandle replacedWorld = worldManager.getWorldHandleFromWorldName(worldName);
-        ImageDocumentInstance image = openLayerImage(
-                replacedWorld,
-                replacedWorld.getWorldName(),
-                replacedWorld.getWorldFile(),
-                replacedWorld.getWorld());
+        WorldHandle replacedWorldHandle = worldManager.getWorldHandleFromWorldName(worldName);
+        ImageDocumentInstance imageDocumentInstance = openLayerImage(
+                replacedWorldHandle,
+                replacedWorldHandle.getWorldName(),
+                replacedWorldHandle.getWorldFile(),
+                replacedWorldHandle.getWorld());
         int imageColor = toImageColor(mapColor);
         int replacementColor = toImageColor(replacementMapColor);
 
-        imageManager.beginPaint(image);
+        imageManager.beginPaint(imageDocumentInstance);
 
-        for (int y = 0; y < image.getHeight(); y++)
-            for (int x = 0; x < image.getWidth(); x++)
-                if (imageManager.pickColor(image, x, y) == imageColor)
-                    imageManager.paintPixel(image, x, y, replacementColor);
+        for (int y = 0; y < imageDocumentInstance.getHeight(); y++)
+            for (int x = 0; x < imageDocumentInstance.getWidth(); x++)
+                if (imageManager.pickColor(imageDocumentInstance, x, y) == imageColor)
+                    imageManager.paintPixel(imageDocumentInstance, x, y, replacementColor);
 
-        imageManager.flushPaint(image);
-        imageManager.endStroke(image);
-        setStatusMessage(imageManager.saveImage(image)
-                ? EditorSetting.WORLD_EDITOR_MESSAGE_SAVED + image.getImageName()
-                : EditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + image.getImageName());
+        imageManager.flushPaint(imageDocumentInstance);
+        imageManager.endStroke(imageDocumentInstance);
+        setStatusMessage(imageManager.saveImage(imageDocumentInstance)
+                ? WorldEditorSetting.WORLD_EDITOR_MESSAGE_SAVED + imageDocumentInstance.getImageName()
+                : WorldEditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + imageDocumentInstance.getImageName());
     }
 
-    // Every map tile and preview chunk a change to these world pixels can reach, regenerated, and the world drained
-    // again so its rivers follow the edit wherever they run
     void restreamPixels(
             WorldHandle editedWorldHandle,
             int minPixelX,
@@ -291,7 +293,6 @@ public class WorldEditorManager extends ManagerPackage {
         riverManager.invalidateNetwork(editedWorldHandle);
     }
 
-    // Every map tile and preview chunk of a world regenerated, as after a change that can reach anywhere in it
     public void restreamWorld(WorldHandle editedWorldHandle) {
 
         Pixmap world = editedWorldHandle.getWorld();
@@ -304,16 +305,16 @@ public class WorldEditorManager extends ManagerPackage {
     private void syncPalette() {
 
         int biomeRevision = biomeManager.getRevision();
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (biomeRevision == paletteBiomeRevision && activeWorld == paletteWorldHandle && !paletteStale)
+        if (biomeRevision == paletteBiomeRevision && activeWorldHandle == paletteWorldHandle && !paletteStale)
             return;
 
         this.paletteBiomeRevision = biomeRevision;
-        this.paletteWorldHandle = activeWorld;
+        this.paletteWorldHandle = activeWorldHandle;
         this.paletteStale = false;
         biomeManager.collectPaintedBiomes(paintedNames, paintedColors);
-        worldBiomeBranch.collectWorldBiomes(activeWorld, worldBiomeNames);
+        worldBiomeBranch.collectWorldBiomes(activeWorldHandle, worldBiomeNames);
         palette.clear();
 
         for (int i = 0; i < paintedNames.size(); i++)
@@ -349,24 +350,20 @@ public class WorldEditorManager extends ManagerPackage {
         return null;
     }
 
-    // The palette taken again on the next update, as after the world's own list of biomes changed
     void invalidatePalette() {
         this.paletteStale = true;
     }
 
-    // The biome chosen shown in the Properties tab below the palette, as when the palette is first shown
     public void showChosenBiome() {
         if (selectedBiomeName != null)
             worldBiomeBranch.showInHierarchy(selectedBiomeName);
     }
 
     public void selectBiome(String biomeName) {
-
         if (applyBiomeSelection(biomeName))
             worldBiomeBranch.selectInHierarchy(biomeName);
     }
 
-    // Selects a painted biome as the brush without touching the hierarchy, which may be what chose it
     boolean applyBiomeSelection(String biomeName) {
 
         if (findEntry(biomeName) == null)
@@ -388,18 +385,14 @@ public class WorldEditorManager extends ManagerPackage {
 
     // Modes \\
 
-    // Placing settlements and constructs, as selecting one in the Hierarchy or the Settlement Planner asks for
     public void showPlacements() {
         show(WorldEditorMode.SETTLEMENTS);
     }
 
-    // Placing cameras, as working in the Camera Planner asks for
     public void showCameras() {
         show(WorldEditorMode.CAMERAS);
     }
 
-    // The single call site of every mode change, ending the biome stroke under way first; a selection belongs to
-    // the mode it was made in
     private void show(WorldEditorMode mode) {
 
         if (mode == activeMode)
@@ -414,38 +407,38 @@ public class WorldEditorManager extends ManagerPackage {
 
     // Tools \\
 
-    // What a layer's windows work on: the layer itself, or on the biomes the placements the mode places
     public ToolCanvas getToolCanvas(WorldEditorLayer layer) {
         return isPainting(layer) ? layer.getToolCanvas() : activeMode.getToolCanvas();
     }
 
-    // True while a layer's windows paint it rather than place what the mode places
     public boolean isPainting(WorldEditorLayer layer) {
         return !layer.isPlacing() || !activeMode.isPlacing();
     }
 
-    // A stroke begun on the layer; inverted, the height layer's Brush lowers the ground instead
     public void beginStroke(WorldEditorLayer layer, int pixelX, int pixelY, boolean inverted) {
 
-        ImageDocumentInstance image = getImage(layer);
+        ImageDocumentInstance imageDocumentInstance = getImage(layer);
         EditorTool tool = getTool(layer);
 
         switch (tool) {
 
             case FILL -> {
                 if (hasPaintColor(tool))
-                    imageManager.fill(image, pixelX, pixelY, resolvePaintColor(image, tool, pixelX, pixelY));
+                    imageManager.fill(
+                            imageDocumentInstance, pixelX, pixelY,
+                            resolvePaintColor(imageDocumentInstance, tool, pixelX, pixelY));
             }
 
-            case PICK -> pickBiome(image, pixelX, pixelY);
+            case PICK -> pickBiome(imageDocumentInstance, pixelX, pixelY);
 
-            default -> beginBrush(layer, image, pixelX, pixelY, resolveStroke(layer, tool, inverted), tool);
+            default -> beginBrush(
+                    layer, imageDocumentInstance, pixelX, pixelY, resolveStroke(layer, tool, inverted), tool);
         }
     }
 
     public void continueStroke(WorldEditorLayer layer, int pixelX, int pixelY) {
         if (getTool(layer).isStroke())
-            imageManager.continueStroke(getImage(layer), pixelX, pixelY, brush);
+            imageManager.continueStroke(getImage(layer), pixelX, pixelY, imageBrushStruct);
     }
 
     public void endStroke(WorldEditorLayer layer) {
@@ -456,10 +449,9 @@ public class WorldEditorManager extends ManagerPackage {
         return (inverted ? layer2Tool2InvertedStroke : layer2Tool2Stroke)[layer.ordinal()][tool.ordinal()];
     }
 
-    // A stroke of the tool's own kind begun with the brush in use and the tool's options; only painting takes a color
     private void beginBrush(
             WorldEditorLayer layer,
-            ImageDocumentInstance image,
+            ImageDocumentInstance imageDocumentInstance,
             int pixelX,
             int pixelY,
             ImageStroke stroke,
@@ -473,55 +465,57 @@ public class WorldEditorManager extends ManagerPackage {
             if (!hasPaintColor(tool))
                 return;
 
-            brush.setColor(resolvePaintColor(image, tool, pixelX, pixelY));
+            imageBrushStruct.setColor(resolvePaintColor(imageDocumentInstance, tool, pixelX, pixelY));
         }
 
         ToolCanvas canvas = getToolCanvas(layer);
 
-        brush.set(
+        imageBrushStruct.set(
                 brushManager.getActiveBrush(),
                 stroke,
                 getBrushRadius(layer),
                 toolManager.getOption(canvas, ToolOption.STRENGTH),
                 toolManager.getOption(canvas, ToolOption.TWIST),
                 canvas.isBlending());
-        imageManager.beginStroke(image, pixelX, pixelY, brush);
+        imageManager.beginStroke(imageDocumentInstance, pixelX, pixelY, imageBrushStruct);
     }
 
-    // True when the tool has a value to lay down: only the biome brush and fill need a biome selected
     private boolean hasPaintColor(EditorTool tool) {
 
         if (tool == EditorTool.ERASE || tool == EditorTool.FLATTEN || findEntry(selectedBiomeName) != null)
             return true;
 
-        setStatusMessage(EditorSetting.WORLD_EDITOR_STATUS_NO_BIOME);
+        setStatusMessage(WorldEditorSetting.WORLD_EDITOR_STATUS_NO_BIOME);
+
         return false;
     }
 
-    // Erase lays the neutral level down, Flatten the value where the stroke begins, and the brush and fill the
-    // selected biome
-    private int resolvePaintColor(ImageDocumentInstance image, EditorTool tool, int pixelX, int pixelY) {
+    private int resolvePaintColor(
+            ImageDocumentInstance imageDocumentInstance,
+            EditorTool tool,
+            int pixelX,
+            int pixelY) {
         return switch (tool) {
             case ERASE -> WorldElevationUtility.toLayerColor(WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL);
-            case FLATTEN -> imageManager.pickColor(image, pixelX, pixelY);
+            case FLATTEN -> imageManager.pickColor(imageDocumentInstance, pixelX, pixelY);
             default -> toImageColor(findEntry(selectedBiomeName).getMapColor());
         };
     }
 
-    private void pickBiome(ImageDocumentInstance image, int pixelX, int pixelY) {
+    private void pickBiome(ImageDocumentInstance imageDocumentInstance, int pixelX, int pixelY) {
 
-        WorldBiomeEntryStruct entry = findEntryForColor(toMapColor(imageManager.pickColor(image, pixelX, pixelY)));
+        WorldBiomeEntryStruct worldBiomeEntryStruct =
+                findEntryForColor(toMapColor(imageManager.pickColor(imageDocumentInstance, pixelX, pixelY)));
 
-        if (entry == null) {
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_UNKNOWN_COLOR);
+        if (worldBiomeEntryStruct == null) {
+            setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_UNKNOWN_COLOR);
             return;
         }
 
-        selectBiome(entry.getBiomeName());
-        setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_PICKED + entry.getDisplayName());
+        selectBiome(worldBiomeEntryStruct.getBiomeName());
+        setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_PICKED + worldBiomeEntryStruct.getDisplayName());
     }
 
-    // World image pixels are RGBA8888 and always opaque; map colors are 0xRRGGBB
     public int toImageColor(int mapColor) {
         return (mapColor << Byte.SIZE) | EngineSetting.PACKED_COLOR_CHANNEL_MASK;
     }
@@ -532,40 +526,35 @@ public class WorldEditorManager extends ManagerPackage {
 
     // Placement \\
 
-    // A placing tool's click at an image position, in image pixels with fractions kept
     public void applyPlacement(double imageX, double imageY) {
 
-        WorldHandle world = getWorldHandle();
+        WorldHandle worldHandle = getWorldHandle();
 
         switch (getTool(WorldEditorLayer.BIOMES)) {
-            case PLACE -> worldPlacementBranch.place(world, imageX, imageY);
-            case ERASE -> worldPlacementBranch.clear(world, imageX, imageY);
+            case PLACE -> worldPlacementBranch.place(worldHandle, imageX, imageY);
+            case ERASE -> worldPlacementBranch.clear(worldHandle, imageX, imageY);
             default -> {
             }
         }
     }
 
-    // The placing mode's design stood at an image position, as the Place tool or a drop from a planner does
     public void placeDesign(double imageX, double imageY) {
         worldPlacementBranch.place(getWorldHandle(), imageX, imageY);
     }
 
-    // The design of the planner the mode places for, standing at a block column, null when nothing is chosen
     WorldPlacementStruct createDesign(long worldX, long worldZ) {
         return activeMode == WorldEditorMode.CAMERAS
                 ? cameraPlannerManager.createNewPlacement(worldX, worldZ)
                 : settlementPlannerManager.createPlacement(worldX, worldZ);
     }
 
-    // A placement handed to the planner that designs its kind, edited there from then on
-    void editPlacement(WorldPlacementStruct placement) {
-        if (placement.getKind() == WorldPlacementKind.CAMERA)
-            cameraPlannerManager.editPlacement(placement);
+    void editPlacement(WorldPlacementStruct worldPlacementStruct) {
+        if (worldPlacementStruct.getKind() == WorldPlacementKind.CAMERA)
+            cameraPlannerManager.editPlacement(worldPlacementStruct);
         else
-            settlementPlannerManager.editPlacement(placement);
+            settlementPlannerManager.editPlacement(worldPlacementStruct);
     }
 
-    // The placement edited by the planner the mode places for let go
     void detachPlacement() {
         if (activeMode == WorldEditorMode.CAMERAS)
             cameraPlannerManager.detach();
@@ -573,22 +562,22 @@ public class WorldEditorManager extends ManagerPackage {
             settlementPlannerManager.detach();
     }
 
-    // True for the placement either planner edits
-    public boolean isPlacementEdited(WorldPlacementStruct placement) {
-        return settlementPlannerManager.isEdited(placement) || cameraPlannerManager.isEdited(placement);
+    public boolean isPlacementEdited(WorldPlacementStruct worldPlacementStruct) {
+        return settlementPlannerManager.isEdited(worldPlacementStruct)
+                || cameraPlannerManager.isEdited(worldPlacementStruct);
     }
 
-    // A planner's live change to the placement it edits, returning why it was refused or null
-    public String replacePlacement(WorldPlacementStruct previous, WorldPlacementStruct replacement) {
-        return worldPlacementBranch.replace(getWorldHandle(), previous, replacement);
+    public String replacePlacement(
+            WorldPlacementStruct previousWorldPlacementStruct,
+            WorldPlacementStruct replacementWorldPlacementStruct) {
+        return worldPlacementBranch.replace(
+                getWorldHandle(), previousWorldPlacementStruct, replacementWorldPlacementStruct);
     }
 
-    // One exact placement taken away, returning why it was not or null once it is gone
-    public String removePlacement(WorldPlacementStruct placement) {
-        return worldPlacementBranch.remove(getWorldHandle(), placement);
+    public String removePlacement(WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementBranch.remove(getWorldHandle(), worldPlacementStruct);
     }
 
-    // Every hand placement a mode holds standing in one world image pixel, in the order they were placed
     public void collectPlacementsInPixel(
             WorldEditorMode mode,
             int pixelX,
@@ -597,7 +586,6 @@ public class WorldEditorManager extends ManagerPackage {
         worldPlacementBranch.collectInPixel(getWorldHandle(), mode, pixelX, pixelY, output);
     }
 
-    // The block column under an image position, in image pixels with fractions kept
     public long toBlockX(double imageX, double imageY) {
         return worldPlacementBranch.toBlockX(getWorldHandle(), imageX, imageY);
     }
@@ -606,13 +594,12 @@ public class WorldEditorManager extends ManagerPackage {
         return worldPlacementBranch.toBlockZ(getWorldHandle(), imageX, imageY);
     }
 
-    // The world image pixel a placement stands in
-    public int toPixelX(WorldPlacementStruct placement) {
-        return worldPlacementBranch.toPixelX(getWorldHandle(), placement);
+    public int toPixelX(WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementBranch.toPixelX(getWorldHandle(), worldPlacementStruct);
     }
 
-    public int toPixelY(WorldPlacementStruct placement) {
-        return worldPlacementBranch.toPixelY(getWorldHandle(), placement);
+    public int toPixelY(WorldPlacementStruct worldPlacementStruct) {
+        return worldPlacementBranch.toPixelY(getWorldHandle(), worldPlacementStruct);
     }
 
     public WorldPlacementStruct[] getPlacements() {
@@ -621,13 +608,12 @@ public class WorldEditorManager extends ManagerPackage {
 
     // Selection \\
 
-    // The placement the mode holds nearest an image position within a reach in image pixels, null when none is near
     public WorldPlacementStruct findPlacementNear(double imageX, double imageY, double reachPixels) {
         return worldSelectionBranch.findNear(getWorldHandle(), imageX, imageY, reachPixels);
     }
 
-    public void clickSelection(WorldPlacementStruct placement, boolean add, boolean subtract) {
-        worldSelectionBranch.click(placement, add, subtract);
+    public void clickSelection(WorldPlacementStruct worldPlacementStruct, boolean add, boolean subtract) {
+        worldSelectionBranch.click(worldPlacementStruct, add, subtract);
     }
 
     public void boxSelection(
@@ -644,19 +630,17 @@ public class WorldEditorManager extends ManagerPackage {
         worldSelectionBranch.move(getWorldHandle(), deltaImageX, deltaImageY);
     }
 
-    // Everything selected taken away, only while placing
     public void deleteSelection() {
         if (activeMode.isPlacing())
             worldSelectionBranch.delete(getWorldHandle());
     }
 
-    public boolean isPlacementSelected(WorldPlacementStruct placement) {
-        return worldSelectionBranch.isSelected(placement);
+    public boolean isPlacementSelected(WorldPlacementStruct worldPlacementStruct) {
+        return worldSelectionBranch.isSelected(worldPlacementStruct);
     }
 
     // History \\
 
-    // The cube layer steps through its turns, every other layer through its image's strokes
     public void undo(WorldEditorLayer layer) {
 
         boolean undone = layer.isCube()
@@ -664,7 +648,7 @@ public class WorldEditorManager extends ManagerPackage {
                 : imageManager.undo(getImage(layer));
 
         if (!undone)
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_TO_UNDO);
+            setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_TO_UNDO);
     }
 
     public void redo(WorldEditorLayer layer) {
@@ -674,12 +658,11 @@ public class WorldEditorManager extends ManagerPackage {
                 : imageManager.redo(getImage(layer));
 
         if (!redone)
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_TO_REDO);
+            setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_TO_REDO);
     }
 
     // Cube \\
 
-    // The world's entry picked, so the cube's turn is the Properties tab's to type
     public void selectCube() {
         worldCubeBranch.select(getWorldHandle());
     }
@@ -696,56 +679,56 @@ public class WorldEditorManager extends ManagerPackage {
         worldCubeBranch.endTurn(getWorldHandle());
     }
 
-    // The cube as the view shows it, turning under a drag while one lasts
     public Matrix3Double getShownFromCube() {
         return worldCubeBranch.getShownFromCube(getWorldHandle());
-    }
-
-    public boolean isCubeTurning() {
-        return worldCubeBranch.isTurning();
     }
 
     // Disk \\
 
     public void saveWorldImage() {
 
-        ImageDocumentInstance image = getWorldImage();
-        ImageDocumentInstance height = getHeightImage();
+        ImageDocumentInstance imageDocumentInstance = getWorldImage();
+        ImageDocumentInstance heightImageDocumentInstance = getHeightImage();
 
-        if (!imageManager.saveImage(image)) {
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + image.getImageName());
+        if (!imageManager.saveImage(imageDocumentInstance)) {
+            setStatusMessage(
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + imageDocumentInstance.getImageName());
             return;
         }
 
-        if (!imageManager.saveImage(height)) {
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + height.getImageName());
+        if (!imageManager.saveImage(heightImageDocumentInstance)) {
+            setStatusMessage(
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + heightImageDocumentInstance.getImageName());
             return;
         }
 
         setStatusMessage(worldPlacementBranch.save(worldHandle)
-                ? EditorSetting.WORLD_EDITOR_MESSAGE_SAVED + image.getImageName()
+                ? WorldEditorSetting.WORLD_EDITOR_MESSAGE_SAVED + imageDocumentInstance.getImageName()
                 : worldPlacementBranch.getSaveRefusal());
     }
 
-    // A height layer never saved has no file to reload from, so it keeps what is painted on it
     public void reloadWorldImage() {
 
-        ImageDocumentInstance image = getWorldImage();
-        ImageDocumentInstance height = getHeightImage();
+        ImageDocumentInstance imageDocumentInstance = getWorldImage();
+        ImageDocumentInstance heightImageDocumentInstance = getHeightImage();
 
-        if (!imageManager.reloadImage(image)) {
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_RELOAD_FAILED + image.getImageName());
+        if (!imageManager.reloadImage(imageDocumentInstance)) {
+            setStatusMessage(
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_RELOAD_FAILED + imageDocumentInstance.getImageName());
             return;
         }
 
-        if (height.getFile().exists() && !imageManager.reloadImage(height)) {
-            setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_RELOAD_FAILED + height.getImageName());
+        if (heightImageDocumentInstance.getFile().exists() && !imageManager.reloadImage(heightImageDocumentInstance)) {
+            setStatusMessage(
+                    WorldEditorSetting.WORLD_EDITOR_MESSAGE_RELOAD_FAILED + heightImageDocumentInstance.getImageName());
             return;
         }
 
-        setStatusMessage(worldPlacementBranch.reload(worldHandle)
-                ? EditorSetting.WORLD_EDITOR_MESSAGE_RELOADED + image.getImageName()
-                : EditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENTS_RELOAD_FAILED + image.getImageName());
+        setStatusMessage(
+                worldPlacementBranch.reload(worldHandle)
+                        ? WorldEditorSetting.WORLD_EDITOR_MESSAGE_RELOADED + imageDocumentInstance.getImageName()
+                        : WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENTS_RELOAD_FAILED
+                                + imageDocumentInstance.getImageName());
     }
 
     // Status \\
@@ -755,6 +738,7 @@ public class WorldEditorManager extends ManagerPackage {
     }
 
     private void notifyPaletteChanged() {
+
         paletteRevision++;
         notifyChanged();
     }
@@ -765,73 +749,79 @@ public class WorldEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The image, what a layer's windows are doing with which tool, brush and size, and on the biomes the biome
-    // painted, then the last message and, while the pointer is over the image, the pixel under it
     public String getStatusText(WorldEditorLayer layer, boolean hovering, int pixelX, int pixelY) {
 
-        ImageDocumentInstance image = getWorldImage();
-        StringBuilder status = new StringBuilder(image.getImageName());
+        ImageDocumentInstance imageDocumentInstance = getWorldImage();
 
-        if (image.isDirty() || getHeightImage().isDirty())
-            status.append(EditorSetting.WORLD_EDITOR_DIRTY_MARKER);
+        statusStringBuilder.setLength(0);
+        statusStringBuilder.append(imageDocumentInstance.getImageName());
 
-        status.append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
+        if (imageDocumentInstance.isDirty() || getHeightImage().isDirty())
+            statusStringBuilder.append(WorldEditorSetting.WORLD_EDITOR_DIRTY_MARKER);
+
+        statusStringBuilder.append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
                 .append(layer.isPlacing() ? activeMode.getLabel() : layer.getLabel());
 
         if (isPainting(layer))
-            appendPaintStatus(status, layer);
+            appendPaintStatus(statusStringBuilder, layer);
         else
-            appendPlacementStatus(status);
+            appendPlacementStatus(statusStringBuilder);
 
         if (statusMessage != null)
-            status.append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(statusMessage);
+            statusStringBuilder.append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(statusMessage);
 
         if (hovering)
-            status.append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(describePixel(pixelX, pixelY));
+            statusStringBuilder.append(
+                    WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(describePixel(pixelX, pixelY));
 
-        return status.toString();
+        return statusStringBuilder.toString();
     }
 
-    private void appendPaintStatus(StringBuilder status, WorldEditorLayer layer) {
+    private void appendPaintStatus(StringBuilder statusStringBuilder, WorldEditorLayer layer) {
 
-        status.append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(getTool(layer).getLabel())
-                .append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
+        statusStringBuilder.append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(getTool(layer).getLabel())
+                .append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
                 .append(brushManager.getActiveBrush().getDisplayName())
-                .append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
-                .append(EditorSetting.TOOL_STATUS_SIZE).append(getBrushRadius(layer));
+                .append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
+                .append(WorldEditorSetting.TOOL_STATUS_SIZE).append(getBrushRadius(layer));
 
         if (layer.isPlacing())
-            status.append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(describeSelection());
+            statusStringBuilder.append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(describeSelection());
     }
 
     private String describeSelection() {
 
-        WorldBiomeEntryStruct entry = findEntry(selectedBiomeName);
+        WorldBiomeEntryStruct worldBiomeEntryStruct = findEntry(selectedBiomeName);
 
-        return entry != null ? entry.getDisplayName() : EditorSetting.WORLD_EDITOR_STATUS_NO_BIOME;
+        return worldBiomeEntryStruct != null
+                ? worldBiomeEntryStruct.getDisplayName()
+                : WorldEditorSetting.WORLD_EDITOR_STATUS_NO_BIOME;
     }
 
-    private void appendPlacementStatus(StringBuilder status) {
-        status.append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR).append(getTool(WorldEditorLayer.BIOMES).getLabel())
-                .append(EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
-                .append(activeMode == WorldEditorMode.CAMERAS
-                        ? cameraPlannerManager.describeDesign()
-                        : settlementPlannerManager.describeDesign());
+    private void appendPlacementStatus(StringBuilder statusStringBuilder) {
+        statusStringBuilder.append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
+                .append(getTool(WorldEditorLayer.BIOMES).getLabel())
+                .append(WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR)
+                .append(
+                        activeMode == WorldEditorMode.CAMERAS
+                                ? cameraPlannerManager.describeDesign()
+                                : settlementPlannerManager.describeDesign());
     }
 
     private String describePixel(int pixelX, int pixelY) {
 
-        WorldBiomeEntryStruct entry = findEntryForColor(
+        WorldBiomeEntryStruct worldBiomeEntryStruct = findEntryForColor(
                 toMapColor(imageManager.pickColor(getWorldImage(), pixelX, pixelY)));
 
         int level = WorldElevationUtility.toLevel(imageManager.pickColor(getHeightImage(), pixelX, pixelY));
 
-        return EditorSetting.WORLD_EDITOR_STATUS_X + pixelX
-                + EditorSetting.WORLD_EDITOR_STATUS_Y + pixelY
-                + EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR
-                + (entry != null ? entry.getDisplayName() : EditorSetting.WORLD_EDITOR_STATUS_UNPAINTED)
-                + EditorSetting.WORLD_EDITOR_STATUS_SEPARATOR
-                + worldHeightBranch.describeLevel(level);
+        return WorldEditorSetting.WORLD_EDITOR_STATUS_X + pixelX + WorldEditorSetting.WORLD_EDITOR_STATUS_Y + pixelY
+                + WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR
+                + (
+                        worldBiomeEntryStruct != null
+                                ? worldBiomeEntryStruct.getDisplayName()
+                                : WorldEditorSetting.WORLD_EDITOR_STATUS_UNPAINTED)
+                + WorldEditorSetting.WORLD_EDITOR_STATUS_SEPARATOR + worldHeightBranch.describeLevel(level);
     }
 
     // Accessible \\
@@ -839,6 +829,7 @@ public class WorldEditorManager extends ManagerPackage {
     public WorldHandle getWorldHandle() {
 
         syncWorld();
+
         return worldHandle;
     }
 
@@ -850,31 +841,23 @@ public class WorldEditorManager extends ManagerPackage {
         return selectedBiomeName;
     }
 
-    // The 0xRRGGBB color a painted biome is painted in, -1 for a biome the image cannot paint
-    public int getBiomeMapColor(String biomeName) {
-
-        WorldBiomeEntryStruct entry = findEntry(biomeName);
-
-        return entry != null ? entry.getMapColor() : EngineSetting.INDEX_NOT_FOUND;
-    }
-
     public String getBiomeDisplayName(String biomeName) {
 
-        WorldBiomeEntryStruct entry = findEntry(biomeName);
+        WorldBiomeEntryStruct worldBiomeEntryStruct = findEntry(biomeName);
 
-        return entry != null ? entry.getDisplayName() : EditorSetting.WORLD_EDITOR_STATUS_NO_BIOME;
+        return worldBiomeEntryStruct != null
+                ? worldBiomeEntryStruct.getDisplayName()
+                : WorldEditorSetting.WORLD_EDITOR_STATUS_NO_BIOME;
     }
 
     public WorldEditorMode getMode() {
         return activeMode;
     }
 
-    // The tool chosen for what a layer's windows work on
     public EditorTool getTool(WorldEditorLayer layer) {
         return toolManager.getTool(getToolCanvas(layer));
     }
 
-    // The radius a stroke on a layer stamps, in image pixels
     public int getBrushRadius(WorldEditorLayer layer) {
         return Math.round(toolManager.getOption(getToolCanvas(layer), ToolOption.SIZE));
     }

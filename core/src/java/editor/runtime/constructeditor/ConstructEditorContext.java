@@ -1,6 +1,7 @@
 package editor.runtime.constructeditor;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
