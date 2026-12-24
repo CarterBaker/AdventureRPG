@@ -20,7 +20,6 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
@@ -1207,8 +1206,8 @@ public class DevRecorderSystem extends SystemPackage {
 
             AppearanceHandle appearanceHandle = entityInstance.getAppearanceHandle();
 
-            for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-                signature = mixColor(signature, appearanceHandle.getColor(skinnedColor));
+            for (int i = 0; i < appearanceHandle.getAppearanceData().getColorCount(); i++)
+                signature = mixColor(signature, appearanceHandle.getColor(i));
 
             for (int i = 0; i < entityInstance.getRaceData().getAppearanceData().getShapeCount(); i++)
                 signature = signature * RecorderSetting.RECORDER_LOOK_HASH_PRIME

@@ -9,8 +9,6 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceHandle;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
 import application.bootstrap.menupipeline.element.DimensionVector2Struct;
@@ -314,7 +312,7 @@ public class CreatorBodyBranch extends BranchPackage {
             case WEIGHT -> playerEntityInstance.setWeight(value);
             case HEAD_WIDTH, HEAD_LENGTH, HEAD_DEPTH -> applyHeadProportion(slider, playerEntityInstance, value);
             case SHAPE -> playerEntityInstance.getAppearanceHandle().setShapeValue(index, value);
-            case DETAIL -> playerEntityInstance.getAppearanceHandle().setDetail(SkinnedDetail.VALUES[index], value);
+            case DETAIL -> playerEntityInstance.getAppearanceHandle().setDetail(index, value);
             case COLOR_HUE, COLOR_SATURATION, COLOR_BRIGHTNESS ->
                     applyColor(slider, playerEntityInstance, index, value);
         }
@@ -322,7 +320,7 @@ public class CreatorBodyBranch extends BranchPackage {
 
     private void applyColor(CreatorSlider slider, EntityInstance playerEntityInstance, int index, float value) {
 
-        Color color = playerEntityInstance.getAppearanceHandle().getColor(SkinnedColor.VALUES[index]);
+        Color color = playerEntityInstance.getAppearanceHandle().getColor(index);
 
         color.setHSB(
                 slider == CreatorSlider.COLOR_HUE ? value : color.getHue(),
@@ -357,12 +355,12 @@ public class CreatorBodyBranch extends BranchPackage {
             case HEAD_LENGTH -> playerEntityInstance.getAppearanceHandle().getHeadProportion().y;
             case HEAD_DEPTH -> playerEntityInstance.getAppearanceHandle().getHeadProportion().z;
             case SHAPE -> playerEntityInstance.getAppearanceHandle().getShapeValue(index);
-            case DETAIL -> playerEntityInstance.getAppearanceHandle().getDetail(SkinnedDetail.VALUES[index]);
-            case COLOR_HUE -> playerEntityInstance.getAppearanceHandle().getColor(SkinnedColor.VALUES[index]).getHue();
+            case DETAIL -> playerEntityInstance.getAppearanceHandle().getDetail(index);
+            case COLOR_HUE -> playerEntityInstance.getAppearanceHandle().getColor(index).getHue();
             case COLOR_SATURATION ->
-                    playerEntityInstance.getAppearanceHandle().getColor(SkinnedColor.VALUES[index]).getSaturation();
+                    playerEntityInstance.getAppearanceHandle().getColor(index).getSaturation();
             case COLOR_BRIGHTNESS ->
-                    playerEntityInstance.getAppearanceHandle().getColor(SkinnedColor.VALUES[index]).getBrightness();
+                    playerEntityInstance.getAppearanceHandle().getColor(index).getBrightness();
         };
     }
 
@@ -373,7 +371,7 @@ public class CreatorBodyBranch extends BranchPackage {
             case HEAD_WIDTH, HEAD_LENGTH, HEAD_DEPTH -> MenuSetting.CREATOR_HEAD_PROPORTION_MIN;
             case SHAPE -> playerEntityInstance.getRaceData().getAppearanceData()
                     .getShapeMin(playerEntityInstance.getGenderID(), index);
-            case DETAIL -> MenuSetting.CREATOR_DETAIL_MIN[index];
+            case DETAIL -> playerEntityInstance.getRaceData().getAppearanceData().getDetailMin(index);
             case COLOR_HUE, COLOR_SATURATION, COLOR_BRIGHTNESS -> 0f;
         };
     }
@@ -385,7 +383,7 @@ public class CreatorBodyBranch extends BranchPackage {
             case HEAD_WIDTH, HEAD_LENGTH, HEAD_DEPTH -> MenuSetting.CREATOR_HEAD_PROPORTION_MAX;
             case SHAPE -> playerEntityInstance.getRaceData().getAppearanceData()
                     .getShapeMax(playerEntityInstance.getGenderID(), index);
-            case DETAIL -> MenuSetting.CREATOR_DETAIL_MAX[index];
+            case DETAIL -> playerEntityInstance.getRaceData().getAppearanceData().getDetailMax(index);
             case COLOR_HUE, COLOR_SATURATION, COLOR_BRIGHTNESS -> 1f;
         };
     }
@@ -410,7 +408,7 @@ public class CreatorBodyBranch extends BranchPackage {
         return switch (slider) {
             case SHAPE -> toTitle(
                     playerEntityInstance.getRaceData().getAppearanceData().getShape(index).getShapeName());
-            case DETAIL -> MenuSetting.CREATOR_DETAIL_LABELS[index];
+            case DETAIL -> playerEntityInstance.getRaceData().getAppearanceData().getDetailLabel(index);
             default -> slider.getLabel();
         };
     }

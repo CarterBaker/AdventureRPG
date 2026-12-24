@@ -114,7 +114,8 @@ Every value a shader reads has one clear source and passes through clean; no val
   `RotatedGrid`, `MaterialSpecular` (dielectric reflectance and the specular power range), `ScreenPass` (the pass
   depth), `MoonLightData` (the moon's tint), `WindData` (the calm heading), `TileTextures` (the alpha cutoff),
   `CloudShadow` (the sun's visibility through cloud), `NoiseUtility` (hashes, dithering and value noise; noise that
-  tiles or never moves is baked and read instead); in the editor,
+  tiles or never moves is baked and read instead); the character shading models each sit in their own include under
+  `characters/shading/` (one formula a file: skin, layers, eye, hair, tint, flat, mouth); in the editor,
   `editor/includes/` holds `GlobeFace`, `GlobeView`, `BrushTip`, `WorldMapOverlay`, `MarkerShape`, `CanvasBackdrop`,
   `OverlayLine` and `ViewerLight`, the one light every editor viewer draws by.
 - **Identical stage files collapse to one** under `util/` (`ScreenPassShader.vsh`, `ViewRectShader.vsh`,

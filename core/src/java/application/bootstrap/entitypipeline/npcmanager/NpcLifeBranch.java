@@ -11,8 +11,6 @@ import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
-import application.bootstrap.geometrypipeline.GeometrySetting;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
@@ -414,9 +412,11 @@ class NpcLifeBranch extends BranchPackage {
         long identity = npcLineageStruct.getIdentity();
         boolean born = firstNpcLineageStruct != null;
 
-        for (int i = 0; i < GeometrySetting.SKINNED_COLOR_COUNT; i++) {
+        npcLineageStruct.prepareColors(appearanceData.getColorCount());
 
-            int length = appearanceData.getPalette(SkinnedColor.VALUES[i]).length;
+        for (int i = 0; i < appearanceData.getColorCount(); i++) {
+
+            int length = appearanceData.getPalette(i).length;
             boolean inherits = born && drawBeing(identity, EntitySetting.NPC_INHERIT_SALT + i)
                     < EntitySetting.NPC_COLOR_INHERIT_CHANCE;
             NpcLineageStruct giverNpcLineageStruct = secondNpcLineageStruct != null
@@ -433,7 +433,7 @@ class NpcLifeBranch extends BranchPackage {
 
         for (int i = 0; i < npcLineageStruct.getShapeCount(); i++) {
 
-            float fresh = drawBeing(identity, EntitySetting.NPC_LOOKS_SALT + GeometrySetting.SKINNED_COLOR_COUNT + i)
+            float fresh = drawBeing(identity, EntitySetting.NPC_SHAPE_SALT + i)
                     * EngineSetting.SIGNED_UNIT_SPAN - 1f;
             float inherited = !born
                     ? fresh

@@ -19,7 +19,6 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
@@ -600,18 +599,16 @@ public class EntityRenderSystem extends SystemPackage {
 
         textureTileSetStruct.addAll(raceGenderStruct.getMeshHandle().getTiles());
 
-        for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
-
-            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(skinnedOverlay);
-
-            if (skinnedOverlayStruct != null)
-                textureTileSetStruct.add(skinnedOverlayStruct.getTile(appearanceHandle != null
-                        ? appearanceHandle.getOverlayStyle(skinnedOverlay)
-                        : EngineSetting.INDEX_NOT_FOUND));
-        }
-
         if (appearanceHandle == null)
             return;
+
+        for (int i = 0; i < appearanceHandle.getAppearanceData().getLayerCount(); i++) {
+
+            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(i);
+
+            if (skinnedOverlayStruct != null)
+                textureTileSetStruct.add(skinnedOverlayStruct.getTile(appearanceHandle.getOverlayStyle(i)));
+        }
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
@@ -650,16 +647,7 @@ public class EntityRenderSystem extends SystemPackage {
         skinnedAppearanceStruct.reset();
         skinnedAppearanceStruct.setSpringBones(raceGenderStruct.getRigHandle().getSpringBoneMask());
 
-        for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES)
-            skinnedAppearanceStruct.setOverlay(
-                    skinnedOverlay,
-                    raceGenderStruct.getOverlay(skinnedOverlay),
-                    appearanceHandle != null ? appearanceHandle.getOverlayStyle(skinnedOverlay)
-                    : EngineSetting.INDEX_NOT_FOUND);
-
-        if (appearanceHandle == null)
-            return;
-
-        appearanceHandle.writeAppearance(skinnedAppearanceStruct);
+        if (appearanceHandle != null)
+            appearanceHandle.writeAppearance(skinnedAppearanceStruct, raceGenderStruct);
     }
 }

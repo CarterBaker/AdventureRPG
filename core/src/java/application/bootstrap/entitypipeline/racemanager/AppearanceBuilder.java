@@ -10,6 +10,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceDriveStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceExpressionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceGenderStruct;
+import application.bootstrap.entitypipeline.appearance.AppearanceLayerStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceSectionStruct;
@@ -28,9 +29,10 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedInput;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedLayerBlend;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedLayerSource;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedLayerStruct;
 import engine.graphics.color.Color;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
@@ -45,34 +47,30 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class AppearanceBuilder extends BuilderPackage {
 
     /*
-     * Parses a race's "appearance" block into an AppearanceData, resolved
-     * against the race's rig and the body mesh each of its genders wears.
-     * "colors", "palettes" and "details" are keyed by the lower-case
-     * SkinnedColor and SkinnedDetail names. The sliders come from the
-     * character itself: a bone slider for each channel the rig's bones
-     * offer, a control for each of the rig's controls (BoneControlManager)
-     * and a shape key for each morph of the bodies that no expression plays;
-     * "sliders" gives any of them, by name, its "group", "min", "max",
-     * "default" and whether the "player" is offered it, and lists them in
-     * the order a creator shows them. "expressions" names the clip each of
-     * the face's expressions plays, made for the race's rig, its bones the
-     * face bones it moves and its morph curves the morphs it weighs, the one
-     * named blink played by itself. The race's "genders" give each
-     * gender its starting "shapes", by name, and "features", on the body it
-     * wears; a feature named "" wears nothing in its slot, so a gender can
-     * go bald under a race whose default gives hair. Every body must carry
-     * every morph the sliders and expressions name. Every default feature
-     * must sit in the slot it is declared under and fit the rig. A color
-     * left out is white, a palette left out holds only its default color, a
-     * detail left out is EngineSetting's default, and the build curve
-     * defaults to a flat 1.0. "player" flags each color, detail, overlay and
-     * feature the player is offered, every one offered unless it says
-     * otherwise, and "creator" lays out the game's creator: its tabs, each
-     * with its sections, each listing options by "kind" and "name"; an
-     * offered option or slider group the layout leaves out gains a section
-     * of its kind in the last tab, so nothing the player is offered is lost,
-     * and a race without "creator" is shown a Body tab (race, gender, build,
-     * head shape) and a Look tab holding the rest. Bootstrap-only, apart from an editor's
+     * Parses a race's "appearance" block into an AppearanceData, resolved against the race's rig and the body mesh each
+     * of its genders wears. "colors" names every color the race is painted in, each an object of its "default" [r, g,
+     * b] and the "label" it is shown by, "palettes" the tones the creator offers for any of them, and "details" every
+     * amount, each an object of its "default", its "min" and "max" and its "label"; every one is the race's own, none
+     * known by name to the engine. "layers" lists the painted layers in the order they are laid on, up to
+     * SKINNED_LAYER_MAX: each its "name", the "color" and "detail" (amount) it is painted in, its "source" (image, the
+     * default, or spots), its "blend" (paint, the default, or tint), the "mask" channel of the body's mask texture that
+     * limits it (none when left out), and for spots their "cells", "density" and "strength"; each gender's "overlays"
+     * places the image layers. "shading" binds each shading model's inputs (SkinnedInput) to one of the race's colors
+     * or amounts by name, an input left unbound reading neutral. The sliders come from the character itself: a bone
+     * slider for each channel the rig's bones offer, a control for each of the rig's controls (BoneControlManager) and
+     * a shape key for each morph of the bodies that no expression plays; "sliders" gives any of them, by name, its
+     * "group", "min", "max", "default" and whether the "player" is offered it, and lists them in the order a creator
+     * shows them. "expressions" names the clip each of the face's expressions plays, made for the race's rig, its bones
+     * the face bones it moves and its morph curves the morphs it weighs, the one named blink played by itself. The
+     * race's "genders" give each gender its starting "shapes", by name, and "features", on the body it wears; a feature
+     * named "" wears nothing in its slot, so a gender can go bald under a race whose default gives hair. Every body
+     * must carry every morph the sliders and expressions name. Every default feature must sit in the slot it is
+     * declared under and fit the rig. A palette left out holds only its color's default, and the build curve defaults
+     * to a flat 1.0. "player" flags each color, detail, layer and feature the player is offered, every one offered
+     * unless it says otherwise, and "creator" lays out the game's creator: its tabs, each with its sections, each
+     * listing options by "kind" and "name"; an offered option or slider group the layout leaves out gains a section of
+     * its kind in the last tab, so nothing the player is offered is lost, and a race without "creator" is shown a Body
+     * tab (race, gender, build, head shape) and a Look tab holding the rest. Bootstrap-only, apart from an editor's
      * preview builds.
      */
 
@@ -106,7 +104,12 @@ class AppearanceBuilder extends BuilderPackage {
             throwException("Appearance \"head_bone\" \"" + headBoneName
                     + "\" is not a bone of the character rig. Source: " + sourceName);
 
-        Color[] colors = parseColors(appearanceArpg, sourceName);
+        ArpgObjectStruct colorsArpg = findBlock(appearanceArpg, EntitySetting.APPEARANCE_KEY_COLORS);
+        ArpgObjectStruct detailsArpg = findBlock(appearanceArpg, EntitySetting.APPEARANCE_KEY_DETAILS);
+        String[] colorNames = colorsArpg.keySet().toArray(new String[0]);
+        String[] detailNames = detailsArpg.keySet().toArray(new String[0]);
+        Color[] colors = parseColors(colorsArpg, colorNames);
+        AppearanceLayerStruct[] layers = parseLayers(appearanceArpg, colorNames, detailNames, sourceName);
         ArpgObjectStruct buildArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_BUILD)
                 ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_BUILD)
                 : new ArpgObjectStruct();
@@ -115,14 +118,25 @@ class AppearanceBuilder extends BuilderPackage {
         AppearanceExpressionStruct[] expressions = parseExpressions(appearanceArpg, rigHandle, bodyMeshes, sourceName);
         AppearanceShapeStruct[] shapes = parseShapes(appearanceArpg, rigHandle, bodyMeshes, expressions, sourceName);
         FeatureHandle[] defaultFeatures = parseFeatures(appearanceArpg, sourceName);
-        boolean[][] offered = parseOffered(appearanceArpg, sourceName);
+        String[][] members = resolveMembers(colorNames, detailNames, layers);
+        boolean[][] offered = parseOffered(appearanceArpg, members, layers, detailNames, sourceName);
         AppearanceData appearanceData = new AppearanceData(
                 rigHandle,
                 rigHandle.getBoneIndex(headBoneName),
                 bodyMeshes,
+                colorNames,
                 colors,
-                parsePalettes(appearanceArpg, colors, sourceName),
-                parseDetails(appearanceArpg, sourceName),
+                parseLabels(colorsArpg, colorNames),
+                parsePalettes(appearanceArpg, colorNames, colors, sourceName),
+                detailNames,
+                parseDetails(detailsArpg, detailNames, EntitySetting.APPEARANCE_KEY_DEFAULT, 0f),
+                parseDetails(detailsArpg, detailNames, EntitySetting.APPEARANCE_KEY_MIN,
+                        EntitySetting.APPEARANCE_DETAIL_MIN),
+                parseDetails(detailsArpg, detailNames, EntitySetting.APPEARANCE_KEY_MAX,
+                        EntitySetting.APPEARANCE_DETAIL_MAX),
+                parseLabels(detailsArpg, detailNames),
+                layers,
+                parseShading(appearanceArpg, colorNames, detailNames, sourceName),
                 shapes,
                 resolveShapeMorphs(bodyMeshes, shapes, sourceName),
                 expressions,
@@ -131,7 +145,7 @@ class AppearanceBuilder extends BuilderPackage {
                 ArpgUtility.getFloat(buildArpg, EntitySetting.APPEARANCE_KEY_THIN, EntitySetting.DEFAULT_BUILD_FACTOR),
                 ArpgUtility.getFloat(buildArpg, EntitySetting.APPEARANCE_KEY_HEAVY, EntitySetting.DEFAULT_BUILD_FACTOR),
                 parseGirthInfluence(buildArpg, rigHandle, sourceName),
-                parseCreator(appearanceArpg, shapes, offered, sourceName),
+                parseCreator(appearanceArpg, shapes, members, offered, layers, detailNames, sourceName),
                 offered);
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
@@ -149,42 +163,35 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Colors \\
 
-    private Color[] parseColors(ArpgObjectStruct appearanceArpg, String sourceName) {
+    private ArpgObjectStruct findBlock(ArpgObjectStruct appearanceArpg, String key) {
+        return ArpgUtility.hasObject(appearanceArpg, key) ? appearanceArpg.getAsObject(key) : new ArpgObjectStruct();
+    }
 
-        Color[] colors = new Color[GeometrySetting.SKINNED_COLOR_COUNT];
-        ArpgObjectStruct colorsArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_COLORS)
-                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_COLORS)
-                : new ArpgObjectStruct();
+    private Color[] parseColors(ArpgObjectStruct colorsArpg, String[] colorNames) {
 
-        validateKeys(colorsArpg, SkinnedColor.class, EntitySetting.APPEARANCE_KEY_COLORS, sourceName);
+        Color[] colors = new Color[colorNames.length];
 
-        for (SkinnedColor skinnedColor : SkinnedColor.VALUES) {
-
-            String key = ArpgUtility.toEnumName(skinnedColor);
-
-            colors[skinnedColor.getIndex()] = ArpgUtility.hasArray(colorsArpg, key)
-                    ? toColor(ArpgUtility.validateArray(colorsArpg, key, EngineSetting.COLOR_RGB_CHANNEL_COUNT))
-                    : new Color(EngineSetting.COLOR_WHITE);
-        }
+        for (int i = 0; i < colorNames.length; i++)
+            colors[i] = toColor(ArpgUtility.validateArray(
+                    ArpgUtility.validateObject(colorsArpg, colorNames[i]), EntitySetting.APPEARANCE_KEY_DEFAULT,
+                    EngineSetting.COLOR_RGB_CHANNEL_COUNT));
 
         return colors;
     }
 
-    private Color[][] parsePalettes(ArpgObjectStruct appearanceArpg, Color[] colors, String sourceName) {
+    private Color[][] parsePalettes(
+            ArpgObjectStruct appearanceArpg,
+            String[] colorNames,
+            Color[] colors,
+            String sourceName) {
 
-        Color[][] palettes = new Color[GeometrySetting.SKINNED_COLOR_COUNT][];
-        ArpgObjectStruct palettesArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_PALETTES)
-                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_PALETTES)
-                : new ArpgObjectStruct();
+        Color[][] palettes = new Color[colorNames.length][];
+        ArpgObjectStruct palettesArpg = findBlock(appearanceArpg, EntitySetting.APPEARANCE_KEY_PALETTES);
 
-        validateKeys(palettesArpg, SkinnedColor.class, EntitySetting.APPEARANCE_KEY_PALETTES, sourceName);
+        validateKeys(palettesArpg, colorNames, EntitySetting.APPEARANCE_KEY_PALETTES, sourceName);
 
-        for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            palettes[skinnedColor.getIndex()] = parsePalette(
-                    palettesArpg,
-                    ArpgUtility.toEnumName(skinnedColor),
-                    colors[skinnedColor.getIndex()],
-                    sourceName);
+        for (int i = 0; i < colorNames.length; i++)
+            palettes[i] = parsePalette(palettesArpg, colorNames[i], colors[i], sourceName);
 
         return palettes;
     }
@@ -224,22 +231,148 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Details \\
 
-    private float[] parseDetails(ArpgObjectStruct appearanceArpg, String sourceName) {
+    private float[] parseDetails(ArpgObjectStruct detailsArpg, String[] detailNames, String key, float fallback) {
 
-        float[] details = new float[GeometrySetting.SKINNED_DETAIL_COUNT];
-        ArpgObjectStruct detailsArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_DETAILS)
-                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_DETAILS)
-                : new ArpgObjectStruct();
+        float[] values = new float[detailNames.length];
 
-        validateKeys(detailsArpg, SkinnedDetail.class, EntitySetting.APPEARANCE_KEY_DETAILS, sourceName);
+        for (int i = 0; i < detailNames.length; i++)
+            values[i] = ArpgUtility.getFloat(ArpgUtility.validateObject(detailsArpg, detailNames[i]), key, fallback);
 
-        for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            details[skinnedDetail.getIndex()] = ArpgUtility.getFloat(
-                    detailsArpg,
-                    ArpgUtility.toEnumName(skinnedDetail),
-                    EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.getIndex()]);
+        return values;
+    }
 
-        return details;
+    private String[] parseLabels(ArpgObjectStruct blockArpg, String[] names) {
+
+        String[] labels = new String[names.length];
+
+        for (int i = 0; i < names.length; i++)
+            labels[i] = ArpgUtility.getString(ArpgUtility.validateObject(blockArpg, names[i]),
+                    EntitySetting.APPEARANCE_KEY_LABEL, names[i]);
+
+        return labels;
+    }
+
+    // Layers \\
+
+    private AppearanceLayerStruct[] parseLayers(
+            ArpgObjectStruct appearanceArpg,
+            String[] colorNames,
+            String[] detailNames,
+            String sourceName) {
+
+        if (!ArpgUtility.hasArray(appearanceArpg, EntitySetting.APPEARANCE_KEY_LAYERS))
+            return new AppearanceLayerStruct[0];
+
+        ArpgArrayStruct layersArpg = appearanceArpg.getAsArray(EntitySetting.APPEARANCE_KEY_LAYERS);
+
+        if (layersArpg.size() > GeometrySetting.SKINNED_LAYER_MAX)
+            throwException("Appearance lists " + layersArpg.size() + " layers, more than the "
+                    + GeometrySetting.SKINNED_LAYER_MAX + " a character can be painted with. Source: " + sourceName);
+
+        AppearanceLayerStruct[] layers = new AppearanceLayerStruct[layersArpg.size()];
+
+        for (int i = 0; i < layers.length; i++) {
+
+            layers[i] = parseLayer(layersArpg.get(i).getAsObject(), colorNames, detailNames, sourceName);
+
+            for (int j = 0; j < i; j++)
+                if (layers[j].getLayerName().equals(layers[i].getLayerName()))
+                    throwException("Appearance names the layer \"" + layers[i].getLayerName() + "\" twice. Source: "
+                            + sourceName);
+        }
+
+        return layers;
+    }
+
+    private AppearanceLayerStruct parseLayer(
+            ArpgObjectStruct layerArpg,
+            String[] colorNames,
+            String[] detailNames,
+            String sourceName) {
+
+        String layerName = ArpgUtility.validateString(layerArpg, EntitySetting.APPEARANCE_KEY_NAME);
+        int maskChannel = ArpgUtility.getInt(
+                layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_MASK, GeometrySetting.SKINNED_LAYER_MASK_NONE);
+
+        if (maskChannel < GeometrySetting.SKINNED_LAYER_MASK_NONE || maskChannel >= EngineSetting.COLOR_CHANNEL_COUNT)
+            throwException("Appearance layer \"" + layerName + "\" names mask channel " + maskChannel
+                    + ", which a mask texture does not have. Source: " + sourceName);
+
+        return new AppearanceLayerStruct(
+                layerName,
+                requireName(colorNames, ArpgUtility.validateString(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_COLOR),
+                        EntitySetting.APPEARANCE_KEY_COLORS, layerName, sourceName),
+                requireName(detailNames,
+                        ArpgUtility.validateString(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_DETAIL),
+                        EntitySetting.APPEARANCE_KEY_DETAILS, layerName, sourceName),
+                new SkinnedLayerStruct(
+                        ArpgUtility.getEnum(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_SOURCE,
+                                SkinnedLayerSource.class, SkinnedLayerSource.IMAGE),
+                        ArpgUtility.getEnum(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_BLEND,
+                                SkinnedLayerBlend.class, SkinnedLayerBlend.PAINT),
+                        maskChannel,
+                        ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_CELLS, 0f),
+                        ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_DENSITY, 0f),
+                        ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_STRENGTH, 0f)));
+    }
+
+    private int requireName(String[] names, String name, String blockName, String ownerName, String sourceName) {
+
+        for (int i = 0; i < names.length; i++)
+            if (names[i].equals(name))
+                return i;
+
+        throwException("Appearance \"" + ownerName + "\" names \"" + name + "\", which \"" + blockName
+                + "\" does not declare. Source: " + sourceName);
+
+        return EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    // Shading \\
+
+    private int[] parseShading(
+            ArpgObjectStruct appearanceArpg,
+            String[] colorNames,
+            String[] detailNames,
+            String sourceName) {
+
+        int[] inputSources = new int[SkinnedInput.VALUES.length];
+        ArpgObjectStruct shadingArpg = findBlock(appearanceArpg, EntitySetting.APPEARANCE_KEY_SHADING);
+
+        Arrays.fill(inputSources, EngineSetting.INDEX_NOT_FOUND);
+
+        for (String modelName : shadingArpg.keySet()) {
+
+            ArpgObjectStruct modelArpg = ArpgUtility.validateObject(shadingArpg, modelName);
+
+            for (String inputName : modelArpg.keySet()) {
+
+                SkinnedInput skinnedInput = findInput(modelName, inputName, sourceName);
+                String ownerName = modelName + EntitySetting.APPEARANCE_KEY_PATH_SEPARATOR + inputName;
+                String name = ArpgUtility.validateString(modelArpg, inputName);
+
+                if (name.isEmpty())
+                    continue;
+
+                inputSources[skinnedInput.ordinal()] = skinnedInput.isColor()
+                        ? requireName(colorNames, name, EntitySetting.APPEARANCE_KEY_COLORS, ownerName, sourceName)
+                        : requireName(detailNames, name, EntitySetting.APPEARANCE_KEY_DETAILS, ownerName, sourceName);
+            }
+        }
+
+        return inputSources;
+    }
+
+    private SkinnedInput findInput(String modelName, String inputName, String sourceName) {
+
+        for (SkinnedInput skinnedInput : SkinnedInput.VALUES)
+            if (skinnedInput.getModelName().equals(modelName) && skinnedInput.getInputName().equals(inputName))
+                return skinnedInput;
+
+        throwException("Appearance \"shading\" binds \"" + modelName + EntitySetting.APPEARANCE_KEY_PATH_SEPARATOR
+                + inputName + "\", which no shading model reads. Source: " + sourceName);
+
+        return null;
     }
 
     // Bodies \\
@@ -824,12 +957,35 @@ class AppearanceBuilder extends BuilderPackage {
 
     // Creator \\
 
-    private boolean[][] parseOffered(ArpgObjectStruct appearanceArpg, String sourceName) {
+    private String[][] resolveMembers(String[] colorNames, String[] detailNames, AppearanceLayerStruct[] layers) {
+
+        String[][] members = new String[AppearanceOptionKind.VALUES.length][];
+        String[] layerNames = new String[layers.length];
+        String[] featureNames = new String[FeatureSlot.VALUES.length];
+
+        for (int i = 0; i < layers.length; i++)
+            layerNames[i] = layers[i].getLayerName();
+
+        for (int i = 0; i < featureNames.length; i++)
+            featureNames[i] = ArpgUtility.toEnumName(FeatureSlot.VALUES[i]);
+
+        members[AppearanceOptionKind.COLOR.ordinal()] = colorNames;
+        members[AppearanceOptionKind.DETAIL.ordinal()] = detailNames;
+        members[AppearanceOptionKind.OVERLAY.ordinal()] = layerNames;
+        members[AppearanceOptionKind.FEATURE.ordinal()] = featureNames;
+
+        return members;
+    }
+
+    private boolean[][] parseOffered(
+            ArpgObjectStruct appearanceArpg,
+            String[][] members,
+            AppearanceLayerStruct[] layers,
+            String[] detailNames,
+            String sourceName) {
 
         boolean[][] offered = new boolean[AppearanceOptionKind.VALUES.length][];
-        ArpgObjectStruct playerArpg = ArpgUtility.hasObject(appearanceArpg, EntitySetting.APPEARANCE_KEY_PLAYER)
-                ? appearanceArpg.getAsObject(EntitySetting.APPEARANCE_KEY_PLAYER)
-                : new ArpgObjectStruct();
+        ArpgObjectStruct playerArpg = findBlock(appearanceArpg, EntitySetting.APPEARANCE_KEY_PLAYER);
 
         for (String key : playerArpg.keySet())
             if (findFlaggedKind(key) == null)
@@ -840,38 +996,47 @@ class AppearanceBuilder extends BuilderPackage {
             if (!kind.isFlagged())
                 continue;
 
-            Enum<?>[] members = kind.getMembers();
-            ArpgObjectStruct blockArpg = ArpgUtility.hasObject(playerArpg, kind.getFlagBlock())
-                    ? playerArpg.getAsObject(kind.getFlagBlock())
-                    : new ArpgObjectStruct();
+            String[] kindMembers = members[kind.ordinal()];
+            ArpgObjectStruct blockArpg = findBlock(playerArpg, kind.getFlagBlock());
 
             validateKeys(
                     blockArpg,
-                    members,
+                    kindMembers,
                     EntitySetting.APPEARANCE_KEY_PLAYER + EntitySetting.APPEARANCE_KEY_PATH_SEPARATOR
                     + kind.getFlagBlock(),
                     sourceName);
 
             if (kind == AppearanceOptionKind.DETAIL)
-                validateFreeDetails(blockArpg, sourceName);
+                validateFreeDetails(blockArpg, layers, detailNames, sourceName);
 
-            offered[kind.ordinal()] = new boolean[members.length];
+            offered[kind.ordinal()] = new boolean[kindMembers.length];
 
-            for (int i = 0; i < members.length; i++)
-                offered[kind.ordinal()][i] = ArpgUtility.getBoolean(
-                        blockArpg, ArpgUtility.toEnumName(members[i]), true);
+            for (int i = 0; i < kindMembers.length; i++)
+                offered[kind.ordinal()][i] = ArpgUtility.getBoolean(blockArpg, kindMembers[i], true);
         }
 
         return offered;
     }
 
-    private void validateFreeDetails(ArpgObjectStruct detailsArpg, String sourceName) {
-        for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            if (detailsArpg.has(ArpgUtility.toEnumName(skinnedDetail))
-                    && SkinnedOverlay.findByDetail(skinnedDetail) != null)
-                throwException("Appearance \"player.details\" flags \"" + ArpgUtility.toEnumName(skinnedDetail)
-                        + "\", the amount of an overlay, which is offered with its overlay under \"player.overlays\". "
+    private void validateFreeDetails(
+            ArpgObjectStruct detailsArpg,
+            AppearanceLayerStruct[] layers,
+            String[] detailNames,
+            String sourceName) {
+        for (int i = 0; i < detailNames.length; i++)
+            if (detailsArpg.has(detailNames[i]) && isLayerAmount(layers, i))
+                throwException("Appearance \"player.details\" flags \"" + detailNames[i]
+                        + "\", the amount of a layer, which is offered with its layer under \"player.overlays\". "
                         + "Source: " + sourceName);
+    }
+
+    private boolean isLayerAmount(AppearanceLayerStruct[] layers, int detailIndex) {
+
+        for (int i = 0; i < layers.length; i++)
+            if (layers[i].getDetailIndex() == detailIndex)
+                return true;
+
+        return false;
     }
 
     private AppearanceOptionKind findFlaggedKind(String flagBlock) {
@@ -886,14 +1051,17 @@ class AppearanceBuilder extends BuilderPackage {
     private AppearanceTabStruct[] parseCreator(
             ArpgObjectStruct appearanceArpg,
             AppearanceShapeStruct[] shapes,
+            String[][] members,
             boolean[][] offered,
+            AppearanceLayerStruct[] layers,
+            String[] detailNames,
             String sourceName) {
 
         ObjectArrayList<AppearanceTabStruct> tabs = new ObjectArrayList<>();
 
         if (ArpgUtility.hasArray(appearanceArpg, EntitySetting.APPEARANCE_KEY_CREATOR))
             for (ArpgElementStruct tabElement : appearanceArpg.getAsArray(EntitySetting.APPEARANCE_KEY_CREATOR))
-                tabs.add(parseTab(tabElement.getAsObject(), shapes, sourceName));
+                tabs.add(parseTab(tabElement.getAsObject(), shapes, members, sourceName));
         else
             addDefaultTabs(tabs);
 
@@ -903,7 +1071,7 @@ class AppearanceBuilder extends BuilderPackage {
         ObjectArrayList<AppearanceSectionStruct> leftovers = new ObjectArrayList<>();
 
         collectLeftoverGroups(tabs, shapes, leftovers);
-        collectLeftoverMembers(tabs, offered, leftovers);
+        collectLeftoverMembers(tabs, members, offered, layers, leftovers);
 
         if (leftovers.isEmpty())
             return tabs.toArray(new AppearanceTabStruct[0]);
@@ -923,14 +1091,18 @@ class AppearanceBuilder extends BuilderPackage {
         return tabs.toArray(new AppearanceTabStruct[0]);
     }
 
-    private AppearanceTabStruct parseTab(ArpgObjectStruct tabArpg, AppearanceShapeStruct[] shapes, String sourceName) {
+    private AppearanceTabStruct parseTab(
+            ArpgObjectStruct tabArpg,
+            AppearanceShapeStruct[] shapes,
+            String[][] members,
+            String sourceName) {
 
         String tabName = ArpgUtility.validateString(tabArpg, EntitySetting.APPEARANCE_KEY_NAME);
         ArpgArrayStruct sectionsArpg = ArpgUtility.validateArray(tabArpg, EntitySetting.APPEARANCE_KEY_SECTIONS);
         AppearanceSectionStruct[] sections = new AppearanceSectionStruct[sectionsArpg.size()];
 
         for (int i = 0; i < sections.length; i++)
-            sections[i] = parseSection(sectionsArpg.get(i).getAsObject(), shapes, tabName, sourceName);
+            sections[i] = parseSection(sectionsArpg.get(i).getAsObject(), shapes, members, tabName, sourceName);
 
         return new AppearanceTabStruct(tabName, sections);
     }
@@ -938,6 +1110,7 @@ class AppearanceBuilder extends BuilderPackage {
     private AppearanceSectionStruct parseSection(
             ArpgObjectStruct sectionArpg,
             AppearanceShapeStruct[] shapes,
+            String[][] members,
             String tabName,
             String sourceName) {
 
@@ -946,7 +1119,7 @@ class AppearanceBuilder extends BuilderPackage {
         AppearanceOptionStruct[] options = new AppearanceOptionStruct[optionsArpg.size()];
 
         for (int i = 0; i < options.length; i++)
-            options[i] = parseOption(optionsArpg.get(i).getAsObject(), shapes,
+            options[i] = parseOption(optionsArpg.get(i).getAsObject(), shapes, members,
                     tabName + " / " + sectionName, sourceName);
 
         return new AppearanceSectionStruct(sectionName, options);
@@ -955,6 +1128,7 @@ class AppearanceBuilder extends BuilderPackage {
     private AppearanceOptionStruct parseOption(
             ArpgObjectStruct optionArpg,
             AppearanceShapeStruct[] shapes,
+            String[][] members,
             String sectionPath,
             String sourceName) {
 
@@ -963,7 +1137,8 @@ class AppearanceBuilder extends BuilderPackage {
         String name = ArpgUtility.getString(optionArpg, EntitySetting.APPEARANCE_KEY_NAME, "");
 
         if (kind.isFlagged())
-            return new AppearanceOptionStruct(kind, findMember(kind, name, sectionPath, sourceName), null);
+            return new AppearanceOptionStruct(
+                    kind, findMember(kind, members[kind.ordinal()], name, sectionPath, sourceName), null);
 
         if (kind != AppearanceOptionKind.SLIDERS)
             return new AppearanceOptionStruct(kind, EngineSetting.INDEX_NOT_FOUND, null);
@@ -975,12 +1150,15 @@ class AppearanceBuilder extends BuilderPackage {
         return new AppearanceOptionStruct(kind, EngineSetting.INDEX_NOT_FOUND, name);
     }
 
-    private int findMember(AppearanceOptionKind kind, String name, String sectionPath, String sourceName) {
+    private int findMember(
+            AppearanceOptionKind kind,
+            String[] kindMembers,
+            String name,
+            String sectionPath,
+            String sourceName) {
 
-        Enum<?>[] members = kind.getMembers();
-
-        for (int i = 0; i < members.length; i++)
-            if (ArpgUtility.toEnumName(members[i]).equals(name))
+        for (int i = 0; i < kindMembers.length; i++)
+            if (kindMembers[i].equals(name))
                 return i;
 
         throwException("Creator section \"" + sectionPath + "\" lists " + ArpgUtility.toEnumName(kind) + " \""
@@ -1052,7 +1230,9 @@ class AppearanceBuilder extends BuilderPackage {
 
     private void collectLeftoverMembers(
             ObjectArrayList<AppearanceTabStruct> tabs,
+            String[][] members,
             boolean[][] offered,
+            AppearanceLayerStruct[] layers,
             ObjectArrayList<AppearanceSectionStruct> leftovers) {
 
         ObjectArrayList<AppearanceOptionStruct> options = new ObjectArrayList<>();
@@ -1064,18 +1244,15 @@ class AppearanceBuilder extends BuilderPackage {
 
             options.clear();
 
-            for (int i = 0; i < kind.getMembers().length; i++)
-                if (offered[kind.ordinal()][i] && !listsMember(tabs, kind, i) && !isOverlayAmount(kind, i))
+            for (int i = 0; i < members[kind.ordinal()].length; i++)
+                if (offered[kind.ordinal()][i] && !listsMember(tabs, kind, i)
+                        && !(kind == AppearanceOptionKind.DETAIL && isLayerAmount(layers, i)))
                     options.add(new AppearanceOptionStruct(kind, i, null));
 
             if (!options.isEmpty())
                 leftovers.add(new AppearanceSectionStruct(
                         kind.getLeftoverSection(), options.toArray(new AppearanceOptionStruct[0])));
         }
-    }
-
-    private boolean isOverlayAmount(AppearanceOptionKind kind, int index) {
-        return kind == AppearanceOptionKind.DETAIL && SkinnedOverlay.findByDetail(SkinnedDetail.VALUES[index]) != null;
     }
 
     private boolean listsMember(ObjectArrayList<AppearanceTabStruct> tabs, AppearanceOptionKind kind, int index) {
@@ -1099,20 +1276,27 @@ class AppearanceBuilder extends BuilderPackage {
             Class<E> enumClass,
             String blockName,
             String sourceName) {
-        validateKeys(blockArpg, enumClass.getEnumConstants(), blockName, sourceName);
+
+        E[] constants = enumClass.getEnumConstants();
+        String[] names = new String[constants.length];
+
+        for (int i = 0; i < constants.length; i++)
+            names[i] = ArpgUtility.toEnumName(constants[i]);
+
+        validateKeys(blockArpg, names, blockName, sourceName);
     }
 
     private void validateKeys(
             ArpgObjectStruct blockArpg,
-            Enum<?>[] constants,
+            String[] names,
             String blockName,
             String sourceName) {
         for (String key : blockArpg.keySet()) {
 
             boolean known = false;
 
-            for (Enum<?> constant : constants)
-                known |= constant.name().equalsIgnoreCase(key);
+            for (String name : names)
+                known |= name.equals(key);
 
             if (!known)
                 throwException("Appearance \"" + blockName + "\" declares unknown key \"" + key + "\". Source: "

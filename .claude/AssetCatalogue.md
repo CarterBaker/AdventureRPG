@@ -972,6 +972,13 @@ One line per session that changed this file: the date, what was added or removed
   Rewrote `races/Human.arpg` (its anchors regrouped into 29 equipment boxes), the item files under `items/` that named
   `equip` or `two_handed` (`Armor`, `Clothing`, `Containers`, `Furniture`, `Household`, `Instruments`, `Jewelry`,
   `Logs`, `Tools`, `Cannons`, `Weapons`: each now names a `fit`) and the schemas `Items.arpg` and `Races.arpg`.
+- 2026-12-24: Appearance as data (delivery 230). Split `CharacterSurface.glsl` into one include per shading model
+  under `shaders/characters/shading/` (`SkinShading`, `LayerShading`, `EyeShading`, `HairShading`, `TintShading`,
+  `FlatShading`, `MouthShading`) plus the shared `CharacterShading.glsl`, and rewrote `CharacterAppearance.glsl`
+  (shading inputs and up to 32 painted layers in the palette row). Rewrote `races/Human.arpg` (colors and amounts
+  with defaults, ranges and labels, a `blemishes` tint color, fourteen `layers` with freckles and blemishes as spots
+  layers, and `shading` bindings) and `schemas/Races.arpg` (colors, palettes, amounts, player flags and gender
+  overlays as open maps; layers and shading).
 
 ## Textures and Sprites (2621 files)
 
@@ -2136,12 +2143,18 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `TerraArcana`: (no suffix), Height
 
-## Shaders (233 files)
+## Shaders (241 files)
 
 ### `assets/shaders/characters/includes/`
 
 `CharacterAppearance.glsl`, `CharacterCloth.glsl`, `CharacterHair.glsl`, `CharacterHidden.glsl`,
-`CharacterMaterial.glsl`, `CharacterNormal.glsl`, `CharacterSurface.glsl`, `CharacterZone.glsl`
+`CharacterMaterial.glsl`, `CharacterNormal.glsl`, `CharacterShading.glsl`, `CharacterSurface.glsl`,
+`CharacterZone.glsl`
+
+### `assets/shaders/characters/shading/`
+
+`EyeShading.glsl`, `FlatShading.glsl`, `HairShading.glsl`, `LayerShading.glsl`, `MouthShading.glsl`,
+`SkinShading.glsl`, `TintShading.glsl`
 
 ### `assets/shaders/characters/standard/`
 

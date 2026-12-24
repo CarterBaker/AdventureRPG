@@ -8,8 +8,6 @@ import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
@@ -17,7 +15,7 @@ import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColorStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -271,10 +269,11 @@ class CharacterPropertyBranch extends BranchPackage {
     private boolean isNumberKey(String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
 
-        if (color != null)
-            return keyName.equals(color.getColorKey()) || keyName.equals(color.getToneColorKey());
+        if (characterEditorColorStruct != null)
+            return keyName.equals(characterEditorColorStruct.getColorKey())
+                    || keyName.equals(characterEditorColorStruct.getToneColorKey());
 
         return keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN)
                 || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY)
@@ -294,13 +293,13 @@ class CharacterPropertyBranch extends BranchPackage {
     private boolean hasTarget(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
         boolean appearance = getAppearanceArpg() != null;
 
-        if (color != null && keyName.equals(color.getToneColorKey()))
-            return appearance && characterEditorManager.getToneIndex(color) != EngineSetting.INDEX_NOT_FOUND;
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getToneColorKey()))
+            return appearance && getToneIndex(characterEditorColorStruct) != EngineSetting.INDEX_NOT_FOUND;
 
-        if (color != null)
+        if (characterEditorColorStruct != null)
             return appearance;
 
         return switch (keyName) {
@@ -321,24 +320,27 @@ class CharacterPropertyBranch extends BranchPackage {
         String keyName = CharacterViewUtility.getKeyName(key);
         int axis = CharacterViewUtility.getKeyIndex(key);
         ArpgObjectStruct appearance = getAppearanceArpg();
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
 
-        if (color != null && keyName.equals(color.getColorKey()))
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getColorKey()))
             return CharacterViewUtility.getComponent(
-                    CharacterViewUtility.findObject(appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS),
-                    color.getField(),
+                    CharacterViewUtility.findObject(
+                            CharacterViewUtility.findObject(
+                                    appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS),
+                            characterEditorColorStruct.getField()),
+                    CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DEFAULT,
                     axis,
                     CharacterEditorSetting.CHARACTER_EDITOR_COLOR_DEFAULT);
 
-        if (color != null)
-            return getToneArpg(color).get(axis).getAsFloat();
+        if (characterEditorColorStruct != null)
+            return getToneArpg(characterEditorColorStruct).get(axis).getAsFloat();
 
         return switch (keyName) {
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_THIN ->
                     getBuildFactor(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_THIN);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAVY ->
                     getBuildFactor(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HEAVY);
-            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> getDetail(SkinnedDetail.VALUES[axis]);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> getDetail(getDetailNames()[axis]);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BLINK -> characterEditorManager.getBlink();
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_WEIGHT -> characterEditorManager.getWeightRatio();
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_HEAD ->
@@ -358,17 +360,18 @@ class CharacterPropertyBranch extends BranchPackage {
 
         String keyName = CharacterViewUtility.getKeyName(key);
         int axis = CharacterViewUtility.getKeyIndex(key);
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
         float channel = CharacterViewUtility.clamp(value, 0f, 1f);
 
-        if (color != null && keyName.equals(color.getColorKey())) {
-            characterEditBranch.setColorChannel(characterDocumentInstance, color, axis, channel);
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getColorKey())) {
+            characterEditBranch.setColorChannel(characterDocumentInstance, characterEditorColorStruct, axis, channel);
             return;
         }
 
-        if (color != null) {
+        if (characterEditorColorStruct != null) {
             characterEditBranch.setToneChannel(
-                    characterDocumentInstance, color, characterEditorManager.getToneIndex(color), axis, channel);
+                    characterDocumentInstance, characterEditorColorStruct, getToneIndex(characterEditorColorStruct),
+                    axis, channel);
             return;
         }
 
@@ -383,7 +386,7 @@ class CharacterPropertyBranch extends BranchPackage {
                             clampBuildFactor(value));
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL -> characterEditBranch.setDetail(
                     characterDocumentInstance,
-                    SkinnedDetail.VALUES[axis],
+                    getDetailNames()[axis],
                     CharacterViewUtility.clamp(
                             value,
                             CharacterEditorSetting.CHARACTER_EDITOR_DETAIL_MIN,
@@ -425,7 +428,7 @@ class CharacterPropertyBranch extends BranchPackage {
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
-        if (CharacterEditorColor.fromKeyName(keyName) != null)
+        if (CharacterViewUtility.findEditorColor(keyName) != null)
             return CharacterEditorSetting.CHARACTER_EDITOR_COLOR_STEP;
 
         return switch (keyName) {
@@ -466,16 +469,67 @@ class CharacterPropertyBranch extends BranchPackage {
                 : EntitySetting.DEFAULT_BUILD_FACTOR;
     }
 
-    private float getDetail(SkinnedDetail skinnedDetail) {
+    private float getDetail(String detailName) {
 
-        ArpgObjectStruct details = CharacterViewUtility.findObject(
-                getAppearanceArpg(),
-                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS);
-        float defaultValue = EntitySetting.APPEARANCE_DETAIL_DEFAULTS[skinnedDetail.getIndex()];
+        ArpgObjectStruct detail = CharacterViewUtility.findObject(
+                CharacterViewUtility.findObject(
+                        getAppearanceArpg(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS),
+                detailName);
 
-        return details != null
-                ? ArpgUtility.getFloat(details, ArpgUtility.toEnumName(skinnedDetail), defaultValue)
-                : defaultValue;
+        return detail != null
+                ? ArpgUtility.getFloat(detail, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DEFAULT, 0f)
+                : 0f;
+    }
+
+    String[] getColorNames() {
+        return getBlockNames(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS);
+    }
+
+    String[] getDetailNames() {
+        return getBlockNames(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS);
+    }
+
+    String getColorLabel(String colorName) {
+        return getBlockLabel(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS, colorName);
+    }
+
+    String getDetailLabel(String detailName) {
+        return getBlockLabel(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS, detailName);
+    }
+
+    boolean isLayerAmount(String detailName) {
+
+        ArpgObjectStruct appearance = getAppearanceArpg();
+
+        if (appearance == null
+                || !ArpgUtility.hasArray(appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_LAYERS))
+            return false;
+
+        ArpgArrayStruct layers = appearance.getAsArray(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_LAYERS);
+
+        for (int i = 0; i < layers.size(); i++)
+            if (detailName.equals(ArpgUtility.getString(
+                    layers.get(i).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_LAYER_DETAIL, "")))
+                return true;
+
+        return false;
+    }
+
+    private String[] getBlockNames(String blockField) {
+
+        ArpgObjectStruct block = CharacterViewUtility.findObject(getAppearanceArpg(), blockField);
+
+        return block != null ? block.keySet().toArray(new String[0]) : new String[0];
+    }
+
+    private String getBlockLabel(String blockField, String name) {
+
+        ArpgObjectStruct entry = CharacterViewUtility.findObject(
+                CharacterViewUtility.findObject(getAppearanceArpg(), blockField), name);
+
+        return entry != null
+                ? ArpgUtility.getString(entry, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_LABEL, name)
+                : name;
     }
 
     private float getGirth(CharacterDocumentInstance characterDocumentInstance) {
@@ -519,10 +573,10 @@ class CharacterPropertyBranch extends BranchPackage {
         }
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
 
-        if (color != null && keyName.equals(color.getToneKey())) {
-            cycleTone(color, direction);
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getToneKey())) {
+            cycleTone(characterEditorColorStruct, direction);
             return;
         }
 
@@ -540,7 +594,7 @@ class CharacterPropertyBranch extends BranchPackage {
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE ->
                     cycleOverlayStyle(
                             characterDocumentInstance,
-                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class),
+                            CharacterViewUtility.getKeyArgument(key),
                             direction);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_FEATURE ->
                     cycleFeature(
@@ -565,10 +619,10 @@ class CharacterPropertyBranch extends BranchPackage {
     private String getChoiceText(CharacterDocumentInstance characterDocumentInstance, String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
 
-        if (color != null && keyName.equals(color.getToneKey()))
-            return getToneText(color);
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getToneKey()))
+            return getToneText(characterEditorColorStruct);
 
         ArpgObjectStruct anchor = getSelectedAnchor();
 
@@ -593,7 +647,7 @@ class CharacterPropertyBranch extends BranchPackage {
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE ->
                     getOverlayStyleText(
                             characterDocumentInstance,
-                            ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class));
+                            CharacterViewUtility.getKeyArgument(key));
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR ->
                     getGearText(CharacterViewUtility.getKeyArgument(key));
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BOX -> anchor != null
@@ -649,7 +703,8 @@ class CharacterPropertyBranch extends BranchPackage {
         characterEditBranch.setOffered(
                 characterDocumentInstance,
                 kind.getFlagBlock(),
-                ArpgUtility.toEnumName(kind.getMembers()[Integer.parseInt(parts[1])]),
+                characterDocumentInstance.getPreviewData().getAppearanceData()
+                        .getMemberName(kind, Integer.parseInt(parts[1])),
                 !isOffered(characterDocumentInstance, key));
     }
 
@@ -681,51 +736,58 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Tones \\
 
-    private void cycleTone(CharacterEditorColor color, int direction) {
+    private void cycleTone(CharacterEditorColorStruct characterEditorColorStruct, int direction) {
 
-        ArpgArrayStruct palette = getPaletteArpg(color);
+        ArpgArrayStruct palette = getPaletteArpg(characterEditorColorStruct);
         int count = palette != null ? palette.size() : 0;
-        int next = Math.floorMod(characterEditorManager.getToneIndex(color) + 1 + direction, count + 1) - 1;
+        int next = Math.floorMod(getToneIndex(characterEditorColorStruct) + 1 + direction, count + 1) - 1;
 
-        characterEditorManager.setToneIndex(color, next);
+        characterEditorManager.setToneIndex(characterEditorColorStruct.getField(), next);
     }
 
-    private String getToneText(CharacterEditorColor color) {
+    private String getToneText(CharacterEditorColorStruct characterEditorColorStruct) {
 
-        int toneIndex = characterEditorManager.getToneIndex(color);
+        int toneIndex = characterEditorManager.getToneIndex(characterEditorColorStruct.getField());
 
         if (toneIndex == EngineSetting.INDEX_NOT_FOUND)
             return CharacterEditorSetting.CHARACTER_EDITOR_TONE_DEFAULT;
 
-        return (toneIndex + 1) + CharacterEditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR + getPaletteArpg(color).size();
+        return (toneIndex + 1) + CharacterEditorSetting.CHARACTER_VIEW_COUNT_SEPARATOR
+                + getPaletteArpg(characterEditorColorStruct).size();
     }
 
-    private ArpgArrayStruct getPaletteArpg(CharacterEditorColor color) {
+    private ArpgArrayStruct getPaletteArpg(CharacterEditorColorStruct characterEditorColorStruct) {
 
         ArpgObjectStruct palettes = CharacterViewUtility.findObject(
                 getAppearanceArpg(),
                 CharacterEditorSetting.CHARACTER_EDITOR_FIELD_PALETTES);
 
-        return palettes != null && ArpgUtility.hasArray(palettes, color.getField())
-                ? palettes.getAsArray(color.getField())
+        return palettes != null && ArpgUtility.hasArray(palettes, characterEditorColorStruct.getField())
+                ? palettes.getAsArray(characterEditorColorStruct.getField())
                 : null;
     }
 
-    private ArpgArrayStruct getToneArpg(CharacterEditorColor color) {
-        return getPaletteArpg(color).get(characterEditorManager.getToneIndex(color)).getAsArray();
+    private ArpgArrayStruct getToneArpg(CharacterEditorColorStruct characterEditorColorStruct) {
+        return getPaletteArpg(characterEditorColorStruct).get(getToneIndex(characterEditorColorStruct)).getAsArray();
     }
 
-    private void addTone(CharacterDocumentInstance characterDocumentInstance, CharacterEditorColor color) {
+    private int getToneIndex(CharacterEditorColorStruct characterEditorColorStruct) {
+        return characterEditorManager.getToneIndex(characterEditorColorStruct.getField());
+    }
+
+    private void addTone(
+            CharacterDocumentInstance characterDocumentInstance,
+            CharacterEditorColorStruct characterEditorColorStruct) {
 
         if (getAppearanceArpg() == null)
             return;
 
-        String colorKey = characterEditorManager.getToneIndex(color) == EngineSetting.INDEX_NOT_FOUND
-                ? color.getColorKey()
-                : color.getToneColorKey();
+        String colorKey = getToneIndex(characterEditorColorStruct) == EngineSetting.INDEX_NOT_FOUND
+                ? characterEditorColorStruct.getColorKey()
+                : characterEditorColorStruct.getToneColorKey();
 
         characterEditBranch.addTone(
-                characterDocumentInstance, color,
+                characterDocumentInstance, characterEditorColorStruct,
                 getNumber(
                         characterDocumentInstance, CharacterViewUtility.toKey(colorKey, EngineSetting.RGBA_RED_OFFSET)),
                 getNumber(
@@ -734,22 +796,25 @@ class CharacterPropertyBranch extends BranchPackage {
                 getNumber(
                         characterDocumentInstance,
                         CharacterViewUtility.toKey(colorKey, EngineSetting.RGBA_BLUE_OFFSET)));
-        characterEditorManager.setToneIndex(color, getPaletteArpg(color).size() - 1);
+        characterEditorManager.setToneIndex(
+                characterEditorColorStruct.getField(), getPaletteArpg(characterEditorColorStruct).size() - 1);
     }
 
-    private void removeTone(CharacterDocumentInstance characterDocumentInstance, CharacterEditorColor color) {
+    private void removeTone(
+            CharacterDocumentInstance characterDocumentInstance,
+            CharacterEditorColorStruct characterEditorColorStruct) {
 
-        int toneIndex = characterEditorManager.getToneIndex(color);
+        int toneIndex = characterEditorManager.getToneIndex(characterEditorColorStruct.getField());
 
         if (toneIndex == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        characterEditBranch.removeTone(characterDocumentInstance, color, toneIndex);
+        characterEditBranch.removeTone(characterDocumentInstance, characterEditorColorStruct, toneIndex);
 
-        ArpgArrayStruct palette = getPaletteArpg(color);
+        ArpgArrayStruct palette = getPaletteArpg(characterEditorColorStruct);
         int remaining = palette != null ? palette.size() : 0;
 
-        characterEditorManager.setToneIndex(color, Math.min(toneIndex, remaining - 1));
+        characterEditorManager.setToneIndex(characterEditorColorStruct.getField(), Math.min(toneIndex, remaining - 1));
     }
 
     // Features \\
@@ -887,10 +952,10 @@ class CharacterPropertyBranch extends BranchPackage {
 
     private void cycleOverlayStyle(
             CharacterDocumentInstance characterDocumentInstance,
-            SkinnedOverlay skinnedOverlay,
+            String layerName,
             int direction) {
 
-        SkinnedOverlayStruct skinnedOverlayStruct = resolveOverlay(characterDocumentInstance, skinnedOverlay);
+        SkinnedOverlayStruct skinnedOverlayStruct = resolveOverlay(characterDocumentInstance, layerName);
 
         if (skinnedOverlayStruct == null)
             return;
@@ -899,27 +964,29 @@ class CharacterPropertyBranch extends BranchPackage {
                 Math.floorMod(skinnedOverlayStruct.getDefaultStyle() + direction, skinnedOverlayStruct.getStyleCount());
 
         characterEditBranch.setOverlayDefault(
-                characterDocumentInstance, getPreviewGenderName(), ArpgUtility.toEnumName(skinnedOverlay),
+                characterDocumentInstance, getPreviewGenderName(), layerName,
                 skinnedOverlayStruct.getStyleName(styleIndex));
     }
 
-    private String getOverlayStyleText(
-            CharacterDocumentInstance characterDocumentInstance,
-            SkinnedOverlay skinnedOverlay) {
+    private String getOverlayStyleText(CharacterDocumentInstance characterDocumentInstance, String layerName) {
 
-        SkinnedOverlayStruct skinnedOverlayStruct = resolveOverlay(characterDocumentInstance, skinnedOverlay);
+        SkinnedOverlayStruct skinnedOverlayStruct = resolveOverlay(characterDocumentInstance, layerName);
 
         return skinnedOverlayStruct != null
                 ? skinnedOverlayStruct.getStyleName(skinnedOverlayStruct.getDefaultStyle())
                 : "";
     }
 
-    private SkinnedOverlayStruct resolveOverlay(
-            CharacterDocumentInstance characterDocumentInstance,
-            SkinnedOverlay skinnedOverlay) {
-        return characterDocumentInstance.hasPreview()
+    private SkinnedOverlayStruct resolveOverlay(CharacterDocumentInstance characterDocumentInstance, String layerName) {
+
+        if (!characterDocumentInstance.hasPreview() || !characterDocumentInstance.getPreviewData().hasAppearance())
+            return null;
+
+        int layerIndex = characterDocumentInstance.getPreviewData().getAppearanceData().findLayer(layerName);
+
+        return layerIndex != EngineSetting.INDEX_NOT_FOUND
                 ? characterDocumentInstance.getPreviewData().getGender(characterEditorManager.getPreviewGenderID())
-                        .getOverlay(skinnedOverlay)
+                        .getOverlay(layerIndex)
                 : null;
     }
 
@@ -1104,15 +1171,15 @@ class CharacterPropertyBranch extends BranchPackage {
         }
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterEditorColor color = CharacterEditorColor.fromKeyName(keyName);
+        CharacterEditorColorStruct characterEditorColorStruct = CharacterViewUtility.findEditorColor(keyName);
 
-        if (color != null && keyName.equals(color.getAddToneKey())) {
-            addTone(characterDocumentInstance, color);
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getAddToneKey())) {
+            addTone(characterDocumentInstance, characterEditorColorStruct);
             return;
         }
 
-        if (color != null && keyName.equals(color.getRemoveToneKey())) {
-            removeTone(characterDocumentInstance, color);
+        if (characterEditorColorStruct != null && keyName.equals(characterEditorColorStruct.getRemoveToneKey())) {
+            removeTone(characterDocumentInstance, characterEditorColorStruct);
             return;
         }
 

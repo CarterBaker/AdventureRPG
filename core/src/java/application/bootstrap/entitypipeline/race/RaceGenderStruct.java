@@ -3,7 +3,6 @@ package application.bootstrap.entitypipeline.race;
 import application.bootstrap.entitypipeline.animationtree.AnimationTreeHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import engine.root.StructPackage;
@@ -14,7 +13,7 @@ public class RaceGenderStruct extends StructPackage {
      * One gender a race may be made as and the character model it requires:
      * the rigged body mesh it wears, the rig that mesh is skinned to, the
      * material it is drawn with and the animation tree it moves by, the tree
-     * on the same rig, and where each overlay lies on that mesh. Two genders
+     * on the same rig, and where each of the race's image layers lies on that mesh, by layer index. Two genders
      * naming one material share one clone, so their characters batch
      * together.
      */
@@ -76,7 +75,7 @@ public class RaceGenderStruct extends StructPackage {
         return animationTreeHandle;
     }
 
-    public SkinnedOverlayStruct getOverlay(SkinnedOverlay skinnedOverlay) {
-        return overlays[skinnedOverlay.getIndex()];
+    public SkinnedOverlayStruct getOverlay(int layerIndex) {
+        return layerIndex < overlays.length ? overlays[layerIndex] : null;
     }
 }

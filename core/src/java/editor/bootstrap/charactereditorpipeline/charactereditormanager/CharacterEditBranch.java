@@ -3,10 +3,9 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.function.Consumer;
 
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColorStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -250,12 +249,15 @@ class CharacterEditBranch extends BranchPackage {
 
     void setColorChannel(
             CharacterDocumentInstance characterDocumentInstance,
-            CharacterEditorColor color,
+            CharacterEditorColorStruct characterEditorColorStruct,
             int channel,
             float value) {
         editAppearance(characterDocumentInstance, appearance -> CharacterViewUtility.setArrayComponent(
-                CharacterViewUtility.requireObject(appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS),
-                color.getField(),
+                CharacterViewUtility.requireObject(
+                        CharacterViewUtility.requireObject(
+                                appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_COLORS),
+                        characterEditorColorStruct.getField()),
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DEFAULT,
                 channel,
                 value,
                 CharacterEditorSetting.CHARACTER_EDITOR_COLOR_DEFAULT));
@@ -263,13 +265,13 @@ class CharacterEditBranch extends BranchPackage {
 
     void setToneChannel(
             CharacterDocumentInstance characterDocumentInstance,
-            CharacterEditorColor color,
+            CharacterEditorColorStruct characterEditorColorStruct,
             int toneIndex,
             int channel,
             float value) {
         editAppearance(characterDocumentInstance, appearance -> appearance
                 .getAsObject(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_PALETTES)
-                .getAsArray(color.getField())
+                .getAsArray(characterEditorColorStruct.getField())
                 .get(toneIndex)
                 .getAsArray()
                 .set(channel, new ArpgValueStruct(CharacterViewUtility.round(value))));
@@ -277,7 +279,7 @@ class CharacterEditBranch extends BranchPackage {
 
     void addTone(
             CharacterDocumentInstance characterDocumentInstance,
-            CharacterEditorColor color,
+            CharacterEditorColorStruct characterEditorColorStruct,
             float r,
             float g,
             float b) {
@@ -286,19 +288,22 @@ class CharacterEditBranch extends BranchPackage {
                 appearance -> CharacterViewUtility.requireArray(
                         CharacterViewUtility.requireObject(
                                 appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_PALETTES),
-                        color.getField()).add(CharacterViewUtility.toArray(r, g, b)));
+                        characterEditorColorStruct.getField()).add(CharacterViewUtility.toArray(r, g, b)));
     }
 
-    void removeTone(CharacterDocumentInstance characterDocumentInstance, CharacterEditorColor color, int toneIndex) {
+    void removeTone(
+            CharacterDocumentInstance characterDocumentInstance,
+            CharacterEditorColorStruct characterEditorColorStruct,
+            int toneIndex) {
         editAppearance(characterDocumentInstance, appearance -> {
 
             ArpgObjectStruct palettes = appearance.getAsObject(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_PALETTES);
-            ArpgArrayStruct palette = palettes.getAsArray(color.getField());
+            ArpgArrayStruct palette = palettes.getAsArray(characterEditorColorStruct.getField());
 
             palette.remove(toneIndex);
 
             if (palette.isEmpty())
-                palettes.remove(color.getField());
+                palettes.remove(characterEditorColorStruct.getField());
 
             if (palettes.size() == 0)
                 appearance.remove(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_PALETTES);
@@ -307,10 +312,11 @@ class CharacterEditBranch extends BranchPackage {
 
     // Details \\
 
-    void setDetail(CharacterDocumentInstance characterDocumentInstance, SkinnedDetail skinnedDetail, float value) {
-        editAppearance(characterDocumentInstance, appearance -> CharacterViewUtility
-                .requireObject(appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS)
-                .addProperty(ArpgUtility.toEnumName(skinnedDetail), CharacterViewUtility.round(value)));
+    void setDetail(CharacterDocumentInstance characterDocumentInstance, String detailName, float value) {
+        editAppearance(characterDocumentInstance, appearance -> CharacterViewUtility.requireObject(
+                CharacterViewUtility.requireObject(appearance, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DETAILS),
+                detailName).addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_DEFAULT,
+                        CharacterViewUtility.round(value)));
     }
 
     // Body Build \\

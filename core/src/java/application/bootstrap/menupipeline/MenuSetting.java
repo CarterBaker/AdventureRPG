@@ -362,14 +362,6 @@ public class MenuSetting {
 
     // Character Creator
     public static final String CREATOR_SHAPE_NAME_SEPARATOR = "_";
-    public static final String[] CREATOR_DETAIL_LABELS = {
-            "Iris Size", "Pupil Size", "Shine", "Lips", "Blush", "Freckles", "Eyeliner", "Blemishes",
-            "Brow Thickness", "Nipples", "Chest Hair", "Stomach Hair", "Pubic Hair", "Underarm Hair", "Arm Hair",
-            "Leg Hair", "Eyeshadow" };
-    public static final float[] CREATOR_DETAIL_MIN = { 0.75f, 0.6f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
-            0f, 0f, 0f };
-    public static final float[] CREATOR_DETAIL_MAX = { 1.3f, 1.4f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f,
-            1f, 1f, 1f };
     public static final CreatorSlider[] CREATOR_COLOR_SLIDERS = {
             CreatorSlider.COLOR_HUE, CreatorSlider.COLOR_SATURATION, CreatorSlider.COLOR_BRIGHTNESS };
     public static final float CREATOR_PERCENT_SCALE = 100f;

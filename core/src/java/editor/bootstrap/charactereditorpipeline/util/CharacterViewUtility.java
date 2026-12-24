@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.util;
 import java.math.BigDecimal;
 
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColorStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
@@ -159,6 +160,24 @@ public class CharacterViewUtility extends EngineUtility {
 
     public static ArpgObjectStruct findObject(ArpgObjectStruct arpg, String key) {
         return arpg != null && ArpgUtility.hasObject(arpg, key) ? arpg.getAsObject(key) : null;
+    }
+
+    // Colors \\
+
+    public static CharacterEditorColorStruct findEditorColor(String keyName) {
+
+        if (!keyName.startsWith(CharacterEditorSetting.CHARACTER_EDITOR_KEY_COLOR_PREFIX))
+            return null;
+
+        for (String suffix : CharacterEditorSetting.CHARACTER_EDITOR_COLOR_KEY_SUFFIXES)
+            if (keyName.endsWith(suffix)
+                    && keyName.length() > CharacterEditorSetting.CHARACTER_EDITOR_KEY_COLOR_PREFIX.length()
+                    + suffix.length())
+                return new CharacterEditorColorStruct(keyName.substring(
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_COLOR_PREFIX.length(),
+                        keyName.length() - suffix.length()));
+
+        return null;
     }
 
     // Equipment Anchors \\

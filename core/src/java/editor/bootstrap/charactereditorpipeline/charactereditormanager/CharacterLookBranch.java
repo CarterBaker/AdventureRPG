@@ -3,7 +3,6 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
-import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -45,14 +44,14 @@ class CharacterLookBranch extends BranchPackage {
         if (appearanceHandle.getGenderID() != genderID)
             appearanceHandle.setGender(genderID);
 
-        for (CharacterEditorColor color : CharacterEditorColor.VALUES) {
+        for (int i = 0; i < appearanceData.getColorCount(); i++) {
 
             Color tone = resolveTone(
-                    appearanceData.getPalette(color.getSkinnedColor()),
-                    appearanceData.getColor(color.getSkinnedColor()),
-                    characterEditorManager.getToneIndex(color));
+                    appearanceData.getPalette(i),
+                    appearanceData.getColor(i),
+                    characterEditorManager.getToneIndex(appearanceData.getColorName(i)));
 
-            appearanceHandle.setColor(color.getSkinnedColor(), tone.r, tone.g, tone.b);
+            appearanceHandle.setColor(i, tone.r, tone.g, tone.b);
         }
 
         for (int i = 0; i < appearanceData.getShapeCount(); i++)

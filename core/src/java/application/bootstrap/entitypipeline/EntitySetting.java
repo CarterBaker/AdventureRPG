@@ -131,6 +131,19 @@ public class EntitySetting {
     public static final String APPEARANCE_KEY_BUILD = "build";
     public static final String APPEARANCE_KEY_THIN = "thin";
     public static final String APPEARANCE_KEY_HEAVY = "heavy";
+    public static final String APPEARANCE_KEY_LAYERS = "layers";
+    public static final String APPEARANCE_KEY_LAYER_COLOR = "color";
+    public static final String APPEARANCE_KEY_LAYER_DETAIL = "detail";
+    public static final String APPEARANCE_KEY_LAYER_SOURCE = "source";
+    public static final String APPEARANCE_KEY_LAYER_BLEND = "blend";
+    public static final String APPEARANCE_KEY_LAYER_MASK = "mask";
+    public static final String APPEARANCE_KEY_LAYER_CELLS = "cells";
+    public static final String APPEARANCE_KEY_LAYER_DENSITY = "density";
+    public static final String APPEARANCE_KEY_LAYER_STRENGTH = "strength";
+    public static final String APPEARANCE_KEY_SHADING = "shading";
+    public static final String APPEARANCE_KEY_LABEL = "label";
+    public static final float APPEARANCE_DETAIL_MIN = 0f;
+    public static final float APPEARANCE_DETAIL_MAX = 1f;
     public static final String APPEARANCE_KEY_COLORS = "colors";
     public static final String APPEARANCE_KEY_PALETTES = "palettes";
     public static final String APPEARANCE_KEY_DETAILS = "details";
@@ -153,8 +166,6 @@ public class EntitySetting {
     public static final String APPEARANCE_KEY_BONES = "bones";
 
     // Appearance
-    public static final float[] APPEARANCE_DETAIL_DEFAULTS = {
-            1f, 1f, 0.6f, 0.55f, 0.3f, 0f, 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f };
     public static final float APPEARANCE_SHAPE_MIN = -1f;
     public static final float APPEARANCE_SHAPE_MAX = 1f;
     public static final float APPEARANCE_SHAPE_DEFAULT = 0f;
@@ -530,6 +541,7 @@ public class EntitySetting {
     public static final long NPC_LOOKS_SALT = 0xD807AA98A3030242L;
     public static final long NPC_INHERIT_SALT = 0x12835B0145706FBEL;
     public static final long NPC_PARENT_PICK_SALT = 0x243185BE4EE4B28CL;
+    public static final long NPC_SHAPE_SALT = 0x550C7DC3D5FFB4E2L;
     public static final float NPC_PARENT_PICK_SHARE = 0.5f;
     public static final float DEFAULT_RACE_CHILD_SCALE = 0.35f;
     public static final String RACE_AGE_SHAPE_NONE = "";

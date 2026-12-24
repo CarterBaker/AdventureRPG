@@ -21,7 +21,6 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneDisplay;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneKind;
-import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorPose;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
@@ -63,6 +62,7 @@ import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -161,7 +161,7 @@ public class CharacterEditorManager extends ManagerPackage {
     private int genderIndex;
     private float weightRatio;
     private Vector3 headProportion;
-    private int[] toneIndices;
+    private Object2IntOpenHashMap<String> colorName2ToneIndex;
     private float[] shapeValues;
     private float blink;
 
@@ -274,8 +274,8 @@ public class CharacterEditorManager extends ManagerPackage {
         this.restTurn = new Vector3();
         this.weightRatio = CharacterEditorSetting.CHARACTER_VIEW_WEIGHT_RATIO;
         this.headProportion = new Vector3(1f, 1f, 1f);
-        this.toneIndices = new int[CharacterEditorColor.VALUES.length];
-        Arrays.fill(toneIndices, EngineSetting.INDEX_NOT_FOUND);
+        this.colorName2ToneIndex = new Object2IntOpenHashMap<>();
+        colorName2ToneIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
         this.shapeValues = new float[0];
 
         // Mesh
@@ -770,7 +770,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.requestedTransform = null;
         this.statusMessage = null;
         this.blink = 0f;
-        Arrays.fill(toneIndices, EngineSetting.INDEX_NOT_FOUND);
+        colorName2ToneIndex.clear();
         Arrays.fill(shapeValues, Float.NaN);
         notifyChanged();
     }
@@ -2561,9 +2561,9 @@ public class CharacterEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    void setToneIndex(CharacterEditorColor color, int toneIndex) {
+    void setToneIndex(String colorName, int toneIndex) {
 
-        toneIndices[color.ordinal()] = toneIndex;
+        colorName2ToneIndex.put(colorName, toneIndex);
         notifyChanged();
     }
 
@@ -2702,8 +2702,8 @@ public class CharacterEditorManager extends ManagerPackage {
         return headProportion;
     }
 
-    public int getToneIndex(CharacterEditorColor color) {
-        return toneIndices[color.ordinal()];
+    public int getToneIndex(String colorName) {
+        return colorName2ToneIndex.getInt(colorName);
     }
 
     public float getShapeValue(int shapeIndex) {

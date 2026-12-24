@@ -1,14 +1,13 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColorStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
@@ -183,9 +182,11 @@ class CharacterRowBranch extends BranchPackage {
                 characterDocumentInstance.getPreviewData().getGender(characterEditorManager.getPreviewGenderID());
         boolean headed = false;
 
-        for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
+        AppearanceData appearanceData = characterDocumentInstance.getPreviewData().getAppearanceData();
 
-            if (raceGenderStruct.getOverlay(skinnedOverlay) == null)
+        for (int i = 0; appearanceData != null && i < appearanceData.getLayerCount(); i++) {
+
+            if (raceGenderStruct.getOverlay(i) == null)
                 continue;
 
             if (!headed) {
@@ -193,16 +194,17 @@ class CharacterRowBranch extends BranchPackage {
                 headed = true;
             }
 
-            String overlayName = ArpgUtility.toEnumName(skinnedOverlay);
+            String overlayName = appearanceData.getLayer(i).getLayerName();
 
             addChoice(characterDocumentInstance, rows,
                     CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_OVERLAY_STYLE, overlayName),
                     overlayName);
             addNumber(characterDocumentInstance, rows,
                     CharacterViewUtility.toKey(
-                            CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL, skinnedOverlay.getDetail().getIndex()),
+                            CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL,
+                            appearanceData.getLayer(i).getDetailIndex()),
                     CharacterEditorSetting.CHARACTER_EDITOR_LABEL_OVERLAY_AMOUNT);
-            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.OVERLAY, skinnedOverlay.getIndex());
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.OVERLAY, i);
         }
     }
 
@@ -297,45 +299,50 @@ class CharacterRowBranch extends BranchPackage {
         if (characterPropertyBranch.getAppearanceArpg() == null)
             return;
 
-        for (CharacterEditorColor color : CharacterEditorColor.VALUES) {
+        String[] colorNames = characterPropertyBranch.getColorNames();
 
-            rows.add(CharacterViewRowStruct.header(color.getLabel()));
-            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.COLOR, color.getSkinnedColor().getIndex());
-            addChannels(characterDocumentInstance, rows, color.getColorKey(), "");
+        for (int i = 0; i < colorNames.length; i++) {
+
+            CharacterEditorColorStruct characterEditorColorStruct = new CharacterEditorColorStruct(colorNames[i]);
+
+            rows.add(CharacterViewRowStruct.header(characterPropertyBranch.getColorLabel(colorNames[i])));
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.COLOR, i);
+            addChannels(characterDocumentInstance, rows, characterEditorColorStruct.getColorKey(), "");
             addChoice(
-                    characterDocumentInstance, rows, color.getToneKey(),
+                    characterDocumentInstance, rows, characterEditorColorStruct.getToneKey(),
                     CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TONE);
 
-            boolean toneWorn = characterEditorManager.getToneIndex(color) != EngineSetting.INDEX_NOT_FOUND;
+            boolean toneWorn = characterEditorManager.getToneIndex(colorNames[i]) != EngineSetting.INDEX_NOT_FOUND;
 
             if (toneWorn)
                 addChannels(
-                        characterDocumentInstance, rows, color.getToneColorKey(),
+                        characterDocumentInstance, rows, characterEditorColorStruct.getToneColorKey(),
                         CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TONE_PREFIX);
 
             rows.add(CharacterViewRowStruct.action(
-                    color.getAddToneKey(),
+                    characterEditorColorStruct.getAddToneKey(),
                     CharacterEditorSetting.CHARACTER_EDITOR_LABEL_ADD_TONE));
 
             if (toneWorn)
                 rows.add(CharacterViewRowStruct.action(
-                        color.getRemoveToneKey(),
+                        characterEditorColorStruct.getRemoveToneKey(),
                         CharacterEditorSetting.CHARACTER_EDITOR_LABEL_REMOVE_TONE));
         }
 
         rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_DETAILS));
 
-        for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES) {
+        String[] detailNames = characterPropertyBranch.getDetailNames();
 
-            if (SkinnedOverlay.findByDetail(skinnedDetail) != null)
+        for (int i = 0; i < detailNames.length; i++) {
+
+            if (characterPropertyBranch.isLayerAmount(detailNames[i]))
                 continue;
 
             addNumber(
                     characterDocumentInstance, rows,
-                    CharacterViewUtility.toKey(
-                            CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL, skinnedDetail.getIndex()),
-                    CharacterEditorSetting.CHARACTER_EDITOR_DETAIL_LABELS[skinnedDetail.getIndex()]);
-            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.DETAIL, skinnedDetail.getIndex());
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_DETAIL, i),
+                    characterPropertyBranch.getDetailLabel(detailNames[i]));
+            addOffered(characterDocumentInstance, rows, AppearanceOptionKind.DETAIL, i);
         }
     }
 

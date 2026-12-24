@@ -85,9 +85,9 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
 - **Bone Controls.** The most keys one drive's curve may hold, and a key's two floats (place, share).
 - **Bone Control Curves.** The most points one holds (both ends and every key), the layout of its scratch (places,
   shares, tangents, slopes), and the tangent limit that keeps it from overshooting.
-- **Appearance.** Detail defaults in SkinnedDetail order (iris size, pupil size, hair shine, lips, blush, freckles,
-  liner, blemishes, brows, nipples, then the chest, stomach, pubic, underarm, arm and leg hair), and the range a shape
-  slider takes when its template leaves it out.
+- **Appearance.** The keys of a race's colors, amounts, painted layers and shading bindings, the range an amount
+  takes when the race leaves it out, and the range a shape slider takes when its template leaves it out. The colors,
+  amounts and layers themselves are the race's (`AppearanceBuilder`).
 - **Appearance Features.** The name a look gives a slot to wear nothing there, so a gender can go bald under a race
   that gives hair.
 - **Appearance Creator.** The blocks of a race's "player" flags, the section a layout gains for each kind of option it

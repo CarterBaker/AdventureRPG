@@ -12,12 +12,10 @@ import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.race.RaceHandle;
-import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantUtility;
 import application.bootstrap.itempipeline.bodyslotmanager.BodySlotManager;
@@ -94,7 +92,7 @@ class RaceBuilder extends BuilderPackage {
     RaceHandle build(ArpgObjectStruct arpg, String raceName) {
 
         ArpgObjectStruct gendersArpg = ArpgUtility.validateObject(arpg, EntitySetting.RACE_KEY_GENDERS);
-        RaceGenderStruct[] genders = parseGenders(gendersArpg, raceName);
+        RaceGenderStruct[] genders = parseGenders(gendersArpg, readLayerNames(arpg), raceName);
         RigHandle rigHandle = genders[0].getRigHandle();
         EquipmentBoxStruct[] equipmentBoxes = ArpgUtility.hasArray(arpg, EntitySetting.RACE_KEY_EQUIPMENT)
                 ? parseEquipmentBoxes(arpg.getAsArray(EntitySetting.RACE_KEY_EQUIPMENT), rigHandle, raceName)
@@ -175,7 +173,26 @@ class RaceBuilder extends BuilderPackage {
 
     // Genders \\
 
-    private RaceGenderStruct[] parseGenders(ArpgObjectStruct gendersArpg, String raceName) {
+    private String[] readLayerNames(ArpgObjectStruct arpg) {
+
+        ArpgObjectStruct appearanceArpg = ArpgUtility.hasObject(arpg, EntitySetting.RACE_KEY_APPEARANCE)
+                ? arpg.getAsObject(EntitySetting.RACE_KEY_APPEARANCE)
+                : new ArpgObjectStruct();
+
+        if (!ArpgUtility.hasArray(appearanceArpg, EntitySetting.APPEARANCE_KEY_LAYERS))
+            return new String[0];
+
+        ArpgArrayStruct layersArpg = appearanceArpg.getAsArray(EntitySetting.APPEARANCE_KEY_LAYERS);
+        String[] layerNames = new String[layersArpg.size()];
+
+        for (int i = 0; i < layerNames.length; i++)
+            layerNames[i] = ArpgUtility.validateString(
+                    layersArpg.get(i).getAsObject(), EntitySetting.APPEARANCE_KEY_NAME);
+
+        return layerNames;
+    }
+
+    private RaceGenderStruct[] parseGenders(ArpgObjectStruct gendersArpg, String[] layerNames, String raceName) {
 
         if (gendersArpg.size() == 0)
             throwException("Race must list at least one gender under \"genders\". Source: " + raceName);
@@ -190,6 +207,7 @@ class RaceBuilder extends BuilderPackage {
                     genderName,
                     gendersArpg.getAsObject(genderName),
                     materialName2Material,
+                    layerNames,
                     raceName);
 
             if (index > 0 && raceGenderStruct.getRigHandle() != genders[0].getRigHandle())
@@ -209,6 +227,7 @@ class RaceBuilder extends BuilderPackage {
             String genderName,
             ArpgObjectStruct genderArpg,
             Object2ObjectOpenHashMap<String, MaterialInstance> materialName2Material,
+            String[] layerNames,
             String raceName) {
 
         String meshName = ArpgUtility.validateString(genderArpg, EntitySetting.RACE_KEY_MESH);
@@ -241,14 +260,18 @@ class RaceBuilder extends BuilderPackage {
                 rigHandle,
                 materialInstance,
                 animationTreeHandle,
-                parseOverlays(genderArpg, genderName, raceName));
+                parseOverlays(genderArpg, layerNames, genderName, raceName));
     }
 
     // Overlays \\
 
-    private SkinnedOverlayStruct[] parseOverlays(ArpgObjectStruct genderArpg, String genderName, String raceName) {
+    private SkinnedOverlayStruct[] parseOverlays(
+            ArpgObjectStruct genderArpg,
+            String[] layerNames,
+            String genderName,
+            String raceName) {
 
-        SkinnedOverlayStruct[] overlays = new SkinnedOverlayStruct[GeometrySetting.SKINNED_OVERLAY_COUNT];
+        SkinnedOverlayStruct[] overlays = new SkinnedOverlayStruct[layerNames.length];
 
         if (!ArpgUtility.hasObject(genderArpg, EntitySetting.RACE_KEY_OVERLAYS))
             return overlays;
@@ -257,10 +280,15 @@ class RaceBuilder extends BuilderPackage {
 
         for (String key : overlaysArpg.keySet()) {
 
-            SkinnedOverlay skinnedOverlay = ArpgUtility.toEnum(key, SkinnedOverlay.class);
+            int layerIndex = findLayer(layerNames, key);
+
+            if (layerIndex == EngineSetting.INDEX_NOT_FOUND)
+                throwException("Race gender \"" + genderName + "\" places overlay \"" + key
+                        + "\", which the race's appearance does not list as a layer. Source: " + raceName);
+
             ArpgObjectStruct overlayArpg = overlaysArpg.getAsObject(key);
 
-            overlays[skinnedOverlay.getIndex()] = new SkinnedOverlayStruct(
+            overlays[layerIndex] = new SkinnedOverlayStruct(
                     SkinnedVariantUtility.parse(overlayArpg, EntitySetting.RACE_KEY_STYLES, textureManager, genderName
                     + " " + key,
                             raceName),
@@ -268,6 +296,15 @@ class RaceBuilder extends BuilderPackage {
         }
 
         return overlays;
+    }
+
+    private int findLayer(String[] layerNames, String layerName) {
+
+        for (int i = 0; i < layerNames.length; i++)
+            if (layerNames[i].equals(layerName))
+                return i;
+
+        return EngineSetting.INDEX_NOT_FOUND;
     }
 
     private float[] parseOverlayRegion(ArpgObjectStruct overlayArpg, String genderName, String key, String raceName) {

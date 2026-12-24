@@ -132,6 +132,9 @@ public class CharacterEditorSetting {
     public static final float CHARACTER_EDITOR_COLOR_DEFAULT = 1f;
     public static final String CHARACTER_EDITOR_FIELD_PALETTES = "palettes";
     public static final String CHARACTER_EDITOR_FIELD_DETAILS = "details";
+    public static final String CHARACTER_EDITOR_FIELD_LAYERS = "layers";
+    public static final String CHARACTER_EDITOR_FIELD_LAYER_DETAIL = "detail";
+    public static final String CHARACTER_EDITOR_FIELD_LABEL = "label";
     public static final String CHARACTER_EDITOR_FIELD_BUILD = "build";
     public static final String CHARACTER_EDITOR_FIELD_BONES = "bones";
     public static final String CHARACTER_EDITOR_FIELD_ANCHORS = "anchors";
@@ -221,10 +224,6 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_LABEL_ADD_TONE = "Add Tone";
     public static final String CHARACTER_EDITOR_LABEL_REMOVE_TONE = "Remove Tone";
     public static final String CHARACTER_EDITOR_HEADER_DETAILS = "Details";
-    public static final String[] CHARACTER_EDITOR_DETAIL_LABELS = {
-            "Iris Size", "Pupil Size", "Hair Shine", "Lips", "Blush", "Freckles", "Eyeliner", "Blemishes",
-            "Brow Thickness", "Nipples", "Chest Hair", "Stomach Hair", "Pubic Hair", "Underarm Hair", "Arm Hair",
-            "Leg Hair", "Eyeshadow" };
     public static final String CHARACTER_EDITOR_LABEL_BLINK = "Blink";
     public static final String CHARACTER_EDITOR_HEADER_PREVIEW_BODY = "Preview Body";
     public static final String CHARACTER_EDITOR_LABEL_WEIGHT = "Weight";
@@ -1007,15 +1006,15 @@ public class CharacterEditorSetting {
 
     // Character Editor Color
     public static final String CHARACTER_EDITOR_KEY_COLOR_PREFIX = "color_";
-    public static final String[] CHARACTER_EDITOR_COLOR_HEADERS = {
-            "Skin", "Eyes", "Hair", "Brows", "Lips", "Blush", "Freckles", "Clothing", "Nipples",
-            "Body Hair", "Teeth", "Eyeshadow", "Eyeliner" };
     public static final String CHARACTER_EDITOR_KEY_COLOR_SUFFIX = "_color";
     public static final String CHARACTER_EDITOR_KEY_TONE_SUFFIX = "_tone";
     public static final String CHARACTER_EDITOR_KEY_TONE_COLOR_SUFFIX = "_tone_color";
     public static final String CHARACTER_EDITOR_KEY_ADD_TONE_SUFFIX = "_add_tone";
     public static final String CHARACTER_EDITOR_KEY_REMOVE_TONE_SUFFIX = "_remove_tone";
-    public static final String CHARACTER_EDITOR_WORD_SEPARATOR = "_";
+    public static final String[] CHARACTER_EDITOR_COLOR_KEY_SUFFIXES = {
+            CHARACTER_EDITOR_KEY_REMOVE_TONE_SUFFIX, CHARACTER_EDITOR_KEY_ADD_TONE_SUFFIX,
+            CHARACTER_EDITOR_KEY_TONE_COLOR_SUFFIX, CHARACTER_EDITOR_KEY_COLOR_SUFFIX,
+            CHARACTER_EDITOR_KEY_TONE_SUFFIX };
 
     // Character Editor Mode
     public static final String CHARACTER_EDITOR_MODE_APPEARANCE = "Appearance";

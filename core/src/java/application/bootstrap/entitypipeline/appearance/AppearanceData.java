@@ -7,30 +7,32 @@ import application.bootstrap.entitypipeline.util.BoneControlCurveUtility;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedInput;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
 import engine.graphics.color.Color;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
+import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 public class AppearanceData extends DataPackage {
 
     /*
-     * Immutable appearance of one race: the body meshes its genders wear —
-     * in the order the race lists them, every one on the race's rig and
-     * carrying the same morphs — with the morph each slider weighs resolved
-     * on every body, the expressions its face plays (each a clip of face
-     * bones and morph curves, the one named blink played by itself), the default
-     * color and palette of every SkinnedColor, the default amount of every
-     * SkinnedDetail, the shape sliders, the default feature per slot, each
-     * gender's starting preset, the head-shape bone with the mask that hides
-     * it and every bone below it from a character's own eyes, and the build
-     * curve, with the character creator's layout (its tabs, their sections
-     * and the options each lists) and the player flags of every color,
-     * detail, overlay and feature.
+     * Immutable appearance of one race: the body meshes its genders wear — in the
+     * order the race lists them, every one on the race's rig and carrying the same
+     * morphs — with the morph each slider weighs resolved on every body, the
+     * expressions its face plays (each a clip of face bones and morph curves, the
+     * one named blink played by itself), the default value and palette of every
+     * color it names, the default, range and label of every amount it names, its
+     * painted layers in the order they are laid on, which color or amount feeds
+     * each shading model input (SkinnedInput, none for an input it leaves
+     * neutral), the shape sliders, the default feature per slot, each gender's
+     * starting preset, the head-shape bone with the mask that hides it and every
+     * bone below it from a character's own eyes, and the build curve, with the
+     * character creator's layout (its tabs, their sections and the options each
+     * lists) and the player flags of every color, amount, layer and feature.
+     * Colors, amounts and layers are found by name once and read by index after.
      * isCompatible() is the one rule for whether a feature can be worn, and
      * isOffered() for whether the player is given an option.
      */
@@ -46,11 +48,23 @@ public class AppearanceData extends DataPackage {
     private final int maxMorphCount;
 
     // Colors
+    private final String[] colorNames;
     private final Color[] colors;
+    private final String[] colorLabels;
     private final Color[][] palettes;
 
     // Details
+    private final String[] detailNames;
     private final float[] details;
+    private final float[] detailMins;
+    private final float[] detailMaxes;
+    private final String[] detailLabels;
+
+    // Layers
+    private final AppearanceLayerStruct[] layers;
+
+    // Shading
+    private final int[] inputSources;
 
     // Shapes
     private final AppearanceShapeStruct[] shapes;
@@ -84,9 +98,17 @@ public class AppearanceData extends DataPackage {
             RigHandle rigHandle,
             int headBoneIndex,
             MeshHandle[] bodyMeshes,
+            String[] colorNames,
             Color[] colors,
+            String[] colorLabels,
             Color[][] palettes,
+            String[] detailNames,
             float[] details,
+            float[] detailMins,
+            float[] detailMaxes,
+            String[] detailLabels,
+            AppearanceLayerStruct[] layers,
+            int[] inputSources,
             AppearanceShapeStruct[] shapes,
             int[][] shapeMorphs,
             AppearanceExpressionStruct[] expressions,
@@ -111,11 +133,23 @@ public class AppearanceData extends DataPackage {
         this.maxMorphCount = resolveMaxMorphCount(bodyMeshes);
 
         // Colors
+        this.colorNames = colorNames;
         this.colors = colors;
+        this.colorLabels = colorLabels;
         this.palettes = palettes;
 
         // Details
+        this.detailNames = detailNames;
         this.details = details;
+        this.detailMins = detailMins;
+        this.detailMaxes = detailMaxes;
+        this.detailLabels = detailLabels;
+
+        // Layers
+        this.layers = layers;
+
+        // Shading
+        this.inputSources = inputSources;
 
         // Shapes
         this.shapes = shapes;
@@ -327,16 +361,86 @@ public class AppearanceData extends DataPackage {
         return skinnedBoneMaskStruct;
     }
 
-    public Color getColor(SkinnedColor skinnedColor) {
-        return colors[skinnedColor.getIndex()];
+    public int getColorCount() {
+        return colors.length;
     }
 
-    public Color[] getPalette(SkinnedColor skinnedColor) {
-        return palettes[skinnedColor.getIndex()];
+    public String getColorName(int colorIndex) {
+        return colorNames[colorIndex];
     }
 
-    public float getDetail(SkinnedDetail skinnedDetail) {
-        return details[skinnedDetail.getIndex()];
+    public int findColor(String colorName) {
+        return findName(colorNames, colorName);
+    }
+
+    public String getColorLabel(int colorIndex) {
+        return colorLabels[colorIndex];
+    }
+
+    public Color getColor(int colorIndex) {
+        return colors[colorIndex];
+    }
+
+    public Color[] getPalette(int colorIndex) {
+        return palettes[colorIndex];
+    }
+
+    public int getDetailCount() {
+        return details.length;
+    }
+
+    public String getDetailName(int detailIndex) {
+        return detailNames[detailIndex];
+    }
+
+    public int findDetail(String detailName) {
+        return findName(detailNames, detailName);
+    }
+
+    public float getDetail(int detailIndex) {
+        return details[detailIndex];
+    }
+
+    public float getDetailMin(int detailIndex) {
+        return detailMins[detailIndex];
+    }
+
+    public float getDetailMax(int detailIndex) {
+        return detailMaxes[detailIndex];
+    }
+
+    public String getDetailLabel(int detailIndex) {
+        return detailLabels[detailIndex];
+    }
+
+    public int getLayerCount() {
+        return layers.length;
+    }
+
+    public AppearanceLayerStruct getLayer(int layerIndex) {
+        return layers[layerIndex];
+    }
+
+    public int findLayer(String layerName) {
+
+        for (int i = 0; i < layers.length; i++)
+            if (layers[i].getLayerName().equals(layerName))
+                return i;
+
+        return EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public int getInputSource(SkinnedInput skinnedInput) {
+        return inputSources[skinnedInput.ordinal()];
+    }
+
+    private int findName(String[] names, String name) {
+
+        for (int i = 0; i < names.length; i++)
+            if (names[i].equals(name))
+                return i;
+
+        return EngineSetting.INDEX_NOT_FOUND;
     }
 
     public int getExpressionCount() {
@@ -366,6 +470,16 @@ public class AppearanceData extends DataPackage {
 
     public AppearanceTabStruct getCreatorTab(int index) {
         return creatorTabs[index];
+    }
+
+    public String getMemberName(AppearanceOptionKind kind, int index) {
+        return switch (kind) {
+            case COLOR -> colorNames[index];
+            case DETAIL -> detailNames[index];
+            case OVERLAY -> layers[index].getLayerName();
+            case FEATURE -> ArpgUtility.toEnumName(FeatureSlot.VALUES[index]);
+            default -> null;
+        };
     }
 
     public boolean isOffered(AppearanceOptionKind kind, int index) {

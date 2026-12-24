@@ -12,8 +12,9 @@ Editor, the Animation Editor, their docker windows, races and their genders' mod
 - **Folders.** `CharacterEditorPipeline` and `CharacterEditorSetting` at the top; `charactereditormanager/` the
   manager, its branches and every character tab's systems (the mode, mesh view, overlay, sculpt, paint, rig, bone,
   edge, groom, stamp, preview and region systems, the shared view's panel, pose, gizmo and render, and the UV
-  Editor's view, tool and render); `charactereditor/` the editor's enums (`CharacterEditorMode`, `CharacterEditorColor`,
-  `CharacterBoneKind` and the rest), the shared view's rows, templates, history and interfaces, and
+  Editor's view, tool and render); `charactereditor/` the editor's enums (`CharacterEditorMode`, `CharacterBoneKind`
+  and the rest), `CharacterEditorColorStruct` (one of the race's colors by name and its row keys), the shared view's
+  rows, templates, history and interfaces, and
   `CharacterRegionStruct`; the contexts under `editor/runtime/charactereditor/` and `uveditor/` only create, wire and
   forward; `charactermesh/` the mesh document, paint canvases,
   the groom (`CharacterGroomInstance`) and the stroke and hair records; `characterdocument/` the character document;
@@ -28,9 +29,12 @@ Editor, the Animation Editor, their docker windows, races and their genders' mod
   manager hands it out with `getWholeRegion()`. Never a static.
 - **Shared helpers.** `CharacterMeshUtility.addNewellEdge` adds one edge to a Newell face normal (every face normal and
   area test goes through it); falloffs and smoothsteps are `CurveUtility.smoothstepClamped`.
-- **Appearance numbering.** The color, detail, mask mode and overlay indices (`SkinnedColor`, `SkinnedDetail`,
-  `SkinnedMaskMode`, `SkinnedOverlay`, each with `getIndex()`) are `GeometrySetting.SKINNED_*` settings that the
-  character shaders read as `ENGINE_SKINNED_*` tokens; add a value to the setting, the enum and the GLSL together.
+- **Appearance is the race's data.** A race names its own colors, amounts and painted layers (`appearance.colors`,
+  `details`, `layers`) and binds each shading model input to one of them (`appearance.shading`); the editor reads
+  them by name from the template (`CharacterPropertyBranch.getColorNames`, `getDetailNames`). Only the shading model
+  inputs (`SkinnedInput`), the layer sources and blends and the mask mode are code, `GeometrySetting.SKINNED_*`
+  settings the character shaders read as `ENGINE_SKINNED_*` tokens; add one to the setting, the enum and the GLSL
+  together.
 - **Structs kept:** `CharacterDigitStruct`, `CharacterHairCardStruct`, `CharacterHairLockStruct` (analysis results),
   `CharacterMeshHistoryStruct` (an undo snapshot), `CharacterPaintStampStruct`, `CharacterStampStruct` (per-stamp
   scratch), `CharacterPartPlacementStruct` (a placement record), `CharacterStrandStruct` (a packed curve inside the
@@ -99,12 +103,12 @@ row, the command console's Entity group, `assets/commands/Entity.arpg`); the cod
   the variant the previewed gender starts it in (eyes, teeth: the feature's own default, then each variant;
   `CharacterPropertyBranch.cycleFeatureVariant`, written as `genders.<g>.feature_variants.<slot>` by
   `CharacterEditBranch.setFeatureVariant`, cleared when the gender's feature in that slot changes), the marks (each
-  overlay's style, then its Amount, the overlay's `SkinnedDetail`), every color with the race's tones, the detail
+  image layer's style, then its Amount, the layer's amount), every color with the race's tones, the detail
   amounts no mark shows, every slider (below) and the body build of the bone selected (Thin, Heavy, Girth). Each
   feature, mark, color and detail carries a Player row, the flag in the race's `appearance.player` block (`colors`,
   `details`, `overlays`, `features`; true unless it says otherwise, `CharacterEditBranch.setOffered`, read through
-  `AppearanceData.isOffered`); a mark's amount is offered with the mark, never flagged on its own
-  (`SkinnedOverlay.findByDetail`). Appearance lists no pose: a mode names the pose it stands in
+  `AppearanceData.isOffered`); a layer's amount is offered with the layer, never flagged on its own
+  (`CharacterPropertyBranch.isLayerAmount`). Appearance lists no pose: a mode names the pose it stands in
   (`CharacterEditorMode.getStandingPose`, Appearance idles as the creator shows the player) or lets its rows pick one
   (`picksPose`: Equipment, Weights). Blink, Weight and Head, preview controls, follow them as the values.
 - **The game's creator is laid out by the race.** `appearance.creator` lists the creator's look tabs, each with its
@@ -545,9 +549,11 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   than `RIGGED_MESH_VERT_LIMIT` shared vertices (`MeshHandle.getIndexType`). Every VAO over a mesh's buffer points its
   attributes through `VAOAttributeUtility.pointAttributes`. The morph deltas live in the mesh's morph
   texture (`MeshHandle.getMorphTexture`). Each instance's palette row (`SkinnedBufferData`) holds its bones, then the
-  appearance texels (`SkinnedAppearanceStruct`: hidden bone, one texel per `SkinnedColor`, `SkinnedDetail` amounts),
-  then its morph weights. The shaders read them through `characters/includes/CharacterAppearance.glsl` and shade by
-  zone in `CharacterSurface.glsl`; keep the GLSL constants in step with the enums.
+  appearance texels (`SkinnedAppearanceStruct`: the mask mode and layer count, one texel per color input of the
+  shading models, their amount inputs, the bone mask, four texels per painted layer up to `SKINNED_LAYER_MAX`), then
+  its morph weights. The shaders read them through `characters/includes/CharacterAppearance.glsl`;
+  `CharacterSurface.glsl` picks the shading model by zone, each model its own include under `characters/shading/`
+  (`SkinShading`, `LayerShading`, `EyeShading`, `HairShading`, `TintShading`, `FlatShading`, `MouthShading`).
 - **Eyes and teeth are worn parts.** `FeatureSlot` holds `HAIR`, `EYES` and `TEETH`; each feature may name its own
   `material` (`FeatureData.getMaterial`), drawn with it by `EntityRenderSystem.pushBody`, the body's otherwise; an
   editor viewport draws it with its own copy (`CharacterViewRenderSystem`'s `featureMaterial2ViewMaterial`, cloned on
@@ -609,17 +615,21 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   from its own eyes: `AppearanceData.getHeadMask`, the head and everything below it, eyes and teeth included), `SHOW`
   keeps only fragments they carry at least half of (part isolation). A rig may hold at most
   `SKINNED_BONE_MASK_CAPACITY` bones.
-- **Overlays.** Makeup (`SkinnedOverlay`: blush, eyeshadow, lips, eyeliner), brows, nipples and body hair (chest,
-  stomach, pubic, underarm, arm, leg) are images painted over the skin in the body's own UV layout, never geometry:
-  UV-space decal layers, each laid over the ones before it in enum order. Each gender's model places them
+- **Painted layers.** A race's `appearance.layers` lists them in the order they are laid on, each its `name`, the
+  `color` and `detail` (amount) it is painted in, its `source` (`image`, or `spots` scattered on the bind-pose
+  surface: the `cells`, `density` and `strength`), its `blend` (`paint` or `tint`) and the `mask` channel that limits
+  it. The Human race lays blemishes (spots, tint) and freckles (spots, mask channel 0), then the makeup (blush,
+  eyeshadow, lips, eyeliner), brows, nipples and body hair (chest, stomach, pubic, underarm, arm, leg) as images
+  painted over the skin in the body's own UV layout, never geometry: UV-space decal layers, each laid over the ones
+  before it. A tattoo or war paint is one more image layer. Each gender's model places the image layers
   (`genders.<g>.overlays`: the `region` of its UV layout the images cover, u0 v0 u1 v1, the `styles` it offers, each a
   `name`, a `texture` in the character atlas and an optional `relief` in blocks, and the style worn by `default`;
-  `RaceGenderStruct.getOverlay`), written into each draw as three texels: the tile of the style worn, the region and the
-  relief (`SkinnedOverlayStruct.write`, `AppearanceHandle.getOverlayStyle`, `INDEX_NOT_FOUND` for the model's default).
-  The shader maps the corner UV into the region and samples the style's layers there (`shadeOverlays`), tinted by the
-  overlay's `SkinnedColor` (`BROWS`, `NIPPLES`, `BODY_HAIR`) and laid over at its image's alpha times its
-  `SkinnedDetail` amount, a layer's opacity. A style with relief (the nipples) rises from the skin through its height
-  map by parallax occlusion (`marchOverlayRelief`: the ray enters the relief's top and marches down to the skin, so bare
+  `RaceGenderStruct.getOverlay` by layer index), written into each draw's layer texels: the region and the tile and
+  relief of the style worn (`SkinnedOverlayStruct.write`, `AppearanceHandle.getOverlayStyle`, `INDEX_NOT_FOUND` for the
+  model's default). The shader maps the corner UV into the region and samples the style's layers there
+  (`LayerShading.glsl`, `sampleImageLayer`), tinted by the layer's color and laid over at its image's alpha times its
+  amount, a layer's opacity. A style with relief (the nipples) rises from the skin through its height map by parallax
+  occlusion (`marchLayerRelief`: the ray enters the relief's top and marches down to the skin, so bare
   skin never shifts) and bends the normal through its normal map, both faded by the Character Detail distance. An
   overlay's images cover only its region, so a style is a small image; paint a new style in the body's layout, crop it
   to the region, and every map it carries (A, h, n, ...) goes beside it by suffix. Saves keep a chosen style by name
@@ -628,9 +638,9 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   `region` is the tight UV box of what its styles cover, so its image (at most 512 texels a side, the bake's top tier)
   spends its texels on the mark; the head's UV shell gives the face few body texels, so face marks belong in overlays.
 - **Makeup** replaced the vertex-mask lip colour, blush and liner: the `blush`, `lips` and `liner` mask channels stay
-  in the mesh format but are no longer shaded (freckles still read theirs). Lips take `SkinnedColor.LIPS` and
-  `SkinnedDetail.LIPS` (Natural, Full, Thin, Defined, Ombre), blush `BLUSH` (Apples, Sculpted, Sunkissed), eyeshadow
-  its own `EYESHADOW` colour and detail (Soft, Smoky, Halo), eyeliner the `LINER` colour and `SkinnedDetail.LINER`
+  in the mesh format but are no longer shaded (the freckles layer still reads its channel). Lips take the `lips`
+  colour and amount (Natural, Full, Thin, Defined, Ombre), blush `blush` (Apples, Sculpted, Sunkissed), eyeshadow
+  its own `eyeshadow` colour and amount (Soft, Smoky, Halo), eyeliner the `liner` colour and amount
   (Thin, Bold, Winged, Smudged); liner and eyeshadow start at 0, so a character wears none unless given it. The lid's
   `lash` zone is shaded as skin (it was a band of brow colour that read as mascara); real lashes would be alpha cards,
   not modelled yet.
@@ -670,7 +680,8 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   each hand's palm and back, each ear. The genders' hands differ in topology, so the genders do not share a layout.
   A topology change means a new unwrap and a transfer of the painted maps; sculpting, morphs and posing keep them.
 - **Colors in the creator.** Every color section lists the race's palette swatches, then Hue, Saturation and
-  Brightness sliders (`CreatorSlider.COLOR_*`, `Color.setHSB`) for any color between. Teeth take `SkinnedColor.TEETH`.
+  Brightness sliders (`CreatorSlider.COLOR_*`, `Color.setHSB`) for any color between, headed by the color's
+  `label`. An amount's slider takes its race's `min`, `max` and `label`.
 - **Appearance.** `AppearanceData` holds the race's body meshes (each gender's `mesh`, in the race's order), colors,
   palettes, details, sliders and the expressions its face plays, the morphs resolved on every body (`getShapeMorph`,
   `AppearanceExpressionStruct.getTrackMorph`). `AppearanceBuilder.parseShapes` derives the sliders

@@ -11,9 +11,6 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
@@ -226,28 +223,28 @@ class PlayerRestoreBranch extends BranchPackage {
 
         appearanceHandle.resetToDefaults();
 
-        for (SkinnedColor skinnedColor : SkinnedColor.VALUES) {
+        for (String key : colorsArpg.keySet()) {
 
-            String key = ArpgUtility.toEnumName(skinnedColor);
+            int colorIndex = appearanceData.findColor(key);
 
-            if (!colorsArpg.has(key))
+            if (colorIndex == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
             ArpgObjectStruct colorArpg = colorsArpg.getAsObject(key);
 
             appearanceHandle.setColor(
-                    skinnedColor,
+                    colorIndex,
                     ArpgUtility.validateFloat(colorArpg, SaveSetting.PLAYER_SAVE_KEY_R),
                     ArpgUtility.validateFloat(colorArpg, SaveSetting.PLAYER_SAVE_KEY_G),
                     ArpgUtility.validateFloat(colorArpg, SaveSetting.PLAYER_SAVE_KEY_B));
         }
 
-        for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES) {
+        for (String key : detailsArpg.keySet()) {
 
-            String key = ArpgUtility.toEnumName(skinnedDetail);
+            int detailIndex = appearanceData.findDetail(key);
 
-            if (detailsArpg.has(key))
-                appearanceHandle.setDetail(skinnedDetail, ArpgUtility.validateFloat(detailsArpg, key));
+            if (detailIndex != EngineSetting.INDEX_NOT_FOUND)
+                appearanceHandle.setDetail(detailIndex, ArpgUtility.validateFloat(detailsArpg, key));
         }
 
         for (String shapeName : shapesArpg.keySet()) {
@@ -284,15 +281,16 @@ class PlayerRestoreBranch extends BranchPackage {
             ArpgObjectStruct stylesArpg,
             AppearanceHandle appearanceHandle,
             RaceGenderStruct raceGenderStruct) {
-        for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
+        for (String key : stylesArpg.keySet()) {
 
-            String key = ArpgUtility.toEnumName(skinnedOverlay);
-            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(skinnedOverlay);
+            int layerIndex = appearanceHandle.getAppearanceData().findLayer(key);
+            SkinnedOverlayStruct skinnedOverlayStruct = layerIndex != EngineSetting.INDEX_NOT_FOUND
+                    ? raceGenderStruct.getOverlay(layerIndex)
+                    : null;
 
             if (skinnedOverlayStruct != null && ArpgUtility.hasString(stylesArpg, key))
-                appearanceHandle
-                        .setOverlayStyle(skinnedOverlay,
-                        skinnedOverlayStruct.findStyle(stylesArpg.get(key).getAsString()));
+                appearanceHandle.setOverlayStyle(
+                        layerIndex, skinnedOverlayStruct.findStyle(stylesArpg.get(key).getAsString()));
         }
     }
 

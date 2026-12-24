@@ -10,9 +10,6 @@ import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
@@ -228,15 +225,16 @@ class PlayerSaveBranch extends BranchPackage {
 
         ArpgObjectStruct stylesArpg = new ArpgObjectStruct();
 
-        for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
+        AppearanceData appearanceData = appearanceHandle.getAppearanceData();
 
-            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(skinnedOverlay);
-            int styleIndex = appearanceHandle.getOverlayStyle(skinnedOverlay);
+        for (int i = 0; i < appearanceData.getLayerCount(); i++) {
+
+            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(i);
+            int styleIndex = appearanceHandle.getOverlayStyle(i);
 
             if (skinnedOverlayStruct != null && styleIndex >= 0 && styleIndex < skinnedOverlayStruct.getStyleCount())
-                stylesArpg
-                        .addProperty(ArpgUtility.toEnumName(skinnedOverlay),
-                        skinnedOverlayStruct.getStyleName(styleIndex));
+                stylesArpg.addProperty(
+                        appearanceData.getLayer(i).getLayerName(), skinnedOverlayStruct.getStyleName(styleIndex));
         }
 
         return stylesArpg;
@@ -246,8 +244,10 @@ class PlayerSaveBranch extends BranchPackage {
 
         ArpgObjectStruct colorsArpg = new ArpgObjectStruct();
 
-        for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            colorsArpg.add(ArpgUtility.toEnumName(skinnedColor), buildColor(appearanceHandle.getColor(skinnedColor)));
+        AppearanceData appearanceData = appearanceHandle.getAppearanceData();
+
+        for (int i = 0; i < appearanceData.getColorCount(); i++)
+            colorsArpg.add(appearanceData.getColorName(i), buildColor(appearanceHandle.getColor(i)));
 
         return colorsArpg;
     }
@@ -256,8 +256,10 @@ class PlayerSaveBranch extends BranchPackage {
 
         ArpgObjectStruct detailsArpg = new ArpgObjectStruct();
 
-        for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES)
-            detailsArpg.addProperty(ArpgUtility.toEnumName(skinnedDetail), appearanceHandle.getDetail(skinnedDetail));
+        AppearanceData appearanceData = appearanceHandle.getAppearanceData();
+
+        for (int i = 0; i < appearanceData.getDetailCount(); i++)
+            detailsArpg.addProperty(appearanceData.getDetailName(i), appearanceHandle.getDetail(i));
 
         return detailsArpg;
     }

@@ -1,7 +1,6 @@
 package application.bootstrap.entitypipeline.npc;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
-import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import engine.root.StructPackage;
 
@@ -49,7 +48,7 @@ public class NpcLineageStruct extends StructPackage {
 
     // Looks
     private int genderIndex;
-    private final int[] colorIndices;
+    private int[] colorIndices;
     private float[] shapeOffsets;
     private int shapeCount;
 
@@ -65,7 +64,7 @@ public class NpcLineageStruct extends StructPackage {
     public NpcLineageStruct() {
 
         // Looks
-        this.colorIndices = new int[GeometrySetting.SKINNED_COLOR_COUNT];
+        this.colorIndices = new int[0];
         this.shapeOffsets = new float[0];
 
         // Nature
@@ -153,11 +152,17 @@ public class NpcLineageStruct extends StructPackage {
         this.backstoryRead = npcLineageStruct.backstoryRead;
         this.originIdentity = npcLineageStruct.originIdentity;
         this.genderIndex = npcLineageStruct.genderIndex;
-        System.arraycopy(npcLineageStruct.colorIndices, 0, colorIndices, 0, colorIndices.length);
+        prepareColors(npcLineageStruct.colorIndices.length);
+        System.arraycopy(npcLineageStruct.colorIndices, 0, colorIndices, 0, npcLineageStruct.colorIndices.length);
         prepareShapes(npcLineageStruct.shapeCount);
         System.arraycopy(npcLineageStruct.shapeOffsets, 0, shapeOffsets, 0, npcLineageStruct.shapeCount);
         System.arraycopy(npcLineageStruct.traitIDs, 0, traitIDs, 0, npcLineageStruct.traitCount);
         this.traitCount = npcLineageStruct.traitCount;
+    }
+
+    public void prepareColors(int colorCount) {
+        if (colorIndices.length != colorCount)
+            colorIndices = new int[colorCount];
     }
 
     public void prepareShapes(int shapeCount) {
@@ -246,6 +251,10 @@ public class NpcLineageStruct extends StructPackage {
 
     public int getGenderIndex() {
         return genderIndex;
+    }
+
+    public int getColorCount() {
+        return colorIndices.length;
     }
 
     public int getColorIndex(int colorIndex) {

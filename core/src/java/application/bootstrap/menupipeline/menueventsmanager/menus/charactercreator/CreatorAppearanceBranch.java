@@ -5,6 +5,7 @@ import java.util.Arrays;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
+import application.bootstrap.entitypipeline.appearance.AppearanceLayerStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceSectionStruct;
@@ -13,8 +14,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedLayerSource;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
 import application.bootstrap.menupipeline.MenuSetting;
@@ -24,7 +24,7 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
-import engine.util.arpg.ArpgUtility;
+import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class CreatorAppearanceBranch extends BranchPackage {
@@ -138,11 +138,15 @@ public class CreatorAppearanceBranch extends BranchPackage {
         return switch (appearanceOptionStruct.getKind()) {
             case RACE -> creatorBodyBranch.hasRaceChoice();
             case GENDER, BUILD, HEAD, COLOR, DETAIL, FEATURE -> true;
-            case OVERLAY ->
-                    playerEntityInstance.getRaceGender().getOverlay(
-                            SkinnedOverlay.VALUES[appearanceOptionStruct.getIndex()]) != null;
+            case OVERLAY -> isLayerShown(playerEntityInstance, appearanceData, appearanceOptionStruct.getIndex());
             case SLIDERS -> creatorBodyBranch.hasShapeGroup(appearanceData, appearanceOptionStruct.getGroupName());
         };
+    }
+
+    private boolean isLayerShown(EntityInstance playerEntityInstance, AppearanceData appearanceData, int layerIndex) {
+        return playerEntityInstance.getRaceGender().getOverlay(layerIndex) != null
+                || appearanceData.getLayer(layerIndex).getSkinnedLayerStruct().getSkinnedLayerSource()
+                        == SkinnedLayerSource.SPOTS;
     }
 
     private void injectOption(
@@ -154,14 +158,11 @@ public class CreatorAppearanceBranch extends BranchPackage {
             case GENDER -> creatorBodyBranch.injectGenderRow(creatorSessionInstance);
             case BUILD -> creatorBodyBranch.injectBuild(creatorSessionInstance);
             case HEAD -> creatorBodyBranch.injectHeadShape(creatorSessionInstance);
-            case COLOR ->
-                    injectColor(
-                    creatorSessionInstance, SkinnedColor.VALUES[appearanceOptionStruct.getIndex()], labelled);
+            case COLOR -> injectColor(creatorSessionInstance, appearanceOptionStruct.getIndex(), labelled);
             case DETAIL ->
                     creatorBodyBranch.injectSlider(
                             creatorSessionInstance, CreatorSlider.DETAIL, appearanceOptionStruct.getIndex());
-            case OVERLAY ->
-                    injectOverlay(creatorSessionInstance, SkinnedOverlay.VALUES[appearanceOptionStruct.getIndex()]);
+            case OVERLAY -> injectOverlay(creatorSessionInstance, appearanceOptionStruct.getIndex());
             case FEATURE -> injectFeature(
                     creatorSessionInstance, FeatureSlot.VALUES[appearanceOptionStruct.getIndex()]);
             case SLIDERS ->
@@ -169,64 +170,68 @@ public class CreatorAppearanceBranch extends BranchPackage {
         }
     }
 
-    private void injectColor(
-            CreatorSessionInstance creatorSessionInstance,
-            SkinnedColor skinnedColor,
-            boolean labelled) {
+    private void injectColor(CreatorSessionInstance creatorSessionInstance, int colorIndex, boolean labelled) {
 
         if (labelled)
-            characterCreatorBranch.injectSectionHeader(
-                    creatorSessionInstance, creatorBodyBranch.toTitle(ArpgUtility.toEnumName(skinnedColor)));
+            characterCreatorBranch.injectSectionHeader(creatorSessionInstance,
+                    creatorSessionInstance.getPlayer().getRaceData().getAppearanceData().getColorLabel(colorIndex));
 
         injectSwatches(
-                creatorSessionInstance, skinnedColor,
-                creatorSessionInstance.getPlayer().getAppearanceHandle().getColor(skinnedColor));
+                creatorSessionInstance, colorIndex,
+                creatorSessionInstance.getPlayer().getAppearanceHandle().getColor(colorIndex));
 
         for (CreatorSlider slider : MenuSetting.CREATOR_COLOR_SLIDERS)
-            creatorBodyBranch.injectSlider(creatorSessionInstance, slider, skinnedColor.getIndex());
+            creatorBodyBranch.injectSlider(creatorSessionInstance, slider, colorIndex);
     }
 
     // Overlays \\
 
-    private void injectOverlay(CreatorSessionInstance creatorSessionInstance, SkinnedOverlay skinnedOverlay) {
+    private void injectOverlay(CreatorSessionInstance creatorSessionInstance, int layerIndex) {
 
-        injectStyleRow(
-                creatorSessionInstance, skinnedOverlay,
-                creatorSessionInstance.getPlayer().getRaceGender().getOverlay(skinnedOverlay));
+        EntityInstance playerEntityInstance = creatorSessionInstance.getPlayer();
+        AppearanceLayerStruct appearanceLayerStruct =
+                playerEntityInstance.getRaceData().getAppearanceData().getLayer(layerIndex);
+        SkinnedOverlayStruct skinnedOverlayStruct = playerEntityInstance.getRaceGender().getOverlay(layerIndex);
+
+        if (skinnedOverlayStruct != null)
+            injectStyleRow(creatorSessionInstance, layerIndex, appearanceLayerStruct.getLayerName(),
+                    skinnedOverlayStruct);
+
         creatorBodyBranch.injectSlider(
-                creatorSessionInstance, CreatorSlider.DETAIL, skinnedOverlay.getDetail().getIndex());
+                creatorSessionInstance, CreatorSlider.DETAIL, appearanceLayerStruct.getDetailIndex());
     }
 
     private void injectStyleRow(
             CreatorSessionInstance creatorSessionInstance,
-            SkinnedOverlay skinnedOverlay,
+            int layerIndex,
+            String layerName,
             SkinnedOverlayStruct skinnedOverlayStruct) {
 
         String styleName = skinnedOverlayStruct.getStyleName(
-                resolveStyle(creatorSessionInstance.getPlayer(), skinnedOverlay, skinnedOverlayStruct));
+                resolveStyle(creatorSessionInstance.getPlayer(), layerIndex, skinnedOverlayStruct));
 
         menuManager.inject(creatorSessionInstance.getCreatorMenu(), MenuSetting.ENTRY_CREATOR_OPTIONS,
                 MenuSetting.MENU_CREATOR_STYLE_ROW, row -> {
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_LABEL)
-                            .setFontText(creatorBodyBranch.toTitle(ArpgUtility.toEnumName(skinnedOverlay)));
+                            .setFontText(creatorBodyBranch.toTitle(layerName));
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_VALUE)
                             .setFontText(styleName);
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_PREVIOUS)
-                            .setActionArgOverride(skinnedOverlay.name());
+                            .setActionArgOverride(layerName);
                     row.findChildById(MenuSetting.ELEMENT_CREATOR_ROW_NEXT)
-                            .setActionArgOverride(skinnedOverlay.name());
+                            .setActionArgOverride(layerName);
                 });
     }
 
     public void previousStyle(String overlayName, WindowInstance windowInstance) {
-        cycleStyle(windowInstance, SkinnedOverlay.valueOf(overlayName), -1);
+        cycleStyle(windowInstance, overlayName, -1);
     }
 
     public void nextStyle(String overlayName, WindowInstance windowInstance) {
-        cycleStyle(windowInstance, SkinnedOverlay.valueOf(overlayName), 1);
+        cycleStyle(windowInstance, overlayName, 1);
     }
 
-    private void cycleStyle(WindowInstance windowInstance, SkinnedOverlay skinnedOverlay, int step) {
+    private void cycleStyle(WindowInstance windowInstance, String layerName, int step) {
 
         CreatorSessionInstance creatorSessionInstance = characterCreatorBranch.getSession(windowInstance);
 
@@ -234,25 +239,28 @@ public class CreatorAppearanceBranch extends BranchPackage {
             return;
 
         EntityInstance playerEntityInstance = creatorSessionInstance.getPlayer();
-        SkinnedOverlayStruct skinnedOverlayStruct = playerEntityInstance.getRaceGender().getOverlay(skinnedOverlay);
+        int layerIndex = playerEntityInstance.getRaceData().getAppearanceData().findLayer(layerName);
+        SkinnedOverlayStruct skinnedOverlayStruct = layerIndex != EngineSetting.INDEX_NOT_FOUND
+                ? playerEntityInstance.getRaceGender().getOverlay(layerIndex)
+                : null;
 
         if (skinnedOverlayStruct == null)
             return;
 
         playerEntityInstance.getAppearanceHandle().setOverlayStyle(
-                skinnedOverlay,
+                layerIndex,
                 Math.floorMod(
-                        resolveStyle(playerEntityInstance, skinnedOverlay, skinnedOverlayStruct) + step,
+                        resolveStyle(playerEntityInstance, layerIndex, skinnedOverlayStruct) + step,
                         skinnedOverlayStruct.getStyleCount()));
         characterCreatorBranch.refreshOptions(creatorSessionInstance);
     }
 
     private int resolveStyle(
             EntityInstance playerEntityInstance,
-            SkinnedOverlay skinnedOverlay,
+            int layerIndex,
             SkinnedOverlayStruct skinnedOverlayStruct) {
 
-        int styleIndex = playerEntityInstance.getAppearanceHandle().getOverlayStyle(skinnedOverlay);
+        int styleIndex = playerEntityInstance.getAppearanceHandle().getOverlayStyle(layerIndex);
 
         return styleIndex >= 0 && styleIndex < skinnedOverlayStruct.getStyleCount()
                 ? styleIndex
@@ -396,10 +404,12 @@ public class CreatorAppearanceBranch extends BranchPackage {
 
     private void injectSwatches(
             CreatorSessionInstance creatorSessionInstance,
-            SkinnedColor skinnedColor,
+            int colorIndex,
             Color currentColor) {
 
-        Color[] colors = creatorSessionInstance.getPlayer().getRaceData().getAppearanceData().getPalette(skinnedColor);
+        AppearanceData appearanceData = creatorSessionInstance.getPlayer().getRaceData().getAppearanceData();
+        Color[] colors = appearanceData.getPalette(colorIndex);
+        String colorName = appearanceData.getColorName(colorIndex);
         ElementInstance rowElementInstance = null;
 
         for (int i = 0; i < colors.length; i++) {
@@ -410,7 +420,7 @@ public class CreatorAppearanceBranch extends BranchPackage {
                         MenuSetting.MENU_CREATOR_SWATCH_ROW);
 
             Color color = colors[i];
-            String argument = skinnedColor.name() + MenuSetting.CREATOR_ARGUMENT_SEPARATOR + i;
+            String argument = colorName + MenuSetting.CREATOR_ARGUMENT_SEPARATOR + i;
 
             menuManager.inject(rowElementInstance, MenuSetting.MENU_CREATOR_SWATCH, swatch -> {
                 swatch.setActionArgOverride(argument);
@@ -431,11 +441,15 @@ public class CreatorAppearanceBranch extends BranchPackage {
             return;
 
         String[] parts = argument.split(MenuSetting.CREATOR_ARGUMENT_SEPARATOR);
-        SkinnedColor skinnedColor = SkinnedColor.valueOf(parts[0]);
-        Color color = creatorSessionInstance.getPlayer().getRaceData().getAppearanceData()
-                .getPalette(skinnedColor)[Integer.parseInt(parts[1])];
+        AppearanceData appearanceData = creatorSessionInstance.getPlayer().getRaceData().getAppearanceData();
+        int colorIndex = appearanceData.findColor(parts[0]);
 
-        creatorSessionInstance.getPlayer().getAppearanceHandle().setColor(skinnedColor, color.r, color.g, color.b);
+        if (colorIndex == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        Color color = appearanceData.getPalette(colorIndex)[Integer.parseInt(parts[1])];
+
+        creatorSessionInstance.getPlayer().getAppearanceHandle().setColor(colorIndex, color.r, color.g, color.b);
         characterCreatorBranch.refreshOptions(creatorSessionInstance);
     }
 
@@ -463,24 +477,23 @@ public class CreatorAppearanceBranch extends BranchPackage {
                 appearanceHandle.setFeature(options.get(randomIndex(options.size())));
         }
 
-        for (SkinnedColor skinnedColor : SkinnedColor.VALUES) {
+        for (int i = 0; i < appearanceData.getColorCount(); i++) {
 
-            if (!appearanceData.isOffered(AppearanceOptionKind.COLOR, skinnedColor.getIndex()))
+            if (!appearanceData.isOffered(AppearanceOptionKind.COLOR, i))
                 continue;
 
-            Color[] colors = appearanceData.getPalette(skinnedColor);
+            Color[] colors = appearanceData.getPalette(i);
             Color color = colors[randomIndex(colors.length)];
 
-            appearanceHandle.setColor(skinnedColor, color.r, color.g, color.b);
+            appearanceHandle.setColor(i, color.r, color.g, color.b);
         }
 
-        for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
+        for (int i = 0; i < appearanceData.getLayerCount(); i++) {
 
-            SkinnedOverlayStruct skinnedOverlayStruct = playerEntityInstance.getRaceGender().getOverlay(skinnedOverlay);
+            SkinnedOverlayStruct skinnedOverlayStruct = playerEntityInstance.getRaceGender().getOverlay(i);
 
-            if (skinnedOverlayStruct != null
-                    && appearanceData.isOffered(AppearanceOptionKind.OVERLAY, skinnedOverlay.getIndex()))
-                appearanceHandle.setOverlayStyle(skinnedOverlay, randomIndex(skinnedOverlayStruct.getStyleCount()));
+            if (skinnedOverlayStruct != null && appearanceData.isOffered(AppearanceOptionKind.OVERLAY, i))
+                appearanceHandle.setOverlayStyle(i, randomIndex(skinnedOverlayStruct.getStyleCount()));
         }
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES)
