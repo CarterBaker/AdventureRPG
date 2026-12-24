@@ -4,9 +4,12 @@ import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeRiverStruct;
+import application.bootstrap.worldpipeline.river.RiverMeanderStruct;
 import application.bootstrap.worldpipeline.river.RiverNetworkStruct;
 import application.bootstrap.worldpipeline.river.RiverPathStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
+import application.bootstrap.worldpipeline.util.PathLineUtility;
+import application.bootstrap.worldpipeline.util.RiverMeanderUtility;
 import application.bootstrap.worldpipeline.util.RiverPathUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
@@ -27,9 +30,10 @@ class RiverPlanBranch extends BranchPackage {
      * ground, a few headings at a time, taking the lowest that does not turn
      * it from its goal, a pull that tightens as the goal nears and a corridor
      * it never leaves, so it finds the valleys between. The trace is rounded,
-     * then wound in meanders that vanish at both hearts, wide on flat ground
-     * and none in steep, their length following the river's width and their
-     * swing its biome. Its level falls from one heart's to the next, cutting
+     * then grown into meanders by RiverMeanderUtility, each node allowed to
+     * swing only as far across as the valley floor stays near its ground and
+     * only where its ground is flat, for as many passes as its biome's
+     * meander and the reach's flatness give, both hearts held still. Its level falls from one heart's to the next, cutting
      * into whatever rises above it by its biome's cut and never rising, never
      * below the highest tide. Where it meets the sea it ends in a curtain
      * pouring off its lip and a short trench the tide fills, and a reach its
@@ -227,7 +231,8 @@ class RiverPlanBranch extends BranchPackage {
 
             float startHalfWidth = RiverPathUtility.resolveHalfWidth(riverNetworkStruct.getStrength(sourceIndex));
 
-            windLine(scratch, riverNetworkStruct, sourceIndex, sourceBiomeRiverStruct.getMeander(), startHalfWidth);
+            windLine(scratch, riverNetworkStruct, worldHandle, sourceIndex, originX, originZ,
+                    sourceBiomeRiverStruct.getMeander(), startHalfWidth);
             resampleLine(scratch);
 
             for (int i = 0; i < scratch.lineX.size(); i++)
@@ -359,121 +364,50 @@ class RiverPlanBranch extends BranchPackage {
     // Shape \\
 
     private void smoothLine(RiverPlanAsyncContainer scratch) {
-        for (int pass = 0; pass < WorldSetting.RIVER_SMOOTHING_PASSES; pass++) {
+        for (int pass = 0; pass < WorldSetting.RIVER_SMOOTHING_PASSES
+                && scratch.lineX.size() >= WorldSetting.RIVER_SMOOTH_MIN_POINTS; pass++) {
 
-            DoubleArrayList lineX = scratch.lineX;
-            DoubleArrayList lineZ = scratch.lineZ;
-            int count = lineX.size();
-
-            if (count < WorldSetting.RIVER_SMOOTH_MIN_POINTS)
-                return;
-
-            scratch.swapX.add(lineX.getDouble(0));
-            scratch.swapZ.add(lineZ.getDouble(0));
-
-            for (int i = 0; i < count - 1; i++) {
-
-                double ax = lineX.getDouble(i);
-                double az = lineZ.getDouble(i);
-                double bx = lineX.getDouble(i + 1);
-                double bz = lineZ.getDouble(i + 1);
-
-                if (i > 0) {
-                    scratch.swapX.add(ax * WorldSetting.RIVER_CHAIKIN_NEAR_SHARE
-                            + bx * WorldSetting.RIVER_CHAIKIN_FAR_SHARE);
-                    scratch.swapZ.add(az * WorldSetting.RIVER_CHAIKIN_NEAR_SHARE
-                            + bz * WorldSetting.RIVER_CHAIKIN_FAR_SHARE);
-                }
-
-                if (i < count - EngineSetting.POINTS_PER_SEGMENT) {
-                    scratch.swapX.add(ax * WorldSetting.RIVER_CHAIKIN_FAR_SHARE
-                            + bx * WorldSetting.RIVER_CHAIKIN_NEAR_SHARE);
-                    scratch.swapZ.add(az * WorldSetting.RIVER_CHAIKIN_FAR_SHARE
-                            + bz * WorldSetting.RIVER_CHAIKIN_NEAR_SHARE);
-                }
-            }
-
-            scratch.swapX.add(lineX.getDouble(count - 1));
-            scratch.swapZ.add(lineZ.getDouble(count - 1));
+            PathLineUtility.smooth(scratch.lineX, scratch.lineZ, scratch.swapX, scratch.swapZ);
             scratch.swapLine();
         }
     }
 
     private void resampleLine(RiverPlanAsyncContainer scratch) {
 
-        DoubleArrayList lineX = scratch.lineX;
-        DoubleArrayList lineZ = scratch.lineZ;
-        double spacing = WorldSetting.RIVER_POINT_SPACING_BLOCKS;
-        double carried = 0.0;
-
-        scratch.swapX.add(lineX.getDouble(0));
-        scratch.swapZ.add(lineZ.getDouble(0));
-
-        for (int i = 0; i < lineX.size() - 1; i++) {
-
-            double ax = lineX.getDouble(i);
-            double az = lineZ.getDouble(i);
-            double segmentX = lineX.getDouble(i + 1) - ax;
-            double segmentZ = lineZ.getDouble(i + 1) - az;
-            double length = Math.sqrt(segmentX * segmentX + segmentZ * segmentZ);
-            double along = spacing - carried;
-
-            while (along < length) {
-                scratch.swapX.add(ax + segmentX * along / length);
-                scratch.swapZ.add(az + segmentZ * along / length);
-                along += spacing;
-            }
-
-            carried = length - (along - spacing);
-        }
-
-        int last = lineX.size() - 1;
-
-        if (carried > spacing * EngineSetting.HALF_DOUBLE || scratch.swapX.size() < EngineSetting.POINTS_PER_SEGMENT) {
-            scratch.swapX.add(lineX.getDouble(last));
-            scratch.swapZ.add(lineZ.getDouble(last));
-        } else {
-            scratch.swapX.set(scratch.swapX.size() - 1, lineX.getDouble(last));
-            scratch.swapZ.set(scratch.swapZ.size() - 1, lineZ.getDouble(last));
-        }
-
+        PathLineUtility.resample(scratch.lineX, scratch.lineZ, scratch.swapX, scratch.swapZ,
+                WorldSetting.RIVER_POINT_SPACING_BLOCKS);
         scratch.swapLine();
     }
 
     private void windLine(
             RiverPlanAsyncContainer scratch,
             RiverNetworkStruct riverNetworkStruct,
+            WorldHandle worldHandle,
             int sourceIndex,
+            double originX,
+            double originZ,
             float meander,
             float halfWidth) {
 
         DoubleArrayList lineX = scratch.lineX;
         DoubleArrayList lineZ = scratch.lineZ;
         int count = lineX.size();
-        double length = (count - 1) * WorldSetting.RIVER_POINT_SPACING_BLOCKS;
         float relief = scratch.reliefCount > 0 ? scratch.reliefSum / scratch.reliefCount : 0f;
-        float flatness = Math.max(0f, 1f - relief / WorldSetting.RIVER_MEANDER_RELIEF_BLOCKS);
-        float wavelength = Math.max(WorldSetting.RIVER_MEANDER_MIN_WAVELENGTH_BLOCKS,
-                Math.min(WorldSetting.RIVER_MEANDER_MAX_WAVELENGTH_BLOCKS,
-                        WorldSetting.RIVER_MEANDER_WAVELENGTH_PER_WIDTH * halfWidth
-                        * EngineSetting.HALVES_PER_WHOLE_FLOAT));
-        float amplitude = Math.min(
-                meander * flatness * WorldSetting.RIVER_MEANDER_MAX_AMPLITUDE_BLOCKS,
-                wavelength * WorldSetting.RIVER_MEANDER_MAX_AMPLITUDE_PER_WAVELENGTH);
+        float reachFlatness = Math.max(0f, 1f - relief / WorldSetting.RIVER_MEANDER_RELIEF_BLOCKS);
+        float roomCap = meander * reachFlatness * WorldSetting.RIVER_MEANDER_MAX_AMPLITUDE_BLOCKS;
+        int passes = Math.round(meander * reachFlatness * WorldSetting.RIVER_MEANDER_PASSES);
 
-        if (count < WorldSetting.RIVER_SMOOTH_MIN_POINTS || amplitude <= 0f)
+        if (count < WorldSetting.RIVER_SMOOTH_MIN_POINTS || passes <= 0 || roomCap <= 0f)
             return;
 
-        long hash = BiomeFieldUtility.hashCell(riverNetworkStruct.getSeed() ^ WorldSetting.RIVER_MEANDER_SALT,
-                riverNetworkStruct.getCellX(sourceIndex), riverNetworkStruct.getCellZ(sourceIndex));
-        double sign = BiomeFieldUtility.hash01(hash) < EngineSetting.HALF ? -1.0 : 1.0;
-        double overtoneSign = BiomeFieldUtility.hash01(hash ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1)
-                < EngineSetting.HALF
-                ? -1.0
-                : 1.0;
-        int halfWaves = Math.max(1, (int) Math.round(EngineSetting.HALVES_PER_WHOLE_DOUBLE * length / wavelength));
-        int overtoneWaves = halfWaves * EngineSetting.HALVES_PER_WHOLE + 1;
-        double share = WorldSetting.RIVER_MEANDER_OVERTONE_SHARE;
+        RiverMeanderStruct riverMeanderStruct = scratch.meanderRiverMeanderStruct;
+
+        riverMeanderStruct.clear();
+        scratch.meanderGround.clear();
+
+        for (int i = 0; i < count; i++)
+            scratch.meanderGround.add(sampleLand(scratch, worldHandle, originX, originZ, lineX.getDouble(i),
+                    lineZ.getDouble(i)));
 
         for (int i = 0; i < count; i++) {
 
@@ -483,16 +417,64 @@ class RiverPlanBranch extends BranchPackage {
             double tangentZ = lineZ.getDouble(next) - lineZ.getDouble(previous);
             double tangentLength = Math.max(EngineSetting.DIVISION_EPSILON,
                     Math.sqrt(tangentX * tangentX + tangentZ * tangentZ));
-            double phase = Math.PI * i / (count - 1);
-            double offset = amplitude * sign
-                    * (Math.sin(phase * halfWaves) + share * overtoneSign * Math.sin(phase * overtoneWaves))
-                    / (1.0 + share);
+            double x = lineX.getDouble(i);
+            double z = lineZ.getDouble(i);
+            float ground = scratch.meanderGround.getFloat(i);
+            int from = Math.max(0, i - WorldSetting.RIVER_MEANDER_SLOPE_REACH_POINTS);
+            int to = Math.min(count - 1, i + WorldSetting.RIVER_MEANDER_SLOPE_REACH_POINTS);
+            float slope = to > from
+                    ? (float) (Math.abs(scratch.meanderGround.getFloat(to) - scratch.meanderGround.getFloat(from))
+                    / ((to - from) * WorldSetting.RIVER_POINT_SPACING_BLOCKS))
+                    : 0f;
 
-            scratch.swapX.add(lineX.getDouble(i) - tangentZ / tangentLength * offset);
-            scratch.swapZ.add(lineZ.getDouble(i) + tangentX / tangentLength * offset);
+            tangentX /= tangentLength;
+            tangentZ /= tangentLength;
+            riverMeanderStruct.add(
+                    x, z, tangentX, tangentZ,
+                    resolveRoom(scratch, worldHandle, originX, originZ, x, z, -tangentZ, tangentX, ground, roomCap),
+                    resolveRoom(scratch, worldHandle, originX, originZ, x, z, tangentZ, -tangentX, ground, roomCap),
+                    Math.clamp(1f - slope / WorldSetting.RIVER_MEANDER_SLOPE_LIMIT, 0f, 1f));
+        }
+
+        RiverMeanderUtility.wind(
+                riverMeanderStruct, scratch.swapRiverMeanderStruct, scratch.meanderCurvatures, scratch.meanderRates,
+                passes, halfWidth,
+                WorldSetting.RIVER_POINT_SPACING_BLOCKS,
+                BiomeFieldUtility.hashCell(riverNetworkStruct.getSeed() ^ WorldSetting.RIVER_MEANDER_SALT,
+                        riverNetworkStruct.getCellX(sourceIndex), riverNetworkStruct.getCellZ(sourceIndex)));
+
+        for (int i = 0; i < riverMeanderStruct.size(); i++) {
+            scratch.swapX.add(riverMeanderStruct.getX(i));
+            scratch.swapZ.add(riverMeanderStruct.getZ(i));
         }
 
         scratch.swapLine();
+    }
+
+    private float resolveRoom(
+            RiverPlanAsyncContainer scratch,
+            WorldHandle worldHandle,
+            double originX,
+            double originZ,
+            double x,
+            double z,
+            double normalX,
+            double normalZ,
+            float ground,
+            float roomCap) {
+
+        float room = 0f;
+
+        for (float step : WorldSetting.RIVER_MEANDER_ROOM_STEPS_BLOCKS) {
+
+            if (step > roomCap || sampleLand(scratch, worldHandle, originX, originZ, x + normalX * step,
+                    z + normalZ * step) > ground + WorldSetting.RIVER_MEANDER_ROOM_RISE_BLOCKS)
+                break;
+
+            room = step;
+        }
+
+        return room;
     }
 
     // Land \\

@@ -16,12 +16,14 @@ public class RoadManager extends ManagerPackage {
      * a chunk; ConstructManager owns the road constructs themselves. Planning
      * samples the terrain along a centreline and settles the road's heights
      * and its bridges and tunnels once, so
-     * every chunk it crosses lays the same road; laying writes only the
+     * every chunk it crosses lays the same road, and routing first finds the
+     * way a road winds between two points over the land; laying writes only the
      * chunk's own columns, each block laid in a slot taking the block of the
      * architecture building the road.
      */
 
     // Internal
+    private RoadRouteBranch roadRouteBranch;
     private RoadPlanBranch roadPlanBranch;
     private RoadStampBranch roadStampBranch;
 
@@ -30,6 +32,7 @@ public class RoadManager extends ManagerPackage {
     @Override
     protected void create() {
 
+        this.roadRouteBranch = create(RoadRouteBranch.class);
         this.roadPlanBranch = create(RoadPlanBranch.class);
         this.roadStampBranch = create(RoadStampBranch.class);
     }
@@ -44,6 +47,24 @@ public class RoadManager extends ManagerPackage {
             DoubleArrayList pointZ,
             float startY,
             float endY) {
+        return roadPlanBranch.plan(worldHandle, constructHandle, architectureHandle, pointX, pointZ, startY, endY);
+    }
+
+    public RoadPathStruct routePath(
+            WorldHandle worldHandle,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
+            double startX,
+            double startZ,
+            double endX,
+            double endZ,
+            DoubleArrayList pointX,
+            DoubleArrayList pointZ,
+            float startY,
+            float endY) {
+
+        roadRouteBranch.route(worldHandle, constructHandle.getRoad(), startX, startZ, endX, endZ, pointX, pointZ);
+
         return roadPlanBranch.plan(worldHandle, constructHandle, architectureHandle, pointX, pointZ, startY, endY);
     }
 

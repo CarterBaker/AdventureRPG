@@ -8,10 +8,13 @@ public enum ConstructDrawingRole {
      * architecture slot it is laid in. A block holding octants of several
      * roles is built as the one listed first: a wall standing on a floor
      * carries the wall down through the floor, a window set in a wall stays
-     * glass. A role's code is its ordinal plus one, zero standing for none.
+     * glass. A wall with rooms on both sides is a partition, built in its
+     * own material when the drawing names one. A role's code is its ordinal
+     * plus one, zero standing for none.
      */
 
     WALL("wall"),
+    PARTITION("partition"),
     WINDOW("window"),
     BEAM("beam"),
     STAIR("stair"),

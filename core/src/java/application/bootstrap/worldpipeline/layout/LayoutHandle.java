@@ -37,8 +37,8 @@ public class LayoutHandle extends HandlePackage {
         return layoutData.getDisplayName();
     }
 
-    public LayoutKind getKind() {
-        return layoutData.getKind();
+    public LayoutPlacement getPlacement() {
+        return layoutData.getPlacement();
     }
 
     public float getWeight() {
@@ -61,80 +61,12 @@ public class LayoutHandle extends HandlePackage {
         return layoutData.getMaxSlopeBlocks();
     }
 
-    public String getCenterRole() {
-        return layoutData.getCenterRole();
-    }
-
-    public LayoutRangeStruct getSpokes() {
-        return layoutData.getSpokes();
-    }
-
-    public LayoutRangeStruct getSpokeLengthBlocks() {
-        return layoutData.getSpokeLengthBlocks();
-    }
-
-    public LayoutRangeStruct getBranches() {
-        return layoutData.getBranches();
-    }
-
-    public LayoutRangeStruct getBranchLengthBlocks() {
-        return layoutData.getBranchLengthBlocks();
-    }
-
-    public float getBend() {
-        return layoutData.getBend();
-    }
-
-    public int getSetbackBlocks() {
-        return layoutData.getSetbackBlocks();
-    }
-
-    public int getMaxLots() {
-        return layoutData.getMaxLots();
-    }
-
-    public String getFillRole() {
-        return layoutData.getFillRole();
-    }
-
-    public ObjectArrayList<LayoutRoleStruct> getRoles() {
-        return layoutData.getRoles();
-    }
-
-    public LayoutRangeStruct getOverpasses() {
-        return layoutData.getOverpasses();
-    }
-
-    public int getWallRadiusBlocks() {
-        return layoutData.getWallRadiusBlocks();
-    }
-
-    public boolean hasWall() {
-        return layoutData.hasWall();
-    }
-
-    public int getTowerSpacingBlocks() {
-        return layoutData.getTowerSpacingBlocks();
-    }
-
-    public LayoutRangeStruct getOutposts() {
-        return layoutData.getOutposts();
-    }
-
-    public LayoutRangeStruct getTrailLengthBlocks() {
-        return layoutData.getTrailLengthBlocks();
-    }
-
-    public float getOutpostChance() {
-        return layoutData.getOutpostChance();
+    public ObjectArrayList<LayoutStepStruct> getSteps() {
+        return layoutData.getSteps();
     }
 
     public LayoutRoadKind getLink() {
         return layoutData.getLink();
-    }
-
-    public LayoutDungeonStruct getDungeon() {
-        return layoutData.getDungeon();
     }
 
     public int getReachBlocks() {

@@ -343,12 +343,13 @@ class BlockBranch extends BranchPackage {
 
     // Place \\
 
-    boolean tryPlacePiece(EntityInstance entityInstance, BlockCastStruct blockCastStruct) {
+    boolean tryPlacePiece(EntityInstance entityInstance, Vector3 direction, BlockCastStruct blockCastStruct) {
 
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         ItemDefinitionHandle itemDefinitionHandle = inventoryHandle.getMainHand().getItemDefinitionHandle();
 
-        if (!blockPlacementSystem.placeSubBlockAgainstFace(blockCastStruct, itemDefinitionHandle.getBlockID()))
+        if (!blockPlacementSystem.placeSubBlockAgainstFace(blockCastStruct, itemDefinitionHandle.getBlockID(),
+                direction))
             return false;
 
         inventoryHandle.takeOneFromMainHand();

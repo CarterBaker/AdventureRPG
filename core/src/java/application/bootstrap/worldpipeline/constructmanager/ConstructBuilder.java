@@ -173,7 +173,7 @@ class ConstructBuilder extends BuilderPackage {
         // Drawing
         this.drawingMaterials = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1];
         this.drawingEntries = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1]
-                [GeometrySetting.SUB_BLOCK_MASK_FULL + 1];
+                [(GeometrySetting.SUB_BLOCK_MASK_FULL + 1) * WorldSetting.CONSTRUCT_DRAWING_FACING_STATES];
     }
 
     @Override
@@ -468,6 +468,7 @@ class ConstructBuilder extends BuilderPackage {
                 parseRoadSlot(bridgeArpg, WorldSetting.CONSTRUCT_KEY_RAIL_SLOT, railBlockHandle, constructName),
                 parseRoadSlot(bridgeArpg, WorldSetting.CONSTRUCT_KEY_PILLAR_SLOT, pillarBlockHandle, constructName),
                 pillarSpacingBlocks,
+                ArpgUtility.getBoolean(bridgeArpg, WorldSetting.CONSTRUCT_KEY_ARCH, false),
                 minHeightBlocks);
     }
 
@@ -699,7 +700,7 @@ class ConstructBuilder extends BuilderPackage {
                     Coordinate3Long.unpackX(block) - origin[EngineSetting.AXIS_X],
                     Coordinate3Long.unpackY(block) - origin[EngineSetting.AXIS_Y],
                     Coordinate3Long.unpackZ(block) - origin[EngineSetting.AXIS_Z],
-                    resolveDrawingEntry(code, mask, constructName),
+                    resolveDrawingEntry(code, mask, constructDrawingBranch.getFacing(block, code), constructName),
                     constructName);
         }
     }
@@ -729,11 +730,16 @@ class ConstructBuilder extends BuilderPackage {
 
             drawingMaterials[role.getCode()] = constructPaletteEntryStruct;
         }
+
+        if (drawingMaterials[ConstructDrawingRole.PARTITION.getCode()] == null)
+            drawingMaterials[ConstructDrawingRole.PARTITION.getCode()] =
+                    drawingMaterials[ConstructDrawingRole.WALL.getCode()];
     }
 
-    private ConstructPaletteEntryStruct resolveDrawingEntry(int code, int mask, String constructName) {
+    private ConstructPaletteEntryStruct resolveDrawingEntry(int code, int mask, int facing, String constructName) {
 
-        ConstructPaletteEntryStruct constructPaletteEntryStruct = drawingEntries[code][mask];
+        int entry = mask * WorldSetting.CONSTRUCT_DRAWING_FACING_STATES + facing;
+        ConstructPaletteEntryStruct constructPaletteEntryStruct = drawingEntries[code][entry];
 
         if (constructPaletteEntryStruct != null)
             return constructPaletteEntryStruct;
@@ -744,14 +750,20 @@ class ConstructBuilder extends BuilderPackage {
             throwException("Construct \"" + constructName + "\" draws a "
                     + ConstructDrawingRole.fromCode(code).getKey() + " but its drawing's \"materials\" name none.");
 
+        BlockHandle blockHandle = materialConstructPaletteEntryStruct.getBlockHandle();
+        short orientation = facing == WorldSetting.CONSTRUCT_DRAWING_FACING_NONE
+                || blockHandle.getRotationType() != BlockRotationType.CARDINAL
+                ? materialConstructPaletteEntryStruct.getOrientation()
+                : ConstructPlacementUtility.encodeOrientation(Direction3Vector.UP, facing - 1);
+
         constructPaletteEntryStruct = new ConstructPaletteEntryStruct(
-                materialConstructPaletteEntryStruct.getBlockHandle(),
-                materialConstructPaletteEntryStruct.getOrientation(),
+                blockHandle,
+                orientation,
                 mask,
                 materialConstructPaletteEntryStruct.getCoverage(),
                 materialConstructPaletteEntryStruct.getContent(),
                 materialConstructPaletteEntryStruct.getBlockSlotID());
-        drawingEntries[code][mask] = constructPaletteEntryStruct;
+        drawingEntries[code][entry] = constructPaletteEntryStruct;
 
         return constructPaletteEntryStruct;
     }

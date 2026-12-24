@@ -53,6 +53,9 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   the inventory stows it (the box's own piece trades places, the rest go to the pack or a hand, else
   `ProjectileManager.dropAround` drops them at the wearer's feet). A box of board `none` is never shown, for pieces
   fitted another way, as an implant. Saves and away lives name boxes.
+- **Size:** `EntityInstance` holds every body's size to whole sub-voxels (sixteenths) on construction and every
+  `setSize`, so callers that change it in place call `setSize` after. Only the height scales the drawn model; width and
+  depth are collision and spacing only (a human is 9/16 by 5/16).
 - **Spawn:** `EntityManager.spawnEntity` and `despawnEntity`; `createPuppet` makes an instance that is only drawn (a
   recording's actor). `rerollEntity` rolls an instance again in place.
 - **Draw:** `EntityRenderSystem.pushCharacter` is the one way a character is drawn, for the player, residents, puppets

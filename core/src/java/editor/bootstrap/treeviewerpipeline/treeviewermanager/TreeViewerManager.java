@@ -232,7 +232,8 @@ public class TreeViewerManager extends ManagerPackage {
             if (parameter.node != node)
                 continue;
 
-            rows.add(PlannerFieldUtility.toRow(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter));
+            rows.add(PlannerFieldUtility.toRow(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter,
+                    EngineSetting.INDEX_NOT_FOUND));
         }
     }
 
@@ -240,7 +241,8 @@ public class TreeViewerManager extends ManagerPackage {
 
         TreePlannerParameter parameter = TreePlannerParameter.valueOf(key);
 
-        if (!PlannerFieldUtility.step(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter, steps)) {
+        if (!PlannerFieldUtility.step(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter,
+                EngineSetting.INDEX_NOT_FOUND, steps)) {
             setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return;
         }
@@ -264,7 +266,8 @@ public class TreeViewerManager extends ManagerPackage {
         if (value == null)
             return;
 
-        if (!PlannerFieldUtility.set(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter, value)) {
+        if (!PlannerFieldUtility.set(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter,
+                EngineSetting.INDEX_NOT_FOUND, value)) {
             setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return;
         }
@@ -273,7 +276,8 @@ public class TreeViewerManager extends ManagerPackage {
     }
 
     public String formatValue(TreePlannerParameter parameter) {
-        return PlannerFieldUtility.format(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter);
+        return PlannerFieldUtility.format(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter,
+                EngineSetting.INDEX_NOT_FOUND);
     }
 
     // Actions \\

@@ -1028,6 +1028,7 @@ public class NpcManager extends ManagerPackage {
                 * scale,
                 (min.z + drawBody(entityInstance, EntitySetting.NPC_SIZE_SALT + EngineSetting.AXIS_Z) * (max.z - min.z))
                 * scale);
+        entityInstance.setSize(entityInstance.getSize());
 
         if (raceData.hasAgeShape() && entityInstance.hasAppearance()) {
 

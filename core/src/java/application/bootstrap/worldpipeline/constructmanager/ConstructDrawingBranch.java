@@ -19,6 +19,8 @@ import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.extras.Coordinate3Long;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -37,7 +39,13 @@ class ConstructDrawingBranch extends BranchPackage {
      * storey cell by cell, the higher the likelier. Nothing is required of a
      * drawing: whatever is drawn is built, so a ruin is drawn as one. Every
      * octant is laid by role into one map of blocks, four bits to an octant,
-     * which ConstructBuilder turns into blocks of the drawing's materials;
+     * which ConstructBuilder turns into blocks of the drawing's materials.
+     * Each block also keeps, for every role it holds, the way that role's
+     * outside faces: a wall faces the open ground its storey's floors and
+     * walls do not enclose, a wall with no open ground beside it is laid as
+     * a partition, a roof faces down its slope to its nearest eave and a
+     * gable out past its roof's edge, so two-sided materials show their
+     * finish outside and their lining within;
      * wear is drawn from the construct's name seed, so a construct crumbles
      * the same way every time it is built. Its furniture stands on the floor
      * of its storey. Bootstrap-only.
@@ -49,10 +57,18 @@ class ConstructDrawingBranch extends BranchPackage {
 
     // Octants
     private Long2IntOpenHashMap block2Octants;
+    private Long2IntOpenHashMap block2Facings;
     private int topOctantY;
+
+    // Enclosure
+    private IntOpenHashSet barrierCells;
+    private IntOpenHashSet floorCells;
+    private IntOpenHashSet openCells;
+    private IntArrayList openQueue;
 
     // Roof
     private IntOpenHashSet roofCells;
+    private int roofFacing;
 
     // Internal \\
 
@@ -61,6 +77,13 @@ class ConstructDrawingBranch extends BranchPackage {
 
         // Octants
         this.block2Octants = new Long2IntOpenHashMap();
+        this.block2Facings = new Long2IntOpenHashMap();
+
+        // Enclosure
+        this.barrierCells = new IntOpenHashSet();
+        this.floorCells = new IntOpenHashSet();
+        this.openCells = new IntOpenHashSet();
+        this.openQueue = new IntArrayList();
 
         // Roof
         this.roofCells = new IntOpenHashSet();
@@ -83,6 +106,7 @@ class ConstructDrawingBranch extends BranchPackage {
         int storeyCount = storeysArpg.size();
 
         block2Octants.clear();
+        block2Facings.clear();
         topOctantY = 0;
 
         for (int storey = 0; storey < storeyCount; storey++)
@@ -109,13 +133,12 @@ class ConstructDrawingBranch extends BranchPackage {
 
         int storeyTop = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS - 1;
 
+        resolveOpenCells(storeyArpg);
         layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FLOORS, baseY, 0, 0,
                 ConstructDrawingRole.FLOOR.getCode());
-        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WALLS, baseY, 1, storeyTop,
-                ConstructDrawingRole.WALL.getCode());
-        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_HALF_WALLS, baseY, 1,
-                WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS,
-                ConstructDrawingRole.WALL.getCode());
+        layWalls(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WALLS, baseY, storeyTop);
+        layWalls(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_HALF_WALLS, baseY,
+                WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS);
         layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_RAILINGS, baseY, 1,
                 WorldSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS,
                 ConstructDrawingRole.BEAM.getCode());
@@ -146,6 +169,140 @@ class ConstructDrawingBranch extends BranchPackage {
             for (int y = baseY + fromOctant; y <= baseY + toOctant; y++)
                 setOctant(toU(cell), y, toV(cell), code);
         }
+    }
+
+    private void layWalls(ArpgObjectStruct storeyArpg, String key, int baseY, int toOctant) {
+
+        ArpgBufferStruct cells = findCells(storeyArpg, key);
+
+        if (cells == null)
+            return;
+
+        for (int i = 0; i < cells.size(); i++) {
+
+            int cell = cells.getInt(i);
+            int u = toU(cell);
+            int v = toV(cell);
+            int facing = resolveOpenFacing(u, v);
+            int code = facing == WorldSetting.CONSTRUCT_DRAWING_FACING_NONE
+                    ? ConstructDrawingRole.PARTITION.getCode()
+                    : ConstructDrawingRole.WALL.getCode();
+
+            for (int y = baseY + 1; y <= baseY + toOctant; y++) {
+                setOctant(u, y, v, code);
+                setFacing(u, y, v, code, facing);
+            }
+        }
+    }
+
+    // Enclosure \\
+
+    private void resolveOpenCells(ArpgObjectStruct storeyArpg) {
+
+        barrierCells.clear();
+        floorCells.clear();
+        openCells.clear();
+        openQueue.clear();
+
+        for (String key : WorldSetting.CONSTRUCT_DRAWING_BARRIER_KEYS)
+            collectCells(storeyArpg, key, barrierCells);
+
+        collectCells(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FLOORS, floorCells);
+
+        int minU = Integer.MAX_VALUE;
+        int minV = Integer.MAX_VALUE;
+        int maxU = Integer.MIN_VALUE;
+        int maxV = Integer.MIN_VALUE;
+        IntIterator barriers = barrierCells.iterator();
+
+        while (barriers.hasNext()) {
+
+            int cell = barriers.nextInt();
+
+            minU = Math.min(minU, toU(cell));
+            minV = Math.min(minV, toV(cell));
+            maxU = Math.max(maxU, toU(cell));
+            maxV = Math.max(maxV, toV(cell));
+        }
+
+        if (minU > maxU)
+            return;
+
+        for (int u = minU - 1; u <= maxU + 1; u++) {
+            openFrom(u, minV - 1, minU, minV, maxU, maxV);
+            openFrom(u, maxV + 1, minU, minV, maxU, maxV);
+        }
+
+        for (int v = minV; v <= maxV; v++) {
+            openFrom(minU - 1, v, minU, minV, maxU, maxV);
+            openFrom(maxU + 1, v, minU, minV, maxU, maxV);
+        }
+
+        for (int i = 0; i < openQueue.size(); i++) {
+
+            int cell = openQueue.getInt(i);
+
+            for (int turn = 0; turn < WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT; turn++)
+                openFrom(
+                        toU(cell) + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
+                        toV(cell) + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn],
+                        minU, minV, maxU, maxV);
+        }
+    }
+
+    private void collectCells(ArpgObjectStruct storeyArpg, String key, IntOpenHashSet out) {
+
+        ArpgBufferStruct cells = findCells(storeyArpg, key);
+
+        if (cells == null)
+            return;
+
+        for (int i = 0; i < cells.size(); i++)
+            out.add(cells.getInt(i) & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK);
+    }
+
+    private void openFrom(int u, int v, int minU, int minV, int maxU, int maxV) {
+
+        if (u < minU - 1 || v < minV - 1 || u > maxU + 1 || v > maxV + 1)
+            return;
+
+        int cell = toOpenCell(u, v);
+
+        if (openCells.contains(cell))
+            return;
+
+        if (u >= minU && v >= minV && u <= maxU && v <= maxV) {
+
+            int drawnCell = toCell(u, v);
+
+            if (barrierCells.contains(drawnCell) || floorCells.contains(drawnCell))
+                return;
+        }
+
+        openCells.add(cell);
+        openQueue.add(cell);
+    }
+
+    private int resolveOpenFacing(int u, int v) {
+
+        if (openCells.isEmpty())
+            return WorldSetting.CONSTRUCT_DRAWING_FACING_NONE;
+
+        for (int turn = 0; turn < WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT; turn++)
+            if (isOpen(u + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
+                    v + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn]))
+                return WorldSetting.CONSTRUCT_DRAWING_TURN_FACINGS[turn];
+
+        return WorldSetting.CONSTRUCT_DRAWING_FACING_NONE;
+    }
+
+    private boolean isOpen(int u, int v) {
+        return openCells.contains(toOpenCell(u, v));
+    }
+
+    private int toOpenCell(int u, int v) {
+        return (u + WorldSetting.CONSTRUCT_DRAWING_OPEN_BORDER)
+                | ((v + WorldSetting.CONSTRUCT_DRAWING_OPEN_BORDER) << WorldSetting.CONSTRUCT_DRAWING_OPEN_BITS);
     }
 
     // Stairs \\
@@ -229,21 +386,29 @@ class ConstructDrawingBranch extends BranchPackage {
         int top = baseY + height;
         int roofCode = ConstructDrawingRole.ROOF.getCode();
 
-        for (int y = Math.max(baseY, top - fill); y <= top; y++)
+        for (int y = Math.max(baseY, top - fill); y <= top; y++) {
             setOctant(u, y, v, roofCode);
+            setFacing(u, y, v, roofCode, roofFacing);
+        }
 
-        if (!isRoofEdge(u, v))
+        int edgeFacing = resolveRoofEdgeFacing(u, v);
+
+        if (edgeFacing == WorldSetting.CONSTRUCT_DRAWING_FACING_NONE)
             return;
 
         int wallCode = ConstructDrawingRole.WALL.getCode();
 
-        for (int y = baseY; y < top - fill; y++)
+        for (int y = baseY; y < top - fill; y++) {
             setOctant(u, y, v, wallCode);
+            setFacing(u, y, v, wallCode, edgeFacing);
+        }
     }
 
     private int resolveRoofDistance(int u, int v, ConstructRoofKind kind, int turn) {
 
         int distance = kind.getSlopeCount() == 0 ? 0 : Integer.MAX_VALUE;
+
+        roofFacing = WorldSetting.CONSTRUCT_DRAWING_FACING_NONE;
 
         for (int i = 0; i < kind.getSlopeCount(); i++) {
 
@@ -255,21 +420,24 @@ class ConstructDrawingBranch extends BranchPackage {
             while (steps < distance && roofCells.contains(toCell(u + stepX * (steps + 1), v + stepZ * (steps + 1))))
                 steps++;
 
+            if (steps < distance)
+                roofFacing = WorldSetting.CONSTRUCT_DRAWING_TURN_FACINGS[slopeTurn];
+
             distance = Math.min(distance, steps);
         }
 
         return distance;
     }
 
-    private boolean isRoofEdge(int u, int v) {
+    private int resolveRoofEdgeFacing(int u, int v) {
 
         for (int turn = 0; turn < WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT; turn++)
             if (!roofCells.contains(toCell(
                     u + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
                     v + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn])))
-                return true;
+                return WorldSetting.CONSTRUCT_DRAWING_TURN_FACINGS[turn];
 
-        return false;
+        return WorldSetting.CONSTRUCT_DRAWING_FACING_NONE;
     }
 
     // Wear \\
@@ -364,6 +532,15 @@ class ConstructDrawingBranch extends BranchPackage {
         topOctantY = Math.max(topOctantY, y);
     }
 
+    private void setFacing(int u, int y, int v, int code, int facing) {
+
+        long block = Coordinate3Long.pack(u >> 1, y >> 1, v >> 1);
+        int shift = (code - 1) * WorldSetting.CONSTRUCT_DRAWING_FACING_BITS;
+
+        block2Facings.put(block, (block2Facings.get(block) & ~(WorldSetting.CONSTRUCT_DRAWING_FACING_MASK << shift))
+                | (facing << shift));
+    }
+
     // Cells \\
 
     private ArpgBufferStruct findCells(ArpgObjectStruct storeyArpg, String key) {
@@ -379,6 +556,11 @@ class ConstructDrawingBranch extends BranchPackage {
                     + " quarter turns, outside 0 to " + (WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + ".");
 
         return turn;
+    }
+
+    int getFacing(long block, int code) {
+        return (block2Facings.get(block) >>> ((code - 1) * WorldSetting.CONSTRUCT_DRAWING_FACING_BITS))
+                & WorldSetting.CONSTRUCT_DRAWING_FACING_MASK;
     }
 
     private int toU(int cell) {

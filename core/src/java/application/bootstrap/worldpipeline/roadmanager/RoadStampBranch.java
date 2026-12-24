@@ -29,7 +29,10 @@ class RoadStampBranch extends BranchPackage {
      * height, a half step above it where a smoothed slope climbs, the land is
      * filled up under it and cut away over it, and a shoulder edges it into
      * the land beside. A bridge lays its deck with a rail along each edge and
-     * stands pillars down to the ground every so many blocks along it. A
+     * stands pillars down to the ground every so many blocks along it; an
+     * arched bridge builds its pillars as piers the full width of its deck
+     * and springs a round masonry arch between each pair, its spandrels
+     * filled up to the deck. A
      * tunnel bores an arched passage, lowest at its walls, and lines its
      * floor, walls and ceiling. Surface blocks are drawn per column from the
      * road's weighted mix, salted by the world and the road, and every block
@@ -238,16 +241,51 @@ class RoadStampBranch extends BranchPackage {
                     resolveBlockID(roadPathStruct, roadBridgeStruct.getRailSlotID(),
                     roadBridgeStruct.getRailBlockID()));
 
-        boolean pillarRow = roadQueryStruct.getAlong() % roadBridgeStruct.getPillarSpacingBlocks()
-                < WorldSetting.ROAD_PILLAR_DEPTH_BLOCKS;
+        float local = roadQueryStruct.getAlong() % roadBridgeStruct.getPillarSpacingBlocks();
+        boolean pillarRow = local < WorldSetting.ROAD_PILLAR_DEPTH_BLOCKS;
+        short pillarBlockID = resolveBlockID(roadPathStruct, roadBridgeStruct.getPillarSlotID(),
+                roadBridgeStruct.getPillarBlockID());
+
+        if (roadBridgeStruct.isArch()) {
+            layArch(subChunks, roadBridgeStruct, local, pillarRow, deckY, localX, localZ, groundHeight,
+                    pillarBlockID);
+            return;
+        }
 
         if (!pillarRow || distance > halfWidth - WorldSetting.ROAD_RAIL_WIDTH_BLOCKS)
             return;
 
-        short pillarBlockID = resolveBlockID(roadPathStruct, roadBridgeStruct.getPillarSlotID(),
-                roadBridgeStruct.getPillarBlockID());
-
         for (int worldY = deckY - 1; worldY > groundHeight; worldY--)
+            ChunkWriteUtility.writeSolid(subChunks, localX, worldY, localZ, pillarBlockID);
+    }
+
+    private void layArch(
+            SubChunkInstance[] subChunks,
+            RoadBridgeStruct roadBridgeStruct,
+            float local,
+            boolean pillarRow,
+            int deckY,
+            int localX,
+            int localZ,
+            int groundHeight,
+            short pillarBlockID) {
+
+        int bottomY = groundHeight + 1;
+
+        if (!pillarRow) {
+
+            float span = roadBridgeStruct.getPillarSpacingBlocks() - WorldSetting.ROAD_PILLAR_DEPTH_BLOCKS;
+            float centred = (local - WorldSetting.ROAD_PILLAR_DEPTH_BLOCKS) / span
+                    * EngineSetting.HALVES_PER_WHOLE_FLOAT - 1f;
+            float rise = Math.max(0f, Math.min(span * EngineSetting.HALF,
+                    deckY - groundHeight - WorldSetting.ROAD_ARCH_RING_BLOCKS - 1));
+            float spring = deckY - WorldSetting.ROAD_ARCH_RING_BLOCKS - rise;
+
+            bottomY = Math.max(bottomY,
+                    (int) Math.ceil(spring + rise * Math.sqrt(Math.max(0f, 1f - centred * centred))));
+        }
+
+        for (int worldY = deckY - 1; worldY >= bottomY; worldY--)
             ChunkWriteUtility.writeSolid(subChunks, localX, worldY, localZ, pillarBlockID);
     }
 

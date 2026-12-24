@@ -10,7 +10,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.layout.LayoutKind;
+import application.bootstrap.worldpipeline.layout.LayoutPlacement;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
@@ -142,7 +142,7 @@ class NpcRepairBranch extends BranchPackage {
         settlementManager.findLot(worldHandle, layouts, homeX, npcTableStruct.getHomeY(resident), homeZ,
                 layoutVisitStruct);
 
-        return layoutVisitStruct.isFound() && layoutVisitStruct.getLayoutHandle().getKind() == LayoutKind.VILLAGE
+        return layoutVisitStruct.isFound() && layoutVisitStruct.getLayoutHandle().getPlacement() == LayoutPlacement.FREE
                 ? layoutVisitStruct.getPlan() : null;
     }
 

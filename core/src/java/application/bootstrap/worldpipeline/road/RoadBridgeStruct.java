@@ -7,7 +7,8 @@ public class RoadBridgeStruct extends StructPackage {
     /*
      * How a road crosses water or a deep fall: the deck it is carried on, the
      * rail along each edge, the pillars that stand down to the ground every
-     * so many blocks along it, and how far above the ground the road must
+     * so many blocks along it, whether it springs masonry arches between
+     * those pillars, and how far above the ground the road must
      * run before it takes to a bridge at all. Each block may be laid in an
      * architecture's block slot, RESERVED for none, so the architecture
      * building the road chooses what it is made of.
@@ -25,6 +26,7 @@ public class RoadBridgeStruct extends StructPackage {
 
     // Shape
     private final int pillarSpacingBlocks;
+    private final boolean arch;
     private final int minHeightBlocks;
 
     // Constructor \\
@@ -37,6 +39,7 @@ public class RoadBridgeStruct extends StructPackage {
             short railSlotID,
             short pillarSlotID,
             int pillarSpacingBlocks,
+            boolean arch,
             int minHeightBlocks) {
 
         // Blocks
@@ -51,6 +54,7 @@ public class RoadBridgeStruct extends StructPackage {
 
         // Shape
         this.pillarSpacingBlocks = pillarSpacingBlocks;
+        this.arch = arch;
         this.minHeightBlocks = minHeightBlocks;
     }
 
@@ -82,6 +86,10 @@ public class RoadBridgeStruct extends StructPackage {
 
     public int getPillarSpacingBlocks() {
         return pillarSpacingBlocks;
+    }
+
+    public boolean isArch() {
+        return arch;
     }
 
     public int getMinHeightBlocks() {

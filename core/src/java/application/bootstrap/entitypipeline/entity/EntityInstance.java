@@ -35,21 +35,22 @@ public class EntityInstance extends InstancePackage {
 
     /*
      * Runtime entity spawned by EntityManager, holding its template and all
-     * per-instance state. setWeight() keeps weight and body build in step,
-     * updateAnimation() is the one path that advances its animation tree,
-     * playing whatever action its hands are in over its movement — a weapon's
-     * own clip where the action carries one — getStat() reads a stat's total,
-     * resolved through ProgressionManager only once something it is built from
-     * has changed, getEyePosition() is the one place its eye — where it aims
-     * from — is placed, and getModelPoint() sets a point of its body in the
-     * world just where it is drawn; before each update its springs are told
-     * how it stands turned and sized and how far it travelled, across chunks
-     * as well, so its hair keeps its momentum. Its level, attributes, trades, skills, conduct,
-     * professions, nature and life live in their own handles, the same for a player as for
-     * any NPC, and it carries one of the genders its race allows, wearing the
-     * model that gender requires and moving by its animation tree. Its race is
-     * its template's until setRaceData() makes it another, as the creator
-     * does for a player choosing among the playable races.
+     * per-instance state. Its size is held to whole sub-voxels, so every body
+     * measures in sixteenths of a block. setWeight() keeps weight and body build
+     * in step, updateAnimation() is the one path that advances its animation tree,
+     * playing whatever action its hands are in over its movement — a weapon's own
+     * clip where the action carries one — getStat() reads a stat's total, resolved
+     * through ProgressionManager only once something it is built from has changed,
+     * getEyePosition() is the one place its eye — where it aims from — is placed,
+     * and getModelPoint() sets a point of its body in the world just where it is
+     * drawn; before each update its springs are told how it stands turned and
+     * sized and how far it travelled, across chunks as well, so its hair keeps its
+     * momentum. Its level, attributes, trades, skills, conduct, professions,
+     * nature and life live in their own handles, the same for a player as for any
+     * NPC, and it carries one of the genders its race allows, wearing the model
+     * that gender requires and moving by its animation tree. Its race is its
+     * template's until setRaceData() makes it another, as the creator does for a
+     * player choosing among the playable races.
      */
 
     // Internal
@@ -182,6 +183,8 @@ public class EntityInstance extends InstancePackage {
         // Runtime
         this.size = size;
         this.weight = weight;
+
+        snapSize();
 
         // Animation
         this.animationStateHandle = create(AnimationStateHandle.class);
@@ -435,7 +438,19 @@ public class EntityInstance extends InstancePackage {
     }
 
     public void setSize(Vector3 size) {
+
         this.size = size;
+
+        snapSize();
+    }
+
+    private void snapSize() {
+        size.set(snapLength(size.x), snapLength(size.y), snapLength(size.z));
+    }
+
+    private static float snapLength(float length) {
+        return Math.max(1, Math.round(length * EngineSetting.SUB_VOXEL_RESOLUTION))
+                / (float) EngineSetting.SUB_VOXEL_RESOLUTION;
     }
 
     public float getWeight() {

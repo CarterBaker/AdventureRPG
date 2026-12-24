@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.rivermanager;
 
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
+import application.bootstrap.worldpipeline.river.RiverMeanderStruct;
 import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
@@ -16,7 +17,8 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
     /*
      * Thread-local scratch for planning one reach: the surface sample the
      * land is read through, the centreline as it is traced, smoothed, wound
-     * and resampled, flipping between two buffers, and per final point the
+     * and resampled, flipping between two buffers, the meander line it is
+     * wound on with the ground under each node, and per final point the
      * ground, whether the sea or still water reaches it, the still water's
      * level and the biome whose river settings apply there, with the table
      * of distinct biomes the reach passes through. Filled and read by
@@ -39,6 +41,13 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
     // Trace
     float reliefSum;
     int reliefCount;
+
+    // Meander
+    RiverMeanderStruct meanderRiverMeanderStruct;
+    RiverMeanderStruct swapRiverMeanderStruct;
+    FloatArrayList meanderGround;
+    DoubleArrayList meanderCurvatures;
+    DoubleArrayList meanderRates;
 
     // Points
     FloatArrayList ground;
@@ -63,6 +72,13 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
         this.swapX = new DoubleArrayList();
         this.swapZ = new DoubleArrayList();
 
+        // Meander
+        this.meanderRiverMeanderStruct = new RiverMeanderStruct();
+        this.swapRiverMeanderStruct = new RiverMeanderStruct();
+        this.meanderGround = new FloatArrayList();
+        this.meanderCurvatures = new DoubleArrayList();
+        this.meanderRates = new DoubleArrayList();
+
         // Points
         this.ground = new FloatArrayList();
         this.sea = new BooleanArrayList();
@@ -83,6 +99,11 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
         swapZ.clear();
         reliefSum = 0f;
         reliefCount = 0;
+        meanderRiverMeanderStruct.clear();
+        swapRiverMeanderStruct.clear();
+        meanderGround.clear();
+        meanderCurvatures.clear();
+        meanderRates.clear();
         ground.clear();
         sea.clear();
         lakeLevels.clear();

@@ -25,7 +25,8 @@ class SettlementLinkBranch extends BranchPackage {
      * Async — plans the road joining two neighbouring settlements, as a layout
      * of its own measured around the first. It sets out from whichever exit
      * of the first faces the second best and arrives at whichever exit of
-     * the second faces back best, bending across the land between, its ends
+     * the second faces back best, routed over the land between, round hills
+     * and up slopes in switchbacks, its ends
      * pinned to the heights of the streets it joins so it meets them level.
      * Two settlements that both link by road are joined by their
      * architecture's road, any other pair by its path. Along the way side
@@ -92,19 +93,16 @@ class SettlementLinkBranch extends BranchPackage {
             boolean byRoad = fromSettlementPlanStruct.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD
                     && toSettlementPlanStruct.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD;
 
-            RoadPathUtility.buildCurve(
-                    fromSettlementPlanStruct.getExitX(fromExit), fromSettlementPlanStruct.getExitZ(fromExit),
-                    toFrameTransformStruct.mapX(toSettlementPlanStruct.getExitX(toExit),
-                    toSettlementPlanStruct.getExitZ(toExit)),
-                    toFrameTransformStruct.mapZ(toSettlementPlanStruct.getExitX(toExit),
-                    toSettlementPlanStruct.getExitZ(toExit)),
-                    WorldSetting.SETTLEMENT_LINK_BEND, layoutRandomStruct.nextSeed(), scratch.pointX, scratch.pointZ);
-
             ConstructHandle constructHandle = constructManager.resolveRoad(
                     byRoad ? LayoutRoadKind.ROAD : LayoutRoadKind.PATH, architectureHandle);
-            RoadPathStruct roadPathStruct = roadManager.planPath(
-                    worldHandle, constructHandle,
-                    architectureHandle, scratch.pointX, scratch.pointZ, fromSettlementPlanStruct.getExitY(fromExit),
+            RoadPathStruct roadPathStruct = roadManager.routePath(
+                    worldHandle, constructHandle, architectureHandle,
+                    fromSettlementPlanStruct.getExitX(fromExit), fromSettlementPlanStruct.getExitZ(fromExit),
+                    toFrameTransformStruct.mapX(toSettlementPlanStruct.getExitX(toExit),
+                            toSettlementPlanStruct.getExitZ(toExit)),
+                    toFrameTransformStruct.mapZ(toSettlementPlanStruct.getExitX(toExit),
+                            toSettlementPlanStruct.getExitZ(toExit)),
+                    scratch.pointX, scratch.pointZ, fromSettlementPlanStruct.getExitY(fromExit),
                     toSettlementPlanStruct.getExitY(toExit));
 
             LayoutDraftStruct layoutDraftStruct = new LayoutDraftStruct(worldHandle, fromX, fromZ, null,

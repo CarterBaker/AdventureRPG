@@ -4,6 +4,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRow
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.propertiespipeline.PropertiesSetting;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
@@ -24,6 +25,9 @@ public final class PlannerFieldUtility extends EngineUtility {
      * steps or to a value typed, within its bounds, the two ends of a range
      * never crossing; a choice cycles round its names. A field the file
      * leaves out reads as its fallback and is written in on its first edit.
+     * A parameter's group may also name an array of objects, the element
+     * given picking which of them it lies in, as the steps of a layout do;
+     * no element is given for a group that is an object or the file itself.
      */
 
     // Rows \\
@@ -32,16 +36,17 @@ public final class PlannerFieldUtility extends EngineUtility {
             InfoManager infoManager,
             String schemaName,
             String entryName,
-            PlannerParameter parameter) {
+            PlannerParameter parameter,
+            int element) {
 
-        String text = format(infoManager, schemaName, entryName, parameter);
+        String text = format(infoManager, schemaName, entryName, parameter, element);
 
         if (parameter.getChoices() != null)
             return CharacterViewRowStruct.choice(parameter.name(), parameter.getLabel(), text);
 
         return CharacterViewRowStruct.ranged(
                 parameter.name(), parameter.getLabel(), text,
-                read(infoManager, schemaName, entryName, parameter),
+                read(infoManager, schemaName, entryName, parameter, element),
                 parameter.getMin(), parameter.getMax(), parameter.getStep());
     }
 
@@ -49,9 +54,10 @@ public final class PlannerFieldUtility extends EngineUtility {
             InfoManager infoManager,
             String schemaName,
             String entryName,
-            PlannerParameter parameter) {
+            PlannerParameter parameter,
+            int element) {
 
-        float value = read(infoManager, schemaName, entryName, parameter);
+        float value = read(infoManager, schemaName, entryName, parameter, element);
 
         if (parameter.getChoices() != null)
             return parameter.getChoices().getEnumConstants()[Math.round(value)].name().toLowerCase();
@@ -77,16 +83,17 @@ public final class PlannerFieldUtility extends EngineUtility {
             InfoManager infoManager,
             String schemaName,
             String entryName,
-            PlannerParameter parameter) {
+            PlannerParameter parameter,
+            int element) {
 
         InfoEntryStruct infoEntryStruct = findEntry(infoManager, schemaName, entryName);
 
-        return infoEntryStruct != null ? read(infoEntryStruct.getArpg(), parameter) : parameter.getFallback();
+        return infoEntryStruct != null ? read(infoEntryStruct.getArpg(), parameter, element) : parameter.getFallback();
     }
 
-    private static float read(ArpgObjectStruct entryArpg, PlannerParameter parameter) {
+    private static float read(ArpgObjectStruct entryArpg, PlannerParameter parameter, int element) {
 
-        ArpgElementStruct field = findField(entryArpg, parameter);
+        ArpgElementStruct field = findField(entryArpg, parameter, element);
 
         if (field == null || !field.isValue())
             return parameter.getFallback();
@@ -97,9 +104,9 @@ public final class PlannerFieldUtility extends EngineUtility {
         return field.getAsFloat();
     }
 
-    private static ArpgElementStruct findField(ArpgObjectStruct entryArpg, PlannerParameter parameter) {
+    private static ArpgElementStruct findField(ArpgObjectStruct entryArpg, PlannerParameter parameter, int element) {
 
-        ArpgObjectStruct group = findGroup(entryArpg, parameter);
+        ArpgObjectStruct group = findGroup(entryArpg, parameter, element);
 
         if (group == null || !group.has(parameter.getKey()))
             return null;
@@ -115,10 +122,16 @@ public final class PlannerFieldUtility extends EngineUtility {
         return field.getAsArray().get(parameter.getEnd());
     }
 
-    private static ArpgObjectStruct findGroup(ArpgObjectStruct entryArpg, PlannerParameter parameter) {
+    private static ArpgObjectStruct findGroup(ArpgObjectStruct entryArpg, PlannerParameter parameter, int element) {
 
         if (parameter.getGroup().isEmpty())
             return entryArpg;
+
+        if (element != EngineSetting.INDEX_NOT_FOUND)
+            return ArpgUtility.hasArray(entryArpg, parameter.getGroup())
+                    && entryArpg.getAsArray(parameter.getGroup()).size() > element
+                    ? entryArpg.getAsArray(parameter.getGroup()).get(element).getAsObject()
+                    : null;
 
         return ArpgUtility.hasObject(entryArpg, parameter.getGroup())
                 ? entryArpg.getAsObject(parameter.getGroup())
@@ -143,6 +156,7 @@ public final class PlannerFieldUtility extends EngineUtility {
             String schemaName,
             String entryName,
             PlannerParameter parameter,
+            int element,
             int steps) {
 
         if (findEntry(infoManager, schemaName, entryName) == null)
@@ -150,8 +164,9 @@ public final class PlannerFieldUtility extends EngineUtility {
 
         infoManager.editEntry(
                 schemaName, entryName, entryName,
-                entryArpg -> write(entryArpg, parameter, resolveValue(
-                        entryArpg, parameter, read(entryArpg, parameter) + parameter.getStep() * steps)));
+                entryArpg -> write(entryArpg, parameter, element, resolveValue(
+                        entryArpg, parameter, element,
+                        read(entryArpg, parameter, element) + parameter.getStep() * steps)));
 
         return true;
     }
@@ -161,6 +176,7 @@ public final class PlannerFieldUtility extends EngineUtility {
             String schemaName,
             String entryName,
             PlannerParameter parameter,
+            int element,
             float value) {
 
         if (findEntry(infoManager, schemaName, entryName) == null)
@@ -168,12 +184,16 @@ public final class PlannerFieldUtility extends EngineUtility {
 
         infoManager.editEntry(
                 schemaName, entryName, entryName,
-                entryArpg -> write(entryArpg, parameter, resolveValue(entryArpg, parameter, value)));
+                entryArpg -> write(entryArpg, parameter, element, resolveValue(entryArpg, parameter, element, value)));
 
         return true;
     }
 
-    private static float resolveValue(ArpgObjectStruct entryArpg, PlannerParameter parameter, float value) {
+    private static float resolveValue(
+            ArpgObjectStruct entryArpg,
+            PlannerParameter parameter,
+            int element,
+            float value) {
 
         if (parameter.getChoices() != null)
             return Math.floorMod((int) value, parameter.getChoices().getEnumConstants().length);
@@ -183,7 +203,7 @@ public final class PlannerFieldUtility extends EngineUtility {
         if (!parameter.isRangeEnd())
             return value;
 
-        float partner = read(entryArpg, findPartner(parameter));
+        float partner = read(entryArpg, findPartner(parameter), element);
 
         return parameter.getEnd() == 0 ? Math.min(value, partner) : Math.max(value, partner);
     }
@@ -204,23 +224,26 @@ public final class PlannerFieldUtility extends EngineUtility {
 
     // Write \\
 
-    private static void write(ArpgObjectStruct entryArpg, PlannerParameter parameter, float value) {
+    private static void write(ArpgObjectStruct entryArpg, PlannerParameter parameter, int element, float value) {
 
-        ArpgObjectStruct group = resolveGroup(entryArpg, parameter);
+        ArpgObjectStruct group = resolveGroup(entryArpg, parameter, element);
+
+        if (group == null)
+            return;
 
         if (!parameter.isRangeEnd()) {
             group.add(parameter.getKey(), toElement(parameter, value));
             return;
         }
 
-        resolveRange(entryArpg, group, parameter).set(parameter.getEnd(), toElement(parameter, value));
+        resolveRange(entryArpg, group, parameter, element).set(parameter.getEnd(), toElement(parameter, value));
     }
 
-    private static ArpgObjectStruct resolveGroup(ArpgObjectStruct entryArpg, PlannerParameter parameter) {
+    private static ArpgObjectStruct resolveGroup(ArpgObjectStruct entryArpg, PlannerParameter parameter, int element) {
 
-        ArpgObjectStruct group = findGroup(entryArpg, parameter);
+        ArpgObjectStruct group = findGroup(entryArpg, parameter, element);
 
-        if (group != null)
+        if (group != null || element != EngineSetting.INDEX_NOT_FOUND)
             return group;
 
         group = new ArpgObjectStruct();
@@ -232,7 +255,8 @@ public final class PlannerFieldUtility extends EngineUtility {
     private static ArpgArrayStruct resolveRange(
             ArpgObjectStruct entryArpg,
             ArpgObjectStruct group,
-            PlannerParameter parameter) {
+            PlannerParameter parameter,
+            int element) {
 
         ArpgElementStruct field = group.has(parameter.getKey()) ? group.get(parameter.getKey()) : null;
 
@@ -244,8 +268,8 @@ public final class PlannerFieldUtility extends EngineUtility {
         PlannerParameter high = parameter.getEnd() == 0 ? partner : parameter;
         ArpgArrayStruct range = new ArpgArrayStruct();
 
-        range.add(toElement(low, read(entryArpg, low)));
-        range.add(toElement(high, read(entryArpg, high)));
+        range.add(toElement(low, read(entryArpg, low, element)));
+        range.add(toElement(high, read(entryArpg, high, element)));
         group.add(parameter.getKey(), range);
 
         return range;

@@ -22,7 +22,7 @@ import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewSystem;
 import editor.bootstrap.constructeditorpipeline.util.VoxelPreviewUtility;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
-import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerNode;
+import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerLayer;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -164,15 +164,15 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         this.originZ = Math.floor(layoutPlanStruct.getMinZ()) - margin;
         this.originY = resolveLowestY(layoutPlanStruct) - margin;
 
-        if (!layoutPlannerManager.isHidden(LayoutPlannerNode.STREETS))
+        if (!layoutPlannerManager.isHidden(LayoutPlannerLayer.STREETS))
             for (int i = 0; i < layoutPlanStruct.getPaths().length; i++)
                 layRoad(layoutPlanStruct.getPaths()[i]);
 
-        if (!layoutPlannerManager.isHidden(LayoutPlannerNode.WALL))
+        if (!layoutPlannerManager.isHidden(LayoutPlannerLayer.WALL))
             for (int i = 0; i < layoutPlanStruct.getWalls().length; i++)
                 layWall(layoutPlanStruct.getWalls()[i]);
 
-        if (!layoutPlannerManager.isHidden(LayoutPlannerNode.LOTS))
+        if (!layoutPlannerManager.isHidden(LayoutPlannerLayer.LOTS))
             for (int i = 0; i < layoutPlanStruct.getLots().length; i++)
                 layLot(layoutPlanStruct.getLots()[i], layoutPlanStruct.getArchitectureHandle());
     }

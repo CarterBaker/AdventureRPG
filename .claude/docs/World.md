@@ -23,20 +23,32 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
   packed octant cells (across in the low 12 bits, along in the next 12, then a byte of the cell's own: a stair's turn,
   a cell's wear) for `floors`, `walls`, `half_walls`, `railings`, `windows`, `doorways`, `stairs`, `wear`; `roofs`
   (`flat`, `shed`, `gable`, `hip`, a `pitch` in octants per octant, a `turn`, `cells`; gable ends walled); `furniture`.
-  Each role's material is named in `materials` (`wall`, `window`, `beam`, `stair`, `roof`, `floor`: a whole bare block,
-  slotted so any architecture dresses it). Nothing is required or mirrored; wear crumbles a storey from its name seed,
+  Each role's material is named in `materials` (`wall`, `partition`, `window`, `beam`, `stair`, `roof`, `floor`: a
+  whole bare block, slotted so any architecture dresses it; a partition falls back to the wall). Walls are one octant
+  thick; a wall with open ground beside it faces out to it and one with rooms both sides is a partition, so two-sided
+  materials show finish outside and lining inside. Stairs are three octants wide; doorways are cut as drawn, a door
+  three octants wide. Nothing is required or mirrored; wear crumbles a storey from its name seed,
   the same every build.
-- **Layouts.** The shape of every place stood up from constructs (`assets/layouts/`, Layouts schema, `LayoutManager`),
-  its `kind` naming the formula:
-  - `village` grows round a centre role ringed by a round street, with spokes, lanes, lots, overpasses, wall and
-    outposts, simple constructs drawn by tag and roads by kind.
-  - `dungeon` (its `dungeon` object) stands a start-role partial at the site and joins fill-role pieces exit to
-    entrance, growing outward at random up to its piece count, a second exit followed at its branch chance, each piece
-    clear of the others and inside the radius, then lays the end role at the deepest exit and caps the rest
-    (`SettlementDungeonBranch`). A piece below ground is buried and never drawn from afar.
-  - A settlement is a village layout stood up in a world (`SettlementManager`, drawn from the site architecture's
+- **Layouts.** The shape of every place stood up from constructs (`assets/layouts/`, Layouts schema, `LayoutManager`):
+  its `placement` (`free`, grown by free settlement sites, or `placed`, only where a world names it), and its `steps`,
+  each a `part` run in order with only the keys that part reads and the `odds` it runs at all (owner's decision: one
+  formula and one branch per part, variety from data):
+  - `center` places its role by `site` (middle, high ground, hillside, waterside, edge); `ring` rings it with a street;
+    `spokes` run out from the heart, fanned by `spread_degrees`; `axis` is one main street through; `grid` lays
+    crossing streets; `lanes` branch off; `approach` winds from the streets up to a centre set apart; `wall` raises a
+    curtain wall with gates and towers; `overpasses` bridge buildings over spokes; `lots` line every street, stepped up
+    slopes when `terrace`; `trails` run out to outposts.
+  - `dungeon_start`, `dungeon_grow`, `dungeon_end`, `dungeon_cap` stand a start partial, join fill pieces exit to
+    entrance up to a count, opening further exits at a chance, lay the end piece at the deepest exit and cap the rest.
+    A piece below ground is buried and never drawn from afar.
+  - A settlement is a free layout stood up in a world (`SettlementManager`, drawn from the site architecture's
     `layouts`, all when it names none). A hand placement of kind `settlement` names any layout, dungeons included. No
     settlement types.
+- **Roads and rivers.** Spokes, axes, approaches, trails and the roads between settlements are routed over the land,
+  round hills and up slopes in switchbacks, tunnelling only where no way round is cheaper; grids, rings and lanes keep
+  the shape their part draws. Roads cut into slopes rather than ramp onto them, and a road with no tunnel climbs
+  steeper rather than trench through a hill. Bridges marked `arch` are masonry arches between piers. Rivers keep
+  draining to the sea; their bends are grown by a meander model within each reach's valley floor.
 
 ## The drafting table and the builder's bench
 

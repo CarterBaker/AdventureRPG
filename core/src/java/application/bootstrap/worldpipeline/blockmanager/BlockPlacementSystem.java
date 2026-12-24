@@ -10,11 +10,13 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.WorldSetting;
+import application.bootstrap.worldpipeline.block.BlockRotationType;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.liquidmanager.LiquidManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
 import application.bootstrap.worldpipeline.worldrendermanager.WorldRenderManager;
@@ -24,6 +26,7 @@ import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate3Int;
 import engine.util.mathematics.extras.Direction2Vector;
 import engine.util.mathematics.extras.Direction3Vector;
+import engine.util.mathematics.vectors.Vector3;
 
 public class BlockPlacementSystem extends SystemPackage {
 
@@ -36,7 +39,11 @@ public class BlockPlacementSystem extends SystemPackage {
      * lock. What a cell takes follows SubBlockUtility's one building rule,
      * and previewAgainstFace() answers by it without building. A cell whose
      * eighth sub-block is filled in becomes a whole block again, so a cell
-     * built up from pieces stores like any other block. editCoverage()
+     * built up from pieces stores like any other block. A two-sided block
+     * built into a cell faces its outside the way the run it joins does, the
+     * block below or above first and then one beside it whose outside lies
+     * across the step to it, or else toward whoever built it, and a piece
+     * added to its own block keeps that block's facing. editCoverage()
      * changes only the coverage grown over a cell, which touches no surface
      * but the cell's own, so it rebuilds the cell's subchunk alone. A cell's
      * content is never edited here: it is set by generation and goes the
@@ -67,6 +74,11 @@ public class BlockPlacementSystem extends SystemPackage {
     private int targetSubChunkY;
     private int targetPackedXYZ;
     private int targetOctant;
+
+    // Neighbour
+    private ChunkInstance neighbourChunkInstance;
+    private int neighbourSubChunkY;
+    private int neighbourPackedXYZ;
 
     // Internal \\
 
@@ -104,7 +116,7 @@ public class BlockPlacementSystem extends SystemPackage {
             return false;
 
         editCell(chunkInstance, blockCastStruct.getSubChunkY(), toHitXYZ(blockCastStruct), blockID,
-                GeometrySetting.SUB_BLOCK_MASK_FULL);
+                GeometrySetting.SUB_BLOCK_MASK_FULL, WorldSetting.DEFAULT_BLOCK_ORIENTATION);
 
         return true;
     }
@@ -121,25 +133,31 @@ public class BlockPlacementSystem extends SystemPackage {
         int mask = SubBlockUtility.resolveBrokenMask(subChunkInstance.getSubBlockMask(packedXYZ),
                 blockCastStruct.getHitOctant());
 
-        editCell(chunkInstance, blockCastStruct.getSubChunkY(), packedXYZ, subChunkInstance.getBlock(packedXYZ), mask);
+        editCell(chunkInstance, blockCastStruct.getSubChunkY(), packedXYZ, subChunkInstance.getBlock(packedXYZ), mask,
+                subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ));
 
         return true;
     }
 
-    public boolean placeSubBlockAgainstFace(BlockCastStruct blockCastStruct, short blockID) {
-        return placeAgainstFace(blockCastStruct, blockID, true);
+    public boolean placeSubBlockAgainstFace(BlockCastStruct blockCastStruct, short blockID, Vector3 viewDirection) {
+        return placeAgainstFace(blockCastStruct, blockID, true, viewDirection);
     }
 
     public boolean placeSubBlock(ChunkInstance chunkInstance, int subChunkY, int packedXYZ, int octant, short blockID) {
-        return placeInCell(chunkInstance, subChunkY, packedXYZ, octant, blockID, true);
+        return placeInCell(chunkInstance, subChunkY, packedXYZ, octant, blockID, true, null);
     }
 
-    private boolean placeAgainstFace(BlockCastStruct blockCastStruct, short blockID, boolean subBlock) {
+    private boolean placeAgainstFace(
+            BlockCastStruct blockCastStruct,
+            short blockID,
+            boolean subBlock,
+            Vector3 viewDirection) {
 
         if (!resolveTarget(blockCastStruct))
             return false;
 
-        return placeInCell(targetChunkInstance, targetSubChunkY, targetPackedXYZ, targetOctant, blockID, subBlock);
+        return placeInCell(targetChunkInstance, targetSubChunkY, targetPackedXYZ, targetOctant, blockID, subBlock,
+                viewDirection);
     }
 
     public boolean previewAgainstFace(
@@ -211,14 +229,16 @@ public class BlockPlacementSystem extends SystemPackage {
             int packedXYZ,
             int octant,
             short blockID,
-            boolean subBlock) {
+            boolean subBlock,
+            Vector3 viewDirection) {
 
         int mask = resolveCellMask(chunkInstance, subChunkY, packedXYZ, octant, blockID, subBlock);
 
         if (mask == GeometrySetting.SUB_BLOCK_MASK_REFUSED)
             return false;
 
-        editCell(chunkInstance, subChunkY, packedXYZ, blockID, mask);
+        editCell(chunkInstance, subChunkY, packedXYZ, blockID, mask,
+                resolveOrientation(chunkInstance, subChunkY, packedXYZ, blockID, viewDirection));
 
         return true;
     }
@@ -294,9 +314,90 @@ public class BlockPlacementSystem extends SystemPackage {
                 blockCastStruct.getBlockZ());
     }
 
+    // Orientation \\
+
+    private short resolveOrientation(
+            ChunkInstance chunkInstance,
+            int subChunkY,
+            int packedXYZ,
+            short blockID,
+            Vector3 viewDirection) {
+
+        if (blockManager.getBlockHandleFromBlockID(blockID).getRotationType() != BlockRotationType.CARDINAL)
+            return WorldSetting.DEFAULT_BLOCK_ORIENTATION;
+
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
+
+        if (subChunkInstance.getBlock(packedXYZ) == blockID)
+            return subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ);
+
+        for (Direction3Vector direction3Vector : WorldSetting.SIDED_RUN_DIRECTIONS) {
+
+            if (!resolveNeighbour(chunkInstance, subChunkY, packedXYZ, direction3Vector))
+                continue;
+
+            SubChunkInstance neighbourSubChunkInstance = neighbourChunkInstance.getSubChunk(neighbourSubChunkY);
+
+            if (blockManager.getBlockHandleFromBlockID(neighbourSubChunkInstance.getBlock(neighbourPackedXYZ))
+                    .getRotationType() != BlockRotationType.CARDINAL)
+                continue;
+
+            short orientation = neighbourSubChunkInstance.getBlockRotationPaletteHandle().getBlock(neighbourPackedXYZ);
+            Direction3Vector outside = Direction3Vector.LATERAL[orientation % WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT];
+
+            if (outside.x * direction3Vector.x + outside.z * direction3Vector.z == 0)
+                return orientation;
+        }
+
+        return faceViewer(viewDirection);
+    }
+
+    private boolean resolveNeighbour(
+            ChunkInstance chunkInstance,
+            int subChunkY,
+            int packedXYZ,
+            Direction3Vector direction3Vector) {
+
+        this.neighbourChunkInstance = chunkInstance;
+        this.neighbourSubChunkY = subChunkY;
+        this.neighbourPackedXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction3Vector);
+
+        if (!ChunkCoordinateUtility.isAtEdge(packedXYZ, direction3Vector))
+            return true;
+
+        if (direction3Vector == Direction3Vector.UP || direction3Vector == Direction3Vector.DOWN) {
+
+            this.neighbourSubChunkY += direction3Vector.y;
+            return neighbourSubChunkY >= 0 && neighbourSubChunkY < worldHeight;
+        }
+
+        this.neighbourChunkInstance =
+                chunkInstance.getChunkNeighbors().getNeighborChunk(direction3Vector.to2D().index);
+
+        return neighbourChunkInstance != null;
+    }
+
+    private short faceViewer(Vector3 viewDirection) {
+
+        if (viewDirection == null)
+            return WorldSetting.DEFAULT_BLOCK_ORIENTATION;
+
+        Direction3Vector outside = Math.abs(viewDirection.x) >= Math.abs(viewDirection.z)
+                ? Direction3Vector.getDirectionX(viewDirection.x > 0 ? -1 : 1)
+                : Direction3Vector.getDirectionZ(viewDirection.z > 0 ? -1 : 1);
+
+        return ConstructPlacementUtility.encodeOrientation(Direction3Vector.UP, outside.ordinal());
+    }
+
     // Edit \\
 
-    private void editCell(ChunkInstance chunkInstance, int subChunkY, int packedXYZ, short blockID, int mask) {
+    private void editCell(
+            ChunkInstance chunkInstance,
+            int subChunkY,
+            int packedXYZ,
+            short blockID,
+            int mask,
+            short orientation) {
 
         SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
         ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
@@ -306,10 +407,12 @@ public class BlockPlacementSystem extends SystemPackage {
         try {
             short priorBlockID = subChunkInstance.getBlock(packedXYZ);
             int priorMask = subChunkInstance.getSubBlockMask(packedXYZ);
+            short priorOrientation = subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ);
             short priorCoverage = subChunkInstance.getCoverage(packedXYZ);
 
-            writeCell(subChunkInstance, packedXYZ, blockID, mask);
-            saveManager.recordCell(chunkInstance, subChunkY, packedXYZ, priorBlockID, priorMask, priorCoverage);
+            writeCell(subChunkInstance, packedXYZ, blockID, mask, orientation);
+            saveManager.recordCell(chunkInstance, subChunkY, packedXYZ, priorBlockID, priorMask, priorOrientation,
+                    priorCoverage);
             settleCell(chunkInstance, subChunkY, packedXYZ);
         } finally {
             chunkDataSyncContainer.release();
@@ -356,9 +459,15 @@ public class BlockPlacementSystem extends SystemPackage {
                 rebuildNeighbourChunk(chunkInstance, subChunkY, packedXYZ, direction);
     }
 
-    public void writeCell(SubChunkInstance subChunkInstance, int packedXYZ, short blockID, int mask) {
+    public void writeCell(
+            SubChunkInstance subChunkInstance,
+            int packedXYZ,
+            short blockID,
+            int mask,
+            short orientation) {
 
         subChunkInstance.setSubBlocks(packedXYZ, blockID, mask);
+        subChunkInstance.getBlockRotationPaletteHandle().setBlock(packedXYZ, orientation);
 
         if (mask == GeometrySetting.SUB_BLOCK_MASK_FULL
                 && blockManager.getGeometryFromBlockID(blockID) == DynamicGeometryType.LIQUID)
@@ -452,7 +561,8 @@ public class BlockPlacementSystem extends SystemPackage {
             subChunkInstance.setCoverage(packedXYZ, coverage);
             saveManager.recordCell(
                     chunkInstance, subChunkY, packedXYZ,
-                    subChunkInstance.getBlock(packedXYZ), subChunkInstance.getSubBlockMask(packedXYZ), priorCoverage);
+                    subChunkInstance.getBlock(packedXYZ), subChunkInstance.getSubBlockMask(packedXYZ),
+                    subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ), priorCoverage);
 
             rebuildSubChunk(chunkInstance, subChunkY);
             mergeAndRender(chunkInstance);

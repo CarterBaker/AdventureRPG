@@ -6,7 +6,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
-import application.bootstrap.worldpipeline.layout.LayoutKind;
+import application.bootstrap.worldpipeline.layout.LayoutPart;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
@@ -18,6 +18,7 @@ import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
+import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerLayer;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerNode;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerParameter;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerRole;
@@ -25,6 +26,7 @@ import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
 import editor.bootstrap.propertiespipeline.util.PlannerFieldUtility;
 import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
+import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgArrayStruct;
@@ -37,18 +39,21 @@ public class LayoutPlannerManager extends ManagerPackage {
     /*
      * Owns the Layout Planner's shared state: the layout designed, the one
      * the Hierarchy and the Palette tab pick, the node of it picked in the
-     * Layers tab, which nodes the preview hides, the kind of road the Roads
+     * Layers tab and for a Step node which step, which layers the preview
+     * hides, the kind of road the Roads
      * node edits, and how the preview is planned: the architecture it is
      * built in, empty for the one the ground under it picks, the numbered
      * variant it is planned from and the site it stands at, among the places
      * the world names. The Layers tab lists the layout as nodes, Layout the
-     * root and under it the stages its kind is planned through, each labelled
-     * with what its fields say; the Properties tab holds the fields of the
-     * node picked, each with a slider and a typed value, edited through
-     * PlannerFieldUtility in the layout's entry or, for the Roads node, in
-     * the road construct the preview's architecture draws for the kind
-     * picked, and its roles, each stepped round every tag a construct of the
-     * type it draws carries, a dungeon's end and cap also round none. Every
+     * root and under it Ground, Roads and every step it is planned through,
+     * each labelled with what its fields say and each step's eye hiding the
+     * layer its part lays; the Properties tab holds the fields of the node
+     * picked, each with a slider and a typed value, edited through
+     * PlannerFieldUtility in the layout's entry, in the step picked among its
+     * steps, or, for the Roads node, in the road construct the preview's
+     * architecture draws for the kind picked, a step showing only what its
+     * part reads, and its roles, each stepped round every tag a construct of
+     * the type its part draws carries. Every
      * road and partial construct edited, here, in the Connections tab or in
      * the Info Panel, is rebuilt live, saved or not, and the active world
      * restreams with it. The Tools tab's Preview actions plan the next
@@ -65,6 +70,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     // Choice
     private String layoutName;
     private LayoutPlannerNode node;
+    private int stepIndex;
     private boolean[] hidden;
     private LayoutRoadKind roadKind;
 
@@ -85,7 +91,8 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         // Choice
         this.node = LayoutPlannerNode.LAYOUT;
-        this.hidden = new boolean[LayoutPlannerNode.values().length];
+        this.stepIndex = EngineSetting.INDEX_NOT_FOUND;
+        this.hidden = new boolean[LayoutPlannerLayer.values().length];
         this.roadKind = LayoutRoadKind.STREET;
 
         // Preview
@@ -142,15 +149,12 @@ public class LayoutPlannerManager extends ManagerPackage {
     }
 
     private void settleNode() {
-        if (!node.shapes(resolveKind()))
-            this.node = LayoutPlannerNode.LAYOUT;
-    }
 
-    private LayoutKind resolveKind() {
+        if (node != LayoutPlannerNode.STEP || findStepPart(stepIndex) != null)
+            return;
 
-        InfoEntryStruct infoEntryStruct = findEntry();
-
-        return infoEntryStruct != null ? LayoutKind.read(infoEntryStruct.getArpg()) : LayoutKind.VILLAGE;
+        this.node = LayoutPlannerNode.LAYOUT;
+        this.stepIndex = EngineSetting.INDEX_NOT_FOUND;
     }
 
     public boolean focusLayout() {
@@ -237,48 +241,80 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        LayoutPlannerNode[] nodes = LayoutPlannerNode.values();
-        LayoutKind kind = resolveKind();
         LayerNodeStruct rootLayerNodeStruct = new LayerNodeStruct(
-                nodes[0].name(), describeNode(nodes[0]), true, false, true);
+                LayoutPlannerNode.LAYOUT.name(), describeNode(LayoutPlannerNode.LAYOUT, EngineSetting.INDEX_NOT_FOUND),
+                true, false, true);
 
-        if (node == nodes[0])
+        if (node == LayoutPlannerNode.LAYOUT)
             rootLayerNodeStruct.markChosen();
 
-        for (int i = 1; i < nodes.length; i++)
-            if (nodes[i].shapes(kind))
-                rootLayerNodeStruct.addChild(new LayerNodeStruct(
-                        nodes[i].name(), describeNode(nodes[i]), nodes[i] == node,
-                        nodes[i].hideable, !hidden[i]));
+        rootLayerNodeStruct.addChild(buildFixedLayer(LayoutPlannerNode.GROUND));
+        rootLayerNodeStruct.addChild(buildFixedLayer(LayoutPlannerNode.ROADS));
+
+        for (int i = 0; i < countSteps(); i++) {
+
+            LayoutPart part = findStepPart(i);
+
+            if (part == null)
+                continue;
+
+            rootLayerNodeStruct.addChild(new LayerNodeStruct(
+                    LayoutPlannerSetting.LAYOUT_PLANNER_STEP_KEY_PREFIX + i,
+                    describeNode(LayoutPlannerNode.STEP, i),
+                    node == LayoutPlannerNode.STEP && stepIndex == i, true,
+                    !hidden[LayoutPlannerLayer.of(part).ordinal()]));
+        }
 
         roots.add(rootLayerNodeStruct);
     }
 
+    private LayerNodeStruct buildFixedLayer(LayoutPlannerNode fixed) {
+        return new LayerNodeStruct(fixed.name(), describeNode(fixed, EngineSetting.INDEX_NOT_FOUND), node == fixed,
+                false, true);
+    }
+
     public void selectLayer(String layerKey) {
 
-        LayoutPlannerNode selected = LayoutPlannerNode.valueOf(layerKey);
+        boolean step = layerKey.startsWith(LayoutPlannerSetting.LAYOUT_PLANNER_STEP_KEY_PREFIX);
+        LayoutPlannerNode selected = step ? LayoutPlannerNode.STEP : LayoutPlannerNode.valueOf(layerKey);
+        int selectedStep = step ? toStepIndex(layerKey) : EngineSetting.INDEX_NOT_FOUND;
 
-        if (selected == node)
+        if (selected == node && selectedStep == stepIndex)
             return;
 
         this.node = selected;
+        this.stepIndex = selectedStep;
         notifyChanged();
     }
 
     public void toggleLayerShown(String layerKey) {
 
-        LayoutPlannerNode toggled = LayoutPlannerNode.valueOf(layerKey);
-
-        if (!toggled.hideable)
+        if (!layerKey.startsWith(LayoutPlannerSetting.LAYOUT_PLANNER_STEP_KEY_PREFIX))
             return;
 
-        hidden[toggled.ordinal()] = !hidden[toggled.ordinal()];
+        LayoutPart part = findStepPart(toStepIndex(layerKey));
+
+        if (part == null)
+            return;
+
+        int layer = LayoutPlannerLayer.of(part).ordinal();
+
+        hidden[layer] = !hidden[layer];
         notifyChanged();
     }
 
-    private String describeNode(LayoutPlannerNode described) {
+    private int toStepIndex(String layerKey) {
+        return Integer.parseInt(layerKey.substring(LayoutPlannerSetting.LAYOUT_PLANNER_STEP_KEY_PREFIX.length()));
+    }
 
+    private String describeNode(LayoutPlannerNode described, int step) {
+
+        LayoutPart part = described == LayoutPlannerNode.STEP ? findStepPart(step) : null;
         StringBuilder labelStringBuilder = new StringBuilder(described.displayName);
+
+        if (part != null)
+            labelStringBuilder.append(LayoutPlannerSetting.LAYOUT_PLANNER_STEP_NUMBER_SEPARATOR).append(step + 1).append(LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_SEPARATOR)
+                    .append(ArpgUtility.toEnumName(part));
 
         if (layoutName == null)
             return labelStringBuilder.toString();
@@ -288,16 +324,58 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         for (int i = 0; i < parameters.length && shown < LayoutPlannerSetting.LAYOUT_PLANNER_SUMMARY_PARAMETERS; i++) {
 
-            if (parameters[i].node != described)
+            if (!shows(parameters[i], described, part))
                 continue;
 
             labelStringBuilder.append(shown == 0
                     ? LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_SEPARATOR
-                    : LayoutPlannerSetting.LAYOUT_PLANNER_VALUE_SEPARATOR).append(formatValue(parameters[i]));
+                    : LayoutPlannerSetting.LAYOUT_PLANNER_VALUE_SEPARATOR)
+                    .append(formatValue(parameters[i], described == LayoutPlannerNode.STEP ? step
+                            : EngineSetting.INDEX_NOT_FOUND));
             shown++;
         }
 
         return labelStringBuilder.toString();
+    }
+
+    private boolean shows(LayoutPlannerParameter parameter, LayoutPlannerNode shownNode, LayoutPart part) {
+        return parameter.node == shownNode && (shownNode != LayoutPlannerNode.STEP || part != null
+                && (parameter.key.equals(WorldSetting.LAYOUT_KEY_ODDS) || part.readsKey(parameter.key)));
+    }
+
+    // Steps \\
+
+    private int countSteps() {
+
+        InfoEntryStruct infoEntryStruct = findEntry();
+
+        return infoEntryStruct != null && ArpgUtility.hasArray(infoEntryStruct.getArpg(), WorldSetting.LAYOUT_KEY_STEPS)
+                ? infoEntryStruct.getArpg().getAsArray(WorldSetting.LAYOUT_KEY_STEPS).size()
+                : 0;
+    }
+
+    private ArpgObjectStruct findStep(int step) {
+
+        if (step < 0 || step >= countSteps())
+            return null;
+
+        return findEntry().getArpg().getAsArray(WorldSetting.LAYOUT_KEY_STEPS).get(step).getAsObject();
+    }
+
+    private LayoutPart findStepPart(int step) {
+
+        ArpgObjectStruct stepArpg = findStep(step);
+        String partName = stepArpg != null ? ArpgUtility.getString(stepArpg, WorldSetting.LAYOUT_KEY_PART, "") : "";
+
+        for (LayoutPart part : LayoutPart.VALUES)
+            if (part.name().equalsIgnoreCase(partName))
+                return part;
+
+        return null;
+    }
+
+    private int resolveElement(LayoutPlannerParameter parameter) {
+        return parameter.node == LayoutPlannerNode.STEP ? stepIndex : EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Palette \\
@@ -347,20 +425,25 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         String schemaName = resolveSchema(node);
         String entryName = resolveEntryName(node);
+        LayoutPart part = node == LayoutPlannerNode.STEP ? findStepPart(stepIndex) : null;
         LayoutPlannerParameter[] parameters = LayoutPlannerParameter.values();
 
         for (int i = 0; i < parameters.length; i++) {
 
-            if (parameters[i].node != node)
+            if (!shows(parameters[i], node, part))
                 continue;
 
-            rows.add(PlannerFieldUtility.toRow(infoManager, schemaName, entryName, parameters[i]));
+            rows.add(PlannerFieldUtility.toRow(infoManager, schemaName, entryName, parameters[i],
+                    resolveElement(parameters[i])));
         }
+
+        if (part == null)
+            return;
 
         LayoutPlannerRole[] roles = LayoutPlannerRole.values();
 
         for (int i = 0; i < roles.length; i++)
-            if (roles[i].node == node)
+            if (part.readsKey(roles[i].key))
                 rows.add(CharacterViewRowStruct.choice(roles[i].name(), roles[i].label, describeRole(roles[i])));
     }
 
@@ -379,7 +462,8 @@ public class LayoutPlannerManager extends ManagerPackage {
         LayoutPlannerParameter parameter = LayoutPlannerParameter.valueOf(key);
 
         if (!PlannerFieldUtility.step(
-                infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter, steps)) {
+                infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter,
+                resolveElement(parameter), steps)) {
             setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return;
         }
@@ -428,7 +512,8 @@ public class LayoutPlannerManager extends ManagerPackage {
             return;
 
         if (!PlannerFieldUtility.set(
-                infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter, value)) {
+                infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter,
+                resolveElement(parameter), value)) {
             setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return;
         }
@@ -438,8 +523,12 @@ public class LayoutPlannerManager extends ManagerPackage {
     }
 
     private String formatValue(LayoutPlannerParameter parameter) {
+        return formatValue(parameter, resolveElement(parameter));
+    }
+
+    private String formatValue(LayoutPlannerParameter parameter, int element) {
         return PlannerFieldUtility.format(
-                infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter);
+                infoManager, resolveSchema(parameter.node), resolveEntryName(parameter.node), parameter, element);
     }
 
     private boolean isRoadKind(String key) {
@@ -454,19 +543,9 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     private String readRole(LayoutPlannerRole role) {
 
-        InfoEntryStruct infoEntryStruct = findEntry();
+        ArpgObjectStruct stepArpg = findStep(stepIndex);
 
-        if (infoEntryStruct == null)
-            return "";
-
-        ArpgObjectStruct holder =
-                role.group.isEmpty()
-                        ? infoEntryStruct.getArpg()
-                        : ArpgUtility.hasObject(infoEntryStruct.getArpg(), role.group)
-                        ? infoEntryStruct.getArpg().getAsObject(role.group)
-                        : null;
-
-        return holder != null ? ArpgUtility.getString(holder, role.key, "") : "";
+        return stepArpg != null ? ArpgUtility.getString(stepArpg, role.key, "") : "";
     }
 
     private String describeRole(LayoutPlannerRole role) {
@@ -477,7 +556,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     }
 
     private boolean isRoleValid(LayoutPlannerRole role, String roleName) {
-        return role.optional && roleName.isEmpty() || gatherRoles(role).contains(roleName);
+        return gatherRoles(role).contains(roleName);
     }
 
     private void stepRole(LayoutPlannerRole role, int steps) {
@@ -494,42 +573,34 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     private void writeRole(LayoutPlannerRole role, String roleName) {
 
-        if (findEntry() == null) {
+        int step = stepIndex;
+
+        if (findStep(step) == null) {
             setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_NONE);
             return;
         }
 
         infoManager.editEntry(
-                InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName, layoutArpg -> {
-                    if (roleName.isEmpty())
-                        resolveGroup(layoutArpg, role.group).remove(role.key);
-                    else
-                        resolveGroup(layoutArpg, role.group).addProperty(role.key, roleName);
-                });
+                InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName,
+                layoutArpg -> layoutArpg.getAsArray(WorldSetting.LAYOUT_KEY_STEPS).get(step).getAsObject()
+                        .addProperty(role.key, roleName));
         setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_SET + role.label + " " + roleName);
-    }
-
-    private ArpgObjectStruct resolveGroup(ArpgObjectStruct layoutArpg, String group) {
-
-        if (group.isEmpty())
-            return layoutArpg;
-
-        if (!ArpgUtility.hasObject(layoutArpg, group))
-            layoutArpg.add(group, new ArpgObjectStruct());
-
-        return layoutArpg.getAsObject(group);
     }
 
     private ObjectArrayList<String> gatherRoles(LayoutPlannerRole role) {
 
         ObjectArrayList<String> roleNames = new ObjectArrayList<>();
         ObjectArrayList<InfoEntryStruct> constructs = infoManager.getEntries(InfoSetting.INFO_SCHEMA_CONSTRUCTS);
+        LayoutPart part = findStepPart(stepIndex);
+
+        if (part == null)
+            return roleNames;
 
         for (int i = 0; i < constructs.size(); i++) {
 
             ArpgObjectStruct constructArpg = constructs.get(i).getArpg();
 
-            if (ConstructType.read(constructArpg) != role.type
+            if (ConstructType.read(constructArpg) != part.getDrawnType()
                     || !ArpgUtility.hasArray(constructArpg, WorldSetting.CONSTRUCT_KEY_TAGS))
                 continue;
 
@@ -545,9 +616,6 @@ public class LayoutPlannerManager extends ManagerPackage {
         }
 
         roleNames.sort(null);
-
-        if (role.optional)
-            roleNames.add(0, "");
 
         return roleNames;
     }
@@ -629,8 +697,8 @@ public class LayoutPlannerManager extends ManagerPackage {
         return layoutName;
     }
 
-    public boolean isHidden(LayoutPlannerNode hiddenNode) {
-        return hidden[hiddenNode.ordinal()] && hiddenNode.shapes(resolveKind());
+    public boolean isHidden(LayoutPlannerLayer hiddenLayer) {
+        return hidden[hiddenLayer.ordinal()];
     }
 
     public String getArchitectureName() {

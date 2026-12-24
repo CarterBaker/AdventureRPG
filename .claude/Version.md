@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 230
-Task: CleanupAppearanceData
+Delivery: 231
+Task: BuildingKitLayoutsPaths
 Applied: 2026-12-24
 
 ## Log
@@ -240,3 +240,4 @@ Applied: 2026-12-24
 - 228, 2026-12-24, CleanupShaderBake
 - 229, 2026-12-24, CleanupItemKindsData
 - 230, 2026-12-24, CleanupAppearanceData
+- 231, 2026-12-24, BuildingKitLayoutsPaths

@@ -14,8 +14,8 @@ public class ChunkEditStruct extends StructPackage {
 
     /*
      * Every cell of one chunk the world was changed in after it was generated, in the chunk's canonical axes: the cell
-     * packed from its height and its place across and along the chunk, what it holds now, its block, sub-block mask and
-     * coverage, the calendar day it was last changed on, so its settlement can mend it in time, and, once the chunk has
+     * packed from its height and its place across and along the chunk, what it holds now, its block, sub-block mask,
+     * orientation and coverage, the calendar day it was last changed on, so its settlement can mend it in time, and, once the chunk has
      * generated this session, what generation stood there, so the cell can be given back. A cell edited again is
      * written over, so each is kept once whatever was done to it, and a cell brought back to what generation stood is
      * forgotten, the world needing nothing kept to stand it again.
@@ -26,6 +26,7 @@ public class ChunkEditStruct extends StructPackage {
     private final IntArrayList cells;
     private final ShortArrayList blocks;
     private final IntArrayList masks;
+    private final ShortArrayList orientations;
     private final ShortArrayList coverages;
     private final DoubleArrayList days;
 
@@ -33,6 +34,7 @@ public class ChunkEditStruct extends StructPackage {
     private final BooleanArrayList known;
     private final ShortArrayList originalBlocks;
     private final IntArrayList originalMasks;
+    private final ShortArrayList originalOrientations;
     private final ShortArrayList originalCoverages;
 
     // Constructor \\
@@ -45,6 +47,7 @@ public class ChunkEditStruct extends StructPackage {
         this.cells = new IntArrayList();
         this.blocks = new ShortArrayList();
         this.masks = new IntArrayList();
+        this.orientations = new ShortArrayList();
         this.coverages = new ShortArrayList();
         this.days = new DoubleArrayList();
 
@@ -52,22 +55,25 @@ public class ChunkEditStruct extends StructPackage {
         this.known = new BooleanArrayList();
         this.originalBlocks = new ShortArrayList();
         this.originalMasks = new IntArrayList();
+        this.originalOrientations = new ShortArrayList();
         this.originalCoverages = new ShortArrayList();
     }
 
     // Management \\
 
-    public void add(int cell, short blockID, int mask, short coverage, double day) {
+    public void add(int cell, short blockID, int mask, short orientation, short coverage, double day) {
 
         cell2Index.put(cell, cells.size());
         cells.add(cell);
         blocks.add(blockID);
         masks.add(mask);
+        orientations.add(orientation);
         coverages.add(coverage);
         days.add(day);
         known.add(false);
         originalBlocks.add(EngineSetting.REGISTRY_RESERVED_ID);
         originalMasks.add(GeometrySetting.SUB_BLOCK_MASK_EMPTY);
+        originalOrientations.add(WorldSetting.DEFAULT_BLOCK_ORIENTATION);
         originalCoverages.add(WorldSetting.COVERAGE_NONE);
     }
 
@@ -75,22 +81,25 @@ public class ChunkEditStruct extends StructPackage {
             int cell,
             short priorBlockID,
             int priorMask,
+            short priorOrientation,
             short priorCoverage,
             short blockID,
             int mask,
+            short orientation,
             short coverage,
             double day) {
 
         int index = cell2Index.get(cell);
 
         if (index == EngineSetting.INDEX_NOT_FOUND) {
-            add(cell, blockID, mask, coverage, day);
+            add(cell, blockID, mask, orientation, coverage, day);
             index = cells.size() - 1;
-            setOriginal(index, priorBlockID, priorMask, priorCoverage);
+            setOriginal(index, priorBlockID, priorMask, priorOrientation, priorCoverage);
         }
 
         blocks.set(index, blockID);
         masks.set(index, mask);
+        orientations.set(index, orientation);
         coverages.set(index, coverage);
         days.set(index, day);
 
@@ -98,11 +107,12 @@ public class ChunkEditStruct extends StructPackage {
             remove(index);
     }
 
-    public void setOriginal(int index, short blockID, int mask, short coverage) {
+    public void setOriginal(int index, short blockID, int mask, short orientation, short coverage) {
 
         known.set(index, true);
         originalBlocks.set(index, blockID);
         originalMasks.set(index, mask);
+        originalOrientations.set(index, orientation);
         originalCoverages.set(index, coverage);
     }
 
@@ -116,11 +126,13 @@ public class ChunkEditStruct extends StructPackage {
             cells.set(index, cells.getInt(last));
             blocks.set(index, blocks.getShort(last));
             masks.set(index, masks.getInt(last));
+            orientations.set(index, orientations.getShort(last));
             coverages.set(index, coverages.getShort(last));
             days.set(index, days.getDouble(last));
             known.set(index, known.getBoolean(last));
             originalBlocks.set(index, originalBlocks.getShort(last));
             originalMasks.set(index, originalMasks.getInt(last));
+            originalOrientations.set(index, originalOrientations.getShort(last));
             originalCoverages.set(index, originalCoverages.getShort(last));
             cell2Index.put(cells.getInt(index), index);
         }
@@ -128,11 +140,13 @@ public class ChunkEditStruct extends StructPackage {
         cells.removeInt(last);
         blocks.removeShort(last);
         masks.removeInt(last);
+        orientations.removeShort(last);
         coverages.removeShort(last);
         days.removeDouble(last);
         known.removeBoolean(last);
         originalBlocks.removeShort(last);
         originalMasks.removeInt(last);
+        originalOrientations.removeShort(last);
         originalCoverages.removeShort(last);
     }
 
@@ -162,6 +176,10 @@ public class ChunkEditStruct extends StructPackage {
         return masks.getInt(index);
     }
 
+    public short getOrientation(int index) {
+        return orientations.getShort(index);
+    }
+
     public short getCoverage(int index) {
         return coverages.getShort(index);
     }
@@ -174,6 +192,7 @@ public class ChunkEditStruct extends StructPackage {
         return known.getBoolean(index)
                 && blocks.getShort(index) == originalBlocks.getShort(index)
                 && masks.getInt(index) == originalMasks.getInt(index)
+                && orientations.getShort(index) == originalOrientations.getShort(index)
                 && coverages.getShort(index) == originalCoverages.getShort(index);
     }
 
@@ -183,6 +202,10 @@ public class ChunkEditStruct extends StructPackage {
 
     public int getOriginalMask(int index) {
         return originalMasks.getInt(index);
+    }
+
+    public short getOriginalOrientation(int index) {
+        return originalOrientations.getShort(index);
     }
 
     public short getOriginalCoverage(int index) {

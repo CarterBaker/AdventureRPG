@@ -16,6 +16,8 @@ public class LayoutPlannerSetting {
     public static final String LAYOUT_PLANNER_MESSAGE_ROAD_REFUSED = "Edit not applied live — ";
     public static final String LAYOUT_PLANNER_MESSAGE_ROAD_LIVE = "Rebuilt live: ";
     public static final String LAYOUT_PLANNER_LABEL_SEPARATOR = "  ·  ";
+    public static final String LAYOUT_PLANNER_STEP_KEY_PREFIX = "STEP_";
+    public static final String LAYOUT_PLANNER_STEP_NUMBER_SEPARATOR = " ";
     public static final int LAYOUT_PLANNER_SUMMARY_PARAMETERS = 2;
     public static final String LAYOUT_PLANNER_VALUE_SEPARATOR = " / ";
     public static final String LAYOUT_PLANNER_PALETTE_LAYOUTS = "Layouts";
@@ -41,26 +43,19 @@ public class LayoutPlannerSetting {
     public static final float LAYOUT_PLANNER_DEFAULT_RADIUS_BLOCKS = 90f;
     public static final float LAYOUT_PLANNER_MAX_HEIGHT_BLOCKS = 2048f;
     public static final float LAYOUT_PLANNER_MAX_SLOPE_BLOCKS = 64f;
-    public static final float LAYOUT_PLANNER_MAX_SPOKES = 12f;
     public static final float LAYOUT_PLANNER_MAX_STREET_BLOCKS = 256f;
-    public static final float LAYOUT_PLANNER_MAX_BRANCHES = 8f;
     public static final float LAYOUT_PLANNER_MAX_ROAD_WIDTH_BLOCKS = 12f;
     public static final float LAYOUT_PLANNER_DEFAULT_ROAD_WIDTH_BLOCKS = 4f;
     public static final float LAYOUT_PLANNER_MAX_ROAD_CLEARANCE_BLOCKS = 16f;
     public static final float LAYOUT_PLANNER_MAX_SETBACK_BLOCKS = 8f;
     public static final float LAYOUT_PLANNER_MAX_LOTS = 200f;
-    public static final float LAYOUT_PLANNER_MAX_OVERPASSES = 8f;
-    public static final float LAYOUT_PLANNER_MAX_TOWER_SPACING_BLOCKS = 128f;
-    public static final float LAYOUT_PLANNER_MAX_OUTPOSTS = 8f;
-    public static final float LAYOUT_PLANNER_MAX_PIECES = 64f;
+    public static final float LAYOUT_PLANNER_MAX_SPACING_BLOCKS = 128f;
+    public static final float LAYOUT_PLANNER_MAX_COUNT = 16f;
+    public static final float LAYOUT_PLANNER_SPREAD_STEP_DEGREES = 15f;
 
     // Layout Planner Role
-    public static final String LAYOUT_PLANNER_LABEL_CENTER = "Center";
+    public static final String LAYOUT_PLANNER_LABEL_ROLE = "Role";
     public static final String LAYOUT_PLANNER_LABEL_FILL = "Fill";
-    public static final String LAYOUT_PLANNER_LABEL_START = "Start";
-    public static final String LAYOUT_PLANNER_LABEL_PIECES = "Pieces";
-    public static final String LAYOUT_PLANNER_LABEL_END = "End";
-    public static final String LAYOUT_PLANNER_LABEL_CAP = "Cap";
 
     // Planning
     public static final int PLAN_REST_FRAMES = 12;

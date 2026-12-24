@@ -5,7 +5,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
-import application.bootstrap.worldpipeline.layout.LayoutKind;
+import application.bootstrap.worldpipeline.layout.LayoutPlacement;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
@@ -77,8 +77,22 @@ public class SettlementManager extends ManagerPackage {
 
         this.settlementSiteBranch = create(SettlementSiteBranch.class);
         create(SettlementTrailBranch.class);
-        this.settlementPlanBranch = create(SettlementPlanBranch.class);
+        create(SettlementCenterBranch.class);
+        create(SettlementRingBranch.class);
+        create(SettlementSpokesBranch.class);
+        create(SettlementAxisBranch.class);
+        create(SettlementGridBranch.class);
+        create(SettlementLanesBranch.class);
+        create(SettlementApproachBranch.class);
+        create(SettlementWallBranch.class);
+        create(SettlementOverpassBranch.class);
+        create(SettlementLotsBranch.class);
         create(SettlementDungeonBranch.class);
+        create(SettlementDungeonStartBranch.class);
+        create(SettlementDungeonGrowBranch.class);
+        create(SettlementDungeonEndBranch.class);
+        create(SettlementDungeonCapBranch.class);
+        this.settlementPlanBranch = create(SettlementPlanBranch.class);
         create(SettlementLinkBranch.class);
         create(SettlementCacheBranch.class);
         this.settlementCollectBranch = create(SettlementCollectBranch.class);
@@ -116,7 +130,7 @@ public class SettlementManager extends ManagerPackage {
 
                 LayoutHandle layoutHandle = layoutHandles.get(j);
 
-                if (layoutHandle.getKind() != LayoutKind.VILLAGE || layoutHandle.getWeight() <= 0f
+                if (layoutHandle.getPlacement() != LayoutPlacement.FREE || layoutHandle.getWeight() <= 0f
                         || !architectureHandle.buildsLayout(layoutHandle.getLayoutID()))
                     continue;
 

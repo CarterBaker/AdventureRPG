@@ -36,7 +36,8 @@ character save, a region file, the world items file and the world's memory is a 
 one set). `SAVE_PATH` and the other file paths stay in `EngineSetting`.
 
 - **Chunk edits.** Every cell changed after generation, kept per world in region files of square chunks
-  (`CHUNK_EDIT_REGION_CHUNKS`).
+  (`CHUNK_EDIT_REGION_CHUNKS`): its block, sub-block mask, orientation (turned to the chunk's canonical axes like the
+  mask) and coverage, now and as generation stood it.
 - **World memory.** What play changes laid over what code derives, kept once per world: the epoch the world's clock
   counts from when none is kept, the day a being that never fell falls on, the day a possession never taken was taken
   on, the years in which a being's regard for a character it barely knew fades by half and how many times longer the

@@ -325,7 +325,7 @@ public class PlacementManager extends ManagerPackage {
             return false;
 
         if (itemInstance.getItemDefinitionHandle().isBlockPiece())
-            return blockBranch.tryPlacePiece(entityInstance, blockCastStruct);
+            return blockBranch.tryPlacePiece(entityInstance, direction, blockCastStruct);
 
         short skillID = itemInstance.getItemDefinitionHandle().getSkillID();
 

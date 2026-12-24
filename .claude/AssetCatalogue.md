@@ -979,6 +979,21 @@ One line per session that changed this file: the date, what was added or removed
   with defaults, ranges and labels, a `blemishes` tint color, fourteen `layers` with freckles and blemishes as spots
   layers, and `shading` bindings) and `schemas/Races.arpg` (colors, palettes, amounts, player flags and gender
   overlays as open maps; layers and shading).
+- 2026-12-24: Building kit, layouts and paths (delivery 231). Added two-sided Roof, Wall and Floor kinds to
+  `blocks/TerraArcanaBlocks.arpg` (25 pairings of existing finishes) and `faces`, `outside`, `inside` to
+  `schemas/Blocks.arpg`; a `shell` group to `architectures/Fachwerk.arpg` and `Tudor.arpg` and all seven layouts to
+  their lists; rewrote the layouts `Hamlet`, `Village`, `Town`, `Crypt` as steps and added `Roadside`, `Ringed` and
+  `Waterside`, with `schemas/Layouts.arpg` rewritten for steps; widened the doorway in the plans of the thirteen
+  buildings with doors (`away/Cabin`, `fachwerk/Buergerhaus`, `Gasthaus`, `Haus`, `shared/Castle`, `Keep`,
+  `tudor/Cottage`, `Farm`, `Longhouse`, `Tavern`, `Townhouse`, `Watchtower`, `Windmill`); arched cobblestone
+  bridges and a shallower tunnel for `constructs/roads/Road.arpg` and `Street.arpg`, `arch` in
+  `schemas/Constructs.arpg`; regenerated the meshes `OakDoor`, `OakDoorOpen` (1.5 by 2.5 blocks), `WritingDesk` and
+  `Sideboard` (plain tops) and added `CabinDoor`, `CabinDoorOpen` (the old door, for ships), `Armchair`, `Chest`,
+  `CoatRack`, `Counter`, `Cradle`, `Cupboard`, `DiningTable`, `DoubleBed`, `Dresser`, `Footstool`, `Nightstand`,
+  `Pew`, `RoundTable`, `SideTable`, `SingleBed` and `Wardrobe` under `mesh/items/furniture/`, with their items in
+  `items/furniture/Furniture.arpg`; `furnishings/ship/Door.arpg` now names the cabin door; `entities/HumanoidEntity.arpg`
+  sized 9/16 by 5/16.
+
 
 ## Textures and Sprites (2621 files)
 
@@ -2527,7 +2542,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (4001 files)
+## Data Files (4022 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3353,7 +3368,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/layouts/`
 
-`Crypt.arpg`, `Hamlet.arpg`, `Town.arpg`, `Village.arpg`
+`Crypt.arpg`, `Hamlet.arpg`, `Ringed.arpg`, `Roadside.arpg`, `Town.arpg`, `Village.arpg`, `Waterside.arpg`
 
 ### `assets/lessons/`
 
@@ -3531,10 +3546,13 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/furniture/`
 
-`Barrel.arpg`, `Bedroll.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`,
-`CaptainsChair.arpg`, `CargoCrate.arpg`, `DraftingTable.arpg`, `Easel.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`,
-`Lantern.arpg`, `LongTable.arpg`, `OakChair.arpg`, `OakDoor.arpg`, `OakDoorOpen.arpg`, `Rug.arpg`, `Sideboard.arpg`,
-`Stool.arpg`, `WritingDesk.arpg`
+`Armchair.arpg`, `Barrel.arpg`, `Bedroll.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`, `CabinDoor.arpg`,
+`CabinDoorOpen.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`, `CaptainsChair.arpg`, `CargoCrate.arpg`, `Chest.arpg`,
+`CoatRack.arpg`, `Counter.arpg`, `Cradle.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`,
+`DraftingTable.arpg`, `Dresser.arpg`, `Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`,
+`Lantern.arpg`, `LongTable.arpg`, `Nightstand.arpg`, `OakChair.arpg`, `OakDoor.arpg`, `OakDoorOpen.arpg`,
+`Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`,
+`Wardrobe.arpg`, `WritingDesk.arpg`
 
 ### `assets/mesh/items/household/`
 

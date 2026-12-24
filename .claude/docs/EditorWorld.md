@@ -51,11 +51,12 @@ table and the builder's bench is in `World.md`.
   `source` checksum) bakes a view a frame; a saved species bakes next (`InfoManager.addSaveListener`); the Tree Viewer's
   status line says what bakes. Commit them with the trees. The game draws every tree from the Shared Tree LOD on as one
   GPU instance of its impostor (`TreeImpostorRenderSystem`), three nearest frames blended, dithered against the mesh.
-- **Layout Planner** (`editor.bootstrap.layoutplannerpipeline`). The layout's nodes are layers: Layout, then for a
-  village Ground, Streets, Roads, Lots, Overpasses, Wall, Outposts; for a dungeon Ground, Roads, Dungeon (piece count,
-  branch chance, Start, Fill, End and Cap roles stepped through partial-construct tags, End and Cap after None). Eyes
-  of Streets, Lots, Wall hide what they lay. The node picked opens its numbers (`LayoutPlannerParameter`) and Center and
-  Fill roles (`LayoutPlannerRole`) in Properties; extra roles stay the Info Panel's. The Roads node edits road
+- **Layout Planner** (`editor.bootstrap.layoutplannerpipeline`). The layout's nodes are layers: Layout, Ground, Roads,
+  then one Step node per step in order, labelled with its number and part. A step's eye hides the layer its part lays
+  (streets, walls or lots), shared by every step of that layer. The node picked opens its numbers
+  (`LayoutPlannerParameter`, a step showing only what its part reads) and a step's Role and Fill
+  (`LayoutPlannerRole`, stepped through the tags of the construct type its part draws) in Properties; leading roles,
+  terrace and adding or removing steps stay the Info Panel's. The Roads node edits road
   constructs (`LayoutPlannerNode.editsRoad`): Road steps street, road, path, and the numbers are those of the road
   construct the preview's architecture draws (`ConstructManager.resolveRoad`). Every road or partial construct edited
   anywhere rebuilds live (`ConstructManager.rebuildConstruct`), restreaming the world; Save and Revert act on the file

@@ -119,9 +119,11 @@ public class LayoutManager extends ManagerPackage {
             double headingX,
             double headingZ,
             int side,
-            double frontDistance) {
+            double frontDistance,
+            boolean terrace) {
         return layoutLotBranch.placeFacing(
-                layoutDraftStruct, constructHandle, pointX, pointZ, roadY, headingX, headingZ, side, frontDistance);
+                layoutDraftStruct, constructHandle, pointX, pointZ, roadY, headingX, headingZ, side, frontDistance,
+                terrace);
     }
 
     public LayoutLotStruct placeLotSpanning(

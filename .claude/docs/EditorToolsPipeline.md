@@ -62,10 +62,12 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
   first and every architecture that builds the entry; a settlement no architecture builds is never planned.
   `SettlementLiveBranch` applies every change to a placement being edited live; `SettlementPreviewBranch` plans the
   preview (lot and path counts for the status line). A placement reloaded away from under the planner is let go.
-- **Layout Planner** (`layoutplannerpipeline`): `LayoutPlannerNode` (the stages a layout is laid out in),
+- **Layout Planner** (`layoutplannerpipeline`): `LayoutPlannerNode` (Layout, Ground, Roads and Step),
   `LayoutPlannerParameter` and `LayoutPlannerRole` are the planner's fixed row tables, each row naming the file group
-  and key it edits (`WorldSetting.LAYOUT_KEY_*`, the road rows `CONSTRUCT_KEY_*`). They describe the layout format's
-  fields, not kinds of content; a new field in the format is a new row.
+  and key it edits (`WorldSetting.LAYOUT_KEY_*`, the road rows `CONSTRUCT_KEY_*`); Step rows lie in the `steps` array,
+  the element being the step picked (`PlannerFieldUtility`'s element argument), and show only where the step's
+  `LayoutPart` reads their key. `LayoutPlannerLayer` maps each part to what the preview can hide. They describe the
+  layout format's fields, not kinds of content; a new field in the format is a new row.
 - **Camera Planner** and **Biome Planner**: a design (name, height, yaw, pitch) placed through the World Editor's camera
   mode; the biome planner edits a world's biome list beside the World Editor's palette.
 

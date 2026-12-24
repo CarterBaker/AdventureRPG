@@ -36,5 +36,7 @@ Constants: `FurnishingSetting` beside the pipeline (`Furnishing Builder` keys, t
 ## Traps
 
 - Never save a furnishing ID; tables are named in files and saves.
+- Buildings' doors are the wide oak door (1.5 by 2.5 blocks); ships' cabins are too low for it and use the cabin door
+  (`furnishings/ship/Door`), so a ship's door never takes the building door.
 - A place's `loot` names a loot table (`LootPipeline.md`); a container standing there is filled the first time it is
   needed, never at generation.

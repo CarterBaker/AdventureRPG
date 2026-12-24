@@ -27,6 +27,7 @@ public class SaveSetting {
     public static final String CHUNK_EDIT_KEY_Z = "z";
     public static final String CHUNK_EDIT_KEY_CELLS = "cells";
     public static final String CHUNK_EDIT_KEY_MASKS = "masks";
+    public static final String CHUNK_EDIT_KEY_ORIENTATIONS = "orientations";
     public static final String CHUNK_EDIT_KEY_LEVELS = "levels";
     public static final String CHUNK_EDIT_KEY_HOURS = "hours";
     public static final int CHUNK_EDIT_HOURS_PER_DAY = 24;

@@ -14,6 +14,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockData;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.BlockRotationType;
+import application.bootstrap.worldpipeline.block.BlockSide;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -21,6 +22,7 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
 import engine.util.mathematics.extras.Direction3Vector;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class BlockBuilder extends BuilderPackage {
@@ -33,8 +35,13 @@ class BlockBuilder extends BuilderPackage {
      * Every breakable solid block must name the tool that breaks it and the
      * item texture its block piece is drawn with, since breaking it hands
      * those pieces out. "sound" names the surface it sounds with when stepped
-     * on, worked, broken and set down, none when it is left out. Bootstrap
-     * only.
+     * on, worked, broken and set down, none when it is left out. An entry
+     * naming "outside" and "inside" finishes is a two-sided block kind: it is
+     * built after the file's plain blocks into one block for every pairing of
+     * an outside finish with an inside one, each finish a plain block of the
+     * same file. Each face shows the texture of the finish its "faces" name
+     * for it, and the pairing breaks, sounds and drops as its outside finish
+     * does. Bootstrap only.
      */
 
     // Internal
@@ -65,13 +72,27 @@ class BlockBuilder extends BuilderPackage {
         ArpgArrayStruct blocksArpg = ArpgUtility.validateArray(rootArpg, WorldSetting.BLOCK_KEY_BLOCKS);
 
         ObjectArrayList<BlockHandle> blocks = new ObjectArrayList<>();
+        Object2ObjectOpenHashMap<String, BlockHandle> blockName2BlockHandle = new Object2ObjectOpenHashMap<>();
 
         for (int i = 0; i < blocksArpg.size(); i++) {
+
             ArpgObjectStruct blockArpg = blocksArpg.get(i).getAsObject();
+
+            if (blockArpg.has(WorldSetting.BLOCK_KEY_OUTSIDE))
+                continue;
+
             BlockHandle blockHandle = parseBlock(blockArpg, pathPrefix);
 
-            if (blockHandle != null)
-                blocks.add(blockHandle);
+            blocks.add(blockHandle);
+            blockName2BlockHandle.put(blockHandle.getBlockName(), blockHandle);
+        }
+
+        for (int i = 0; i < blocksArpg.size(); i++) {
+
+            ArpgObjectStruct blockArpg = blocksArpg.get(i).getAsObject();
+
+            if (blockArpg.has(WorldSetting.BLOCK_KEY_OUTSIDE))
+                parseSidedBlocks(blockArpg, pathPrefix, blockName2BlockHandle, blocks);
         }
 
         return blocks;
@@ -177,6 +198,117 @@ class BlockBuilder extends BuilderPackage {
                 itemTextureName,
                 viscosity,
                 soundSurfaceStruct);
+
+        BlockHandle blockHandle = create(BlockHandle.class);
+
+        blockHandle.constructor(blockData);
+
+        return blockHandle;
+    }
+
+    // Sided \\
+
+    private void parseSidedBlocks(
+            ArpgObjectStruct kindArpg,
+            String pathPrefix,
+            Object2ObjectOpenHashMap<String, BlockHandle> blockName2BlockHandle,
+            ObjectArrayList<BlockHandle> blocks) {
+
+        String kindName = ArpgUtility.validateString(kindArpg, WorldSetting.BLOCK_KEY_NAME);
+        BlockRotationType blockRotationType = ArpgUtility.getEnum(
+                kindArpg, WorldSetting.BLOCK_KEY_ROTATION, BlockRotationType.class, BlockRotationType.NONE);
+        int materialID = kindArpg.has(WorldSetting.BLOCK_KEY_MATERIAL)
+                ? materialManager.getMaterialIDFromMaterialName(
+                        ArpgUtility.validateString(kindArpg, WorldSetting.BLOCK_KEY_MATERIAL))
+                : WorldSetting.BLOCK_MATERIAL_NONE;
+        BlockSide[] blockSides = parseFaces(
+                ArpgUtility.validateObject(kindArpg, WorldSetting.BLOCK_KEY_FACES), kindName);
+        ArpgArrayStruct outsidesArpg = ArpgUtility.validateArray(kindArpg, WorldSetting.BLOCK_KEY_OUTSIDE);
+        ArpgArrayStruct insidesArpg = ArpgUtility.validateArray(kindArpg, WorldSetting.BLOCK_KEY_INSIDE);
+
+        for (int i = 0; i < outsidesArpg.size(); i++) {
+
+            BlockHandle outsideBlockHandle =
+                    resolveFinish(outsidesArpg.get(i).getAsString(), kindName, blockName2BlockHandle);
+
+            for (int j = 0; j < insidesArpg.size(); j++)
+                blocks.add(buildSidedBlock(
+                        pathPrefix, kindName, blockRotationType, materialID, blockSides,
+                        outsideBlockHandle,
+                        resolveFinish(insidesArpg.get(j).getAsString(), kindName, blockName2BlockHandle)));
+        }
+    }
+
+    private BlockSide[] parseFaces(ArpgObjectStruct facesArpg, String kindName) {
+
+        BlockSide[] blockSides = new BlockSide[Direction3Vector.LENGTH];
+
+        for (Direction3Vector direction3Vector : Direction3Vector.VALUES) {
+
+            String faceKey = WorldSetting.BLOCK_KEY_SIDED_FACES[direction3Vector.ordinal()];
+
+            if (!facesArpg.has(faceKey))
+                throwException("Sided block \"" + kindName + "\" names no finish for its \"" + faceKey
+                        + "\" face — every face of a sided block shows its outside or its inside.");
+
+            blockSides[direction3Vector.ordinal()] =
+                    ArpgUtility.toEnum(ArpgUtility.validateString(facesArpg, faceKey), BlockSide.class);
+        }
+
+        return blockSides;
+    }
+
+    private BlockHandle resolveFinish(
+            String finishName,
+            String kindName,
+            Object2ObjectOpenHashMap<String, BlockHandle> blockName2BlockHandle) {
+
+        BlockHandle blockHandle = blockName2BlockHandle.get(finishName);
+
+        if (blockHandle == null)
+            throwException("Sided block \"" + kindName + "\" names the finish \"" + finishName
+                    + "\", which is no plain block of its own file.");
+
+        return blockHandle;
+    }
+
+    private BlockHandle buildSidedBlock(
+            String pathPrefix,
+            String kindName,
+            BlockRotationType blockRotationType,
+            int materialID,
+            BlockSide[] blockSides,
+            BlockHandle outsideBlockHandle,
+            BlockHandle insideBlockHandle) {
+
+        String localName = outsideBlockHandle.getLocalName() + WorldSetting.BLOCK_SIDED_NAME_SEPARATOR + kindName
+                + WorldSetting.BLOCK_SIDED_LINING_SEPARATOR + insideBlockHandle.getLocalName();
+        String blockName = pathPrefix + EngineSetting.PATH_SEPARATOR + localName;
+        short blockID = blockManager.registerBlockName(blockName);
+        int[] textures = new int[Direction3Vector.LENGTH];
+
+        for (Direction3Vector direction3Vector : Direction3Vector.VALUES)
+            textures[direction3Vector.ordinal()] = (blockSides[direction3Vector.ordinal()] == BlockSide.OUTSIDE
+                    ? outsideBlockHandle
+                    : insideBlockHandle).getTextureForFace(direction3Vector);
+
+        BlockData blockData = new BlockData(
+                blockName, localName, blockID,
+                DynamicGeometryType.FULL, blockRotationType, false,
+                materialID,
+                textures[Direction3Vector.NORTH.ordinal()],
+                textures[Direction3Vector.EAST.ordinal()],
+                textures[Direction3Vector.SOUTH.ordinal()],
+                textures[Direction3Vector.WEST.ordinal()],
+                textures[Direction3Vector.UP.ordinal()],
+                textures[Direction3Vector.DOWN.ordinal()],
+                resolveFaceMapColors(textures),
+                outsideBlockHandle.getBreakTier(),
+                outsideBlockHandle.getRequiredToolTypeID(),
+                outsideBlockHandle.getDurability(),
+                outsideBlockHandle.getItemTextureName(),
+                WorldSetting.BLOCK_VISCOSITY_UNDEFINED,
+                outsideBlockHandle.getSoundSurface());
 
         BlockHandle blockHandle = create(BlockHandle.class);
 

@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.oceanpipeline.OceanSetting;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.Direction3Vector;
 
 public class WorldSetting {
 
@@ -336,6 +337,12 @@ public class WorldSetting {
     public static final float BLOCK_VISCOSITY_UNDEFINED = -1.0f;
     public static final String BLOCK_KEY_VISCOSITY = "viscosity";
     public static final String BLOCK_KEY_SOUND = "sound";
+    public static final String BLOCK_KEY_OUTSIDE = "outside";
+    public static final String BLOCK_KEY_FACES = "faces";
+    public static final String[] BLOCK_KEY_SIDED_FACES = { "north", "east", "south", "west", "up", "down" };
+    public static final String BLOCK_KEY_INSIDE = "inside";
+    public static final String BLOCK_SIDED_NAME_SEPARATOR = " ";
+    public static final String BLOCK_SIDED_LINING_SEPARATOR = " Lined ";
     public static final int BLOCK_MAP_COLOR_UNDEFINED = -1;
 
     // Block Buffer
@@ -356,6 +363,9 @@ public class WorldSetting {
     // Block Placement
     public static final short LIQUID_LEVEL_MAX = 64;
     public static final short COVERAGE_NONE = 0;
+    public static final Direction3Vector[] SIDED_RUN_DIRECTIONS = {
+            Direction3Vector.DOWN, Direction3Vector.UP,
+            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST };
 
     // Build
     public static final int CHUNK_WORK_BUILD = 1;
@@ -594,10 +604,13 @@ public class WorldSetting {
 
     // Construct Blueprint
     public static final String[] CONSTRUCT_DRAFT_DEFAULT_BLOCKS = {
-            "TerraArcanaBlocks/White Plaster", "TerraArcanaBlocks/Leaded Window", "TerraArcanaBlocks/Dark Timber",
-            "TerraArcanaBlocks/Oak Planks", "TerraArcanaBlocks/Thatch", "TerraArcanaBlocks/Oak Planks" };
+            "TerraArcanaBlocks/White Plaster Wall Lined Oak Planks",
+            "TerraArcanaBlocks/White Plaster Wall Lined White Plaster",
+            "TerraArcanaBlocks/Leaded Window", "TerraArcanaBlocks/Dark Timber", "TerraArcanaBlocks/Oak Planks",
+            "TerraArcanaBlocks/Thatch Roof Lined Oak Planks", "TerraArcanaBlocks/Oak Planks Floor Lined White Plaster" };
     public static final String[] CONSTRUCT_DRAFT_DEFAULT_SLOTS = {
-            "siding/wall", "siding/window", "siding/beam", "floor/boards", "roof/cover", "floor/boards" };
+            "shell/wall", "shell/partition", "siding/window", "siding/beam", "floor/boards", "shell/roof",
+            "shell/floor" };
     public static final int CONSTRUCT_DRAFT_MAX_STOREYS = 16;
     public static final int DRAFT_BOUND_MIN_U = 0;
     public static final int DRAFT_BOUND_MIN_V = 1;
@@ -656,6 +669,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_BRIDGE = "bridge";
     public static final String CONSTRUCT_KEY_PILLAR_SPACING_BLOCKS = "pillar_spacing_blocks";
     public static final String CONSTRUCT_KEY_MIN_HEIGHT_BLOCKS = "min_height_blocks";
+    public static final String CONSTRUCT_KEY_ARCH = "arch";
     public static final String CONSTRUCT_KEY_DECK_BLOCK = "deck_block";
     public static final String CONSTRUCT_KEY_RAIL_BLOCK = "rail_block";
     public static final String CONSTRUCT_KEY_PILLAR_BLOCK = "pillar_block";
@@ -779,7 +793,7 @@ public class WorldSetting {
     public static final int CONSTRUCT_DRAWING_DOORWAY_OCTANTS = 5;
     public static final int[] CONSTRUCT_DRAWING_TURN_STEP_X = { 1, 0, -1, 0 };
     public static final int[] CONSTRUCT_DRAWING_TURN_STEP_Z = { 0, 1, 0, -1 };
-    public static final int CONSTRUCT_DRAWING_STAIR_WIDTH_OCTANTS = 2;
+    public static final int CONSTRUCT_DRAWING_STAIR_WIDTH_OCTANTS = 3;
     public static final int CONSTRUCT_DRAWING_STAIR_HEADROOM_OCTANTS = 2;
     public static final float CONSTRUCT_DRAWING_WEAR_FLOOR_SHARE = 0.35f;
     public static final float CONSTRUCT_DRAWING_WEAR_HEIGHT_SHARE = 0.65f;
@@ -804,6 +818,16 @@ public class WorldSetting {
     public static final String CONSTRUCT_DRAWING_KEY_DOORWAYS = "doorways";
     public static final String CONSTRUCT_DRAWING_KEY_STAIRS = "stairs";
     public static final String CONSTRUCT_DRAWING_KEY_WEAR = "wear";
+    public static final String[] CONSTRUCT_DRAWING_BARRIER_KEYS = {
+            CONSTRUCT_DRAWING_KEY_WALLS, CONSTRUCT_DRAWING_KEY_HALF_WALLS, CONSTRUCT_DRAWING_KEY_WINDOWS,
+            CONSTRUCT_DRAWING_KEY_DOORWAYS };
+    public static final int CONSTRUCT_DRAWING_FACING_NONE = 0;
+    public static final int[] CONSTRUCT_DRAWING_TURN_FACINGS = { 2, 1, 4, 3 };
+    public static final int CONSTRUCT_DRAWING_OPEN_BORDER = 1;
+    public static final int CONSTRUCT_DRAWING_OPEN_BITS = CONSTRUCT_DRAWING_CELL_BITS + 1;
+    public static final int CONSTRUCT_DRAWING_FACING_BITS = 3;
+    public static final int CONSTRUCT_DRAWING_FACING_MASK = (1 << CONSTRUCT_DRAWING_FACING_BITS) - 1;
+    public static final int CONSTRUCT_DRAWING_FACING_STATES = 5;
 
     // Construct Placement
     public static final long CONSTRUCT_CHANCE_SALT = 0x3E9A71C45B0D82F6L;
@@ -993,46 +1017,35 @@ public class WorldSetting {
     public static final float DEFAULT_SETTLEMENT_STREET_BEND = 0.3f;
     public static final int DEFAULT_SETTLEMENT_SETBACK_BLOCKS = 1;
     public static final int DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS = 32;
-    public static final float DEFAULT_SETTLEMENT_OUTPOST_CHANCE = 0.6f;
     public static final int SETTLEMENT_RING_MAX_RADIUS_BLOCKS = 48;
     public static final int SETTLEMENT_REACH_MARGIN_BLOCKS = 24;
-    public static final float DEFAULT_DUNGEON_BRANCH_CHANCE = 0.35f;
     public static final int SETTLEMENT_MAX_REACH_BLOCKS = 448;
-    public static final String LAYOUT_KEY_KIND = "kind";
+    public static final float LAYOUT_CENTER_SITE_MAX_FRACTION = 0.6f;
+    public static final String LAYOUT_KEY_PLACEMENT = "placement";
     public static final String LAYOUT_KEY_WEIGHT = "weight";
     public static final String LAYOUT_KEY_RADIUS_BLOCKS = "radius_blocks";
     public static final String LAYOUT_KEY_GROUND = "ground";
     public static final String LAYOUT_KEY_MIN_HEIGHT_BLOCKS = "min_height_blocks";
     public static final String LAYOUT_KEY_MAX_HEIGHT_BLOCKS = "max_height_blocks";
     public static final String LAYOUT_KEY_MAX_SLOPE_BLOCKS = "max_slope_blocks";
-    public static final String LAYOUT_KEY_STREETS = "streets";
-    public static final String LAYOUT_KEY_SPOKES = "spokes";
-    public static final String LAYOUT_KEY_SPOKE_LENGTH_BLOCKS = "spoke_length_blocks";
-    public static final String LAYOUT_KEY_BRANCHES = "branches";
-    public static final String LAYOUT_KEY_BRANCH_LENGTH_BLOCKS = "branch_length_blocks";
     public static final String LAYOUT_KEY_BEND = "bend";
-    public static final String LAYOUT_KEY_LOTS = "lots";
     public static final String LAYOUT_KEY_SETBACK_BLOCKS = "setback_blocks";
     public static final String LAYOUT_KEY_MAX_LOTS = "max_lots";
     public static final String LAYOUT_KEY_FILL = "fill";
-    public static final String LAYOUT_KEY_WALL = "wall";
-    public static final String LAYOUT_KEY_TOWER_SPACING_BLOCKS = "tower_spacing_blocks";
-    public static final String LAYOUT_KEY_OUTPOSTS = "outposts";
     public static final String LAYOUT_KEY_COUNT = "count";
-    public static final String LAYOUT_KEY_TRAIL_LENGTH_BLOCKS = "trail_length_blocks";
     public static final String LAYOUT_KEY_CHANCE = "chance";
     public static final String LAYOUT_KEY_DISPLAY_NAME = "display_name";
-    public static final String LAYOUT_KEY_CENTER = "center";
-    public static final String LAYOUT_KEY_OVERPASSES = "overpasses";
     public static final String LAYOUT_KEY_LINK = "link";
-    public static final String LAYOUT_KEY_DUNGEON = "dungeon";
-    public static final String LAYOUT_KEY_START = "start";
-    public static final String LAYOUT_KEY_END = "end";
-    public static final String LAYOUT_KEY_CAP = "cap";
-    public static final String LAYOUT_KEY_PIECES = "pieces";
-    public static final String LAYOUT_KEY_BRANCH_CHANCE = "branch_chance";
     public static final String LAYOUT_KEY_ROLES = "roles";
     public static final String LAYOUT_KEY_ROLE = "role";
+    public static final String LAYOUT_KEY_STEPS = "steps";
+    public static final String LAYOUT_KEY_PART = "part";
+    public static final String LAYOUT_KEY_ODDS = "odds";
+    public static final String LAYOUT_KEY_SITE = "site";
+    public static final String LAYOUT_KEY_LENGTH_BLOCKS = "length_blocks";
+    public static final String LAYOUT_KEY_SPACING_BLOCKS = "spacing_blocks";
+    public static final String LAYOUT_KEY_SPREAD_DEGREES = "spread_degrees";
+    public static final String LAYOUT_KEY_TERRACE = "terrace";
 
     // Layout Lot
     public static final double LAYOUT_LOT_GAP_BLOCKS = 2.0;
@@ -1041,6 +1054,7 @@ public class WorldSetting {
     public static final int LAYOUT_LOT_GROUND_SAMPLES = 5;
     public static final int LAYOUT_GROUND_FLOODED = Integer.MIN_VALUE;
     public static final int LAYOUT_LOT_MAX_STEP_BLOCKS = 4;
+    public static final float LAYOUT_LOT_TERRACE_BLOCKS = 3f;
     public static final int LAYOUT_LOT_CORNER_BIT_X = 1;
     public static final int LAYOUT_LOT_CORNER_BIT_Z = 2;
     public static final int LAYOUT_LOT_CENTER_SAMPLE = 4;
@@ -1305,15 +1319,31 @@ public class WorldSetting {
     public static final double RIVER_TRACE_TURN_RADIANS = 0.35;
     public static final int RIVER_SMOOTHING_PASSES = 3;
     public static final int RIVER_SMOOTH_MIN_POINTS = 3;
-    public static final double RIVER_CHAIKIN_NEAR_SHARE = 0.75;
-    public static final double RIVER_CHAIKIN_FAR_SHARE = 0.25;
     public static final float RIVER_MEANDER_RELIEF_BLOCKS = 24f;
-    public static final float RIVER_MEANDER_MIN_WAVELENGTH_BLOCKS = 48f;
-    public static final float RIVER_MEANDER_MAX_WAVELENGTH_BLOCKS = 640f;
-    public static final float RIVER_MEANDER_WAVELENGTH_PER_WIDTH = 12f;
-    public static final float RIVER_MEANDER_MAX_AMPLITUDE_PER_WAVELENGTH = 0.3f;
     public static final long RIVER_MEANDER_SALT = 0xD5486C2E19F7B3A0L;
-    public static final float RIVER_MEANDER_OVERTONE_SHARE = 0.35f;
+    public static final int RIVER_MEANDER_PASSES = 60;
+    public static final int RIVER_MEANDER_SLOPE_REACH_POINTS = 4;
+    public static final float RIVER_MEANDER_SLOPE_LIMIT = 0.08f;
+    public static final float[] RIVER_MEANDER_ROOM_STEPS_BLOCKS = { 8f, 16f, 32f, 64f, 128f };
+    public static final float RIVER_MEANDER_ROOM_RISE_BLOCKS = 3f;
+
+    // River Meander
+    public static final double RIVER_MEANDER_WANDER_WIDTHS = 10.0;
+    public static final double RIVER_MEANDER_WANDER_SHARE = 0.6;
+    public static final double RIVER_MEANDER_WANDER_OCTAVE_SHARE = 0.45;
+    public static final double RIVER_MEANDER_WANDER_OCTAVE_RATIO = 2.37;
+    public static final double RIVER_MEANDER_CURVATURE_WIDTHS = 2.0;
+    public static final double RIVER_MEANDER_MEMORY_WIDTHS = 3.0;
+    public static final double RIVER_MEANDER_LOCAL_WEIGHT = -1.0;
+    public static final double RIVER_MEANDER_UPSTREAM_WEIGHT = 2.5;
+    public static final double RIVER_MEANDER_STEP_SHARE = 0.25;
+    public static final double RIVER_MEANDER_MERGE_SHARE = 0.5;
+    public static final double RIVER_MEANDER_SPLIT_SHARE = 1.5;
+    public static final double RIVER_MEANDER_RELAX_SHARE = 0.25;
+    public static final double RIVER_MEANDER_NECK_WIDTHS = 1.5;
+    public static final int RIVER_MEANDER_NECK_MIN_NODES = 12;
+    public static final int RIVER_MEANDER_NECK_MAX_NODES = 120;
+    public static final double RIVER_MEANDER_TAPER_WIDTHS = 6.0;
 
     // Road Path
     public static final double ROAD_POINT_SPACING_BLOCKS = 2.0;
@@ -1334,6 +1364,8 @@ public class WorldSetting {
     // Road Plan
     public static final float ROAD_WATER_CLEARANCE_BLOCKS = 2f;
     public static final int ROAD_SMOOTHING_RADIUS_POINTS = 4;
+    public static final float ROAD_MAX_FILL_BLOCKS = 1f;
+    public static final float ROAD_MAX_CUT_BLOCKS = 3f;
     public static final int ROAD_MIN_SPAN_POINTS = 4;
 
     // Road Stamp
@@ -1342,6 +1374,7 @@ public class WorldSetting {
     public static final int ROAD_SHOULDER_MAX_STEP_BLOCKS = 1;
     public static final double ROAD_RAIL_WIDTH_BLOCKS = 1.0;
     public static final float ROAD_PILLAR_DEPTH_BLOCKS = 1.5f;
+    public static final int ROAD_ARCH_RING_BLOCKS = 1;
     public static final double ROAD_TUNNEL_ARCH_DROP_BLOCKS = 2.0;
     public static final int ROAD_HALF_STEP_CLEAR_OFFSET_BLOCKS = 2;
 
@@ -1358,6 +1391,40 @@ public class WorldSetting {
     public static final int SETTLEMENT_CACHE_CAPACITY = 1024;
     public static final int SETTLEMENT_CELL_SIZE_BLOCKS = 1024;
 
+    // Road Route
+    public static final double ROAD_ROUTE_MIN_MARGIN_BLOCKS = 24.0;
+    public static final double ROAD_ROUTE_MARGIN_SHARE = 0.35;
+    public static final double ROAD_ROUTE_CELL_BLOCKS = 4.0;
+    public static final long ROAD_ROUTE_MAX_CELLS = 65536L;
+    public static final int[] ROAD_ROUTE_STEP_X = { 1, 1, 0, -1, -1, -1, 0, 1 };
+    public static final int[] ROAD_ROUTE_STEP_Z = { 0, 1, 1, 1, 0, -1, -1, -1 };
+    public static final double[] ROAD_ROUTE_STEP_LENGTH = {
+            1.0, Math.sqrt(2.0), 1.0, Math.sqrt(2.0), 1.0, Math.sqrt(2.0), 1.0, Math.sqrt(2.0) };
+    public static final float ROAD_ROUTE_GRADE_WEIGHT = 0.5f;
+    public static final float ROAD_ROUTE_STEEP_WEIGHT = 40f;
+    public static final float ROAD_ROUTE_WATER_WEIGHT = 6f;
+    public static final int ROAD_ROUTE_SMOOTHING_PASSES = 3;
+
+    // Path Line
+    public static final double PATH_CHAIKIN_NEAR_SHARE = 0.75;
+    public static final double PATH_CHAIKIN_FAR_SHARE = 0.25;
+
+    // Settlement Center
+    public static final int SETTLEMENT_SITE_RINGS = 3;
+    public static final int SETTLEMENT_SITE_ANGLES = 12;
+    public static final int SETTLEMENT_SITE_SPOT_COUNT = SETTLEMENT_SITE_RINGS * SETTLEMENT_SITE_ANGLES;
+    public static final int SETTLEMENT_SITE_SPOT_FIELDS = 4;
+    public static final int SETTLEMENT_SITE_FIELD_X = 0;
+    public static final int SETTLEMENT_SITE_FIELD_Z = 1;
+    public static final int SETTLEMENT_SITE_FIELD_GROUND = 2;
+    public static final int SETTLEMENT_SITE_FIELD_DISTANCE = 3;
+    public static final double SETTLEMENT_SITE_WATER_REACH_BLOCKS = 8.0;
+    public static final double SETTLEMENT_SITE_EDGE_DISTANCE_WEIGHT = 0.25;
+
+    // Settlement Grid
+    public static final int SETTLEMENT_GRID_SETS = 2;
+    public static final float SETTLEMENT_GRID_BEND = 0.05f;
+
     // Settlement Collect
     public static final int SETTLEMENT_LINK_WINDOW_CELLS = 2;
     public static final double SETTLEMENT_LINK_REACH_BLOCKS = 768.0;
@@ -1366,7 +1433,6 @@ public class WorldSetting {
     public static final int DUNGEON_PIECE_ATTEMPTS = 8;
 
     // Settlement Link
-    public static final float SETTLEMENT_LINK_BEND = 0.18f;
     public static final int SETTLEMENT_LINK_MAX_TRAILS = 2;
     public static final float SETTLEMENT_LINK_TRAIL_START_FRACTION = 0.2f;
     public static final float SETTLEMENT_LINK_TRAIL_END_FRACTION = 0.8f;
@@ -1414,7 +1480,6 @@ public class WorldSetting {
     public static final long SETTLEMENT_LAYOUT_SALT = 0x2C7E5A93D1F04B68L;
 
     // Settlement Trail
-    public static final float SETTLEMENT_TRAIL_BEND = 0.4f;
     public static final String SETTLEMENT_ROLE_OUTPOST = "outpost";
 
     // Settlement Works

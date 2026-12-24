@@ -288,8 +288,10 @@ public class SaveManager extends ManagerPackage {
             int packedXYZ,
             short priorBlockID,
             int priorMask,
+            short priorOrientation,
             short priorCoverage) {
-        chunkEditBranch.recordCell(chunkInstance, subChunkY, packedXYZ, priorBlockID, priorMask, priorCoverage);
+        chunkEditBranch.recordCell(chunkInstance, subChunkY, packedXYZ, priorBlockID, priorMask, priorOrientation,
+                priorCoverage);
     }
 
     public boolean restoreCell(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {

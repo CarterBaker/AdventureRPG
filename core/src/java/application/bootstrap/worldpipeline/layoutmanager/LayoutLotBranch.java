@@ -30,7 +30,8 @@ class LayoutLotBranch extends BranchPackage {
      * centreline it must keep clear of unless it spans one, dry, and level
      * enough across its corners, its floor no further from the road it
      * faces than a small step. Its floor is set level with that road, so
-     * every door opens onto the street. A piece joined onto another through
+     * every door opens onto the street, unless it is terraced, when its floor
+     * stands on its own ground a few blocks above or below the road at most. A piece joined onto another through
      * their connectors stands exactly where they put it, kept only out of
      * every other lot's volume, so a dungeon's pieces may meet face to face
      * and pass over and under one another, and is buried where its top lies
@@ -64,18 +65,45 @@ class LayoutLotBranch extends BranchPackage {
             double headingX,
             double headingZ,
             int side,
-            double frontDistance) {
+            double frontDistance,
+            boolean terrace) {
 
         double outX = -headingZ * side;
         double outZ = headingX * side;
         int quarterTurns = ConstructPlacementUtility.resolveQuarterTurns(constructHandle.getFront(), -outX, -outZ);
         Direction3Vector facing = ConstructPlacementUtility.rotateDirection(constructHandle.getFront(), quarterTurns);
         double reach = frontDistance + resolveFrontEdge(constructHandle, quarterTurns, facing);
+        long planX = Math.round(pointX - facing.x * reach);
+        long planZ = Math.round(pointZ - facing.z * reach);
 
         return tryLot(
-                layoutDraftStruct, constructHandle, quarterTurns,
-                Math.round(pointX - facing.x * reach), Math.round(pointZ - facing.z * reach),
-                roadY, true);
+                layoutDraftStruct, constructHandle, quarterTurns, planX, planZ,
+                terrace ? resolveTerraceY(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, roadY)
+                        : roadY,
+                true);
+    }
+
+    private float resolveTerraceY(
+            LayoutDraftStruct layoutDraftStruct,
+            ConstructHandle constructHandle,
+            int quarterTurns,
+            long planX,
+            long planZ,
+            float roadY) {
+
+        int ground = probeGround(layoutDraftStruct.getWorldHandle(),
+                planX + (ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns)
+                        + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns))
+                        / EngineSetting.HALVES_PER_WHOLE,
+                planZ + (ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns)
+                        + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns))
+                        / EngineSetting.HALVES_PER_WHOLE);
+
+        if (ground == WorldSetting.LAYOUT_GROUND_FLOODED)
+            return roadY;
+
+        return Math.clamp(ground, roadY - WorldSetting.LAYOUT_LOT_TERRACE_BLOCKS,
+                roadY + WorldSetting.LAYOUT_LOT_TERRACE_BLOCKS);
     }
 
     LayoutLotStruct placeSpanning(

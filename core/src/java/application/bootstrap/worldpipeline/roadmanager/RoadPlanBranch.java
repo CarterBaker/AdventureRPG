@@ -23,11 +23,15 @@ class RoadPlanBranch extends BranchPackage {
      * Async — settles a road's centreline against the land once, on whatever
      * thread first needs it. The ground is read at every point, the road
      * aims for it, or a little over the water where water stands, its aim is
-     * averaged along the road so it rolls rather than bumps, and its climb is
-     * held to the road's grade forward and back, either end pinned where it
-     * must meet another road. Wherever it then runs well above the land or
-     * over water it takes to a bridge, and well below it to a tunnel, if the
-     * road has them; a run too short to be worth one is laid on the ground.
+     * averaged along the road so it rolls rather than bumps but never rides
+     * more than a little over dry ground, so it cuts into a slope rather than
+     * ramping up onto it, and its climb is held to the road's grade forward
+     * and back, either end pinned where it must meet another road. A road
+     * with no tunnel then never sinks more than a short cutting under dry
+     * ground, climbing steeper instead of trenching through a hill. Wherever
+     * it runs well above the land or over water it takes to a bridge, and
+     * well below it to a tunnel, if the road has them; a run too short to be
+     * worth one is laid on the ground.
      */
 
     // Internal
@@ -74,6 +78,10 @@ class RoadPlanBranch extends BranchPackage {
             float[] heights = scratch.smoothed.toFloatArray();
 
             holdGrade(heights, distances, constructRoadStruct.getMaxGrade(), startY, endY);
+
+            if (!constructRoadStruct.hasTunnel())
+                limitCuttings(scratch, heights);
+
             return new RoadPathStruct(
                     constructHandle,
                     architectureHandle,
@@ -139,7 +147,11 @@ class RoadPlanBranch extends BranchPackage {
             for (int j = first; j <= last; j++)
                 sum += scratch.target.getFloat(j);
 
-            scratch.smoothed.add(sum / (last - first + 1));
+            float smoothed = sum / (last - first + 1);
+
+            scratch.smoothed.add(scratch.wet.getBoolean(i)
+                    ? smoothed
+                    : Math.min(smoothed, scratch.ground.getFloat(i) + WorldSetting.ROAD_MAX_FILL_BLOCKS));
         }
     }
 
@@ -165,6 +177,12 @@ class RoadPlanBranch extends BranchPackage {
 
         if (pinnedStart)
             heights[0] = startY;
+    }
+
+    private void limitCuttings(RoadPlanAsyncContainer scratch, float[] heights) {
+        for (int i = 0; i < heights.length; i++)
+            if (!scratch.wet.getBoolean(i))
+                heights[i] = Math.max(heights[i], scratch.ground.getFloat(i) - WorldSetting.ROAD_MAX_CUT_BLOCKS);
     }
 
     private float clampStep(float height, float neighbour, float step) {

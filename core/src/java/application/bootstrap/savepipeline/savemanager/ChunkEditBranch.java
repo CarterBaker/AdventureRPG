@@ -43,17 +43,23 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 class ChunkEditBranch extends BranchPackage {
 
     /*
-     * The world's edits, for SaveManager: every cell changed after it was generated, kept once per world and shared by
-     * every character in it. An edit is recorded as the cell now stands, in its chunk's canonical axes, so a globe's
-     * turned charts and a torus's wrapped grid all find it again, and every chunk generated afterwards has its edits
-     * laid back over what generation stood, through the same cell write a live edit takes. What generation stood in
-     * each cell is kept as it is overwritten, so a cell can be given back as it was built, and a cell brought back to
-     * it is forgotten. Every edit keeps the day it was made, and a cell a player broke in a settlement's building is
-     * mended by formula a drawn while later as its chunk generates, or by its villagers as they work at it, either way
-     * forgotten, its settlement's tally of the material it took raised in the world's memory. Edits are grouped into
-     * square regions of chunks, one file to each under the world's saves, read on the first chunk a region holds and
-     * written back when the game saves, every block and covering kept by name. Recording runs on the main thread and
-     * laying back on the streaming threads, both under the chunk's own lock and then this branch's.
+     * The world's edits, for SaveManager: every cell changed after it was
+     * generated, kept once per world and shared by every character in it. An edit
+     * is recorded as the cell now stands, its block, shape, facing and covering,
+     * in its chunk's canonical axes, so a globe's turned charts and a torus's
+     * wrapped grid all find it again, and every chunk generated afterwards has its
+     * edits laid back over what generation stood, through the same cell write a
+     * live edit takes. What generation stood in each cell is kept as it is
+     * overwritten, so a cell can be given back as it was built, and a cell brought
+     * back to it is forgotten. Every edit keeps the day it was made, and a cell a
+     * player broke in a settlement's building is mended by formula a drawn while
+     * later as its chunk generates, or by its villagers as they work at it, either
+     * way forgotten, its settlement's tally of the material it took raised in the
+     * world's memory. Edits are grouped into square regions of chunks, one file to
+     * each under the world's saves, read on the first chunk a region holds and
+     * written back when the game saves, every block and covering kept by name.
+     * Recording runs on the main thread and laying back on the streaming threads,
+     * both under the chunk's own lock and then this branch's.
      */
 
     // Internal
@@ -95,6 +101,7 @@ class ChunkEditBranch extends BranchPackage {
             int packedXYZ,
             short priorBlockID,
             int priorMask,
+            short priorOrientation,
             short priorCoverage) {
 
         WorldHandle worldHandle = chunkInstance.getWorldHandle();
@@ -111,9 +118,12 @@ class ChunkEditBranch extends BranchPackage {
                     toCanonicalCell(subChunkY, packedXYZ, turns),
                     priorBlockID,
                     ConstructPlacementUtility.rotateMask(priorMask, -turns),
+                    ConstructPlacementUtility.rotateOrientation(priorOrientation, -turns),
                     priorCoverage,
                     subChunkInstance.getBlock(packedXYZ),
                     ConstructPlacementUtility.rotateMask(subChunkInstance.getSubBlockMask(packedXYZ), -turns),
+                    ConstructPlacementUtility.rotateOrientation(
+                            subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ), -turns),
                     subChunkInstance.getCoverage(packedXYZ),
                     clockManager.getCalendarDay());
             chunkEditRegionStruct.markDirty();
@@ -147,6 +157,8 @@ class ChunkEditBranch extends BranchPackage {
                         i,
                         subChunkInstance.getBlock(packedXYZ),
                         ConstructPlacementUtility.rotateMask(subChunkInstance.getSubBlockMask(packedXYZ), -turns),
+                        ConstructPlacementUtility.rotateOrientation(
+                                subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ), -turns),
                         subChunkInstance.getCoverage(packedXYZ));
 
                 if (chunkEditStruct.isOriginal(i) || settle(worldHandle, chunkCoordinate, chunkEditStruct, i, today)) {
@@ -156,7 +168,7 @@ class ChunkEditBranch extends BranchPackage {
                 }
 
                 writeCell(subChunkInstance, packedXYZ, chunkEditStruct.getBlock(i), chunkEditStruct.getMask(i),
-                        chunkEditStruct.getCoverage(i), turns);
+                        chunkEditStruct.getOrientation(i), chunkEditStruct.getCoverage(i), turns);
             }
         }
     }
@@ -242,6 +254,7 @@ class ChunkEditBranch extends BranchPackage {
                     packedXYZ,
                     chunkEditStruct.getOriginalBlock(index),
                     chunkEditStruct.getOriginalMask(index),
+                    chunkEditStruct.getOriginalOrientation(index),
                     chunkEditStruct.getOriginalCoverage(index),
                     turns);
             tallyMend(worldHandle, chunkCoordinate, chunkEditStruct, index);
@@ -289,11 +302,13 @@ class ChunkEditBranch extends BranchPackage {
             int packedXYZ,
             short blockID,
             int mask,
+            short orientation,
             short coverage,
             int turns) {
 
-        blockPlacementSystem
-                .writeCell(subChunkInstance, packedXYZ, blockID, ConstructPlacementUtility.rotateMask(mask, turns));
+        blockPlacementSystem.writeCell(subChunkInstance, packedXYZ, blockID,
+                ConstructPlacementUtility.rotateMask(mask, turns),
+                ConstructPlacementUtility.rotateOrientation(orientation, turns));
         subChunkInstance.setCoverage(packedXYZ, coverage);
     }
 
@@ -425,6 +440,8 @@ class ChunkEditBranch extends BranchPackage {
                 chunkArpg, SaveSetting.CHUNK_EDIT_KEY_BLOCKS, ArpgBufferType.UINT16);
         ArpgBufferStruct masks = ArpgUtility.validateBuffer(
                 chunkArpg, SaveSetting.CHUNK_EDIT_KEY_MASKS, ArpgBufferType.UINT8);
+        ArpgBufferStruct orientations = ArpgUtility.validateBuffer(
+                chunkArpg, SaveSetting.CHUNK_EDIT_KEY_ORIENTATIONS, ArpgBufferType.UINT8);
         ArpgBufferStruct coverings = ArpgUtility.validateBuffer(
                 chunkArpg, SaveSetting.CHUNK_EDIT_KEY_COVERINGS, ArpgBufferType.UINT16);
         ArpgBufferStruct levels = ArpgUtility.validateBuffer(
@@ -441,6 +458,7 @@ class ChunkEditBranch extends BranchPackage {
                     cells.getInt(i),
                     blockIDs[blocks.getInt(i)],
                     masks.getInt(i),
+                    (short) orientations.getInt(i),
                     covering == 0
                             ? WorldSetting.COVERAGE_NONE
                             : CoverageUtility.pack(coveringIDs[covering - 1], levels.getInt(i)),
@@ -525,6 +543,7 @@ class ChunkEditBranch extends BranchPackage {
         int[] cells = new int[count];
         int[] blocks = new int[count];
         int[] masks = new int[count];
+        int[] orientations = new int[count];
         int[] coverings = new int[count];
         int[] levels = new int[count];
         int[] hours = new int[count];
@@ -538,6 +557,7 @@ class ChunkEditBranch extends BranchPackage {
                     blockManager.getBlockHandleFromBlockID(chunkEditStruct.getBlock(i)).getBlockName(),
                     blockName2Index, blockNames);
             masks[i] = chunkEditStruct.getMask(i);
+            orientations[i] = chunkEditStruct.getOrientation(i);
             hours[i] = (int) Math.floor(chunkEditStruct.getDay(i) * SaveSetting.CHUNK_EDIT_HOURS_PER_DAY);
 
             if (coverage == WorldSetting.COVERAGE_NONE)
@@ -557,6 +577,8 @@ class ChunkEditBranch extends BranchPackage {
         chunkArpg.add(SaveSetting.CHUNK_EDIT_KEY_CELLS, ArpgUtility.toBuffer(ArpgBufferType.INT32, cells, count));
         chunkArpg.add(SaveSetting.CHUNK_EDIT_KEY_BLOCKS, ArpgUtility.toBuffer(ArpgBufferType.UINT16, blocks, count));
         chunkArpg.add(SaveSetting.CHUNK_EDIT_KEY_MASKS, ArpgUtility.toBuffer(ArpgBufferType.UINT8, masks, count));
+        chunkArpg.add(SaveSetting.CHUNK_EDIT_KEY_ORIENTATIONS,
+                ArpgUtility.toBuffer(ArpgBufferType.UINT8, orientations, count));
         chunkArpg.add(
                 SaveSetting.CHUNK_EDIT_KEY_COVERINGS, ArpgUtility.toBuffer(ArpgBufferType.UINT16, coverings, count));
         chunkArpg.add(SaveSetting.CHUNK_EDIT_KEY_LEVELS, ArpgUtility.toBuffer(ArpgBufferType.UINT8, levels, count));
