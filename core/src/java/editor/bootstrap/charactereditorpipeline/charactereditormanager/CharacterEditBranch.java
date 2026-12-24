@@ -3,7 +3,6 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.function.Consumer;
 
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
@@ -63,10 +62,9 @@ class CharacterEditBranch extends BranchPackage {
             CharacterDocumentInstance characterDocumentInstance,
             int anchorIndex,
             Consumer<ArpgObjectStruct> editor) {
-        edit(characterDocumentInstance, race -> editor.accept(CharacterViewUtility
-                .requireArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
-                .get(anchorIndex)
-                .getAsObject()));
+        edit(characterDocumentInstance, race -> editor.accept(CharacterViewUtility.findAnchor(
+                CharacterViewUtility.requireArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT),
+                anchorIndex)));
     }
 
     void copyTemplate(ArpgObjectStruct sourceArpg, String raceName) {
@@ -346,13 +344,16 @@ class CharacterEditBranch extends BranchPackage {
                 anchor, vectorField, axis, value, defaultValue));
     }
 
-    void setAnchorSlot(
-            CharacterDocumentInstance characterDocumentInstance,
-            int anchorIndex,
-            EquipmentSlot equipmentSlot) {
-        editAnchor(characterDocumentInstance, anchorIndex, anchor -> anchor.addProperty(
-                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT,
-                ArpgUtility.toEnumName(equipmentSlot)));
+    void moveAnchor(CharacterDocumentInstance characterDocumentInstance, int anchorIndex, int boxIndex) {
+        edit(characterDocumentInstance, race -> {
+
+            ArpgArrayStruct boxesArpg = CharacterViewUtility.requireArray(
+                    race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT);
+
+            CharacterViewUtility.requireArray(
+                    boxesArpg.get(boxIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ANCHORS)
+                    .add(CharacterViewUtility.removeAnchor(boxesArpg, anchorIndex));
+        });
     }
 
     void setAnchorBone(CharacterDocumentInstance characterDocumentInstance, int anchorIndex, String boneName) {
@@ -371,15 +372,16 @@ class CharacterEditBranch extends BranchPackage {
         });
     }
 
-    void addAnchor(CharacterDocumentInstance characterDocumentInstance, ArpgObjectStruct anchorArpg) {
-        edit(characterDocumentInstance, race -> CharacterViewUtility
-                .requireArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
-                .add(anchorArpg));
+    void addAnchor(CharacterDocumentInstance characterDocumentInstance, int boxIndex, ArpgObjectStruct anchorArpg) {
+        edit(characterDocumentInstance, race -> CharacterViewUtility.requireArray(
+                CharacterViewUtility.requireArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
+                        .get(boxIndex).getAsObject(),
+                CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ANCHORS).add(anchorArpg));
     }
 
     void removeAnchor(CharacterDocumentInstance characterDocumentInstance, int anchorIndex) {
-        edit(characterDocumentInstance, race -> CharacterViewUtility
-                .requireArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT)
-                .remove(anchorIndex));
+        edit(characterDocumentInstance, race -> CharacterViewUtility.removeAnchor(
+                CharacterViewUtility.requireArray(race, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_EQUIPMENT),
+                anchorIndex));
     }
 }

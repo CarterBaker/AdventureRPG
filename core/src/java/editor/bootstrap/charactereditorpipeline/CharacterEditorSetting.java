@@ -134,7 +134,9 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_FIELD_DETAILS = "details";
     public static final String CHARACTER_EDITOR_FIELD_BUILD = "build";
     public static final String CHARACTER_EDITOR_FIELD_BONES = "bones";
-    public static final String CHARACTER_EDITOR_FIELD_SLOT = "slot";
+    public static final String CHARACTER_EDITOR_FIELD_ANCHORS = "anchors";
+    public static final String CHARACTER_EDITOR_FIELD_BOX_NAME = "name";
+    public static final String CHARACTER_EDITOR_FIELD_HAND = "hand";
     public static final String CHARACTER_EDITOR_FIELD_BONE = "bone";
     public static final String CHARACTER_EDITOR_FIELD_HOLD = "hold";
 
@@ -184,7 +186,7 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_KEY_FEATURE = "feature";
     public static final String CHARACTER_EDITOR_KEY_FEATURE_VARIANT = "feature_variant";
     public static final String CHARACTER_EDITOR_KEY_GEAR = "gear";
-    public static final String CHARACTER_EDITOR_KEY_ANCHOR_SLOT = "anchor_slot";
+    public static final String CHARACTER_EDITOR_KEY_ANCHOR_BOX = "anchor_box";
     public static final String CHARACTER_EDITOR_KEY_ANCHOR_BONE = "anchor_bone";
     public static final String CHARACTER_EDITOR_KEY_ANCHOR_HOLD = "anchor_hold";
     public static final String CHARACTER_EDITOR_OFFERED_SEPARATOR = "/";
@@ -236,7 +238,7 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_LABEL_ADD_ANCHOR = "Add Anchor";
     public static final String CHARACTER_EDITOR_LABEL_DUPLICATE_ANCHOR = "Duplicate Anchor";
     public static final String CHARACTER_EDITOR_LABEL_REMOVE_ANCHOR = "Remove Anchor";
-    public static final String CHARACTER_EDITOR_LABEL_SLOT = "Slot";
+    public static final String CHARACTER_EDITOR_LABEL_BOX = "Box";
     public static final String CHARACTER_EDITOR_LABEL_BONE = "Bone";
     public static final String CHARACTER_EDITOR_LABEL_HOLD = "Held";
     public static final String CHARACTER_EDITOR_LABEL_POSITION = "Position";

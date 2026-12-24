@@ -211,6 +211,9 @@ public class EntityInstance extends InstancePackage {
                 raceGenderStruct.getAnimationTreeHandle(),
                 entityStateHandle.getMovementState());
 
+        // Equipment
+        inventoryHandle.assignEquipmentBoxes(raceData.getEquipmentBoxes());
+
         // Appearance
         if (!raceData.hasAppearance()) {
             this.appearanceHandle = null;
@@ -223,7 +226,8 @@ public class EntityInstance extends InstancePackage {
         appearanceHandle.constructor(
                 raceData.getAppearanceData(),
                 animationStateHandle,
-                entityData.getWeightRatio(weight));
+                entityData.getWeightRatio(weight),
+                raceData.getEquipmentBoxes().length);
         appearanceHandle.setGender(genderID);
     }
 

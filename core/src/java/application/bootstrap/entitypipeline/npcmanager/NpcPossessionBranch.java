@@ -4,7 +4,6 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.activity.ActivityUse;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
@@ -869,11 +868,11 @@ class NpcPossessionBranch extends BranchPackage {
 
         ItemInstance itemInstance = itemManager.createItem(worldItemInstance.getItemDefinitionHandle());
 
-        if (!inventoryHandle.canEquip(EquipmentSlot.MAIN_HAND, itemInstance))
+        if (!inventoryHandle.canEquip(inventoryHandle.getMainHandBox(), itemInstance))
             return false;
 
         takeDown(npcLedgerStruct, entry);
-        inventoryHandle.equip(EquipmentSlot.MAIN_HAND, itemInstance);
+        inventoryHandle.equip(inventoryHandle.getMainHandBox(), itemInstance);
         npcLedgerStruct.setHolder(entry, resident);
         npcTableStruct.setHeldEntry(resident, entry);
 
@@ -892,7 +891,7 @@ class NpcPossessionBranch extends BranchPackage {
 
         if (npcLedgerStruct == null) {
             npcTableStruct.setHeldEntry(resident, EntitySetting.NPC_LEDGER_HOLDER_NONE);
-            npcTableStruct.getEntityInstance(resident).getInventoryHandle().unequip(EquipmentSlot.MAIN_HAND);
+            npcTableStruct.getEntityInstance(resident).getInventoryHandle().unequipMainHand();
             return;
         }
 
@@ -909,7 +908,7 @@ class NpcPossessionBranch extends BranchPackage {
     }
 
     private void release(int resident, NpcLedgerStruct npcLedgerStruct, int entry) {
-        npcTableStruct.getEntityInstance(resident).getInventoryHandle().unequip(EquipmentSlot.MAIN_HAND);
+        npcTableStruct.getEntityInstance(resident).getInventoryHandle().unequipMainHand();
         npcTableStruct.setHeldEntry(resident, EntitySetting.NPC_LEDGER_HOLDER_NONE);
         npcLedgerStruct.setHolder(entry, EntitySetting.NPC_LEDGER_HOLDER_NONE);
     }

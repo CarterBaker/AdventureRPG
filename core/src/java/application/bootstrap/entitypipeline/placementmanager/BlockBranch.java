@@ -8,7 +8,6 @@ import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
@@ -352,7 +351,7 @@ class BlockBranch extends BranchPackage {
         if (!blockPlacementSystem.placeSubBlockAgainstFace(blockCastStruct, itemDefinitionHandle.getBlockID()))
             return false;
 
-        inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
+        inventoryHandle.takeOneFromMainHand();
 
         SoundSurfaceStruct soundSurfaceStruct =
                 blockManager.getBlockHandleFromBlockID(itemDefinitionHandle.getBlockID()).getSoundSurface();

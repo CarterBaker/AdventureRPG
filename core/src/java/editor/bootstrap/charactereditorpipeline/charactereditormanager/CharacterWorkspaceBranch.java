@@ -13,8 +13,8 @@ import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.fitmanager.FitManager;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentSide;
-import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
@@ -66,6 +66,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     // Internal
     private CharacterMeshBranch characterMeshBranch;
     private InfoManager infoManager;
+    private FitManager fitManager;
     private MeshManager meshManager;
     private RigManager rigManager;
     private AnimationManager animationManager;
@@ -95,6 +96,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         this.characterMeshBranch = get(CharacterMeshBranch.class);
         this.infoManager = get(InfoManager.class);
+        this.fitManager = get(FitManager.class);
         this.meshManager = get(MeshManager.class);
         this.rigManager = get(RigManager.class);
         this.animationManager = get(AnimationManager.class);
@@ -628,10 +630,12 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         InfoEntryStruct itemInfoEntryStruct = findItem(itemName);
 
-        return itemInfoEntryStruct != null
-                && ArpgUtility.getEnum(
-                        itemInfoEntryStruct.getArpg(), InfoSetting.INFO_ITEM_EQUIP_FIELD, EquipmentType.class,
-                        EquipmentType.NONE).isWornOnBody();
+        if (itemInfoEntryStruct == null)
+            return false;
+
+        String fitName = ArpgUtility.getString(itemInfoEntryStruct.getArpg(), InfoSetting.INFO_ITEM_FIT_FIELD, "");
+
+        return !fitName.isEmpty() && fitManager.getFitHandleFromFitName(fitName).isWorn();
     }
 
     boolean isImportWornSide(String sideName) {

@@ -557,11 +557,11 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   lips and mouth cavity are the body's.
 - **Gear is worn as models skinned to the body's rig** (the modular-outfit approach: every piece skinned to the
   skeleton of the body that wears it and posed by the body's own bones). An item lies in the world and in containers
-  as its sub-voxel model; worn, an item whose equip type is worn on the body (`EquipmentType.isWornOnBody`: not a
-  weapon or shield, which are always held, nor a ring, which rides its finger slot's anchor) is drawn as the model
+  as its sub-voxel model; worn, an item whose fit is worn (`FitHandle.isWorn`: not a weapon or shield, which are
+  always held, nor a ring, which rides its box's anchor) is drawn as the model
   its `worn` list names for the wearer's rig (`ItemWornModelStruct`, read by `WornModelBranch`): a rigged `mesh`
   skinned to that rig, the `gender` whose body it is fitted to (none for every gender), the `side` it is worn on
-  (`EquipmentSide`, from the slot's `EquipmentSlot.getEquipmentSide`: a pauldron's left and right models; none for
+  (`EquipmentSide`, from the box's `EquipmentBoxStruct.getEquipmentSide`: a pauldron's left and right models; none for
   either), the `material` it is drawn with (the body's when it names none, else its own clone), the body bones it
   `hides` and the features it `hides_features` (a helmet hides the hair, which then neither draws nor simulates). The
   model fitted most closely wins, its own gender outweighing its own side (`ItemDefinitionData.getWornModel`); no two

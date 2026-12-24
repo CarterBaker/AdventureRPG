@@ -2,7 +2,7 @@ package application.bootstrap.worldpipeline.awaylifemanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
@@ -45,7 +45,7 @@ class AwayLifeStayBranch extends BranchPackage {
      * at the structure stood last: on its first floor cell when it has a
      * floor, else beside it. A character that stood near a home of its own
      * builds nothing and is found there instead. Away long enough, it sets
-     * down what it carries in the away life's set-down slots where it is
+     * down what it carries in the away life's set-down boxes where it is
      * found, to stand there as the structure comes into the world.
      */
 
@@ -202,11 +202,15 @@ class AwayLifeStayBranch extends BranchPackage {
             return;
 
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
-        EquipmentSlot[] slots = awayLifeHandle.getSetDownSlots();
+        String[] boxes = awayLifeHandle.getSetDownBoxes();
 
-        for (int i = 0; i < slots.length; i++)
-            if (inventoryHandle.hasItem(slots[i]))
-                awayLifeRecordInstance.setDown(worldPlacementStruct, inventoryHandle.unequip(slots[i]));
+        for (int i = 0; i < boxes.length; i++) {
+
+            EquipmentBoxStruct equipmentBoxStruct = inventoryHandle.findBox(boxes[i]);
+
+            if (inventoryHandle.hasItem(equipmentBoxStruct))
+                awayLifeRecordInstance.setDown(worldPlacementStruct, inventoryHandle.unequip(equipmentBoxStruct));
+        }
     }
 
     private static boolean perishes(AwayLifeHandle awayLifeHandle, long identity, double lastSeen, double daysAway) {

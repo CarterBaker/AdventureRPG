@@ -1,6 +1,5 @@
 package editor.bootstrap.commandpipeline.commandmanager;
 
-import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.menupipeline.element.DimensionValueStruct;
@@ -212,14 +211,14 @@ public class CommandConsoleTileGridSystem extends SystemPackage {
 
     // Accessible \\
 
-    public ObjectArrayList<ItemDefinitionHandle> collectItems(ItemCategory itemCategory) {
+    public ObjectArrayList<ItemDefinitionHandle> collectItems(short itemCategoryID) {
 
         ObjectArrayList<ItemDefinitionHandle> items = itemDefinitionManager.getItemHandles();
 
         categoryItems.clear();
 
         for (int i = 0; i < items.size(); i++)
-            if (items.get(i).getCategory() == itemCategory && !items.get(i).isBlockPiece())
+            if (items.get(i).getItemCategoryID() == itemCategoryID && !items.get(i).isBlockPiece())
                 categoryItems.add(items.get(i));
 
         return sortItems();

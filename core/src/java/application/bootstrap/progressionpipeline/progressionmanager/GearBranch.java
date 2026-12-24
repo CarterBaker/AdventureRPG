@@ -3,7 +3,7 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 import java.util.Arrays;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
@@ -139,9 +139,9 @@ class GearBranch extends BranchPackage {
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         int level = entityInstance.getLevel();
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            ItemInstance itemInstance = inventoryHandle.getItem(equipmentSlot);
+            ItemInstance itemInstance = inventoryHandle.getItem(equipmentBoxStruct);
 
             if (itemInstance == null || !canWield(entityInstance, itemInstance))
                 continue;
@@ -220,9 +220,9 @@ class GearBranch extends BranchPackage {
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
         short armorStatID = statManager.getArmorStatID();
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            ItemInstance itemInstance = inventoryHandle.getItem(equipmentSlot);
+            ItemInstance itemInstance = inventoryHandle.getItem(equipmentBoxStruct);
 
             if (itemInstance != null && itemInstance.getItemDefinitionHandle().getStat(armorStatID) != 0f)
                 wear(entityInstance, itemInstance, amount);

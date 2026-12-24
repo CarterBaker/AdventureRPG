@@ -2,7 +2,6 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
@@ -225,16 +224,20 @@ class CharacterRowBranch extends BranchPackage {
 
         rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_GEAR));
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        ArpgArrayStruct boxesArpg = characterPropertyBranch.getBoxesArpg();
 
-            if (equipmentSlot.isHand() || !equipmentSlot.getEquipmentType().isWornOnBody())
+        for (int i = 0; boxesArpg != null && i < boxesArpg.size(); i++) {
+
+            ArpgObjectStruct boxArpg = boxesArpg.get(i).getAsObject();
+
+            if (ArpgUtility.getBoolean(boxArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HAND, false))
                 continue;
 
-            String slotName = ArpgUtility.toEnumName(equipmentSlot);
+            String boxName = ArpgUtility.getString(boxArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BOX_NAME, "");
 
             addChoice(
                     characterDocumentInstance, rows,
-                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR, slotName), slotName);
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR, boxName), boxName);
         }
     }
 
@@ -242,15 +245,12 @@ class CharacterRowBranch extends BranchPackage {
 
         rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_ANCHORS));
 
-        ArpgArrayStruct anchors = characterPropertyBranch.getAnchorsArpg();
+        int anchorCount = characterPropertyBranch.getAnchorCount();
 
-        if (anchors == null)
-            return;
+        for (int i = 0; i < anchorCount; i++) {
 
-        for (int i = 0; i < anchors.size(); i++) {
-
-            ArpgObjectStruct anchor = anchors.get(i).getAsObject();
-            String label = ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")
+            ArpgObjectStruct anchor = CharacterViewUtility.findAnchor(characterPropertyBranch.getBoxesArpg(), i);
+            String label = characterPropertyBranch.getAnchorBoxName(i)
                     + CharacterEditorSetting.CHARACTER_VIEW_PAIR_SEPARATOR
                     + ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, "");
 
@@ -410,8 +410,8 @@ class CharacterRowBranch extends BranchPackage {
                 CharacterEditorSetting.CHARACTER_EDITOR_KEY_REMOVE_ANCHOR,
                 CharacterEditorSetting.CHARACTER_EDITOR_LABEL_REMOVE_ANCHOR));
 
-        addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT,
-                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_SLOT);
+        addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BOX,
+                CharacterEditorSetting.CHARACTER_EDITOR_LABEL_BOX);
         addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE,
                 CharacterEditorSetting.CHARACTER_EDITOR_LABEL_BONE);
         addChoice(characterDocumentInstance, rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD,

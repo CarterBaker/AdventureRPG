@@ -2,7 +2,6 @@ package application.bootstrap.entitypipeline.placementmanager;
 
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -198,7 +197,7 @@ class ItemActionBranch extends BranchPackage {
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
         if (itemActionStruct.isConsumingHeld())
-            inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
+            inventoryHandle.takeOneFromMainHand();
     }
 
     private void playCue(EntityInstance entityInstance, ItemActionStruct itemActionStruct) {

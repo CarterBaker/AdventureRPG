@@ -3,6 +3,7 @@ package application.bootstrap.itempipeline.itemdefinition;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.itempipeline.fit.FitHandle;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -10,9 +11,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ItemDefinitionHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded item definition. Registered and owned
-     * by ItemDefinitionManager. Delegates all accessors through
-     * ItemDefinitionData.
+     * Persistent reference to a loaded item definition. Registered and owned by
+     * ItemDefinitionManager. Delegates all accessors through ItemDefinitionData.
      */
 
     // Internal
@@ -48,24 +48,24 @@ public class ItemDefinitionHandle extends HandlePackage {
         return itemDefinitionData.getDescription();
     }
 
-    public ItemCategory getCategory() {
-        return itemDefinitionData.getCategory();
+    public short getItemCategoryID() {
+        return itemDefinitionData.getItemCategoryID();
     }
 
     public float getWeight() {
         return itemDefinitionData.getWeight();
     }
 
-    public boolean isTwoHanded() {
-        return itemDefinitionData.isTwoHanded();
-    }
-
     public boolean isSolid() {
         return itemDefinitionData.isSolid();
     }
 
-    public EquipmentType getEquipmentType() {
-        return itemDefinitionData.getEquipmentType();
+    public FitHandle getFitHandle() {
+        return itemDefinitionData.getFitHandle();
+    }
+
+    public boolean hasFit() {
+        return itemDefinitionData.hasFit();
     }
 
     public ItemWornModelStruct getWornModel(RigHandle rigHandle, short genderID, EquipmentSide equipmentSide) {

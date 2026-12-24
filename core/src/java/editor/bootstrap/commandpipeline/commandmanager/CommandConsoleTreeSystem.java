@@ -1,6 +1,6 @@
 package editor.bootstrap.commandpipeline.commandmanager;
 
-import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
+import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -43,6 +43,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
 
     // Internal
     private MenuManager menuManager;
+    private ItemCategoryManager itemCategoryManager;
     private CommandManager commandManager;
     private CommandConsolePanelSystem commandConsolePanelSystem;
     private CommandConsoleTileGridSystem commandConsoleTileGridSystem;
@@ -76,6 +77,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
     protected void get() {
 
         this.menuManager = get(MenuManager.class);
+        this.itemCategoryManager = get(ItemCategoryManager.class);
         this.commandManager = get(CommandManager.class);
         this.commandConsolePanelSystem = get(CommandConsolePanelSystem.class);
         this.commandConsoleTileGridSystem = get(CommandConsoleTileGridSystem.class);
@@ -194,12 +196,13 @@ public class CommandConsoleTreeSystem extends SystemPackage {
                 CommandSetting.COMMAND_CONSOLE_MENU_TILE_HEADER,
                 CommandSetting.COMMAND_CONSOLE_ELEMENT_TILE_HEADER_LABEL);
 
-        for (ItemCategory itemCategory : ItemCategory.VALUES)
+        for (short itemCategoryID = EngineSetting.REGISTRY_RESERVED_ID + 1;
+                itemCategoryID < itemCategoryManager.getItemCategoryIDCount(); itemCategoryID++)
             injectItemGrid(
                     menuInstance,
                     commandHandle,
-                    itemCategory.getTitle(),
-                    commandConsoleTileGridSystem.collectItems(itemCategory));
+                    itemCategoryManager.getItemCategoryHandleFromItemCategoryID(itemCategoryID).getDisplayName(),
+                    commandConsoleTileGridSystem.collectItems(itemCategoryID));
 
         injectItemGrid(
                 menuInstance,

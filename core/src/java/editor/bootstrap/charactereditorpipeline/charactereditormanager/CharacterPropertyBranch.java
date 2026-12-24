@@ -6,7 +6,6 @@ import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
@@ -552,9 +551,9 @@ class CharacterPropertyBranch extends BranchPackage {
                             characterDocumentInstance,
                             ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), FeatureSlot.class), direction);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR -> characterEditorManager.stepGear(
-                    ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), EquipmentSlot.class), direction);
-            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT ->
-                    cycleAnchorSlot(characterDocumentInstance, direction);
+                    CharacterViewUtility.getKeyArgument(key), direction);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BOX ->
+                    cycleAnchorBox(characterDocumentInstance, direction);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE ->
                     cycleAnchorBone(characterDocumentInstance, direction);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_HOLD -> toggleAnchorHold(characterDocumentInstance);
@@ -595,10 +594,10 @@ class CharacterPropertyBranch extends BranchPackage {
                     getOverlayStyleText(
                             characterDocumentInstance,
                             ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), SkinnedOverlay.class));
-            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR -> getGearText(
-                    ArpgUtility.toEnum(CharacterViewUtility.getKeyArgument(key), EquipmentSlot.class));
-            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_SLOT -> anchor != null
-                    ? ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_GEAR ->
+                    getGearText(CharacterViewUtility.getKeyArgument(key));
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BOX -> anchor != null
+                    ? getAnchorBoxName(characterEditorManager.getSelectedAnchorIndex())
                     : "";
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ANCHOR_BONE -> anchor != null
                     ? ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, "")
@@ -610,9 +609,9 @@ class CharacterPropertyBranch extends BranchPackage {
         };
     }
 
-    private String getGearText(EquipmentSlot equipmentSlot) {
+    private String getGearText(String boxName) {
 
-        ItemDefinitionHandle itemDefinitionHandle = characterEditorManager.getPreviewGear(equipmentSlot);
+        ItemDefinitionHandle itemDefinitionHandle = characterEditorManager.getPreviewGear(boxName);
 
         return itemDefinitionHandle != null ? itemDefinitionHandle.getDisplayName()
                 : CharacterEditorSetting.CHARACTER_VIEW_NONE;
@@ -946,22 +945,19 @@ class CharacterPropertyBranch extends BranchPackage {
 
     // Anchors \\
 
-    private void cycleAnchorSlot(CharacterDocumentInstance characterDocumentInstance, int direction) {
+    private void cycleAnchorBox(CharacterDocumentInstance characterDocumentInstance, int direction) {
 
-        ArpgObjectStruct anchor = getSelectedAnchor();
+        ArpgArrayStruct boxesArpg = getBoxesArpg();
+        int anchorIndex = characterEditorManager.getSelectedAnchorIndex();
 
-        if (anchor == null)
+        if (getSelectedAnchor() == null)
             return;
 
-        EquipmentSlot current = CharacterViewUtility.toEnumOrDefault(
-                ArpgUtility.getString(anchor, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, null),
-                EquipmentSlot.class,
-                EquipmentSlot.VALUES[0]);
+        int boxIndex = Math.floorMod(
+                CharacterViewUtility.findAnchorBox(boxesArpg, anchorIndex) + direction, boxesArpg.size());
 
-        characterEditBranch.setAnchorSlot(
-                characterDocumentInstance,
-                characterEditorManager.getSelectedAnchorIndex(),
-                EquipmentSlot.VALUES[Math.floorMod(current.ordinal() + direction, EquipmentSlot.VALUES.length)]);
+        characterEditBranch.moveAnchor(characterDocumentInstance, anchorIndex, boxIndex);
+        selectLastAnchor(boxIndex);
     }
 
     private void cycleAnchorBone(CharacterDocumentInstance characterDocumentInstance, int direction) {
@@ -1001,56 +997,51 @@ class CharacterPropertyBranch extends BranchPackage {
     private void addAnchor(CharacterDocumentInstance characterDocumentInstance) {
 
         RigHandle rigHandle = resolveRig(characterDocumentInstance);
+        ArpgArrayStruct boxesArpg = getBoxesArpg();
 
-        if (rigHandle == null)
+        if (rigHandle == null || boxesArpg == null || boxesArpg.isEmpty())
             return;
 
-        EquipmentSlot equipmentSlot = resolveFreeSlot();
+        int boxIndex = resolveAnchorBox(boxesArpg);
         int boneIndex = characterEditorManager.getSelectedBoneIndex();
         Matrix4 joint = rigHandle.getBindWorldMatrix(boneIndex);
         float size = CharacterEditorSetting.CHARACTER_EDITOR_ANCHOR_SIZE_DEFAULT;
         ArpgObjectStruct anchor = new ArpgObjectStruct();
 
-        anchor.addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, ArpgUtility.toEnumName(equipmentSlot));
         anchor.addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BONE, rigHandle.getBone(boneIndex).getName());
         anchor.add(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
                 CharacterViewUtility.toArray(joint.getM03(), joint.getM13(), joint.getM23()));
         anchor.add(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION, CharacterViewUtility.toArray(0f, 0f, 0f));
 
-        if (equipmentSlot.isHand())
+        if (ArpgUtility.getBoolean(
+                boxesArpg.get(boxIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HAND, false))
             anchor.addProperty(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_HOLD, true);
         else
             anchor.add(
                     CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE, CharacterViewUtility.toArray(size, size, size));
 
-        characterEditBranch.addAnchor(characterDocumentInstance, anchor);
-        characterEditorManager.selectAnchor(getAnchorCount() - 1);
+        characterEditBranch.addAnchor(characterDocumentInstance, boxIndex, anchor);
+        selectLastAnchor(boxIndex);
     }
 
-    private EquipmentSlot resolveFreeSlot() {
+    private int resolveAnchorBox(ArpgArrayStruct boxesArpg) {
 
-        ArpgArrayStruct anchors = getAnchorsArpg();
+        if (getSelectedAnchor() != null)
+            return CharacterViewUtility.findAnchorBox(boxesArpg, characterEditorManager.getSelectedAnchorIndex());
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (!isSlotAnchored(anchors, equipmentSlot))
-                return equipmentSlot;
+        for (int i = 0; i < boxesArpg.size(); i++)
+            if (CharacterViewUtility.countBoxAnchors(boxesArpg, i) == 0)
+                return i;
 
-        return EquipmentSlot.VALUES[0];
+        return 0;
     }
 
-    private boolean isSlotAnchored(ArpgArrayStruct anchors, EquipmentSlot equipmentSlot) {
+    private void selectLastAnchor(int boxIndex) {
 
-        if (anchors == null)
-            return false;
+        ArpgArrayStruct boxesArpg = getBoxesArpg();
 
-        String slotName = ArpgUtility.toEnumName(equipmentSlot);
-
-        for (int i = 0; i < anchors.size(); i++)
-            if (slotName.equals(ArpgUtility.getString(
-                    anchors.get(i).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SLOT, "")))
-                return true;
-
-        return false;
+        characterEditorManager.selectAnchor(CharacterViewUtility.countAnchorsBefore(boxesArpg, boxIndex)
+                + CharacterViewUtility.countBoxAnchors(boxesArpg, boxIndex) - 1);
     }
 
     private void duplicateAnchor(CharacterDocumentInstance characterDocumentInstance) {
@@ -1060,8 +1051,11 @@ class CharacterPropertyBranch extends BranchPackage {
         if (anchor == null)
             return;
 
-        characterEditBranch.addAnchor(characterDocumentInstance, anchor.deepCopy());
-        characterEditorManager.selectAnchor(getAnchorCount() - 1);
+        int boxIndex = CharacterViewUtility.findAnchorBox(
+                getBoxesArpg(), characterEditorManager.getSelectedAnchorIndex());
+
+        characterEditBranch.addAnchor(characterDocumentInstance, boxIndex, anchor.deepCopy());
+        selectLastAnchor(boxIndex);
     }
 
     private void removeAnchor(CharacterDocumentInstance characterDocumentInstance) {
@@ -1140,7 +1134,7 @@ class CharacterPropertyBranch extends BranchPackage {
                 CharacterEditorSetting.CHARACTER_EDITOR_FIELD_APPEARANCE);
     }
 
-    ArpgArrayStruct getAnchorsArpg() {
+    ArpgArrayStruct getBoxesArpg() {
 
         ArpgObjectStruct race = characterEditorManager.getTemplateArpg();
 
@@ -1150,10 +1144,7 @@ class CharacterPropertyBranch extends BranchPackage {
     }
 
     int getAnchorCount() {
-
-        ArpgArrayStruct anchors = getAnchorsArpg();
-
-        return anchors != null ? anchors.size() : 0;
+        return CharacterViewUtility.countAnchors(getBoxesArpg());
     }
 
     ArpgObjectStruct getSelectedAnchor() {
@@ -1161,8 +1152,19 @@ class CharacterPropertyBranch extends BranchPackage {
         int anchorIndex = characterEditorManager.getSelectedAnchorIndex();
 
         return anchorIndex >= 0 && anchorIndex < getAnchorCount()
-                ? getAnchorsArpg().get(anchorIndex).getAsObject()
+                ? CharacterViewUtility.findAnchor(getBoxesArpg(), anchorIndex)
                 : null;
+    }
+
+    String getAnchorBoxName(int anchorIndex) {
+
+        ArpgArrayStruct boxesArpg = getBoxesArpg();
+        int boxIndex = CharacterViewUtility.findAnchorBox(boxesArpg, anchorIndex);
+
+        return boxIndex != EngineSetting.INDEX_NOT_FOUND
+                ? ArpgUtility.getString(boxesArpg.get(boxIndex).getAsObject(),
+                        CharacterEditorSetting.CHARACTER_EDITOR_FIELD_BOX_NAME, "")
+                : "";
     }
 
     // Preview \\

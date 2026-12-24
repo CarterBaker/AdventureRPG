@@ -1,6 +1,6 @@
 package application.bootstrap.itempipeline.itemmanager;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
@@ -301,20 +301,20 @@ public class InventoryRenderSystem extends SystemPackage {
 
         InventoryHandle inventoryHandle = inventorySessionInstance.getInventory();
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            ElementInstance slotElementInstance = inventorySessionInstance.getSlotElement(equipmentSlot);
+            ElementInstance slotElementInstance = inventorySessionInstance.getSlotElement(equipmentBoxStruct);
 
-            if (!inventoryHandle.hasItem(equipmentSlot) || !hasArea(slotElementInstance))
+            if (!inventoryHandle.hasItem(equipmentBoxStruct) || !hasArea(slotElementInstance))
                 continue;
 
-            pushFrame(inventoryHandle.getItem(equipmentSlot), slotElementInstance, windowInstance);
+            pushFrame(inventoryHandle.getItem(equipmentBoxStruct), slotElementInstance, windowInstance);
             pushIcon(
-                    inventoryHandle.getItem(equipmentSlot),
+                    inventoryHandle.getItem(equipmentBoxStruct),
                     slotElementInstance.getComputedLeft() + slotElementInstance.getComputedW() * EngineSetting.HALF,
                     slotElementInstance.getComputedTop() + slotElementInstance.getComputedH() * EngineSetting.HALF,
                     Math.min(slotElementInstance.getComputedW(), slotElementInstance.getComputedH()),
-                    inventoryHandle.isHidden(equipmentSlot) ? ItemSetting.INVENTORY_TINT_HIDDEN
+                    inventoryHandle.isHidden(equipmentBoxStruct) ? ItemSetting.INVENTORY_TINT_HIDDEN
                             : ItemSetting.INVENTORY_TINT_NONE,
                     windowInstance);
         }
@@ -438,6 +438,6 @@ public class InventoryRenderSystem extends SystemPackage {
     // Utility \\
 
     private boolean hasArea(ElementInstance elementInstance) {
-        return elementInstance.getComputedW() > 0f && elementInstance.getComputedH() > 0f;
+        return elementInstance != null && elementInstance.getComputedW() > 0f && elementInstance.getComputedH() > 0f;
     }
 }

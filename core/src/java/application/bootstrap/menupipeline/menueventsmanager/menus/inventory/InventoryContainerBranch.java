@@ -1,12 +1,12 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
-import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
+import application.bootstrap.itempipeline.itemcategory.ItemCategoryHandle;
+import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.util.InventoryViewUtility;
 import application.bootstrap.menupipeline.MenuSetting;
@@ -25,6 +25,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.Input;
 import engine.input.InputNameUtility;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.settings.KeyBindings;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -47,6 +48,7 @@ public class InventoryContainerBranch extends BranchPackage {
 
     // Internal
     private MenuManager menuManager;
+    private ItemCategoryManager itemCategoryManager;
     private InputManager inputManager;
     private WorldItemPlacementSystem worldItemPlacementSystem;
     private VehicleCargoSystem vehicleCargoSystem;
@@ -80,6 +82,7 @@ public class InventoryContainerBranch extends BranchPackage {
     protected void get() {
 
         this.menuManager = get(MenuManager.class);
+        this.itemCategoryManager = get(ItemCategoryManager.class);
         this.inputManager = get(InputManager.class);
         this.worldItemPlacementSystem = get(WorldItemPlacementSystem.class);
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
@@ -126,7 +129,8 @@ public class InventoryContainerBranch extends BranchPackage {
             InventoryContainer inventoryContainer) {
 
         if (inventoryContainer == InventoryContainer.BACKPACK)
-            return inventorySessionInstance.getInventory().getItem(EquipmentSlot.BACKPACK);
+            return inventorySessionInstance.getInventory().getItem(
+                    inventorySessionInstance.getInventory().getPackBox());
 
         if (!inventorySessionInstance.hasChest())
             return null;
@@ -330,18 +334,21 @@ public class InventoryContainerBranch extends BranchPackage {
             return;
         }
 
-        for (ItemCategory itemCategory : ItemCategory.VALUES)
-            injectCategory(inventoryViewStruct, itemCategory);
+        for (short itemCategoryID = EngineSetting.REGISTRY_RESERVED_ID + 1;
+                itemCategoryID < itemCategoryManager.getItemCategoryIDCount(); itemCategoryID++)
+            injectCategory(
+                    inventoryViewStruct, itemCategoryManager.getItemCategoryHandleFromItemCategoryID(itemCategoryID));
     }
 
-    private void injectCategory(InventoryViewStruct inventoryViewStruct, ItemCategory itemCategory) {
+    private void injectCategory(InventoryViewStruct inventoryViewStruct, ItemCategoryHandle itemCategoryHandle) {
 
         ObjectArrayList<ContainerSlotStruct> slots = inventoryViewStruct.getContainerInstance().getSlots();
 
         categorySlots.clear();
 
         for (int i = 0; i < slots.size(); i++)
-            if (slots.get(i).getItemInstance().getItemDefinitionHandle().getCategory() == itemCategory)
+            if (slots.get(i).getItemInstance().getItemDefinitionHandle().getItemCategoryID()
+                    == itemCategoryHandle.getItemCategoryID())
                 categorySlots.add(slots.get(i));
 
         if (categorySlots.isEmpty())
@@ -352,7 +359,8 @@ public class InventoryContainerBranch extends BranchPackage {
 
         menuManager.inject(
                 inventoryViewStruct.getListMenu(), MenuSetting.ENTRY_LIST_ROWS,
-                MenuSetting.MENU_INVENTORY_LIST_HEADER, header -> header.setFontText(itemCategory.getTitle()));
+                MenuSetting.MENU_INVENTORY_LIST_HEADER,
+                header -> header.setFontText(itemCategoryHandle.getDisplayName()));
 
         for (int i = 0; i < categorySlots.size(); i++)
             injectRow(inventoryViewStruct, categorySlots.get(i).getItemInstance());

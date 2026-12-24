@@ -9,7 +9,7 @@ import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
@@ -42,7 +42,6 @@ import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class EntityRenderSystem extends SystemPackage {
 
@@ -323,9 +322,9 @@ public class EntityRenderSystem extends SystemPackage {
 
         skinnedAppearanceStruct.setVariant(null, EngineSetting.INDEX_NOT_FOUND);
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (int boxIndex = 0; boxIndex < appearanceHandle.getWornModelCount(); boxIndex++) {
 
-            ItemWornModelStruct itemWornModelStruct = appearanceHandle.getWornModel(equipmentSlot);
+            ItemWornModelStruct itemWornModelStruct = appearanceHandle.getWornModel(boxIndex);
 
             if (itemWornModelStruct == null)
                 continue;
@@ -339,7 +338,7 @@ public class EntityRenderSystem extends SystemPackage {
                             ? resolveFeatureMaterial(itemWornModelStruct.getMaterial(), featureMaterial2ViewMaterial)
                             : materialInstance,
                     skinnedBoneMaskStruct,
-                    appearanceHandle.getWornFollower(equipmentSlot),
+                    appearanceHandle.getWornFollower(boxIndex),
                     raceGenderStruct.getRigHandle(),
                     skinningMatrices,
                     fboInstance,
@@ -413,38 +412,47 @@ public class EntityRenderSystem extends SystemPackage {
             FBOInstance fboInstance,
             WindowInstance windowInstance) {
 
-        ObjectArrayList<EquipmentAnchorStruct> anchors = entityInstance.getRaceData().getEquipmentAnchors();
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        EquipmentBoxStruct[] equipmentBoxes = inventoryHandle.getEquipmentBoxes();
         int hiddenBone = hideHead && entityInstance.hasAppearance()
                 ? entityInstance.getRaceData().getAppearanceData().getHeadBoneIndex()
                 : EngineSetting.INDEX_NOT_FOUND;
 
-        for (int i = 0; i < anchors.size(); i++) {
+        for (int i = 0; i < equipmentBoxes.length; i++) {
 
-            EquipmentAnchorStruct equipmentAnchorStruct = anchors.get(i);
+            EquipmentBoxStruct equipmentBoxStruct = equipmentBoxes[i];
 
-            if (!isAnchored(entityInstance, equipmentAnchorStruct.getEquipmentSlot())
-                    || equipmentAnchorStruct.getBoneIndex() == hiddenBone)
+            if (!isAnchored(entityInstance, equipmentBoxStruct))
                 continue;
 
             ItemDefinitionHandle itemDefinitionHandle =
-                    inventoryHandle.getItem(equipmentAnchorStruct.getEquipmentSlot()).getItemDefinitionHandle();
-            ModelInstance modelInstance = itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(),
-                    equipmentMaterialID);
+                    inventoryHandle.getItem(equipmentBoxStruct).getItemDefinitionHandle();
+            EquipmentAnchorStruct[] anchors = equipmentBoxStruct.getAnchors();
 
-            composeAnchorMatrix(equipmentAnchorStruct, itemDefinitionHandle.getShape(),
-                    skinningMatrices[equipmentAnchorStruct.getBoneIndex()]);
-            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, equipmentScratch);
+            for (int j = 0; j < anchors.length; j++) {
 
-            renderManager.pushRenderCall(modelInstance, fboInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
-                    windowInstance);
+                EquipmentAnchorStruct equipmentAnchorStruct = anchors[j];
+
+                if (equipmentAnchorStruct.getBoneIndex() == hiddenBone)
+                    continue;
+
+                ModelInstance modelInstance = itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(),
+                        equipmentMaterialID);
+
+                composeAnchorMatrix(equipmentAnchorStruct, itemDefinitionHandle.getShape(),
+                        skinningMatrices[equipmentAnchorStruct.getBoneIndex()]);
+                modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, equipmentScratch);
+
+                renderManager.pushRenderCall(modelInstance, fboInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
+                        windowInstance);
+            }
         }
     }
 
-    private boolean isAnchored(EntityInstance entityInstance, EquipmentSlot equipmentSlot) {
-        return entityInstance.getInventoryHandle().isShown(equipmentSlot)
+    private boolean isAnchored(EntityInstance entityInstance, EquipmentBoxStruct equipmentBoxStruct) {
+        return entityInstance.getInventoryHandle().isShown(equipmentBoxStruct)
                 && (!entityInstance.hasAppearance()
-                || entityInstance.getAppearanceHandle().getWornModel(equipmentSlot) == null);
+                || entityInstance.getAppearanceHandle().getWornModel(equipmentBoxStruct.getBoxIndex()) == null);
     }
 
     private void composeAnchorMatrix(
@@ -619,19 +627,19 @@ public class EntityRenderSystem extends SystemPackage {
                         featureHandle.getVariants().getTile(appearanceHandle.getFeatureVariant(featureSlot)));
         }
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (appearanceHandle.getWornModel(equipmentSlot) != null)
-                textureTileSetStruct.addAll(appearanceHandle.getWornModel(equipmentSlot).getMeshHandle().getTiles());
+        for (int boxIndex = 0; boxIndex < appearanceHandle.getWornModelCount(); boxIndex++)
+            if (appearanceHandle.getWornModel(boxIndex) != null)
+                textureTileSetStruct.addAll(appearanceHandle.getWornModel(boxIndex).getMeshHandle().getTiles());
     }
 
     private void collectEquipmentTiles(EntityInstance entityInstance, TextureTileSetStruct textureTileSetStruct) {
 
-        ObjectArrayList<EquipmentAnchorStruct> anchors = entityInstance.getRaceData().getEquipmentAnchors();
         InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        EquipmentBoxStruct[] equipmentBoxes = inventoryHandle.getEquipmentBoxes();
 
-        for (int i = 0; i < anchors.size(); i++)
-            if (isAnchored(entityInstance, anchors.get(i).getEquipmentSlot()))
-                textureTileSetStruct.addAll(inventoryHandle.getItem(anchors.get(i).getEquipmentSlot())
+        for (int i = 0; i < equipmentBoxes.length; i++)
+            if (equipmentBoxes[i].getAnchors().length > 0 && isAnchored(entityInstance, equipmentBoxes[i]))
+                textureTileSetStruct.addAll(inventoryHandle.getItem(equipmentBoxes[i])
                         .getItemDefinitionHandle().getMeshHandle().getTiles());
     }
 

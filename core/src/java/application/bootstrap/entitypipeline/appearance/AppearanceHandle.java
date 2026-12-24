@@ -9,7 +9,7 @@ import application.bootstrap.entitypipeline.animationtree.AnimationFollowerStruc
 import application.bootstrap.entitypipeline.animationtree.AnimationStateHandle;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
@@ -125,7 +125,8 @@ public class AppearanceHandle extends HandlePackage {
     public void constructor(
             AppearanceData appearanceData,
             AnimationStateHandle animationStateHandle,
-            float weightRatio) {
+            float weightRatio,
+            int equipmentBoxCount) {
 
         // Internal
         this.appearanceData = appearanceData;
@@ -163,14 +164,14 @@ public class AppearanceHandle extends HandlePackage {
         this.overlayStyles = new int[GeometrySetting.SKINNED_OVERLAY_COUNT];
 
         // Worn
-        this.wornModels = new ItemWornModelStruct[EquipmentSlot.VALUES.length];
+        this.wornModels = new ItemWornModelStruct[equipmentBoxCount];
         this.skinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
         this.coveredFeatures = new boolean[FeatureSlot.VALUES.length];
         this.wornRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Followers
         this.featureFollowers = new AnimationFollowerStruct[FeatureSlot.VALUES.length];
-        this.wornFollowers = new AnimationFollowerStruct[EquipmentSlot.VALUES.length];
+        this.wornFollowers = new AnimationFollowerStruct[equipmentBoxCount];
 
         // Proportions
         this.weightRatio = weightRatio;
@@ -468,17 +469,26 @@ public class AppearanceHandle extends HandlePackage {
         this.wornRevision = inventoryHandle.getRevision();
         this.wornGenderID = genderID;
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            wornModels[equipmentSlot.ordinal()] = !equipmentSlot.isHand() && inventoryHandle.isShown(equipmentSlot)
-                    ? inventoryHandle.getItem(equipmentSlot).getItemDefinitionHandle()
-                            .getWornModel(appearanceData.getRigHandle(), genderID, equipmentSlot.getEquipmentSide())
+        EquipmentBoxStruct[] equipmentBoxes = inventoryHandle.getEquipmentBoxes();
+
+        int boxCount = Math.min(wornModels.length, equipmentBoxes.length);
+
+        for (int i = 0; i < boxCount; i++) {
+
+            EquipmentBoxStruct equipmentBoxStruct = equipmentBoxes[i];
+
+            wornModels[i] = !equipmentBoxStruct.isHand() && inventoryHandle.isShown(equipmentBoxStruct)
+                    ? inventoryHandle.getItem(equipmentBoxStruct).getItemDefinitionHandle()
+                            .getWornModel(
+                                    appearanceData.getRigHandle(), genderID, equipmentBoxStruct.getEquipmentSide())
                     : null;
+        }
 
         resolveWorn();
     }
 
-    public void setWornModel(EquipmentSlot equipmentSlot, ItemWornModelStruct itemWornModelStruct) {
-        wornModels[equipmentSlot.ordinal()] = itemWornModelStruct;
+    public void setWornModel(int boxIndex, ItemWornModelStruct itemWornModelStruct) {
+        wornModels[boxIndex] = itemWornModelStruct;
     }
 
     public void resolveWorn() {
@@ -506,8 +516,12 @@ public class AppearanceHandle extends HandlePackage {
         resolveSprings();
     }
 
-    public ItemWornModelStruct getWornModel(EquipmentSlot equipmentSlot) {
-        return wornModels[equipmentSlot.ordinal()];
+    public ItemWornModelStruct getWornModel(int boxIndex) {
+        return wornModels[boxIndex];
+    }
+
+    public int getWornModelCount() {
+        return wornModels.length;
     }
 
     public boolean isBodyCovered() {
@@ -661,8 +675,8 @@ public class AppearanceHandle extends HandlePackage {
         return featureFollowers[featureSlot.ordinal()];
     }
 
-    public AnimationFollowerStruct getWornFollower(EquipmentSlot equipmentSlot) {
-        return wornFollowers[equipmentSlot.ordinal()];
+    public AnimationFollowerStruct getWornFollower(int boxIndex) {
+        return wornFollowers[boxIndex];
     }
 
     public AnimationFollowerStruct findFollower(RigHandle rigHandle) {

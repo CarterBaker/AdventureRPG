@@ -1,12 +1,12 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
-import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
+import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
@@ -38,19 +38,22 @@ import engine.util.mathematics.vectors.Vector3Int;
 public class InventoryEquipmentBranch extends BranchPackage {
 
     /*
-     * Fills and keeps the equipment board: a column of slots down each side of
-     * the preview window set into it, the backpack slot under the first, the
-     * ten ring slots in two rows of five under the preview, and the statistics
-     * box beside them. The character faces out of its preview, so the slots
-     * for its right side stand in the screen's left column. Every slot but a
-     * ring carries an eye that shows or hides its item on the character. Slots
-     * are redrawn only when the inventory or the backpack's contents change,
-     * and the statistics — level, experience and profession, every attribute,
-     * every stat the character page shows, and the load carried — only when
-     * the character or its progress through its level does; the details under
-     * the statistics follow whatever item the cursor points at, its name
-     * tinted by its tier, with its level, condition, skill and every stat it
-     * lends at its own level. A container opened where it lies shows no board.
+     * Fills and keeps the equipment board from the body's equipment boxes,
+     * each where its board says, in the body's order: a column down each side
+     * of the preview window set into it, the pack spot under the first, the
+     * small boxes in rows under the preview, and the statistics box beside
+     * them; a box of no board is never shown. The character faces out of its
+     * preview, so a body names the boxes for its right side to the screen's
+     * left column. Every hideable box carries an eye that shows or hides its
+     * piece on the character, and an empty box shows its label. Boxes are
+     * redrawn only when the inventory or the pack's contents change, and the
+     * statistics — level, experience and profession, every attribute, every
+     * stat the character page shows, and the load carried — only when the
+     * character or its progress through its level does; the details under the
+     * statistics follow whatever item the cursor points at, its name tinted
+     * by its tier, its category and fit, with its level, condition, skill and
+     * every stat it lends at its own level. A container opened where it lies
+     * shows no board.
      */
 
     // Internal
@@ -58,6 +61,7 @@ public class InventoryEquipmentBranch extends BranchPackage {
     private InventoryBranch inventoryBranch;
     private InventoryDragBranch inventoryDragBranch;
     private ToolTypeManager toolTypeManager;
+    private ItemCategoryManager itemCategoryManager;
     private ProgressionManager progressionManager;
     private AttributeManager attributeManager;
     private StatManager statManager;
@@ -96,6 +100,7 @@ public class InventoryEquipmentBranch extends BranchPackage {
         this.inventoryBranch = get(InventoryBranch.class);
         this.inventoryDragBranch = get(InventoryDragBranch.class);
         this.toolTypeManager = get(ToolTypeManager.class);
+        this.itemCategoryManager = get(ItemCategoryManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.attributeManager = get(AttributeManager.class);
         this.statManager = get(StatManager.class);
@@ -113,47 +118,48 @@ public class InventoryEquipmentBranch extends BranchPackage {
                         MenuSetting.INVENTORY_FORMAT_CLOSE_HINT, InputNameUtility.getName(KeyBindings.INVENTORY),
                         InputNameUtility.getName(KeyBindings.PAUSE)));
 
-        injectSlot(
-                inventorySessionInstance, MenuSetting.ENTRY_INVENTORY_BACKPACK_SLOT,
-                MenuSetting.MENU_INVENTORY_EQUIPMENT_SLOT,
-                EquipmentSlot.BACKPACK).setSizeOverride(fillSizeDimensionVector2Struct);
+        EquipmentBoxStruct[] equipmentBoxes = inventorySessionInstance.getInventory().getEquipmentBoxes();
+        int rowCount = 0;
 
-        for (EquipmentSlot equipmentSlot : MenuSetting.INVENTORY_EQUIPMENT_COLUMN_A)
-            injectSlot(inventorySessionInstance, MenuSetting.ENTRY_INVENTORY_SLOT_COLUMN_A,
-                    MenuSetting.MENU_INVENTORY_EQUIPMENT_SLOT, equipmentSlot);
+        inventorySessionInstance.prepareSlotElements(equipmentBoxes.length);
 
-        for (EquipmentSlot equipmentSlot : MenuSetting.INVENTORY_EQUIPMENT_COLUMN_B)
-            injectSlot(inventorySessionInstance, MenuSetting.ENTRY_INVENTORY_SLOT_COLUMN_B,
-                    MenuSetting.MENU_INVENTORY_EQUIPMENT_SLOT, equipmentSlot);
-
-        int ringCount = 0;
-
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (equipmentSlot.getEquipmentType() == EquipmentType.RING)
-                injectSlot(inventorySessionInstance, ringCount++ < ItemSetting.INVENTORY_RING_ROW_LENGTH
+        for (EquipmentBoxStruct equipmentBoxStruct : equipmentBoxes)
+            switch (equipmentBoxStruct.getEquipmentBoard()) {
+                case PACK -> injectSlot(
+                        inventorySessionInstance, MenuSetting.ENTRY_INVENTORY_BACKPACK_SLOT,
+                        MenuSetting.MENU_INVENTORY_EQUIPMENT_SLOT,
+                        equipmentBoxStruct).setSizeOverride(fillSizeDimensionVector2Struct);
+                case LEFT -> injectSlot(inventorySessionInstance, MenuSetting.ENTRY_INVENTORY_SLOT_COLUMN_A,
+                        MenuSetting.MENU_INVENTORY_EQUIPMENT_SLOT, equipmentBoxStruct);
+                case RIGHT -> injectSlot(inventorySessionInstance, MenuSetting.ENTRY_INVENTORY_SLOT_COLUMN_B,
+                        MenuSetting.MENU_INVENTORY_EQUIPMENT_SLOT, equipmentBoxStruct);
+                case ROWS -> injectSlot(inventorySessionInstance, rowCount++ < ItemSetting.INVENTORY_BOX_ROW_LENGTH
                         ? MenuSetting.ENTRY_INVENTORY_RING_ROW_A
                         : MenuSetting.ENTRY_INVENTORY_RING_ROW_B,
-                        MenuSetting.MENU_INVENTORY_RING_SLOT, equipmentSlot);
+                        MenuSetting.MENU_INVENTORY_RING_SLOT, equipmentBoxStruct);
+                case NONE -> {
+                }
+            }
     }
 
     private ElementInstance injectSlot(
             InventorySessionInstance inventorySessionInstance,
             int entryPoint,
             String masterKey,
-            EquipmentSlot equipmentSlot) {
+            EquipmentBoxStruct equipmentBoxStruct) {
 
         ElementInstance slotElementInstance = menuManager.inject(
                 inventorySessionInstance.getEquipmentMenu(), entryPoint, masterKey,
                 slot -> {
-                    slot.setOnDragArgOverride(equipmentSlot.name());
+                    slot.setOnDragArgOverride(equipmentBoxStruct.getBoxName());
 
                     ElementInstance eyeElementInstance = slot.findChildById(MenuSetting.ELEMENT_INVENTORY_SLOT_EYE);
 
                     if (eyeElementInstance != null)
-                        eyeElementInstance.setActionArgOverride(equipmentSlot.name());
+                        eyeElementInstance.setActionArgOverride(equipmentBoxStruct.getBoxName());
                 });
 
-        inventorySessionInstance.setSlotElement(equipmentSlot, slotElementInstance);
+        inventorySessionInstance.setSlotElement(equipmentBoxStruct, slotElementInstance);
 
         return slotElementInstance;
     }
@@ -203,19 +209,22 @@ public class InventoryEquipmentBranch extends BranchPackage {
 
         InventoryHandle inventoryHandle = inventorySessionInstance.getInventory();
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            ElementInstance slotElementInstance = inventorySessionInstance.getSlotElement(equipmentSlot);
+            ElementInstance slotElementInstance = inventorySessionInstance.getSlotElement(equipmentBoxStruct);
 
-            slotElementInstance.findChildById(
-                    MenuSetting.ELEMENT_INVENTORY_SLOT_LABEL).setFontText(inventoryHandle.hasItem(equipmentSlot)
-                            ? MenuSetting.INVENTORY_TEXT_NONE
-                            : toSlotTitle(equipmentSlot));
-
-            if (!equipmentSlot.isHideable())
+            if (slotElementInstance == null)
                 continue;
 
-            boolean hidden = inventoryHandle.isHidden(equipmentSlot);
+            slotElementInstance.findChildById(
+                    MenuSetting.ELEMENT_INVENTORY_SLOT_LABEL).setFontText(inventoryHandle.hasItem(equipmentBoxStruct)
+                            ? MenuSetting.INVENTORY_TEXT_NONE
+                            : equipmentBoxStruct.getLabel());
+
+            if (!equipmentBoxStruct.isHideable())
+                continue;
+
+            boolean hidden = inventoryHandle.isHidden(equipmentBoxStruct);
 
             slotElementInstance.findChildById(MenuSetting.ELEMENT_INVENTORY_EYE_OPEN)
                     .setColorOverride(hidden ? eyeHiddenMenuColorStruct : eyeShownMenuColorStruct);
@@ -224,7 +233,7 @@ public class InventoryEquipmentBranch extends BranchPackage {
         }
     }
 
-    public void dragSlot(String equipmentSlotName, WindowInstance windowInstance) {
+    public void dragSlot(String boxName, WindowInstance windowInstance) {
 
         InventorySessionInstance inventorySessionInstance = inventoryBranch.getSession(windowInstance);
 
@@ -232,20 +241,24 @@ public class InventoryEquipmentBranch extends BranchPackage {
                 || inventorySessionInstance.getDragMode() != InventoryDragMode.NONE)
             return;
 
-        inventoryDragBranch.pickUpFromSlot(inventorySessionInstance, EquipmentSlot.valueOf(equipmentSlotName));
+        EquipmentBoxStruct equipmentBoxStruct = inventorySessionInstance.getInventory().findBox(boxName);
+
+        if (equipmentBoxStruct != null)
+            inventoryDragBranch.pickUpFromBox(inventorySessionInstance, equipmentBoxStruct);
     }
 
-    public void toggleSlot(String equipmentSlotName, WindowInstance windowInstance) {
+    public void toggleSlot(String boxName, WindowInstance windowInstance) {
 
         InventorySessionInstance inventorySessionInstance = inventoryBranch.getSession(windowInstance);
 
         if (inventorySessionInstance == null || !inventorySessionInstance.hasEquipment())
             return;
 
-        EquipmentSlot equipmentSlot = EquipmentSlot.valueOf(equipmentSlotName);
         InventoryHandle inventoryHandle = inventorySessionInstance.getInventory();
+        EquipmentBoxStruct equipmentBoxStruct = inventoryHandle.findBox(boxName);
 
-        inventoryHandle.setHidden(equipmentSlot, !inventoryHandle.isHidden(equipmentSlot));
+        if (equipmentBoxStruct != null)
+            inventoryHandle.setHidden(equipmentBoxStruct, !inventoryHandle.isHidden(equipmentBoxStruct));
     }
 
     // Statistics \\
@@ -322,8 +335,8 @@ public class InventoryEquipmentBranch extends BranchPackage {
 
         int count = 0;
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (inventoryHandle.hasItem(equipmentSlot))
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes())
+            if (inventoryHandle.hasItem(equipmentBoxStruct))
                 count++;
 
         return count;
@@ -395,10 +408,6 @@ public class InventoryEquipmentBranch extends BranchPackage {
                             toolTypeManager.getToolTypeHandleFromToolTypeID(
                                     itemDefinitionHandle.getToolTypeID()).getLocalName(),
                             itemDefinitionHandle.getToolTier()));
-
-        if (itemDefinitionHandle.isTwoHanded())
-            injectDetail(
-                    menuInstance, MenuSetting.MENU_INVENTORY_DETAIL_LINE, MenuSetting.INVENTORY_TEXT_TWO_HANDED);
 
         ValueMapStruct statsValueMapStruct = itemDefinitionHandle.getStats();
 
@@ -472,41 +481,14 @@ public class InventoryEquipmentBranch extends BranchPackage {
 
     private String toKindText(ItemDefinitionHandle itemDefinitionHandle) {
 
-        if (itemDefinitionHandle.getEquipmentType() == EquipmentType.NONE)
-            return itemDefinitionHandle.getCategory().getTitle();
+        String categoryText = itemCategoryManager.getItemCategoryHandleFromItemCategoryID(
+                itemDefinitionHandle.getItemCategoryID()).getDisplayName();
+
+        if (!itemDefinitionHandle.hasFit() || itemDefinitionHandle.getFitHandle().getDisplayName().isEmpty())
+            return categoryText;
 
         return String.format(
-                MenuSetting.INVENTORY_FORMAT_ITEM_KIND,
-                itemDefinitionHandle.getCategory().getTitle(),
-                toTitle(itemDefinitionHandle.getEquipmentType().name()));
-    }
-
-    private String toTitle(String enumName) {
-        return enumName.charAt(0) + enumName.substring(1).toLowerCase();
-    }
-
-    private String toSlotTitle(EquipmentSlot equipmentSlot) {
-        return switch (equipmentSlot) {
-            case BACKPACK -> MenuSetting.INVENTORY_SLOT_BACKPACK;
-            case HEAD -> MenuSetting.INVENTORY_SLOT_HEAD;
-            case CLOAK -> MenuSetting.INVENTORY_SLOT_CLOAK;
-            case CHEST -> MenuSetting.INVENTORY_SLOT_CHEST;
-            case SHIRT -> MenuSetting.INVENTORY_SLOT_SHIRT;
-            case BELT -> MenuSetting.INVENTORY_SLOT_BELT;
-            case PANTS -> MenuSetting.INVENTORY_SLOT_PANTS;
-            case RIGHT_SHOULDER -> MenuSetting.INVENTORY_SLOT_RIGHT_SHOULDER;
-            case LEFT_SHOULDER -> MenuSetting.INVENTORY_SLOT_LEFT_SHOULDER;
-            case RIGHT_ARM -> MenuSetting.INVENTORY_SLOT_RIGHT_ARM;
-            case LEFT_ARM -> MenuSetting.INVENTORY_SLOT_LEFT_ARM;
-            case RIGHT_GLOVE -> MenuSetting.INVENTORY_SLOT_RIGHT_GLOVE;
-            case LEFT_GLOVE -> MenuSetting.INVENTORY_SLOT_LEFT_GLOVE;
-            case RIGHT_LEG -> MenuSetting.INVENTORY_SLOT_RIGHT_LEG;
-            case LEFT_LEG -> MenuSetting.INVENTORY_SLOT_LEFT_LEG;
-            case RIGHT_FOOT -> MenuSetting.INVENTORY_SLOT_RIGHT_FOOT;
-            case LEFT_FOOT -> MenuSetting.INVENTORY_SLOT_LEFT_FOOT;
-            case MAIN_HAND -> MenuSetting.INVENTORY_SLOT_MAIN_HAND;
-            case OFF_HAND -> MenuSetting.INVENTORY_SLOT_OFF_HAND;
-            default -> MenuSetting.INVENTORY_SLOT_RING;
-        };
+                MenuSetting.INVENTORY_FORMAT_ITEM_KIND, categoryText,
+                itemDefinitionHandle.getFitHandle().getDisplayName());
     }
 }

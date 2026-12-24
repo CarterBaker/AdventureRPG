@@ -236,7 +236,7 @@ public class InfoSetting {
 
     // Item Fields
     public static final String INFO_ITEM_MESH_FIELD = "mesh";
-    public static final String INFO_ITEM_EQUIP_FIELD = "equip";
+    public static final String INFO_ITEM_FIT_FIELD = "fit";
     public static final String INFO_ITEM_WORN_MESH_FIELD = "mesh";
     public static final String INFO_ITEM_WORN_GENDER_FIELD = "gender";
     public static final String INFO_ITEM_WORN_SIDE_FIELD = "side";

@@ -25,7 +25,7 @@ names.
 | `featuremanager/`, `feature/` | Appearance features by slot (head shape, hair, eyes, brows, mouth), `FeatureSlot` |
 | `animationtreemanager/`, `animationtree/` | Trees (states to nodes, blends, bone masks); `AnimationStateHandle` (one body's playback), `AnimationSpringStruct` (its spring chains), `AnimationFollowerStruct` (a worn rig following the body) |
 | `bonecontrolmanager/`, `bonecontrol/` | Rig controls (one slider driving several bone sliders along a curve) |
-| `racemanager/`, `race/` | `RaceBuilder`, `AppearanceBuilder` (a race's look and creator), `RaceData`, `RaceGenderStruct`, `EquipmentAnchorStruct` |
+| `racemanager/`, `race/` | `RaceBuilder`, `AppearanceBuilder` (a race's look and creator), `RaceData`, `RaceGenderStruct` |
 | `appearance/` | `AppearanceData` (a race's sliders, bodies, expressions, creator), `AppearanceHandle` (one character's look, face and followers) |
 | `entitymanager/`, `entity/` | Templates, `EntityInstance`, its input, state and action handles, `EntityRenderSystem` (the one way characters draw) |
 | `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
@@ -34,7 +34,7 @@ names.
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
 | `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine, wander, steer, perception, combat, speech, chat, repair), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
 | Per window (`RuntimeContext` creates them) | `playermanager/InputSystem`, `PlayerSystem`, `PlayerRenderSystem`, `PlayerDiscoverySystem`; `npcmanager/NpcSystem`, `SpeechBubbleSystem`; `placementmanager/PlacementPreviewSystem` |
-| `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats) |
+| `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats); `EquipmentBoxStruct`, `EquipmentAnchorStruct`, `EquipmentBoard` |
 | `util/` | `BoneControlCurveUtility` (a control's monotone curve) |
 
 Constants: `EntitySetting` beside the pipeline (moved out of `EngineSetting` in batch 7), listed in
@@ -45,6 +45,14 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
 
 ## Who owns each operation
 
+- **Equipment boxes are the body's:** a race's `"equipment"` lists its boxes in the board's order (name, label, the
+  body slots it stands for, `hand`, `pack`, `hideable`, `side`, `board`, `anchors`). `EntityInstance.applyRace` hands
+  them to `InventoryHandle.assignEquipmentBoxes`; the first two hand boxes are the main and off hand, the first pack
+  box holds the pack. A piece goes in a box when its fit has an option taking up every slot the box stands for, or the
+  box is a hand; two pieces never share a slot. `InventoryHandle.equipDisplacing` hands back what it knocks off;
+  the inventory stows it (the box's own piece trades places, the rest go to the pack or a hand, else
+  `ProjectileManager.dropAround` drops them at the wearer's feet). A box of board `none` is never shown, for pieces
+  fitted another way, as an implant. Saves and away lives name boxes.
 - **Spawn:** `EntityManager.spawnEntity` and `despawnEntity`; `createPuppet` makes an instance that is only drawn (a
   recording's actor). `rerollEntity` rolls an instance again in place.
 - **Draw:** `EntityRenderSystem.pushCharacter` is the one way a character is drawn, for the player, residents, puppets
@@ -127,8 +135,9 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
 The packed resident tables (`NpcTableStruct`, `NpcPlaceTableStruct`, `NpcLedgerStruct`, `NpcRoamStruct`,
 `NpcTenureStruct`) are component arrays swept by the branches; lineage, household, stay, chat, combat and speech
 Structs are scratch or short-lived records the branches trade; the animation layer and node Structs, appearance
-targets, drives, shapes, sections, tabs and options, `RaceGenderStruct`, `EquipmentAnchorStruct`, `NpcBondStruct`,
-`NpcTemperamentStruct` and `ScheduleBlockStruct` are parts of their owner's Data; `AnimationSpringStruct`,
+targets, drives, shapes, sections, tabs and options, `RaceGenderStruct`, `EquipmentBoxStruct`,
+`EquipmentAnchorStruct`, `NpcBondStruct`, `NpcTemperamentStruct` and `ScheduleBlockStruct` are parts of their owner's
+Data; `AnimationSpringStruct`,
 `AnimationFollowerStruct` and `PathStruct` are per-body simulation scratch; `UseTargetStruct` and
 `PlacementPreviewStruct` are a resolved aim handed between calls. The three per-window player records became Instances
 in batch 7.

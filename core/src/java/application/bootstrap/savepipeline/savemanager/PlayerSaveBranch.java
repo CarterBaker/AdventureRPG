@@ -6,7 +6,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
@@ -37,16 +37,21 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class PlayerSaveBranch extends BranchPackage {
 
     /*
-     * Captures a window's player as an ARPG character save and writes it to disk. The character records the race it was
-     * made as and its gender, by name, its body size, its weight and, when it has one, its appearance — skin and hair
-     * color, head proportion, and the feature worn in every filled slot. The location records the world, the chunk
-     * coordinate, and the chunk-local position the player stands at, on a globe as the face cell its grid's chart lays
-     * it on, so a save never depends on the path the chart followed. The inventory records the item in every filled
-     * equipment slot, how many a stack holds, the slots left hidden, and — for any container item — everything packed
-     * inside it with where it rests, however deeply nested. The discoveries record every name the player has found, in
-     * the order found. The away life records the game day the character was last seen on and the life it has made while
-     * away: the day it began, the days lived and stages reached, and every structure it stood. The look is the
-     * character and the inventory alone, without a place, for copying how any being appears.
+     * Captures a window's player as an ARPG character save and writes it to disk.
+     * The character records the race it was made as and its gender, by name, its
+     * body size, its weight and, when it has one, its appearance — skin and hair
+     * color, head proportion, and the feature worn in every filled slot. The
+     * location records the world, the chunk coordinate, and the chunk-local
+     * position the player stands at, on a globe as the face cell its grid's chart
+     * lays it on, so a save never depends on the path the chart followed. The
+     * inventory records the item in every filled equipment box, how many a stack
+     * holds, the boxes left hidden, and — for any container item — everything
+     * packed inside it with where it rests, however deeply nested. The discoveries
+     * record every name the player has found, in the order found. The away life
+     * records the game day the character was last seen on and the life it has made
+     * while away: the day it began, the days lived and stages reached, and every
+     * structure it stood. The look is the character and the inventory alone,
+     * without a place, for copying how any being appears.
      */
 
     // Internal
@@ -285,15 +290,15 @@ class PlayerSaveBranch extends BranchPackage {
         ArpgObjectStruct equipmentArpg = new ArpgObjectStruct();
         ArpgArrayStruct hiddenArpg = new ArpgArrayStruct();
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            if (inventoryHandle.hasItem(equipmentSlot))
+            if (inventoryHandle.hasItem(equipmentBoxStruct))
                 equipmentArpg.add(
-                        ArpgUtility.toEnumName(equipmentSlot),
-                        itemArpgBranch.buildItem(inventoryHandle.getItem(equipmentSlot)));
+                        equipmentBoxStruct.getBoxName(),
+                        itemArpgBranch.buildItem(inventoryHandle.getItem(equipmentBoxStruct)));
 
-            if (inventoryHandle.isHidden(equipmentSlot))
-                hiddenArpg.add(ArpgUtility.toEnumName(equipmentSlot));
+            if (inventoryHandle.isHidden(equipmentBoxStruct))
+                hiddenArpg.add(equipmentBoxStruct.getBoxName());
         }
 
         ArpgObjectStruct inventoryArpg = new ArpgObjectStruct();

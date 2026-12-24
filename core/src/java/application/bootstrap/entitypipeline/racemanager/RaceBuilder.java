@@ -7,7 +7,8 @@ import application.bootstrap.entitypipeline.animationtree.AnimationTreeHandle;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoard;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.race.RaceHandle;
@@ -19,6 +20,8 @@ import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantUtility;
+import application.bootstrap.itempipeline.bodyslotmanager.BodySlotManager;
+import application.bootstrap.itempipeline.itemdefinition.EquipmentSide;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
@@ -30,27 +33,30 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class RaceBuilder extends BuilderPackage {
 
     /*
-     * Parses race ARPG into RaceData wrapped in a RaceHandle. "genders" maps
-     * every gender the race may be made as, at least one, the first its
-     * default, to the character model it requires: a rigged "mesh", the
-     * "rig" that mesh is skinned to, the "material" it is drawn with and the
-     * "animation_tree" it moves by, on that rig, beside the "shapes" and
-     * "features" it starts with. Every gender must be on one rig, the race's,
-     * since its "equipment" anchors, its optional "appearance" and every clip
-     * it plays are laid out by those bones. Genders naming one material share
-     * one clone. "playable" (true unless it says otherwise) offers the race
-     * in the game's creator. "life" holds how long a being of the race lives:
-     * its "lifespan" and the "spread" a life strays from it either way, and
-     * the "adult" age it comes of age at, each in calendar years, the
-     * "child_scale" a newborn stands of a grown one's height, and the
-     * "age_shape", a slider of its appearance a child's youth is weighed
-     * on, the engine's defaults for any left out. Bootstrap only, apart from the unregistered preview builds
-     * an editor makes of a race it is changing.
+     * Parses race ARPG into RaceData wrapped in a RaceHandle. "genders" maps every
+     * gender the race may be made as, at least one, the first its default, to the
+     * character model it requires: a rigged "mesh", the "rig" that mesh is skinned
+     * to, the "material" it is drawn with and the "animation_tree" it moves by, on
+     * that rig, beside the "shapes" and "features" it starts with. Every gender
+     * must be on one rig, the race's, since its "equipment" boxes' anchors, its
+     * optional "appearance" and every clip it plays are laid out by those bones.
+     * Genders naming one material share one clone. "playable" (true unless it says
+     * otherwise) offers the race in the game's creator. "life" holds how long a
+     * being of the race lives: its "lifespan" and the "spread" a life strays from
+     * it either way, and the "adult" age it comes of age at, each in calendar
+     * years, the "child_scale" a newborn stands of a grown one's height, and the
+     * "age_shape", a slider of its appearance a child's youth is weighed on, the
+     * engine's defaults for any left out. "equipment" lists the body's equipment
+     * boxes in the order the board shows them: each its "name", "label", the body
+     * "slots" it stands for, whether it is a "hand" or the "pack", whether it is
+     * "hideable" (true unless it says otherwise), its "side", its "board" and the
+     * "anchors" a piece is fixed at, each a "bone" with a "position", "rotation",
+     * "size" and whether it is a "hold". Bootstrap only, apart from the
+     * unregistered preview builds an editor makes of a race it is changing.
      */
 
     // Internal
@@ -60,6 +66,7 @@ class RaceBuilder extends BuilderPackage {
     private TextureManager textureManager;
     private AnimationTreeManager animationTreeManager;
     private GenderManager genderManager;
+    private BodySlotManager bodySlotManager;
     private AppearanceBuilder appearanceBuilder;
 
     // Internal \\
@@ -74,6 +81,7 @@ class RaceBuilder extends BuilderPackage {
         this.textureManager = get(TextureManager.class);
         this.animationTreeManager = get(AnimationTreeManager.class);
         this.genderManager = get(GenderManager.class);
+        this.bodySlotManager = get(BodySlotManager.class);
         this.appearanceBuilder = get(AppearanceBuilder.class);
     }
 
@@ -88,11 +96,9 @@ class RaceBuilder extends BuilderPackage {
         ArpgObjectStruct gendersArpg = ArpgUtility.validateObject(arpg, EntitySetting.RACE_KEY_GENDERS);
         RaceGenderStruct[] genders = parseGenders(gendersArpg, raceName);
         RigHandle rigHandle = genders[0].getRigHandle();
-        ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors = new ObjectArrayList<>();
-
-        if (ArpgUtility.hasArray(arpg, EntitySetting.RACE_KEY_EQUIPMENT))
-            parseEquipmentAnchors(arpg.getAsArray(EntitySetting.RACE_KEY_EQUIPMENT), rigHandle, equipmentAnchors,
-                    raceName);
+        EquipmentBoxStruct[] equipmentBoxes = ArpgUtility.hasArray(arpg, EntitySetting.RACE_KEY_EQUIPMENT)
+                ? parseEquipmentBoxes(arpg.getAsArray(EntitySetting.RACE_KEY_EQUIPMENT), rigHandle, raceName)
+                : new EquipmentBoxStruct[0];
 
         AppearanceData appearanceData = ArpgUtility.hasObject(arpg, EntitySetting.RACE_KEY_APPEARANCE)
                 ? appearanceBuilder.build(arpg.getAsObject(EntitySetting.RACE_KEY_APPEARANCE), gendersArpg, genders,
@@ -129,7 +135,7 @@ class RaceBuilder extends BuilderPackage {
                 rigHandle,
                 genders,
                 appearanceData,
-                equipmentAnchors,
+                equipmentBoxes,
                 lifespanYears,
                 spreadYears,
                 adultYears,
@@ -289,30 +295,73 @@ class RaceBuilder extends BuilderPackage {
 
     // Equipment \\
 
-    private void parseEquipmentAnchors(
-            ArpgArrayStruct anchorsArpg,
+    private EquipmentBoxStruct[] parseEquipmentBoxes(ArpgArrayStruct boxesArpg, RigHandle rigHandle, String raceName) {
+
+        EquipmentBoxStruct[] equipmentBoxes = new EquipmentBoxStruct[boxesArpg.size()];
+
+        for (int i = 0; i < equipmentBoxes.length; i++) {
+
+            ArpgObjectStruct boxArpg = boxesArpg.get(i).getAsObject();
+            String boxName = ArpgUtility.validateString(boxArpg, EntitySetting.RACE_KEY_BOX_NAME);
+
+            for (int j = 0; j < i; j++)
+                if (equipmentBoxes[j].getBoxName().equals(boxName))
+                    throwException("Race names the equipment box \"" + boxName + "\" twice. Source: " + raceName);
+
+            equipmentBoxes[i] = new EquipmentBoxStruct(
+                    boxName,
+                    ArpgUtility.getString(boxArpg, EntitySetting.RACE_KEY_BOX_LABEL, boxName),
+                    i,
+                    bodySlotManager.resolveMask(
+                            ArpgUtility.validateArray(boxArpg, EntitySetting.RACE_KEY_BOX_SLOTS),
+                            raceName + " box " + boxName),
+                    ArpgUtility.getBoolean(boxArpg, EntitySetting.RACE_KEY_BOX_HAND, false),
+                    ArpgUtility.getBoolean(boxArpg, EntitySetting.RACE_KEY_BOX_PACK, false),
+                    ArpgUtility.getBoolean(boxArpg, EntitySetting.RACE_KEY_BOX_HIDEABLE, true),
+                    ArpgUtility.getEnum(boxArpg, EntitySetting.RACE_KEY_BOX_SIDE, EquipmentSide.class,
+                            EquipmentSide.NONE),
+                    ArpgUtility.getEnum(boxArpg, EntitySetting.RACE_KEY_BOX_BOARD, EquipmentBoard.class,
+                            EquipmentBoard.NONE),
+                    parseEquipmentAnchors(boxArpg, rigHandle, boxName, raceName));
+
+            if (equipmentBoxes[i].getSlotMask() == 0L)
+                throwException("Race equipment box \"" + boxName + "\" stands for no body slot. Source: "
+                        + raceName);
+        }
+
+        return equipmentBoxes;
+    }
+
+    private EquipmentAnchorStruct[] parseEquipmentAnchors(
+            ArpgObjectStruct boxArpg,
             RigHandle rigHandle,
-            ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors,
+            String boxName,
             String raceName) {
-        for (int i = 0; i < anchorsArpg.size(); i++) {
+
+        if (!ArpgUtility.hasArray(boxArpg, EntitySetting.RACE_KEY_BOX_ANCHORS))
+            return new EquipmentAnchorStruct[0];
+
+        ArpgArrayStruct anchorsArpg = boxArpg.getAsArray(EntitySetting.RACE_KEY_BOX_ANCHORS);
+        EquipmentAnchorStruct[] anchors = new EquipmentAnchorStruct[anchorsArpg.size()];
+
+        for (int i = 0; i < anchors.length; i++) {
 
             ArpgObjectStruct anchorArpg = anchorsArpg.get(i).getAsObject();
-            EquipmentSlot equipmentSlot = ArpgUtility.toEnum(
-                    ArpgUtility.validateString(anchorArpg, EntitySetting.RACE_KEY_SLOT), EquipmentSlot.class);
             String boneName = ArpgUtility.validateString(anchorArpg, EntitySetting.RACE_KEY_BONE);
 
             if (!rigHandle.hasBone(boneName))
-                throwException("Race equipment anchor for slot \"" + equipmentSlot
-                        + "\" names bone \"" + boneName + "\", which its rig does not have. Source: " + raceName);
+                throwException("Race equipment box \"" + boxName + "\" is anchored to bone \"" + boneName
+                        + "\", which its rig does not have. Source: " + raceName);
 
-            equipmentAnchors.add(new EquipmentAnchorStruct(
-                    equipmentSlot,
+            anchors[i] = new EquipmentAnchorStruct(
                     rigHandle.getBoneIndex(boneName),
                     parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_POSITION, 0f),
                     parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_ROTATION, 0f),
                     parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_SIZE, EntitySetting.DEFAULT_ENTITY_SIZE),
-                    ArpgUtility.getBoolean(anchorArpg, EntitySetting.RACE_KEY_HOLD, false)));
+                    ArpgUtility.getBoolean(anchorArpg, EntitySetting.RACE_KEY_HOLD, false));
         }
+
+        return anchors;
     }
 
     private Vector3 parseAnchorVector(ArpgObjectStruct anchorArpg, String key, float defaultValue) {

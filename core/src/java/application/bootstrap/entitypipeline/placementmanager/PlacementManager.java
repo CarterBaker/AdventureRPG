@@ -6,7 +6,6 @@ import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -365,7 +364,7 @@ public class PlacementManager extends ManagerPackage {
         if (!treeManager.plant(treeHandle, entityInstance.getWorldHandle(), anchorX, anchorZ, baseY))
             return false;
 
-        inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
+        inventoryHandle.takeOneFromMainHand();
 
         return true;
     }

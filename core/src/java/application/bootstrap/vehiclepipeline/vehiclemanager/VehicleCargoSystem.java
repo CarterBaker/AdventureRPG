@@ -3,7 +3,6 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
@@ -207,7 +206,7 @@ public class VehicleCargoSystem extends SystemPackage {
         if (!resolvePlacement(vehicleInstance, itemDefinitionHandle.getShape(), orientation, face))
             return false;
 
-        addCargo(vehicleInstance, inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND), orientation);
+        addCargo(vehicleInstance, inventoryHandle.takeOneFromMainHand(), orientation);
         soundCueManager.playCueAt(setDownCueID, entityInstance.getWorldHandle(),
                 entityInstance.getWorldPositionStruct());
 

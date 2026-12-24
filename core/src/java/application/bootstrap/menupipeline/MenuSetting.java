@@ -1,6 +1,5 @@
 package application.bootstrap.menupipeline;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.menupipeline.menueventsmanager.menus.charactercreator.CreatorSlider;
 import engine.graphics.color.Color;
 
@@ -634,14 +633,6 @@ public class MenuSetting {
     public static final int ENTRY_INVENTORY_BACKPACK_SLOT = 0;
     public static final int ENTRY_INVENTORY_SLOT_COLUMN_A = 1;
     public static final int ENTRY_INVENTORY_SLOT_COLUMN_B = 2;
-    public static final EquipmentSlot[] INVENTORY_EQUIPMENT_COLUMN_A = {
-            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.BELT,
-            EquipmentSlot.RIGHT_SHOULDER, EquipmentSlot.RIGHT_ARM, EquipmentSlot.RIGHT_GLOVE,
-            EquipmentSlot.RIGHT_LEG, EquipmentSlot.RIGHT_FOOT, EquipmentSlot.MAIN_HAND };
-    public static final EquipmentSlot[] INVENTORY_EQUIPMENT_COLUMN_B = {
-            EquipmentSlot.CLOAK, EquipmentSlot.SHIRT, EquipmentSlot.PANTS,
-            EquipmentSlot.LEFT_SHOULDER, EquipmentSlot.LEFT_ARM, EquipmentSlot.LEFT_GLOVE,
-            EquipmentSlot.LEFT_LEG, EquipmentSlot.LEFT_FOOT, EquipmentSlot.OFF_HAND };
     public static final int ENTRY_INVENTORY_RING_ROW_A = 3;
     public static final int ENTRY_INVENTORY_STATS = 4;
     public static final int ENTRY_INVENTORY_DETAILS = 5;
@@ -669,26 +660,6 @@ public class MenuSetting {
     public static final String ELEMENT_INVENTORY_STAT_VALUE = "stat_value";
 
     // Inventory Slot Titles
-    public static final String INVENTORY_SLOT_BACKPACK = "Pack";
-    public static final String INVENTORY_SLOT_HEAD = "Head";
-    public static final String INVENTORY_SLOT_CLOAK = "Cloak";
-    public static final String INVENTORY_SLOT_CHEST = "Chest";
-    public static final String INVENTORY_SLOT_SHIRT = "Shirt";
-    public static final String INVENTORY_SLOT_BELT = "Belt";
-    public static final String INVENTORY_SLOT_PANTS = "Pants";
-    public static final String INVENTORY_SLOT_RIGHT_SHOULDER = "R. Shoulder";
-    public static final String INVENTORY_SLOT_LEFT_SHOULDER = "L. Shoulder";
-    public static final String INVENTORY_SLOT_RIGHT_ARM = "R. Arm";
-    public static final String INVENTORY_SLOT_LEFT_ARM = "L. Arm";
-    public static final String INVENTORY_SLOT_RIGHT_GLOVE = "R. Glove";
-    public static final String INVENTORY_SLOT_LEFT_GLOVE = "L. Glove";
-    public static final String INVENTORY_SLOT_RIGHT_LEG = "R. Leg";
-    public static final String INVENTORY_SLOT_LEFT_LEG = "L. Leg";
-    public static final String INVENTORY_SLOT_RIGHT_FOOT = "R. Boot";
-    public static final String INVENTORY_SLOT_LEFT_FOOT = "L. Boot";
-    public static final String INVENTORY_SLOT_MAIN_HAND = "Main Hand";
-    public static final String INVENTORY_SLOT_OFF_HAND = "Off Hand";
-    public static final String INVENTORY_SLOT_RING = "Ring";
 
     // Inventory Text
     public static final String INVENTORY_ARGUMENT_SEPARATOR = ":";
@@ -715,7 +686,6 @@ public class MenuSetting {
             + "  -  %s, %s or %s to close";
     public static final String INVENTORY_FORMAT_VIEW_HINT = "Drag items to move them  -  %s turns a held item"
             + "  -  drag beside the bag to tilt and turn it  -  scroll to zoom";
-    public static final String INVENTORY_TEXT_TWO_HANDED = "Two-handed";
     public static final String INVENTORY_TEXT_NO_SELECTION = "Point at an item to see it.";
     public static final String INVENTORY_TEXT_SHOW_LIST = "Show List";
     public static final String INVENTORY_TEXT_HIDE_LIST = "Hide List";

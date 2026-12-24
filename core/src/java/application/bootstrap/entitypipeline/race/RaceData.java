@@ -1,11 +1,10 @@
 package application.bootstrap.entitypipeline.race;
 
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
-import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class RaceData extends DataPackage {
 
@@ -13,7 +12,7 @@ public class RaceData extends DataPackage {
      * Immutable race loaded from ARPG: the genders it may be made as, at
      * least one, each with the character model it requires, the first the
      * one a new being of it starts as. Every gender is on the race's one rig,
-     * so its equipment anchors, its optional appearance — sliders, colors,
+     * so its equipment boxes and their anchors, its optional appearance — sliders, colors,
      * features and the starting look of each gender — and every clip it plays
      * are laid out by one set of bones. The model height is the default
      * gender's mesh's, the height every gender is scaled against. A
@@ -40,7 +39,7 @@ public class RaceData extends DataPackage {
     private final AppearanceData appearanceData;
 
     // Equipment
-    private final ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors;
+    private final EquipmentBoxStruct[] equipmentBoxes;
 
     // Life
     private final float lifespanYears;
@@ -57,7 +56,7 @@ public class RaceData extends DataPackage {
             RigHandle rigHandle,
             RaceGenderStruct[] genders,
             AppearanceData appearanceData,
-            ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors,
+            EquipmentBoxStruct[] equipmentBoxes,
             float lifespanYears,
             float lifespanSpreadYears,
             float adultYears,
@@ -79,7 +78,7 @@ public class RaceData extends DataPackage {
         this.appearanceData = appearanceData;
 
         // Equipment
-        this.equipmentAnchors = equipmentAnchors;
+        this.equipmentBoxes = equipmentBoxes;
 
         // Life
         this.lifespanYears = lifespanYears;
@@ -153,8 +152,8 @@ public class RaceData extends DataPackage {
         return appearanceData;
     }
 
-    public ObjectArrayList<EquipmentAnchorStruct> getEquipmentAnchors() {
-        return equipmentAnchors;
+    public EquipmentBoxStruct[] getEquipmentBoxes() {
+        return equipmentBoxes;
     }
 
     public float getLifespanYears() {

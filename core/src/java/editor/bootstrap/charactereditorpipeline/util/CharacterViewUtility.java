@@ -23,7 +23,9 @@ public class CharacterViewUtility extends EngineUtility {
      * noise, and reads and writes the x, y and z of a vector whether it is
      * stored as an { x, y, z } object or a three-value array. Enum names read
      * back from a file being edited fall back rather than fail, so a value
-     * typed wrong elsewhere never takes a tool down.
+     * typed wrong elsewhere never takes a tool down. A race's equipment
+     * anchors sit inside its boxes, and the tools number them as one list,
+     * box by box, which the anchor helpers read and edit.
      */
 
     // Keys \\
@@ -157,6 +159,72 @@ public class CharacterViewUtility extends EngineUtility {
 
     public static ArpgObjectStruct findObject(ArpgObjectStruct arpg, String key) {
         return arpg != null && ArpgUtility.hasObject(arpg, key) ? arpg.getAsObject(key) : null;
+    }
+
+    // Equipment Anchors \\
+
+    public static int countBoxAnchors(ArpgArrayStruct boxesArpg, int boxIndex) {
+
+        ArpgObjectStruct boxArpg = boxesArpg.get(boxIndex).getAsObject();
+
+        return ArpgUtility.hasArray(boxArpg, CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ANCHORS)
+                ? boxArpg.getAsArray(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ANCHORS).size()
+                : 0;
+    }
+
+    public static int countAnchorsBefore(ArpgArrayStruct boxesArpg, int boxIndex) {
+
+        int count = 0;
+
+        for (int i = 0; i < boxIndex; i++)
+            count += countBoxAnchors(boxesArpg, i);
+
+        return count;
+    }
+
+    public static int countAnchors(ArpgArrayStruct boxesArpg) {
+        return boxesArpg != null ? countAnchorsBefore(boxesArpg, boxesArpg.size()) : 0;
+    }
+
+    public static int findAnchorBox(ArpgArrayStruct boxesArpg, int anchorIndex) {
+
+        int remaining = anchorIndex;
+
+        for (int i = 0; boxesArpg != null && i < boxesArpg.size(); i++) {
+
+            int boxAnchors = countBoxAnchors(boxesArpg, i);
+
+            if (remaining < boxAnchors)
+                return i;
+
+            remaining -= boxAnchors;
+        }
+
+        return EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public static ArpgObjectStruct findAnchor(ArpgArrayStruct boxesArpg, int anchorIndex) {
+
+        int boxIndex = findAnchorBox(boxesArpg, anchorIndex);
+
+        if (boxIndex == EngineSetting.INDEX_NOT_FOUND)
+            return null;
+
+        return boxesArpg.get(boxIndex).getAsObject()
+                .getAsArray(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ANCHORS)
+                .get(anchorIndex - countAnchorsBefore(boxesArpg, boxIndex))
+                .getAsObject();
+    }
+
+    public static ArpgObjectStruct removeAnchor(ArpgArrayStruct boxesArpg, int anchorIndex) {
+
+        int boxIndex = findAnchorBox(boxesArpg, anchorIndex);
+        ArpgObjectStruct anchorArpg = findAnchor(boxesArpg, anchorIndex);
+
+        boxesArpg.get(boxIndex).getAsObject().getAsArray(CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ANCHORS)
+                .remove(anchorIndex - countAnchorsBefore(boxesArpg, boxIndex));
+
+        return anchorArpg;
     }
 
     public static void replaceObject(ArpgObjectStruct targetArpg, ArpgObjectStruct sourceArpg) {

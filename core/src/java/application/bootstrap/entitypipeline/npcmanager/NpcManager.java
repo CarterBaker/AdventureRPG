@@ -13,7 +13,7 @@ import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
@@ -54,7 +54,6 @@ import engine.graphics.color.Color;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
-import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -209,9 +208,6 @@ public class NpcManager extends ManagerPackage {
     // Scratch
     private ObjectArrayList<ItemInstance> itemScratch;
     private Vector3 positionScratch;
-    private Vector3 velocityScratch;
-    private Vector3 spinScratch;
-    private Quaternion orientationScratch;
 
     // Internal \\
 
@@ -264,9 +260,6 @@ public class NpcManager extends ManagerPackage {
         // Scratch
         this.itemScratch = new ObjectArrayList<>();
         this.positionScratch = new Vector3();
-        this.velocityScratch = new Vector3();
-        this.spinScratch = new Vector3();
-        this.orientationScratch = new Quaternion();
     }
 
     @Override
@@ -1159,7 +1152,7 @@ public class NpcManager extends ManagerPackage {
                     itemScratch);
 
         for (int i = 0; i < itemScratch.size(); i++)
-            throwDrop(entityInstance, itemScratch.get(i), i, itemScratch.size());
+            projectileManager.dropAround(entityInstance, itemScratch.get(i), i, itemScratch.size());
 
         itemScratch.clear();
 
@@ -1204,39 +1197,9 @@ public class NpcManager extends ManagerPackage {
     }
 
     private void collectCarried(InventoryHandle inventoryHandle) {
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (inventoryHandle.hasItem(equipmentSlot))
-                itemScratch.add(inventoryHandle.unequip(equipmentSlot));
-    }
-
-    private void throwDrop(EntityInstance entityInstance, ItemInstance itemInstance, int index, int count) {
-
-        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
-        Vector3 size = entityInstance.getSize();
-        float angle = (float) (index * EngineSetting.FULL_TURN_RADIANS_DOUBLE / count);
-        float sin = (float) Math.sin(angle);
-        float cos = (float) Math.cos(angle);
-
-        positionScratch.set(
-                position.x + size.x * EngineSetting.HALF,
-                position.y + EntitySetting.NPC_DROP_LIFT_BLOCKS,
-                position.z + size.z * EngineSetting.HALF);
-        velocityScratch.set(
-                cos * EntitySetting.NPC_DROP_SPREAD_SPEED,
-                EntitySetting.NPC_DROP_LIFT_SPEED,
-                sin * EntitySetting.NPC_DROP_SPREAD_SPEED);
-        spinScratch.set(sin, 0f, cos);
-        orientationScratch.set(1f, 0f, 0f, 0f);
-
-        projectileManager.drop(
-                entityInstance,
-                itemInstance,
-                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
-                positionScratch,
-                velocityScratch,
-                spinScratch,
-                EntitySetting.NPC_DROP_SPIN_RATE,
-                orientationScratch);
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes())
+            if (inventoryHandle.hasItem(equipmentBoxStruct))
+                itemScratch.add(inventoryHandle.unequip(equipmentBoxStruct));
     }
 
     // Alarm \\

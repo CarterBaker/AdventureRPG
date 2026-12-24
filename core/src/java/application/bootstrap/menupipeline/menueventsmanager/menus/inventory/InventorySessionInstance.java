@@ -1,7 +1,7 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -91,7 +91,7 @@ public class InventorySessionInstance extends InstancePackage {
         this.cameraDirection = new Vector3();
 
         // Equipment
-        this.slot2Element = new ElementInstance[EquipmentSlot.VALUES.length];
+        this.slot2Element = new ElementInstance[0];
 
         // Containers
         this.views = new InventoryViewStruct[InventoryContainer.VALUES.length];
@@ -192,12 +192,19 @@ public class InventorySessionInstance extends InstancePackage {
         return equipmentMenuInstance;
     }
 
-    public ElementInstance getSlotElement(EquipmentSlot equipmentSlot) {
-        return slot2Element[equipmentSlot.ordinal()];
+    public void prepareSlotElements(int boxCount) {
+        this.slot2Element = new ElementInstance[boxCount];
     }
 
-    public void setSlotElement(EquipmentSlot equipmentSlot, ElementInstance slotElementInstance) {
-        slot2Element[equipmentSlot.ordinal()] = slotElementInstance;
+    public ElementInstance getSlotElement(EquipmentBoxStruct equipmentBoxStruct) {
+
+        int boxIndex = equipmentBoxStruct.getBoxIndex();
+
+        return boxIndex < slot2Element.length ? slot2Element[boxIndex] : null;
+    }
+
+    public void setSlotElement(EquipmentBoxStruct equipmentBoxStruct, ElementInstance slotElementInstance) {
+        slot2Element[equipmentBoxStruct.getBoxIndex()] = slotElementInstance;
     }
 
     public int getShownRevision() {

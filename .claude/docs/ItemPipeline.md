@@ -7,8 +7,9 @@ Item definitions, tool types, real items, containers, worn models, item models a
 
 ## What it is
 
-`ItemPipeline` creates `ToolTypeManager` (first: item definitions name tool types while they build),
-`ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the one place real items are made) and
+`ItemPipeline` creates `ToolTypeManager` (first: item definitions name tool types while they build), then
+`ItemCategoryManager`, `BodySlotManager` and `FitManager` (item definitions name a category and a fit, and a fit names
+body slots), `ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the one place real items are made) and
 `ItemModelManager` (pooled models for one frame's draws).
 
 ## Where everything lives
@@ -16,7 +17,10 @@ Item definitions, tool types, real items, containers, worn models, item models a
 | Folder | Holds |
 |---|---|
 | `tooltype/`, `tooltypemanager/` | `ToolTypeData`, `ToolTypeHandle`, `MaterialSource`; manager, loader, builder |
-| `itemdefinition/` | `ItemDefinitionData`, `ItemDefinitionHandle`, `ItemShapeStruct`, `ContainerSpaceStruct`, `LidClearanceStruct`, `ItemWornModelStruct`, `ItemActionStruct`, and the enums `ItemCategory`, `EquipmentType`, `EquipmentSide`, `ItemStation`, `ItemActionTrigger` |
+| `itemcategory/`, `itemcategorymanager/` | `ItemCategoryData`, `ItemCategoryHandle`; manager, loader, builder (`assets/itemcategories/`: the headings a container lists items under, in file order) |
+| `bodyslot/`, `bodyslotmanager/` | `BodySlotData`, `BodySlotHandle`; manager, loader, builder (`assets/bodyslots/`: numbered slots 1 to 64 with labels, held as one-bit masks) |
+| `fit/`, `fitmanager/` | `FitData`, `FitHandle`, `FitOptionStruct`; manager, loader, builder (`assets/fits/`: how a piece is worn) |
+| `itemdefinition/` | `ItemDefinitionData`, `ItemDefinitionHandle`, `ItemShapeStruct`, `ContainerSpaceStruct`, `LidClearanceStruct`, `ItemWornModelStruct`, `ItemActionStruct`, and the enums `EquipmentSide`, `ItemStation`, `ItemActionTrigger` |
 | `itemdefinitionmanager/` | manager, loader, `ItemDefinitionBuilder`, `WornModelBranch` (the "worn" list), `BlockPieceBranch` (a broken sub-block's piece) |
 | `item/`, `itemmanager/` | `ItemInstance`; `ItemManager` |
 | `container/` | `ContainerInstance` (a box in sub-voxels, items packed by the cells their shapes fill), `ContainerSlotStruct` |
@@ -35,6 +39,14 @@ Item definitions, tool types, real items, containers, worn models, item models a
   row by row, `AXIS_COUNT` to a row), the shape bounds, the flush corner, the placement orientation and an item's
   transform, so world items, cargo and furniture are placed alike.
 - **Packing a container:** only `ContainerInstance`; its ray test uses scratch arrays made once in `constructor`.
+- **How a piece is worn:** an item names a fit (`"fit"`, none when it is only ever carried). A fit's options are the
+  ways it can be worn, one at a time, each the body slots it takes up together and the slots it covers without taking
+  (`"hides"`, as a bulky glove covers rings); `FitHandle.findOption` picks the first option that takes up every slot an
+  equipment box stands for. `"worn"` fits bend with the body (worn models); the rest are fixed to an anchor. A fit
+  that is not `"gear"` (`carried`, a log in both arms) gives no level, tier or condition. Two-handed is a fit
+  (`two_hands`, `carried`), not an item flag. The boxes themselves are the body's (`EntityPipeline.md`).
+- **Body slots** mean nothing to a skeleton: two pieces sharing one never sit together. Only
+  `BodySlotManager.resolveMask` reads a list of slot numbers.
 
 ## Settings
 
@@ -47,14 +59,16 @@ registry keys first, then:
 - **Worn Items.** The field listing the models an item is worn as, the gender a model fitted to every gender names and
   the gender it stands for, the material a model drawn with the body's names, and how much a model fitted to the
   wearer's own gender, and to the slot's own side, counts toward being the one worn.
-- **Equipment**, **Item**, **Item Actions**, **Tools**, **Block Pieces**, **Item Categories**, **Container**,
+- **Item Category Builder**, **Body Slot Builder** (the slot range), **Fit Builder**, **Equipment**, **Item**,
+  **Item Actions**, **Tools**, **Block Pieces**, **Item Categories** (the names code asks for), **Container**,
   **Item Rotation Buffer** (the UBO and uniform names).
 
 ## Structs kept
 
 Every Struct here is an immutable part of `ItemDefinitionData` (shape, container space, lid, worn model, action) or
-a slot record inside a container; none is handed out on its own. The enums are code paths: equipment slots, stations
-that open editors, triggers, material sources and the category headers a container lists under.
+a slot record inside a container, and a fit's options; none is handed out on its own. The enums are code paths: the
+side a paired piece is fitted to, stations that open editors, triggers and material sources. Categories, body slots
+and fits are content.
 
 ## Traps
 

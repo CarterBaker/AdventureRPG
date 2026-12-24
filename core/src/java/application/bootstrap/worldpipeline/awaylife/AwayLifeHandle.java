@@ -1,6 +1,5 @@
 package application.bootstrap.worldpipeline.awaylife;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import engine.root.HandlePackage;
 
 public class AwayLifeHandle extends HandlePackage {
@@ -41,8 +40,8 @@ public class AwayLifeHandle extends HandlePackage {
         return awayLifeData.getWarning();
     }
 
-    public EquipmentSlot[] getSetDownSlots() {
-        return awayLifeData.getSetDownSlots();
+    public String[] getSetDownBoxes() {
+        return awayLifeData.getSetDownBoxes();
     }
 
     public float getSetDownDays() {

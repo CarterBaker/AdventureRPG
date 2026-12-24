@@ -1,7 +1,6 @@
 package application.bootstrap.entitypipeline.placementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
@@ -199,7 +198,7 @@ class ItemBranch extends BranchPackage {
     private boolean setDown(EntityInstance entityInstance) {
 
         saveManager.recordItemPlaced(worldItemPlacementSystem.placeItem(
-                worldItemPlacementStruct, entityInstance.getInventoryHandle().takeOne(EquipmentSlot.MAIN_HAND)));
+                worldItemPlacementStruct, entityInstance.getInventoryHandle().takeOneFromMainHand()));
         soundCueManager.playCueAt(setDownCueID, entityInstance.getWorldHandle(),
                 entityInstance.getWorldPositionStruct());
 

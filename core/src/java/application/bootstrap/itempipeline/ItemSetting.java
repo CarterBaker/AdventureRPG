@@ -23,6 +23,28 @@ public class ItemSetting {
     public static final String TOOL_TYPE_KEY_MODEL = "model";
     public static final String TOOL_TYPE_KEY_SOURCE = "source";
 
+    // Item Category Builder
+    public static final String ITEM_CATEGORY_KEY_CATEGORIES = "item_categories";
+    public static final String ITEM_CATEGORY_KEY_NAME = "name";
+    public static final String ITEM_CATEGORY_KEY_DISPLAY_NAME = "display_name";
+
+    // Body Slot Builder
+    public static final String BODY_SLOT_KEY_SLOTS = "body_slots";
+    public static final String BODY_SLOT_KEY_SLOT = "slot";
+    public static final String BODY_SLOT_KEY_LABEL = "label";
+    public static final int BODY_SLOT_MIN = 1;
+    public static final int BODY_SLOT_MAX = Long.SIZE;
+
+    // Fit Builder
+    public static final String FIT_KEY_FITS = "fits";
+    public static final String FIT_KEY_NAME = "name";
+    public static final String FIT_KEY_DISPLAY_NAME = "display_name";
+    public static final String FIT_KEY_WORN = "worn";
+    public static final String FIT_KEY_GEAR = "gear";
+    public static final String FIT_KEY_OPTIONS = "options";
+    public static final String FIT_KEY_SLOTS = "slots";
+    public static final String FIT_KEY_HIDES = "hides";
+
     // Item Definition Builder
     public static final String ITEM_DEFINITION_KEY_ITEMS = "items";
     public static final String ITEM_DEFINITION_KEY_NAME = "name";
@@ -30,9 +52,8 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_DESCRIPTION = "description";
     public static final String ITEM_DEFINITION_KEY_CATEGORY = "category";
     public static final String ITEM_DEFINITION_KEY_WEIGHT = "weight";
-    public static final String ITEM_DEFINITION_KEY_TWO_HANDED = "two_handed";
     public static final String ITEM_DEFINITION_KEY_SOLID = "solid";
-    public static final String ITEM_DEFINITION_KEY_EQUIP = "equip";
+    public static final String ITEM_DEFINITION_KEY_FIT = "fit";
     public static final String ITEM_DEFINITION_KEY_STATS = "stats";
     public static final String ITEM_DEFINITION_KEY_PLANTS = "plants";
     public static final String ITEM_DEFINITION_KEY_STATION = "station";
@@ -144,16 +165,9 @@ public class ItemSetting {
     public static final float BLOCK_PIECE_WEIGHT = 0.1f;
 
     // Item Categories
-    public static final String ITEM_CATEGORY_TITLE_ARMOR = "Armor";
-    public static final String ITEM_CATEGORY_TITLE_CLOTHING = "Clothing";
-    public static final String ITEM_CATEGORY_TITLE_CONSUMABLE = "Consumables";
-    public static final String ITEM_CATEGORY_TITLE_CONTAINER = "Containers";
-    public static final String ITEM_CATEGORY_TITLE_FURNITURE = "Furniture";
-    public static final String ITEM_CATEGORY_TITLE_JEWELRY = "Jewelry";
-    public static final String ITEM_CATEGORY_TITLE_MATERIAL = "Materials";
-    public static final String ITEM_CATEGORY_TITLE_MISC = "Miscellaneous";
-    public static final String ITEM_CATEGORY_TITLE_TOOL = "Tools";
-    public static final String ITEM_CATEGORY_TITLE_WEAPON = "Weapons";
+    public static final String ITEM_CATEGORY_DEFAULT = "misc";
+    public static final String ITEM_CATEGORY_FURNITURE = "furniture";
+    public static final String ITEM_CATEGORY_MATERIAL = "material";
 
     // Container
     public static final int CONTAINER_MAX_CELLS = 65536;
@@ -192,7 +206,7 @@ public class ItemSetting {
     public static final float INVENTORY_PREVIEW_ZOOM_STEP = 1.15f;
     public static final float INVENTORY_PREVIEW_PAN_PER_PIXEL = 0.0025f;
     public static final int INVENTORY_DRAW_DEPTH = 0;
-    public static final int INVENTORY_RING_ROW_LENGTH = 5;
+    public static final int INVENTORY_BOX_ROW_LENGTH = 5;
 
     // Inventory Render
     public static final String UNIFORM_INVENTORY_PROJECTION = "u_projection";

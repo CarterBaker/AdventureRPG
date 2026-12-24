@@ -6,7 +6,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
@@ -339,9 +339,9 @@ class PlayerRestoreBranch extends BranchPackage {
     }
 
     private void restoreEquipment(ArpgObjectStruct equipmentArpg, InventoryHandle inventoryHandle) {
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            String key = ArpgUtility.toEnumName(equipmentSlot);
+            String key = equipmentBoxStruct.getBoxName();
 
             if (!ArpgUtility.hasObject(equipmentArpg, key))
                 continue;
@@ -351,23 +351,24 @@ class PlayerRestoreBranch extends BranchPackage {
             if (itemInstance == null)
                 continue;
 
-            if (inventoryHandle.canEquip(equipmentSlot, itemInstance))
-                inventoryHandle.equip(equipmentSlot, itemInstance);
+            if (inventoryHandle.canEquip(equipmentBoxStruct, itemInstance))
+                inventoryHandle.equip(equipmentBoxStruct, itemInstance);
             else
                 errorLog("Saved item '" + itemInstance.getItemDefinitionHandle().getItemName()
-                        + "' no longer fits equipment slot '" + key + "' and was left out.");
+                        + "' no longer fits equipment box '" + key + "' and was left out.");
         }
     }
 
     private void restoreHidden(ArpgArrayStruct hiddenArpg, InventoryHandle inventoryHandle) {
         for (int i = 0; i < hiddenArpg.size(); i++) {
 
-            ArpgElementStruct slotArpg = hiddenArpg.get(i);
+            ArpgElementStruct boxArpg = hiddenArpg.get(i);
+            EquipmentBoxStruct equipmentBoxStruct = boxArpg.isValue()
+                    ? inventoryHandle.findBox(boxArpg.getAsString())
+                    : null;
 
-            for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-                if (slotArpg.isValue()
-                        && ArpgUtility.toEnumName(equipmentSlot).equals(slotArpg.getAsString()))
-                    inventoryHandle.setHidden(equipmentSlot, true);
+            if (equipmentBoxStruct != null)
+                inventoryHandle.setHidden(equipmentBoxStruct, true);
         }
     }
 

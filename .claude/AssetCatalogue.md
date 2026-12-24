@@ -966,6 +966,12 @@ One line per session that changed this file: the date, what was added or removed
   `WaterLight.glsl` (ripples, foam, running water and caustics read baked maps), `SkyNoise.glsl` (reads the baked sky
   noise), `NoiseUtility.glsl` (the gradient, PCG and fractal noise removed with their last readers) and
   `OceanData.glsl`; re-encoded `ubos/OceanData.arpg` without `u_oceanNoisePeriod`, which nothing read.
+- 2026-12-24: Item kinds as data (delivery 229). Added `itemcategories/ItemCategories.arpg` (the ten headings
+  `ItemCategory` held), `bodyslots/BodySlots.arpg` (29 numbered slots), `fits/Fits.arpg` (17 fits: one for every old
+  equip type, `two_hands` and `carried`) and the schemas `ItemCategories.arpg`, `BodySlots.arpg` and `Fits.arpg`.
+  Rewrote `races/Human.arpg` (its anchors regrouped into 29 equipment boxes), the item files under `items/` that named
+  `equip` or `two_handed` (`Armor`, `Clothing`, `Containers`, `Furniture`, `Household`, `Instruments`, `Jewelry`,
+  `Logs`, `Tools`, `Cannons`, `Weapons`: each now names a `fit`) and the schemas `Items.arpg` and `Races.arpg`.
 
 ## Textures and Sprites (2621 files)
 
@@ -2508,7 +2514,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3995 files)
+## Data Files (4001 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3078,6 +3084,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `HumanoidRig.arpg`
 
+### `assets/bodyslots/`
+
+`BodySlots.arpg`
+
 ### `assets/brushes/`
 
 `Airbrush.arpg`, `Basic.arpg`, `Blender.arpg`, `Calligraphy.arpg`, `CalligraphyBack.arpg`, `Chalk.arpg`,
@@ -3213,6 +3223,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `HumanoidTeeth.arpg`
 
+### `assets/fits/`
+
+`Fits.arpg`
+
 ### `assets/furnishings/away/`
 
 `Fire.arpg`, `Pack.arpg`
@@ -3263,6 +3277,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/intents/`
 
 `Intents.arpg`
+
+### `assets/itemcategories/`
+
+`ItemCategories.arpg`
 
 ### `assets/items/armor/`
 
@@ -3661,9 +3679,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Animations.arpg`, `AnimationTrees.arpg`, `Architectures.arpg`, `Attributes.arpg`, `AwayLives.arpg`, `Activities.arpg`, `Behaviors.arpg`,
 `Biomes.arpg`,
-`Blocks.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
-`DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Furnishings.arpg`, `Genders.arpg`,
-`Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
+`Blocks.arpg`, `BodySlots.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
+`DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`, `Furnishings.arpg`, `Genders.arpg`,
+`Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `Items.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
 `Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
 `Recipes.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
 `Shortcuts.arpg`,

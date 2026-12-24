@@ -371,6 +371,7 @@ public class EngineSetting {
     public static final String BEHAVIOR_PATH = "behaviors";
     public static final String BIOME_PATH = "biomes";
     public static final String BLOCK_PATH = "blocks";
+    public static final String BODY_SLOT_PATH = "bodyslots";
     public static final String BLOCK_TEXTURE_ALIAS_PATH = "texturealiases";
     public static final String BLOCK_TEXTURE_PATH = "textures";
     public static final String CALENDAR_PATH = "calendars";
@@ -385,6 +386,7 @@ public class EngineSetting {
     public static final String SCHEDULE_PATH = "schedules";
     public static final String ENTITY_PATH = "entities";
     public static final String FEATURE_PATH = "features";
+    public static final String FIT_PATH = "fits";
     public static final String FBO_CATALOG_PATH = "application/fbos";
     public static final String FURNISHING_PATH = "furnishings";
     public static final ObjectArraySet<String> FONT_FILE_EXTENSIONS = new ObjectArraySet<>(new String[] { "ttf",
@@ -398,6 +400,7 @@ public class EngineSetting {
     public static final String INTENT_PATH = "intents";
     public static final String LIVING_PATH = "livings";
     public static final String ITEM_PATH = "items";
+    public static final String ITEM_CATEGORY_PATH = "itemcategories";
     public static final String LAYOUT_PATH = "layouts";
     public static final String LESSON_PATH = "lessons";
     public static final String LOOT_TABLE_PATH = "loottables";

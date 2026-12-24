@@ -1,6 +1,6 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import engine.root.StructPackage;
@@ -22,7 +22,7 @@ public class InventoryHeldStruct extends StructPackage {
     private int rotation;
 
     // Source
-    private final EquipmentSlot sourceSlot;
+    private final EquipmentBoxStruct sourceEquipmentBoxStruct;
     private final ContainerInstance sourceContainerInstance;
     private final int sourceX;
     private final int sourceY;
@@ -42,7 +42,7 @@ public class InventoryHeldStruct extends StructPackage {
         this.itemInstance = itemInstance;
 
         // Source
-        this.sourceSlot = null;
+        this.sourceEquipmentBoxStruct = null;
         this.sourceContainerInstance = null;
         this.sourceX = 0;
         this.sourceY = 0;
@@ -50,13 +50,13 @@ public class InventoryHeldStruct extends StructPackage {
         this.sourceRotation = 0;
     }
 
-    public InventoryHeldStruct(ItemInstance itemInstance, EquipmentSlot sourceSlot) {
+    public InventoryHeldStruct(ItemInstance itemInstance, EquipmentBoxStruct sourceEquipmentBoxStruct) {
 
         // Item
         this.itemInstance = itemInstance;
 
         // Source
-        this.sourceSlot = sourceSlot;
+        this.sourceEquipmentBoxStruct = sourceEquipmentBoxStruct;
         this.sourceContainerInstance = null;
         this.sourceX = 0;
         this.sourceY = 0;
@@ -77,7 +77,7 @@ public class InventoryHeldStruct extends StructPackage {
         this.rotation = sourceRotation;
 
         // Source
-        this.sourceSlot = null;
+        this.sourceEquipmentBoxStruct = null;
         this.sourceContainerInstance = sourceContainerInstance;
         this.sourceX = sourceX;
         this.sourceY = sourceY;
@@ -113,15 +113,15 @@ public class InventoryHeldStruct extends StructPackage {
     }
 
     public boolean hasSource() {
-        return sourceSlot != null || sourceContainerInstance != null;
+        return sourceEquipmentBoxStruct != null || sourceContainerInstance != null;
     }
 
-    public boolean isFromSlot() {
-        return sourceSlot != null;
+    public boolean isFromBox() {
+        return sourceEquipmentBoxStruct != null;
     }
 
-    public EquipmentSlot getSourceSlot() {
-        return sourceSlot;
+    public EquipmentBoxStruct getSourceBox() {
+        return sourceEquipmentBoxStruct;
     }
 
     public ContainerInstance getSourceContainer() {

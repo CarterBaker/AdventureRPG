@@ -3,7 +3,6 @@ package application.bootstrap.combatpipeline.combatmanager;
 import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -84,7 +83,7 @@ class ThrowBranch extends BranchPackage {
         if (!inventoryHandle.hasMainHand())
             return;
 
-        ItemInstance itemInstance = inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
+        ItemInstance itemInstance = inventoryHandle.takeOneFromMainHand();
         Vector3 eye = entityInstance.getEyePosition(eyeScratch);
 
         direction.set(entityInstance.getEntityInputHandle().getFacingDirection()).normalize();

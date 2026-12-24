@@ -15,7 +15,7 @@ import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
@@ -1215,13 +1215,15 @@ public class DevRecorderSystem extends SystemPackage {
                         + Float.floatToIntBits(appearanceHandle.getShapeValue(i));
         }
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
+        for (EquipmentBoxStruct equipmentBoxStruct : inventoryHandle.getEquipmentBoxes()) {
 
-            signature = signature * RecorderSetting.RECORDER_LOOK_HASH_PRIME + (inventoryHandle.hasItem(equipmentSlot)
-                    ? inventoryHandle.getItem(equipmentSlot).getItemDefinitionHandle().getItemName().hashCode()
-                    : 0);
             signature = signature * RecorderSetting.RECORDER_LOOK_HASH_PRIME
-                    + (inventoryHandle.isHidden(equipmentSlot) ? 1 : 0);
+                    + (inventoryHandle.hasItem(equipmentBoxStruct)
+                            ? inventoryHandle.getItem(equipmentBoxStruct).getItemDefinitionHandle().getItemName()
+                                    .hashCode()
+                            : 0);
+            signature = signature * RecorderSetting.RECORDER_LOOK_HASH_PRIME
+                    + (inventoryHandle.isHidden(equipmentBoxStruct) ? 1 : 0);
         }
 
         return signature;

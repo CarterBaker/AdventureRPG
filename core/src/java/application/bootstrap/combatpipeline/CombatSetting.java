@@ -83,6 +83,10 @@ public class CombatSetting {
     public static final float THROW_SPIN_RATE = 18f;
 
     // Projectiles
+    public static final float DROP_LIFT_BLOCKS = 0.5f;
+    public static final float DROP_LIFT_SPEED = 3f;
+    public static final float DROP_SPIN_RATE = 4f;
+    public static final float DROP_SPREAD_SPEED = 1.5f;
     public static final float PROJECTILE_AIR_DRAG = 0.05f;
     public static final float PROJECTILE_BOUNCE_FRICTION = 0.6f;
     public static final float PROJECTILE_BOUNCE_RESTITUTION = 0.25f;

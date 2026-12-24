@@ -8,8 +8,7 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.itempipeline.ItemSetting;
-import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
-import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
+import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionData;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
@@ -40,6 +39,7 @@ class BlockPieceBranch extends BranchPackage {
     private ItemDefinitionManager itemDefinitionManager;
     private SubVoxelManager subVoxelManager;
     private MaterialManager materialManager;
+    private ItemCategoryManager itemCategoryManager;
 
     // Internal \\
 
@@ -50,6 +50,7 @@ class BlockPieceBranch extends BranchPackage {
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.subVoxelManager = get(SubVoxelManager.class);
         this.materialManager = get(MaterialManager.class);
+        this.itemCategoryManager = get(ItemCategoryManager.class);
     }
 
     // Build \\
@@ -99,11 +100,10 @@ class BlockPieceBranch extends BranchPackage {
                 itemDefinitionManager.registerItemName(itemName),
                 localName,
                 description,
-                ItemCategory.MATERIAL,
+                itemCategoryManager.getItemCategoryIDFromItemCategoryName(ItemSetting.ITEM_CATEGORY_MATERIAL),
                 ItemSetting.BLOCK_PIECE_WEIGHT,
-                false,
                 true,
-                EquipmentType.NONE,
+                null,
                 new ObjectArrayList<>(),
                 ValueMapStruct.EMPTY,
                 new ItemShapeStruct(subVoxelModelStruct),

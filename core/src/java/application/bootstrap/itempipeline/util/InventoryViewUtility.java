@@ -265,7 +265,8 @@ public class InventoryViewUtility extends EngineUtility {
     }
 
     public static boolean isInside(ElementInstance elementInstance, float x, float y) {
-        return x >= elementInstance.getComputedLeft()
+        return elementInstance != null
+                && x >= elementInstance.getComputedLeft()
                 && x <= elementInstance.getComputedLeft() + elementInstance.getComputedW()
                 && y >= elementInstance.getComputedTop()
                 && y <= elementInstance.getComputedTop() + elementInstance.getComputedH();

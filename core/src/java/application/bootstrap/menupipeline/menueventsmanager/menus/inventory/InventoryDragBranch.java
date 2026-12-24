@@ -1,6 +1,7 @@
 package application.bootstrap.menupipeline.menueventsmanager.menus.inventory;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
@@ -17,6 +18,7 @@ import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.settings.KeyBindings;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class InventoryDragBranch extends BranchPackage {
 
@@ -24,9 +26,11 @@ public class InventoryDragBranch extends BranchPackage {
      * Carries items under the cursor, the same way in every container's
      * panel. A picked item leaves its place at once; pointed into an open
      * container it previews where it would land and can be turned a quarter;
-     * dropping over a slot, container or list places it, trading with an
-     * item that fits the vacated place, and anything that cannot land goes
-     * back. A new item handed in from outside lands as if carried to the
+     * dropping over an equipment box, container or list places it. A piece
+     * put in a box knocks off every piece it shares a body slot with: the
+     * box's own trades places with it where it fits, and the rest go to the
+     * pack or a free hand, else drop at the wearer's feet. Anything that
+     * cannot land goes back. A new item handed in from outside lands as if carried to the
      * cursor and let go. Also finds the item under the cursor for the
      * details panel.
      */
@@ -35,6 +39,7 @@ public class InventoryDragBranch extends BranchPackage {
     private InputManager inputManager;
     private InventoryContainerBranch inventoryContainerBranch;
     private SoundCueManager soundCueManager;
+    private ProjectileManager projectileManager;
 
     // Cues
     private int equipCueID;
@@ -42,6 +47,7 @@ public class InventoryDragBranch extends BranchPackage {
 
     // Scratch
     private Vector3 aimPoint;
+    private ObjectArrayList<ItemInstance> displacedScratch;
 
     // Internal \\
 
@@ -50,6 +56,7 @@ public class InventoryDragBranch extends BranchPackage {
 
         // Scratch
         this.aimPoint = new Vector3();
+        this.displacedScratch = new ObjectArrayList<>();
     }
 
     @Override
@@ -58,6 +65,7 @@ public class InventoryDragBranch extends BranchPackage {
         this.inputManager = get(InputManager.class);
         this.inventoryContainerBranch = get(InventoryContainerBranch.class);
         this.soundCueManager = get(SoundCueManager.class);
+        this.projectileManager = get(ProjectileManager.class);
     }
 
     @Override
@@ -96,16 +104,17 @@ public class InventoryDragBranch extends BranchPackage {
 
     // Pick Up \\
 
-    void pickUpFromSlot(InventorySessionInstance inventorySessionInstance, EquipmentSlot equipmentSlot) {
+    void pickUpFromBox(InventorySessionInstance inventorySessionInstance, EquipmentBoxStruct equipmentBoxStruct) {
 
         InventoryHandle inventoryHandle = inventorySessionInstance.getInventory();
 
-        if (!inventoryHandle.hasItem(equipmentSlot)) {
+        if (!inventoryHandle.hasItem(equipmentBoxStruct)) {
             inventorySessionInstance.setDragMode(InventoryDragMode.SPENT);
             return;
         }
 
-        hold(inventorySessionInstance, new InventoryHeldStruct(inventoryHandle.unequip(equipmentSlot), equipmentSlot));
+        hold(inventorySessionInstance,
+                new InventoryHeldStruct(inventoryHandle.unequip(equipmentBoxStruct), equipmentBoxStruct));
     }
 
     void pickUpFromView(
@@ -227,10 +236,10 @@ public class InventoryDragBranch extends BranchPackage {
             float x,
             float y) {
 
-        EquipmentSlot equipmentSlot = findSlotAt(inventorySessionInstance, x, y);
+        EquipmentBoxStruct equipmentBoxStruct = findBoxAt(inventorySessionInstance, x, y);
 
-        if (equipmentSlot != null)
-            return equipInto(inventorySessionInstance, inventoryHeldStruct, equipmentSlot);
+        if (equipmentBoxStruct != null)
+            return equipInto(inventorySessionInstance, inventoryHeldStruct, equipmentBoxStruct);
 
         if (inventorySessionInstance.hasDrop()) {
 
@@ -282,35 +291,39 @@ public class InventoryDragBranch extends BranchPackage {
     private boolean equipInto(
             InventorySessionInstance inventorySessionInstance,
             InventoryHeldStruct inventoryHeldStruct,
-            EquipmentSlot equipmentSlot) {
+            EquipmentBoxStruct equipmentBoxStruct) {
 
         InventoryHandle inventoryHandle = inventorySessionInstance.getInventory();
         ItemInstance itemInstance = inventoryHeldStruct.getItemInstance();
-        ItemInstance occupantItemInstance = inventoryHandle.unequip(equipmentSlot);
 
-        if (!inventoryHandle.canEquip(equipmentSlot, itemInstance)) {
-            restore(inventoryHandle, equipmentSlot, occupantItemInstance);
+        if (!inventoryHandle.canHold(equipmentBoxStruct, itemInstance))
             return false;
-        }
 
-        if (occupantItemInstance != null
-                && !placeAtSource(inventorySessionInstance, inventoryHeldStruct, occupantItemInstance)) {
-            restore(inventoryHandle, equipmentSlot, occupantItemInstance);
-            return false;
-        }
+        ItemInstance occupantItemInstance = inventoryHandle.getItem(equipmentBoxStruct);
 
-        inventoryHandle.equip(equipmentSlot, itemInstance);
+        inventoryHandle.equipDisplacing(equipmentBoxStruct, itemInstance, displacedScratch);
+
+        for (int i = 0; i < displacedScratch.size(); i++)
+            stowDisplaced(inventorySessionInstance, inventoryHeldStruct, displacedScratch.get(i),
+                    displacedScratch.get(i) == occupantItemInstance);
+
+        displacedScratch.clear();
         soundCueManager.playCue(equipCueID);
 
         return true;
     }
 
-    private void restore(
-            InventoryHandle inventoryHandle,
-            EquipmentSlot equipmentSlot,
-            ItemInstance occupantItemInstance) {
-        if (occupantItemInstance != null)
-            inventoryHandle.equip(equipmentSlot, occupantItemInstance);
+    private void stowDisplaced(
+            InventorySessionInstance inventorySessionInstance,
+            InventoryHeldStruct inventoryHeldStruct,
+            ItemInstance itemInstance,
+            boolean occupant) {
+
+        if (occupant && placeAtSource(inventorySessionInstance, inventoryHeldStruct, itemInstance))
+            return;
+
+        if (!inventorySessionInstance.getInventory().give(itemInstance))
+            projectileManager.dropAround(inventorySessionInstance.getPlayer(), itemInstance, 0, 1);
     }
 
     private boolean placeAtSource(
@@ -326,14 +339,14 @@ public class InventoryDragBranch extends BranchPackage {
             return backpackContainerInstance != null && backpackContainerInstance.autoPlace(itemInstance) != null;
         }
 
-        if (inventoryHeldStruct.isFromSlot()) {
+        if (inventoryHeldStruct.isFromBox()) {
 
             InventoryHandle inventoryHandle = inventorySessionInstance.getInventory();
 
-            if (!inventoryHandle.canEquip(inventoryHeldStruct.getSourceSlot(), itemInstance))
+            if (!inventoryHandle.canEquip(inventoryHeldStruct.getSourceBox(), itemInstance))
                 return false;
 
-            inventoryHandle.equip(inventoryHeldStruct.getSourceSlot(), itemInstance);
+            inventoryHandle.equip(inventoryHeldStruct.getSourceBox(), itemInstance);
             return true;
         }
 
@@ -379,14 +392,14 @@ public class InventoryDragBranch extends BranchPackage {
 
     // Targets \\
 
-    private EquipmentSlot findSlotAt(InventorySessionInstance inventorySessionInstance, float x, float y) {
+    private EquipmentBoxStruct findBoxAt(InventorySessionInstance inventorySessionInstance, float x, float y) {
 
         if (!inventorySessionInstance.hasEquipment())
             return null;
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            if (InventoryViewUtility.isInside(inventorySessionInstance.getSlotElement(equipmentSlot), x, y))
-                return equipmentSlot;
+        for (EquipmentBoxStruct equipmentBoxStruct : inventorySessionInstance.getInventory().getEquipmentBoxes())
+            if (InventoryViewUtility.isInside(inventorySessionInstance.getSlotElement(equipmentBoxStruct), x, y))
+                return equipmentBoxStruct;
 
         return null;
     }
@@ -407,10 +420,10 @@ public class InventoryDragBranch extends BranchPackage {
         if (inventorySessionInstance.isHolding())
             return inventorySessionInstance.getHeld().getItemInstance();
 
-        EquipmentSlot equipmentSlot = findSlotAt(inventorySessionInstance, x, y);
+        EquipmentBoxStruct equipmentBoxStruct = findBoxAt(inventorySessionInstance, x, y);
 
-        if (equipmentSlot != null)
-            return inventorySessionInstance.getInventory().getItem(equipmentSlot);
+        if (equipmentBoxStruct != null)
+            return inventorySessionInstance.getInventory().getItem(equipmentBoxStruct);
 
         InventoryViewStruct listInventoryViewStruct = findListAt(inventorySessionInstance, x, y);
 

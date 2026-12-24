@@ -8,7 +8,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
@@ -147,7 +147,7 @@ public class CharacterEditorManager extends ManagerPackage {
     private int selectedAnchorIndex;
 
     // Gear
-    private ItemDefinitionHandle[] previewGear;
+    private Object2ObjectOpenHashMap<String, ItemDefinitionHandle> previewGear;
 
     // Preview
     private CharacterEditorPose pose;
@@ -263,7 +263,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.selectedAnchorIndex = EngineSetting.INDEX_NOT_FOUND;
 
         // Gear
-        this.previewGear = new ItemDefinitionHandle[EquipmentSlot.VALUES.length];
+        this.previewGear = new Object2ObjectOpenHashMap<>();
 
         // Preview
         this.pose = CharacterEditorPose.REST;
@@ -2445,17 +2445,18 @@ public class CharacterEditorManager extends ManagerPackage {
 
     // Gear \\
 
-    void stepGear(EquipmentSlot equipmentSlot, int direction) {
+    void stepGear(String boxName, int direction) {
 
         RigHandle rigHandle = activeCharacterDocumentInstance != null && activeCharacterDocumentInstance.hasPreview()
                 ? activeCharacterDocumentInstance.getPreviewData().getRigHandle()
                 : null;
+        EquipmentBoxStruct equipmentBoxStruct = findPreviewBox(boxName);
 
-        if (rigHandle == null)
+        if (rigHandle == null || equipmentBoxStruct == null)
             return;
 
         ObjectArrayList<ItemDefinitionHandle> items = itemDefinitionManager.getItemHandles();
-        ItemDefinitionHandle currentItemDefinitionHandle = previewGear[equipmentSlot.ordinal()];
+        ItemDefinitionHandle currentItemDefinitionHandle = previewGear.get(boxName);
         int start = currentItemDefinitionHandle != null ? items.indexOf(currentItemDefinitionHandle) : items.size();
         short genderID = getPreviewGenderID();
 
@@ -2465,26 +2466,51 @@ public class CharacterEditorManager extends ManagerPackage {
             ItemDefinitionHandle itemDefinitionHandle = index < items.size() ? items.get(index) : null;
 
             if (itemDefinitionHandle == null
-                    || equipmentSlot.accepts(itemDefinitionHandle)
+                    || fitsBox(itemDefinitionHandle, equipmentBoxStruct)
                             && itemDefinitionHandle.getWornModel(
-                                    rigHandle, genderID, equipmentSlot.getEquipmentSide()) != null) {
-                previewGear[equipmentSlot.ordinal()] = itemDefinitionHandle;
+                                    rigHandle, genderID, equipmentBoxStruct.getEquipmentSide()) != null) {
+                previewGear.put(boxName, itemDefinitionHandle);
                 notifyChanged();
                 return;
             }
         }
     }
 
-    public ItemDefinitionHandle getPreviewGear(EquipmentSlot equipmentSlot) {
-        return previewGear[equipmentSlot.ordinal()];
+    private boolean fitsBox(ItemDefinitionHandle itemDefinitionHandle, EquipmentBoxStruct equipmentBoxStruct) {
+        return itemDefinitionHandle.hasFit()
+                && itemDefinitionHandle.getFitHandle().findOption(equipmentBoxStruct.getSlotMask()) != null;
     }
 
-    ItemWornModelStruct resolvePreviewWornModel(EquipmentSlot equipmentSlot, RigHandle rigHandle, short genderID) {
+    private EquipmentBoxStruct findPreviewBox(String boxName) {
 
-        ItemDefinitionHandle itemDefinitionHandle = previewGear[equipmentSlot.ordinal()];
+        EquipmentBoxStruct[] equipmentBoxes = getPreviewBoxes();
+
+        for (int i = 0; i < equipmentBoxes.length; i++)
+            if (equipmentBoxes[i].getBoxName().equals(boxName))
+                return equipmentBoxes[i];
+
+        return null;
+    }
+
+    EquipmentBoxStruct[] getPreviewBoxes() {
+        return activeCharacterDocumentInstance != null && activeCharacterDocumentInstance.hasPreview()
+                ? activeCharacterDocumentInstance.getPreviewData().getEquipmentBoxes()
+                : new EquipmentBoxStruct[0];
+    }
+
+    public ItemDefinitionHandle getPreviewGear(String boxName) {
+        return previewGear.get(boxName);
+    }
+
+    ItemWornModelStruct resolvePreviewWornModel(
+            EquipmentBoxStruct equipmentBoxStruct,
+            RigHandle rigHandle,
+            short genderID) {
+
+        ItemDefinitionHandle itemDefinitionHandle = previewGear.get(equipmentBoxStruct.getBoxName());
 
         return itemDefinitionHandle != null
-                ? itemDefinitionHandle.getWornModel(rigHandle, genderID, equipmentSlot.getEquipmentSide())
+                ? itemDefinitionHandle.getWornModel(rigHandle, genderID, equipmentBoxStruct.getEquipmentSide())
                 : null;
     }
 

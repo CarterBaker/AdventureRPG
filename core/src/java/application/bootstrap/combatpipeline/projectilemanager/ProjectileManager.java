@@ -1,6 +1,7 @@
 package application.bootstrap.combatpipeline.projectilemanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -42,6 +43,12 @@ public class ProjectileManager extends ManagerPackage {
     // Settings
     private float timeStep;
 
+    // Scratch
+    private Vector3 positionScratch;
+    private Vector3 velocityScratch;
+    private Vector3 spinScratch;
+    private Quaternion orientationScratch;
+
     // Internal \\
 
     @Override
@@ -57,6 +64,12 @@ public class ProjectileManager extends ManagerPackage {
 
         // Settings
         this.timeStep = EngineSetting.FIXED_TIME_STEP;
+
+        // Scratch
+        this.positionScratch = new Vector3();
+        this.velocityScratch = new Vector3();
+        this.spinScratch = new Vector3();
+        this.orientationScratch = new Quaternion();
     }
 
     @Override
@@ -105,6 +118,36 @@ public class ProjectileManager extends ManagerPackage {
             Quaternion orientation) {
         launch(entityInstance, itemInstance, chunkCoordinate, position, velocity, spinAxis, spinRate, orientation)
                 .markLoose();
+    }
+
+    public void dropAround(EntityInstance entityInstance, ItemInstance itemInstance, int index, int count) {
+
+        Vector3 position = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
+        float angle = (float) (index * EngineSetting.FULL_TURN_RADIANS_DOUBLE / count);
+        float sin = (float) Math.sin(angle);
+        float cos = (float) Math.cos(angle);
+
+        positionScratch.set(
+                position.x + size.x * EngineSetting.HALF,
+                position.y + CombatSetting.DROP_LIFT_BLOCKS,
+                position.z + size.z * EngineSetting.HALF);
+        velocityScratch.set(
+                cos * CombatSetting.DROP_SPREAD_SPEED,
+                CombatSetting.DROP_LIFT_SPEED,
+                sin * CombatSetting.DROP_SPREAD_SPEED);
+        spinScratch.set(sin, 0f, cos);
+        orientationScratch.set(1f, 0f, 0f, 0f);
+
+        drop(
+                entityInstance,
+                itemInstance,
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                positionScratch,
+                velocityScratch,
+                spinScratch,
+                CombatSetting.DROP_SPIN_RATE,
+                orientationScratch);
     }
 
     // Update \\

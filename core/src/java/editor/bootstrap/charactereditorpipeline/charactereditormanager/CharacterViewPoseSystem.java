@@ -95,7 +95,8 @@ public class CharacterViewPoseSystem extends SystemPackage implements ViewCamera
         appearanceHandle.constructor(
                 raceData.getAppearanceData(),
                 animationStateHandle,
-                CharacterEditorSetting.CHARACTER_VIEW_WEIGHT_RATIO);
+                CharacterEditorSetting.CHARACTER_VIEW_WEIGHT_RATIO,
+                raceData.getEquipmentBoxes().length);
         appearanceHandle.setGender(raceGenderStruct.getGenderID());
 
         return appearanceHandle;

@@ -2,7 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorColor;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
@@ -63,9 +63,12 @@ class CharacterLookBranch extends BranchPackage {
         appearanceHandle.setWeightRatio(characterEditorManager.getWeightRatio());
         appearanceHandle.setHeadProportion(headProportion.x, headProportion.y, headProportion.z);
 
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES)
-            appearanceHandle.setWornModel(equipmentSlot, characterEditorManager.resolvePreviewWornModel(
-                    equipmentSlot, appearanceData.getRigHandle(), genderID));
+        EquipmentBoxStruct[] equipmentBoxes = characterEditorManager.getPreviewBoxes();
+        int boxCount = Math.min(appearanceHandle.getWornModelCount(), equipmentBoxes.length);
+
+        for (int i = 0; i < boxCount; i++)
+            appearanceHandle.setWornModel(i, characterEditorManager.resolvePreviewWornModel(
+                    equipmentBoxes[i], appearanceData.getRigHandle(), genderID));
 
         appearanceHandle.resolveWorn();
     }

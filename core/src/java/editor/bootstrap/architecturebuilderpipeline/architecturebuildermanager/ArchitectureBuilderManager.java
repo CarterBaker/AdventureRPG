@@ -4,7 +4,8 @@ import java.util.Objects;
 
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
-import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
+import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -46,6 +47,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Internal
     private InfoManager infoManager;
+    private ItemCategoryManager itemCategoryManager;
     private ArchitectureManager architectureManager;
     private FurnishingManager furnishingManager;
     private BlockManager blockManager;
@@ -94,6 +96,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     protected void get() {
 
         this.infoManager = get(InfoManager.class);
+        this.itemCategoryManager = get(ItemCategoryManager.class);
         this.architectureManager = get(ArchitectureManager.class);
         this.furnishingManager = get(FurnishingManager.class);
         this.blockManager = get(BlockManager.class);
@@ -255,9 +258,11 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         }
 
         ObjectArrayList<ItemDefinitionHandle> items = itemDefinitionManager.getItemHandles();
+        short furnitureCategoryID =
+                itemCategoryManager.getItemCategoryIDFromItemCategoryName(ItemSetting.ITEM_CATEGORY_FURNITURE);
 
         for (int i = 0; i < items.size(); i++)
-            if (items.get(i).getCategory() == ItemCategory.FURNITURE)
+            if (items.get(i).getItemCategoryID() == furnitureCategoryID)
                 furnitureCandidates.add(items.get(i));
     }
 

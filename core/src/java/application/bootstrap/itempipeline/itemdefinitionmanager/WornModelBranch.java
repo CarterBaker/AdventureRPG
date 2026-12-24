@@ -7,8 +7,8 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.fit.FitHandle;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentSide;
-import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -22,12 +22,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class WornModelBranch extends BranchPackage {
 
     /*
-     * Reads the models an item is worn as from its "worn" list, the way outfit pieces are skinned to the skeleton of
-     * the body that wears them: each names a rigged "mesh" skinned to a rig, the "gender" whose body it is fitted to
-     * (none for every gender on that rig), the "side" it is worn on (none for either), the "material" it is drawn with
-     * (the body's when it names none, else its own clone), the body bones it "hides" beneath it and the features it
-     * "hides_features", as a helmet hides the hair. Only an item worn on the body takes worn models, and no two may fit
-     * the same rig, gender and side, so which one a character wears is never ambiguous.
+     * Reads the models an item is worn as from its "worn" list, the way outfit
+     * pieces are skinned to the skeleton of the body that wears them: each names a
+     * rigged "mesh" skinned to a rig, the "gender" whose body it is fitted to
+     * (none for every gender on that rig), the "side" it is worn on (none for
+     * either), the "material" it is drawn with (the body's when it names none,
+     * else its own clone), the body bones it "hides" beneath it and the features
+     * it "hides_features", as a helmet hides the hair. Only an item whose fit
+     * bends with the body takes worn models, and no two may fit the same rig,
+     * gender and side, so which one a character wears is never ambiguous.
      */
 
     // Internal
@@ -49,7 +52,7 @@ class WornModelBranch extends BranchPackage {
 
     ObjectArrayList<ItemWornModelStruct> parse(
             ArpgObjectStruct itemArpg,
-            EquipmentType equipmentType,
+            FitHandle fitHandle,
             String itemName) {
 
         ObjectArrayList<ItemWornModelStruct> wornModels = new ObjectArrayList<>();
@@ -57,9 +60,9 @@ class WornModelBranch extends BranchPackage {
         if (!ArpgUtility.hasArray(itemArpg, ItemSetting.ITEM_WORN_FIELD))
             return wornModels;
 
-        if (!equipmentType.isWornOnBody())
-            throwException("Item '" + itemName + "' names worn models but is not worn on the body — only an item "
-                    + "equipped in a body slot is drawn as a worn model; anything held keeps its own model.");
+        if (fitHandle == null || !fitHandle.isWorn())
+            throwException("Item '" + itemName + "' names worn models but its fit does not bend with the body — only "
+                    + "an item of a worn fit is drawn as a worn model; anything fixed to a point keeps its own model.");
 
         ArpgArrayStruct wornArray = itemArpg.getAsArray(ItemSetting.ITEM_WORN_FIELD);
 

@@ -5,6 +5,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.fit.FitHandle;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
@@ -16,30 +17,29 @@ public class ItemDefinitionData extends DataPackage {
 
     /*
      * Immutable item definition payload loaded from ARPG. Holds identity,
-     * presentation, physical properties, the body slot it is worn in, the
-     * statistics it grants, the sub-voxel shape it takes up in a container and
-     * in the world, whether its rough box stops whoever walks into it, and
-     * render references for one item type, with the models it is worn as on
-     * each rig apart from the sub-voxel model it lies in the world as. An
-     * item with a container space holds its own container of that space. A
-     * container with a lid carries its model without the lid, drawn in the world while it stands open, and
-     * a pocket carries the box of walls its space is shown in, drawn only in
-     * the inventory's menus. A tool names the tool type it is and the highest
-     * break tier it can break; an item names the weapon it is wielded with,
-     * fighting with the default item weapon when it names none, and the
-     * instrument it is played as; an item names the skill its use trains,
-     * and an item that grants stats, is worn, is a tool, names its own weapon
-     * or is played as an instrument is gear, which carries a level, tier and
-     * condition of its own; a stackable item holds up to its stack size in one
+     * presentation, physical properties, the fit it is worn by (none when it is
+     * only ever carried), the statistics it grants, the sub-voxel shape it takes
+     * up in a container and in the world, whether its rough box stops whoever
+     * walks into it, and render references for one item type, with the models it
+     * is worn as on each rig apart from the sub-voxel model it lies in the world
+     * as. An item with a container space holds its own container of that space. A
+     * container with a lid carries its model without the lid, drawn in the world
+     * while it stands open, and a pocket carries the box of walls its space is
+     * shown in, drawn only in the inventory's menus. A tool names the tool type it
+     * is and the highest break tier it can break; an item names the weapon it is
+     * wielded with, fighting with the default item weapon when it names none, and
+     * the instrument it is played as; an item names the skill its use trains, and
+     * an item that grants stats, has a fit that is gear, is a tool, names its own
+     * weapon or is played as an instrument is gear, which carries a level, tier
+     * and condition of its own; a stackable item holds up to its stack size in one
      * item; a block piece names the block it builds. An item may carry actions
      * that turn it into another item where it stands, and may be picked up as
-     * another item, as an open door is picked up shut. A seed names the tree
-     * it grows into once planted. An item may sow a covering over the block it
-     * is used on and nurture what covers it by a number of levels, as grass
-     * seed sows grass and a moisture pouch feeds moss. An item may be a
-     * station, opened where it stands like a container is, as a drafting table
-     * opens the shipwright. Owned by ItemDefinitionHandle for the engine
-     * lifetime.
+     * another item, as an open door is picked up shut. A seed names the tree it
+     * grows into once planted. An item may sow a covering over the block it is
+     * used on and nurture what covers it by a number of levels, as grass seed sows
+     * grass and a moisture pouch feeds moss. An item may be a station, opened
+     * where it stands like a container is, as a drafting table opens the
+     * shipwright. Owned by ItemDefinitionHandle for the engine lifetime.
      */
 
     // Identity
@@ -50,15 +50,14 @@ public class ItemDefinitionData extends DataPackage {
     // Presentation
     private final String displayName;
     private final String description;
-    private final ItemCategory category;
+    private final short itemCategoryID;
 
     // Properties
     private final float weight;
-    private final boolean twoHanded;
     private final boolean solid;
 
     // Equipment
-    private final EquipmentType equipmentType;
+    private final FitHandle fitHandle;
     private final ObjectArrayList<ItemWornModelStruct> wornModels;
     private final ValueMapStruct statsValueMapStruct;
 
@@ -111,11 +110,10 @@ public class ItemDefinitionData extends DataPackage {
             int itemID,
             String displayName,
             String description,
-            ItemCategory category,
+            short itemCategoryID,
             float weight,
-            boolean twoHanded,
             boolean solid,
-            EquipmentType equipmentType,
+            FitHandle fitHandle,
             ObjectArrayList<ItemWornModelStruct> wornModels,
             ValueMapStruct statsValueMapStruct,
             ItemShapeStruct itemShapeStruct,
@@ -146,15 +144,14 @@ public class ItemDefinitionData extends DataPackage {
         // Presentation
         this.displayName = displayName;
         this.description = description;
-        this.category = category;
+        this.itemCategoryID = itemCategoryID;
 
         // Properties
         this.weight = weight;
-        this.twoHanded = twoHanded;
         this.solid = solid;
 
         // Equipment
-        this.equipmentType = equipmentType;
+        this.fitHandle = fitHandle;
         this.wornModels = wornModels;
         this.statsValueMapStruct = statsValueMapStruct;
 
@@ -222,24 +219,24 @@ public class ItemDefinitionData extends DataPackage {
         return description;
     }
 
-    public ItemCategory getCategory() {
-        return category;
+    public short getItemCategoryID() {
+        return itemCategoryID;
     }
 
     public float getWeight() {
         return weight;
     }
 
-    public boolean isTwoHanded() {
-        return twoHanded;
-    }
-
     public boolean isSolid() {
         return solid;
     }
 
-    public EquipmentType getEquipmentType() {
-        return equipmentType;
+    public FitHandle getFitHandle() {
+        return fitHandle;
+    }
+
+    public boolean hasFit() {
+        return fitHandle != null;
     }
 
     public ItemWornModelStruct getWornModel(RigHandle rigHandle, short genderID, EquipmentSide equipmentSide) {
@@ -277,7 +274,7 @@ public class ItemDefinitionData extends DataPackage {
 
     public boolean isGear() {
         return !statsValueMapStruct.isEmpty()
-                || equipmentType != EquipmentType.NONE
+                || fitHandle != null && fitHandle.isGear()
                 || toolTypeID != ItemSetting.TOOL_NONE
                 || weaponID != CombatSetting.WEAPON_NONE
                 || instrumentID != MusicSetting.INSTRUMENT_NONE;

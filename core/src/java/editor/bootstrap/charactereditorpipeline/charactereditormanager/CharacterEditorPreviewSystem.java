@@ -5,6 +5,7 @@ import application.bootstrap.animationpipeline.animationmanager.AnimationManager
 import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
@@ -16,7 +17,6 @@ import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class CharacterEditorPreviewSystem extends SystemPackage implements CharacterBoneSource {
 
@@ -240,18 +240,20 @@ public class CharacterEditorPreviewSystem extends SystemPackage implements Chara
 
     private void pushAnchorMarkers() {
 
-        ObjectArrayList<EquipmentAnchorStruct> anchors = characterViewPoseSystem.getRaceData().getEquipmentAnchors();
+        EquipmentBoxStruct[] equipmentBoxes = characterViewPoseSystem.getRaceData().getEquipmentBoxes();
+        int anchorIndex = 0;
 
-        for (int i = 0; i < anchors.size(); i++) {
+        for (int i = 0; i < equipmentBoxes.length; i++) {
 
-            EquipmentAnchorStruct equipmentAnchorStruct = anchors.get(i);
+            EquipmentAnchorStruct[] anchors = equipmentBoxes[i].getAnchors();
 
-            characterViewRenderSystem.addBoxMarker(
-                    equipmentAnchorStruct.getBoneIndex(),
-                    equipmentAnchorStruct.getPosition(),
-                    equipmentAnchorStruct.getRotation(),
-                    equipmentAnchorStruct.isHeld() ? heldSize : equipmentAnchorStruct.getSize(),
-                    i == characterEditorManager.getSelectedAnchorIndex());
+            for (int j = 0; j < anchors.length; j++, anchorIndex++)
+                characterViewRenderSystem.addBoxMarker(
+                        anchors[j].getBoneIndex(),
+                        anchors[j].getPosition(),
+                        anchors[j].getRotation(),
+                        anchors[j].isHeld() ? heldSize : anchors[j].getSize(),
+                        anchorIndex == characterEditorManager.getSelectedAnchorIndex());
         }
     }
 

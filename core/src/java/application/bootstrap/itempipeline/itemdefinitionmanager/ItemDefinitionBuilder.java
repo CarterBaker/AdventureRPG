@@ -12,11 +12,12 @@ import application.bootstrap.geometrypipeline.meshmanager.PaintedMeshBranch;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.fit.FitHandle;
+import application.bootstrap.itempipeline.fitmanager.FitManager;
+import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ContainerSpaceStruct;
-import application.bootstrap.itempipeline.itemdefinition.EquipmentType;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
-import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionData;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
@@ -97,6 +98,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
     private MaterialManager materialManager;
     private SubVoxelManager subVoxelManager;
     private ToolTypeManager toolTypeManager;
+    private ItemCategoryManager itemCategoryManager;
+    private FitManager fitManager;
     private WeaponManager weaponManager;
     private InstrumentManager instrumentManager;
     private CoveringManager coveringManager;
@@ -128,6 +131,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
         this.materialManager = get(MaterialManager.class);
         this.subVoxelManager = get(SubVoxelManager.class);
         this.toolTypeManager = get(ToolTypeManager.class);
+        this.itemCategoryManager = get(ItemCategoryManager.class);
+        this.fitManager = get(FitManager.class);
         this.weaponManager = get(WeaponManager.class);
         this.instrumentManager = get(InstrumentManager.class);
         this.coveringManager = get(CoveringManager.class);
@@ -175,15 +180,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
 
         String description = ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_DESCRIPTION,
                 ItemSetting.ITEM_DESCRIPTION_NONE);
-        ItemCategory category = ArpgUtility.getEnum(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CATEGORY,
-                ItemCategory.class, ItemCategory.MISC);
+        short itemCategoryID = itemCategoryManager.getItemCategoryIDFromItemCategoryName(ArpgUtility.getString(
+                itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CATEGORY, ItemSetting.ITEM_CATEGORY_DEFAULT));
 
         float weight = ArpgUtility.getFloat(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_WEIGHT, 1.0f);
-        boolean twoHanded = ArpgUtility.getBoolean(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_TWO_HANDED, false);
         boolean solid = ArpgUtility.getBoolean(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SOLID, true);
 
-        EquipmentType equipmentType = ArpgUtility.getEnum(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_EQUIP,
-                EquipmentType.class, EquipmentType.NONE);
+        FitHandle fitHandle = parseFit(itemArpg);
         ValueMapStruct valueMapStruct = ProgressionArpgUtility.parseValueMap(
                 itemArpg, ItemSetting.ITEM_DEFINITION_KEY_STATS, statManager::getStatIDFromStatName, "Item '" + itemName
                 + "' stats");
@@ -205,9 +208,6 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 itemName);
         MeshData openMeshData = buildOpenMesh(itemArpg, subVoxelModelStruct, containerSpaceStruct, itemName);
         MeshData pocketMeshData = buildPocketMesh(containerSpaceStruct);
-
-        if (equipmentType == EquipmentType.BACKPACK && containerSpaceStruct == null)
-            throwException("Item '" + itemName + "' is worn as a backpack but declares no container.");
 
         if (stackSize > 1 && containerSpaceStruct != null)
             throwException("Item '" + itemName
@@ -241,12 +241,11 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 itemID,
                 displayName,
                 description,
-                category,
+                itemCategoryID,
                 weight,
-                twoHanded,
                 solid,
-                equipmentType,
-                wornModelBranch.parse(itemArpg, equipmentType, itemName),
+                fitHandle,
+                wornModelBranch.parse(itemArpg, fitHandle, itemName),
                 valueMapStruct,
                 itemShapeStruct,
                 containerSpaceStruct,
@@ -274,6 +273,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
         itemDefinitionHandle.constructor(itemDefinitionData);
 
         return itemDefinitionHandle;
+    }
+
+    private FitHandle parseFit(ArpgObjectStruct itemArpg) {
+
+        String fitName = ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_FIT, "");
+
+        return fitName.isEmpty() ? null : fitManager.getFitHandleFromFitName(fitName);
     }
 
     private short parseSkill(ArpgObjectStruct itemArpg) {

@@ -1,7 +1,6 @@
 package application.bootstrap.entitypipeline.placementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
@@ -54,7 +53,7 @@ class CoverageBranch extends BranchPackage {
         if (tended == coverage || !blockPlacementSystem.editCoverage(blockCastStruct, tended))
             return false;
 
-        inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND);
+        inventoryHandle.takeOneFromMainHand();
 
         return true;
     }

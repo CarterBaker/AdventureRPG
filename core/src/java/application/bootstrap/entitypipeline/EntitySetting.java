@@ -106,7 +106,15 @@ public class EntitySetting {
     public static final String RACE_KEY_OVERLAYS = "overlays";
     public static final String RACE_KEY_STYLES = "styles";
     public static final String RACE_KEY_REGION = "region";
-    public static final String RACE_KEY_SLOT = "slot";
+    public static final String RACE_KEY_BOX_NAME = "name";
+    public static final String RACE_KEY_BOX_LABEL = "label";
+    public static final String RACE_KEY_BOX_SLOTS = "slots";
+    public static final String RACE_KEY_BOX_HAND = "hand";
+    public static final String RACE_KEY_BOX_PACK = "pack";
+    public static final String RACE_KEY_BOX_HIDEABLE = "hideable";
+    public static final String RACE_KEY_BOX_SIDE = "side";
+    public static final String RACE_KEY_BOX_BOARD = "board";
+    public static final String RACE_KEY_BOX_ANCHORS = "anchors";
     public static final String RACE_KEY_BONE = "bone";
     public static final String RACE_KEY_POSITION = "position";
     public static final String RACE_KEY_ROTATION = "rotation";
@@ -492,10 +500,6 @@ public class EntitySetting {
     public static final long NPC_LOOT_SALT = 0x80DEB1FE3B1696B1L;
     public static final long NPC_BOND_SALT = 0x9BDC06A725C71235L;
     public static final float NPC_ARRIVE_DISTANCE_BLOCKS = 0.5f;
-    public static final float NPC_DROP_LIFT_BLOCKS = 0.5f;
-    public static final float NPC_DROP_LIFT_SPEED = 3f;
-    public static final float NPC_DROP_SPIN_RATE = 4f;
-    public static final float NPC_DROP_SPREAD_SPEED = 1.5f;
     public static final float NPC_EARSHOT_BLOCKS = 12f;
     public static final float NPC_OVERHEAR_SHARE = 0.5f;
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;

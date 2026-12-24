@@ -1,6 +1,5 @@
 package application.bootstrap.worldpipeline.awaylife;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import engine.root.DataPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
@@ -14,7 +13,7 @@ public class AwayLifeData extends DataPackage {
      * a game day spent there carries a chance of not living through it, and
      * the warning given before leaving the game there says so. A character
      * away there at least so many days sets down what it carries in the
-     * equipment slots named, at the structure it is found at, to be picked
+     * equipment boxes named, at the structure it is found at, to be picked
      * back up.
      */
 
@@ -31,7 +30,7 @@ public class AwayLifeData extends DataPackage {
     private final Object2ObjectOpenHashMap<String, AwayLifeStageStruct[]> raceName2Stages;
 
     // Set Down
-    private final EquipmentSlot[] setDownSlots;
+    private final String[] setDownBoxes;
     private final float setDownDays;
 
     // Constructor \\
@@ -43,7 +42,7 @@ public class AwayLifeData extends DataPackage {
             String warning,
             AwayLifeStageStruct[] stages,
             Object2ObjectOpenHashMap<String, AwayLifeStageStruct[]> raceName2Stages,
-            EquipmentSlot[] setDownSlots,
+            String[] setDownBoxes,
             float setDownDays) {
 
         // Identity
@@ -59,7 +58,7 @@ public class AwayLifeData extends DataPackage {
         this.raceName2Stages = raceName2Stages;
 
         // Set Down
-        this.setDownSlots = setDownSlots;
+        this.setDownBoxes = setDownBoxes;
         this.setDownDays = setDownDays;
     }
 
@@ -81,8 +80,8 @@ public class AwayLifeData extends DataPackage {
         return warning;
     }
 
-    public EquipmentSlot[] getSetDownSlots() {
-        return setDownSlots;
+    public String[] getSetDownBoxes() {
+        return setDownBoxes;
     }
 
     public float getSetDownDays() {

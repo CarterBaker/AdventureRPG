@@ -3,7 +3,6 @@ package application.bootstrap.worldpipeline.awaylifemanager;
 import java.io.File;
 import java.util.Map;
 
-import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeData;
@@ -31,7 +30,7 @@ class AwayLifeBuilder extends BuilderPackage {
      * stands one of its "builds", each a construct and an optional "weight",
      * in place of what the stage before stood when it "replaces" it, beside it
      * otherwise. A character away there "set_down_days" or more sets down
-     * what it carries in the "set_down" equipment slots at the structure it
+     * what it carries in the "set_down" equipment boxes at the structure it
      * is found at. Every construct and race is resolved here, so an away life
      * naming an unknown one fails at boot.
      */
@@ -87,7 +86,7 @@ class AwayLifeBuilder extends BuilderPackage {
                 ArpgUtility.getString(arpg, WorldSetting.AWAY_LIFE_KEY_WARNING, ""),
                 stages,
                 raceName2Stages,
-                parseSetDownSlots(arpg),
+                parseSetDownBoxes(arpg),
                 ArpgUtility.getFloat(arpg, WorldSetting.AWAY_LIFE_KEY_SET_DOWN_DAYS,
                 WorldSetting.DEFAULT_AWAY_LIFE_SET_DOWN_DAYS));
 
@@ -98,18 +97,18 @@ class AwayLifeBuilder extends BuilderPackage {
         return awayLifeHandle;
     }
 
-    private static EquipmentSlot[] parseSetDownSlots(ArpgObjectStruct arpg) {
+    private static String[] parseSetDownBoxes(ArpgObjectStruct arpg) {
 
         if (!ArpgUtility.hasArray(arpg, WorldSetting.AWAY_LIFE_KEY_SET_DOWN))
-            return new EquipmentSlot[0];
+            return new String[0];
 
-        ArpgArrayStruct slotsArpg = arpg.getAsArray(WorldSetting.AWAY_LIFE_KEY_SET_DOWN);
-        EquipmentSlot[] slots = new EquipmentSlot[slotsArpg.size()];
+        ArpgArrayStruct boxesArpg = arpg.getAsArray(WorldSetting.AWAY_LIFE_KEY_SET_DOWN);
+        String[] boxes = new String[boxesArpg.size()];
 
-        for (int i = 0; i < slots.length; i++)
-            slots[i] = ArpgUtility.toEnum(slotsArpg.get(i).getAsString(), EquipmentSlot.class);
+        for (int i = 0; i < boxes.length; i++)
+            boxes[i] = boxesArpg.get(i).getAsString();
 
-        return slots;
+        return boxes;
     }
 
     private AwayLifeStageStruct[] parseStages(ArpgArrayStruct stagesArpg, String awayLifeName, String ownerName) {
