@@ -19,7 +19,6 @@ layout(std140) uniform OceanData {
     vec4  u_oceanExposureGrid;
     vec4  u_oceanCamera;
     vec4  u_oceanTessellation;
-    vec2  u_oceanNoisePeriod;
     int   u_oceanTurbulenceCount;
     vec4  u_oceanHulls[ENGINE_OCEAN_HULL_VECTOR_COUNT];
     int   u_oceanHullCount;

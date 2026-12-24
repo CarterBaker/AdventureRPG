@@ -60,6 +60,13 @@ public class OceanSetting {
     public static final int OCEAN_SEA_NOISE_TEXELS_PER_CELL = 8;
     public static final int OCEAN_SEA_NOISE_MAP_SIZE = OCEAN_SEA_NOISE_TILE_CELLS * OCEAN_SEA_NOISE_TEXELS_PER_CELL;
     public static final int OCEAN_SEA_NOISE_CHANNELS = 1;
+    public static final int OCEAN_DETAIL_NOISE_TILE_CELLS = 64;
+    public static final int OCEAN_DETAIL_NOISE_TEXELS_PER_CELL = 8;
+    public static final int OCEAN_DETAIL_NOISE_MAP_SIZE = OCEAN_DETAIL_NOISE_TILE_CELLS
+            * OCEAN_DETAIL_NOISE_TEXELS_PER_CELL;
+    public static final int OCEAN_DETAIL_NOISE_CHANNELS = 3;
+    public static final int OCEAN_CAUSTIC_TILE_CELLS = 64;
+    public static final int OCEAN_CAUSTIC_PHASE_CHANNELS = 4;
     public static final int OCEAN_WAVE_SWELL_COUNT = 2;
 
     // Wave Buffer
@@ -105,7 +112,6 @@ public class OceanSetting {
     public static final String UNIFORM_OCEAN_EXPOSURE_GRID = "u_oceanExposureGrid";
     public static final String UNIFORM_OCEAN_CAMERA = "u_oceanCamera";
     public static final String UNIFORM_OCEAN_TESSELLATION = "u_oceanTessellation";
-    public static final String UNIFORM_OCEAN_NOISE_PERIOD = "u_oceanNoisePeriod";
     public static final String UNIFORM_OCEAN_TURBULENCE_COUNT = "u_oceanTurbulenceCount";
     public static final String UNIFORM_OCEAN_HULLS = "u_oceanHulls";
     public static final String UNIFORM_OCEAN_HULL_COUNT = "u_oceanHullCount";
@@ -118,6 +124,13 @@ public class OceanSetting {
     public static final int OCEAN_SEA_NOISE_DETAIL_SCALE = 2;
     public static final float OCEAN_SEA_NOISE_DETAIL_WEIGHT = 0.35f;
     public static final float OCEAN_SEA_NOISE_CONTRAST = 1.6f;
+    public static final int OCEAN_DETAIL_NOISE_SEED = 3571;
+    public static final int OCEAN_DETAIL_NOISE_SLOPE_CHANNEL_X = 1;
+    public static final int OCEAN_DETAIL_NOISE_SLOPE_CHANNEL_Z = 2;
+    public static final int OCEAN_CAUSTIC_SEED = 4093;
+    public static final int OCEAN_CAUSTIC_COSINE_X_CHANNEL = 1;
+    public static final int OCEAN_CAUSTIC_SINE_Z_CHANNEL = 2;
+    public static final int OCEAN_CAUSTIC_COSINE_Z_CHANNEL = 3;
     public static final int OCEAN_NOISE_OCTAVE_SEED_STEP = 1013;
     public static final int OCEAN_NOISE_PCG_MULTIPLIER = 1664525;
     public static final int OCEAN_NOISE_PCG_SHIFT = 16;
@@ -160,6 +173,8 @@ public class OceanSetting {
 
     // World Render
     public static final String UNIFORM_OCEAN_SEA_NOISE = "u_oceanSeaNoise";
+    public static final String UNIFORM_OCEAN_DETAIL_NOISE = "u_oceanDetailNoise";
+    public static final String UNIFORM_OCEAN_CAUSTIC_PHASES = "u_oceanCausticPhases";
     public static final String UNIFORM_WATER_SKY_COLOR = "u_waterSkyColor";
     public static final String UNIFORM_WATER_CLOUD_COLOR = "u_waterCloudColor";
     public static final String UNIFORM_WATER_CLOUD_DISTANCE = "u_waterCloudDistance";

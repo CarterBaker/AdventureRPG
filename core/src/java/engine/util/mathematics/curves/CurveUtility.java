@@ -12,7 +12,8 @@ public class CurveUtility extends EngineUtility {
      * share of the way along a segment at which its time reaches a moment,
      * and the slope through a key that keeps the curve from overshooting
      * either neighbour, a cubic Hermite segment between two values and their
-     * tangents, the smoothstep and smootherstep easings of a share, and the
+     * tangents, the smoothstep and smootherstep easings of a share (and the
+     * smootherstep's slope), and the
      * four weights of a uniform cubic B-spline. None of it allocates.
      */
 
@@ -30,6 +31,7 @@ public class CurveUtility extends EngineUtility {
     private static final float SMOOTHERSTEP_QUINTIC = 6f;
     private static final float SMOOTHERSTEP_QUARTIC = 15f;
     private static final float SMOOTHERSTEP_CUBIC = 10f;
+    private static final float SMOOTHERSTEP_SLOPE_SCALE = 30f;
 
     // B-Spline
     private static final float B_SPLINE_DIVISOR = 6f;
@@ -198,6 +200,13 @@ public class CurveUtility extends EngineUtility {
     public static float smootherstep(float share) {
         return share * share * share * (share * (share * SMOOTHERSTEP_QUINTIC - SMOOTHERSTEP_QUARTIC)
                 + SMOOTHERSTEP_CUBIC);
+    }
+
+    public static float smootherstepSlope(float share) {
+
+        float rest = share - 1f;
+
+        return SMOOTHERSTEP_SLOPE_SCALE * share * share * rest * rest;
     }
 
     // B-Spline \\

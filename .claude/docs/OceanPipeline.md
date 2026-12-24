@@ -19,7 +19,7 @@ set every grid draws and samples. `OceanPipeline` is created after the calendar 
 | `turbulencemanager/`, `turbulence/` | `TurbulenceManager` (each grid's sea state from local and nearby weather, the ocean clock); `TurbulenceInstance` |
 | `exposuremanager/`, `exposure/` | `ExposureManager` (cached open-water share per world cell, probed nearest first under a budget), `ExposureProbeBranch`; `ExposureInstance` |
 | `wavemanager/`, `wave/` | `WaveManager` (wave set, phases, submersion, the CPU sample methods), `WaveBufferSystem` (ocean UBO); `WaveInstance` |
-| `util/` | `OceanWaveUtility`, the CPU mirror of `liquid/includes/OceanSurface.glsl`, and the sea noise bake |
+| `util/` | `OceanWaveUtility`, the CPU mirror of `liquid/includes/OceanSurface.glsl`, the sea noise bake and the water detail bakes |
 
 Constants: `OceanSetting` beside `OceanPipeline`, one label to a class in creation order (Tide, Turbulence, Exposure,
 Wave, Wave Buffer, Ocean Wave), then the world classes that read ocean values. It is listed in
@@ -40,6 +40,16 @@ Wave, Wave Buffer, Ocean Wave), then the world classes that read ocean values. I
   four nearest texels and blend them the same way, then `mix(min, max)` from `u_oceanNoiseRange`. Each world's noise
   period is a whole number of tiles, so the pattern closes up across the wrap; it repeats every 64 cells (about 12 km).
   The baked multiplier is within 0.8 % of the old computed one on average, 7 % at worst.
+- **Water detail:** `WaveManager.awake()` also bakes and uploads two GPU-only maps, keeping no CPU copy. The detail
+  noise (`bakeDetailNoise`, `OCEAN_DETAIL_NOISE_TILE_CELLS` cells at `OCEAN_DETAIL_NOISE_TEXELS_PER_CELL`, 512 x 512
+  RGB16F, 1.5 MB, about 37 ms) holds the same PCG gradient noise's value and its slope along x and z, filtered by the
+  hardware (`u_oceanDetailNoise`, `sampleOceanDetailNoise`): ripples take their slope from two fetches (a broad and a
+  drifting fine layer), foam breakup and the running water's falls, churn, rapids and threads read the value, each
+  use at its own cell offset. The caustic table (`bakeCausticPhases`, 64 x 64 RGBA16F) holds each cell's two phase
+  angles as sines and cosines (`u_oceanCausticPhases`), so a caustic cell turns its point by the time with a fetch
+  and four multiplies. Every ripple, foam and caustic scale is a whole multiple of the 64-cell tile against a world
+  period that is too, so the detail still closes up across the wrap. `WorldRenderManager.prepareMaterial` sets both
+  on the water materials; `WaterSystem` sets the caustic table on the underwater pass.
 - **GPU:** `WaveBufferSystem` writes the ocean UBO, every tuning value the CPU sampler reads included, so the shader
   keeps no copy.
 
@@ -50,8 +60,7 @@ None: the pipeline's state is in its three Instances.
 ## Traps
 
 - `OceanWaveUtility` and `OceanSurface.glsl` must change together: the sea noise map's tile, texel spacing and blend,
-  and the PCG arithmetic the bake shares with the ripple, foam and caustic noise the shaders still compute.
+  and the detail noise's channels (value, slope x, slope z) and tile that the ripple, foam and flow reads assume.
 - The benchmark holds the sea at its mean level so generated water never depends on the hour.
 - A camera inside a vehicle's dry hull is never under the sea (`VehicleManager.isInsideHull`).
-- Ripples, foam breakup and caustics still compute periodic gradient noise per fragment (GPU only, never read by
-  gameplay); they are high-frequency fields on the same lattice and a candidate for baked detail maps.
+- A new water detail field reads the detail noise at a new offset; it never brings back per-fragment noise.

@@ -1,12 +1,16 @@
 /*
- * Rotate a 2D vector by angle (radians)
+ * The sky's slow gradient noise, read from the two maps SkyManager bakes once: the noise over the square the sky's
+ * horizontal directions span, turned with the time of day before it is read, and a curve the first value and the
+ * day's variation are run through, so the noise changes from day to day. The day's variation swells toward noon and
+ * fades toward midnight.
  */
 
-#include "includes/NoiseUtility.glsl"
 #include "includes/TimeData.glsl"
 #include "includes/Angles.glsl"
 
-const float SKY_NOISE_SCALE       = 2.3;
+uniform sampler2D u_skyNoise;
+uniform sampler2D u_skyNoiseCurve;
+
 const float SKY_NOISE_DAILY_RANGE = 0.30;
 const float SKY_NOISE_DAILY_SHIFT = 0.4;
 
@@ -31,11 +35,12 @@ float calculateDailyVariation() {
 }
 
 float calculateSkyNoiseBase(vec3 dir) {
-    float rotationAngle = u_timeOfDay * TWO_PI;
-    vec2  rotatedCoords = rotate2D(dir.xz * SKY_NOISE_SCALE, rotationAngle);
-    return fbmNoise2D(rotatedCoords);
+    return texture(u_skyNoise, rotate2D(dir.xz, u_timeOfDay * TWO_PI) * 0.5 + 0.5).r;
 }
 
 float calculateSkyNoiseWithDailyVariation(float baseNoise, float dailyVariation) {
-    return fbmNoise2D(vec2(baseNoise) + dailyVariation * SKY_NOISE_DAILY_SHIFT);
+    float along = baseNoise + dailyVariation * SKY_NOISE_DAILY_SHIFT;
+
+    return texture(u_skyNoiseCurve, vec2((along - ENGINE_SKY_NOISE_CURVE_MIN)
+        / (ENGINE_SKY_NOISE_CURVE_MAX - ENGINE_SKY_NOISE_CURVE_MIN), 0.5)).r;
 }

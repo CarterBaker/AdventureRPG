@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.liquidmanager;
 
 import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
@@ -26,8 +27,8 @@ public class WaterSystem extends SystemPackage {
      * composites it over the lit world. The target is queued behind the lit,
      * sky and cloud targets, so water always reads this frame's scene. While
      * the camera is under the sea, the underwater pass fogs the whole scene
-     * into the target first, and the water surface draws over it seen from
-     * below.
+     * into the target first, its caustics reading the wave manager's baked
+     * phase table, and the water surface draws over it seen from below.
      */
 
     // Internal
@@ -39,6 +40,7 @@ public class WaterSystem extends SystemPackage {
     private LightingSystem lightingSystem;
     private SkySystem skySystem;
     private WeatherSystem weatherSystem;
+    private WaveManager waveManager;
 
     // Render Target
     private PassInstance underwaterPassInstance;
@@ -57,6 +59,7 @@ public class WaterSystem extends SystemPackage {
         this.lightingSystem = get(LightingSystem.class);
         this.skySystem = get(SkySystem.class);
         this.weatherSystem = get(WeatherSystem.class);
+        this.waveManager = get(WaveManager.class);
     }
 
     @Override
@@ -109,6 +112,8 @@ public class WaterSystem extends SystemPackage {
                 OceanSetting.UNIFORM_WATER_SCENE_COLOR, waterTargetStruct.getSceneColorTexture());
         matMaterialInstance.setUniform(
                 OceanSetting.UNIFORM_WATER_SCENE_DEPTH, waterTargetStruct.getSceneDepthTexture());
+        matMaterialInstance.setUniform(
+                OceanSetting.UNIFORM_OCEAN_CAUSTIC_PHASES, waveManager.getCausticPhaseTexture());
 
         renderManager.pushRenderCall(
                 underwaterPassInstance.getModelInstance(),

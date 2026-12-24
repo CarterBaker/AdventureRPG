@@ -59,6 +59,9 @@ Texture Compression, Texture Bake, Texture Streaming, Material Builder, Sprite B
   uniform's count; elements parse through one `parseElement` switch on `UniformType`, so a new type is one case.
 - **Textures:** every baked tile definition loads at bootstrap (`TextureLoader`, one pack a load), its fallback maps
   filling the fallback arrays; tiers stream after (below). `applyTileBake` takes a tile the editor just baked.
+- **Baked maps:** a pipeline that bakes a map in code uploads it through `TextureManager.createFloatTexture2D` (32-bit,
+  for maps the CPU reads the same way, such as the sea noise) or `createHalfFloatTexture2D` (16-bit, for GPU-only detail
+  such as the water detail noise, the caustic phase table and the sky noise), one to four channels.
 - **Sprites:** `SpriteLoader` reads each image and its companion once (`SpriteBuilder.loadCompanionArpg`, `parseBorder`
   with `SPRITE_BORDER_*`, `parseStretch`); `cloneSprite` and `releaseSprite` pair.
 - **Passes:** `PassBuilder` resolves `material` and `mesh` by name; `clonePass` gives each user its own material and
@@ -110,7 +113,8 @@ Every value a shader reads has one clear source and passes through clean; no val
   and its fractions), `FaceDirection` (face ordinals and normals), `PackedColor`, `OrderedDither`, `Luma`,
   `RotatedGrid`, `MaterialSpecular` (dielectric reflectance and the specular power range), `ScreenPass` (the pass
   depth), `MoonLightData` (the moon's tint), `WindData` (the calm heading), `TileTextures` (the alpha cutoff),
-  `CloudShadow` (the sun's visibility through cloud), `NoiseUtility` (hashes and value noise); in the editor,
+  `CloudShadow` (the sun's visibility through cloud), `NoiseUtility` (hashes, dithering and value noise; noise that
+  tiles or never moves is baked and read instead); in the editor,
   `editor/includes/` holds `GlobeFace`, `GlobeView`, `BrushTip`, `WorldMapOverlay`, `MarkerShape`, `CanvasBackdrop`,
   `OverlayLine` and `ViewerLight`, the one light every editor viewer draws by.
 - **Identical stage files collapse to one** under `util/` (`ScreenPassShader.vsh`, `ViewRectShader.vsh`,

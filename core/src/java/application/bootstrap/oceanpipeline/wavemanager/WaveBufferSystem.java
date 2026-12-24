@@ -51,7 +51,6 @@ class WaveBufferSystem extends SystemPackage {
     private Vector4 whitecap;
     private Vector4 noise;
     private Vector2 noiseRange;
-    private Vector2 noisePeriod;
     private Vector4 exposureGrid;
     private Vector4 camera;
     private Vector4 tessellation;
@@ -81,7 +80,6 @@ class WaveBufferSystem extends SystemPackage {
                 OceanSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
         this.noise = new Vector4();
         this.noiseRange = new Vector2(OceanSetting.OCEAN_SEA_NOISE_MIN, OceanSetting.OCEAN_SEA_NOISE_MAX);
-        this.noisePeriod = new Vector2();
         this.exposureGrid = new Vector4();
         this.camera = new Vector4();
         this.tessellation = new Vector4(
@@ -143,7 +141,6 @@ class WaveBufferSystem extends SystemPackage {
                 waveInstance.getNoiseOffsetZ(),
                 waveManager.getNoiseCellsPerBlockX(),
                 waveManager.getNoiseCellsPerBlockZ());
-        noisePeriod.set(waveManager.getNoisePeriodX(), waveManager.getNoisePeriodZ());
         camera.set(
                 waveInstance.isCameraSubmerged() ? 1f : 0f,
                 waveInstance.getCameraSurfaceHeightBlocks(),
@@ -165,7 +162,6 @@ class WaveBufferSystem extends SystemPackage {
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_EXPOSURE_GRID, exposureGrid);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_CAMERA, camera);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TESSELLATION, tessellation);
-        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE_PERIOD, noisePeriod);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TURBULENCE_COUNT, cellCount);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_HULLS, hulls);
         oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_HULL_COUNT, hullCount);

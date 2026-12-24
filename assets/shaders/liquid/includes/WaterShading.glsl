@@ -60,7 +60,7 @@ const float WATER_FOAM_NOISE_SHARE     = 0.45;
 const float WATER_FOAM_EDGE_MIN        = 0.02;
 const float WATER_SNELL_ETA            = 1.333;
 const float WATER_SNELL_EDGE           = 0.25;
-const uint  WATER_FOAM_SEED            = 2731u;
+const vec2  WATER_FOAM_OFFSET          = vec2(37.0, 7.0);
 const float WATER_DISTANCE_EPSILON     = 0.0001;
 const float WATER_DETAIL_FADE_START    = 160.0;
 const float WATER_DETAIL_FADE_END      = 640.0;
@@ -120,8 +120,11 @@ const float WATER_FALL_LIP_BLOCKS      = 0.16;
 const float WATER_FALL_LIP_GAIN        = 8.0;
 const float WATER_FALL_OPACITY         = 0.86;
 const float WATER_FALL_BODY_DEPTH      = 3.0;
-const float WATER_FLOW_NOISE_PERIOD    = 64.0;
-const uint  WATER_FLOW_SEED            = 5153u;
+const vec2  WATER_FALL_NOISE_OFFSET    = vec2(7.0, 13.0);
+const vec2  WATER_CHURN_BILLOW_OFFSET  = vec2(19.0, 3.0);
+const vec2  WATER_CHURN_DETAIL_OFFSET  = vec2(29.0, 37.0);
+const vec2  WATER_RAPID_WARP_OFFSET    = vec2(43.0, 11.0);
+const vec2  WATER_FALL_THREAD_OFFSET   = vec2(53.0, 59.0);
 
 struct WaterFragment {
     vec3  worldPos;
@@ -152,10 +155,8 @@ float resolveWaterDetail(float surfaceDistance) {
 }
 
 float sampleFoamNoise(vec2 pos) {
-    return periodicGradientNoise2D(
-        resolveOceanLattice(pos) * WATER_FOAM_LATTICE_SCALE,
-        u_oceanNoisePeriod * WATER_FOAM_LATTICE_SCALE,
-        WATER_FOAM_SEED) * 0.5 + 0.5;
+    return sampleOceanDetailNoise(resolveOceanLattice(pos) * WATER_FOAM_LATTICE_SCALE + WATER_FOAM_OFFSET).r * 0.5
+        + 0.5;
 }
 
 float resolveCelMask(float value, float edge) {
@@ -212,13 +213,13 @@ vec2 resolveFlowDirection(float flow) {
     return vec2(cos(angle), sin(angle));
 }
 
-float sampleFlowNoise(vec2 lattice, uint seed) {
-    return periodicGradientNoise2D(lattice, vec2(WATER_FLOW_NOISE_PERIOD), seed) * 0.5 + 0.5;
+float sampleFlowNoise(vec2 lattice, vec2 offset) {
+    return sampleOceanDetailNoise(lattice + offset).r * 0.5 + 0.5;
 }
 
 float resolveRapidPhase(vec2 pos, vec2 down, vec2 across, out float lane) {
     float time = u_oceanSurface.w;
-    float warp = sampleFlowNoise(pos * WATER_RAPID_WARP_SCALE, WATER_FLOW_SEED + 4u) - 0.5;
+    float warp = sampleFlowNoise(pos * WATER_RAPID_WARP_SCALE, WATER_RAPID_WARP_OFFSET) - 0.5;
 
     lane = fract(dot(pos, across) * WATER_RAPID_LANE_RATE) - 0.5;
 
@@ -251,14 +252,14 @@ float resolveFlowFoam(WaterFragment fragment, vec3 faceNormal) {
         vec2  fall   = vec2(dot(pos.xz, across) * WATER_FALL_ACROSS_SCALE,
             (resolveFallTravel(fragment) - time * WATER_FALL_PACE) * WATER_FALL_ALONG_SCALE);
         float white  = smoothstep(0.0, WATER_FALL_WHITE_DROP, fragment.fall - pos.y) * WATER_FALL_WHITE_SHARE;
-        return 0.5 + (sampleFlowNoise(fall, WATER_FLOW_SEED) - WATER_FALL_THRESHOLD + white) * WATER_FALL_GAIN;
+        return 0.5 + (sampleFlowNoise(fall, WATER_FALL_NOISE_OFFSET) - WATER_FALL_THRESHOLD + white) * WATER_FALL_GAIN;
     }
 
     if (fragment.flow > WATER_FLOW_CHURN - 0.5) {
         float billow = sampleFlowNoise(pos.xz * WATER_CHURN_SCALE + vec2(0.0, time * WATER_CHURN_SPEED),
-            WATER_FLOW_SEED + 1u);
+            WATER_CHURN_BILLOW_OFFSET);
         float detail = sampleFlowNoise(pos.xz * WATER_CHURN_DETAIL_SCALE - vec2(time * WATER_CHURN_SPEED),
-            WATER_FLOW_SEED + 2u);
+            WATER_CHURN_DETAIL_OFFSET);
         float drop   = smoothstep(1.0, WATER_CHURN_FULL_DROP, fragment.fall) * WATER_CHURN_DROP_SHARE;
         return 0.5 + (mix(detail, billow, WATER_CHURN_BILLOW_SHARE) - WATER_CHURN_THRESHOLD + drop) * WATER_CHURN_GAIN;
     }
@@ -307,7 +308,7 @@ float resolveFlowStreaks(WaterFragment fragment, vec3 faceNormal, float detail) 
         vec2  thread = vec2(dot(pos.xz, across) * WATER_FALL_THREAD_ACROSS,
             (resolveFallTravel(fragment) - time * WATER_FALL_PACE) * WATER_FALL_THREAD_ALONG);
         float lip    = 0.5 + (WATER_FALL_LIP_BLOCKS - (fragment.fall - pos.y)) * WATER_FALL_LIP_GAIN;
-        return max(0.5 + (sampleFlowNoise(thread, WATER_FLOW_SEED + 6u) - WATER_FALL_THREAD_CUT)
+        return max(0.5 + (sampleFlowNoise(thread, WATER_FALL_THREAD_OFFSET) - WATER_FALL_THREAD_CUT)
             * WATER_FALL_THREAD_GAIN, lip);
     }
 

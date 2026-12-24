@@ -962,6 +962,10 @@ One line per session that changed this file: the date, what was added or removed
   tiles, the sprites `EditorTab`, `SkipEndIcon` and `WoodSlat`, the meshes `LensPass` and `DockChromeQuad`, the VAOs
   `DockChromeVAO` and `LabelVAO`, and `SphericalPassShader.vsh`. Rewrote `worlds/TerraArcana.arpg` without
   `days_per_day`, which nothing reads (the calendar holds the day length).
+- 2026-12-24: Shader bake pass (delivery 228). Rewrote the shaders `OceanSurface.glsl`, `WaterShading.glsl` and
+  `WaterLight.glsl` (ripples, foam, running water and caustics read baked maps), `SkyNoise.glsl` (reads the baked sky
+  noise), `NoiseUtility.glsl` (the gradient, PCG and fractal noise removed with their last readers) and
+  `OceanData.glsl`; re-encoded `ubos/OceanData.arpg` without `u_oceanNoisePeriod`, which nothing read.
 
 ## Textures and Sprites (2621 files)
 

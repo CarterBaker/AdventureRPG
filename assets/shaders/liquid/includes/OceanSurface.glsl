@@ -7,13 +7,15 @@
  * long swell, and every wave is a crest-sharpened sine with a zero mean, so peaks are pointed and troughs are broad.
  * Ripples, foam breakup and caustics are visual layers that ride the same world-anchored lattice as the sea noise, an
  * exact multiple of it, so they stay put while the grid's reference chunk moves and close up seamlessly across the
- * world's wrap.
+ * world's wrap. They are read too: WaveManager bakes a tile of the same gradient noise holding each texel's value and
+ * its slope along both axes, filtered by the hardware, so a ripple's slope is one fetch a layer rather than three
+ * noise evaluations, and each use reads the tile at its own offset.
  */
 
 #include "includes/OceanData.glsl"
-#include "includes/NoiseUtility.glsl"
 
 uniform sampler2D u_oceanSeaNoise;
+uniform sampler2D u_oceanDetailNoise;
 
 struct OceanState {
     float seaState;
@@ -24,12 +26,12 @@ struct OceanState {
 const float OCEAN_RIPPLE_LATTICE_SCALE   = 64.0;
 const float OCEAN_RIPPLE_DETAIL_SCALE    = 160.0;
 const float OCEAN_RIPPLE_DETAIL_SPEED    = 0.35;
-const float OCEAN_RIPPLE_PROBE_BLOCKS    = 0.2;
+const float OCEAN_RIPPLE_DETAIL_WEIGHT   = 0.5;
 const float OCEAN_RIPPLE_CALM_STRENGTH   = 0.12;
 const float OCEAN_RIPPLE_STATE_STRENGTH  = 0.06;
 const float OCEAN_RIPPLE_STATE_MAX       = 4.0;
-const uint  OCEAN_RIPPLE_SEED            = 3571u;
-const uint  OCEAN_RIPPLE_DETAIL_SEED     = 6007u;
+const vec2  OCEAN_RIPPLE_OFFSET          = vec2(0.0, 0.0);
+const vec2  OCEAN_RIPPLE_DETAIL_OFFSET   = vec2(23.0, 41.0);
 
 float sampleOceanTurbulence(vec2 pos) {
     float weightedStrength = u_oceanSurface.z;
@@ -183,28 +185,22 @@ bool isInsideOceanHull(vec3 pos) {
     return false;
 }
 
-float sampleOceanRipple(vec2 pos) {
-    vec2  lattice = resolveOceanLattice(pos);
-    vec2  across  = normalize(vec2(-u_oceanWaves[0].y, u_oceanWaves[0].x));
-    vec2  drift   = across * (u_oceanSurface.w * OCEAN_RIPPLE_DETAIL_SPEED);
-
-    float broad   = periodicGradientNoise2D(
-        lattice * OCEAN_RIPPLE_LATTICE_SCALE, u_oceanNoisePeriod * OCEAN_RIPPLE_LATTICE_SCALE, OCEAN_RIPPLE_SEED);
-    float fine    = periodicGradientNoise2D(
-        lattice * OCEAN_RIPPLE_DETAIL_SCALE + drift, u_oceanNoisePeriod * OCEAN_RIPPLE_DETAIL_SCALE,
-        OCEAN_RIPPLE_DETAIL_SEED);
-
-    return broad + fine * 0.5;
+vec3 sampleOceanDetailNoise(vec2 cells) {
+    return texture(u_oceanDetailNoise, fract(cells / float(ENGINE_OCEAN_DETAIL_NOISE_TILE_CELLS))).rgb;
 }
 
 vec2 sampleOceanRippleSlope(vec2 pos, float seaState) {
-    float center   = sampleOceanRipple(pos);
-    float alongX   = sampleOceanRipple(pos + vec2(OCEAN_RIPPLE_PROBE_BLOCKS, 0.0)) - center;
-    float alongZ   = sampleOceanRipple(pos + vec2(0.0, OCEAN_RIPPLE_PROBE_BLOCKS)) - center;
+    vec2  lattice  = resolveOceanLattice(pos);
+    vec2  across   = normalize(vec2(-u_oceanWaves[0].y, u_oceanWaves[0].x));
+    vec2  drift    = across * (u_oceanSurface.w * OCEAN_RIPPLE_DETAIL_SPEED);
+    vec2  broad    = sampleOceanDetailNoise(lattice * OCEAN_RIPPLE_LATTICE_SCALE + OCEAN_RIPPLE_OFFSET).gb
+        * OCEAN_RIPPLE_LATTICE_SCALE;
+    vec2  fine     = sampleOceanDetailNoise(lattice * OCEAN_RIPPLE_DETAIL_SCALE + drift + OCEAN_RIPPLE_DETAIL_OFFSET).gb
+        * OCEAN_RIPPLE_DETAIL_SCALE;
     float strength = OCEAN_RIPPLE_CALM_STRENGTH
         + OCEAN_RIPPLE_STATE_STRENGTH * min(seaState, OCEAN_RIPPLE_STATE_MAX);
 
-    return vec2(alongX, alongZ) * (strength / OCEAN_RIPPLE_PROBE_BLOCKS);
+    return (broad + fine * OCEAN_RIPPLE_DETAIL_WEIGHT) * u_oceanNoise.zw * strength;
 }
 
 vec3 slopeToNormal(vec2 slope) {

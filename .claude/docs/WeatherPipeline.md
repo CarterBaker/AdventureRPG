@@ -25,7 +25,7 @@ per frame), `WeatherPatternManager` (each grid's window of weather cells), `Wind
 | `temperature/` | `TemperatureInstance` |
 | `skymanager/` | `SkyManager`, `SkyPaletteBranch`, `SkyColorSystem` (the single source of sky and cloud colour) |
 | Per window (`RuntimeContext` creates them) | `skymanager/SkySystem` (the sky pass with sun, moon and stars) and `SquintSystem` (glare), `cloudmanager/WeatherSystem` (the raymarched clouds), `precipitationmanager/PrecipitationSystem`, `windmanager/WindLineSystem` and `FallingLeafSystem` |
-| `util/` | `CloudNoiseUtility`, `SkyColorUtility`, `WeatherFlowUtility`, `WeatherNoiseUtility`, `WeatherScaleUtility` |
+| `util/` | `CloudNoiseUtility`, `SkyColorUtility`, `SkyNoiseUtility` (the sky's baked gradient noise), `WeatherFlowUtility`, `WeatherNoiseUtility`, `WeatherScaleUtility` |
 
 ## Who owns each operation
 
@@ -36,6 +36,13 @@ per frame), `WeatherPatternManager` (each grid's window of weather cells), `Wind
   allocated.
 - **Sky colour:** only `SkyColorSystem`; eased ramps use `CurveUtility.smoothstep`, the cloud noise fade
   `CurveUtility.smootherstep`.
+- **Sky noise:** `SkyManager.awake()` bakes it once through `SkyNoiseUtility` and keeps it on the GPU: a 256 x 256
+  R16F map of a few octaves of the engine's simplex noise over the square the sky's horizontal directions span
+  (`SKY_NOISE_SCALE`), and a 256-texel curve the first value and the day's variation run through
+  (`SKY_NOISE_CURVE_MIN` to `_MAX`, both tokens). Each is normalised to the mean and spread of the value noise the sky
+  pass used to sum per pixel (`SKY_NOISE_MEAN`, `_SPREAD`, `SKY_NOISE_CURVE_MEAN`, `_SPREAD`), so the sky shifts as
+  much as before. `SkySystem` binds both (`u_skyNoise`, `u_skyNoiseCurve`); `SkyNoise.glsl` turns the direction with
+  the time of day and reads.
 
 ## Settings
 

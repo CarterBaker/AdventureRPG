@@ -292,6 +292,26 @@ public class WeatherSetting {
     public static final String UNIFORM_SKY_HORIZON_COLOR = "u_skyHorizonColor";
     public static final String UNIFORM_SKY_ZENITH_COLOR = "u_skyZenithColor";
 
+    // Sky Noise
+    public static final int SKY_NOISE_MAP_SIZE = 256;
+    public static final int SKY_NOISE_CURVE_SIZE = 256;
+    public static final int SKY_NOISE_CHANNELS = 1;
+    public static final float SKY_NOISE_SCALE = 2.3f;
+    public static final float SKY_NOISE_CURVE_MIN = -0.125f;
+    public static final float SKY_NOISE_CURVE_MAX = 1.0f;
+    public static final long SKY_NOISE_SEED = 0x2C9E5A1F7B03D864L;
+    public static final long SKY_NOISE_CURVE_SEED = 0x71D4A0E3B95C26F8L;
+    public static final int SKY_NOISE_OCTAVES = 3;
+    public static final float SKY_NOISE_FIRST_AMPLITUDE = 0.5f;
+    public static final double SKY_NOISE_LACUNARITY = 2.0;
+    public static final float SKY_NOISE_GAIN = 0.5f;
+    public static final float SKY_NOISE_MEAN = 0.48f;
+    public static final float SKY_NOISE_SPREAD = 0.095f;
+    public static final float SKY_NOISE_CURVE_MEAN = 0.37f;
+    public static final float SKY_NOISE_CURVE_SPREAD = 0.16f;
+    public static final String UNIFORM_SKY_NOISE = "u_skyNoise";
+    public static final String UNIFORM_SKY_NOISE_CURVE = "u_skyNoiseCurve";
+
     // Weather Map Buffer
     public static final String UNIFORM_WEATHER_MAP_ORIGIN = "u_weatherMapOrigin";
     public static final String UNIFORM_WEATHER_CELLS = "u_weatherCells";

@@ -63,10 +63,12 @@ public class EngineSetting {
     public static final int GL_PIXEL_UNPACK_BUFFER = 0x88EC;
     public static final int GL_QUERY_RESULT = 0x8866;
     public static final int GL_QUERY_RESULT_AVAILABLE = 0x8867;
+    public static final int GL_R16F = 0x822D;
     public static final int GL_R32F = 0x822E;
     public static final int GL_RED = 0x1903;
     public static final int GL_REPEAT = 0x2901;
     public static final int GL_RG = 0x8227;
+    public static final int GL_RG16F = 0x822F;
     public static final int GL_RG32F = 0x8230;
     public static final int GL_RG32UI = 0x823C;
     public static final int GL_RGB = 0x1907;
@@ -108,6 +110,7 @@ public class EngineSetting {
     // Float Textures
     public static final int[] GL_FLOAT_TEXTURE_INTERNAL_FORMATS = { GL_R32F, GL_RG32F, GL_RGB32F, GL_RGBA32F };
     public static final int[] GL_FLOAT_TEXTURE_PIXEL_FORMATS = { GL_RED, GL_RG, GL_RGB, GL_RGBA };
+    public static final int[] GL_HALF_FLOAT_TEXTURE_INTERNAL_FORMATS = { GL_R16F, GL_RG16F, GL_RGB16F, GL_RGBA16F };
 
     // OpenAL Constants
     public static final int AL_BUFFER = 0x1009;
@@ -239,6 +242,7 @@ public class EngineSetting {
     public static final double FULL_TURN_RADIANS_DOUBLE = Math.PI * 2.0;
     public static final float CELL_CENTER_OFFSET = 0.5f;
     public static final double CELL_CENTER_OFFSET_DOUBLE = 0.5;
+    public static final float TEXEL_CENTER_OFFSET = 0.5f;
     public static final int HALVES_PER_WHOLE = 2;
     public static final float HALVES_PER_WHOLE_FLOAT = 2f;
     public static final double HALVES_PER_WHOLE_DOUBLE = 2.0;

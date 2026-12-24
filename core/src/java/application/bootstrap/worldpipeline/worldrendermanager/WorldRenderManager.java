@@ -57,39 +57,39 @@ public class WorldRenderManager extends ManagerPackage {
      * Owns the GPU representation of every rendered chunk, mega and macro.
      * updateQuadEntries() reconciles a rebuilt terrain packet one entry per
      * material, each a quad buffer its shader pulls records from; a chunk's is
-     * assembled into one shared staging packet, so no chunk keeps a merged
-     * copy. updateEntries() does the same for a tree packet's meshes; both reupload
-     * into the same buffers so per-window VAO clones stay valid, and released
-     * entries are emptied and pooled per material so streaming never churns GPU
-     * objects or garbage. A mega that has left its grid's mega queue keeps
-     * standing in for its chunks until every one of them is individually on the
-     * GPU, so switching representation never opens a hole. Every change to the
-     * entries advances the drawn revision, so MacroRenderSystem, which owns
-     * distant macro terrain, re-resolves which chunks a grid draws only when
-     * that can have changed, and MacroWaterRenderSystem owns the grid's
-     * distant sea plane. Water, any material reading OceanData, never enters
-     * the G-buffer: it is drawn forward into the grid's water target, after
-     * deferred lighting, with the grid's light and sky data and the scene it
-     * refracts and reflects bound on each push. Every other material whose
-     * shader reads the cloud noise, for the clouds' shadows, has it bound on
-     * each push with the grid's sunlight and weather map, since the shared
-     * buffers behind those blocks are never written. pushSurfaceCall() and
-     * pushWaterCall() are the single call sites for both, shared by chunks,
-     * megas and macros, and every draw they submit is a retained call made once
-     * with its model, so a frame only appends what it shows to batches already
-     * sorted. prepareMaterial() gives a cloned material the textures that never
-     * change once, the cloud noise and the sea noise map. Trees are entries of their own beside the terrain —
-     * a chunk's full trees, a mega's stand-ins — drawn whenever the terrain
-     * they belong to is, so a tree that changes reuploads only itself. Until
-     * a mega's stand-ins land, the trees its chunks still hold stand in for
-     * them, so no forest blinks out as the player walks away from it. A chunk
-     * or mega that redraws its trees keeps the ones it drew before for
-     * TREE_FADE_SECONDS: the new ones rise through a dither pattern over the
-     * first half while the old stand whole, and only then do the old fall
-     * away through it, so a crown is never thinner than one whole look, its
-     * leaves never flickering where the two looks' cards cover different
-     * pixels. A chunk whose trees are taken down lets them fall away over its
-     * mega's stand-ins, so a tree changing its look never pops.
+     * assembled into one shared staging packet, so no chunk keeps a merged copy.
+     * updateEntries() does the same for a tree packet's meshes; both reupload into
+     * the same buffers so per-window VAO clones stay valid, and released entries
+     * are emptied and pooled per material so streaming never churns GPU objects or
+     * garbage. A mega that has left its grid's mega queue keeps standing in for
+     * its chunks until every one of them is individually on the GPU, so switching
+     * representation never opens a hole. Every change to the entries advances the
+     * drawn revision, so MacroRenderSystem, which owns distant macro terrain,
+     * re-resolves which chunks a grid draws only when that can have changed, and
+     * MacroWaterRenderSystem owns the grid's distant sea plane. Water, any
+     * material reading OceanData, never enters the G-buffer: it is drawn forward
+     * into the grid's water target, after deferred lighting, with the grid's light
+     * and sky data and the scene it refracts and reflects bound on each push.
+     * Every other material whose shader reads the cloud noise, for the clouds'
+     * shadows, has it bound on each push with the grid's sunlight and weather map,
+     * since the shared buffers behind those blocks are never written.
+     * pushSurfaceCall() and pushWaterCall() are the single call sites for both,
+     * shared by chunks, megas and macros, and every draw they submit is a retained
+     * call made once with its model, so a frame only appends what it shows to
+     * batches already sorted. prepareMaterial() gives a cloned material the
+     * textures that never change once: the cloud noise, the sea noise map, and the
+     * water's baked detail noise and caustic phase table. Trees are entries of
+     * their own beside the terrain — a chunk's full trees, a mega's stand-ins —
+     * drawn whenever the terrain they belong to is, so a tree that changes
+     * reuploads only itself. Until a mega's stand-ins land, the trees its chunks
+     * still hold stand in for them, so no forest blinks out as the player walks
+     * away from it. A chunk or mega that redraws its trees keeps the ones it drew
+     * before for TREE_FADE_SECONDS: the new ones rise through a dither pattern
+     * over the first half while the old stand whole, and only then do the old fall
+     * away through it, so a crown is never thinner than one whole look, its leaves
+     * never flickering where the two looks' cards cover different pixels. A chunk
+     * whose trees are taken down lets them fall away over its mega's stand-ins, so
+     * a tree changing its look never pops.
      */
 
     // Internal
@@ -524,6 +524,13 @@ public class WorldRenderManager extends ManagerPackage {
 
         if (materialInstance.getUniform(OceanSetting.UNIFORM_OCEAN_SEA_NOISE) != null)
             materialInstance.setUniform(OceanSetting.UNIFORM_OCEAN_SEA_NOISE, waveManager.getSeaNoiseTexture());
+
+        if (materialInstance.getUniform(OceanSetting.UNIFORM_OCEAN_DETAIL_NOISE) != null)
+            materialInstance.setUniform(OceanSetting.UNIFORM_OCEAN_DETAIL_NOISE, waveManager.getDetailNoiseTexture());
+
+        if (materialInstance.getUniform(OceanSetting.UNIFORM_OCEAN_CAUSTIC_PHASES) != null)
+            materialInstance.setUniform(
+                    OceanSetting.UNIFORM_OCEAN_CAUSTIC_PHASES, waveManager.getCausticPhaseTexture());
     }
 
     void pushSurfaceCall(

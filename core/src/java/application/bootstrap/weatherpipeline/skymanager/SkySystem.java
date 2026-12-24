@@ -18,17 +18,16 @@ import engine.root.SystemPackage;
 public class SkySystem extends SystemPackage {
 
     /*
-     * Submits the sky pass render call each frame and queues the sky FBO
-     * for compositing. Binds this window's own grid's Time, Sky, Sun, Moon,
-     * and Celestial UBO instances so sky color, the sun-side glow, the sun,
-     * the moon in its phase, and the turning stars all reflect this grid's
-     * own location and date. The sun, moon and star pictures are sprites,
-     * handed to the sky pass once on awake. The sun's flames read the world's
-     * depth and the weather pass's clouds, bound each frame since both
-     * targets are cloned after this system wakes, so they fade as the sun is
-     * hidden. The sky pass has no knowledge of
-     * weather or clouds — that is handled entirely by the weather fullscreen
-     * pass.
+     * Submits the sky pass render call each frame and queues the sky FBO for
+     * compositing. Binds this window's own grid's Time, Sky, Sun, Moon, and
+     * Celestial UBO instances so sky color, the sun-side glow, the sun, the moon
+     * in its phase, and the turning stars all reflect this grid's own location and
+     * date, with the sky manager's baked gradient noise. The sun, moon and star
+     * pictures are sprites, handed to the sky pass once on awake. The sun's flames
+     * read the world's depth and the weather pass's clouds, bound each frame since
+     * both targets are cloned after this system wakes, so they fade as the sun is
+     * hidden. The sky pass has no knowledge of weather or clouds — that is handled
+     * entirely by the weather fullscreen pass.
      */
 
     // Internal
@@ -39,6 +38,7 @@ public class SkySystem extends SystemPackage {
     private PostEffectsSystem postEffectsSystem;
     private WorldSystem worldSystem;
     private WeatherSystem weatherSystem;
+    private SkyManager skyManager;
 
     // Render Target
     private PassInstance skyPassInstance;
@@ -55,6 +55,7 @@ public class SkySystem extends SystemPackage {
         this.postEffectsSystem = get(PostEffectsSystem.class);
         this.worldSystem = get(WorldSystem.class);
         this.weatherSystem = get(WeatherSystem.class);
+        this.skyManager = get(SkyManager.class);
     }
 
     @Override
@@ -96,6 +97,8 @@ public class SkySystem extends SystemPackage {
         matMaterialInstance.setUBO(gridInstance.getSunLightUBO());
         matMaterialInstance.setUBO(gridInstance.getMoonLightUBO());
         matMaterialInstance.setUBO(gridInstance.getCelestialDataUBO());
+        matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SKY_NOISE, skyManager.getSkyNoiseTexture());
+        matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SKY_NOISE_CURVE, skyManager.getSkyNoiseCurveTexture());
     }
 
     // Sun Visibility \\

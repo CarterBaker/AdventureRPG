@@ -13,11 +13,11 @@ import engine.util.memory.BufferUtility;
 class TextureGLSLUtility extends EngineUtility {
 
     /*
-     * GL wrapper for the engine's textures: plain 2D textures, the
-     * block-compressed tile pools with their full mip chains, the integer
-     * tile lookup, the unpack buffers tile data is staged through, and the
-     * capability queries the pools are checked against. Upload and deletion
-     * only; layers arrive rows bottom first, as the GPU reads them.
+     * GL wrapper for the engine's textures: plain 2D textures (float data stored
+     * at full or half precision), the block-compressed tile pools with their full
+     * mip chains, the integer tile lookup, the unpack buffers tile data is staged
+     * through, and the capability queries the pools are checked against. Upload
+     * and deletion only; layers arrive rows bottom first, as the GPU reads them.
      */
 
     // Texture 2D \\
@@ -29,6 +29,31 @@ class TextureGLSLUtility extends EngineUtility {
             int channelCount,
             int wrapMode,
             int filterMode) {
+        return uploadFloatTexture2D(pixels, width, height,
+                EngineSetting.GL_FLOAT_TEXTURE_INTERNAL_FORMATS[channelCount - 1],
+                EngineSetting.GL_FLOAT_TEXTURE_PIXEL_FORMATS[channelCount - 1], wrapMode, filterMode);
+    }
+
+    static int createHalfFloatTexture2D(
+            float[] pixels,
+            int width,
+            int height,
+            int channelCount,
+            int wrapMode,
+            int filterMode) {
+        return uploadFloatTexture2D(pixels, width, height,
+                EngineSetting.GL_HALF_FLOAT_TEXTURE_INTERNAL_FORMATS[channelCount - 1],
+                EngineSetting.GL_FLOAT_TEXTURE_PIXEL_FORMATS[channelCount - 1], wrapMode, filterMode);
+    }
+
+    private static int uploadFloatTexture2D(
+            float[] pixels,
+            int width,
+            int height,
+            int internalFormat,
+            int pixelFormat,
+            int wrapMode,
+            int filterMode) {
 
         FloatBuffer buffer = BufferUtility.newFloatBuffer(pixels.length);
 
@@ -38,8 +63,7 @@ class TextureGLSLUtility extends EngineUtility {
 
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, handle);
         EngineContext.gl20.glTexImage2D(
-                EngineSetting.GL_TEXTURE_2D, 0, EngineSetting.GL_FLOAT_TEXTURE_INTERNAL_FORMATS[channelCount - 1],
-                width, height, 0, EngineSetting.GL_FLOAT_TEXTURE_PIXEL_FORMATS[channelCount - 1],
+                EngineSetting.GL_TEXTURE_2D, 0, internalFormat, width, height, 0, pixelFormat,
                 EngineSetting.GL_FLOAT, buffer);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_S, wrapMode);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_T, wrapMode);

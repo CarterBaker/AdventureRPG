@@ -28,23 +28,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WaveManager extends ManagerPackage {
 
     /*
-     * Owns the sea surface. The wave set follows the prevailing wind, long
-     * swell and short chop each snapped to the world's wrap period, and every
-     * grid gets its phases, its sea-state noise offset and its camera's
-     * submersion each frame. The surface at any point is the live tide plus
-     * the wave sum, scaled by a sea state built from weather turbulence, the
-     * drifting sea noise and the exposure of the water there. The sea noise
-     * is baked once into a tiling map, kept here for the CPU samples and
-     * uploaded once as the texture the shaders read, and each world's noise
-     * period is a whole number of its tiles so it closes up across the wrap.
-     * The sample
-     * methods are the CPU copy of exactly what OceanSurface.glsl tessellates,
-     * for physics and gameplay: sampleWaterSurface() is the surface a swimmer
-     * floats on, and sampleSurfaceMotion() how fast that surface rises and how
-     * the water under it moves, the orbit every wave drives through the water
-     * fading with depth. Resolves in LATE_UPDATE, after turbulence and
-     * exposure, once every grid's reference chunk is final. A camera inside
-     * the dry hull of a vehicle is never under the sea.
+     * Owns the sea surface. The wave set follows the prevailing wind, long swell
+     * and short chop each snapped to the world's wrap period, and every grid gets
+     * its phases, its sea-state noise offset and its camera's submersion each
+     * frame. The surface at any point is the live tide plus the wave sum, scaled
+     * by a sea state built from weather turbulence, the drifting sea noise and the
+     * exposure of the water there. The sea noise is baked once into a tiling map,
+     * kept here for the CPU samples and uploaded once as the texture the shaders
+     * read, and each world's noise period is a whole number of its tiles so it
+     * closes up across the wrap. The water shaders' detail noise and caustic phase
+     * table are baked and uploaded the same way, kept on the GPU only. The sample
+     * methods are the CPU copy of exactly what OceanSurface.glsl tessellates, for
+     * physics and gameplay: sampleWaterSurface() is the surface a swimmer floats
+     * on, and sampleSurfaceMotion() how fast that surface rises and how the water
+     * under it moves, the orbit every wave drives through the water fading with
+     * depth. Resolves in LATE_UPDATE, after turbulence and exposure, once every
+     * grid's reference chunk is final. A camera inside the dry hull of a vehicle
+     * is never under the sea.
      */
 
     // Internal
@@ -75,6 +75,10 @@ public class WaveManager extends ManagerPackage {
     private double noiseCellsPerBlockZ;
     private double driftDirectionX;
     private double driftDirectionZ;
+
+    // Water Detail
+    private int detailNoiseTexture;
+    private int causticPhaseTexture;
 
     // Internal \\
 
@@ -111,11 +115,27 @@ public class WaveManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         this.seaNoiseTexture = textureManager.createFloatTexture2D(
                 seaNoiseMap,
                 OceanSetting.OCEAN_SEA_NOISE_MAP_SIZE,
                 OceanSetting.OCEAN_SEA_NOISE_MAP_SIZE,
                 OceanSetting.OCEAN_SEA_NOISE_CHANNELS,
+                EngineSetting.GL_REPEAT,
+                EngineSetting.GL_NEAREST);
+
+        this.detailNoiseTexture = textureManager.createHalfFloatTexture2D(
+                OceanWaveUtility.bakeDetailNoise(),
+                OceanSetting.OCEAN_DETAIL_NOISE_MAP_SIZE,
+                OceanSetting.OCEAN_DETAIL_NOISE_MAP_SIZE,
+                OceanSetting.OCEAN_DETAIL_NOISE_CHANNELS,
+                EngineSetting.GL_REPEAT,
+                EngineSetting.GL_LINEAR);
+        this.causticPhaseTexture = textureManager.createHalfFloatTexture2D(
+                OceanWaveUtility.bakeCausticPhases(),
+                OceanSetting.OCEAN_CAUSTIC_TILE_CELLS,
+                OceanSetting.OCEAN_CAUSTIC_TILE_CELLS,
+                OceanSetting.OCEAN_CAUSTIC_PHASE_CHANNELS,
                 EngineSetting.GL_REPEAT,
                 EngineSetting.GL_NEAREST);
     }
@@ -510,12 +530,12 @@ public class WaveManager extends ManagerPackage {
         return seaNoiseTexture;
     }
 
-    public int getNoisePeriodX() {
-        return noisePeriodX;
+    public int getDetailNoiseTexture() {
+        return detailNoiseTexture;
     }
 
-    public int getNoisePeriodZ() {
-        return noisePeriodZ;
+    public int getCausticPhaseTexture() {
+        return causticPhaseTexture;
     }
 
     public float getNoiseCellsPerBlockX() {

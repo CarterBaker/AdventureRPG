@@ -5,15 +5,17 @@
  * depth palette steps from shallow to mid to deep the same way (running fresh water through a palette of its own,
  * the bright azure of a cartoon river), and light under the surface dims with depth into a fog tinted by what
  * little sky reaches it. Caustics are a drifting cellular pattern on the same world-anchored lattice as the sea
- * noise, kept to bright cartoon lines.
+ * noise, kept to bright cartoon lines; each cell's point circles on its own two phases, read as sines and cosines
+ * from WaveManager's baked table and turned by the time, so no cell hashes or takes a sine of its own.
  */
 
 #include "includes/SunLightData.glsl"
 #include "includes/MoonLightData.glsl"
 #include "includes/SkyColorData.glsl"
 #include "includes/OceanData.glsl"
-#include "includes/NoiseUtility.glsl"
 #include "includes/Angles.glsl"
+
+uniform sampler2D u_oceanCausticPhases;
 
 const vec3  WATER_SHALLOW_COLOR        = vec3(0.22, 0.80, 0.76);
 const vec3  WATER_MID_COLOR            = vec3(0.07, 0.50, 0.66);
@@ -47,7 +49,6 @@ const float CAUSTIC_SPEED               = 0.6;
 const float CAUSTIC_LINE_WIDTH          = 0.09;
 const float CAUSTIC_STRENGTH            = 0.55;
 const float CAUSTIC_DEPTH_BLOCKS        = 7.0;
-const uint  CAUSTIC_SEED                = 4093u;
 const float WATER_CAUSTIC_FAR_SQ        = 8.0;
 
 float resolveWaterCelBand(float lambert) {
@@ -126,18 +127,20 @@ vec3 applyUnderwaterFog(vec3 color, float distanceBlocks, float depthBlocks) {
     return mix(resolveUnderwaterFogColor(depthBlocks), tinted, visibility);
 }
 
-float sampleCausticEdge(vec2 lattice, vec2 period, float time) {
+float sampleCausticEdge(vec2 lattice, float time) {
     vec2  cell     = floor(lattice);
     vec2  local    = lattice - cell;
+    vec2  turn     = vec2(sin(time * CAUSTIC_SPEED), cos(time * CAUSTIC_SPEED));
     float nearest  = WATER_CAUSTIC_FAR_SQ;
     float second   = WATER_CAUSTIC_FAR_SQ;
 
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
             vec2  offset = vec2(float(x), float(y));
-            vec2  hash   = periodicGradient2D(mod(cell + offset, period), CAUSTIC_SEED);
-            vec2  phase  = time * CAUSTIC_SPEED + hash * TWO_PI;
-            vec2  point  = offset + 0.5 + vec2(sin(phase.x), cos(phase.y)) * CAUSTIC_JITTER - local;
+            vec4  phases = texelFetch(u_oceanCausticPhases,
+                ivec2(mod(cell + offset, float(ENGINE_OCEAN_CAUSTIC_TILE_CELLS))), 0);
+            vec2  swing  = vec2(turn.x * phases.y + turn.y * phases.x, turn.y * phases.w - turn.x * phases.z);
+            vec2  point  = offset + 0.5 + swing * CAUSTIC_JITTER - local;
             float dist   = dot(point, point);
 
             if (dist < nearest) {
@@ -153,8 +156,7 @@ float sampleCausticEdge(vec2 lattice, vec2 period, float time) {
 }
 
 float sampleWaterCaustics(vec2 lattice, float depthBlocks) {
-    float edge  = sampleCausticEdge(lattice * CAUSTIC_LATTICE_SCALE, u_oceanNoisePeriod * CAUSTIC_LATTICE_SCALE,
-        u_oceanSurface.w);
+    float edge  = sampleCausticEdge(lattice * CAUSTIC_LATTICE_SCALE, u_oceanSurface.w);
     float lines = 1.0 - smoothstep(CAUSTIC_LINE_WIDTH * 0.5, CAUSTIC_LINE_WIDTH, edge);
     float reach = 1.0 - smoothstep(0.0, CAUSTIC_DEPTH_BLOCKS, depthBlocks);
 

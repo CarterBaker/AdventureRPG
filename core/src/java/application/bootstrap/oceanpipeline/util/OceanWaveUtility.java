@@ -8,17 +8,22 @@ import engine.util.mathematics.curves.CurveUtility;
 public final class OceanWaveUtility extends EngineUtility {
 
     /*
-     * CPU mirror of liquid/includes/OceanSurface.glsl, kept formula for
-     * formula so a gameplay query and a tessellated vertex at the same position
-     * agree on the sea. Sea state is weather turbulence, scaled by a drifting
-     * periodic noise and by how exposed the water is; it splits into short chop
-     * and long swell amplitudes. Every wave is a crest-sharpened sine with a
-     * zero mean, so the tide stays the mean surface. The sea noise is baked
-     * once into a tiling map of OCEAN_SEA_NOISE_TILE_CELLS lattice cells, two
-     * octaves of integer PCG gradient noise with their weight and contrast
-     * applied, which the shader reads from a texture of the same values; both
-     * sides fetch its four nearest texels and blend them with the same
-     * arithmetic, so the CPU and GPU agree without either computing noise.
+     * CPU mirror of liquid/includes/OceanSurface.glsl, kept formula for formula so
+     * a gameplay query and a tessellated vertex at the same position agree on the
+     * sea. Sea state is weather turbulence, scaled by a drifting periodic noise
+     * and by how exposed the water is; it splits into short chop and long swell
+     * amplitudes. Every wave is a crest-sharpened sine with a zero mean, so the
+     * tide stays the mean surface. The sea noise is baked once into a tiling map
+     * of OCEAN_SEA_NOISE_TILE_CELLS lattice cells, two octaves of integer PCG
+     * gradient noise with their weight and contrast applied, which the shader
+     * reads from a texture of the same values; both sides fetch its four nearest
+     * texels and blend them with the same arithmetic, so the CPU and GPU agree
+     * without either computing noise. The GPU-only detail the water shaders draw
+     * is baked here too: a tile of the same gradient noise holding each texel's
+     * value and its slope along both axes, which ripples, foam and running water
+     * read filtered, and a table of each caustic cell's two phase angles as sines
+     * and cosines, so a caustic cell turns its point with one fetch instead of a
+     * hash and two sines.
      */
 
     // Sea State \\
@@ -106,6 +111,97 @@ public final class OceanWaveUtility extends EngineUtility {
         return seaNoiseMap;
     }
 
+    // Detail Noise Bake \\
+
+    public static float[] bakeDetailNoise() {
+
+        int mapSize = OceanSetting.OCEAN_DETAIL_NOISE_MAP_SIZE;
+        int tileCells = OceanSetting.OCEAN_DETAIL_NOISE_TILE_CELLS;
+        int channels = OceanSetting.OCEAN_DETAIL_NOISE_CHANNELS;
+        float texelsPerCell = OceanSetting.OCEAN_DETAIL_NOISE_TEXELS_PER_CELL;
+        float[] detailNoiseMap = new float[mapSize * mapSize * channels];
+
+        for (int z = 0; z < mapSize; z++) {
+
+            float latticeZ = (z + EngineSetting.TEXEL_CENTER_OFFSET) / texelsPerCell;
+
+            for (int x = 0; x < mapSize; x++)
+                writeDetailTexel(detailNoiseMap, (z * mapSize + x) * channels,
+                        (x + EngineSetting.TEXEL_CENTER_OFFSET) / texelsPerCell, latticeZ, tileCells);
+        }
+
+        return detailNoiseMap;
+    }
+
+    private static void writeDetailTexel(float[] detailNoiseMap, int index, float x, float z, int period) {
+
+        int seed = OceanSetting.OCEAN_DETAIL_NOISE_SEED;
+        float cellX = (float) Math.floor(x);
+        float cellZ = (float) Math.floor(z);
+        float fx = x - cellX;
+        float fz = z - cellZ;
+        float ux = CurveUtility.smootherstep(fx);
+        float uz = CurveUtility.smootherstep(fz);
+        float slopeUX = CurveUtility.smootherstepSlope(fx);
+        float slopeUZ = CurveUtility.smootherstepSlope(fz);
+
+        int x0 = Math.floorMod((int) cellX, period);
+        int x1 = Math.floorMod((int) cellX + 1, period);
+        int z0 = Math.floorMod((int) cellZ, period);
+        int z1 = Math.floorMod((int) cellZ + 1, period);
+
+        long hash00 = hashGradient(x0, z0, seed);
+        long hash10 = hashGradient(x1, z0, seed);
+        long hash01 = hashGradient(x0, z1, seed);
+        long hash11 = hashGradient(x1, z1, seed);
+
+        float n00 = toGradientX(hash00) * fx + toGradientZ(hash00) * fz;
+        float n10 = toGradientX(hash10) * (fx - 1f) + toGradientZ(hash10) * fz;
+        float n01 = toGradientX(hash01) * fx + toGradientZ(hash01) * (fz - 1f);
+        float n11 = toGradientX(hash11) * (fx - 1f) + toGradientZ(hash11) * (fz - 1f);
+
+        float nx0 = n00 + (n10 - n00) * ux;
+        float nx1 = n01 + (n11 - n01) * ux;
+        float slopeX0 = toGradientX(hash00) + (toGradientX(hash10) - toGradientX(hash00)) * ux
+                + (n10 - n00) * slopeUX;
+        float slopeX1 = toGradientX(hash01) + (toGradientX(hash11) - toGradientX(hash01)) * ux
+                + (n11 - n01) * slopeUX;
+        float slopeZ0 = toGradientZ(hash00) + (toGradientZ(hash10) - toGradientZ(hash00)) * ux;
+        float slopeZ1 = toGradientZ(hash01) + (toGradientZ(hash11) - toGradientZ(hash01)) * ux;
+
+        detailNoiseMap[index] = nx0 + (nx1 - nx0) * uz;
+        detailNoiseMap[index + OceanSetting.OCEAN_DETAIL_NOISE_SLOPE_CHANNEL_X] = slopeX0 + (slopeX1 - slopeX0) * uz;
+        detailNoiseMap[index + OceanSetting.OCEAN_DETAIL_NOISE_SLOPE_CHANNEL_Z] = slopeZ0 + (slopeZ1 - slopeZ0) * uz
+                + (nx1 - nx0) * slopeUZ;
+    }
+
+    // Caustic Phase Bake \\
+
+    public static float[] bakeCausticPhases() {
+
+        int tileCells = OceanSetting.OCEAN_CAUSTIC_TILE_CELLS;
+        int channels = OceanSetting.OCEAN_CAUSTIC_PHASE_CHANNELS;
+        float[] causticPhases = new float[tileCells * tileCells * channels];
+
+        for (int z = 0; z < tileCells; z++)
+            for (int x = 0; x < tileCells; x++) {
+
+                long gradientHash = hashGradient(x, z, OceanSetting.OCEAN_CAUSTIC_SEED);
+                double angleX = toGradientX(gradientHash) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+                double angleZ = toGradientZ(gradientHash) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+                int index = (z * tileCells + x) * channels;
+
+                causticPhases[index] = (float) Math.sin(angleX);
+                causticPhases[index + OceanSetting.OCEAN_CAUSTIC_COSINE_X_CHANNEL] = (float) Math.cos(angleX);
+                causticPhases[index + OceanSetting.OCEAN_CAUSTIC_SINE_Z_CHANNEL] = (float) Math.sin(angleZ);
+                causticPhases[index + OceanSetting.OCEAN_CAUSTIC_COSINE_Z_CHANNEL] = (float) Math.cos(angleZ);
+            }
+
+        return causticPhases;
+    }
+
+    // Gradient Noise \\
+
     private static float periodicGradientNoise2D(float x, float z, int periodX, int periodZ, int seed) {
 
         float cellX = (float) Math.floor(x);
@@ -133,6 +229,13 @@ public final class OceanWaveUtility extends EngineUtility {
 
     private static float gradientDot(int latticeX, int latticeZ, int seed, float dx, float dz) {
 
+        long gradientHash = hashGradient(latticeX, latticeZ, seed);
+
+        return toGradientX(gradientHash) * dx + toGradientZ(gradientHash) * dz;
+    }
+
+    private static long hashGradient(int latticeX, int latticeZ, int seed) {
+
         int multiplier = OceanSetting.OCEAN_NOISE_PCG_MULTIPLIER;
         int shift = OceanSetting.OCEAN_NOISE_PCG_SHIFT;
 
@@ -150,11 +253,16 @@ public final class OceanWaveUtility extends EngineUtility {
         hx ^= hx >>> shift;
         hz ^= hz >>> shift;
 
-        float scale = (float) OceanSetting.OCEAN_NOISE_GRADIENT_SCALE;
-        float gradientX = (float) (hx & OceanSetting.OCEAN_NOISE_UINT_MASK) * scale - 1f;
-        float gradientZ = (float) (hz & OceanSetting.OCEAN_NOISE_UINT_MASK) * scale - 1f;
+        return ((long) hx << Integer.SIZE) | (hz & OceanSetting.OCEAN_NOISE_UINT_MASK);
+    }
 
-        return gradientX * dx + gradientZ * dz;
+    private static float toGradientX(long gradientHash) {
+        return (float) ((gradientHash >>> Integer.SIZE) * OceanSetting.OCEAN_NOISE_GRADIENT_SCALE) - 1f;
+    }
+
+    private static float toGradientZ(long gradientHash) {
+        return (float) ((gradientHash & OceanSetting.OCEAN_NOISE_UINT_MASK) * OceanSetting.OCEAN_NOISE_GRADIENT_SCALE)
+                - 1f;
     }
 
     // Sea Noise Sample \\
