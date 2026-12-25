@@ -36,6 +36,9 @@ Constants: `FurnishingSetting` beside the pipeline (`Furnishing Builder` keys, t
 ## Traps
 
 - Never save a furnishing ID; tables are named in files and saves.
+- A drawn building places furniture by the octant cell of its corner; the generator that writes the village buildings
+  checks every piece stands inside its room, clear of walls, doorways and stairs, so new tables must keep their
+  pieces' footprints alike (`house/KitchenTable` holds only the dining table, `beds/Small` pieces fit 2 by 2 blocks).
 - Buildings' doors are the wide oak door (1.5 by 2.5 blocks); ships' cabins are too low for it and use the cabin door
   (`furnishings/ship/Door`), so a ship's door never takes the building door.
 - A place's `loot` names a loot table (`LootPipeline.md`); a container standing there is filled the first time it is

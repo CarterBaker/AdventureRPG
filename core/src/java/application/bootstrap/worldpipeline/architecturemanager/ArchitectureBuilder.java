@@ -22,20 +22,22 @@ import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
 class ArchitectureBuilder extends BuilderPackage {
 
     /*
-     * Parses one architecture ARPG file into an ArchitectureData and wraps it
-     * in an ArchitectureHandle. Its optional "layouts" name the village
-     * layouts it grows, and its optional "wall" the block, cap, height and
-     * thickness of the curtain wall around walled settlements. Its optional
-     * "blocks" fill block slots, each group a map of its places to whole
-     * solid blocks, roads' slots as well as buildings', and its optional
-     * "furniture" map furnishing tables to the one item standing wherever a
-     * construct furnishes from them. Every layout, block, table and item is
-     * resolved here, so a malformed architecture fails at boot.
+     * Parses one architecture ARPG file into an ArchitectureData and wraps it in
+     * an ArchitectureHandle. Its optional "layouts" name the village layouts it
+     * grows, and its optional "wall" the block, cap, height and thickness of the
+     * curtain wall around walled settlements. Its optional "blocks" fill block
+     * slots, each group a map of its places to whole solid blocks, roads' slots as
+     * well as buildings', and its optional "furniture" map furnishing tables to
+     * the one item standing wherever a construct furnishes from them. Its optional
+     * "roles" rename a role a layout draws to a construct tag of its own. Every
+     * layout, block, table and item is resolved here, so a malformed architecture
+     * fails at boot.
      */
 
     // Internal
@@ -72,7 +74,8 @@ class ArchitectureBuilder extends BuilderPackage {
                 parseLayouts(arpg),
                 parseWall(arpg, architectureName),
                 parseBlockSlots(arpg, architectureName),
-                parseFurniture(arpg));
+                parseFurniture(arpg),
+                parseRoles(arpg));
 
         ArchitectureHandle architectureHandle = create(ArchitectureHandle.class);
 
@@ -94,6 +97,23 @@ class ArchitectureBuilder extends BuilderPackage {
             layoutIDs.add(layoutManager.getLayoutIDFromLayoutName(element.getAsString()));
 
         return layoutIDs;
+    }
+
+    // Roles \\
+
+    private Object2ObjectOpenHashMap<String, String> parseRoles(ArpgObjectStruct arpg) {
+
+        Object2ObjectOpenHashMap<String, String> role2Tag = new Object2ObjectOpenHashMap<>();
+
+        if (!ArpgUtility.hasObject(arpg, WorldSetting.ARCHITECTURE_KEY_ROLES))
+            return role2Tag;
+
+        ArpgObjectStruct rolesArpg = arpg.getAsObject(WorldSetting.ARCHITECTURE_KEY_ROLES);
+
+        for (String role : rolesArpg.keySet())
+            role2Tag.put(role, ArpgUtility.validateString(rolesArpg, role));
+
+        return role2Tag;
     }
 
     // Wall \\

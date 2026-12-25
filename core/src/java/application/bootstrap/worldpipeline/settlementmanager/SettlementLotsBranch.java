@@ -78,7 +78,7 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
                 for (int side = -1; side <= 1 && queued < scratch.roleQueue.size(); side += EngineSetting.SIGN_STEP) {
 
                     ConstructHandle constructHandle = settlementTrailBranch.drawRole(scratch.roleQueue.get(queued),
-                            layoutRandomStruct);
+                            scratch.layoutDraftStruct.getArchitectureHandle(), layoutRandomStruct);
 
                     boolean placed = constructHandle != null && layoutManager.placeLotFacing(
                             scratch.layoutDraftStruct, constructHandle, roadQueryStruct.getCenterX(),

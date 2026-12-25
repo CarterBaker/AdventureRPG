@@ -24,21 +24,20 @@ import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 class RiverPlanBranch extends BranchPackage {
 
     /*
-     * Async — settles one reach against the real land once, on whatever
-     * thread first needs it. The river sets out from its cell's heart along
-     * the line it arrived on and feels its way toward the next heart over the
-     * ground, a few headings at a time, taking the lowest that does not turn
-     * it from its goal, a pull that tightens as the goal nears and a corridor
-     * it never leaves, so it finds the valleys between. The trace is rounded,
-     * then grown into meanders by RiverMeanderUtility, each node allowed to
-     * swing only as far across as the valley floor stays near its ground and
-     * only where its ground is flat, for as many passes as its biome's
-     * meander and the reach's flatness give, both hearts held still. Its level falls from one heart's to the next, cutting
+     * Async — settles one reach against the real land once, on whatever thread
+     * first needs it. The river sets out from its cell's heart along the line it
+     * arrived on and feels its way toward the next heart over the ground, a few
+     * headings at a time, taking the lowest that does not turn it from its goal, a
+     * pull that tightens as the goal nears and a corridor it never leaves, so it
+     * finds the valleys between. The trace is rounded, then grown into meanders by
+     * RiverMeanderUtility, each node allowed to swing only as far across as the
+     * valley floor stays near its ground and only where its ground is flat, for as
+     * many passes as its biome's meander and the reach's flatness give, both
+     * hearts held still. Its level falls from one heart's to the next, cutting
      * into whatever rises above it by its biome's cut and never rising, never
-     * below the highest tide. Where it meets the sea it ends in a curtain
-     * pouring off its lip and a short trench the tide fills, and a reach its
-     * biome sends underground runs as a tunnel wherever the land stands high
-     * enough over it.
+     * below the highest tide. Where it meets the sea it ends in a curtain pouring
+     * off its lip and a short trench the tide fills, and a reach its biome sends
+     * underground runs as a tunnel wherever the land stands high enough over it.
      */
 
     // Internal

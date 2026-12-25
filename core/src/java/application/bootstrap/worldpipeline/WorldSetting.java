@@ -25,6 +25,7 @@ public class WorldSetting {
     public static final String ARCHITECTURE_KEY_THICKNESS_BLOCKS = "thickness_blocks";
     public static final String ARCHITECTURE_KEY_BLOCKS = "blocks";
     public static final String ARCHITECTURE_KEY_FURNITURE = "furniture";
+    public static final String ARCHITECTURE_KEY_ROLES = "roles";
 
     // Architecture Builder View
     public static final short DEFAULT_BLOCK_ORIENTATION = (short) (ItemSetting.DEFAULT_BLOCK_DIRECTION * 4);
@@ -607,7 +608,8 @@ public class WorldSetting {
             "TerraArcanaBlocks/White Plaster Wall Lined Oak Planks",
             "TerraArcanaBlocks/White Plaster Wall Lined White Plaster",
             "TerraArcanaBlocks/Leaded Window", "TerraArcanaBlocks/Dark Timber", "TerraArcanaBlocks/Oak Planks",
-            "TerraArcanaBlocks/Thatch Roof Lined Oak Planks", "TerraArcanaBlocks/Oak Planks Floor Lined White Plaster" };
+            "TerraArcanaBlocks/Thatch Roof Lined Oak Planks",
+            "TerraArcanaBlocks/Oak Planks Floor Lined White Plaster" };
     public static final String[] CONSTRUCT_DRAFT_DEFAULT_SLOTS = {
             "shell/wall", "shell/partition", "siding/window", "siding/beam", "floor/boards", "shell/roof",
             "shell/floor" };
@@ -651,6 +653,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_Y_OFFSET_BLOCKS = "y_offset_blocks";
     public static final String CONSTRUCT_KEY_FOUNDATION_BLOCK = "foundation_block";
     public static final String CONSTRUCT_KEY_CLEAR_TERRAIN = "clear_terrain";
+    public static final String CONSTRUCT_KEY_OPEN_TO_SKY = "open_to_sky";
     public static final String CONSTRUCT_KEY_FURNISHINGS = "furnishings";
     public static final String CONSTRUCT_KEY_PARTS = "parts";
     public static final String CONSTRUCT_KEY_HOUSEHOLD = "household";
@@ -786,10 +789,11 @@ public class WorldSetting {
     // Construct Drawing
     public static final long CONSTRUCT_DRAWING_WEAR_SALT = 0x62B9D04E7A1F3C85L;
     public static final int CONSTRUCT_DRAWING_STOREY_OCTANTS = 8;
+    public static final int CONSTRUCT_DRAWING_FLOOR_OCTANTS = 2;
     public static final int CONSTRUCT_DRAWING_HALF_WALL_OCTANTS = 3;
     public static final int CONSTRUCT_DRAWING_RAILING_OCTANTS = 2;
-    public static final int CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT = 2;
-    public static final int CONSTRUCT_DRAWING_WINDOW_TOP_OCTANT = 5;
+    public static final int CONSTRUCT_DRAWING_WINDOW_SILL_OCTANTS = 1;
+    public static final int CONSTRUCT_DRAWING_WINDOW_HEIGHT_OCTANTS = 4;
     public static final int CONSTRUCT_DRAWING_DOORWAY_OCTANTS = 5;
     public static final int[] CONSTRUCT_DRAWING_TURN_STEP_X = { 1, 0, -1, 0 };
     public static final int[] CONSTRUCT_DRAWING_TURN_STEP_Z = { 0, 1, 0, -1 };

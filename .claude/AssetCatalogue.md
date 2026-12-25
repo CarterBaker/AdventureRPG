@@ -993,6 +993,15 @@ One line per session that changed this file: the date, what was added or removed
   `Pew`, `RoundTable`, `SideTable`, `SingleBed` and `Wardrobe` under `mesh/items/furniture/`, with their items in
   `items/furniture/Furniture.arpg`; `furnishings/ship/Door.arpg` now names the cabin door; `entities/HumanoidEntity.arpg`
   sized 9/16 by 5/16.
+- 2026-12-24: Building content (delivery 232). Redrew as drawings the constructs `tudor/Cottage`, `Longhouse`,
+  `Townhouse`, `Tavern`, `Watchtower`, `Farm`, `fachwerk/Haus`, `Buergerhaus`, `Gasthaus` and `away/Cabin`, and added
+  `tudor/Smithy`, `tudor/Chapel`, `desert/House`, `desert/CourtyardHouse`, `desert/Tavern` and the ten canyon pieces
+  under `constructs/canyon/`; added the architectures `Desert` and `Highland`, the layout `CanyonTrial`, and the
+  furnishing tables `house/KitchenTable`, `house/Wardrobe`, `house/Dresser`, `house/Nightstand`, `shop/Counter` and
+  `chapel/Pew`; regenerated `beds/Parents`, `beds/Small`, `house/Chair`, `blocks/TerraArcanaBlocks.arpg` (sandstone
+  finishes), `architectures/Tudor` and `Fachwerk`, the layouts `Village`, `Ringed` and `Town` (smithy and chapel),
+  27 biome files (their architectures), `items/furniture/Furniture.arpg` and the schemas `Architectures` (`roles`)
+  and `Constructs` (`open_to_sky`); removed the meshes `Chest` and `Cradle` (duplicates of existing pieces).
 
 
 ## Textures and Sprites (2621 files)
@@ -2542,7 +2551,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (4022 files)
+## Data Files (4045 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -2622,7 +2631,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/architectures/`
 
-`Fachwerk.arpg`, `Tudor.arpg`
+`Desert.arpg`, `Fachwerk.arpg`, `Highland.arpg`, `Tudor.arpg`
 
 ### `assets/attributes/`
 
@@ -3153,6 +3162,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Cabin.arpg`, `Camp.arpg`, `GardenPlot.arpg`, `LeanTo.arpg`, `SnowShelter.arpg`, `Woodshed.arpg`
 
+### `assets/constructs/canyon/`
+
+`Arena.arpg`, `Basin.arpg`, `BendEast.arpg`, `BendWest.arpg`, `Cave.arpg`, `Dwellings.arpg`, `Entrance.arpg`,
+`Fork.arpg`, `Rockfall.arpg`, `Straight.arpg`
+
 ### `assets/constructs/caves/`
 
 `MinersCamp.arpg`, `SmugglersCove.arpg`
@@ -3160,6 +3174,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/constructs/dungeons/`
 
 `Cap.arpg`, `Corner.arpg`, `Corridor.arpg`, `Entrance.arpg`, `Hall.arpg`, `Junction.arpg`, `Stairs.arpg`, `Vault.arpg`
+
+### `assets/constructs/desert/`
+
+`CourtyardHouse.arpg`, `House.arpg`, `Tavern.arpg`
 
 ### `assets/constructs/fachwerk/`
 
@@ -3175,8 +3193,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/constructs/tudor/`
 
-`Cottage.arpg`, `Farm.arpg`, `Longhouse.arpg`, `Overpass.arpg`, `Tavern.arpg`, `Townhouse.arpg`, `Watchtower.arpg`,
-`Well.arpg`, `Windmill.arpg`
+`Chapel.arpg`, `Cottage.arpg`, `Farm.arpg`, `Longhouse.arpg`, `Overpass.arpg`, `Smithy.arpg`, `Tavern.arpg`,
+`Townhouse.arpg`, `Watchtower.arpg`, `Well.arpg`, `Windmill.arpg`
 
 ### `assets/contents/ores/`
 
@@ -3263,6 +3281,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `KidsBunk.arpg`, `Large.arpg`, `Parents.arpg`, `Small.arpg`
 
+### `assets/furnishings/chapel/`
+
+`Pew.arpg`
+
 ### `assets/furnishings/farm/`
 
 `Stores.arpg`
@@ -3270,9 +3292,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/furnishings/house/`
 
 `Arms.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Broom.arpg`, `Bucket.arpg`, `Chair.arpg`, `Cradle.arpg`,
-`Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Hearth.arpg`, `Instrument.arpg`, `Light.arpg`, `Mining.arpg`, `Pot.arpg`,
-`Purse.arpg`, `Rug.arpg`, `Shelf.arpg`, `Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`,
-`Woodcutting.arpg`
+`Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Dresser.arpg`, `Hearth.arpg`, `Instrument.arpg`, `KitchenTable.arpg`,
+`Light.arpg`, `Mining.arpg`, `Nightstand.arpg`, `Pot.arpg`, `Purse.arpg`, `Rug.arpg`, `Shelf.arpg`,
+`Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`, `Wardrobe.arpg`, `Woodcutting.arpg`
 
 ### `assets/furnishings/keep/`
 
@@ -3283,6 +3305,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Bedding.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`, `CabinChair.arpg`, `Cannon.arpg`, `CaptainsBed.arpg`,
 `CaptainsChair.arpg`, `Chest.arpg`, `Door.arpg`, `GreatTable.arpg`, `Lamp.arpg`, `MessTable.arpg`, `Rug.arpg`,
 `Sideboard.arpg`, `Stores.arpg`, `Stove.arpg`, `TableLight.arpg`, `WritingDesk.arpg`
+
+### `assets/furnishings/shop/`
+
+`Counter.arpg`
 
 ### `assets/furnishings/tavern/`
 
@@ -3368,7 +3394,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/layouts/`
 
-`Crypt.arpg`, `Hamlet.arpg`, `Ringed.arpg`, `Roadside.arpg`, `Town.arpg`, `Village.arpg`, `Waterside.arpg`
+`CanyonTrial.arpg`, `Crypt.arpg`, `Hamlet.arpg`, `Ringed.arpg`, `Roadside.arpg`, `Town.arpg`, `Village.arpg`, `Waterside.arpg`
 
 ### `assets/lessons/`
 
@@ -3547,8 +3573,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/mesh/items/furniture/`
 
 `Armchair.arpg`, `Barrel.arpg`, `Bedroll.arpg`, `Bench.arpg`, `Berth.arpg`, `Bookshelf.arpg`, `CabinDoor.arpg`,
-`CabinDoorOpen.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`, `CaptainsChair.arpg`, `CargoCrate.arpg`, `Chest.arpg`,
-`CoatRack.arpg`, `Counter.arpg`, `Cradle.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`,
+`CabinDoorOpen.arpg`, `Candlestick.arpg`, `CaptainsBed.arpg`, `CaptainsChair.arpg`, `CargoCrate.arpg`,
+`CoatRack.arpg`, `Counter.arpg`, `Cupboard.arpg`, `DiningTable.arpg`, `DoubleBed.arpg`,
 `DraftingTable.arpg`, `Dresser.arpg`, `Easel.arpg`, `Footstool.arpg`, `GalleyStove.arpg`, `GreatTable.arpg`,
 `Lantern.arpg`, `LongTable.arpg`, `Nightstand.arpg`, `OakChair.arpg`, `OakDoor.arpg`, `OakDoorOpen.arpg`,
 `Pew.arpg`, `RoundTable.arpg`, `Rug.arpg`, `SideTable.arpg`, `Sideboard.arpg`, `SingleBed.arpg`, `Stool.arpg`,

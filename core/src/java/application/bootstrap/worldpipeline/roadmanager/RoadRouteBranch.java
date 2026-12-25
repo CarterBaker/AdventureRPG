@@ -84,7 +84,8 @@ class RoadRouteBranch extends BranchPackage {
                 swap(scratch);
             }
 
-            PathLineUtility.resample(scratch.routeX, scratch.routeZ, outX, outZ, WorldSetting.ROAD_POINT_SPACING_BLOCKS);
+            PathLineUtility.resample(scratch.routeX, scratch.routeZ, outX, outZ,
+                    WorldSetting.ROAD_POINT_SPACING_BLOCKS);
         } finally {
             scratch.reset();
         }
@@ -93,7 +94,8 @@ class RoadRouteBranch extends BranchPackage {
     private void layGrid(RoadRouteAsyncContainer scratch, double startX, double startZ, double endX, double endZ) {
 
         double length = Math.hypot(endX - startX, endZ - startZ);
-        double margin = Math.max(WorldSetting.ROAD_ROUTE_MIN_MARGIN_BLOCKS, length * WorldSetting.ROAD_ROUTE_MARGIN_SHARE);
+        double margin = Math.max(WorldSetting.ROAD_ROUTE_MIN_MARGIN_BLOCKS,
+                length * WorldSetting.ROAD_ROUTE_MARGIN_SHARE);
         double minX = Math.min(startX, endX) - margin;
         double minZ = Math.min(startZ, endZ) - margin;
         double spanX = Math.abs(endX - startX) + margin * EngineSetting.HALVES_PER_WHOLE;

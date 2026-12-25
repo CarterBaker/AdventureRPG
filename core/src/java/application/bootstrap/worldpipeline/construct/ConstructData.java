@@ -80,6 +80,7 @@ public class ConstructData extends DataPackage {
     private final short foundationBlockID;
     private final boolean foundation;
     private final boolean clearTerrain;
+    private final int[] openTopOffsetY;
 
     // Orientation
     private final Direction3Vector front;
@@ -146,6 +147,7 @@ public class ConstructData extends DataPackage {
             short foundationBlockID,
             boolean foundation,
             boolean clearTerrain,
+            int[] openTopOffsetY,
             Direction3Vector front,
             ObjectArrayList<FurnishingSlotStruct> furnishings,
             ObjectArrayList<ConstructSpawnStruct> spawns,
@@ -204,6 +206,7 @@ public class ConstructData extends DataPackage {
         this.foundationBlockID = foundationBlockID;
         this.foundation = foundation;
         this.clearTerrain = clearTerrain;
+        this.openTopOffsetY = openTopOffsetY;
 
         // Orientation
         this.front = front;
@@ -368,6 +371,10 @@ public class ConstructData extends DataPackage {
 
     public boolean isClearTerrain() {
         return clearTerrain;
+    }
+
+    public int[] getOpenTopOffsetY() {
+        return openTopOffsetY;
     }
 
     public Direction3Vector getFront() {

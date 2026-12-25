@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.architecture;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
@@ -10,15 +11,17 @@ import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 public class ArchitectureData extends DataPackage {
 
     /*
-     * Immutable architecture built from ARPG by ArchitectureBuilder: a
-     * building style biomes name to say what may grow on them. It holds the
-     * village layouts it grows, every layout when it names none, and the
-     * curtain wall it rings walled settlements with, if any. As a style
-     * blueprint it fills block slots with its own blocks and furniture slots,
-     * furnishing tables, with its own piece of furniture, so every construct
-     * it builds, roads included, takes its look; a slot it leaves empty keeps
-     * what the construct was authored with. Which constructs a layout lays is
-     * never the architecture's: any construct may be built in any one.
+     * Immutable architecture built from ARPG by ArchitectureBuilder: a building
+     * style biomes name to say what may grow on them. It holds the village layouts
+     * it grows, every layout when it names none, and the curtain wall it rings
+     * walled settlements with, if any. As a style blueprint it fills block slots
+     * with its own blocks and furniture slots, furnishing tables, with its own
+     * piece of furniture, so every construct it builds, roads included, takes its
+     * look; a slot it leaves empty keeps what the construct was authored with.
+     * Which constructs a layout lays is never listed by the architecture: any
+     * construct may be built in any one, but an architecture may rename a role to
+     * a tag of its own, so a desert style draws its flat-roofed houses where a
+     * layout asks for a house; a role it does not rename is drawn by its own name.
      */
 
     // Identity
@@ -37,6 +40,9 @@ public class ArchitectureData extends DataPackage {
     private final Short2ShortOpenHashMap blockSlotID2BlockID;
     private final Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item;
 
+    // Roles
+    private final Object2ObjectOpenHashMap<String, String> role2Tag;
+
     // Constructor \\
 
     public ArchitectureData(
@@ -47,7 +53,8 @@ public class ArchitectureData extends DataPackage {
             ShortOpenHashSet layoutIDs,
             ArchitectureWallStruct architectureWallStruct,
             Short2ShortOpenHashMap blockSlotID2BlockID,
-            Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item) {
+            Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item,
+            Object2ObjectOpenHashMap<String, String> role2Tag) {
 
         // Identity
         this.architectureName = architectureName;
@@ -64,6 +71,9 @@ public class ArchitectureData extends DataPackage {
         // Slots
         this.blockSlotID2BlockID = blockSlotID2BlockID;
         this.furnishingID2Item = furnishingID2Item;
+
+        // Roles
+        this.role2Tag = role2Tag;
     }
 
     // Accessible \\
@@ -109,5 +119,9 @@ public class ArchitectureData extends DataPackage {
 
     public ItemDefinitionHandle getFurnitureItem(short furnishingID) {
         return furnishingID2Item.get(furnishingID);
+    }
+
+    public String resolveTag(String role) {
+        return role2Tag.getOrDefault(role, role);
     }
 }

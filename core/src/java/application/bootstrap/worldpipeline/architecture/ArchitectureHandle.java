@@ -60,4 +60,8 @@ public class ArchitectureHandle extends HandlePackage {
     public ItemDefinitionHandle getFurnitureItem(short furnishingID) {
         return architectureData.getFurnitureItem(furnishingID);
     }
+
+    public String resolveTag(String role) {
+        return architectureData.resolveTag(role);
+    }
 }

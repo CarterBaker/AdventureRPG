@@ -123,8 +123,10 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
 - **Constructs:** `ConstructManager` resolves every construct in `awake()` and publishes an immutable name-sorted
   snapshot with one pool per type and tag, so workers walk them lock-free. `ConstructBuilder` is the one parse for a
   file, a live edit and a player's kept structure; a drawn construct builds through `ConstructDrawingBranch`, which
-  also keeps per block and role the way its outside faces (walls out to open ground, partitions where rooms lie both
-  sides, roofs down their slope, gables out past the roof), turning two-sided materials to suit. A chunk's
+  lays floors a whole block thick, and also keeps per block and role the way its outside faces (walls out to open ground, partitions where rooms lie both
+  sides, roofs down their slope, gables out past the roof), turning two-sided materials to suit. A construct
+  `open_to_sky` keeps `openTopOffsetY`, the top of every column it tops with air, and `ConstructStampBranch.openToSky()`
+  clears from there up through the ground. Roles are drawn through `ArchitectureHandle.resolveTag()`. A chunk's
   share goes through `ConstructManager` only: self-placed by frequency, by hand (`ConstructPlacementBranch`) or on a
   layout's lot, each stamped by `ConstructStampBranch` (blocks in their architecture's slots, furnishing, spawns, storm
   damage). A live edit throws a catchable `InternalException` and leaves the old data in place.

@@ -1,4 +1,4 @@
-ARPGLşÇ€œ	blocksnameAirtypeNONE
+ARPG½•ü' 	blocksnameAirtypeNONE
 WaterLIQUIDbreak_tiermaterial(liquid/WaterMaterialviscosityLavaDirt BlockFULLnaturalrequired_toolStandard/Shovelitem_texture&items/standard/Dirtdurability
 sounddirt>surface/StandardSurfaceMaterialtexture*surface/standard/DirtStone Block Standard/Pickaxe(items/standard/Stone
 stone,surface/standard/StoneSand&items/standard/Sandsand*surface/standard/SandGranite,items/standard/Granite0surface/standard/GranitePink Granite4items/standard/PinkGranite8surface/standard/PinkGraniteRed Granite2items/standard/RedGranite6surface/standard/RedGraniteBlack Granite6items/standard/BlackGranite:surface/standard/BlackGraniteDiorite,items/standard/Diorite0surface/standard/DioriteGabbro*items/standard/Gabbro.surface/standard/GabbroSyenite,items/standard/Syenite0surface/standard/SyeniteAnorthosite4items/standard/Anorthosite8surface/standard/AnorthositePeridotite2items/standard/Peridotite6surface/standard/PeridotitePegmatite0items/standard/Pegmatite4surface/standard/PegmatiteDiabase,items/standard/Diabase0surface/standard/DiabaseAndesite.items/standard/Andesite2surface/standard/AndesiteBasalt*items/standard/Basalt.surface/standard/BasaltRhyolite.items/standard/Rhyolite2surface/standard/RhyoliteDacite*items/standard/Dacite.surface/standard/DacitePorphyry.items/standard/Porphyry2surface/standard/PorphyryKomatiite0items/standard/Komatiite4surface/standard/KomatiiteObsidian.items/standard/Obsidian2surface/standard/ObsidianPumice*items/standard/Pumice.surface/standard/PumiceScoria*items/standard/Scoria.surface/standard/ScoriaTuff&items/standard/Tuff*surface/standard/TuffPillow Basalt6items/standard/PillowBasalt:surface/standard/PillowBasaltSandstone0items/standard/Sandstone4surface/standard/SandstoneRed Sandstone6items/standard/RedSandstone:surface/standard/RedSandstoneWhite Sandstone:items/standard/WhiteSandstone>surface/standard/WhiteSandstone Golden Sandstone<items/standard/GoldenSandstone@surface/standard/GoldenSandstone Banded Sandstone<items/standard/BandedSandstone@surface/standard/BandedSandstoneArkose*items/standard/Arkose.surface/standard/ArkoseGreywacke0items/standard/Greywacke4surface/standard/GreywackeLimestone0items/standard/Limestone4surface/standard/LimestoneDark Limestone8items/standard/DarkLimestone<surface/standard/DarkLimestone
@@ -14,7 +14,7 @@ glass:surface/standard/LeadedWindowDripstone0items/standard/Dripstone4surface/s
 Guano(items/standard/Guano,surface/standard/GuanoKimberlite2items/standard/Kimberlite6surface/standard/KimberliteQuartz Crystal8items/standard/QuartzCrystal<surface/standard/QuartzCrystal Amethyst Crystal<items/standard/AmethystCrystal@surface/standard/AmethystCrystalJet$items/standard/Jet(surface/standard/JetBentonite0items/standard/Bentonite4surface/standard/BentoniteRoofrotationCARDINAL
 faces
 northOUTSIDEeast
-southINSIDEwestupdownoutside0TerraArcanaBlocks/Thatch>TerraArcanaBlocks/Red Roof Tile.TerraArcanaBlocks/Slateinside8TerraArcanaBlocks/Oak Planks:TerraArcanaBlocks/Dark TimberWall>TerraArcanaBlocks/White Plaster:TerraArcanaBlocks/Stone Brick:TerraArcanaBlocks/Cobblestone
+southINSIDEwestupdownoutside0TerraArcanaBlocks/Thatch>TerraArcanaBlocks/Red Roof Tile.TerraArcanaBlocks/Slate6TerraArcanaBlocks/Sandstoneinside8TerraArcanaBlocks/Oak Planks:TerraArcanaBlocks/Dark TimberWall>TerraArcanaBlocks/White Plaster:TerraArcanaBlocks/Stone Brick:TerraArcanaBlocks/CobblestoneDTerraArcanaBlocks/Golden Sandstone
 Floor6TerraArcanaBlocks/Flagstone ğ
 
 Àœ
@@ -23,6 +23,5 @@ Floor6TerraArcanaBlocks/Flagstone ğ
 (8,. 4"¢&
 (8,.¤¦  "¨&(*,.ª¬4"®&(Š,.°²4"´&(8,.¶¸4"º&(¼,.¾À4"Â&
 (¼,.ÄÆ  "È&(*,.ÊÌ4"Î&(8,.ĞÒ4"Ô&(Š,.ÖØ4"Ú&(Š,.ÜŞ4"à&
-(8,.âä  "æ&(*,.èêìî,ğòôöôøúüôşô€	ú‚	„	†	ˆ	Š	Œ			ìî,ğòôöôøúüôşô€	ô‚	
-’	”	–		Œ	Š	’	Œ	
-˜	,ğòôöôøôüôşô€	ú‚	Œ	š	”	Š	Œ	’		
+(8,.âä  "æ&(*,.èêìî,ğòôöôøúüôşô€	ú‚	„	†	ˆ	Š	Œ			’	ìî,ğòôöôøúüôşô€	ô‚	”	–	˜			Š	š	Œ	”		
+œ	,ğòôöôøôüôşô€	ú‚			–	Œ		”		

@@ -28,27 +28,26 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ConstructDrawingBranch extends BranchPackage {
 
     /*
-     * Builds a construct drawn at the land drafting table. A drawing is a
-     * stack of storeys, each CONSTRUCT_DRAWING_STOREY_OCTANTS octants high,
-     * whose cells are packed octants across and along: floors laid at the
-     * storey's foot, full and half walls and railings raised on it, windows
-     * glazed into walls, doorways cut through them, stairs climbing one
-     * storey the way they turn with the floor above opened over their run,
-     * roofs raised over the storey from its top in their shape and pitch,
-     * their raised edges walled down to it as gables, and wear crumbling a
-     * storey cell by cell, the higher the likelier. Nothing is required of a
-     * drawing: whatever is drawn is built, so a ruin is drawn as one. Every
-     * octant is laid by role into one map of blocks, four bits to an octant,
-     * which ConstructBuilder turns into blocks of the drawing's materials.
-     * Each block also keeps, for every role it holds, the way that role's
-     * outside faces: a wall faces the open ground its storey's floors and
-     * walls do not enclose, a wall with no open ground beside it is laid as
-     * a partition, a roof faces down its slope to its nearest eave and a
-     * gable out past its roof's edge, so two-sided materials show their
-     * finish outside and their lining within;
-     * wear is drawn from the construct's name seed, so a construct crumbles
-     * the same way every time it is built. Its furniture stands on the floor
-     * of its storey. Bootstrap-only.
+     * Builds a construct drawn at the land drafting table. A drawing is a stack of
+     * storeys, each CONSTRUCT_DRAWING_STOREY_OCTANTS octants high, whose cells are
+     * packed octants across and along: floors laid a whole block thick at the
+     * storey's foot, so every floor's top is a block's and a home finds cells to
+     * stand on, full and half walls and railings raised on it, windows glazed into
+     * walls, doorways cut through them, stairs climbing one storey the way they
+     * turn with the floor above opened over their run, roofs raised over the
+     * storey from its top in their shape and pitch, their raised edges walled down
+     * to it as gables, and wear crumbling a storey cell by cell, the higher the
+     * likelier. Nothing is required of a drawing: whatever is drawn is built, so a
+     * ruin is drawn as one. Every octant is laid by role into one map of blocks,
+     * four bits to an octant, which ConstructBuilder turns into blocks of the
+     * drawing's materials. Each block also keeps, for every role it holds, the way
+     * that role's outside faces: a wall faces the open ground its storey's floors
+     * and walls do not enclose, a wall with no open ground beside it is laid as a
+     * partition, a roof faces down its slope to its nearest eave and a gable out
+     * past its roof's edge, so two-sided materials show their finish outside and
+     * their lining within; wear is drawn from the construct's name seed, so a
+     * construct crumbles the same way every time it is built. Its furniture stands
+     * on the floor of its storey. Bootstrap-only.
      */
 
     // Internal
@@ -132,21 +131,23 @@ class ConstructDrawingBranch extends BranchPackage {
     private void layStorey(ArpgObjectStruct storeyArpg, int baseY) {
 
         int storeyTop = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS - 1;
+        int floor = WorldSetting.CONSTRUCT_DRAWING_FLOOR_OCTANTS;
+        int windowSill = floor + WorldSetting.CONSTRUCT_DRAWING_WINDOW_SILL_OCTANTS;
 
         resolveOpenCells(storeyArpg);
-        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FLOORS, baseY, 0, 0,
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FLOORS, baseY, 0, floor - 1,
                 ConstructDrawingRole.FLOOR.getCode());
         layWalls(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WALLS, baseY, storeyTop);
         layWalls(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_HALF_WALLS, baseY,
-                WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS);
-        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_RAILINGS, baseY, 1,
-                WorldSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS,
+                floor + WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS - 1);
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_RAILINGS, baseY, floor,
+                floor + WorldSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS - 1,
                 ConstructDrawingRole.BEAM.getCode());
-        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WINDOWS, baseY,
-                WorldSetting.CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT,
-                WorldSetting.CONSTRUCT_DRAWING_WINDOW_TOP_OCTANT, ConstructDrawingRole.WINDOW.getCode());
-        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_DOORWAYS, baseY, 1,
-                WorldSetting.CONSTRUCT_DRAWING_DOORWAY_OCTANTS, 0);
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_WINDOWS, baseY, windowSill,
+                windowSill + WorldSetting.CONSTRUCT_DRAWING_WINDOW_HEIGHT_OCTANTS - 1,
+                ConstructDrawingRole.WINDOW.getCode());
+        layColumns(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_DOORWAYS, baseY, floor,
+                floor + WorldSetting.CONSTRUCT_DRAWING_DOORWAY_OCTANTS - 1, 0);
     }
 
     private void layColumns(
@@ -188,7 +189,7 @@ class ConstructDrawingBranch extends BranchPackage {
                     ? ConstructDrawingRole.PARTITION.getCode()
                     : ConstructDrawingRole.WALL.getCode();
 
-            for (int y = baseY + 1; y <= baseY + toOctant; y++) {
+            for (int y = baseY + WorldSetting.CONSTRUCT_DRAWING_FLOOR_OCTANTS; y <= baseY + toOctant; y++) {
                 setOctant(u, y, v, code);
                 setFacing(u, y, v, code, facing);
             }
@@ -315,6 +316,7 @@ class ConstructDrawingBranch extends BranchPackage {
             return;
 
         int run = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
+        int floor = WorldSetting.CONSTRUCT_DRAWING_FLOOR_OCTANTS;
         int code = ConstructDrawingRole.STAIR.getCode();
 
         for (int i = 0; i < stairs.size(); i++) {
@@ -330,10 +332,10 @@ class ConstructDrawingBranch extends BranchPackage {
                     int u = toU(stair) + stepX * along - stepZ * across;
                     int v = toV(stair) + stepZ * along + stepX * across;
 
-                    if (along < run - 1)
-                        setOctant(u, baseY + run, v, 0);
+                    for (int y = baseY + run; along < run - 1 && y < baseY + run + floor; y++)
+                        setOctant(u, y, v, 0);
 
-                    for (int y = baseY + 1; along >= 0 && y <= baseY + 1 + along; y++)
+                    for (int y = baseY + floor; along >= 0 && y <= baseY + floor + along; y++)
                         setOctant(u, y, v, code);
                 }
         }
@@ -491,7 +493,7 @@ class ConstructDrawingBranch extends BranchPackage {
             if (!ArpgUtility.hasArray(storeyArpg, WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE))
                 continue;
 
-            int floorY = toBaseY(storey) + 1;
+            int floorY = toBaseY(storey) + WorldSetting.CONSTRUCT_DRAWING_FLOOR_OCTANTS;
 
             for (ArpgElementStruct element : storeyArpg.getAsArray(WorldSetting.CONSTRUCT_DRAWING_KEY_FURNITURE)) {
 

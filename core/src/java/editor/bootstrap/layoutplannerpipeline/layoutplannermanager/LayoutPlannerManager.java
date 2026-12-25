@@ -313,7 +313,8 @@ public class LayoutPlannerManager extends ManagerPackage {
         StringBuilder labelStringBuilder = new StringBuilder(described.displayName);
 
         if (part != null)
-            labelStringBuilder.append(LayoutPlannerSetting.LAYOUT_PLANNER_STEP_NUMBER_SEPARATOR).append(step + 1).append(LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_SEPARATOR)
+            labelStringBuilder.append(LayoutPlannerSetting.LAYOUT_PLANNER_STEP_NUMBER_SEPARATOR).append(step + 1)
+                    .append(LayoutPlannerSetting.LAYOUT_PLANNER_LABEL_SEPARATOR)
                     .append(ArpgUtility.toEnumName(part));
 
         if (layoutName == null)

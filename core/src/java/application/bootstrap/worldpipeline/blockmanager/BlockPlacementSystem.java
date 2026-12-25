@@ -343,7 +343,8 @@ public class BlockPlacementSystem extends SystemPackage {
                 continue;
 
             short orientation = neighbourSubChunkInstance.getBlockRotationPaletteHandle().getBlock(neighbourPackedXYZ);
-            Direction3Vector outside = Direction3Vector.LATERAL[orientation % WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT];
+            Direction3Vector outside =
+                    Direction3Vector.LATERAL[orientation % WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT];
 
             if (outside.x * direction3Vector.x + outside.z * direction3Vector.z == 0)
                 return orientation;

@@ -111,7 +111,8 @@ class SettlementWallBranch extends BranchPackage implements SettlementStep {
                 continue;
 
             ConstructHandle gatehouseConstructHandle =
-                    settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_GATEHOUSE, scratch.layoutRandomStruct);
+                    settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_GATEHOUSE,
+                            scratch.layoutDraftStruct.getArchitectureHandle(), scratch.layoutRandomStruct);
 
             if (gatehouseConstructHandle == null)
                 continue;
@@ -180,7 +181,7 @@ class SettlementWallBranch extends BranchPackage implements SettlementStep {
                 continue;
 
             ConstructHandle constructHandle = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_WALL_TOWER,
-                    scratch.layoutRandomStruct);
+                    scratch.layoutDraftStruct.getArchitectureHandle(), scratch.layoutRandomStruct);
 
             if (constructHandle == null)
                 return;

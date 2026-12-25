@@ -156,6 +156,10 @@ public class ConstructHandle extends HandlePackage {
         return constructData.isClearTerrain();
     }
 
+    public int[] getOpenTopOffsetY() {
+        return constructData.getOpenTopOffsetY();
+    }
+
     public Direction3Vector getFront() {
         return constructData.getFront();
     }

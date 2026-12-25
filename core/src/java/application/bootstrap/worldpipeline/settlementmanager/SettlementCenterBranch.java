@@ -46,7 +46,8 @@ class SettlementCenterBranch extends BranchPackage implements SettlementStep {
 
         LayoutDraftStruct layoutDraftStruct = scratch.layoutDraftStruct;
         ConstructHandle constructHandle =
-                settlementTrailBranch.drawRole(layoutStepStruct.getRole(), scratch.layoutRandomStruct);
+                settlementTrailBranch.drawRole(layoutStepStruct.getRole(),
+                        scratch.layoutDraftStruct.getArchitectureHandle(), scratch.layoutRandomStruct);
         int quarterTurns = scratch.layoutRandomStruct.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1);
 
         scratch.anchorX = scratch.hubX;

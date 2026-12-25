@@ -40,30 +40,29 @@ class ConstructStampBranch extends BranchPackage {
 
     /*
      * Async — the one way a construct is laid into a chunk, whether it placed
-     * itself, was placed by hand or stands on a settlement's lot. Only the
-     * chunk's own columns are written, so every chunk a construct reaches lays
-     * its share independently. A construct that clears terrain first carves
-     * the ground standing inside its footprint down to its lowest block, or
-     * underground only the space it fills; its blocks are then laid turned,
-     * each block slot taking the block of the architecture building it, if
-     * that fills the slot,
-     * orientation and sub-block mask alike, a foundation is filled from its
-     * lowest solid blocks down to the ground, or underground down through any
-     * open cave to the first solid block, and every place it comes furnished at whose item corner falls in the
-     * chunk draws its furniture as a world item, the architecture's own
-     * piece where it fills the table, carrying the loot table a
-     * container found there is filled from — save the places a home leaves
-     * to its household, the tables its NPC's possessions are drawn from,
-     * which stand as the household comes by them. Every spot it is lived at whose
-     * block falls in the chunk records its NPC as a world spawn, and a place
-     * anyone lives at — a home, an inn, a commons — is recorded as a world
-     * spawn of it where its first floor
-     * cell falls, knowing the architecture it was built in. A settlement's
-     * lot is weathered as ConstructWeatheringBranch says: every block open to
-     * the sky that the weather has down today is taken out, its rubble lying
-     * at its foot. Every roll is
-     * salted by the world, the construct and its anchor, so a construct
-     * furnishes and is lived in alike in every chunk and every session.
+     * itself, was placed by hand or stands on a settlement's lot. Only the chunk's
+     * own columns are written, so every chunk a construct reaches lays its share
+     * independently. A construct that clears terrain first carves the ground
+     * standing inside its footprint down to its lowest block, or underground only
+     * the space it fills; one open to the sky clears every column it tops with air
+     * from there up through the ground; its blocks are then laid turned, each
+     * block slot taking the block of the architecture building it, if that fills
+     * the slot, orientation and sub-block mask alike, a foundation is filled from
+     * its lowest solid blocks down to the ground, or underground down through any
+     * open cave to the first solid block, and every place it comes furnished at
+     * whose item corner falls in the chunk draws its furniture as a world item,
+     * the architecture's own piece where it fills the table, carrying the loot
+     * table a container found there is filled from — save the places a home leaves
+     * to its household, the tables its NPC's possessions are drawn from, which
+     * stand as the household comes by them. Every spot it is lived at whose block
+     * falls in the chunk records its NPC as a world spawn, and a place anyone
+     * lives at — a home, an inn, a commons — is recorded as a world spawn of it
+     * where its first floor cell falls, knowing the architecture it was built in.
+     * A settlement's lot is weathered as ConstructWeatheringBranch says: every
+     * block open to the sky that the weather has down today is taken out, its
+     * rubble lying at its foot. Every roll is salted by the world, the construct
+     * and its anchor, so a construct furnishes and is lived in alike in every
+     * chunk and every session.
      */
 
     // Internal
@@ -137,6 +136,9 @@ class ConstructStampBranch extends BranchPackage {
         if (constructHandle.isClearTerrain())
             clearFootprint(chunkCoordinate, subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns);
 
+        if (constructHandle.getOpenTopOffsetY() != null)
+            openToSky(chunkCoordinate, subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns);
+
         layBlocks(
                 chunkCoordinate, subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorY, quarterTurns);
@@ -196,6 +198,39 @@ class ConstructStampBranch extends BranchPackage {
                     : worldGenerationManager.getColumnGroundHeight(chunkCoordinate, (int) localX, (int) localZ);
 
             ChunkWriteUtility.clearColumn(subChunks, (int) localX, floorY, topY, (int) localZ);
+        }
+    }
+
+    private void openToSky(
+            long chunkCoordinate,
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            long relativeX,
+            long relativeZ,
+            int anchorY,
+            int quarterTurns) {
+
+        int[] openTopOffsetY = constructHandle.getOpenTopOffsetY();
+        int minOffsetX = constructHandle.getMinOffsetX();
+        int minOffsetZ = constructHandle.getMinOffsetZ();
+        int width = constructHandle.getMaxOffsetX() - minOffsetX + 1;
+
+        for (int column = 0; column < openTopOffsetY.length; column++) {
+
+            if (openTopOffsetY[column] == WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY)
+                continue;
+
+            int offsetX = minOffsetX + column % width;
+            int offsetZ = minOffsetZ + column / width;
+            long localX = relativeX + ConstructPlacementUtility.rotateX(offsetX, offsetZ, quarterTurns);
+            long localZ = relativeZ + ConstructPlacementUtility.rotateZ(offsetX, offsetZ, quarterTurns);
+
+            if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize)
+                continue;
+
+            ChunkWriteUtility.clearColumn(subChunks, (int) localX, anchorY + openTopOffsetY[column] + 1,
+                    worldGenerationManager.getColumnGroundHeight(chunkCoordinate, (int) localX, (int) localZ),
+                    (int) localZ);
         }
     }
 

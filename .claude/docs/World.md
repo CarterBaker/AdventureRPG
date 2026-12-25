@@ -26,8 +26,11 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
   Each role's material is named in `materials` (`wall`, `partition`, `window`, `beam`, `stair`, `roof`, `floor`: a
   whole bare block, slotted so any architecture dresses it; a partition falls back to the wall). Walls are one octant
   thick; a wall with open ground beside it faces out to it and one with rooms both sides is a partition, so two-sided
-  materials show finish outside and lining inside. Stairs are three octants wide; doorways are cut as drawn, a door
-  three octants wide. Nothing is required or mirrored; wear crumbles a storey from its name seed,
+  materials show finish outside and lining inside. A floor is a whole block thick (`CONSTRUCT_DRAWING_FLOOR_OCTANTS`),
+  so its top is a block's and homes find floor cells; walls, windows, doorways and stairs are measured from it. Stairs
+  are three octants wide; doorways are cut as drawn, a door three octants wide. The village houses, taverns, farm,
+  smithy, chapel, watchtower, the cabin and the desert buildings are drawn constructs (owner's decision: buildings are
+  drawings in thin two-sided parts; fortifications, well, windmill and overpasses stay layered). Nothing is required or mirrored; wear crumbles a storey from its name seed,
   the same every build.
 - **Layouts.** The shape of every place stood up from constructs (`assets/layouts/`, Layouts schema, `LayoutManager`):
   its `placement` (`free`, grown by free settlement sites, or `placed`, only where a world names it), and its `steps`,
@@ -42,7 +45,14 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
     entrance up to a count, opening further exits at a chance, lay the end piece at the deepest exit and cap the rest.
     A piece below ground is buried and never drawn from afar.
   - A settlement is a free layout stood up in a world (`SettlementManager`, drawn from the site architecture's
-    `layouts`, all when it names none). A hand placement of kind `settlement` names any layout, dungeons included. No
+    `layouts`, all when it names none). An architecture's `roles` may rename a role to a tag of its own (Desert draws
+    `desert_house` for `house`); otherwise any construct may be built in any architecture, dressed by its slots.
+    Styles: Tudor, Fachwerk, Highland (cobblestone and slate), Desert (sandstone, flat roofs and roof terraces), each
+    named by the biomes that grow it.
+  - The canyon trial (`CanyonTrial`, Desert) is a dungeon of `partial` canyon pieces (`constructs/canyon/`, socket
+    `canyon`): a ramp down from the surface through a gate, straights, bends, a fork, an open basin with rock pillars,
+    a side cave with a stash, cliff dwellings lived in, rockfall caps, and an arena at its end left for its boss. Its
+    pieces are `open_to_sky`, so only the canyon floor is opened to the sky and the rock around stands. A hand placement of kind `settlement` names any layout, dungeons included. No
     settlement types.
 - **Roads and rivers.** Spokes, axes, approaches, trails and the roads between settlements are routed over the land,
   round hills and up slopes in switchbacks, tunnelling only where no way round is cheaper; grids, rings and lanes keep

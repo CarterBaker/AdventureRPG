@@ -48,7 +48,7 @@ class SettlementOverpassBranch extends BranchPackage implements SettlementStep {
             RoadPathStruct roadPathStruct = scratch.spokes.get(layoutRandomStruct.nextInt(0, scratch.spokes.size()
                     - 1));
             ConstructHandle constructHandle = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_OVERPASS,
-                    layoutRandomStruct);
+                    scratch.layoutDraftStruct.getArchitectureHandle(), layoutRandomStruct);
 
             RoadPathUtility.sampleAlong(roadPathStruct, roadPathStruct.getLength() * layoutRandomStruct.nextRange(
                     WorldSetting.SETTLEMENT_OVERPASS_START_FRACTION, WorldSetting.SETTLEMENT_OVERPASS_END_FRACTION),

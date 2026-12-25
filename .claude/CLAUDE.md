@@ -132,7 +132,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |
 | Instruments, songs, MIDI, the sampler | `docs/MusicPipeline.md`, `docs/Music.md` |
 | Talk with NPCs, dialogue models, NPC lives and households | `docs/DialoguePipeline.md`, `docs/Dialogue.md` |
-| A cleanup conversation | `docs/Cleanup.md` (first) |
+| Starting a conversation: status, next work, open findings | `Handoff.md` (first) |
 
 Each pipeline gets a code guide `docs/<Name>Pipeline.md` (where things live, who owns each operation, traps) and,
 where it has design rules, a design file `docs/<Name>.md`. Keep this map current when one is added.
@@ -164,24 +164,23 @@ cross-cutting change): read everything touched, trace callers, compile and verif
 - Compartmentalize by role: managers own state, branches own execution paths, loaders scan and request, builders turn
   ARPG trees into Data and Handles, utilities hold stateless code.
 
-## Cleanup
+## Each change
 
-The owner ordered a full cleanup, pipeline by pipeline, tracked in `docs/Cleanup.md` (read it first in every cleanup
-conversation and update it before delivering). Each batch:
+Where the project stands and what comes next is in `Handoff.md` (read it first in every conversation and update it
+before delivering). Each piece of work:
 
-1. Brings its folders up to every rule: `python3 .claude/tools/SyntaxLint.py --fix` first, then
+1. Brings the folders it touches up to every rule: `python3 .claude/tools/SyntaxLint.py --fix` first, then
    `python3 .claude/tools/DeadCode.py --wide` (remove every dead class, method, field and constant), then by hand
    (class comments, constants into settings, Structs into the chain, names, garbage, baking, UBOs, streaming,
    compatibility code removed, assets updated), then the performance pass: every hot path followed into its
-   helpers, garbage, repeated work and growth removed, the benchmark run before and after with unchanged checksums
-   (`docs/Cleanup.md`, Decisions, Performance). It ends at zero findings, a compiling build and one launch of the
-   game and the editor; test what the change needs, nothing more. Run the lint and
-   tools on the batch's folders only, never on every uncommitted file.
+   helpers, garbage, repeated work and growth removed, the benchmark run before and after where a hot path changed.
+   It ends at zero findings, a compiling build and one launch of the game and the editor; test what the change
+   needs, nothing more. Run the lint and tools on the touched folders only, never on every uncommitted file.
 2. Writes or updates the pipeline's code guide and design file.
-3. Writes the owner's guide `docs/<Name>Pipeline.docx` at the project root, written for a person.
-4. Delivers the zip, then sends the updated `docs/Cleanup.md` as the pick-up file.
+3. Writes the owner's guide `docs/<Name>.docx` at the project root, written for a person.
+4. Delivers the zip, then sends the updated `Handoff.md` as the pick-up file.
 
-Runtime contexts are cleaned the same way and cut down to creating, wiring and forwarding.
+Runtime contexts stay cut down to creating, wiring and forwarding.
 
 ## Delivering
 

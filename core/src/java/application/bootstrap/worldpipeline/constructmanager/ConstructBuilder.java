@@ -62,46 +62,44 @@ class ConstructBuilder extends BuilderPackage {
 
     /*
      * Parses construct ARPG into a ConstructData and wraps it in a
-     * ConstructHandle. A construct may keep its own "palette" of blocks keyed
-     * by single characters, each a block with its facing, spin and an
-     * optional sub-block "shape" or raw "mask" for a partial block, an
-     * optional "covering" grown over it to its "coverage" level, and an
-     * optional "content" a whole block holds, and an optional architecture
-     * block "slot" ("siding/wall") it is laid in, so the architecture
-     * building it lays its own block there, the block named being the one
-     * laid where none does. Its
-     * "layers" lay those keys row by row, a row running along x and each row
-     * one step along z, over one or more heights, with a space leaving a cell
-     * untouched; its "blocks" then lay single "position"s or inclusive
-     * "from"/"to" boxes, each naming a block or a palette key. Everything is
-     * applied in order, so a later entry overwrites an earlier one at the
-     * same cell. The "front" names the side its entrance faces, "furnishings"
-     * the places it comes furnished at, "spawns" the spots NPCs live at, each
-     * naming its "npc", the block it stands in as an "offset" from the origin
-     * and the "chance" it is lived in, "household" the NPC whose family makes
-     * its home there, "lodging" the rooms it lets to those who left their own
-     * homes, "commons" whether those without a roof gather at it, and
-     * "clear_terrain" whether the ground
-     * inside its footprint is carved away before it is laid. Every block,
-     * biome, table, NPC and value is resolved and validated here, so a
-     * malformed construct fails at boot. Its optional "parts", as an editor
-     * stacks its layers, each lay "layers", "blocks", "furnishings" and
-     * "spawns" of their own over the construct's, the first listed lowest and
-     * a later part winning a cell an earlier one lays; the palette is shared.
-     * Its "type" (simple unless named) says how it is placed, its "tags" the
-     * roles a layout may draw it for and its "weight" how often among the
-     * constructs sharing one. A road construct lays no blocks and holds its
-     * "road" instead: the width, weighted surface, shoulder, base, clearance,
-     * grade, bridge and tunnel, each block optionally in a block slot. Its
-     * "connectors" are the doorways a partial construct is joined to others
-     * through, each named once, an entrance or an exit, cut for a "socket",
-     * its block an "offset" from the origin and opening out of its "facing".
-     * Its "drawing", when it was drawn at the land drafting table, is built
-     * into blocks after its own, each octant in its role's material, and its
-     * drawn furniture joins its furnishings. Its floor cells are found once
-     * its blocks are laid: every open cell standing on a whole block, with
-     * an open cell of headroom over it and a block somewhere above, that no
-     * furnishing's corner falls in; a home needs at least one.
+     * ConstructHandle. A construct may keep its own "palette" of blocks keyed by
+     * single characters, each a block with its facing, spin and an optional
+     * sub-block "shape" or raw "mask" for a partial block, an optional "covering"
+     * grown over it to its "coverage" level, and an optional "content" a whole
+     * block holds, and an optional architecture block "slot" ("siding/wall") it is
+     * laid in, so the architecture building it lays its own block there, the block
+     * named being the one laid where none does. Its "layers" lay those keys row by
+     * row, a row running along x and each row one step along z, over one or more
+     * heights, with a space leaving a cell untouched; its "blocks" then lay single
+     * "position"s or inclusive "from"/"to" boxes, each naming a block or a palette
+     * key. Everything is applied in order, so a later entry overwrites an earlier
+     * one at the same cell. The "front" names the side its entrance faces,
+     * "furnishings" the places it comes furnished at, "spawns" the spots NPCs live
+     * at, each naming its "npc", the block it stands in as an "offset" from the
+     * origin and the "chance" it is lived in, "household" the NPC whose family
+     * makes its home there, "lodging" the rooms it lets to those who left their
+     * own homes, "commons" whether those without a roof gather at it, and
+     * "clear_terrain" whether the ground inside its footprint is carved away
+     * before it is laid, and "open_to_sky" whether every column whose highest cell
+     * it lays is air is opened from there up through the ground, as a canyon's
+     * floor is. Every block, biome, table, NPC and value is resolved and validated
+     * here, so a malformed construct fails at boot. Its optional "parts", as an
+     * editor stacks its layers, each lay "layers", "blocks", "furnishings" and
+     * "spawns" of their own over the construct's, the first listed lowest and a
+     * later part winning a cell an earlier one lays; the palette is shared. Its
+     * "type" (simple unless named) says how it is placed, its "tags" the roles a
+     * layout may draw it for and its "weight" how often among the constructs
+     * sharing one. A road construct lays no blocks and holds its "road" instead:
+     * the width, weighted surface, shoulder, base, clearance, grade, bridge and
+     * tunnel, each block optionally in a block slot. Its "connectors" are the
+     * doorways a partial construct is joined to others through, each named once,
+     * an entrance or an exit, cut for a "socket", its block an "offset" from the
+     * origin and opening out of its "facing". Its "drawing", when it was drawn at
+     * the land drafting table, is built into blocks after its own, each octant in
+     * its role's material, and its drawn furniture joins its furnishings. Its
+     * floor cells are found once its blocks are laid: every open cell standing on
+     * a whole block, with an open cell of headroom over it and a block somewhere
+     * above, that no furnishing's corner falls in; a home needs at least one.
      */
 
     // Internal
@@ -256,6 +254,9 @@ class ConstructBuilder extends BuilderPackage {
                 ? parseFoundationBlockID(arpg, constructName)
                 : EngineSetting.REGISTRY_RESERVED_ID;
         boolean clearTerrain = ArpgUtility.getBoolean(arpg, WorldSetting.CONSTRUCT_KEY_CLEAR_TERRAIN, false);
+        int[] openTopOffsetY = ArpgUtility.getBoolean(arpg, WorldSetting.CONSTRUCT_KEY_OPEN_TO_SKY, false)
+                ? buildOpenTops(minOffsetX, minOffsetZ, width, depth)
+                : null;
 
         Direction3Vector front = parseFront(arpg, constructName);
         ObjectArrayList<FurnishingSlotStruct> furnishings = FurnishingArpgUtility.parseSlots(
@@ -324,7 +325,7 @@ class ConstructBuilder extends BuilderPackage {
                 blockSlotIDs.toShortArray(),
                 minOffsetX, maxOffsetX, min(offsetY), max(offsetY), minOffsetZ, maxOffsetZ, horizontalReachBlocks,
                 footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors,
-                yOffsetBlocks, foundationBlockID, foundation, clearTerrain,
+                yOffsetBlocks, foundationBlockID, foundation, clearTerrain, openTopOffsetY,
                 front, furnishings, spawns,
                 householdNpcName, householdNpcID, lodgingRooms, commons,
                 floorCellX.toIntArray(), floorCellY.toIntArray(), floorCellZ.toIntArray(),
@@ -1015,6 +1016,32 @@ class ConstructBuilder extends BuilderPackage {
     }
 
     // Footprint \\
+
+    private int[] buildOpenTops(int minOffsetX, int minOffsetZ, int width, int depth) {
+
+        int[] topOffsetY = new int[width * depth];
+        boolean[] topOpen = new boolean[width * depth];
+
+        Arrays.fill(topOffsetY, Integer.MIN_VALUE);
+
+        for (int i = 0; i < blockIDs.size(); i++) {
+
+            int column = (offsetZ.getInt(i) - minOffsetZ) * width + offsetX.getInt(i) - minOffsetX;
+            int y = offsetY.getInt(i);
+
+            if (y <= topOffsetY[column])
+                continue;
+
+            topOffsetY[column] = y;
+            topOpen[column] = blockGeometry.get(i) == DynamicGeometryType.NONE;
+        }
+
+        for (int column = 0; column < topOffsetY.length; column++)
+            if (!topOpen[column])
+                topOffsetY[column] = WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY;
+
+        return topOffsetY;
+    }
 
     private void buildFootprint(
             int minOffsetX,

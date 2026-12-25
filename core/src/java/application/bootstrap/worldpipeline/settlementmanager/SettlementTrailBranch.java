@@ -21,17 +21,18 @@ class SettlementTrailBranch extends BranchPackage implements SettlementStep {
 
     /*
      * Async — what settlement planning and the roads between settlements lay
-     * alike, and the trails part. A road laid into a draft is also kept clear
-     * of by every lot after it, by its half width, shoulder and a gap. A
-     * street runs between two points either routed over the land, winding
-     * round hills and up slopes, or as a bending curve where its shape is
-     * the plan's own, planned against the land either way, and an exit is kept where a street runs out, facing along it. A
-     * trail sets out from a point along a heading as a path routed over the land and
-     * either ends in an outpost, a farm, tower or the like turned to face it,
-     * or simply runs out as a dead end; the trails part sends them out from
-     * exits drawn at random, turned a little off each. A role draws one of
-     * the simple constructs tagged with it, whatever architecture builds the
-     * settlement, or none when no construct carries the tag.
+     * alike, and the trails part. A road laid into a draft is also kept clear of
+     * by every lot after it, by its half width, shoulder and a gap. A street runs
+     * between two points either routed over the land, winding round hills and up
+     * slopes, or as a bending curve where its shape is the plan's own, planned
+     * against the land either way, and an exit is kept where a street runs out,
+     * facing along it. A trail sets out from a point along a heading as a path
+     * routed over the land and either ends in an outpost, a farm, tower or the
+     * like turned to face it, or simply runs out as a dead end; the trails part
+     * sends them out from exits drawn at random, turned a little off each. A role
+     * draws one of the simple constructs tagged with it, whatever architecture
+     * builds the settlement, or none when no construct carries the tag, under the
+     * tag the architecture renames it to where it renames it.
      */
 
     // Internal
@@ -174,7 +175,8 @@ class SettlementTrailBranch extends BranchPackage implements SettlementStep {
         if (layoutRandomStruct.next() >= outpostChance)
             return;
 
-        ConstructHandle outpostConstructHandle = drawRole(WorldSetting.SETTLEMENT_ROLE_OUTPOST, layoutRandomStruct);
+        ConstructHandle outpostConstructHandle = drawRole(WorldSetting.SETTLEMENT_ROLE_OUTPOST, architectureHandle,
+                layoutRandomStruct);
 
         if (outpostConstructHandle == null)
             return;
@@ -192,7 +194,11 @@ class SettlementTrailBranch extends BranchPackage implements SettlementStep {
 
     // Roles \\
 
-    ConstructHandle drawRole(String role, LayoutRandomStruct layoutRandomStruct) {
-        return constructManager.drawConstruct(ConstructType.SIMPLE, role, layoutRandomStruct.next());
+    ConstructHandle drawRole(
+            String role,
+            ArchitectureHandle architectureHandle,
+            LayoutRandomStruct layoutRandomStruct) {
+        return constructManager.drawConstruct(ConstructType.SIMPLE, architectureHandle.resolveTag(role),
+                layoutRandomStruct.next());
     }
 }
