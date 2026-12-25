@@ -30,6 +30,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate3Int;
+import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -68,6 +69,7 @@ class BlockBranch extends BranchPackage {
     private ItemDefinitionManager itemDefinitionManager;
     private ItemManager itemManager;
     private CoverageBranch coverageBranch;
+    private SnowBranch snowBranch;
     private ContentManager contentManager;
     private ProjectileManager projectileManager;
     private SoundCueManager soundCueManager;
@@ -114,6 +116,7 @@ class BlockBranch extends BranchPackage {
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemManager = get(ItemManager.class);
         this.coverageBranch = get(CoverageBranch.class);
+        this.snowBranch = get(SnowBranch.class);
         this.contentManager = get(ContentManager.class);
         this.projectileManager = get(ProjectileManager.class);
         this.soundCueManager = get(SoundCueManager.class);
@@ -257,6 +260,16 @@ class BlockBranch extends BranchPackage {
                     * GeometrySetting.SUB_BLOCK_SIZE);
     }
 
+    void yieldPiece(BlowStruct blowStruct, BlockCastStruct blockCastStruct, BlockHandle blockHandle) {
+        yieldItem(
+                blowStruct,
+                itemManager.createItem(itemDefinitionManager.getBlockPieceHandle(blockHandle.getBlockID())),
+                blockCastStruct,
+                EngineSetting.CELL_CENTER_OFFSET,
+                1f + GeometrySetting.SUB_BLOCK_SIZE * EngineSetting.HALF,
+                EngineSetting.CELL_CENTER_OFFSET);
+    }
+
     private void yieldItem(
             BlowStruct blowStruct,
             ItemInstance itemInstance,
@@ -308,6 +321,7 @@ class BlockBranch extends BranchPackage {
     // Preview \\
 
     void previewBreak(
+            EntityInstance entityInstance,
             ItemInstance itemInstance,
             BlockCastStruct blockCastStruct,
             PlacementPreviewStruct placementPreviewStruct) {
@@ -316,6 +330,19 @@ class BlockBranch extends BranchPackage {
 
         if (blockHandle == null) {
             placementPreviewStruct.clear();
+            return;
+        }
+
+        if (snowBranch.canDig(entityInstance, itemInstance, blockCastStruct)) {
+            placementPreviewStruct.setCell(
+                    PlacementPreviewKind.BREAK,
+                    true,
+                    blockCastStruct.getChunkCoordinate(),
+                    blockCastStruct.getBlockX(),
+                    blockCastStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + blockCastStruct.getBlockY()
+                            + SubBlockUtility.getOctantY(blockCastStruct.getHitOctant()),
+                    blockCastStruct.getBlockZ(),
+                    SubBlockUtility.stepOctant(blockCastStruct.getHitOctant(), Direction3Vector.UP));
             return;
         }
 

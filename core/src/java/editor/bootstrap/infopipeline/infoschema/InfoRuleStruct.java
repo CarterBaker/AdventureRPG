@@ -9,17 +9,18 @@ public class InfoRuleStruct extends StructPackage {
     /*
      * The checks a field's value must pass beyond its type. A number keeps
      * within its bounds, each inclusive or exclusive, never falls below the
-     * sibling number it must be at least, is one of the numbers it lists, and
-     * indexes the top-level list of its entry it names; inside the elements of
-     * a list it may also start from a value and climb from one element to the
-     * next. An array or map holds no fewer values than its minimum count and
-     * no more than its maximum, and an array of whole numbers may read as
-     * records. A field becomes required, and a list non-empty, unless the
-     * sibling it names is set — present, and true when a boolean — and becomes
-     * required when a sibling holds one of the values it lists; a field may
-     * also never be set together with the sibling it conflicts with. A string
-     * naming an entry of its own schema may be acyclic: no entry reaches
-     * itself through it, at any depth.
+     * sibling number it must be at least, is one of the numbers it lists, a
+     * whole multiple of the one it divides by, and indexes the top-level list
+     * of its entry it names; inside the elements of a list it may also start
+     * from a value and climb from one element to the next. An array or map
+     * holds no fewer values than its minimum count and no more than its
+     * maximum, and an array of whole numbers may read as records. A field
+     * becomes required, and a list non-empty, unless the sibling it names is
+     * set — present, and true when a boolean — and becomes required when a
+     * sibling holds one of the values it lists; a field may also never be set
+     * together with the sibling it conflicts with. A string naming an entry of
+     * its own schema may be acyclic: no entry reaches itself through it, at
+     * any depth.
      */
 
     // Bounds
@@ -29,6 +30,7 @@ public class InfoRuleStruct extends StructPackage {
     private final boolean maxExclusive;
     private final String atLeastField;
     private final DoubleArrayList oneOf;
+    private final double multipleOf;
     private final String indexInto;
 
     // Order
@@ -57,6 +59,7 @@ public class InfoRuleStruct extends StructPackage {
             boolean maxExclusive,
             String atLeastField,
             DoubleArrayList oneOf,
+            double multipleOf,
             String indexInto,
             double ascendingFrom,
             int minCount,
@@ -75,6 +78,7 @@ public class InfoRuleStruct extends StructPackage {
         this.maxExclusive = maxExclusive;
         this.atLeastField = atLeastField;
         this.oneOf = oneOf;
+        this.multipleOf = multipleOf;
         this.indexInto = indexInto;
 
         // Order
@@ -119,6 +123,10 @@ public class InfoRuleStruct extends StructPackage {
 
     public boolean isOneOf(double value) {
         return oneOf.isEmpty() || oneOf.contains(value);
+    }
+
+    public boolean isMultiple(double value) {
+        return multipleOf == 0.0 || value % multipleOf == 0.0;
     }
 
     public boolean hasIndexInto() {
@@ -178,6 +186,10 @@ public class InfoRuleStruct extends StructPackage {
 
     public DoubleArrayList getOneOf() {
         return oneOf;
+    }
+
+    public double getMultipleOf() {
+        return multipleOf;
     }
 
     public String getIndexInto() {

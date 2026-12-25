@@ -4,6 +4,7 @@ import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.worldpipeline.world.GlobeViewStruct;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
@@ -45,7 +46,7 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
     private double centerX;
     private double centerY;
     private double imagePixelsPerScreenPixel;
-    private boolean fitted;
+    private WorldHandle fittedWorldHandle;
 
     // Handed
     private double handedX;
@@ -103,6 +104,9 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
         if (windowInstance.getWidth() <= 0 || windowInstance.getHeight() <= 0)
             return;
 
+        if (!worldEditorManager.hasWorld())
+            return;
+
         ImageDocumentInstance imageDocumentInstance = worldEditorManager.getWorldImage();
 
         if (isShown()) {
@@ -111,6 +115,7 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
         }
 
         ViewCameraStateStruct viewCameraStateStruct = viewCameraSystem.getViewCameraState();
+        boolean fitted = worldEditorManager.getWorldHandle() == fittedWorldHandle;
         boolean moved = !fitted;
 
         if (viewCameraStateStruct.isPlaneMovedFrom(handedX, handedZ, handedBlocksPerPixel))
@@ -121,7 +126,7 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
             imagePixelsPerScreenPixel = resolveFitZoom(imageDocumentInstance, windowInstance);
         }
 
-        this.fitted = true;
+        this.fittedWorldHandle = worldEditorManager.getWorldHandle();
 
         double lastX = centerX;
         double lastY = centerY;
@@ -267,6 +272,11 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
 
     public void locate(float screenX, float screenY) {
 
+        if (!worldEditorManager.hasWorld()) {
+            this.located = false;
+            return;
+        }
+
         if (!isShown()) {
             this.locatedImageX = screenToImageX(screenX);
             this.locatedImageY = screenToImageY(screenY);
@@ -334,7 +344,7 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
 
     @Override
     public boolean isShown() {
-        return worldEditorManager.getWorldHandle().isGlobe();
+        return worldEditorManager.hasWorld() && worldEditorManager.getWorldHandle().isGlobe();
     }
 
     @Override

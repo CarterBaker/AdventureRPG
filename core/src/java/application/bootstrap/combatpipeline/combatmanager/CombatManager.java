@@ -82,10 +82,16 @@ public class CombatManager extends ManagerPackage {
     // Targeting
     private float targetDistance;
 
+    // Scratch
+    private Vector3 still;
+
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Scratch
+        this.still = new Vector3();
 
         // Branches
         create(StrikeBranch.class);
@@ -415,5 +421,14 @@ public class CombatManager extends ManagerPackage {
             short damageTypeID,
             Vector3 direction) {
         damageBranch.apply(sourceEntityInstance, targetEntityInstance, amount, damageTypeID, direction, null);
+    }
+
+    public void damageShare(EntityInstance entityInstance, float share, short damageTypeID) {
+        damage(
+                null,
+                entityInstance,
+                share * entityInstance.getStat(statManager.getHealthStatID()),
+                damageTypeID,
+                still);
     }
 }

@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.util;
 import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.geometrypipeline.mesh.MeshStampStruct;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorShape;
@@ -248,6 +249,33 @@ public class CharacterMeshUtility extends EngineUtility {
             return CharacterEditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT;
 
         return "";
+    }
+
+    public static String toStampSide(String side) {
+        return side.isEmpty()
+                ? ""
+                : side.substring(CharacterEditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR.length());
+    }
+
+    public static String toBoneSide(String stampSide) {
+        return stampSide.isEmpty() ? "" : CharacterEditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR + stampSide;
+    }
+
+    public static int resolveTwinStamp(RiggedMeshStruct riggedMeshStruct, int stampIndex) {
+
+        if (stampIndex == EngineSetting.INDEX_NOT_FOUND)
+            return stampIndex;
+
+        MeshStampStruct meshStampStruct = riggedMeshStruct.getStamp(stampIndex);
+
+        if (meshStampStruct.getSide().isEmpty())
+            return stampIndex;
+
+        return riggedMeshStruct.resolveStamp(
+                new MeshStampStruct(
+                        meshStampStruct.getRecordName(),
+                        toStampSide(toMirrorBoneName(toBoneSide(meshStampStruct.getSide()))),
+                        meshStampStruct.getStampName()));
     }
 
     public static String toDigitBoneName(String digitName, int joint, int jointCount, String side) {

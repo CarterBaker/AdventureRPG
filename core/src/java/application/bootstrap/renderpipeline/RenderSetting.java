@@ -72,6 +72,7 @@ public class RenderSetting {
     public static final String UNIFORM_ORTHO_SCREEN_SIZE = "u_screenSize";
 
     // Render System
+    public static final int DEPTH_OVER_SKINNED = 1 << 20;
     public static final String UNIFORM_BONE_PALETTE = "u_bonePalette";
     public static final int SCREEN_ORDER_FOREGROUND = 1;
 
@@ -129,6 +130,7 @@ public class RenderSetting {
     public static final String PASS_PRECIPITATION = "Precipitation";
     public static final String PASS_UNDERWATER = "Underwater";
     public static final String PASS_SQUINT = "Squint";
+    public static final String PASS_THERMAL = "Thermal";
     public static final String PASS_VITALITY = "Vitality";
     public static final String PASS_POST_PREFILTER = "PostPrefilter";
     public static final String PASS_POST_BLUR = "PostBlur";
@@ -145,6 +147,7 @@ public class RenderSetting {
     public static final String FBO_INVENTORY = "InventoryScene";
     public static final String FBO_WATER = "WaterScene";
     public static final String FBO_SQUINT = "SquintScene";
+    public static final String FBO_THERMAL = "ThermalScene";
     public static final String FBO_VITALITY = "VitalityScene";
     public static final String FBO_POST_SCENE = "PostScene";
     public static final String FBO_POST_PREFILTER = "PostPrefilterScene";
@@ -158,7 +161,8 @@ public class RenderSetting {
     public static final int LAYER_WATER = 1;
     public static final int LAYER_PRECIPITATION = 5;
     public static final int LAYER_SQUINT = 7;
-    public static final int LAYER_VITALITY = 8;
+    public static final int LAYER_THERMAL = 8;
+    public static final int LAYER_VITALITY = 9;
     public static final int LAYER_UI = 10;
     public static final int LAYER_INVENTORY = 15;
 

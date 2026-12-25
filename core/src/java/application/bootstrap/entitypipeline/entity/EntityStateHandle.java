@@ -13,10 +13,11 @@ public class EntityStateHandle extends HandlePackage {
      * FacingBranch, and what MovementSoundBranch last heard of it — the stride
      * walked since its last step, whether it was in the air and how fast it
      * fell, and whether it was in water. It also keeps the breath left and the
-     * time held since the last tick a spent breath cost, for HazardBranch,
-     * and the ledge climb under way, for LedgeBranch: how far it rises and
-     * steps onto the ledge, how much of each it has made and how long it has
-     * taken. Lives on EntityInstance.
+     * time held since the last tick a spent breath cost, for HazardBranch, the
+     * time since the planet around it was last felt, for ExposureBranch, and
+     * the ledge climb under way, for LedgeBranch: how far it rises and steps
+     * onto the ledge, how much of each it has made and how long it has taken.
+     * Lives on EntityInstance.
      */
 
     // State
@@ -41,6 +42,7 @@ public class EntityStateHandle extends HandlePackage {
     // Breath
     private float breath;
     private float breathTickTime;
+    private float exposureTickTime;
 
     // Ground Offset
     private float groundOffset;
@@ -55,6 +57,7 @@ public class EntityStateHandle extends HandlePackage {
 
     // Sound
     private float stepStride;
+    private boolean rightStep;
     private boolean heardAirborne;
     private float heardFallSpeed;
     private boolean heardInLiquid;
@@ -86,6 +89,7 @@ public class EntityStateHandle extends HandlePackage {
         // Breath
         this.breath = 1f;
         this.breathTickTime = 0f;
+        this.exposureTickTime = 0f;
 
         // Ground Offset
         this.groundOffset = 0f;
@@ -100,6 +104,7 @@ public class EntityStateHandle extends HandlePackage {
 
         // Sound
         this.stepStride = 0f;
+        this.rightStep = false;
         this.heardAirborne = false;
         this.heardFallSpeed = 0f;
         this.heardInLiquid = false;
@@ -224,6 +229,14 @@ public class EntityStateHandle extends HandlePackage {
         this.breathTickTime = breathTickTime;
     }
 
+    public float getExposureTickTime() {
+        return exposureTickTime;
+    }
+
+    public void setExposureTickTime(float exposureTickTime) {
+        this.exposureTickTime = exposureTickTime;
+    }
+
     public float getGroundOffset() {
         return groundOffset;
     }
@@ -285,6 +298,14 @@ public class EntityStateHandle extends HandlePackage {
         this.stepStride = stepStride;
     }
 
+    public boolean isRightStep() {
+        return rightStep;
+    }
+
+    public void setRightStep(boolean rightStep) {
+        this.rightStep = rightStep;
+    }
+
     public boolean isHeardAirborne() {
         return heardAirborne;
     }
@@ -303,5 +324,4 @@ public class EntityStateHandle extends HandlePackage {
         this.heardFallSpeed = heardFallSpeed;
         this.heardInLiquid = heardInLiquid;
     }
-
 }

@@ -318,7 +318,7 @@ public class BiomeManager extends ManagerPackage {
             long seed) {
 
         WorldHandle worldHandle = surfacePointStruct.getWorldHandle();
-        double blocksPerPixel = EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
+        double blocksPerPixel = worldHandle.getBlocksPerPixel();
         double pixelX = surfacePointStruct.getX() / blocksPerPixel;
         double pixelZ = surfacePointStruct.getZ() / blocksPerPixel;
 
@@ -361,8 +361,7 @@ public class BiomeManager extends ManagerPackage {
             BiomeFieldUtility.warpGlobeDirection(
                     seed ^ WorldSetting.BIOME_BORDER_WARP_SEED,
                     surfacePointStruct.getDirection(),
-                    GlobeUtility.getRadiusBlocks(worldHandle)
-                            / (EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE),
+                    GlobeUtility.getRadiusBlocks(worldHandle) / worldHandle.getBlocksPerPixel(),
                     warped);
             GlobeUtility.locateTexel(warped.x, warped.y, warped.z, faceTexels, scratch.warpedGlobeTexelStruct);
             globeTexelStruct = scratch.warpedGlobeTexelStruct;

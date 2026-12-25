@@ -9,6 +9,7 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.pass.PassInstance;
 import application.bootstrap.shaderpipeline.passmanager.PassManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
+import application.bootstrap.universepipeline.spacemanager.SpaceManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloudmanager.WeatherSystem;
 import application.bootstrap.worldpipeline.grid.GridInstance;
@@ -39,6 +40,7 @@ public class SkySystem extends SystemPackage {
     private WorldSystem worldSystem;
     private WeatherSystem weatherSystem;
     private SkyManager skyManager;
+    private SpaceManager spaceManager;
 
     // Render Target
     private PassInstance skyPassInstance;
@@ -56,6 +58,7 @@ public class SkySystem extends SystemPackage {
         this.worldSystem = get(WorldSystem.class);
         this.weatherSystem = get(WeatherSystem.class);
         this.skyManager = get(SkyManager.class);
+        this.spaceManager = get(SpaceManager.class);
     }
 
     @Override
@@ -97,6 +100,9 @@ public class SkySystem extends SystemPackage {
         matMaterialInstance.setUBO(gridInstance.getSunLightUBO());
         matMaterialInstance.setUBO(gridInstance.getMoonLightUBO());
         matMaterialInstance.setUBO(gridInstance.getCelestialDataUBO());
+        matMaterialInstance.setUBO(gridInstance.getSpaceDataUBO());
+        matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SPACE_GLOBES, spaceManager.getGlobeTexture());
+        matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SPACE_GROUND, spaceManager.getGroundTexture());
         matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SKY_NOISE, skyManager.getSkyNoiseTexture());
         matMaterialInstance.setUniform(WeatherSetting.UNIFORM_SKY_NOISE_CURVE, skyManager.getSkyNoiseCurveTexture());
     }

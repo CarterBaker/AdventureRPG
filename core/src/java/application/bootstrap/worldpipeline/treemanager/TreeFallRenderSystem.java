@@ -7,6 +7,7 @@ import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeFallInstance;
 import application.bootstrap.worldpipeline.tree.TreeFallState;
@@ -81,6 +82,7 @@ public class TreeFallRenderSystem extends SystemPackage {
     public void pushFallingTrees(
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
+            UBOInstance snowUBOInstance,
             FBOInstance targetFBOInstance,
             WindowInstance windowInstance) {
 
@@ -108,20 +110,24 @@ public class TreeFallRenderSystem extends SystemPackage {
                             + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
                     fallMatrix);
 
-            pushMeshes(treeFallInstance.getBarkMeshes(), barkMaterialID, targetFBOInstance, windowInstance);
-            pushMeshes(treeFallInstance.getLeafMeshes(), leafMaterialID, targetFBOInstance, windowInstance);
+            pushMeshes(
+                    treeFallInstance.getBarkMeshes(), barkMaterialID, snowUBOInstance, targetFBOInstance, windowInstance);
+            pushMeshes(
+                    treeFallInstance.getLeafMeshes(), leafMaterialID, snowUBOInstance, targetFBOInstance, windowInstance);
         }
     }
 
     private void pushMeshes(
             ObjectArrayList<MeshInstance> meshes,
             int materialID,
+            UBOInstance snowUBOInstance,
             FBOInstance targetFBOInstance,
             WindowInstance windowInstance) {
         for (int i = 0; i < meshes.size(); i++) {
 
             ModelInstance modelInstance = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
 
+            modelInstance.getMaterial().setUBO(snowUBOInstance);
             modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, fallMatrix);
             renderManager.pushRenderCall(modelInstance, targetFBOInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
                     windowInstance);

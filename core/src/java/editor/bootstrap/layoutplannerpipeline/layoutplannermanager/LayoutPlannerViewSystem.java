@@ -18,11 +18,11 @@ import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
-import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.constructeditorpipeline.constructeditormanager.VoxelPreviewSystem;
 import editor.bootstrap.constructeditorpipeline.util.VoxelPreviewUtility;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerLayer;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -51,7 +51,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
     private LayoutManager layoutManager;
     private ConstructManager constructManager;
     private ArchitectureManager architectureManager;
-    private WorldManager worldManager;
+    private WorldEditorManager worldEditorManager;
     private BlockManager blockManager;
     private SubVoxelManager subVoxelManager;
     private VoxelPreviewSystem voxelPreviewSystem;
@@ -98,7 +98,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         this.layoutManager = get(LayoutManager.class);
         this.constructManager = get(ConstructManager.class);
         this.architectureManager = get(ArchitectureManager.class);
-        this.worldManager = get(WorldManager.class);
+        this.worldEditorManager = get(WorldEditorManager.class);
         this.blockManager = get(BlockManager.class);
         this.subVoxelManager = get(SubVoxelManager.class);
         this.voxelPreviewSystem = get(VoxelPreviewSystem.class);
@@ -109,7 +109,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
     @Override
     protected void update() {
 
-        WorldHandle worldWorldHandle = worldManager.getActiveWorld();
+        WorldHandle worldWorldHandle = worldEditorManager.getOpenWorldHandle();
         int asked = layoutPlannerManager.getRevision();
         int settlements = settlementManager.getRevision();
         int constructs = constructManager.getRevision();

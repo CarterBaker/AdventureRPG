@@ -10,9 +10,11 @@ public enum EditorTool {
      * wherever the canvas sizes a brush; Brush strokes the brush over what it works on, laying the chosen value down,
      * and Erase strokes it away; Smooth softens what lies under the brush, Swirl twists it about the brush's centre and
      * Scatter shuffles it; Inflate swells a surface along its own normals, Pinch draws it in toward the brush's centre,
-     * Flatten levels it, a surface onto its mean plane and an image to the value where the stroke began, and Nudge
-     * drags it along with the pointer; Raise and Lower build what lies under the brush up or wear it down a little more
-     * with every stamp; Topology gives a surface more faces where the brush covers it, or fewer with the stroke
+     * Flatten levels it, a surface onto its mean plane and an image to the value where the stroke began, Clay fills it
+     * up to a plane laid just above it, Nudge drags it along with the pointer, Grab takes hold of what the press
+     * covered, right through to its far side, and carries it until the button lets go, and Mask holds what it covers
+     * out of every other sculpting stroke; Raise and Lower build what lies under the brush up or wear it down a little
+     * more with every stamp; Topology gives a surface more faces where the brush covers it, or fewer with the stroke
      * inverted, keeping it all quads; Flip Edge turns the edge clicked one step round the two faces beside it, so its
      * ends move to the next corners along, Loop Cut cuts a new edge loop through the ring of faces across the edge
      * clicked, and Dissolve Loop takes the edge loop clicked away, joining the faces either side of it; Draw draws a
@@ -50,7 +52,10 @@ public enum EditorTool {
     CREASE(ToolSetting.TOOL_CREASE, true, ToolOption.SIZE, ToolOption.STRENGTH),
     RELAX(ToolSetting.TOOL_RELAX, true, ToolOption.SIZE, ToolOption.STRENGTH),
     FLATTEN(ToolSetting.TOOL_FLATTEN, true, ToolOption.SIZE, ToolOption.STRENGTH),
+    CLAY(ToolSetting.TOOL_CLAY, true, ToolOption.SIZE, ToolOption.STRENGTH),
+    GRAB(ToolSetting.TOOL_GRAB, true, ToolOption.SIZE),
     NUDGE(ToolSetting.TOOL_NUDGE, true, ToolOption.SIZE, ToolOption.STRENGTH),
+    MASK(ToolSetting.TOOL_MASK, true, ToolOption.SIZE, ToolOption.STRENGTH),
     RAISE(ToolSetting.TOOL_RAISE, true, ToolOption.SIZE, ToolOption.STRENGTH),
     LOWER(ToolSetting.TOOL_LOWER, true, ToolOption.SIZE, ToolOption.STRENGTH),
     TOPOLOGY(ToolSetting.TOOL_TOPOLOGY, true, ToolOption.SIZE, ToolOption.STRENGTH, ToolOption.DETAIL),

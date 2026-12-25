@@ -1,5 +1,7 @@
 package editor.bootstrap.toolpipeline.tool;
 
+import engine.util.mathematics.vectors.Vector3;
+
 public interface ViewCameraSubject {
 
     /*
@@ -12,7 +14,9 @@ public interface ViewCameraSubject {
      * close on the ground as near as a single pixel of it. An anchored
      * subject is always kept in the middle of the view: the pan button turns
      * it as the orbit button does, so the window's tools keep the left button
-     * while the right one still turns what they work on.
+     * while the right one still turns what they work on. A subject that
+     * takes an orthographic view says so, and one with something picked
+     * gives its middle and the radius holding it, so the view can frame it.
      */
 
     boolean isShown();
@@ -27,5 +31,13 @@ public interface ViewCameraSubject {
 
     default boolean isAnchored() {
         return false;
+    }
+
+    default boolean takesOrthographic() {
+        return false;
+    }
+
+    default float resolvePicked(Vector3 out) {
+        return 0f;
     }
 }

@@ -20,7 +20,8 @@ public class ToolBranch extends BranchPackage {
      * tool keys. Tools and their options work on the canvas the tools
      * target, and an action runs on the target's window; an option is
      * stepped by its buttons, set by its slider at the share of its range
-     * under the pointer, or typed into its box; a switch flips with a click,
+     * under the pointer, typed into its box, or pulled over the view by its
+     * key; a switch flips with a click,
      * and a choice opens its drop-down, whose rows carry their choice's name
      * and pick it. The brush chosen is the tip
      * every canvas strokes with, and choosing one shows it in the Info Panel.
@@ -106,6 +107,10 @@ public class ToolBranch extends BranchPackage {
                 toolOptionStruct.format(toolManager.getOption(toolManager.getCanvas(), option)),
                 toolOptionStruct::accepts,
                 text -> toolManager.setTargetOption(option, toolOptionStruct.parse(text)));
+    }
+
+    public void pullOption(String optionName) {
+        toolManager.pullOption(ArpgUtility.toEnum(optionName, ToolOption.class));
     }
 
     public void shrinkSize() {

@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.geometrypipeline.util.PackedNormalUtility;
 import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
@@ -517,6 +518,7 @@ class CharacterSymmetryBranch extends BranchPackage {
             noteUnmatched(riggedMeshStruct, i);
             riggedMeshStruct.setPosition(
                     twin, -riggedMeshStruct.getX(i), riggedMeshStruct.getY(i), riggedMeshStruct.getZ(i));
+            riggedMeshStruct.setNormal(twin, PackedNormalUtility.mirror(riggedMeshStruct.getNormal(i)));
             characterWeightBranch.copyMirrored(riggedMeshStruct, i, twin, mirrorBones);
             twins.set(i, twin);
         }
@@ -717,7 +719,9 @@ class CharacterSymmetryBranch extends BranchPackage {
                     twinCorner(riggedMeshStruct, f, GeometrySetting.QUAD_CORNER_FOURTH),
                     riggedMeshStruct.getFaceTexture(f));
 
-            riggedMeshStruct.setFaceZone(twin, riggedMeshStruct.getFaceZone(f));
+            riggedMeshStruct.copyFaceKind(f, twin);
+            riggedMeshStruct.setFaceStamp(
+                    twin, CharacterMeshUtility.resolveTwinStamp(riggedMeshStruct, riggedMeshStruct.getFaceStamp(f)));
 
             for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(twin); c++)
                 riggedMeshStruct.setCornerPinned(twin, c, riggedMeshStruct.isCornerPinned(f, toSourceCorner(c)));

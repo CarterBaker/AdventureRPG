@@ -37,6 +37,8 @@ public class CommandSetting {
     // Command Handle
     public static final String COMMAND_ARGUMENT_ITEM = "item";
     public static final String COMMAND_ARGUMENT_VEHICLE = "vehicle";
+    public static final String COMMAND_ARGUMENT_PLANET = "planet";
+    public static final String COMMAND_ARGUMENT_SPECIES = "species";
     public static final String COMMAND_ARGUMENT_CHUNK_X = "chunkX";
     public static final String COMMAND_ARGUMENT_CHUNK_Y = "chunkY";
     public static final String COMMAND_ARGUMENT_TIME_UNIT = "unit";
@@ -65,6 +67,8 @@ public class CommandSetting {
     public static final String COMMAND_SPAWN_VEHICLE = "spawnvehicle";
     public static final String COMMAND_REMOVE_VEHICLE = "removevehicle";
     public static final String COMMAND_TELEPORT = "teleport";
+    public static final String COMMAND_TRAVEL = "travel";
+    public static final String COMMAND_SPECIES = "species";
     public static final String COMMAND_TIME = "time";
     public static final String COMMAND_DAWN = "dawn";
     public static final String COMMAND_NOON = "noon";
@@ -99,6 +103,13 @@ public class CommandSetting {
     public static final String COMMAND_MESSAGE_TELEPORT_NO_PLAYER = ": no player to move";
     public static final String COMMAND_MESSAGE_TELEPORT_MOVED = ": moved to chunk ";
     public static final String COMMAND_MESSAGE_TELEPORT_SEPARATOR = ", ";
+    public static final String COMMAND_MESSAGE_TRAVEL_UNKNOWN = ": the universe has no planet to land on named ";
+    public static final String COMMAND_MESSAGE_TRAVEL_SENT = ": on the way to ";
+
+    // Dev Species System
+    public static final String COMMAND_MESSAGE_SPECIES_NO_PLAYER = ": no player to change";
+    public static final String COMMAND_MESSAGE_SPECIES_UNKNOWN = ": no species is named ";
+    public static final String COMMAND_MESSAGE_SPECIES_CHANGED = ": the player now breathes and bears as ";
 
     // Dev Time System
     public static final String COMMAND_MESSAGE_TIME_UNKNOWN_UNIT = ": no time unit is named ";

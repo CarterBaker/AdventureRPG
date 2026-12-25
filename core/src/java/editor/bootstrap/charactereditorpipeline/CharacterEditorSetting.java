@@ -7,6 +7,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTem
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import engine.input.Buttons;
+import engine.input.Keys;
 
 public class CharacterEditorSetting {
 
@@ -108,7 +109,8 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_STATUS_NO_TEMPLATE = "No character open."
             + " Pick an entity or a race in the Hierarchy.";
     public static final String CHARACTER_REGION_STATUS_NO_PART = "This character wears no ";
-    public static final String CHARACTER_EDITOR_STATUS_TRANSFORM_HINT = "X Y Z hold to an axis, Ctrl snaps, click or "
+    public static final String CHARACTER_EDITOR_STATUS_TRANSFORM_HINT =
+            "X Y Z hold to an axis, type a number, Ctrl snaps, click or "
             + "Enter confirms, right click or Esc cancels";
     public static final String CHARACTER_MODEL_MESSAGE_RACE_TABS =
             "Appearance and Equipment belong to a race: Import the model into one to set them";
@@ -336,6 +338,23 @@ public class CharacterEditorSetting {
     public static final int CHARACTER_MERGE_MIN_VERTICES = 2;
     public static final String CHARACTER_EDITOR_MESSAGE_MERGE_VERTICES = "Select 2 or more vertices to merge";
 
+    // Character Reshape Branch
+    public static final String CHARACTER_EDITOR_MESSAGE_NO_BEVEL =
+            "Select edges with a face on each side, and run them into each other or to a corner";
+    public static final String CHARACTER_EDITOR_MESSAGE_NO_SLIDE = "Select an edge loop to slide";
+    public static final float CHARACTER_RESHAPE_SHARP_LIMIT = 0.5f;
+    public static final int CHARACTER_BEVEL_CAP_EDGES = 3;
+
+    // Character Bridge Branch
+    public static final String CHARACTER_EDITOR_MESSAGE_NO_BRIDGE =
+            "Select two open edges, or two patches of faces, to bridge";
+    public static final int CHARACTER_BRIDGE_PAIR = 2;
+    public static final int CHARACTER_BEVEL_END_FACES = 3;
+    public static final float CHARACTER_RESHAPE_EPSILON = 1.0e-6f;
+    public static final float CHARACTER_RESHAPE_REACH_LIMIT = 0.98f;
+    public static final float CHARACTER_RESHAPE_SINE_MIN = 0.3f;
+    public static final int CHARACTER_RESHAPE_CROWDED = -2;
+
     // Character Shape Branch
     public static final float CHARACTER_SCULPT_DRAW_RATE = 0.1f;
     public static final float CHARACTER_SCULPT_INFLATE_RATE = 0.1f;
@@ -345,6 +364,11 @@ public class CharacterEditorSetting {
     public static final float CHARACTER_SCULPT_CREASE_RATE = 0.06f;
     public static final float CHARACTER_SCULPT_RELAX_RATE = 0.5f;
     public static final float CHARACTER_SCULPT_FLATTEN_RATE = 0.5f;
+    public static final float CHARACTER_SCULPT_CLAY_LIFT = 0.15f;
+    public static final float CHARACTER_SCULPT_CLAY_RATE = 0.5f;
+
+    // Character Mask Branch
+    public static final float CHARACTER_MASK_SMOOTH_RATE = 0.5f;
 
     // Character Topology Branch
     public static final int CHARACTER_TOPOLOGY_LATTICE = 3;
@@ -748,6 +772,10 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_RIG_KEY_COLLIDER_SHAPE = "rig_collider_shape";
     public static final String CHARACTER_RIG_KEY_COLLIDER_CHAINS = "rig_collider_chains";
     public static final String CHARACTER_RIG_KEY_SPRING_COLLIDER = "rig_spring_collider";
+    public static final String CHARACTER_RIG_KEY_MOVE = "rig_move";
+    public static final String CHARACTER_RIG_KEY_TURN = "rig_turn";
+    public static final String CHARACTER_RIG_KEY_SCALE = "rig_scale";
+    public static final String CHARACTER_RIG_KEY_EXTRUDE = "rig_extrude";
     public static final String CHARACTER_RIG_KEY_ADD_BONE = "rig_add_bone";
     public static final String CHARACTER_RIG_KEY_REMOVE_BONE = "rig_remove_bone";
     public static final String CHARACTER_RIG_KEY_MIRROR_BONE = "rig_mirror_bone";
@@ -798,7 +826,7 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_RIG_LABEL_CHAINS = "Spring Chains";
     public static final String CHARACTER_RIG_HEADER_STRUCTURE = "Edit Bones";
     public static final String CHARACTER_RIG_LABEL_ADD_BONE = "Add Child Bone";
-    public static final String CHARACTER_RIG_LABEL_REMOVE_BONE = "Remove Bone";
+    public static final String CHARACTER_RIG_LABEL_REMOVE_BONE = "Remove Bone  (X)";
     public static final String CHARACTER_RIG_LABEL_MIRROR_BONE = "Mirror to Other Side";
     public static final String CHARACTER_RIG_LABEL_SYMMETRIZE_LEFT = "Symmetrize  Left to Right";
     public static final String CHARACTER_RIG_LABEL_SYMMETRIZE_RIGHT = "Symmetrize  Right to Left";
@@ -834,14 +862,20 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_KEY_HIDE_UNSELECTED = "hide_unselected";
     public static final String CHARACTER_EDITOR_KEY_REVEAL = "reveal";
     public static final String CHARACTER_EDITOR_KEY_POSE_RESET = "pose_reset";
+    public static final String CHARACTER_EDITOR_KEY_MASK_INVERT = "mask_invert";
+    public static final String CHARACTER_EDITOR_KEY_MASK_CLEAR = "mask_clear";
     public static final String CHARACTER_EDITOR_KEY_GRAB = "grab";
     public static final String CHARACTER_EDITOR_KEY_ROTATE = "rotate";
     public static final String CHARACTER_EDITOR_KEY_SCALE = "scale";
     public static final String CHARACTER_EDITOR_KEY_EXTRUDE = "extrude";
+    public static final String CHARACTER_EDITOR_KEY_INSET = "inset";
+    public static final String CHARACTER_EDITOR_KEY_BEVEL = "bevel";
+    public static final String CHARACTER_EDITOR_KEY_SLIDE = "slide";
     public static final String CHARACTER_EDITOR_KEY_DUPLICATE = "duplicate";
     public static final String CHARACTER_EDITOR_KEY_DELETE_VERTICES = "delete_vertices";
     public static final String CHARACTER_EDITOR_KEY_DELETE_FACES = "delete_faces";
     public static final String CHARACTER_EDITOR_KEY_MAKE_FACE = "make_face";
+    public static final String CHARACTER_EDITOR_KEY_BRIDGE = "bridge";
     public static final String CHARACTER_EDITOR_KEY_MERGE = "merge";
     public static final String CHARACTER_EDITOR_KEY_SUBDIVIDE = "subdivide";
     public static final String CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE = "merge_distance";
@@ -979,6 +1013,13 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_FUR_MESSAGE_LAID = "Laid fur cards: ";
     public static final long CHARACTER_FUR_SALT = 0x5E3D9A17C42B6F81L;
 
+    // Character State Branch
+    public static final String CHARACTER_STATE_FILE_NAME = "EditorCharacter";
+    public static final String CHARACTER_STATE_KEY_MODEL = "model";
+    public static final String CHARACTER_STATE_KEY_RACE = "race";
+    public static final String CHARACTER_STATE_KEY_REGION = "region";
+    public static final String CHARACTER_STATE_KEY_GENDER = "gender";
+
     // Character Bone Display
     public static final String BONE_DISPLAY_LABEL_OCTAHEDRAL = "Octahedral";
     public static final int CHARACTER_VIEW_MARKER_OCTAHEDRAL = 1;
@@ -1068,6 +1109,9 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_TRANSFORM_GRAB = "Grab";
     public static final String CHARACTER_EDITOR_TRANSFORM_ROTATE = "Rotate";
     public static final String CHARACTER_EDITOR_TRANSFORM_SCALE = "Scale";
+    public static final String CHARACTER_EDITOR_TRANSFORM_INSET = "Inset";
+    public static final String CHARACTER_EDITOR_TRANSFORM_BEVEL = "Bevel";
+    public static final String CHARACTER_EDITOR_TRANSFORM_SLIDE = "Edge Slide";
 
     // Character Region Struct
     public static final String CHARACTER_REGION_LABEL_WHOLE = "Body";
@@ -1206,6 +1250,7 @@ public class CharacterEditorSetting {
     public static final String SHORTCUT_SNAP = "CharacterEditor/Snap";
     public static final String SHORTCUT_ERASE_COLLIDER = "CharacterEditor/EraseCollider";
     public static final String SHORTCUT_INVERT_STROKE = "CharacterEditor/InvertStroke";
+    public static final String SHORTCUT_SMOOTH_STROKE = "CharacterEditor/SmoothStroke";
 
     // Mesh Input
     public static final float DRAG_PIXELS = 4f;
@@ -1221,17 +1266,23 @@ public class CharacterEditorSetting {
     // Overlay
     public static final String MATERIAL_OVERLAY = "editor/CharacterMeshOverlayMaterial";
     public static final String UNIFORM_DEPTH_BIAS = "u_depthBias";
+    public static final String UNIFORM_DENSITY_PIXELS = "u_densityPixels";
     public static final int OVERLAY_COLOR_FLOATS = 4;
     public static final float OVERLAY_DEPTH_BIAS = 0.0004f;
-    public static final int DEPTH_OVERLAY = 2;
-    public static final int DEPTH_GUIDES = 3;
-    public static final float VERTEX_HALF_PIXELS = 2.5f;
+    public static final float OVERLAY_DENSITY_PIXELS = 16f;
+    public static final float SURFACE_DEPTH_BIAS = 0.0002f;
+    public static final int DEPTH_SURFACE = RenderSetting.DEPTH_OVER_SKINNED;
+    public static final int DEPTH_OVERLAY = RenderSetting.DEPTH_OVER_SKINNED + 1;
+    public static final int DEPTH_GUIDES = RenderSetting.DEPTH_OVER_SKINNED + 2;
+    public static final float VERTEX_HALF_PIXELS = 1.75f;
     public static final float VERTEX_SELECTED_HALF_PIXELS = 3.5f;
     public static final float WEIGHT_HALF_PIXELS = 3f;
     public static final float WEIGHT_SELECTED_HALF_PIXELS = 4.5f;
     public static final float EDGE_HALF_PIXELS = 0.75f;
     public static final float SEAM_HALF_PIXELS = 1.5f;
     public static final float GUIDE_HALF_PIXELS = 1f;
+    public static final float LOOP_CUT_SHARE_MARGIN = 0.01f;
+    public static final int LOOP_CUT_CUTS_MAX = 16;
     public static final float EDGE_HOVER_HALF_PIXELS = 2f;
     public static final float GUIDE_NEAR_SCALE = 2f;
     public static final float AXIS_GUIDE_LENGTH = 4f;
@@ -1255,6 +1306,9 @@ public class CharacterEditorSetting {
     public static final float[] COLOR_HEAT_NONE = { 0.1f, 0.2f, 0.85f, 1f };
     public static final float[] COLOR_HEAT_HALF = { 0.15f, 0.85f, 0.2f, 1f };
     public static final float[] COLOR_HEAT_FULL = { 0.95f, 0.15f, 0.1f, 1f };
+    public static final float SURFACE_HEAT_ALPHA = 0.6f;
+    public static final float[] COLOR_MASK = { 0.02f, 0.02f, 0.04f, 0.5f };
+    public static final float[] COLOR_FACE_SELECTED = { 1f, 0.55f, 0.1f, 0.25f };
     public static final float[] COLOR_GUIDE = { 1f, 1f, 1f, 0.85f };
     public static final float[] COLOR_EDGE_HOVER = { 0.3f, 0.95f, 1f, 1f };
     public static final float[] COLOR_STRAND = { 0.95f, 0.85f, 0.55f, 1f };
@@ -1374,6 +1428,12 @@ public class CharacterEditorSetting {
     public static final int CHARACTER_VIEW_BUTTON_SELECT = Buttons.LEFT;
     public static final int CHARACTER_VIEW_BUTTON_CANCEL = Buttons.RIGHT;
     public static final int[] CHARACTER_VIEW_KEY_AXES = { 88, 89, 90 };
+    public static final String CHARACTER_VIEW_AMOUNT_GAP = "  ";
+    public static final String CHARACTER_VIEW_UNIT_METERS = " m";
+    public static final String CHARACTER_VIEW_UNIT_DEGREES = " degrees";
+    public static final String CHARACTER_VIEW_UNIT_TIMES = " times";
+    public static final String CHARACTER_VIEW_UNIT_SHARE = " of the way";
+    public static final int CHARACTER_VIEW_KEY_SLIDE = Keys.G;
     public static final float CHARACTER_VIEW_SCALE_MIN_PIXELS = 4f;
     public static final float CHARACTER_VIEW_SNAP_DEGREES = 15f;
     public static final float CHARACTER_VIEW_SNAP_SCALE = 0.1f;
@@ -1432,6 +1492,7 @@ public class CharacterEditorSetting {
     public static final float CHARACTER_REGION_FRAME_MARGIN = 1.35f;
     public static final float CHARACTER_REGION_FRAME_MIN_RADIUS = 0.08f;
     public static final float CHARACTER_REGION_FRAME_SIZE_SHARE = 0.5f;
+    public static final float CHARACTER_REGION_PICKED_MIN_RADIUS = 0.02f;
 
     // Character Editor Stamp System
     public static final float CHARACTER_STAMP_LOOP_SNAP_PIXELS = 24f;

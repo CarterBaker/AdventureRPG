@@ -60,6 +60,14 @@ public class ItemDefinitionHandle extends HandlePackage {
         return itemDefinitionData.isSolid();
     }
 
+    public String getShattersIntoName() {
+        return itemDefinitionData.getShattersIntoName();
+    }
+
+    public boolean shatters() {
+        return itemDefinitionData.shatters();
+    }
+
     public FitHandle getFitHandle() {
         return itemDefinitionData.getFitHandle();
     }

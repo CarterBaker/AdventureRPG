@@ -14,8 +14,69 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- Main reads 231. Delivery 232 (Building content) is built on 231 and waiting to be applied.
-- The next delivery is 233, BASE 232.
+- Main read 232 when delivery 233 (`PlanetsSnowTools`) was built on it. It replaces the earlier 233 that held only the
+  planets: if both zips are at hand, run this one. It holds four pieces of work: the planets, snow and temperature, the
+  first half of the editor tools, and three village fixes.
+- The next delivery is 234, BASE 233: the rest of the editor tools, and the characters.
+
+## Recent work (233, snow and temperature)
+
+- **Snow** (`docs/Snow.md`) is worked out from place, height, season and the last week's weather, never simulated or
+  saved. Lasting snow in the arctic, on high peaks and at the poles of Mars and Pluto. Prints, trenches and shovelled
+  clearings live in a texture the ground shader sinks to and are **not saved**.
+- **Snow shovel, snowballs, Snow blocks that melt** by the warmth where they stand.
+- **Temperature:** biomes have their own warmth, air cools with height, full sun adds 15 degrees and any shade takes it
+  away. Players bear 2 to 52 degrees undressed, more in clothes with `warmth` and `cooling`. Frost, sweat and flame
+  screens; the owner approved their look.
+- **Changed for everything:** the sky's light falls slower than the sun's, so shade under a low sun is lighter.
+- **Seen in the game:** digging and its piece, picking up and throwing, melting in the desert, both screens, the arctic
+  at midsummer, a Mars pole by day, stress in sun against shade. **Not seen:** the puff where a snowball lands, Pluto's
+  snow, a residents' town in deep snow, clothes changing the stress by eye.
+- **Benchmark base** moved to generation `ec323de7f4e1d7e5` (new blocks and biome fields shift the ids it hashes),
+  meshing `eec6086b2a62cf91` (faces open to the sky are marked for snow). Meshing a chunk takes about 17.4 ms
+  against 16.7 before; a flight's median frame is 683.7 ms against 685.0, with no collections (both on one machine
+  under the same load).
+- **Technique:** depth on terrain is raised in the tessellation stages and prints sink it, as Rise of the Tomb Raider's
+  deformable snow does; working the depth out from a climate instead of saving it is this engine's own choice.
+
+## Recent work (233, editor tools, first half)
+
+- View controls, sculpt brushes (Clay, Grab, Mask), weight heat colors, element picking, Loop Cut, Inset, Bevel, Edge
+  Slide, Bridge, typed transforms, and keyboard bone editing with Mirror. Keys are data in
+  `shortcuts/CharacterEditor.arpg` and `shortcuts/Tools.arpg`. Meshes can hold hand-set normals (`authored_normals`)
+  and name the part each face belongs to (`stamps`, `quad_stamps`); nothing writes parts yet.
+- **Next half:** body parts as stamps (cut, swap, update), animation posing keys, UV and painting, panels. The code
+  guides and the owner's guide for all of it come with that half.
+
+## Recent work (233, village fixes)
+
+- A street whose two ends fall in the same routing cell is laid straight (`RoadRouteBranch`); it looped until memory
+  ran out.
+- A belonging inserted into a home's list no longer leaves the last one marked as held (`NpcLedgerStruct`); it crashed
+  the game near towns and left homes without some of their furniture.
+- A foundation fills only columns that reach the building's ground layer (`ConstructStampBranch`), so stone no longer
+  walls houses in up to their eaves or fills overpasses. Village chunks generate differently, on purpose.
+
+## Recent work (233, the universe)
+
+- **A universe of planets** (`docs/UniversePipeline.md`): `universes/Universe.arpg` holds the star, the one scale for
+  every size and distance and the comets; `planets/` holds the solar system, TerraArcana in Earth's place, Pluto and
+  its moons. Atoms make particles, particles make atmospheres, a species says what it breathes and bears. Code still
+  says "world" for a planet.
+- **Maps** are six square faces a planet of any side up to 32768, read in the background, kept only while wanted; a
+  small overview stands for the rest. The editor's world tools show the planet picked in the Hierarchy, none by
+  default.
+- **One clock** a computer (`Saves/Universe.arpg`); each planet has its own seasons. Day and year length are shared.
+- **Flight between planets:** a star drive on any ship (`docs/Vehicle.md`, 5a). Flown from TerraArcana to Mars and
+  landed, and back. The change of ground took 4 ms on the last crossing, because out in space the old planet's chunks
+  and far hills are already let go a few a frame.
+- **Benchmark base** moved, for the planets alone, to generation `0828887542e70e93`, meshing `8063acd09669ad1c`: new
+  blocks and biomes shift the ids the checksum hashes. Hashed by block and biome name, the corpus is identical to 232's, at the same speed.
+- **Not yet seen on screen:** the comets and meteor showers, and most planets by daylight. Mars and Jupiter were
+  walked. Colors of the others may want the owner's eye.
+- **Offered to the owner, not decided:** native rocks and soils for the rocky planets (only Metallic Hydrogen and
+  Superionic Ice are new), native plants and creatures, moons to land on, saving vehicles (a ship left behind is gone
+  when the game closes), longer days on other planets, naming the planet ahead of a ship.
 
 ## Recent work (231 and 232)
 
@@ -88,6 +149,8 @@ files.
 
 ## Open findings
 
+- **The follow camera has no collision** and passes through hills, seeing the ground from below. It always has; ask
+  the owner before changing it.
 - **Generation hot spots:** vein richness reads (`WorldGenerationManager.sampleVeinRichness`), probable patch coverage
   (`BiomeFieldUtility.computeScatterCoverage`; a per-thread patch cache is the next step), the cave and vein lattice
   noise (the C kernels' vector noise, a kernel batch of its own), and meshing's sub-cell and vertex colour reads (a
@@ -101,9 +164,13 @@ files.
 
 ## Traps learned
 
+- A grid's globe chart is stale from the moment its player is set down elsewhere until the next frame; positions are
+  canonical until then (`GridInstance.resolveFrame`).
 - Sub-voxel models refuse overlapping boxes; check every new model.
 - Drawing cells must be non-negative (generated buildings are shifted one block); roof `cells` are an int32 buffer.
 - Furniture in drawings is placed by its corner octant; keep a furnishing table's pieces the same footprint.
 - `sampleSurface` lays rivers over the land and can plan rivers; routing and other bulk sampling use `sampleLand`.
 - `git rm` stages; never stage. Undo with `git reset -q -- <path>`.
+- The development `time month` command moves the calendar on by that many months; it does not set the month.
+- A block of snow is checked for melting every 16 seconds at 60 frames a second, so a slow test machine seems to stall.
 - `SyntaxLint` does not check line length; keep every line within 120 columns by hand.

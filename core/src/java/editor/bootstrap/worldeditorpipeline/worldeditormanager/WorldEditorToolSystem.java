@@ -1,6 +1,7 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -53,6 +54,7 @@ public class WorldEditorToolSystem extends SystemPackage {
 
     // Layer
     private WorldEditorLayer layer;
+    private WorldHandle worldHandle;
 
     // Shortcuts
     private int addSelectionShortcutID;
@@ -132,6 +134,12 @@ public class WorldEditorToolSystem extends SystemPackage {
 
         adoptLayer();
 
+        if (!worldEditorManager.isMapOpen()) {
+            this.hovering = false;
+            this.dropping = false;
+            return;
+        }
+
         dropping = layer.isPlacing()
                 && settlementPlannerManager.isDragging()
                 && windowManager.getHoveredWindows().contains(windowInstance);
@@ -189,7 +197,7 @@ public class WorldEditorToolSystem extends SystemPackage {
 
         WorldEditorLayer picked = worldEditorLayerSystem.getLayer();
 
-        if (picked == layer)
+        if (picked == layer && worldEditorManager.getWorldHandle() == worldHandle)
             return;
 
         endStroke();
@@ -199,6 +207,7 @@ public class WorldEditorToolSystem extends SystemPackage {
         moving = false;
         worldPlacementStruct = null;
         this.layer = picked;
+        this.worldHandle = worldEditorManager.getWorldHandle();
     }
 
     private void hover(float screenX, float screenY, boolean pointerActive) {
@@ -351,7 +360,7 @@ public class WorldEditorToolSystem extends SystemPackage {
 
         WindowInstance windowInstance = context.getWindow();
 
-        if (!layer.isPlacing())
+        if (!layer.isPlacing() || !worldEditorManager.isMapOpen())
             return;
 
         hover(inputManager.getHoverMouseX(windowInstance), inputManager.getHoverMouseY(windowInstance), true);

@@ -6,13 +6,15 @@ import engine.root.HandlePackage;
 public class CommandHandle extends HandlePackage {
 
     /*
-     * Persistent reference to one loaded console command. Registered and
-     * owned by CommandManager. Delegates all accessors through CommandData.
-     * A command whose one argument is an item is picked from the command
+     * Persistent reference to one loaded console command. Registered and owned
+     * by CommandManager. Delegates all accessors through CommandData. A
+     * command whose one argument is an item is picked from the command
      * console's item tiles, one whose one argument is a vehicle from its
-     * vehicle tiles, one whose two arguments are a chunk's X and Y from its
-     * chunk fields, and one whose two arguments are a time unit and an amount
-     * to move it by from its dials.
+     * vehicle tiles, one whose one argument is a planet from the universe's
+     * planets, one whose one argument is a species from every species, one
+     * whose two arguments are a chunk's X and Y from its chunk fields, and one
+     * whose two arguments are a time unit and an amount to move it by from its
+     * dials.
      */
 
     // Internal
@@ -72,6 +74,16 @@ public class CommandHandle extends HandlePackage {
     public boolean takesVehicle() {
         return commandData.getArgumentCount() == 1
                 && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_VEHICLE);
+    }
+
+    public boolean takesPlanet() {
+        return commandData.getArgumentCount() == 1
+                && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_PLANET);
+    }
+
+    public boolean takesSpecies() {
+        return commandData.getArgumentCount() == 1
+                && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_SPECIES);
     }
 
     public boolean takesChunk() {

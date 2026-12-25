@@ -184,7 +184,7 @@ public class DevInfoSystem extends SystemPackage {
                 InfoSetting.DEV_INFO_FORMAT_DECIMAL,
                 altitude)));
         rows.add(text(InfoSetting.DEV_INFO_ROW_AIR_ABOVE, formatPercent(
-                SkyColorUtility.resolveAirAbove(altitude, worldHandle.getAtmosphereScaleHeight()))));
+                SkyColorUtility.resolveAirAbove(altitude, worldHandle.getAtmosphere()))));
         rows.add(text(InfoSetting.DEV_INFO_ROW_HORIZON_DIP, formatDegrees(Math.asin(
                 SkyColorUtility.resolveHorizonDip(altitude, GlobeUtility.resolvePlanetRadiusBlocks(worldHandle))))));
         rows.add(text(InfoSetting.DEV_INFO_ROW_SUN_ELEVATION, formatElevation(clockInstance.getSunDirection())));
@@ -194,11 +194,26 @@ public class DevInfoSystem extends SystemPackage {
         rows.add(text(InfoSetting.DEV_INFO_ROW_SUN_DISTANCE, String.format(
                 InfoSetting.DEV_INFO_FORMAT_SHARE,
                 clockHandle.getSolarDistance())));
-        rows.add(text(InfoSetting.DEV_INFO_ROW_MOON_ELEVATION, formatElevation(clockInstance.getMoonDirection())));
-        rows.add(text(InfoSetting.DEV_INFO_ROW_MOON_LIT, formatPercent(clockHandle.getLunarIllumination())));
-        rows.add(text(InfoSetting.DEV_INFO_ROW_MOON_SIZE, String.format(
+
+        for (int i = 0; i < clockHandle.getMoons().length; i++)
+            addMoonRows(clockHandle, clockInstance, i, rows);
+    }
+
+    private void addMoonRows(
+            ClockHandle clockHandle,
+            ClockInstance clockInstance,
+            int moon,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        String moonName = clockHandle.getMoons()[moon].getMoonName();
+
+        rows.add(text(moonName + InfoSetting.DEV_INFO_ROW_MOON_ELEVATION,
+                formatElevation(clockInstance.getMoonDirection(moon))));
+        rows.add(text(moonName + InfoSetting.DEV_INFO_ROW_MOON_LIT,
+                formatPercent(clockHandle.getLunarIllumination(moon))));
+        rows.add(text(moonName + InfoSetting.DEV_INFO_ROW_MOON_SIZE, String.format(
                 InfoSetting.DEV_INFO_FORMAT_SHARE,
-                clockHandle.getLunarSizeScale())));
+                clockHandle.getMoons()[moon].getApparentScale() * clockHandle.getLunarSizeScale(moon))));
     }
 
     private void addWeatherRows(GridInstance gridInstance, ObjectArrayList<CharacterViewRowStruct> rows) {

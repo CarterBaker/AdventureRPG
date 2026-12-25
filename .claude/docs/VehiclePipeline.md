@@ -20,6 +20,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `VehicleHullFormBranch` | Dry volume, columns, lumps, draft, righting arm |
 | `VehicleHullBranch` | Sea sampling, buoyancy, drag, flooding |
 | `VehicleRigBranch` | Rudder (steered or free), sails, braces, motors (throttle, spin, thrust), envelope (inflation, lift, drag), `isSteered`, `isPropelled`, `resolveApparentWind` |
+| `VehicleStarDriveBranch` | The star drive: turning, bearing and driving a ship in the sky, `leaveSky`, its voyage among the planets (`voyage`, `rideAlong`), `enterSky` onto another planet; breaking its fall at anchor |
 | `VehicleMooringBranch` | Anchors: payout and haul per anchor, biting the bottom, the Verlet cables (`stepAnchors`, `settleAnchors`), the taut cable's pull and drag, the capstan's turn; spawn pose |
 | `VehicleClothBranch` | Every sail and flag as Verlet cloth (`settle`, `step`, `toBase`) |
 | `util/VehicleVerletUtility` | The one link constraint every cable and cloth is held to (`holdLink`) |
@@ -44,7 +45,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightHullBranch` | Sections (per side, `laySections` / `resolveSection`), shell, bulwarks, waist and its rails, walls, railings and lips, stairs, ladders, boarding ladders, hatches, grates and glass floors (`layCovers`), roofs (`layRoofs`, `findRoofProblem`), the railings' posts and handrails (`addRailings`) and window panes (`addPanes`, both through `addArm`); their `find...Problem` rules |
 | `ShipwrightFittingBranch` | Doors, windows, gun platforms and their ports (`findPlatformProblem`), cannons (`findCannonProblem`), helm, capstan, rudder, anchors, hatch and port lids (`addPanel`, `resolveHingeSpin`), grates, glass floors, ladders, boarding ladders, windows glazed into `PANES` (`glazeWindow`), roofs (`addRoofs`), portholes (`addPortholes`), cargo |
 | `ShipwrightRigBranch` | Bowsprit, masts (foot, height, sails and nest worked out; a raft's short pole and small sail), crow's nests, shrouds (tapered to the mast), the ladder up each mast over its nest, stays and spring stays (`addSpringStays`), the flag over the tallest mast (`addFlag`) |
-| `ShipwrightDriveBranch` | The console (`addConsole`, `buildConsole`), every drive's rule (`findDriveProblem`) and build: inboard engines and their screws, outboard motors, fans, propellers (`buildPropeller`), the envelope, its mooring and tethers (`addEnvelope`, `buildEnvelope`) |
+| `ShipwrightDriveBranch` | The console (`addConsole`, `buildConsole`), every drive's rule (`findDriveProblem`) and build: inboard engines and their screws, outboard motors, fans, propellers (`buildPropeller`), the envelope, its mooring and tethers (`addEnvelope`, `buildEnvelope`), the star drive and its cage (`buildStarDrive`) |
 | `ShipwrightStyleBranch` | Dressing a compiled ship in its style (`dress`): its designs laid on the sails and flag (`layDesigns`), slots by role, piece and material, the hull cut into its four bands, the main deck |
 | `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm, console, capstan and drives among them, and every style's slice of hull (made as asked for, again once a style changes) |
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
@@ -57,7 +58,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   (with the height a slab piece keeps and its `ShipPieceShape`: merged blocks, a railing or a pane),
   `ShipwrightTab` (the catalogue's five tabs: fixed entries of tool, option and section, then a following tool's
   options), `ShipwrightTool` (a sided tool's one-side title, `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`,
-  `ShipDrive` (the four drives, listed among the furniture tool's items from `SHIPWRIGHT_ITEM_DRIVES`, `ofItem`,
+  `ShipDrive` (the five drives, listed among the furniture tool's items from `SHIPWRIGHT_ITEM_DRIVES`, `ofItem`,
   `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette, `applyStyle` for a style saved while the game
   runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`, `shipstyle/ShipStyleHandle` / `ShipStyleData` /
   `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager` (the list: the `designs` pack's tiles, then the
@@ -228,6 +229,14 @@ per block.
 
 ## Traps
 
+- **A voyage moves the frame, not the ship.** Between planets a ship's world position stays at the ceiling of the planet
+  it left and its `VoyageStruct`'s `SpaceFrameStruct` moves (`UniversePipeline.md`). Anything reading a ship's place
+  must ask `isUnderway()` first if height or ground matters to it.
+- **While a star drive runs** it takes the place of gravity, sails, motors, envelope and rudder
+  (`VehicleManager.applyBearing`); the hull's buoyancy and the ground still push.
+- **Above the highest block** a ship with a star drive steps without its chunk loaded; below it, it waits for the
+  ground like any vehicle, so it never falls through land still streaming.
+- **A vehicle of another planet** than the one being played neither steps nor draws.
 - **Cargo claims its cells in the solid grid.** `ShipwrightFittingBranch.verifyCargo` checks each cargo item
   against the grid `VehicleManager.buildSolidGrid` returns and then writes its cells into that same grid
   (`SHIPWRIGHT_CARGO_CLAIM_PART`), so a later item that overlaps fails as if it met the hull; no separate set.

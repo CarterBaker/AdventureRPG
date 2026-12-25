@@ -25,7 +25,10 @@ public class RiggedMeshStruct extends StructPackage {
      * repeats its third and is never read as a corner), a texture from the
      * mesh's palette and, when authored,
      * its own corner UVs, which of its corners are pinned for unwrapping,
-     * and the zone it is made of. Edges marked as seams, each a pair of
+     * the zone it is made of and the body part it belongs to, an index into
+     * the mesh's stamps. A mesh whose normals were authored by hand holds
+     * one packed normal a vertex, with the surface normal it was authored
+     * over so it turns with the skin when a tool moves it. Edges marked as seams, each a pair of
      * vertices, cut the surface into UV islands. Each vertex also carries
      * its mask channels, and named morph targets move vertices by sparse
      * deltas, so one mesh holds every face shape and expression a character
@@ -45,6 +48,10 @@ public class RiggedMeshStruct extends StructPackage {
     private final FloatArrayList influenceWeights;
     private final FloatArrayList masks;
 
+    // Normals
+    private final IntArrayList normals;
+    private final IntArrayList normalSurfaces;
+
     // Face
     private final IntArrayList faceVertices;
     private final IntArrayList faceCorners;
@@ -53,6 +60,10 @@ public class RiggedMeshStruct extends StructPackage {
     private final BooleanArrayList faceAuthoredUVs;
     private final IntArrayList faceUVPins;
     private final IntArrayList faceZones;
+    private final IntArrayList faceStamps;
+
+    // Stamps
+    private final ObjectArrayList<MeshStampStruct> meshStampStructs;
 
     // Seams
     private final LongOpenHashSet seams;
@@ -78,6 +89,10 @@ public class RiggedMeshStruct extends StructPackage {
         this.influenceWeights = new FloatArrayList();
         this.masks = new FloatArrayList();
 
+        // Normals
+        this.normals = new IntArrayList();
+        this.normalSurfaces = new IntArrayList();
+
         // Faces
         this.faceVertices = new IntArrayList();
         this.faceCorners = new IntArrayList();
@@ -86,6 +101,10 @@ public class RiggedMeshStruct extends StructPackage {
         this.faceAuthoredUVs = new BooleanArrayList();
         this.faceUVPins = new IntArrayList();
         this.faceZones = new IntArrayList();
+        this.faceStamps = new IntArrayList();
+
+        // Stamps
+        this.meshStampStructs = new ObjectArrayList<>();
 
         // Seams
         this.seams = new LongOpenHashSet();
@@ -119,6 +138,10 @@ public class RiggedMeshStruct extends StructPackage {
         influenceWeights.addAll(sourceRiggedMeshStruct.influenceWeights);
         masks.clear();
         masks.addAll(sourceRiggedMeshStruct.masks);
+        normals.clear();
+        normals.addAll(sourceRiggedMeshStruct.normals);
+        normalSurfaces.clear();
+        normalSurfaces.addAll(sourceRiggedMeshStruct.normalSurfaces);
         faceVertices.clear();
         faceVertices.addAll(sourceRiggedMeshStruct.faceVertices);
         faceCorners.clear();
@@ -133,6 +156,10 @@ public class RiggedMeshStruct extends StructPackage {
         faceUVPins.addAll(sourceRiggedMeshStruct.faceUVPins);
         faceZones.clear();
         faceZones.addAll(sourceRiggedMeshStruct.faceZones);
+        faceStamps.clear();
+        faceStamps.addAll(sourceRiggedMeshStruct.faceStamps);
+        meshStampStructs.clear();
+        meshStampStructs.addAll(sourceRiggedMeshStruct.meshStampStructs);
         seams.clear();
         seams.addAll(sourceRiggedMeshStruct.seams);
         setMorphs(sourceRiggedMeshStruct);
@@ -197,6 +224,8 @@ public class RiggedMeshStruct extends StructPackage {
         for (int i = 0; i < GeometrySetting.RIGGED_MESH_MASK_FLOATS; i++)
             masks.add(0f);
 
+        sizeNormals();
+
         return getVertexCount() - 1;
     }
 
@@ -206,6 +235,7 @@ public class RiggedMeshStruct extends StructPackage {
 
         copyInfluences(vertexIndex, copy);
         copyMasks(vertexIndex, copy);
+        copyNormal(vertexIndex, copy);
 
         return copy;
     }
@@ -263,6 +293,7 @@ public class RiggedMeshStruct extends StructPackage {
         influenceBones.size(kept * GeometrySetting.MAX_BONE_INFLUENCES);
         influenceWeights.size(kept * GeometrySetting.MAX_BONE_INFLUENCES);
         masks.size(kept * GeometrySetting.RIGGED_MESH_MASK_FLOATS);
+        sizeNormals();
         remapMorphs(remap);
 
         for (int i = 0; i < faceVertices.size(); i++) {
@@ -286,6 +317,7 @@ public class RiggedMeshStruct extends StructPackage {
         influenceBones.size(vertexCount * GeometrySetting.MAX_BONE_INFLUENCES);
         influenceWeights.size(vertexCount * GeometrySetting.MAX_BONE_INFLUENCES);
         masks.size(vertexCount * GeometrySetting.RIGGED_MESH_MASK_FLOATS);
+        sizeNormals();
     }
 
     private void moveVertex(int from, int to) {
@@ -293,6 +325,7 @@ public class RiggedMeshStruct extends StructPackage {
         setPosition(to, getX(from), getY(from), getZ(from));
         copyInfluences(from, to);
         copyMasks(from, to);
+        copyNormal(from, to);
     }
 
     public float getMask(int vertexIndex, int channel) {
@@ -418,6 +451,53 @@ public class RiggedMeshStruct extends StructPackage {
         }
     }
 
+    // Normals \\
+
+    public boolean hasNormals() {
+        return !normals.isEmpty();
+    }
+
+    public int getNormal(int vertexIndex) {
+        return normals.isEmpty() ? 0 : normals.getInt(vertexIndex);
+    }
+
+    public int getNormalSurface(int vertexIndex) {
+        return normalSurfaces.getInt(vertexIndex);
+    }
+
+    public void setNormal(int vertexIndex, int packedNormal) {
+
+        if (normals.isEmpty() && packedNormal == 0)
+            return;
+
+        normals.size(getVertexCount());
+        normalSurfaces.size(getVertexCount());
+        normals.set(vertexIndex, packedNormal);
+        normalSurfaces.set(vertexIndex, 0);
+    }
+
+    public void setNormalSurface(int vertexIndex, int packedSurface) {
+        normalSurfaces.set(vertexIndex, packedSurface);
+    }
+
+    private void copyNormal(int fromVertex, int toVertex) {
+
+        if (normals.isEmpty())
+            return;
+
+        normals.set(toVertex, normals.getInt(fromVertex));
+        normalSurfaces.set(toVertex, normalSurfaces.getInt(fromVertex));
+    }
+
+    private void sizeNormals() {
+
+        if (normals.isEmpty())
+            return;
+
+        normals.size(getVertexCount());
+        normalSurfaces.size(getVertexCount());
+    }
+
     // Influences \\
 
     public int getInfluenceCount(int vertexIndex) {
@@ -519,6 +599,7 @@ public class RiggedMeshStruct extends StructPackage {
         faceAuthoredUVs.add(false);
         faceUVPins.add(0);
         faceZones.add(MeshZone.SKIN.ordinal());
+        faceStamps.add(EngineSetting.INDEX_NOT_FOUND);
 
         return getFaceCount() - 1;
     }
@@ -534,7 +615,7 @@ public class RiggedMeshStruct extends StructPackage {
                 getFaceTexture(faceIndex));
 
         copyFaceUVs(faceIndex, copy);
-        setFaceZone(copy, getFaceZone(faceIndex));
+        copyFaceKind(faceIndex, copy);
 
         return copy;
     }
@@ -650,6 +731,20 @@ public class RiggedMeshStruct extends StructPackage {
         faceZones.set(faceIndex, zone.ordinal());
     }
 
+    public int getFaceStamp(int faceIndex) {
+        return faceStamps.getInt(faceIndex);
+    }
+
+    public void setFaceStamp(int faceIndex, int stampIndex) {
+        faceStamps.set(faceIndex, stampIndex);
+    }
+
+    public void copyFaceKind(int fromFace, int toFace) {
+
+        faceZones.set(toFace, faceZones.getInt(fromFace));
+        faceStamps.set(toFace, faceStamps.getInt(fromFace));
+    }
+
     public boolean hasAuthoredUVs(int faceIndex) {
         return faceAuthoredUVs.getBoolean(faceIndex);
     }
@@ -699,6 +794,40 @@ public class RiggedMeshStruct extends StructPackage {
         faceUVPins.set(toFace, faceUVPins.getInt(fromFace));
     }
 
+    // Stamps \\
+
+    public int getStampCount() {
+        return meshStampStructs.size();
+    }
+
+    public MeshStampStruct getStamp(int stampIndex) {
+        return meshStampStructs.get(stampIndex);
+    }
+
+    public int findStamp(String recordName, String side) {
+
+        for (int i = 0; i < meshStampStructs.size(); i++)
+            if (meshStampStructs.get(i).getRecordName().equals(recordName)
+                    && meshStampStructs.get(i).getSide().equals(side))
+                return i;
+
+        return EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public int resolveStamp(MeshStampStruct meshStampStruct) {
+
+        int stampIndex = findStamp(meshStampStruct.getRecordName(), meshStampStruct.getSide());
+
+        if (stampIndex == EngineSetting.INDEX_NOT_FOUND) {
+            meshStampStructs.add(meshStampStruct);
+            return meshStampStructs.size() - 1;
+        }
+
+        meshStampStructs.set(stampIndex, meshStampStruct);
+
+        return stampIndex;
+    }
+
     // UV Pins \\
 
     public boolean isCornerPinned(int faceIndex, int corner) {
@@ -743,6 +872,7 @@ public class RiggedMeshStruct extends StructPackage {
         faceAuthoredUVs.size(kept);
         faceUVPins.size(kept);
         faceZones.size(kept);
+        faceStamps.size(kept);
     }
 
     private void moveFace(int from, int to) {
@@ -752,7 +882,7 @@ public class RiggedMeshStruct extends StructPackage {
 
         faceCorners.set(to, faceCorners.getInt(from));
         faceTextures.set(to, faceTextures.getInt(from));
-        faceZones.set(to, faceZones.getInt(from));
+        copyFaceKind(from, to);
         copyFaceUVs(from, to);
     }
 

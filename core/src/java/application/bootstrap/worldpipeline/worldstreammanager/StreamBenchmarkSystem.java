@@ -126,6 +126,7 @@ public class StreamBenchmarkSystem extends SystemPackage {
     private void buildCorpus() {
 
         this.worldHandle = worldManager.getWorldHandleFromWorldName(WorldSetting.BENCHMARK_WORLD_NAME);
+        worldManager.openMap(worldHandle);
         this.airBlockId = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
 
         for (int i = 0; i < corpusChunks.length; i++) {

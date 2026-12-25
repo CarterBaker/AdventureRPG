@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
+import application.bootstrap.geometrypipeline.util.PackedNormalUtility;
 import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
@@ -488,6 +489,28 @@ class CharacterTopologyBranch extends BranchPackage {
         blendVertex(riggedMeshStruct, vertexIndex);
 
         return vertexIndex;
+    }
+
+    int addAverage(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices) {
+
+        int vertexIndex = riggedMeshStruct.addVertex(0f, 0f, 0f);
+
+        average(riggedMeshStruct, vertices, vertexIndex);
+
+        return vertexIndex;
+    }
+
+    void average(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices, int targetVertex) {
+
+        blendVertices.clear();
+        blendShares.clear();
+
+        for (int i = 0; i < vertices.size(); i++) {
+            blendVertices.add(vertices.getInt(i));
+            blendShares.add(1f / vertices.size());
+        }
+
+        blendVertex(riggedMeshStruct, targetVertex);
     }
 
     private void layFace(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
@@ -1266,12 +1289,34 @@ class CharacterTopologyBranch extends BranchPackage {
                 maskScratch[ch] += riggedMeshStruct.getMask(source, ch) * share;
         }
 
+        blendNormal(riggedMeshStruct, vertexIndex);
         blendMorphs(riggedMeshStruct, vertexIndex);
         characterWeightBranch.blend(riggedMeshStruct, blendVertices, blendShares, vertexIndex);
         CharacterMeshUtility.setRoundedPosition(riggedMeshStruct, vertexIndex, (float) x, (float) y, (float) z);
 
         for (int ch = 0; ch < maskScratch.length; ch++)
             riggedMeshStruct.setMask(vertexIndex, ch, maskScratch[ch]);
+    }
+
+    private void blendNormal(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
+
+        float x = 0f;
+        float y = 0f;
+        float z = 0f;
+        boolean authored = riggedMeshStruct.hasNormals();
+
+        for (int i = 0; i < blendVertices.size() && authored; i++) {
+
+            int normal = riggedMeshStruct.getNormal(blendVertices.getInt(i));
+            float share = blendShares.getFloat(i);
+
+            x += PackedNormalUtility.getAxis(normal, EngineSetting.AXIS_X) * share;
+            y += PackedNormalUtility.getAxis(normal, EngineSetting.AXIS_Y) * share;
+            z += PackedNormalUtility.getAxis(normal, EngineSetting.AXIS_Z) * share;
+            authored = normal != 0;
+        }
+
+        riggedMeshStruct.setNormal(vertexIndex, authored ? PackedNormalUtility.pack(x, y, z) : 0);
     }
 
     private void blendMorphs(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {

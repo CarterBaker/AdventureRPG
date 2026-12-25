@@ -94,7 +94,7 @@ class WorldPlacementBranch extends BranchPackage {
 
         WorldPlacementStruct nearestWorldPlacementStruct = worldEditorManager.findPlacementNear(
                 imageX, imageY,
-                WorldEditorSetting.WORLD_EDITOR_CLEAR_RADIUS_BLOCKS / WorldImagePointStruct.resolvePixelBlocks());
+                WorldEditorSetting.WORLD_EDITOR_CLEAR_RADIUS_BLOCKS / worldHandle.getBlocksPerPixel());
 
         if (nearestWorldPlacementStruct == null) {
             worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_NEAR);
@@ -224,12 +224,12 @@ class WorldPlacementBranch extends BranchPackage {
         WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
 
         infoManager.editEntry(
-                InfoSetting.INFO_SCHEMA_WORLDS,
+                InfoSetting.INFO_SCHEMA_PLANETS,
                 worldHandle.getWorldName(),
                 worldHandle.getWorldName(),
                 worldArpg -> WorldPlacementArpgUtility.writePlacements(worldArpg, placements));
 
-        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_PLANETS, worldHandle.getWorldName());
     }
 
     String getSaveRefusal() {
@@ -238,7 +238,7 @@ class WorldPlacementBranch extends BranchPackage {
 
     boolean reload(WorldHandle worldHandle) {
 
-        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_PLANETS, worldHandle.getWorldName());
 
         if (!worldManager.reloadPlacements(worldHandle))
             return false;

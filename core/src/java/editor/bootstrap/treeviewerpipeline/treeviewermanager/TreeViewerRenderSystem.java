@@ -79,7 +79,7 @@ public class TreeViewerRenderSystem extends SystemPackage {
     @Override
     protected void awake() {
 
-        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_SCENE, context.getWindow());
+        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_VIEWER, context.getWindow());
 
         // Materials
         this.barkMaterialID = materialManager.getMaterialIDFromMaterialName(TreeViewerSetting.MATERIAL_BARK);

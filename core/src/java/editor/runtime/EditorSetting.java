@@ -48,6 +48,7 @@ public class EditorSetting {
 
     // Scene Target
     public static final String FBO_EDITOR_SCENE = "EditorScene";
+    public static final String FBO_EDITOR_VIEWER = "EditorViewer";
 
     // Flat View
     public static final String MESH_EDITOR_VIEWPORT_QUAD = "editor/EditorViewportQuad";

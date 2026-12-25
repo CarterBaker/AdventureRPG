@@ -5,10 +5,10 @@ import engine.root.StructPackage;
 public class SeasonRangeStruct extends StructPackage {
 
     /*
-     * Anchors one season in the calendar year: its start month and day, and the
-     * daylight fraction at its center that bends the time-of-day curve. A
-     * season runs until the next one starts, wrapping at year end; its climate
-     * lives on its SeasonHandle.
+     * Anchors one of a planet's seasons in the calendar year: its start month
+     * and day, and the daylight fraction at its center that bends the
+     * time-of-day curve. A season runs until the next one starts, wrapping at
+     * year end; its climate lives on its SeasonHandle.
      */
 
     // Values

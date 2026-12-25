@@ -14,6 +14,7 @@ out vec4 FragColor;
 
 #include "includes/MacroWaterData.glsl"
 #include "liquid/includes/WaterShading.glsl"
+#include "includes/SpaceFade.glsl"
 
 void main() {
     if (!isMacroWaterOpen(vWorldPos.xz) || isDrawnByChunkGridAround(vWorldPos.xz))
@@ -28,5 +29,5 @@ void main() {
 
     vec3 foamEdges = max(fwidth(surface.foamValues), vec3(WATER_FOAM_EDGE_MIN));
 
-    FragColor = vec4(shadeWaterSurface(surface, foamEdges), 1.0);
+    FragColor = vec4(shadeWaterSurface(surface, foamEdges), 1.0 - resolveSpaceFade(surface.surfaceDistance));
 }

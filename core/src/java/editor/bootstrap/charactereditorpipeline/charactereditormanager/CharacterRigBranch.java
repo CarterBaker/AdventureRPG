@@ -287,13 +287,26 @@ class CharacterRigBranch extends BranchPackage {
     private void reload() {
 
         ArpgArrayStruct bones = getBonesArpg();
+        int previousBoneCount = boneCount;
+        boolean held = selectedBone >= 0 && selectedBone < boneCount;
+        String selectedName = held ? boneNames.get(selectedBone) : "";
+        String parentName = held && getParent(selectedBone) != EngineSetting.INDEX_NOT_FOUND
+                ? boneNames.get(getParent(selectedBone))
+                : "";
 
         this.boneCount = bones != null ? bones.size() : 0;
 
         for (int i = 0; i < boneCount; i++)
             readBone(i, bones.get(i).getAsObject());
 
-        if (selectedBone >= boneCount)
+        if (held && boneCount != previousBoneCount) {
+
+            int kept = findBone(selectedName);
+
+            this.selectedBone = kept != EngineSetting.INDEX_NOT_FOUND ? kept : findBone(parentName);
+        }
+
+        if (selectedBone == EngineSetting.INDEX_NOT_FOUND || selectedBone >= boneCount)
             this.selectedBone = boneCount > 0 ? 0 : EngineSetting.INDEX_NOT_FOUND;
 
         characterColliderBranch.reload(getRigArpg());
@@ -457,26 +470,56 @@ class CharacterRigBranch extends BranchPackage {
             return false;
 
         characterViewHistoryStruct.begin(rigArpg);
+        holdGestureStart();
+
+        return true;
+    }
+
+    boolean beginExtrude(boolean mirror) {
+
+        ArpgObjectStruct rigArpg = getRigArpg();
+
+        if (rigArpg == null || selectedBone == EngineSetting.INDEX_NOT_FOUND || refuseShared())
+            return false;
+
+        characterViewHistoryStruct.begin(rigArpg);
+        TransformUtility.getTranslation(worldMatrices.get(selectedBone), gesturePosition);
+        addBone(gesturePosition);
+
+        if (mirror && !resolveSide(boneNames.get(selectedBone)).isEmpty())
+            mirrorBone(selectedBone);
+
+        holdGestureStart();
+
+        return true;
+    }
+
+    private void holdGestureStart() {
+
         gesturePosition.set(positions.get(selectedBone));
         gestureRotation.set(rotations.get(selectedBone));
         gestureSize.set(sizes.get(selectedBone));
         resolveParentRotation(selectedBone, gestureParentRotation);
         gestureParentInverse.set(gestureParentRotation).inverse();
-
-        return true;
     }
 
-    void moveGesture(Vector3 worldMove) {
+    void moveGesture(Vector3 worldMove, boolean mirror) {
 
         int boneIndex = selectedBone;
+        int twin = mirror ? findTwin(boneIndex) : EngineSetting.INDEX_NOT_FOUND;
 
         TransformUtility.transformDirection(gestureParentInverse, worldMove.x, worldMove.y, worldMove.z,
                 vectorScratch);
         vectorScratch.add(gesturePosition);
-        edit(
-                bones -> writeVector(
-                        bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
-                        vectorScratch));
+        edit(bones -> {
+
+            writeVector(bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                    vectorScratch);
+
+            if (twin != EngineSetting.INDEX_NOT_FOUND)
+                writeVector(bones.get(twin).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_POSITION,
+                        vectorScratch.set(-vectorScratch.x, vectorScratch.y, vectorScratch.z));
+        });
     }
 
     void rotateGesture(Matrix4 worldTurn, boolean mirror) {
@@ -493,24 +536,30 @@ class CharacterRigBranch extends BranchPackage {
             writeVector(bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION,
                     vectorScratch);
 
-            if (twin != EngineSetting.INDEX_NOT_FOUND && twin != boneIndex)
+            if (twin != EngineSetting.INDEX_NOT_FOUND)
                 writeVector(bones.get(twin).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_ROTATION,
                         vectorScratch.set(vectorScratch.x, -vectorScratch.y, -vectorScratch.z));
         });
     }
 
-    void scaleGesture(float factorX, float factorY, float factorZ) {
+    void scaleGesture(float factorX, float factorY, float factorZ, boolean mirror) {
 
         int boneIndex = selectedBone;
+        int twin = mirror ? findTwin(boneIndex) : EngineSetting.INDEX_NOT_FOUND;
 
         vectorScratch.set(
                 Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.x * factorX),
                 Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.y * factorY),
                 Math.max(CharacterEditorSetting.CHARACTER_RIG_SIZE_MIN, gestureSize.z * factorZ));
-        edit(
-                bones -> writeVector(
-                        bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE,
-                        vectorScratch));
+        edit(bones -> {
+
+            writeVector(bones.get(boneIndex).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE,
+                    vectorScratch);
+
+            if (twin != EngineSetting.INDEX_NOT_FOUND)
+                writeVector(bones.get(twin).getAsObject(), CharacterEditorSetting.CHARACTER_EDITOR_FIELD_SIZE,
+                        vectorScratch);
+        });
     }
 
     void endGesture() {

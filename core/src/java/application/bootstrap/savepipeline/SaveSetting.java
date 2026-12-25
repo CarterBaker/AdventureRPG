@@ -12,8 +12,11 @@ public class SaveSetting {
     public static final float WORLD_MEMORY_REGARD_KNOWN_SCALE = 6f;
     public static final float WORLD_MEMORY_NAME_KEPT_YEARS = 2f;
 
+    // Universe Save Branch
+    public static final long EPOCH_NONE = Long.MIN_VALUE;
+    public static final String UNIVERSE_SAVE_KEY_EPOCH = "epoch";
+
     // World Memory Instance
-    public static final long WORLD_EPOCH_NONE = Long.MIN_VALUE;
     public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
     public static final double WORLD_MEMORY_NEVER_TAKEN = Double.POSITIVE_INFINITY;
 
@@ -78,7 +81,6 @@ public class SaveSetting {
     public static final String PLAYER_SAVE_KEY_Y = "y";
 
     // World Memory Branch
-    public static final String WORLD_MEMORY_KEY_EPOCH = "epoch";
     public static final String WORLD_MEMORY_KEY_BEINGS = "beings";
     public static final String WORLD_MEMORY_KEY_FALLEN = "fallen";
     public static final String WORLD_MEMORY_KEY_TAKEN = "taken";

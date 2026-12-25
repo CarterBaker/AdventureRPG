@@ -17,13 +17,12 @@
  */
 
 #include "surface/includes/SurfaceTessellationTier.glsl"
+#include "surface/includes/ColumnCode.glsl"
 
 const float BEVEL_RADIUS           = 0.25;
 const float WINDOW_HALF_CELL       = ENGINE_SUB_BLOCK_SIZE * 0.5;
 const float BEVEL_EDGE_ACTIVATION  = BEVEL_RADIUS * (sqrt(2.0) - 1.0);
 const float ERODED_CORE_SEARCH_START = 1e9;
-const int   EDGE_ENTRY_MASK        = (1 << ENGINE_GEOMETRY_EDGE_BITS_PER_CELL) - 1;
-const int   COLUMN_STATE_MASK      = (1 << ENGINE_SUB_CELL_COLUMN_FRONT_SHIFT) - 1;
 const int   WINDOW_BIT_X           = 1;
 const int   WINDOW_BIT_Y           = 2;
 const int   WINDOW_BIT_Z           = 4;
@@ -39,44 +38,6 @@ struct SurfaceWindow {
     int  artificial;
     int  seam;
 };
-
-int toEdgeEntry(int subIndex, int cellsPerEntry) {
-    return (cellsPerEntry == 2) ? ((subIndex + 1) >> 1) : subIndex;
-}
-
-int readColumnCode(float lowWord, float highWord, int entry) {
-    if (entry < ENGINE_GEOMETRY_EDGE_CELLS_PER_WORD)
-        return (int(lowWord) >> (entry * ENGINE_GEOMETRY_EDGE_BITS_PER_CELL)) & EDGE_ENTRY_MASK;
-
-    int highEntry = entry - ENGINE_GEOMETRY_EDGE_CELLS_PER_WORD;
-
-    return (int(highWord) >> (highEntry * ENGINE_GEOMETRY_EDGE_BITS_PER_CELL)) & EDGE_ENTRY_MASK;
-}
-
-int resolveColumnCode(
-    int columnA, int columnB,
-    int sizeASub, int sizeBSub, int cellsPerEntry,
-    vec4 edgeLow, vec4 edgeHigh) {
-    bool insideA = columnA >= 0 && columnA < sizeASub;
-    bool insideB = columnB >= 0 && columnB < sizeBSub;
-
-    if (insideA && insideB)
-        return ENGINE_SUB_CELL_COLUMN_BEHIND_SAME;
-
-    if (!insideA) {
-        bool lowSide = columnA < 0;
-        return readColumnCode(
-            lowSide ? edgeLow.x : edgeLow.y,
-            lowSide ? edgeHigh.x : edgeHigh.y,
-            toEdgeEntry(columnB + 1, cellsPerEntry));
-    }
-
-    bool lowSide = columnB < 0;
-    return readColumnCode(
-        lowSide ? edgeLow.z : edgeLow.w,
-        lowSide ? edgeHigh.z : edgeHigh.w,
-        toEdgeEntry(columnA + 1, cellsPerEntry));
-}
 
 int toWindowBit(vec3 offset) {
     return (offset.x > 0.0 ? WINDOW_BIT_X : 0) | (offset.y > 0.0 ? WINDOW_BIT_Y : 0)
@@ -121,6 +82,9 @@ SurfaceWindow buildSurfaceWindow(
 
             if (behindState == ENGINE_SUB_CELL_COLUMN_BEHIND_ARTIFICIAL)
                 window.artificial |= behindBit;
+
+            if (frontState == ENGINE_SUB_CELL_COLUMN_FRONT_SKY)
+                frontState = ENGINE_SUB_CELL_COLUMN_FRONT_EMPTY;
 
             if (behindState == ENGINE_SUB_CELL_COLUMN_BEHIND_NATURAL
                 && frontState == ENGINE_SUB_CELL_COLUMN_FRONT_EMPTY)

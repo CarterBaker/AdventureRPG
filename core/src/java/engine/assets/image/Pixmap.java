@@ -14,8 +14,11 @@ public class Pixmap {
 
     /*
      * CPU-side RGBA8888 pixel buffer. Loaded from file or allocated blank.
-     * Owns a direct ByteBuffer ready for GPU upload. Dispose is a no-op —
-     * GC handles the direct buffer at session end.
+     * Owns a direct ByteBuffer ready for GPU upload. Dispose is a no-op — GC
+     * handles the direct buffer at session end. The image can also be read and
+     * put back a square tile at a time, which is how an edit's history keeps
+     * the pixels it changed. An image too large to hold flat is a TilePixmap,
+     * which keeps no buffer of its own.
      */
 
     public enum Format {
@@ -25,16 +28,29 @@ public class Pixmap {
     // Dimensions
     private final int width;
     private final int height;
+    private final int tileColumns;
 
     // Pixels
     private final ByteBuffer pixels;
 
     // Constructor \\
 
+    protected Pixmap(int width, int height) {
+
+        // Dimensions
+        this.width = width;
+        this.height = height;
+        this.tileColumns = PixmapTileUtility.toTileCount(width);
+
+        // Pixels
+        this.pixels = null;
+    }
+
     public Pixmap(int width, int height, Format format) {
 
         this.width = width;
         this.height = height;
+        this.tileColumns = PixmapTileUtility.toTileCount(width);
         this.pixels = BufferUtility.newByteBuffer(width * height * EngineSetting.COLOR_CHANNEL_COUNT);
     }
 
@@ -50,6 +66,7 @@ public class Pixmap {
 
         this.width = image.getWidth();
         this.height = image.getHeight();
+        this.tileColumns = PixmapTileUtility.toTileCount(width);
         this.pixels = BufferUtility.newByteBuffer(width * height * EngineSetting.COLOR_CHANNEL_COUNT);
 
         PixmapUtility.writeRGBA(image, false, pixels);
@@ -65,6 +82,38 @@ public class Pixmap {
         pixels.put(index + EngineSetting.RGBA_GREEN_OFFSET, (byte) (rgba8888 >> EngineSetting.RGBA_GREEN_SHIFT));
         pixels.put(index + EngineSetting.RGBA_BLUE_OFFSET, (byte) (rgba8888 >> EngineSetting.RGBA_BLUE_SHIFT));
         pixels.put(index + EngineSetting.RGBA_ALPHA_OFFSET, (byte) rgba8888);
+    }
+
+    // Tiles \\
+
+    public PixmapTileStruct captureTile(int tileIndex) {
+        return PixmapTileUtility.buildTile(this, tileIndex);
+    }
+
+    public void restoreTile(int tileIndex, PixmapTileStruct pixmapTileStruct) {
+
+        int originX = tileIndex % tileColumns << EngineSetting.PIXMAP_TILE_SHIFT;
+        int originY = tileIndex / tileColumns << EngineSetting.PIXMAP_TILE_SHIFT;
+        int columns = Math.min(EngineSetting.PIXMAP_TILE_SIDE, width - originX);
+        int rows = Math.min(EngineSetting.PIXMAP_TILE_SIDE, height - originY);
+
+        for (int y = 0; y < rows; y++)
+            for (int x = 0; x < columns; x++)
+                drawPixel(originX + x, originY + y,
+                        pixmapTileStruct.getColor(y << EngineSetting.PIXMAP_TILE_SHIFT | x));
+    }
+
+    // Read \\
+
+    public void readPixels(int x, int y, int columns, int rows, ByteBuffer out) {
+
+        int rowBytes = columns * EngineSetting.BYTES_PER_PIXEL_RGBA;
+
+        for (int row = 0; row < rows; row++) {
+            out.put(
+                    out.position(), pixels, ((y + row) * width + x) * EngineSetting.BYTES_PER_PIXEL_RGBA, rowBytes);
+            out.position(out.position() + rowBytes);
+        }
     }
 
     // Accessible \\
@@ -91,6 +140,14 @@ public class Pixmap {
 
     public int getHeight() {
         return height;
+    }
+
+    public int getTileColumns() {
+        return tileColumns;
+    }
+
+    public int getTileIndex(int x, int y) {
+        return (y >> EngineSetting.PIXMAP_TILE_SHIFT) * tileColumns + (x >> EngineSetting.PIXMAP_TILE_SHIFT);
     }
 
     public ByteBuffer getPixels() {

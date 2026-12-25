@@ -40,6 +40,7 @@ import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.TabBran
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ToolBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.TransitionsBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.TreeViewerBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ViewCameraBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.WorldEditorBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.WorldMapBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.search.EditorSearchBranch;
@@ -109,5 +110,6 @@ public class EditorMenuEventsManager extends ManagerPackage {
         create(DialogueTrainerBranch.class);
         create(TransitionsBranch.class);
         create(MaterialsBranch.class);
+        create(ViewCameraBranch.class);
     }
 }

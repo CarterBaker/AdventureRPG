@@ -206,7 +206,7 @@ public enum CharacterEditorMode {
     }
 
     public boolean editsEdges() {
-        return toolCanvas == ToolCanvas.CHARACTER_TOPOLOGY;
+        return toolCanvas == ToolCanvas.CHARACTER_TOPOLOGY || toolCanvas == ToolCanvas.CHARACTER_MESH;
     }
 
     public boolean placesParts() {

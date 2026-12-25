@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.geometrypipeline.util.PackedNormalUtility;
 import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -15,25 +16,19 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 class RiggedMeshGeometryUtility extends EngineUtility {
 
     /*
-     * Builds a rigged mesh into the shared, packed vertex data the skinned
-     * shader reads. Every quad corner is packed into RIGGED_MESH_VERTEX_INTS
-     * words: its position as floats, its UV snapped to its tile as normalised
-     * shorts, bone indices as bytes, bone weights as normalised bytes summing
-     * to one, a smooth normal in one 10-bit-per-axis word, where its vertex's
-     * morph entries start and how many there are, its face's zone with the
-     * tile its texture is drawn from, and its vertex's mask channels as
-     * normalised bytes. Corners whose words all match become one indexed
-     * vertex, so a vertex is stored once however many quads meet at it. The
-     * normal is the sum of the face normals meeting at the corner's exact
-     * position within the smoothing angle, so a low-poly body shades as one
-     * continuous surface (a mesh file that stores its corners' normals hands
-     * them in and none are computed); authored winding is free to vary, so each face is
-     * turned to the corner's own side before it is added and only the line of
-     * the result is kept, which the shader turns toward the face it shades.
-     * The morph entries — a delta and the morph it belongs to, grouped vertex
-     * by vertex — fill the entry list the mesh's morph texture is made from.
-     * Texture tiles arrive resolved, RIGGED_MESH_TILE_INTS per palette entry:
-     * the tile ID and its size.
+     * Builds a rigged mesh into the shared, packed vertex data the skinned shader reads. Every quad corner is packed
+     * into RIGGED_MESH_VERTEX_INTS words: its position as floats, its UV snapped to its tile as normalised shorts, bone
+     * indices as bytes, bone weights as normalised bytes summing to one, a smooth normal in one 10-bit-per-axis word,
+     * where its vertex's morph entries start and how many there are, its face's zone with the tile its texture is drawn
+     * from, and its vertex's mask channels as normalised bytes. Corners whose words all match become one indexed
+     * vertex, so a vertex is stored once however many quads meet at it. The normal is the sum of the face normals
+     * meeting at the corner's exact position within the smoothing angle, so a low-poly body shades as one continuous
+     * surface (a mesh file that stores its corners' normals hands them in and none are computed, and a vertex whose
+     * normal was authored keeps it, turned as far as the surface under it has turned since); authored winding is free
+     * to vary, so each face is turned to the corner's own side before it is added and only the line of the result is
+     * kept, which the shader turns toward the face it shades. The morph entries — a delta and the morph it belongs to,
+     * grouped vertex by vertex — fill the entry list the mesh's morph texture is made from. Texture tiles arrive
+     * resolved, RIGGED_MESH_TILE_INTS per palette entry: the tile ID and its size.
      */
 
     // Build \\
@@ -55,10 +50,8 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         vertices.ensureCapacity(cornerCount * GeometrySetting.RIGGED_MESH_VERTEX_INTS);
         indices.ensureCapacity(faceCount * RenderSetting.QUAD_INDEX_COUNT);
 
-        if (storedNormals == null) {
-            resolveFaceNormals(riggedMeshStruct, riggedMeshScratchStruct.faceNormals);
-            resolvePositionGroups(riggedMeshStruct, riggedMeshScratchStruct);
-        }
+        if (storedNormals == null)
+            resolveNormals(riggedMeshStruct, riggedMeshScratchStruct);
 
         resolveMorphEntries(riggedMeshStruct, riggedMeshScratchStruct.vertexMorphStarts, morphEntries);
         clearVertexTable(riggedMeshScratchStruct, cornerCount);
@@ -88,14 +81,23 @@ class RiggedMeshGeometryUtility extends EngineUtility {
             RiggedMeshScratchStruct riggedMeshScratchStruct,
             int[] normals) {
 
-        resolveFaceNormals(riggedMeshStruct, riggedMeshScratchStruct.faceNormals);
-        resolvePositionGroups(riggedMeshStruct, riggedMeshScratchStruct);
+        resolveNormals(riggedMeshStruct, riggedMeshScratchStruct);
 
         for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
-                normals[f * RenderSetting.QUAD_VERTEX_COUNT + c] = packSmoothNormal(
-                        f, riggedMeshScratchStruct.vertexGroups.getInt(riggedMeshStruct.getFaceVertex(f, c)),
-                        riggedMeshScratchStruct);
+                normals[f * RenderSetting.QUAD_VERTEX_COUNT + c] = resolveCornerNormal(
+                        riggedMeshStruct, f, riggedMeshStruct.getFaceVertex(f, c), riggedMeshScratchStruct);
+    }
+
+    static void settleNormals(RiggedMeshStruct riggedMeshStruct, RiggedMeshScratchStruct riggedMeshScratchStruct) {
+
+        if (!riggedMeshStruct.hasNormals())
+            return;
+
+        resolveNormals(riggedMeshStruct, riggedMeshScratchStruct);
+
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+            riggedMeshStruct.setNormal(v, riggedMeshScratchStruct.vertexNormals.getInt(v));
     }
 
     // Packing \\
@@ -134,8 +136,7 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         packed[GeometrySetting.RIGGED_MESH_VERTEX_WEIGHTS] = packWeights(riggedMeshStruct, vertexIndex);
         packed[GeometrySetting.RIGGED_MESH_VERTEX_NORMAL] = storedNormals != null
                 ? storedNormals[faceIndex * RenderSetting.QUAD_VERTEX_COUNT + corner]
-                : packSmoothNormal(faceIndex, riggedMeshScratchStruct.vertexGroups.getInt(vertexIndex),
-                riggedMeshScratchStruct);
+                : resolveCornerNormal(riggedMeshStruct, faceIndex, vertexIndex, riggedMeshScratchStruct);
         packed[GeometrySetting.RIGGED_MESH_VERTEX_MORPH_START] = morphStart;
         packed[GeometrySetting.RIGGED_MESH_VERTEX_MORPH_COUNT] =
                 riggedMeshScratchStruct.vertexMorphStarts.getInt(vertexIndex + 1) - morphStart;
@@ -305,6 +306,82 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
     // Normals \\
 
+    private static void resolveNormals(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshScratchStruct riggedMeshScratchStruct) {
+
+        resolveFaceNormals(riggedMeshStruct, riggedMeshScratchStruct.faceNormals);
+        resolvePositionGroups(riggedMeshStruct, riggedMeshScratchStruct);
+
+        if (riggedMeshStruct.hasNormals())
+            resolveAuthoredNormals(riggedMeshStruct, riggedMeshScratchStruct);
+    }
+
+    private static void resolveAuthoredNormals(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshScratchStruct riggedMeshScratchStruct) {
+
+        IntArrayList vertexNormals = riggedMeshScratchStruct.vertexNormals;
+
+        vertexNormals.clear();
+
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
+
+            int normal = riggedMeshStruct.getNormal(v);
+
+            if (normal != 0) {
+
+                int surface = packSurfaceNormal(
+                        riggedMeshScratchStruct.vertexGroups.getInt(v), riggedMeshScratchStruct);
+
+                if (riggedMeshStruct.getNormalSurface(v) == 0)
+                    riggedMeshStruct.setNormalSurface(v, surface);
+
+                normal = PackedNormalUtility.turn(normal, riggedMeshStruct.getNormalSurface(v), surface);
+            }
+
+            vertexNormals.add(normal);
+        }
+    }
+
+    private static int packSurfaceNormal(int group, RiggedMeshScratchStruct riggedMeshScratchStruct) {
+
+        float[] faceNormals = riggedMeshScratchStruct.faceNormals.elements();
+        int start = riggedMeshScratchStruct.groupStarts.getInt(group);
+        int end = riggedMeshScratchStruct.groupStarts.getInt(group + 1);
+        float sumX = 0f;
+        float sumY = 0f;
+        float sumZ = 0f;
+
+        for (int e = start; e < end; e++) {
+
+            int face = riggedMeshScratchStruct.groupFaces.getInt(e) * GeometrySetting.SKINNED_NORMAL_FLOATS;
+            float x = faceNormals[face];
+            float y = faceNormals[face + EngineSetting.AXIS_Y];
+            float z = faceNormals[face + EngineSetting.AXIS_Z];
+            float side = sumX * x + sumY * y + sumZ * z < 0f ? -1f : 1f;
+
+            sumX += x * side;
+            sumY += y * side;
+            sumZ += z * side;
+        }
+
+        return PackedNormalUtility.pack(sumX, sumY, sumZ);
+    }
+
+    private static int resolveCornerNormal(
+            RiggedMeshStruct riggedMeshStruct,
+            int faceIndex,
+            int vertexIndex,
+            RiggedMeshScratchStruct riggedMeshScratchStruct) {
+
+        if (riggedMeshStruct.getNormal(vertexIndex) != 0)
+            return riggedMeshScratchStruct.vertexNormals.getInt(vertexIndex);
+
+        return packSmoothNormal(
+                faceIndex, riggedMeshScratchStruct.vertexGroups.getInt(vertexIndex), riggedMeshScratchStruct);
+    }
+
     private static void resolveFaceNormals(RiggedMeshStruct riggedMeshStruct, FloatArrayList faceNormals) {
 
         faceNormals.clear();
@@ -359,18 +436,7 @@ class RiggedMeshGeometryUtility extends EngineUtility {
             sumZ = faceNormals[self + EngineSetting.AXIS_Z];
         }
 
-        float length = (float) Math.sqrt(sumX * sumX + sumY * sumY + sumZ * sumZ);
-
-        if (length <= 0f)
-            return 0;
-
-        return packAxis(sumX / length)
-                | packAxis(sumY / length) << GeometrySetting.RIGGED_MESH_NORMAL_BITS
-                | packAxis(sumZ / length) << (GeometrySetting.RIGGED_MESH_NORMAL_BITS * EngineSetting.AXIS_Z);
-    }
-
-    private static int packAxis(float value) {
-        return Math.round(value * GeometrySetting.RIGGED_MESH_NORMAL_SCALE) & GeometrySetting.RIGGED_MESH_NORMAL_MASK;
+        return PackedNormalUtility.pack(sumX, sumY, sumZ);
     }
 
     private static float resolveAlignment(float[] faceNormals, int a, int b) {

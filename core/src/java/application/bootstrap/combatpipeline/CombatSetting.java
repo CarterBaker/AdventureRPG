@@ -44,8 +44,12 @@ public class CombatSetting {
     public static final float CRIT_DAMAGE_MULTIPLIER = 2f;
     public static final String DAMAGE_TYPE_ASPHYXIATION = "asphyxiation";
     public static final String DAMAGE_TYPE_BLUNT = "blunt";
+    public static final String DAMAGE_TYPE_COLD = "cold";
     public static final String DAMAGE_TYPE_DROWNING = "drowning";
     public static final String DAMAGE_TYPE_FALL = "fall";
+    public static final String DAMAGE_TYPE_HEAT = "heat";
+    public static final String DAMAGE_TYPE_POISON = "poison";
+    public static final String DAMAGE_TYPE_PRESSURE = "pressure";
     public static final float DEFAULT_ATTACK_ARC = 0f;
     public static final float DEFAULT_ATTACK_DAMAGE = 1f;
     public static final float DEFAULT_ATTACK_REACH = 1f;
@@ -102,6 +106,8 @@ public class CombatSetting {
     public static final int PROJECTILE_RENDER_CHUNK_RADIUS = 2;
     public static final float PROJECTILE_SNAP_EPSILON = 0.001f;
     public static final float PROJECTILE_STRIKE_REBOUND = 0.2f;
+    public static final int PROJECTILE_SHATTER_FLAKES = 26;
+    public static final float PROJECTILE_SHATTER_FLAKE_SPEED = 3f;
     public static final float PROJECTILE_SURFACE_OFFSET = 0.001f;
 
     // Attack Branch

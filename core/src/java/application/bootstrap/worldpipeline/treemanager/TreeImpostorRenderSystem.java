@@ -200,9 +200,10 @@ public class TreeImpostorRenderSystem extends SystemPackage {
             WindowInstance windowInstance = grids.get(i).getWindowInstance();
             FBOInstance worldFBOInstance = grids.get(i).getRenderTargetFbo();
 
-            if (windowInstance == null || worldFBOInstance == null)
+            if (windowInstance == null || worldFBOInstance == null || grids.get(i).isGroundHidden())
                 continue;
 
+            materialInstance.setUBO(grids.get(i).getSnowDataUBO());
             renderManager.ensureFboRendered(worldFBOInstance, windowInstance);
             renderManager.pushCompositeCall(materialInstance, compositeBufferInstance, worldFBOInstance,
                     windowInstance);

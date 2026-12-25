@@ -14,7 +14,7 @@ class RiggedMeshScratchStruct extends StructPackage {
 
     /*
      * Reusable working storage for building a rigged mesh's vertex data: each
-     * face's area-weighted normal, the position group every vertex falls in,
+     * face's area-weighted normal, each vertex's authored one, the position group every vertex falls in,
      * and the corners of each group laid out group by group, so the normals
      * smoothed across a shared position are summed without allocating,
      * where each vertex's morph entries start, the corner being packed, the
@@ -26,6 +26,7 @@ class RiggedMeshScratchStruct extends StructPackage {
 
     // Normals
     final FloatArrayList faceNormals;
+    final IntArrayList vertexNormals;
 
     // Position Groups
     final ObjectArrayList<Vector3> positionKeys;
@@ -54,6 +55,7 @@ class RiggedMeshScratchStruct extends StructPackage {
 
         // Normals
         this.faceNormals = new FloatArrayList();
+        this.vertexNormals = new IntArrayList();
 
         // Position Groups
         this.positionKeys = new ObjectArrayList<>();

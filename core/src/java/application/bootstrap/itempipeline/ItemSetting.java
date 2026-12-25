@@ -53,6 +53,8 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_CATEGORY = "category";
     public static final String ITEM_DEFINITION_KEY_WEIGHT = "weight";
     public static final String ITEM_DEFINITION_KEY_SOLID = "solid";
+    public static final String ITEM_DEFINITION_KEY_SHATTERS_INTO = "shatters_into";
+    public static final String ITEM_SHATTERS_NONE = "";
     public static final String ITEM_DEFINITION_KEY_FIT = "fit";
     public static final String ITEM_DEFINITION_KEY_STATS = "stats";
     public static final String ITEM_DEFINITION_KEY_PLANTS = "plants";

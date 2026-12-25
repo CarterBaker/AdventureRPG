@@ -38,9 +38,10 @@ class SurfaceEmissionBranch extends BranchPackage {
      * coverage word carries the cell's covering and level on an upper face,
      * on an upright face only when the covering has side tiles, and never on
      * a lower face; a content shows on every face of the block holding it.
-     * resolveCoverageWord() and resolveContent() are the definitions both
-     * merge passes compare, so a merged quad never spans two coverages or two
-     * contents. Every value is a local, so builder threads emit through it at
+     * An upper face open to the sky carries the sky bit, the ground snow lies
+     * on. resolveCoverageWord(), resolveContent() and resolveSkyBit() are the
+     * definitions both merge passes compare, so a merged quad never spans two
+     * coverages, two contents or a roof's edge. Every value is a local, so builder threads emit through it at
      * once.
      */
 
@@ -67,6 +68,7 @@ class SurfaceEmissionBranch extends BranchPackage {
     private int edgeUnitShift;
     private int contentShift;
     private int tileShift;
+    private int skyBitMask;
 
     // Internal \\
 
@@ -89,6 +91,7 @@ class SurfaceEmissionBranch extends BranchPackage {
         this.edgeUnitShift = GeometrySetting.GEOMETRY_META_EDGE_UNIT_SHIFT;
         this.contentShift = GeometrySetting.GEOMETRY_META_CONTENT_SHIFT;
         this.tileShift = GeometrySetting.QUAD_RECORD_TILE_SHIFT;
+        this.skyBitMask = 1 << GeometrySetting.QUAD_RECORD_SKY_SHIFT;
     }
 
     @Override
@@ -161,6 +164,7 @@ class SurfaceEmissionBranch extends BranchPackage {
         int encodedFace = resolveEncodedFace(blockHandle, faceDirection, orientation);
         int coverageWord = resolveCoverageWord(subChunkInstance, cellXYZ, faceDirection);
         short content = resolveContent(subChunkInstance, cellXYZ);
+        int skyBit = resolveSkyBit(subCellGridStruct, originSubX, originSubY, originSubZ, faceDirection);
 
         // Edge columns
         int lastA = sizeA - 1;
@@ -198,7 +202,7 @@ class SurfaceEmissionBranch extends BranchPackage {
 
         records.add(QuadRecordUtility.packPosition(originSubX, originSubY, originSubZ));
         records.add(meta);
-        records.add(coverageWord | (textureHandle.getTileID() << tileShift));
+        records.add(coverageWord | skyBit | (textureHandle.getTileID() << tileShift));
         QuadRecordUtility.addWords(records, vert0Color, vert1Color, vert2Color, vert3Color);
         QuadRecordUtility.addWords(records, toLowWord(edgeA0), toLowWord(edgeA1), toLowWord(edgeB0),
                 toLowWord(edgeB1));
@@ -338,6 +342,16 @@ class SurfaceEmissionBranch extends BranchPackage {
             return WorldSetting.COVERAGE_NONE;
 
         return CoverageUtility.toVertexWord(coverage, true);
+    }
+
+    // Sky \\
+
+    int resolveSkyBit(
+            SubCellGridStruct subCellGridStruct,
+            int subX, int subY, int subZ,
+            Direction3Vector faceDirection) {
+        return faceDirection == Direction3Vector.UP
+                && subCellSampleBranch.isSkyOpen(subCellGridStruct, subX, subY + 1, subZ) ? skyBitMask : 0;
     }
 
     // Content \\

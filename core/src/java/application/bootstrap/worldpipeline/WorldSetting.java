@@ -147,6 +147,8 @@ public class WorldSetting {
     public static final String BIOME_KEY_HABITABILITY = "habitability";
     public static final float DEFAULT_BIOME_HABITABILITY = 1f;
     public static final float BIOME_OCEAN_HABITABILITY = 0f;
+    public static final float DEFAULT_BIOME_TEMPERATURE = 0f;
+    public static final String BIOME_KEY_TEMPERATURE = "temperature";
     public static final String BIOME_KEY_WATER_LEVEL_BLOCKS = "water_level_blocks";
     public static final int LAKE_LEVEL_UNDEFINED = Integer.MIN_VALUE;
     public static final int TERRAIN_MIN_HEIGHT_BLOCKS = 24;
@@ -337,6 +339,9 @@ public class WorldSetting {
     public static final String BLOCK_KEY_ITEM_TEXTURE = "item_texture";
     public static final float BLOCK_VISCOSITY_UNDEFINED = -1.0f;
     public static final String BLOCK_KEY_VISCOSITY = "viscosity";
+    public static final String BLOCK_KEY_MELTS = "melts";
+    public static final String BLOCK_KEY_MELTS_TEMPERATURE = "temperature";
+    public static final String BLOCK_KEY_MELTS_RATE = "octants_per_degree_day";
     public static final String BLOCK_KEY_SOUND = "sound";
     public static final String BLOCK_KEY_OUTSIDE = "outside";
     public static final String BLOCK_KEY_FACES = "faces";
@@ -370,9 +375,6 @@ public class WorldSetting {
 
     // Build
     public static final int CHUNK_WORK_BUILD = 1;
-
-    // Calendar Star
-    public static final double STAR_TEMPERATURE_EXPONENT = 0.25;
 
     // Camera Planner
     public static final float MENU_CAMERA_HEIGHT_MAX = 256f;
@@ -1006,6 +1008,7 @@ public class WorldSetting {
     public static final String MOON_LIGHT_UBO = "MoonLightData";
     public static final String SKY_COLOR_UBO = "SkyColorData";
     public static final String CELESTIAL_DATA_UBO = "CelestialData";
+    public static final String SPACE_DATA_UBO = "SpaceData";
     public static final String GRID_COORDINATE_UBO = "GridCoordinateData";
     public static final String UNIFORM_RENDER_DISTANCE = "u_renderDistance";
     public static final String UNIFORM_DETAIL_RADIUS = "u_detailRadius";
@@ -1235,6 +1238,15 @@ public class WorldSetting {
     // Ocean Setting
     public static final float BIOME_OCEAN_FLOOD_THRESHOLD = 0.5f;
 
+    // Melt Tick Branch
+    public static final int MELT_TICK_INTERVAL_FRAMES = 15;
+    public static final int MELT_TICK_PHASE_FRAMES = 7;
+    public static final int MELT_PHASES = 1 << 4;
+    public static final int MELT_EDITS_PER_TICK = 32;
+    public static final int MELT_AWAY_SAMPLES = 1 << 3;
+    public static final double MELT_AWAY_DAYS = 0.5;
+    public static final int MELT_SALT = 0x4D454C54;
+
     // Partial Tick
     public static final int PARTIAL_TICK_INTERVAL_FRAMES = 60;
     public static final int PARTIAL_TICK_PHASE_FRAMES = 15;
@@ -1285,7 +1297,9 @@ public class WorldSetting {
     public static final int RIVER_COLUMN_CAVE_CEILING_FREE = Integer.MAX_VALUE;
 
     // River
-    public static final int RIVER_CELL_PIXELS = 2;
+    public static final double RIVER_CELL_MIN_BLOCKS = 1024.0;
+    public static final int RIVER_MAX_CELLS_PER_SIDE = 1024;
+    public static final int RIVER_CELL_MAX_TAPS_PER_SIDE = 4;
     public static final double RIVER_PLANNED_SPACING_BLOCKS = 32.0;
 
     // River Network
@@ -2134,35 +2148,38 @@ public class WorldSetting {
     public static final float DEFAULT_GRAVITY_X = 0.0f;
     public static final float DEFAULT_GRAVITY_Y = -1.0f;
     public static final float DEFAULT_GRAVITY_Z = 0.0f;
-    public static final String DEFAULT_CALENDAR_NAME = "standard/Default";
     public static final float DEFAULT_WORLD_ROTATION_SPEED = 1.0f;
     public static final float DEFAULT_AXIAL_TILT_DEGREES = 23.5f;
     public static final float DEFAULT_PLANETARY_OFFSET = 0.0f;
-    public static final float DEFAULT_ATMOSPHERE_SCALE_HEIGHT_BLOCKS = 1500f;
     public static final String WORLD_KEY_GRAVITY_MULTIPLIER = "gravity_multiplier";
     public static final String WORLD_KEY_GRAVITY_DIRECTION = "gravity_direction";
-    public static final String WORLD_KEY_CALENDAR = "calendar";
     public static final String WORLD_KEY_ROTATION = "rotation";
     public static final String WORLD_KEY_AXIAL_TILT = "axial_tilt";
     public static final String WORLD_KEY_PLANETARY_OFFSET = "planetary_offset";
-    public static final String WORLD_KEY_ATMOSPHERE_SCALE_HEIGHT = "atmosphere_scale_height";
     public static final boolean DEFAULT_NATURAL_SETTLEMENTS = true;
     public static final String WORLD_KEY_NATURAL_SETTLEMENTS = "natural_settlements";
     public static final boolean DEFAULT_TICK_TIME = true;
     public static final String WORLD_KEY_TICK_TIME = "tick_time";
     public static final String DEFAULT_AWAY_LIFE_NAME = "Temperate";
     public static final String WORLD_KEY_AWAY_LIFE = "away_life";
+    public static final String WORLD_KEY_SNOW = "snow";
     public static final String WORLD_KEY_SHAPE = "shape";
     public static final String WORLD_KEY_CUBE_ROTATION = "cube_rotation";
     public static final float GLOBE_CUBE_ROTATION_MAX_DEGREES = 180f;
     public static final String WORLD_KEY_SEED = "seed";
+    public static final String WORLD_KEY_SIZE = "size";
+    public static final int WORLD_PERIOD_BLOCKS = EngineSetting.WORLD_PERIOD_CHUNKS * EngineSetting.CHUNK_SIZE;
+    public static final double VIRTUAL_WORLD_BLOCKS_PER_PIXEL = WORLD_PERIOD_BLOCKS;
 
-    // World Edit Region
-    public static final int WORLD_LIVE_REBUILD_MARGIN_CHUNKS = MAP_EDIT_MARGIN_PIXELS * EngineSetting.CHUNKS_PER_PIXEL
-            + CONSTRUCT_MAX_EXTENT_BLOCKS / EngineSetting.CHUNK_SIZE;
+    // World Map
+    public static final String WORLD_MAP_FILE_PREFIX = "Map_";
+    public static final String WORLD_HEIGHT_FILE_PREFIX = "Height_";
+    public static final String WORLD_OVERVIEW_FILE_NAME = "Overview";
+    public static final int WORLD_MAP_PAGE_TEXELS = 256;
+    public static final int WORLD_MAP_PAGE_TAPS_PER_SIDE = 4;
+    public static final float WORLD_MAP_IDLE_SECONDS = 30f;
 
     // World Editor
-    public static final String WORLD_HEIGHT_LAYER_SUFFIX = "_Height";
     public static final int WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL = 128;
 
     // World Elevation

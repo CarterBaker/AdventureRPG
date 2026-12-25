@@ -48,7 +48,8 @@ class ConstructStampBranch extends BranchPackage {
      * from there up through the ground; its blocks are then laid turned, each
      * block slot taking the block of the architecture building it, if that fills
      * the slot, orientation and sub-block mask alike, a foundation is filled from
-     * its lowest solid blocks down to the ground, or underground down through any
+     * the lowest solid block of every column that reaches its ground layer down to
+     * the ground, never under an eave or an arch, or underground down through any
      * open cave to the first solid block, and every place it comes furnished at
      * whose item corner falls in the chunk draws its furniture as a world item,
      * the architecture's own piece where it fills the table, carrying the loot
@@ -285,7 +286,9 @@ class ConstructStampBranch extends BranchPackage {
             ChunkWriteUtility.writeCoverage(subChunks, (int) localX, worldY, (int) localZ, blockCoverages[i]);
             ChunkWriteUtility.writeContent(subChunks, (int) localX, worldY, (int) localZ, blockContents[i]);
 
-            if (foundation && geometry != DynamicGeometryType.NONE && geometry != DynamicGeometryType.LIQUID) {
+            if (foundation && offsetY[i] <= 0 && geometry != DynamicGeometryType.NONE
+                    && geometry != DynamicGeometryType.LIQUID) {
+
                 int columnIndex = (int) localZ * chunkSize + (int) localX;
 
                 scratch.columnFloorY[columnIndex] = Math.min(scratch.columnFloorY[columnIndex], worldY);

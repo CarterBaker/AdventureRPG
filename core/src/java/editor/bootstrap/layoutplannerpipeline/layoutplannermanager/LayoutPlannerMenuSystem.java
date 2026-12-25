@@ -5,9 +5,9 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
-import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -24,7 +24,7 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
     // Internal
     private MenuManager menuManager;
     private FBOManager fboManager;
-    private WorldManager worldManager;
+    private WorldEditorManager worldEditorManager;
     private LayoutPlannerManager layoutPlannerManager;
     private LayoutPlannerViewSystem layoutPlannerViewSystem;
 
@@ -50,7 +50,7 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
 
         this.menuManager = get(MenuManager.class);
         this.fboManager = get(FBOManager.class);
-        this.worldManager = get(WorldManager.class);
+        this.worldEditorManager = get(WorldEditorManager.class);
         this.layoutPlannerManager = get(LayoutPlannerManager.class);
         this.layoutPlannerViewSystem = get(LayoutPlannerViewSystem.class);
     }
@@ -91,7 +91,7 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
         if (layoutName == null)
             return LayoutPlannerSetting.STATUS_NONE;
 
-        if (worldManager.getActiveWorld() == null)
+        if (worldEditorManager.getOpenWorldHandle() == null)
             return LayoutPlannerSetting.STATUS_NO_WORLD;
 
         String message = layoutPlannerManager.getStatusMessage();

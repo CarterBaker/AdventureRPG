@@ -93,7 +93,7 @@ public class WorldEditorLayerSystem extends SystemPackage {
     }
 
     private boolean isGlobe() {
-        return worldEditorManager.getWorldHandle().isGlobe();
+        return worldEditorManager.hasWorld() && worldEditorManager.getWorldHandle().isGlobe();
     }
 
     public boolean isShown(WorldEditorLayer shown) {

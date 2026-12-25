@@ -13,20 +13,15 @@ import engine.util.mathematics.vectors.Vector3;
 public class MovementManager extends ManagerPackage {
 
     /*
-     * Drives the full movement pipeline for any entity in a fixed order: liquid
-     * contact and ladders, leaps, horizontal movement and the waves carrying
-     * it, swimming, climbing or gravity, collision against vehicles and then
-     * the world, correction, water state, position, boarding, ground offset,
-     * facing, the hazards it met (a hard landing, a held breath) and the sound
-     * of it all. A wall that held the stride back may start a ledge climb
-     * through LedgeBranch, and a climb under way moves the entity along its
-     * own path in place of every stroke, fall and wave until it stands on the
-     * ledge. Vehicles are reached through
-     * VehicleRiderSystem, which sweeps every move through their decks and
-     * keeps whoever rides them.
-     * fly() is the physics-free path for free cameras, and face() turns a body
-     * without moving it. writeMovementState() is the one place an entity's
-     * input decides how it moves on the ground, whoever drives it.
+     * Drives the full movement pipeline for any entity in a fixed order: liquid contact and ladders, leaps, horizontal
+     * movement and the waves carrying it, swimming, climbing or gravity, collision against vehicles and then the world,
+     * correction, water state, position, boarding, ground offset, facing, the hazards it met (a hard landing, a held
+     * breath), the sound of it all and the marks it leaves in the snow, which slowed its stride. A wall that held the
+     * stride back may start a ledge climb through LedgeBranch, and a climb under way moves the entity along its own
+     * path in place of every stroke, fall and wave until it stands on the ledge. Vehicles are reached through
+     * VehicleRiderSystem, which sweeps every move through their decks and keeps whoever rides them. fly() is the
+     * physics-free path for free cameras, and face() turns a body without moving it. writeMovementState() is the one
+     * place an entity's input decides how it moves on the ground, whoever drives it.
      */
 
     // Internal
@@ -42,7 +37,9 @@ public class MovementManager extends ManagerPackage {
     private FacingBranch facingBranch;
     private LedgeBranch ledgeBranch;
     private HazardBranch hazardBranch;
+    private ExposureBranch exposureBranch;
     private MovementSoundBranch movementSoundBranch;
+    private SnowTreadBranch snowTreadBranch;
 
     // Cached Vectors
     private Vector3 movement;
@@ -63,7 +60,9 @@ public class MovementManager extends ManagerPackage {
         this.facingBranch = create(FacingBranch.class);
         this.ledgeBranch = create(LedgeBranch.class);
         this.hazardBranch = create(HazardBranch.class);
+        this.exposureBranch = create(ExposureBranch.class);
         this.movementSoundBranch = create(MovementSoundBranch.class);
+        this.snowTreadBranch = create(SnowTreadBranch.class);
 
         // Cached Vectors
         this.movement = new Vector3();
@@ -124,7 +123,9 @@ public class MovementManager extends ManagerPackage {
             gravityBranch.jump(entityInstance, jumpHeight, EntityState.WATER_JUMPING);
 
         boolean swimming = inWater && swimBranch.isSwimming() && !entityStateHandle.isJumping();
-        float dragMultiplier = inWater ? swimBranch.getSpeedMultiplier(entityInstance, swimming) : 1f;
+        boolean heardAirborne = entityStateHandle.isHeardAirborne();
+        float snowMultiplier = snowTreadBranch.sense(entityInstance);
+        float dragMultiplier = inWater ? swimBranch.getSpeedMultiplier(entityInstance, swimming) : snowMultiplier;
 
         movementBranch.calculate(movement, entityInstance, dragMultiplier, swimming);
 
@@ -164,14 +165,21 @@ public class MovementManager extends ManagerPackage {
 
         vehicleRiderSystem.record(entityInstance, swimming);
 
-        naturalGroundOffsetBranch.update(entityInstance);
+        float snowRise = onDeck || inWater ? 0f : snowTreadBranch.getRise();
+
+        naturalGroundOffsetBranch.update(entityInstance, snowRise);
 
         facingBranch.update(entityInstance);
 
-        hazardBranch.update(entityInstance, inWater, swimming, climbing, touchingLiquid
-                && swimBranch.isEyeSubmerged(entityInstance));
+        boolean eyeSubmerged = touchingLiquid && swimBranch.isEyeSubmerged(entityInstance);
 
-        movementSoundBranch.update(entityInstance, inWater, swimming, climbing, onDeck);
+        hazardBranch.update(entityInstance, inWater, swimming, climbing, eyeSubmerged);
+        exposureBranch.update(entityInstance, inWater, eyeSubmerged);
+
+        boolean stepped = movementSoundBranch.update(entityInstance, inWater, swimming, climbing, onDeck);
+
+        if (!onDeck && !inWater)
+            snowTreadBranch.update(entityInstance, stepped, heardAirborne);
     }
 
     private void climbLedge(Vector3 position, EntityInstance entityInstance) {
@@ -183,9 +191,10 @@ public class MovementManager extends ManagerPackage {
         ledgeBranch.settle(preCollisionSnapshot, movement, entityInstance);
 
         applyMovement(entityInstance);
-        naturalGroundOffsetBranch.update(entityInstance);
+        naturalGroundOffsetBranch.update(entityInstance, 0f);
         facingBranch.update(entityInstance);
         hazardBranch.update(entityInstance, false, false, true, false);
+        exposureBranch.update(entityInstance, false, false);
         movementSoundBranch.update(entityInstance, false, false, true, false);
     }
 

@@ -15,6 +15,7 @@ out vec4 fragColor;
 #include "includes/SunLightData.glsl"
 #include "includes/MoonLightData.glsl"
 #include "includes/SkyColorData.glsl"
+#include "includes/SpaceFade.glsl"
 #include "postprocessing/includes/ViewPosReconstruct.glsl"
 #include "postprocessing/lighting/includes/AtmosphericFog.glsl"
 #include "postprocessing/lighting/includes/Outline.glsl"
@@ -71,7 +72,7 @@ void main() {
     float skyFacing  = dot(normal, vec3(0.0, 1.0, 0.0));
     float skyFactor  = skyFacing * 0.5 + 0.5;
     float skyMax     = mix(LIGHTING_SKY_AMBIENT_LOW, LIGHTING_SKY_AMBIENT_HIGH, skyFactor);
-    float dayFactor  = clamp(u_sunIntensity, 0.0, 1.0);
+    float dayFactor  = sqrt(clamp(u_sunIntensity, 0.0, 1.0));
     float skyAmbient = skyMax * mix(LIGHTING_NIGHT_AMBIENT, 1.0, dayFactor) * ao;
 
     vec3  sunDirWorld = normalize(u_sunDirection);
@@ -123,5 +124,5 @@ void main() {
 
     lit = compositeCloudScene(u_cloudColor, u_cloudDistance, v_texCoord, lit, fragDistance);
 
-    fragColor = vec4(lit, 1.0);
+    fragColor = vec4(lit, 1.0 - resolveSpaceFade(fragDistance));
 }

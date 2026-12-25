@@ -270,6 +270,7 @@ public class UVEditorRenderSystem extends SystemPackage {
                 0f,
                 selected ? CharacterEditorSetting.U_V_EDITOR_CORNER_SELECTED_HALF_PIXELS
                 : CharacterEditorSetting.U_V_EDITOR_CORNER_HALF_PIXELS,
+                0f,
                 colorScratch);
     }
 

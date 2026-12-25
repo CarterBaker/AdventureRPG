@@ -46,6 +46,7 @@ frame's marker: short-lived bundles between the viewer and `MapManager`, which t
 
 - A tile is never recycled while generating: a worker may still be writing its pixels. Upload only after the generated
   flag is raised.
+- The view is of the active world only; a planet picked in the editor is shown once its map is in memory.
 - Tile indices wrap with the world; never clamp them.
 - The editor's World Map tab draws through `worldeditorpipeline/worldeditormanager/WorldMapRenderSystem`, the World
   Editor pipeline's bridge; it reads this pipeline's tiles and never builds its own.

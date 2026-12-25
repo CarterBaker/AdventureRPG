@@ -86,7 +86,7 @@ public class VoxelPreviewRenderSystem extends SystemPackage {
     @Override
     protected void awake() {
 
-        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_SCENE, context.getWindow());
+        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_VIEWER, context.getWindow());
 
         // Materials
         this.previewMaterialID = materialManager.getMaterialIDFromMaterialName(EditorSetting.ITEM_VIEWER_MATERIAL);

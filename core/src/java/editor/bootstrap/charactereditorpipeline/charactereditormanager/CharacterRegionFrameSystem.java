@@ -29,13 +29,15 @@ public class CharacterRegionFrameSystem extends SystemPackage implements ViewCam
      * changes, its centre carried each frame where the preview poses the
      * frame bone, so a posed part is framed where it stands; otherwise it is
      * about the bones' joints as the preview stands. The radius reaches past the farthest point by a
-     * margin, never less than a set least.
+     * margin, never less than a set least. What is picked is the vertices
+     * selected, where the mesh stands, or else the bone picked.
      */
 
     // Internal
     private CharacterEditorManager characterEditorManager;
     private CharacterViewPoseSystem characterViewPoseSystem;
     private CharacterEditorModeSystem characterEditorModeSystem;
+    private CharacterEditorMeshViewSystem characterEditorMeshViewSystem;
 
     // Frame
     private Vector3 center;
@@ -75,6 +77,7 @@ public class CharacterRegionFrameSystem extends SystemPackage implements ViewCam
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterViewPoseSystem = get(CharacterViewPoseSystem.class);
         this.characterEditorModeSystem = get(CharacterEditorModeSystem.class);
+        this.characterEditorMeshViewSystem = get(CharacterEditorMeshViewSystem.class);
     }
 
     // Update \\
@@ -247,5 +250,67 @@ public class CharacterRegionFrameSystem extends SystemPackage implements ViewCam
     @Override
     public float getBoundingRadius() {
         return framed ? radius : characterViewPoseSystem.getBoundingRadius();
+    }
+
+    @Override
+    public boolean takesOrthographic() {
+        return true;
+    }
+
+    @Override
+    public float resolvePicked(Vector3 out) {
+
+        float pickedRadius = resolvePickedVertices(out);
+
+        if (pickedRadius > 0f || !characterEditorModeSystem.getMode().drawsBones() || !isShown())
+            return pickedRadius;
+
+        RigHandle rigHandle = characterViewPoseSystem.getRaceData().getRigHandle();
+        String boneName = characterEditorManager.getSelectedBoneName();
+
+        if (boneName == null || !rigHandle.hasBone(boneName))
+            return pickedRadius;
+
+        TransformUtility.getTranslation(
+                characterViewPoseSystem.getAnimationStateHandle().getWorldMatrix(rigHandle.getBoneIndex(boneName)),
+                out);
+
+        return CharacterEditorSetting.CHARACTER_REGION_FRAME_MIN_RADIUS;
+    }
+
+    private float resolvePickedVertices(Vector3 out) {
+
+        CharacterMeshDocumentInstance pickedCharacterMeshDocumentInstance =
+                characterEditorMeshViewSystem.getActiveDocument();
+        boolean found = false;
+
+        if (pickedCharacterMeshDocumentInstance == null)
+            return 0f;
+
+        low.set(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+        high.set(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+
+        for (int v = 0; v < characterEditorMeshViewSystem.getVertexCount(); v++) {
+
+            if (!pickedCharacterMeshDocumentInstance.isSelected(v))
+                continue;
+
+            float x = characterEditorMeshViewSystem.getX(v);
+            float y = characterEditorMeshViewSystem.getY(v);
+            float z = characterEditorMeshViewSystem.getZ(v);
+
+            low.set(Math.min(low.x, x), Math.min(low.y, y), Math.min(low.z, z));
+            high.set(Math.max(high.x, x), Math.max(high.y, y), Math.max(high.z, z));
+            found = true;
+        }
+
+        if (!found)
+            return 0f;
+
+        out.set(low).add(high).multiply(EngineSetting.HALF);
+
+        return Math.max(
+                high.subtract(low).length() * EngineSetting.HALF,
+                CharacterEditorSetting.CHARACTER_REGION_PICKED_MIN_RADIUS);
     }
 }

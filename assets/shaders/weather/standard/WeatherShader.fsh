@@ -46,6 +46,6 @@ void main() {
     if (!found && shaft.y <= 0.0)
         discard;
 
-    fragColor     = found ? vec4(shadeCloudHit(rayDir, layer, hit), 1.0) : vec4(0.0);
+    fragColor     = found ? vec4(shadeCloudHit(rayDir, layer, hit), 1.0 - u_skySpace.x) : vec4(0.0);
     cloudDistance = vec4(found ? hit.t : 0.0, 0.0, shaft);
 }

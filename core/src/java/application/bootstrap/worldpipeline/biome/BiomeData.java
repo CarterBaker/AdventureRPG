@@ -26,9 +26,9 @@ public class BiomeData extends DataPackage {
      * architectures settlements on it may be built in, none letting no
      * settlement grow there on its own, the away life a player who stays
      * away from the game lives on it, none taking its world's, and how readily
-     * beings who roam the world are found on it. Omitted curves
-     * default to
-     * TerrainShapeUtility's.
+     * beings who roam the world are found on it, and how many degrees Celsius
+     * warmer than its season it stands, below zero for colder. Omitted curves
+     * default to TerrainShapeUtility's.
      */
 
     // Identity
@@ -87,6 +87,7 @@ public class BiomeData extends DataPackage {
     private final String beachBiomeName;
     private final String awayLifeName;
     private final float habitability;
+    private final float temperature;
 
     // Constructor \\
 
@@ -129,7 +130,8 @@ public class BiomeData extends DataPackage {
             int waterLevelOffsetBlocks,
             String beachBiomeName,
             String awayLifeName,
-            float habitability) {
+            float habitability,
+            float temperature) {
 
         this.biomeName = biomeName;
         this.displayName = displayName;
@@ -178,6 +180,7 @@ public class BiomeData extends DataPackage {
         this.beachBiomeName = beachBiomeName;
         this.awayLifeName = awayLifeName;
         this.habitability = habitability;
+        this.temperature = temperature;
     }
 
     // Accessible \\
@@ -360,5 +363,9 @@ public class BiomeData extends DataPackage {
 
     public float getHabitability() {
         return habitability;
+    }
+
+    public float getTemperature() {
+        return temperature;
     }
 }

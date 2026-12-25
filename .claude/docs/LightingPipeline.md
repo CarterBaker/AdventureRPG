@@ -6,7 +6,7 @@ Code guide to `application.bootstrap.lightingpipeline`. `.claude/CLAUDE.md` stil
 
 ## What it is
 
-The sun, the moon and the stars as each place's sky shows them. `NaturalLightManager` runs once per active grid each
+The sun, the moons, the stars, comets and meteors as each place's sky shows them. `NaturalLightManager` runs once per active grid each
 frame, from that grid's own clock, so every window sees the sky for where and when it stands, and pushes the
 directional light state to the GPU.
 
@@ -14,17 +14,28 @@ directional light state to the GPU.
 
 | Class | Does |
 |---|---|
-| `naturallightmanager/NaturalLightManager` | Per grid: asks the three systems below, blends sun and moon, writes the grid's Sun and Moon UBO |
+| `naturallightmanager/NaturalLightManager` | Per grid: asks the three systems below, blends sun and moon, writes the grid's Sun and Moon UBO and `CelestialData` (the star sphere's turn, the pole, the sun, every moon, comet and meteor) |
 | `naturallightmanager/SunLightSystem` | The true sun turned onto the grid's horizon (`CelestialUtility`), with its colour and intensity |
-| `naturallightmanager/MoonLightSystem` | The moon from time of day and its place in its orbit, read live from the clock so it follows world switches |
-| `naturallightmanager/StarSphereSystem` | Turns the fixed star sphere by the grid's local sidereal time |
-| `directionallight/DirectionalLightStruct` | One light's direction, colour and intensity, one instance each for sun and moon, reused every frame |
+| `naturallightmanager/MoonLightSystem` | Every moon of the planet, summed into one light from between them, read live from the clock so it follows a change of planet |
+| `naturallightmanager/SunWarmthSystem` | How much the sun warms a point now (height, cloud, distance from the star, and one ray toward the sun against blocks and trees), and on average over days gone. The one answer to sun or shade for bodies, snow and anything else |
+| `naturallightmanager/CometSystem` | Every comet of the star system near enough to the sun to show, from its orbit: head, tail away from the sun, light |
+| `naturallightmanager/MeteorSystem` | Meteors in the air: the few that fall any night, and a planet's showers around their peak day, from their radiant |
+| `directionallight/DirectionalLightStruct` | One light's direction, colour and intensity, one instance each for the sun and for all the moons, reused every frame |
 
-Constants: `LightingSetting` beside `LightingPipeline` (Natural Light Uniforms, Moon Light). The celestial values the
+The star's color and how bright it shines at each planet come from its radius and temperature (`StarSystemStruct`,
+`UniversePipeline.md`). The star sphere is fixed to the star system's own axes: the grid's `SpaceFrameStruct` turns it
+onto the horizon, on the ground and aboard a ship in space alike. Planets and rings are drawn by the sky from
+`SpaceData`, which the universe pipeline fills.
+
+Constants: `LightingSetting` beside `LightingPipeline` (Natural Light Uniforms, Sun Light, Sun Warmth, Moon Light, Comets, Meteors). The celestial values the
 calendar pipeline reads live under `EngineSetting`'s `// Calendar \\`; the luminance weights and degrees in a turn are
 `EngineSetting`'s shared values.
 
 ## Traps
+
+- **The sky's light falls with the root of the sun's** (`LightingShader.fsh`): under a low sun shade is lit far more than
+  the sun's own strength, as real skies are.
+- **`resolveWarmth` casts rays.** Ask `resolveOpenWarmth` first when an open sun would change nothing.
 
 - **Never cache a world's sky across a world switch:** every value is read from the grid's clock each frame.
 - **The sun and moon share one struct type and one blend path;** a new light body adds an instance, not a branch.

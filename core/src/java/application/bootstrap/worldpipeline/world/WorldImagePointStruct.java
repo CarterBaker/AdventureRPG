@@ -2,7 +2,6 @@ package application.bootstrap.worldpipeline.world;
 
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3Double;
 
@@ -46,8 +45,8 @@ public class WorldImagePointStruct extends StructPackage {
     public void locateImage(WorldHandle worldHandle, double worldX, double worldZ) {
 
         if (!worldHandle.isGlobe()) {
-            this.imageX = WorldWrapUtility.wrapBlockX(worldHandle, worldX) / resolvePixelBlocks();
-            this.imageY = WorldWrapUtility.wrapBlockZ(worldHandle, worldZ) / resolvePixelBlocks();
+            this.imageX = WorldWrapUtility.wrapBlockX(worldHandle, worldX) / worldHandle.getBlocksPerPixel();
+            this.imageY = WorldWrapUtility.wrapBlockZ(worldHandle, worldZ) / worldHandle.getBlocksPerPixel();
             return;
         }
 
@@ -63,8 +62,8 @@ public class WorldImagePointStruct extends StructPackage {
     public void locateBlock(WorldHandle worldHandle, double imageX, double imageY) {
 
         if (!worldHandle.isGlobe()) {
-            this.blockX = (long) Math.floor(imageX * resolvePixelBlocks());
-            this.blockZ = (long) Math.floor(imageY * resolvePixelBlocks());
+            this.blockX = (long) Math.floor(imageX * worldHandle.getBlocksPerPixel());
+            this.blockZ = (long) Math.floor(imageY * worldHandle.getBlocksPerPixel());
             return;
         }
 
@@ -87,12 +86,6 @@ public class WorldImagePointStruct extends StructPackage {
 
     public double imageDeltaY(WorldHandle worldHandle, double a, double b) {
         return WorldWrapUtility.wrappedDelta(a, b, worldHandle.isGlobe() ? 0.0 : worldHandle.getWorld().getHeight());
-    }
-
-    // Utility \\
-
-    public static double resolvePixelBlocks() {
-        return EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
     }
 
     // Accessible \\

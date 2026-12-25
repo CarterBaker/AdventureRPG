@@ -4,7 +4,7 @@
  * Fragment stage of macro terrain, the painted far ground and the tree stand-ins drawn over it. A fragment the
  * chunk grid or the trees already draw is discarded; the rest take their normal from the screen derivatives of
  * their position, turned toward the viewer, are painted by MacroPaint and written to the geometry buffer as painted
- * ground, with the cloud shadow over them as their sun visibility.
+ * ground under the snow lying there, with the cloud shadow over them as their sun visibility.
  */
 
 in vec3 vLocalPos;
@@ -18,6 +18,7 @@ flat in int vCoverChunk;
 #include "includes/MacroCoverageUtility.glsl"
 #include "surface/includes/CloudShadow.glsl"
 #include "surface/includes/MacroPaint.glsl"
+#include "includes/SnowDust.glsl"
 #include "trees/includes/TreeFade.glsl"
 #include "includes/GBufferSurface.glsl"
 #include "includes/GBufferNormal.glsl"
@@ -49,7 +50,7 @@ void main() {
 
     vec3 albedo = paintMacroGround(vTopColor, vSideColor, normal, anchorMacroPaint(vLocalPos), !standIn);
 
-    gAlbedo   = vec4(albedo, 1.0);
+    gAlbedo   = vec4(dustWithSnow(albedo, vLocalPos, normal), 1.0);
     gNormal   = vec4(encodeSmoothNormal(normalize(mat3(u_view) * normal)), 1.0);
     gMaterial = vec4(resolveCloudSunVisibility(vLocalPos), MACRO_SPECULAR, MACRO_AO, 1.0);
     gSurface  = GBUFFER_SURFACE_PAINTED;

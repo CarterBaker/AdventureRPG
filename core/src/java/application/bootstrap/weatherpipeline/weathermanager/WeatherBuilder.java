@@ -2,10 +2,12 @@ package application.bootstrap.weatherpipeline.weathermanager;
 
 import java.io.File;
 
+import application.bootstrap.universepipeline.util.PlanetArpgUtility;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.cloud.CloudHandle;
 import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
 import application.bootstrap.weatherpipeline.weather.WeatherData;
+import application.bootstrap.weatherpipeline.weather.WeatherGasStruct;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import engine.root.BuilderPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -13,6 +15,7 @@ import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
+import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -102,13 +105,35 @@ class WeatherBuilder extends BuilderPackage {
                 fogDensityScale,
                 humidity,
                 visibility,
-                temperatureModifier);
+                temperatureModifier,
+                parseGas(arpg, weatherName));
 
         WeatherHandle weatherHandle = create(WeatherHandle.class);
 
         weatherHandle.constructor(weatherData);
 
         return weatherHandle;
+    }
+
+    // Gas \\
+
+    private WeatherGasStruct parseGas(ArpgObjectStruct arpg, String weatherName) {
+
+        if (!ArpgUtility.hasObject(arpg, WeatherSetting.WEATHER_KEY_GAS))
+            return new WeatherGasStruct(new Vector3(), 0f, 0f, 1f);
+
+        ArpgObjectStruct gasArpg = arpg.getAsObject(WeatherSetting.WEATHER_KEY_GAS);
+        float density = ArpgUtility.validateFloat(gasArpg, WeatherSetting.WEATHER_KEY_GAS_DENSITY);
+        float swirl = ArpgUtility.validateFloat(gasArpg, WeatherSetting.WEATHER_KEY_GAS_SWIRL);
+        float height = ArpgUtility.validateFloat(gasArpg, WeatherSetting.WEATHER_KEY_GAS_HEIGHT);
+
+        if (density <= 0f || height <= 0f || swirl < 0f || swirl > 1f)
+            throwException("Weather \"" + weatherName + "\" fills the air with a gas of density " + density
+                    + ", height " + height + " and swirl " + swirl
+                    + " — a density and a height are above 0.0 and a swirl from 0.0 to 1.0");
+
+        return new WeatherGasStruct(
+                PlanetArpgUtility.parseColor(gasArpg, WeatherSetting.WEATHER_KEY_GAS_COLOR), density, swirl, height);
     }
 
     // Clouds \\

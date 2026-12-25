@@ -14,9 +14,9 @@ class ImageTextureBranch extends BranchPackage {
     /*
      * Main thread — keeps each image's GPU texture current. A texture is made
      * the first time a view asks for one, filled whole, and from then on only
-     * the rows a frame's changes span are uploaded, once per frame however
-     * many views draw it. Texels are nearest-filtered, so pixels stay crisp
-     * at any zoom.
+     * the pixels a frame's changes span are uploaded, once per frame however
+     * many views draw it. Texels are nearest-filtered, so pixels stay crisp at
+     * any zoom.
      */
 
     // Internal
@@ -53,23 +53,22 @@ class ImageTextureBranch extends BranchPackage {
         if (imageRegionStruct.isEmpty())
             return;
 
-        int rowBytes = imageDocumentInstance.getWidth() * EngineSetting.COLOR_CHANNEL_COUNT;
-        int offset = imageRegionStruct.getMinY() * rowBytes;
-        int length = imageRegionStruct.getHeight() * rowBytes;
-        ByteBuffer pixels = imageDocumentInstance.getPixmap().getPixels().duplicate();
-        ByteBuffer rows = BufferUtility.newByteBuffer(length);
+        ByteBuffer pixels = BufferUtility.newByteBuffer(
+                imageRegionStruct.getWidth() * imageRegionStruct.getHeight() * EngineSetting.COLOR_CHANNEL_COUNT);
 
-        pixels.clear();
-        pixels.position(offset).limit(offset + length);
-        rows.put(pixels);
-
+        imageDocumentInstance.getPixmap().readPixels(
+                imageRegionStruct.getMinX(),
+                imageRegionStruct.getMinY(),
+                imageRegionStruct.getWidth(),
+                imageRegionStruct.getHeight(),
+                pixels);
         textureManager.updateTexture2D(
                 imageDocumentInstance.getTexture(),
-                0,
+                imageRegionStruct.getMinX(),
                 imageRegionStruct.getMinY(),
-                imageDocumentInstance.getWidth(),
+                imageRegionStruct.getWidth(),
                 imageRegionStruct.getHeight(),
-                rows);
+                pixels);
         imageRegionStruct.clear();
     }
 

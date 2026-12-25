@@ -889,16 +889,6 @@ class CharacterWeightBranch extends BranchPackage {
         return true;
     }
 
-    void average(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices, int targetVertex) {
-
-        beginTotals(riggedMeshStruct);
-
-        for (int i = 0; i < vertices.size(); i++)
-            accumulate(riggedMeshStruct, vertices.getInt(i), 1f);
-
-        writeTotals(riggedMeshStruct, targetVertex);
-    }
-
     void blend(
             RiggedMeshStruct riggedMeshStruct,
             IntArrayList vertices,

@@ -96,7 +96,7 @@ public class MaterialViewerRenderSystem extends SystemPackage {
     @Override
     protected void awake() {
 
-        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_SCENE, context.getWindow());
+        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_VIEWER, context.getWindow());
 
         for (int shape = 0; shape < shapeMeshes.length; shape++)
             shapeMeshes[shape] = shapeMeshBranch.createShapeMesh(shape, ItemSetting.PAINTED_ITEM_VAO);

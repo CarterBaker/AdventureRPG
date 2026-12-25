@@ -10,12 +10,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleData extends DataPackage {
 
     /*
-     * Immutable vehicle definition assembled from its design. Holds its identity and category, every part in data order
-     * with the masts, sails, helm or console, rudder, capstan, doors, anchors, motors, cloth and envelope its rig and
-     * controls work through, the solid sub-voxels riders and cargo collide with, the zones its ladders can be climbed
-     * in, the merged meshes of every part that never moves, the bounds of its model grid, the hull's mass and dry
-     * volume, how it handles, and the places it comes furnished at, each drawing from a shared furnishing table. Owned
-     * by VehicleHandle for the engine lifetime and shared by every vehicle of the type.
+     * Immutable vehicle definition assembled from its design. Holds its
+     * identity and category, every part in data order with the masts, sails,
+     * helm or console, rudder, capstan, doors, anchors, motors, cloth,
+     * envelope and star drive its rig and controls work through, the solid
+     * sub-voxels riders and cargo collide with, the zones its ladders can be
+     * climbed in, the merged meshes of every part that never moves, the bounds
+     * of its model grid, the hull's mass and dry volume, how it handles, and
+     * the places it comes furnished at, each drawing from a shared furnishing
+     * table. Owned by VehicleHandle for the engine lifetime and shared by
+     * every vehicle of the type.
      */
 
     // Identity
@@ -37,6 +41,7 @@ public class VehicleData extends DataPackage {
     private final int[] clothTiles;
     private final int[] clothDesignTiles;
     private final int envelopePart;
+    private final int starDrivePart;
 
     // Grid
     private final SubVoxelGridStruct solidSubVoxelGridStruct;
@@ -80,6 +85,7 @@ public class VehicleData extends DataPackage {
             int[] clothTiles,
             int[] clothDesignTiles,
             int envelopePart,
+            int starDrivePart,
             SubVoxelGridStruct solidSubVoxelGridStruct,
             IntArrayList climbZones,
             ObjectArrayList<MeshInstance> hullMeshes,
@@ -113,6 +119,7 @@ public class VehicleData extends DataPackage {
         this.clothTiles = clothTiles;
         this.clothDesignTiles = clothDesignTiles;
         this.envelopePart = envelopePart;
+        this.starDrivePart = starDrivePart;
 
         // Grid
         this.solidSubVoxelGridStruct = solidSubVoxelGridStruct;
@@ -198,6 +205,10 @@ public class VehicleData extends DataPackage {
 
     public int getEnvelopePart() {
         return envelopePart;
+    }
+
+    public int getStarDrivePart() {
+        return starDrivePart;
     }
 
     public SubVoxelGridStruct getSolidGrid() {

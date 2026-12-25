@@ -13,21 +13,23 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
+import application.bootstrap.entitypipeline.speciesmanager.SpeciesManager;
 import engine.root.PipelinePackage;
 
 public class EntityPipeline extends PipelinePackage {
 
     /*
-     * Registers all entity pipeline managers in dependency order. BehaviorManager
-     * and EntityManager are registered before PlayerManager since player spawn
-     * depends on both being available. FeatureManager, AnimationTreeManager
-     * and BoneControlManager are registered before RaceManager, since every
-     * race resolves its default appearance features, each of its genders'
-     * animation trees and its rig's controls while it loads, and RaceManager is registered before
-     * EntityManager for the same reason — every entity template resolves
-     * its race while it loads. PathfindingManager is registered before
-     * NpcManager, so the search budget it renews each frame is fresh before
-     * any resident asks for a way. LivingManager is registered before
+     * Registers all entity pipeline managers in dependency order.
+     * BehaviorManager and EntityManager are registered before PlayerManager
+     * since player spawn depends on both being available. FeatureManager,
+     * AnimationTreeManager BoneControlManager and SpeciesManager are
+     * registered before RaceManager, since every race resolves its species,
+     * its default appearance features, each of its genders' animation trees
+     * and its rig's controls while it loads, and RaceManager is registered
+     * before EntityManager for the same reason — every entity template
+     * resolves its race while it loads. PathfindingManager is registered
+     * before NpcManager, so the search budget it renews each frame is fresh
+     * before any resident asks for a way. LivingManager is registered before
      * NpcManager, so every way one who has left its home may live is known
      * before any resident comes into the world, and PossessionManager,
      * ActivityManager and ScheduleManager before it in that order, since an
@@ -35,9 +37,8 @@ public class EntityPipeline extends PipelinePackage {
      * activities it draws and an NPC the schedule its residents keep and the
      * possessions its households keep; PossessionManager also comes before
      * WorldPipeline, whose constructs leave its furnishings to households.
-     * NpcManager is registered last, since
-     * every NPC resolves its entity template against EntityManager while it
-     * loads.
+     * NpcManager is registered last, since every NPC resolves its entity
+     * template against EntityManager while it loads.
      */
 
     // Internal \\
@@ -49,6 +50,7 @@ public class EntityPipeline extends PipelinePackage {
         create(FeatureManager.class);
         create(AnimationTreeManager.class);
         create(BoneControlManager.class);
+        create(SpeciesManager.class);
         create(RaceManager.class);
         create(EntityManager.class);
         create(PlayerManager.class);

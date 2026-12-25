@@ -127,6 +127,10 @@ public class VehicleHandle extends HandlePackage {
         return getPart(vehicleData.getEnvelopePart());
     }
 
+    public boolean hasStarDrive() {
+        return vehicleData.getStarDrivePart() != EngineSetting.INDEX_NOT_FOUND;
+    }
+
     public SubVoxelGridStruct getSolidGrid() {
         return vehicleData.getSolidGrid();
     }

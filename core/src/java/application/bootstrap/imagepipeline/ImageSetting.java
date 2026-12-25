@@ -23,7 +23,7 @@ public class ImageSetting {
     public static final String IMAGE_FILE_KEY_VISIBLE = "visible";
     public static final String IMAGE_FILE_KEY_WIDTH = "width";
     public static final String IMAGE_FORMAT = "png";
-    public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
+    public static final long IMAGE_HISTORY_MAX_BYTES = 268435456L;
     public static final int IMAGE_HISTORY_MAX_STEPS = 64;
     public static final String IMAGE_LAYER_BACKGROUND = "Background";
     public static final String IMAGE_LAYER_NAME = "Layer ";

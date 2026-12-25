@@ -10,6 +10,7 @@ import application.bootstrap.worldpipeline.block.BlockRotationType;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
+import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -25,8 +26,10 @@ class SubCellSampleBranch extends BranchPackage {
      * around it through its neighbors once, into the build's SubCellGridStruct,
      * treating unloaded space as null and out-of-world space as air; every
      * sample after that is one grid read. Classifies the columns beside a
-     * quad edge for the surface shader, and decides when a block face can
-     * mesh at block resolution.
+     * quad edge for the surface shader, telling it too which of them stand
+     * under a roof beside an upper face, and which end at the open sky above an
+     * upright one, so snow is laid on the one and stands on the other's edge.
+     * Decides when a block face can mesh at block resolution.
      */
 
     // Internal
@@ -81,6 +84,9 @@ class SubCellSampleBranch extends BranchPackage {
     // Gather \\
 
     void gather(SubCellGridStruct subCellGridStruct, ChunkInstance chunkInstance, SubChunkInstance subChunkInstance) {
+
+        subCellGridStruct.beginSky(chunkInstance, (int) subChunkInstance.getCoordinate() * chunkSize);
+
         for (int regionY = -1; regionY <= 1; regionY++)
             for (int regionZ = -1; regionZ <= 1; regionZ++)
                 for (int regionX = -1; regionX <= 1; regionX++)
@@ -341,8 +347,27 @@ class SubCellSampleBranch extends BranchPackage {
             frontState = frontBlockHandle.isNatural()
                     ? GeometrySetting.SUB_CELL_COLUMN_FRONT_NATURAL
                     : GeometrySetting.SUB_CELL_COLUMN_FRONT_ARTIFICIAL;
+        else if (showsSky(subCellGridStruct, behindX, behindY, behindZ, faceDirection, behindState))
+            frontState = GeometrySetting.SUB_CELL_COLUMN_FRONT_SKY;
 
         return behindState | (frontState << GeometrySetting.SUB_CELL_COLUMN_FRONT_SHIFT);
+    }
+
+    private boolean showsSky(
+            SubCellGridStruct subCellGridStruct,
+            int behindX, int behindY, int behindZ,
+            Direction3Vector faceDirection,
+            int behindState) {
+
+        if (faceDirection == Direction3Vector.DOWN)
+            return false;
+
+        if (faceDirection == Direction3Vector.UP)
+            return behindState != GeometrySetting.SUB_CELL_COLUMN_BEHIND_EMPTY
+                    && !isSkyOpen(subCellGridStruct, behindX, behindY + 1, behindZ);
+
+        return behindState == GeometrySetting.SUB_CELL_COLUMN_BEHIND_EMPTY
+                && isSkyOpen(subCellGridStruct, behindX, behindY, behindZ);
     }
 
     private boolean isSameSurface(
@@ -360,6 +385,80 @@ class SubCellSampleBranch extends BranchPackage {
 
         return isInsideSubChunk(subX, subY, subZ)
                 && rotationBlockPaletteHandle.getBlock(toCellXYZ(subX, subY, subZ)) == orientation;
+    }
+
+    // Sky \\
+
+    boolean isSkyOpen(SubCellGridStruct subCellGridStruct, int subX, int subY, int subZ) {
+
+        int skyIndex = subCellGridStruct.toSkyIndex(subX, subZ);
+        int skyFloor = subCellGridStruct.getSkyFloor(skyIndex);
+
+        if (skyFloor == EngineSetting.INDEX_NOT_FOUND) {
+            resolveSkyFloors(subCellGridStruct, subX >> divisionShift, subZ >> divisionShift);
+            skyFloor = subCellGridStruct.getSkyFloor(skyIndex);
+        }
+
+        return subY + divisions >= skyFloor;
+    }
+
+    private void resolveSkyFloors(SubCellGridStruct subCellGridStruct, int cellX, int cellZ) {
+
+        int topCellY = isRoofed(subCellGridStruct, cellX, cellZ) ? Integer.MAX_VALUE
+                : resolveColumnTop(subCellGridStruct, cellX, cellZ) - 1 - subCellGridStruct.getBaseY();
+
+        for (int subX = cellX << divisionShift; subX >> divisionShift == cellX; subX++)
+            for (int subZ = cellZ << divisionShift; subZ >> divisionShift == cellZ; subZ++)
+                subCellGridStruct.setSkyFloor(
+                        subCellGridStruct.toSkyIndex(subX, subZ),
+                        resolveSkyFloor(subCellGridStruct, subX, topCellY, subZ));
+    }
+
+    private boolean isRoofed(SubCellGridStruct subCellGridStruct, int cellX, int cellZ) {
+
+        int index = subCellGridStruct.toIndex(cellX, chunkSize, cellZ);
+        BlockHandle blockHandle = subCellGridStruct.getBlockHandle(index);
+
+        return blockHandle != null && blockHandle.getGeometry() != DynamicGeometryType.NONE
+                && isWholeCell(subCellGridStruct, index);
+    }
+
+    private int resolveSkyFloor(SubCellGridStruct subCellGridStruct, int subX, int topCellY, int subZ) {
+
+        if (topCellY < -1)
+            return 0;
+
+        if (topCellY > chunkSize)
+            return Integer.MAX_VALUE;
+
+        int bottomSubY = topCellY << divisionShift;
+
+        for (int subY = bottomSubY + divisions - 1; subY >= bottomSubY; subY--) {
+
+            BlockHandle blockHandle = sampleSubCell(subCellGridStruct, subX, subY, subZ);
+
+            if (blockHandle == null || blockHandle.getGeometry() != DynamicGeometryType.NONE)
+                return subY + 1 + divisions;
+        }
+
+        return bottomSubY + divisions;
+    }
+
+    private int resolveColumnTop(SubCellGridStruct subCellGridStruct, int cellX, int cellZ) {
+
+        ChunkInstance chunkInstance = subCellGridStruct.getChunkInstance();
+        int chunkOffsetX = Math.floorDiv(cellX, chunkSize);
+        int chunkOffsetZ = Math.floorDiv(cellZ, chunkSize);
+
+        if (chunkOffsetX != 0 || chunkOffsetZ != 0)
+            chunkInstance = chunkInstance.getChunkNeighbors().getBuildNeighborChunk(
+                    Direction2Vector.getDirection(chunkOffsetX, chunkOffsetZ).index);
+
+        if (chunkInstance == null)
+            return EngineSetting.WORLD_HEIGHT_BLOCKS;
+
+        return ColumnHeightUtility.findColumnTop(
+                chunkInstance, blockManager, Math.floorMod(cellX, chunkSize), Math.floorMod(cellZ, chunkSize));
     }
 
     // Utility \\

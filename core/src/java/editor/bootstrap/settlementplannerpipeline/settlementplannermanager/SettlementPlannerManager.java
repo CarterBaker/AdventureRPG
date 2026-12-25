@@ -119,12 +119,12 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     private void syncWorld() {
 
-        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
+        WorldHandle openWorldHandle = worldEditorManager.getOpenWorldHandle();
 
-        if (activeWorldHandle == worldHandle)
+        if (openWorldHandle == worldHandle)
             return;
 
-        this.worldHandle = activeWorldHandle;
+        this.worldHandle = openWorldHandle;
         this.editedWorldPlacementStruct = null;
         this.hasHere = false;
         placementsHere.clear();

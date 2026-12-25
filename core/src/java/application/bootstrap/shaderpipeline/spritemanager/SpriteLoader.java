@@ -97,8 +97,8 @@ class SpriteLoader extends LoaderPackage {
 
         try {
             BufferedImage image = spriteBuilder.loadImage(file);
-            int gpuHandle = SpriteGLSLUtility.pushSprite(image);
             ArpgObjectStruct companionArpg = spriteBuilder.loadCompanionArpg(file);
+            int gpuHandle = SpriteGLSLUtility.pushSprite(image, spriteBuilder.parseRepeat(companionArpg));
 
             MaterialInstance materialInstance = materialManager.cloneMaterial(defaultMaterialID);
 

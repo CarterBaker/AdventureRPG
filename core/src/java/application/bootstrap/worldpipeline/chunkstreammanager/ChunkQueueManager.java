@@ -32,30 +32,33 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ChunkQueueManager extends ManagerPackage {
 
     /*
-     * Drives the per-frame chunk queue for every grid: scan, load, assess. Each
-     * frame first sweeps the grid's prioritized slots nearest first, so the
-     * ground around the player claims the pool and the upload budget before any
-     * farther chunk, and the round robin then walks only the chunks beyond it.
-     * Admission and dispatch are both paced by the WorldStreaming pool's
-     * capacity and per-frame budgets, and GPU uploads by their own budget, so
-     * streaming never outruns the pipeline or stalls a frame. An upload the
-     * budget turns away keeps its place at the front of the round robin, so a
-     * ready chunk reaches the GPU next frame instead of a full pass later.
-     * Pooled chunks are reused only under their own lock, and unloading a chunk
-     * invalidates any mega it fed. A live edit restreams only the grid's chunks
-     * its region reaches, nearest first, and leaves every other chunk standing.
-     * Every chunk leaves through clearChunk(), which takes back all it handed
-     * the renderers, its world items included, and sends the NPCs living in it
-     * out of the world with them. The moment a grid moves, every chunk it left
-     * behind is queued to unload, its pending loads are dropped and the scan
-     * starts over from the nearest slot, so loads queue nearest first; unloads
-     * drain on their own budget, a chunk with an async task still reserved
-     * waiting for it, and no fresh chunk is made while the grid already holds
-     * more than it streams, so travelling far and fast never holds more than the
-     * grid around the player. A removed grid keeps draining until its last chunk
-     * is pooled. A chunk's trees are a layer of their own: refreshTrees()
-     * redraws them alone, at once for a change the player made and through the
-     * stream for one the world made, never touching the chunk's terrain or its
+     * Drives the per-frame chunk queue for every grid: scan, load, assess.
+     * Each frame first sweeps the grid's prioritized slots nearest first, so
+     * the ground around the player claims the pool and the upload budget
+     * before any farther chunk, and the round robin then walks only the chunks
+     * beyond it. Admission and dispatch are both paced by the WorldStreaming
+     * pool's capacity and per-frame budgets, and GPU uploads by their own
+     * budget, so streaming never outruns the pipeline or stalls a frame. An
+     * upload the budget turns away keeps its place at the front of the round
+     * robin, so a ready chunk reaches the GPU next frame instead of a full
+     * pass later. Pooled chunks are reused only under their own lock, and
+     * unloading a chunk invalidates any mega it fed. A live edit restreams
+     * only the grid's chunks its region reaches, nearest first, and leaves
+     * every other chunk standing. Every chunk leaves through clearChunk(),
+     * which takes back all it handed the renderers, its world items included,
+     * and sends the NPCs living in it out of the world with them. The moment a
+     * grid moves, every chunk it left behind is queued to unload, its pending
+     * loads are dropped and the scan starts over from the nearest slot, so
+     * loads queue nearest first; unloads drain on their own budget, a chunk
+     * with an async task still reserved waiting for it, and no fresh chunk is
+     * made while the grid already holds more than it streams, so travelling
+     * far and fast never holds more than the grid around the player. A removed
+     * grid keeps draining until its last chunk is pooled. Out in space, where
+     * the ground is hidden, a grid loads nothing and lets go of what it holds
+     * on the same budget, so coming down on another planet has nothing left to
+     * clear. A chunk's trees are a layer of their own: refreshTrees() redraws
+     * them alone, at once for a change the player made and through the stream
+     * for one the world made, never touching the chunk's terrain or its
      * neighbors.
      */
 
@@ -395,6 +398,11 @@ class ChunkQueueManager extends ManagerPackage {
         Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
         LongLinkedOpenHashSet loadRequests = gridInstance.getLoadRequests();
 
+        if (gridInstance.isGroundHidden()) {
+            loadRequests.clear();
+            return;
+        }
+
         if (loadRequests.size() >= maxQueuedLoadRequests)
             return;
 
@@ -465,7 +473,7 @@ class ChunkQueueManager extends ManagerPackage {
 
             GridSlotHandle gridSlotHandle = gridInstance.getGridSlotForChunk(chunkCoordinate);
 
-            if (gridSlotHandle == null) {
+            if (gridSlotHandle == null || gridInstance.isGroundHidden()) {
                 gridInstance.getUnloadRequests().add(chunkCoordinate);
                 continue;
             }

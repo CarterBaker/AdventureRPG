@@ -5,18 +5,24 @@ import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 public enum ShipDrive {
 
     /*
-     * What drives a ship besides its sails, each set down at the drafting table and run from the console: an inboard
-     * motor, an engine on the bottom deck turning a screw under the stern, for a hull of any size; an outboard motor, a
-     * small propeller hung over the side of an open deck on a shaft down past the waterline; a fan, a great airscrew on
-     * a pylon standing on an open deck, for an air ship; and the envelope, the one gas bag a ship carries, moored over
-     * its top deck by tethers to its edge. Each covers its octants of the deck it is set on; the envelope is one to a
-     * ship. Every drive is listed among the furniture tool's items, after the helm, the capstan and the console.
+     * What drives a ship besides its sails, each set down at the drafting
+     * table and run from the console: an inboard motor, an engine on the
+     * bottom deck turning a screw under the stern, for a hull of any size; an
+     * outboard motor, a small propeller hung over the side of an open deck on
+     * a shaft down past the waterline; a fan, a great airscrew on a pylon
+     * standing on an open deck, for an air ship; the envelope, the one gas bag
+     * a ship carries, moored over its top deck by tethers to its edge; and the
+     * star drive, the one caged core that bears a ship's whole weight and
+     * flies it from planet to planet, standing on any open floor. Each covers
+     * its octants of the deck it is set on. Every drive is listed among the
+     * furniture tool's items, after the helm, the capstan and the console.
      */
 
     INBOARD(ShipwrightSetting.SHIPWRIGHT_TEXT_INBOARD, ShipwrightSetting.SHIP_FITTING_OCTANTS, false, false),
     OUTBOARD(ShipwrightSetting.SHIPWRIGHT_TEXT_OUTBOARD, 1, true, false),
     FAN(ShipwrightSetting.SHIPWRIGHT_TEXT_FAN, ShipwrightSetting.SHIP_FITTING_OCTANTS, false, false),
-    ENVELOPE(ShipwrightSetting.SHIPWRIGHT_TEXT_ENVELOPE, ShipwrightSetting.SHIP_FITTING_OCTANTS, false, true);
+    ENVELOPE(ShipwrightSetting.SHIPWRIGHT_TEXT_ENVELOPE, ShipwrightSetting.SHIP_FITTING_OCTANTS, false, true),
+    STAR(ShipwrightSetting.SHIPWRIGHT_TEXT_STAR, ShipwrightSetting.SHIP_FITTING_OCTANTS, false, true);
 
     // Values
     public static final ShipDrive[] VALUES = values();

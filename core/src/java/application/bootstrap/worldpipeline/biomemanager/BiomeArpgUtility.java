@@ -96,6 +96,8 @@ public class BiomeArpgUtility extends EngineUtility {
         String beachBiomeName = parseBeachBiomeName(biomeArpg, biomeName, oceanWater);
         String awayLifeName = parseAwayLifeName(biomeArpg);
         float habitability = parseHabitability(biomeArpg, biomeName, oceanWater);
+        float temperature = ArpgUtility.getFloat(
+                biomeArpg, WorldSetting.BIOME_KEY_TEMPERATURE, WorldSetting.DEFAULT_BIOME_TEMPERATURE);
 
         LinearSpline continentalnessSpline = parseSpline(
                 biomeArpg, WorldSetting.BIOME_KEY_CONTINENTALNESS_SPLINE, WorldSetting.BIOME_KEY_X,
@@ -149,7 +151,8 @@ public class BiomeArpgUtility extends EngineUtility {
                 detailAmplitudeBlocks, detailWavelengthBlocks, terrainHeightScale, biomeReliefStruct,
                 biomeCliffStruct, biomeRidgeStruct, biomeCoastStruct, biomeRiverStruct, biomeCaveStruct, caveBiomes,
                 veins, trees, architectureNames,
-                oceanWater, waterLevelBlocks, waterLevelOffsetBlocks, beachBiomeName, awayLifeName, habitability);
+                oceanWater, waterLevelBlocks, waterLevelOffsetBlocks, beachBiomeName, awayLifeName, habitability,
+                temperature);
     }
 
     // Display Name \\

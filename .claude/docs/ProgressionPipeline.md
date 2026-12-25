@@ -19,7 +19,7 @@ says where things live, which method owns each operation, and the traps. `.claud
 - **Cached engine IDs.** Managers cache the IDs of the names the engine itself uses:
   - `StatManager`: `health`, `damage`, `armor`, …;
   - `DeedManager`: `kill`, `trade_practice`, `trade_advance`, `skill_advance`;
-  - `DamageTypeManager`: `blunt`, `fall`, `drowning`, `asphyxiation`.
+  - `DamageTypeManager`: `blunt`, `fall`, `drowning`, `asphyxiation`, `cold`, `heat`, `pressure`, `poison`.
 
   The names live in `ProgressionSetting` (`STAT_*`, `DEED_*`, `DAMAGE_TYPE_*`). Use the cached getter, never a
   per-call name lookup.
@@ -121,6 +121,9 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   source passes a damage type ID to `CombatManager.damage(...)`.
 - **The squint is not health.** The vitality overlay (`progressionmanager/VitalitySystem`, pass `Vitality`,
   `LAYER_VITALITY`) is separate from post-processing and from the sun squint. Never couple them.
+- **Cold and heat screens** (`progressionmanager/ThermalSystem`, pass `Thermal`, `LAYER_THERMAL`, below vitality) read
+  `StatisticsHandle.getThermalStress()`, which only `ExposureBranch` changes. Clothes count through the stats `warmth`
+  and `cooling` (degrees), given by items as any stat is (`Snow.md`).
 - **Zero steady-state garbage.** Totals, previews and gear reads use scratch arrays on their owner. No boxing, no
   lambdas in the per-frame paths (`update`, `settle`, regeneration).
 

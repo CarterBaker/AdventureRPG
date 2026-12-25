@@ -87,7 +87,7 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
     chosen one fits at its turn (inside the square, on nothing taken, dry for land, corners and anchor within its slope
     rule or `CONSTRUCT_SITE_MAX_SLOPE_BLOCKS`), red elsewhere.
   - Placing adds a player placement (`WorldManager.addStructurePlacement`, apart from the world's own, saved through
-    `SaveManager` to `Saves/Worlds/<World>/Placements.arpg`), stood up by generation as hand placements are, and
+    `SaveManager` to `Saves/Planets/<Planet>/Placements.arpg`), stood up by generation as hand placements are, and
     restreams round it. The player's structures show blue: Pick Up takes one down to place again (how a structure
     moves), Take Down only removes it (`removeStructurePlacement`). Settlements and the world's own are never the
     player's to take.

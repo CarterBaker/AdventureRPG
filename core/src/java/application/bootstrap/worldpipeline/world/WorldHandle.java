@@ -2,6 +2,12 @@ package application.bootstrap.worldpipeline.world;
 
 import java.io.File;
 
+import application.bootstrap.calendarpipeline.calendar.SeasonRangeStruct;
+import application.bootstrap.universepipeline.planet.MeteorShowerStruct;
+import application.bootstrap.universepipeline.planet.PlanetAtmosphereStruct;
+import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
+import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
+import application.bootstrap.universepipeline.planet.PlanetRingStruct;
 import engine.assets.image.Pixmap;
 import engine.root.HandlePackage;
 import engine.util.mathematics.matrices.Matrix3Double;
@@ -39,12 +45,20 @@ public class WorldHandle extends HandlePackage {
         return worldData.getWorldFile();
     }
 
+    public WorldMapStruct getMap() {
+        return worldData.getMap();
+    }
+
     public Pixmap getWorld() {
         return worldData.getWorld();
     }
 
     public Vector2Int getWorldScale() {
         return worldData.getWorldScale();
+    }
+
+    public double getBlocksPerPixel() {
+        return worldData.getBlocksPerPixel();
     }
 
     public WorldShape getShape() {
@@ -63,10 +77,6 @@ public class WorldHandle extends HandlePackage {
         return worldData.getGlobeFromCube();
     }
 
-    public File getHeightFile() {
-        return worldData.getHeightFile();
-    }
-
     public Pixmap getHeightLayer() {
         return worldData.getHeightLayer();
     }
@@ -79,12 +89,16 @@ public class WorldHandle extends HandlePackage {
         return worldData.getGravityDirection();
     }
 
-    public String getCalendarName() {
-        return worldData.getCalendarName();
+    public ObjectArrayList<SeasonRangeStruct> getSeasons() {
+        return worldData.getSeasons();
     }
 
     public String getAwayLifeName() {
         return worldData.getAwayLifeName();
+    }
+
+    public String getSnowName() {
+        return worldData.getSnowName();
     }
 
     public boolean isTickTime() {
@@ -103,8 +117,24 @@ public class WorldHandle extends HandlePackage {
         return worldData.getPlanetaryOffset();
     }
 
-    public float getAtmosphereScaleHeight() {
-        return worldData.getAtmosphereScaleHeight();
+    public PlanetOrbitStruct getOrbit() {
+        return worldData.getOrbit();
+    }
+
+    public PlanetMoonStruct[] getMoons() {
+        return worldData.getMoons();
+    }
+
+    public PlanetRingStruct[] getRings() {
+        return worldData.getRings();
+    }
+
+    public MeteorShowerStruct[] getMeteorShowers() {
+        return worldData.getMeteorShowers();
+    }
+
+    public PlanetAtmosphereStruct getAtmosphere() {
+        return worldData.getAtmosphere();
     }
 
     public long getSeed() {

@@ -258,7 +258,7 @@ public class RiverNetworkStruct extends StructPackage {
     }
 
     public int getCellCount() {
-        return cellCountX * cellCountZ;
+        return strength.length;
     }
 
     public double getCellSizeBlocks() {

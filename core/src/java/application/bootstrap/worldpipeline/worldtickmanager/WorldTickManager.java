@@ -7,7 +7,7 @@ public class WorldTickManager extends ManagerPackage {
 
     /*
      * Drives the world's per-block-type tick cycle and the growth of its
-     * coverings. FULL, PARTIAL, COMPLEX, LIQUID and coverage each own their
+     * coverings. FULL, PARTIAL, COMPLEX, LIQUID, coverage and melting each own their
      * own frame interval and counter rather than sharing one cycle length,
      * so a branch that must run often (liquid) and branches that can run
      * rarely are both just their own WorldSetting interval. The subchunk
@@ -26,6 +26,7 @@ public class WorldTickManager extends ManagerPackage {
     private ComplexTickBranch complexTickBranch;
     private LiquidTickBranch liquidTickBranch;
     private CoverageTickBranch coverageTickBranch;
+    private MeltTickBranch meltTickBranch;
     private SubChunkRebuildBranch subChunkRebuildBranch;
 
     // Internal \\
@@ -39,6 +40,7 @@ public class WorldTickManager extends ManagerPackage {
         this.complexTickBranch = create(ComplexTickBranch.class);
         this.liquidTickBranch = create(LiquidTickBranch.class);
         this.coverageTickBranch = create(CoverageTickBranch.class);
+        this.meltTickBranch = create(MeltTickBranch.class);
         this.subChunkRebuildBranch = create(SubChunkRebuildBranch.class);
     }
 
@@ -71,6 +73,9 @@ public class WorldTickManager extends ManagerPackage {
 
         if (coverageTickBranch.advance())
             coverageTickBranch.tick();
+
+        if (meltTickBranch.advance())
+            meltTickBranch.tick();
 
         subChunkRebuildBranch.rebuildPending();
     }

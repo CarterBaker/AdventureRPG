@@ -37,6 +37,8 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
 | `WorldBiomeBranch` | The biome palette from the world's entry; replacing a deleted biome repaints its colour on the image |
 | `WorldHeightBranch`, `WorldTreeBranch` | Height brush values and live tree edits |
 | `WorldPlacementBranch`, `WorldSelectionBranch` | Hand placements (settlements, constructs, cameras) on the image; picking, box select, moving |
+| `WorldPlanetBranch` | The planet the world tools work on, picked in the Hierarchy; none until one is |
+| `WorldMapPageBranch` | The part of that planet's map in view, kept on the GPU in one fixed atlas of pages at the detail it is seen at |
 | `WorldCubeBranch` | A globe's block cube, turned like a trackball and written as `cube_rotation` degrees |
 | `worldeditor/WorldEditorLayer`, `WorldEditorMode` | The layers and placing modes, each carrying its flags |
 | `worldbiome/WorldBiomeEntryStruct` | One palette row |

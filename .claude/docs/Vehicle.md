@@ -31,7 +31,7 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
   as built), `sail_design` and `flag_design` (the design laid on its sails and its flag, a design's tile name, empty
   for plain cloth), `decks` (each `start`, `outline`, an optional
   `port_outline` written only where the sides differ, `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`, `gun_platforms`,
-  `stairs`, `ladders`, `boarding_ladders`, the drives `inboard_motors`, `outboard_motors`, `fans` and `envelopes`,
+  `stairs`, `ladders`, `boarding_ladders`, the drives `inboard_motors`, `outboard_motors`, `fans`, `envelopes` and `star_drives`,
   `furniture`), `helm`, `console`, `capstan`,
   `masts` (each only its `x`; older files' `height`, `crows_nest` and `rigging` are ignored).
 - `assets/vehicles/` is optional; the game boots with no vehicle of its own. A saved vehicle that cannot be read or
@@ -62,7 +62,7 @@ The catalogue has five tabs; each lists the options of several tools, and every 
 | Tab | Options (by section) |
 |---|---|
 | Hull | Deck, Porch, Waist, Side waist, Roof, Side roof |
-| Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm, Console & Capstan · Drives: Inboard motor, Outboard motor, Fan, Envelope · Stairs & Ladders: Staircase, Ladder, Boarding ladder |
+| Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm, Console & Capstan · Drives: Inboard motor, Outboard motor, Fan, Envelope, Star drive · Stairs & Ladders: Staircase, Ladder, Boarding ladder |
 | Styles | As built, then every ship style kept (`assets/shipstyles/`) |
 | Masts | Every mast stepped (none picked steps a new one) |
 | Furniture | Every furnishing in the game, cannons included, by the folder it is kept in |
@@ -216,7 +216,7 @@ Rules the compile enforces (the change is refused with the reason shown when it 
   (section 5), not built.
 - **The helm or the console.** A ship is steered from one place: the wheel, or a powered **console** (a pedestal
   with a slanted desk, 1 × 2 octants on open floor). Setting one down while the other stands is refused. A ship
-  carrying any motor, fan or envelope must be steered from a console to be saved.
+  carrying any motor, fan, envelope or star drive must be steered from a console to be saved.
 - **Drives** (Fittings tab, Drives section), each run from the console:
   - **Inboard motor**: an engine on the bottom deck's open floor (2 × 2) turning a screw under the stern, just aft
     of the rudder; up to `SHIP_MAX_SCREWS`, the second and third screws either side of the first.
@@ -228,6 +228,8 @@ Rules the compile enforces (the change is refused with the reason shown when it 
     built over everything aboard, the tallest mast included (`SHIP_ENVELOPE_CLEARANCE`), as long and broad as shares
     of the hull, a smooth ellipsoid of quads (`SHIP_ENVELOPE_RINGS` by `SHIP_ENVELOPE_SEGMENTS`) centred over its post, and tethered to the edge of the highest deck under it either side by at
     least two pairs of ropes (four points), more as it is longer. It is weighed by its skin alone.
+  - **Star drive** (one to a ship): a glass core in an iron cage on 2 × 2 of any deck's open floor. It bears the whole
+    ship and flies it to other planets (section 5a). Any hull can carry one, sails and all.
   Every screw, propeller and fan is a motor part whose blades spin while it runs.
 - **Facings.** A placement's quarter turn is the way it faces on the sheet: a cannon facing starboard points its
   muzzle to starboard, and a door or window faces across the wall it is cut through.
@@ -342,6 +344,31 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
   bottom as a chain does. Every vehicle enters the world at anchor, each anchor already on the bottom where it can
   reach it.
 - **Rudder** lift needs way on the hull: it only bites while water streams past it.
+
+
+## 5a. Flying between planets
+
+The owner's rule: flight is how ships work, not a separate system, and nothing ever loads on a screen. Any ship with
+a star drive does it, from its console, with the inputs it already has:
+
+- **Lifting off.** With the anchors aboard the drive holds the ship level and still, on the sea or in the air. Jump
+  climbs and sprint sinks; forward and back open and close the throttle, which stays where it is left; the wheel turns
+  the ship. It is slow near the ground and faster the higher it is. Leaving the console stops the ship where it is.
+- **Out of the sky.** The sky darkens, the stars come out by day, and the ground becomes the planet's globe below.
+  Past the top of the air the same deck is among the planets; every planet, moon and ring is where it truly is.
+- **Crossing.** The farther everything is, the faster the ship goes, so any crossing takes a minute or two at full
+  throttle and slows by itself at the end. Point the bow at a planet, a steady bright point among the stars. Far from
+  everything jump and sprint raise and lower the bow; near a planet the deck levels over its ground again and they
+  climb and sink. A ship cannot fly into the star.
+- **Coming down.** Sink toward any planet. Its map is read on the way in, and the ship enters its sky over the very
+  spot it was above, turned the way it was heading, everyone aboard with it. Let the anchor go and the drive lowers the
+  ship gently to rest.
+- **Aboard is safe.** The drive keeps the ship's own air, so nobody aboard feels the vacuum, the cold or another
+  planet's air until they step off. Falling overboard between planets puts you back on the deck.
+- **Not kept yet.** Vehicles are not saved, so quitting aboard leaves the character over the planet the ship last left
+  or entered.
+- **Ready made:** the Star Skiff (`assets/vehicles/Starships/StarSkiff.arpg`). The recipe is Star Ships at the
+  drafting table (seafaring 60).
 
 ---
 

@@ -31,23 +31,24 @@ class RiverNetworkBranch extends BranchPackage {
      * Async — builds and keeps each world's drainage. Every drainage cell
      * reads the biomes painted on its map pixels and the height layer under
      * them, shaped by the smooth macro fields at its heart and a gentle swell
-     * that keeps even slopes from sheeting their water, and sheds its
-     * biomes' runoff. A priority flood rises inland from the coast, so each
-     * cell drains to the neighbour that reached it first, hollows fill to
-     * their brim and every cell finds the sea; cells level with one another
-     * are reached in an order drawn from a hash, so water crosses a flat
-     * along branching paths rather than straight rays. Flow then gathers from
-     * the highest cells down. A river's level is its cell's ground less its
+     * that keeps even slopes from sheeting their water, and sheds its biomes'
+     * runoff. A priority flood rises inland from the coast, so each cell
+     * drains to the neighbour that reached it first, hollows fill to their
+     * brim and every cell finds the sea; cells level with one another are
+     * reached in an order drawn from a hash, so water crosses a flat along
+     * branching paths rather than straight rays. Flow then gathers from the
+     * highest cells down. A river's level is its cell's ground less its
      * biome's cut, lowered to the level of every river flowing into it so
      * water never climbs, and held at the highest tide or above. The first
-     * network of a world is built on whichever thread first asks; a rebuild
-     * after an edit runs in the background while the old network keeps
-     * serving, and leaves behind the span of cells it changed. A globe drains
-     * over whole cells of every cube face, each reading the globe's images
-     * where its pixel-sized parts truly stand; a step past a face's edge folds
-     * onto the cell it truly is, the direction back turned into that cell's
-     * axes, and near a corner a diagonal that does not lead straight back is
-     * never taken.
+     * network of a world is built on whichever thread first asks, any other
+     * thread asking waiting for it; a world whose land sheds no water is one
+     * empty cell a face, found without draining it; a rebuild after an edit
+     * runs in the background while the old network keeps serving, and leaves
+     * behind the span of cells it changed. A globe drains over whole cells of
+     * every cube face, each reading the globe's images where its pixel-sized
+     * parts truly stand; a step past a face's edge folds onto the cell it
+     * truly is, the direction back turned into that cell's axes, and near a
+     * corner a diagonal that does not lead straight back is never taken.
      */
 
     // Internal
@@ -59,6 +60,7 @@ class RiverNetworkBranch extends BranchPackage {
     private volatile ObjectArrayList<RiverNetworkStruct> networks;
 
     // Rebuilds
+    private Object buildLock;
     private ObjectOpenHashSet<WorldHandle> rebuildingWorlds;
     private ObjectOpenHashSet<WorldHandle> dirtyWorlds;
     private ObjectArrayList<RiverChangeStruct> pendingChanges;
@@ -73,6 +75,7 @@ class RiverNetworkBranch extends BranchPackage {
         this.networks = new ObjectArrayList<>();
 
         // Rebuilds
+        this.buildLock = new Object();
         this.rebuildingWorlds = new ObjectOpenHashSet<>();
         this.dirtyWorlds = new ObjectOpenHashSet<>();
         this.pendingChanges = new ObjectArrayList<>();
@@ -94,19 +97,22 @@ class RiverNetworkBranch extends BranchPackage {
         int biomeRevision = biomeManager.getRevision();
 
         Pixmap map = worldHandle.getWorld();
-        int cellPixels = WorldSetting.RIVER_CELL_PIXELS;
+        int cellPixels = resolveCellPixels(worldHandle);
 
         if (map.getWidth() % cellPixels != 0 || map.getHeight() % cellPixels != 0)
             throwException("World \"" + worldHandle.getWorldName() + "\" is " + map.getWidth() + " by "
                     + map.getHeight() + " pixels — rivers drain over cells of " + cellPixels
                     + " pixels a side, so both sides must divide by " + cellPixels + ".");
 
+        if (isDry(worldHandle, cellPixels))
+            return buildDry(worldHandle, biomeRevision);
+
         boolean globe = worldHandle.isGlobe();
         int cellsPerFace = globe ? map.getHeight() / cellPixels : 0;
         int cellCountX = globe ? cellsPerFace : map.getWidth() / cellPixels;
         int cellCountZ = map.getHeight() / cellPixels;
         int cellCount = globe ? WorldSetting.GLOBE_FACE_COUNT * cellsPerFace * cellsPerFace : cellCountX * cellCountZ;
-        double cellSizeBlocks = cellPixels * EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
+        double cellSizeBlocks = cellPixels * worldHandle.getBlocksPerPixel();
         GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
 
         int[] fillQuanta = new int[cellCount];
@@ -141,6 +147,37 @@ class RiverNetworkBranch extends BranchPackage {
         return riverNetworkStruct;
     }
 
+    private boolean isDry(WorldHandle worldHandle, int cellPixels) {
+
+        Pixmap map = worldHandle.getWorld();
+
+        for (int pixelZ = cellPixels >> 1; pixelZ < map.getHeight(); pixelZ += cellPixels) {
+            for (int pixelX = cellPixels >> 1; pixelX < map.getWidth(); pixelX += cellPixels) {
+
+                BiomeHandle biomeHandle = biomeManager.getPaintedBiome(worldHandle, pixelX, pixelZ);
+
+                if (!biomeHandle.hasOceanWater() && biomeHandle.getRiver().getRunoff() > 0f)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    private RiverNetworkStruct buildDry(WorldHandle worldHandle, int biomeRevision) {
+
+        boolean globe = worldHandle.isGlobe();
+        int cellCount = globe ? WorldSetting.GLOBE_FACE_COUNT : 1;
+        byte[] downstream = new byte[cellCount];
+
+        Arrays.fill(downstream, WorldSetting.RIVER_NETWORK_DIRECTION_NONE);
+
+        return new RiverNetworkStruct(
+                worldHandle, biomeRevision, 1, 1, globe ? 1 : 0,
+                worldHandle.getWorld().getHeight() * worldHandle.getBlocksPerPixel(),
+                downstream, new byte[cellCount], new short[cellCount], new long[1]);
+    }
+
     private void sampleCells(
             WorldHandle worldHandle,
             int cellCountX,
@@ -155,9 +192,11 @@ class RiverNetworkBranch extends BranchPackage {
         Pixmap heightLayer = worldHandle.getHeightLayer();
         SurfacePointStruct surfacePointStruct = new SurfacePointStruct();
         SurfacePointStruct partSurfacePointStruct = new SurfacePointStruct();
-        int cellPixels = WorldSetting.RIVER_CELL_PIXELS;
-        int pixelsPerCell = cellPixels * cellPixels;
-        double blocksPerPixel = EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
+        int cellPixels = resolveCellPixels(worldHandle);
+        int tapCount = Math.min(cellPixels, WorldSetting.RIVER_CELL_MAX_TAPS_PER_SIDE);
+        int tapPixels = cellPixels / tapCount;
+        int tapsPerCell = tapCount * tapCount;
+        double blocksPerPixel = worldHandle.getBlocksPerPixel();
         int faceTexels = worldHandle.getWorld().getHeight();
 
         for (int index = 0; index < downstream.length; index++) {
@@ -176,13 +215,13 @@ class RiverNetworkBranch extends BranchPackage {
             float erosion = TerrainShapeUtility.sampleErosion(seed, surfacePointStruct);
             float roughness = TerrainShapeUtility.sampleDrainageRoughness(seed, surfacePointStruct);
 
-            int oceanPixels = 0;
+            int oceanTaps = 0;
             float heightSum = 0f;
             float runoffSum = 0f;
             int incisionSum = 0;
 
-            for (int offsetZ = 0; offsetZ < cellPixels; offsetZ++) {
-                for (int offsetX = 0; offsetX < cellPixels; offsetX++) {
+            for (int offsetZ = 0; offsetZ < cellPixels; offsetZ += tapPixels) {
+                for (int offsetX = 0; offsetX < cellPixels; offsetX += tapPixels) {
 
                     int pixelX = cellX * cellPixels + offsetX;
                     int pixelZ = cellZ * cellPixels + offsetZ;
@@ -203,7 +242,7 @@ class RiverNetworkBranch extends BranchPackage {
                     BiomeHandle biomeHandle = biomeManager.getPaintedBiome(worldHandle, pixelX, pixelZ);
 
                     if (biomeHandle.hasOceanWater()) {
-                        oceanPixels++;
+                        oceanTaps++;
                         continue;
                     }
 
@@ -218,7 +257,7 @@ class RiverNetworkBranch extends BranchPackage {
                 }
             }
 
-            if (oceanPixels * EngineSetting.HALVES_PER_WHOLE > pixelsPerCell) {
+            if (oceanTaps * EngineSetting.HALVES_PER_WHOLE > tapsPerCell) {
                 downstream[index] = WorldSetting.RIVER_NETWORK_DIRECTION_NONE;
                 fillQuanta[index] = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS
                         * WorldSetting.RIVER_FILL_QUANTA_PER_BLOCK;
@@ -226,13 +265,13 @@ class RiverNetworkBranch extends BranchPackage {
                 continue;
             }
 
-            int landPixels = pixelsPerCell - oceanPixels;
-            float heightBlocks = heightSum / landPixels + roughness * WorldSetting.RIVER_ROUGHNESS_BLOCKS;
+            int landTaps = tapsPerCell - oceanTaps;
+            float heightBlocks = heightSum / landTaps + roughness * WorldSetting.RIVER_ROUGHNESS_BLOCKS;
 
             downstream[index] = WorldSetting.RIVER_NETWORK_UNVISITED;
             fillQuanta[index] = Math.max(0, Math.round(heightBlocks * WorldSetting.RIVER_FILL_QUANTA_PER_BLOCK));
-            flow[index] = runoffSum / landPixels;
-            levelBlocks[index] = (short) ((int) Math.floor(heightBlocks) - incisionSum / landPixels);
+            flow[index] = runoffSum / landTaps;
+            levelBlocks[index] = (short) ((int) Math.floor(heightBlocks) - incisionSum / landTaps);
         }
     }
 
@@ -449,72 +488,71 @@ class RiverNetworkBranch extends BranchPackage {
         if (riverNetworkStruct != null)
             return riverNetworkStruct;
 
-        synchronized (this) {
+        synchronized (buildLock) {
 
             riverNetworkStruct = worldHandle2Network.get(worldHandle);
 
-            if (riverNetworkStruct == null) {
-                riverNetworkStruct = build(worldHandle);
-                publish(worldHandle, riverNetworkStruct);
-            }
+            if (riverNetworkStruct != null)
+                return riverNetworkStruct;
 
+            beginBuild(worldHandle);
+            riverNetworkStruct = build(worldHandle);
+            finishBuild(worldHandle, riverNetworkStruct);
             return riverNetworkStruct;
         }
     }
 
-    synchronized void requestRebuild(WorldHandle worldHandle) {
+    void refreshStale() {
+        for (int i = 0; i < networks.size(); i++) {
 
-        if (!worldHandle2Network.containsKey(worldHandle))
-            return;
+            RiverNetworkStruct riverNetworkStruct = networks.get(i);
+
+            if (riverNetworkStruct.getBiomeRevision() != biomeManager.getRevision()
+                    && riverNetworkStruct.getWorldHandle().getMap().isOpen())
+                refresh(riverNetworkStruct.getWorldHandle());
+        }
+    }
+
+    private synchronized void refresh(WorldHandle worldHandle) {
+        if (!rebuildingWorlds.contains(worldHandle))
+            requestRebuild(worldHandle);
+    }
+
+    synchronized void requestRebuild(WorldHandle worldHandle) {
 
         if (rebuildingWorlds.contains(worldHandle)) {
             dirtyWorlds.add(worldHandle);
             return;
         }
 
-        rebuildingWorlds.add(worldHandle);
-        executeAsync(rebuildThreadHandle, () -> rebuild(worldHandle));
+        if (!worldHandle2Network.containsKey(worldHandle))
+            return;
+
+        beginBuild(worldHandle);
+        executeAsync(rebuildThreadHandle, () -> finishBuild(worldHandle, build(worldHandle)));
     }
 
-    synchronized void refreshStale() {
+    private synchronized void beginBuild(WorldHandle worldHandle) {
+        rebuildingWorlds.add(worldHandle);
+    }
 
-        int biomeRevision = biomeManager.getRevision();
+    private synchronized void finishBuild(WorldHandle worldHandle, RiverNetworkStruct riverNetworkStruct) {
 
-        for (int i = 0; i < networks.size(); i++) {
+        RiverChangeStruct riverChangeStruct = resolveChange(worldHandle2Network.get(worldHandle), riverNetworkStruct);
 
-            RiverNetworkStruct riverNetworkStruct = networks.get(i);
+        publish(worldHandle, riverNetworkStruct);
 
-            if (riverNetworkStruct.getBiomeRevision() != biomeRevision
-                    && !rebuildingWorlds.contains(riverNetworkStruct.getWorldHandle()))
-                requestRebuild(riverNetworkStruct.getWorldHandle());
-        }
+        if (riverChangeStruct != null)
+            pendingChanges.add(riverChangeStruct);
+
+        rebuildingWorlds.remove(worldHandle);
+
+        if (dirtyWorlds.remove(worldHandle))
+            requestRebuild(worldHandle);
     }
 
     synchronized RiverChangeStruct pollChange() {
         return pendingChanges.isEmpty() ? null : pendingChanges.remove(pendingChanges.size() - 1);
-    }
-
-    private void rebuild(WorldHandle worldHandle) {
-
-        RiverNetworkStruct riverNetworkStruct = build(worldHandle);
-
-        synchronized (this) {
-
-            RiverNetworkStruct previousRiverNetworkStruct = worldHandle2Network.get(worldHandle);
-            RiverChangeStruct riverChangeStruct = resolveChange(previousRiverNetworkStruct, riverNetworkStruct);
-
-            publish(worldHandle, riverNetworkStruct);
-
-            if (riverChangeStruct != null)
-                pendingChanges.add(riverChangeStruct);
-
-            rebuildingWorlds.remove(worldHandle);
-
-            if (dirtyWorlds.remove(worldHandle)) {
-                rebuildingWorlds.add(worldHandle);
-                executeAsync(rebuildThreadHandle, () -> rebuild(worldHandle));
-            }
-        }
     }
 
     private void publish(WorldHandle worldHandle, RiverNetworkStruct riverNetworkStruct) {
@@ -535,6 +573,9 @@ class RiverNetworkBranch extends BranchPackage {
 
         if (previousRiverNetworkStruct == null)
             return null;
+
+        if (previousRiverNetworkStruct.getCellCount() != nextRiverNetworkStruct.getCellCount())
+            return resolveWholeChange(nextRiverNetworkStruct.getWorldHandle());
 
         GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
         int minCellX = Integer.MAX_VALUE;
@@ -569,7 +610,28 @@ class RiverNetworkBranch extends BranchPackage {
                 maxCellZ + radius);
     }
 
+    private RiverChangeStruct resolveWholeChange(WorldHandle worldHandle) {
+
+        Pixmap map = worldHandle.getWorld();
+        int cellPixels = resolveCellPixels(worldHandle);
+
+        return new RiverChangeStruct(
+                worldHandle, 0, 0, map.getWidth() / cellPixels - 1, map.getHeight() / cellPixels - 1);
+    }
+
     // Utility \\
+
+    static int resolveCellPixels(WorldHandle worldHandle) {
+
+        int sidePixels = worldHandle.getWorld().getHeight();
+        int cellPixels = 1;
+
+        while (cellPixels * worldHandle.getBlocksPerPixel() < WorldSetting.RIVER_CELL_MIN_BLOCKS
+                || sidePixels / cellPixels > WorldSetting.RIVER_MAX_CELLS_PER_SIDE)
+            cellPixels += cellPixels;
+
+        return cellPixels;
+    }
 
     private int countRivers(RiverNetworkStruct riverNetworkStruct) {
 

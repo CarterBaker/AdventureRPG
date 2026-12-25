@@ -3,7 +3,7 @@
 /*
  * Fragment stage of tree impostors: the three nearest baked frames are blended, a texel below the cutoff or still
  * fading in or out by the trees' dither is discarded, and the baked normal, turned back by the tree's turn, goes to
- * the geometry buffer with the cloud shadow over it.
+ * the geometry buffer, dusted with the snow lying about, with the cloud shadow over it.
  */
 
 in vec3       vWorldPos;
@@ -20,6 +20,7 @@ flat in vec2  vFade;
 #include "trees/includes/TreeShading.glsl"
 #include "trees/includes/TreeImpostor.glsl"
 #include "trees/includes/TreeImpostorFade.glsl"
+#include "includes/SnowDust.glsl"
 #include "includes/GBufferSurface.glsl"
 
 layout(location = 0) out vec4 gAlbedo;
@@ -39,7 +40,7 @@ void main() {
     vec3 baked  = sampleTreeImpostor(u_impostorNormal, vQuad, vFrameA, vFrameB, vFrameC, vWeights, vLayer).xyz;
     vec3 normal = turnTreeImpostor(baked * 2.0 - 1.0, vTurn);
 
-    gAlbedo   = vec4(albedo.rgb, 1.0);
+    gAlbedo   = vec4(dustWithSnow(albedo.rgb, vWorldPos, normalize(normal)), 1.0);
     gNormal   = vec4(normalize(mat3(u_view) * normal), 1.0);
     gMaterial = vec4(resolveCloudSunVisibility(vWorldPos), TREE_IMPOSTOR_SPECULAR, 1.0, 1.0);
     gSurface  = GBUFFER_SURFACE_NONE;

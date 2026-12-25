@@ -7,8 +7,8 @@ public class ConstructStampAsyncContainer extends AsyncContainerPackage {
 
     /*
      * Thread-local scratch for stamping one construct into one chunk: the
-     * lowest solid construct block per column of the chunk, which a
-     * foundation is filled up to.
+     * lowest solid construct block per column of the chunk that reaches the
+     * construct's ground layer, which a foundation is filled up to.
      */
 
     // Foundation

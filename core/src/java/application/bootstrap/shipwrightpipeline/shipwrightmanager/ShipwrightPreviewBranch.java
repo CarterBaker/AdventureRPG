@@ -123,6 +123,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
         drivePreviews[ShipDrive.OUTBOARD.ordinal()] = buildOutboard();
         drivePreviews[ShipDrive.FAN.ordinal()] = buildFan();
         drivePreviews[ShipDrive.ENVELOPE.ordinal()] = buildEnvelope();
+        drivePreviews[ShipDrive.STAR.ordinal()] = buildStarDrive();
 
         for (int i = 0; i < ShipWall.VALUES.length; i++)
             wallPreviews[i] = buildWall(ShipWall.VALUES[i]);
@@ -450,6 +451,21 @@ class ShipwrightPreviewBranch extends BranchPackage {
         }
 
         shipLayoutStruct.addPart(tethersVehiclePartStruct);
+
+        return finish();
+    }
+
+    private ShipPreviewStruct buildStarDrive() {
+
+        int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        int size = ShipDrive.STAR.getSize();
+        VehiclePartStruct cageVehiclePartStruct = createPart(ShipwrightSetting.SHIP_PART_STAR_CAGE,
+                VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_IRON);
+
+        begin();
+        fill(ShipPiece.DECKS, 0, 0, 0, size, 1, size);
+        shipLayoutStruct.addPart(shipwrightDriveBranch.buildStarDrive(cageVehiclePartStruct, 0, octant, 0));
+        shipLayoutStruct.addPart(cageVehiclePartStruct);
 
         return finish();
     }

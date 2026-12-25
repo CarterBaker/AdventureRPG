@@ -95,6 +95,18 @@ public class BlockHandle extends HandlePackage {
         return blockData.hasViscosity();
     }
 
+    public boolean melts() {
+        return blockData.melts();
+    }
+
+    public float getMeltTemperature() {
+        return blockData.getMeltTemperature();
+    }
+
+    public float getMeltRate() {
+        return blockData.getMeltRate();
+    }
+
     public boolean hasSoundSurface() {
         return blockData.hasSoundSurface();
     }

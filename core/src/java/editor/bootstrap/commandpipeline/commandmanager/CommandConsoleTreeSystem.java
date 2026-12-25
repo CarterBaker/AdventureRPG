@@ -1,11 +1,13 @@
 package editor.bootstrap.commandpipeline.commandmanager;
 
+import application.bootstrap.entitypipeline.speciesmanager.SpeciesManager;
 import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import editor.bootstrap.commandpipeline.CommandSetting;
@@ -45,6 +47,8 @@ public class CommandConsoleTreeSystem extends SystemPackage {
     private MenuManager menuManager;
     private ItemCategoryManager itemCategoryManager;
     private CommandManager commandManager;
+    private SpeciesManager speciesManager;
+    private UniverseManager universeManager;
     private CommandConsolePanelSystem commandConsolePanelSystem;
     private CommandConsoleTileGridSystem commandConsoleTileGridSystem;
     private CommandConsoleChunkFieldSystem commandConsoleChunkFieldSystem;
@@ -79,6 +83,8 @@ public class CommandConsoleTreeSystem extends SystemPackage {
         this.menuManager = get(MenuManager.class);
         this.itemCategoryManager = get(ItemCategoryManager.class);
         this.commandManager = get(CommandManager.class);
+        this.speciesManager = get(SpeciesManager.class);
+        this.universeManager = get(UniverseManager.class);
         this.commandConsolePanelSystem = get(CommandConsolePanelSystem.class);
         this.commandConsoleTileGridSystem = get(CommandConsoleTileGridSystem.class);
         this.commandConsoleChunkFieldSystem = get(CommandConsoleChunkFieldSystem.class);
@@ -169,6 +175,10 @@ public class CommandConsoleTreeSystem extends SystemPackage {
                 injectItemCommand(menuInstance, commandHandle);
             else if (commandHandle.takesVehicle())
                 injectVehicleCommand(menuInstance, commandHandle);
+            else if (commandHandle.takesPlanet())
+                injectNameCommand(menuInstance, commandHandle, universeManager.getPlanetNames());
+            else if (commandHandle.takesSpecies())
+                injectNameCommand(menuInstance, commandHandle, speciesManager.getSpeciesNames());
             else if (commandHandle.takesChunk())
                 injectChunkCommand(menuInstance, commandHandle);
             else if (commandHandle.takesTime())
@@ -177,14 +187,28 @@ public class CommandConsoleTreeSystem extends SystemPackage {
     }
 
     private void injectCommand(MenuInstance menuInstance, CommandHandle commandHandle) {
+        injectEntry(menuInstance, commandHandle.getCommandName(), commandHandle.getLabel());
+    }
+
+    private void injectNameCommand(
+            MenuInstance menuInstance,
+            CommandHandle commandHandle,
+            ObjectArrayList<String> names) {
+        for (int i = 0; i < names.size(); i++)
+            injectEntry(
+                    menuInstance,
+                    commandHandle.getCommandName() + CommandSetting.COMMAND_TOKEN_SEPARATOR + names.get(i),
+                    commandHandle.getLabel() + CommandSetting.COMMAND_TOKEN_SEPARATOR + names.get(i));
+    }
+
+    private void injectEntry(MenuInstance menuInstance, String commandLine, String label) {
         treeElements.add(menuManager.inject(
                 menuInstance,
                 CommandSetting.COMMAND_CONSOLE_ENTRY_COMMAND_TREE,
                 CommandSetting.COMMAND_CONSOLE_MENU_COMMAND_ENTRY,
                 element -> {
-                    element.setActionArgOverride(commandHandle.getCommandName());
-                    setChildText(
-                            element, CommandSetting.COMMAND_CONSOLE_ELEMENT_COMMAND_LABEL, commandHandle.getLabel());
+                    element.setActionArgOverride(commandLine);
+                    setChildText(element, CommandSetting.COMMAND_CONSOLE_ELEMENT_COMMAND_LABEL, label);
                 }));
     }
 
@@ -343,8 +367,9 @@ public class CommandConsoleTreeSystem extends SystemPackage {
         for (int i = 0; i < commandHandles.size(); i++)
             if (commandHandles.get(i).getTarget() == commandTarget
                     && (commandHandles.get(i).isArgumentFree() || commandHandles.get(i).takesItem()
-                    || commandHandles.get(i).takesVehicle() || commandHandles.get(i).takesChunk()
-                    || commandHandles.get(i).takesTime()))
+                    || commandHandles.get(i).takesVehicle() || commandHandles.get(i).takesPlanet()
+                    || commandHandles.get(i).takesSpecies()
+                    || commandHandles.get(i).takesChunk() || commandHandles.get(i).takesTime()))
                 return true;
 
         return false;

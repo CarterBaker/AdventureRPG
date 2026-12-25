@@ -1,7 +1,10 @@
 package application.bootstrap.calendarpipeline.clock;
 
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
+import application.bootstrap.calendarpipeline.calendar.SeasonCycleStruct;
+import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import engine.root.HandlePackage;
+import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 
 public class ClockHandle extends HandlePackage {
@@ -10,10 +13,9 @@ public class ClockHandle extends HandlePackage {
      * Runtime handle wrapping ClockData. Owned by ClockManager and passed to
      * all clock branches for reading and writing time state each frame.
      * Delegates all accessors and mutators through ClockData. The current
-     * season is resolved live from the active calendar rather than a fixed
-     * enum — see CalendarData.getSeasonNameForDate() — so it reflects
-     * whatever seasons that calendar defines. Everything here is global and
-     * location-independent, the moon's place in its orbit included;
+     * season is resolved live from the seasons of the planet being played on,
+     * so it is always one that planet has. Everything here is global and
+     * location-independent, the moons' places in their orbits included;
      * per-location visual time of day lives on each grid's own ClockInstance
      * instead.
      */
@@ -43,12 +45,20 @@ public class ClockHandle extends HandlePackage {
         clockData.setCalendarHandle(calendarHandle);
     }
 
-    public long getWorldEpochStart() {
-        return clockData.getWorldEpochStart();
+    public SeasonCycleStruct getSeasonCycle() {
+        return clockData.getSeasonCycle();
     }
 
-    public void setWorldEpochStart(long worldEpochStart) {
-        clockData.setWorldEpochStart(worldEpochStart);
+    public void setSeasonCycle(SeasonCycleStruct seasonCycleStruct) {
+        clockData.setSeasonCycle(seasonCycleStruct);
+    }
+
+    public long getEpochStart() {
+        return clockData.getEpochStart();
+    }
+
+    public void setEpochStart(long epochStart) {
+        clockData.setEpochStart(epochStart);
     }
 
     public double getWorldSecondsElapsed() {
@@ -116,13 +126,8 @@ public class ClockHandle extends HandlePackage {
     }
 
     public String getCurrentSeason() {
-
-        CalendarHandle calendarHandle = clockData.getCalendarHandle();
-
-        if (calendarHandle == null)
-            return null;
-
-        return calendarHandle.getSeasonNameForDate(clockData.getCurrentMonth(), clockData.getCurrentDayOfMonth());
+        return clockData.getSeasonCycle().getSeasonNameForDate(
+                clockData.getCurrentMonth(), clockData.getCurrentDayOfMonth());
     }
 
     public int getCurrentMinute() {
@@ -217,39 +222,51 @@ public class ClockHandle extends HandlePackage {
         clockData.setSolarDistance(solarDistance);
     }
 
-    public Vector3Double getLunarPlace() {
-        return clockData.getLunarPlace();
+    public float getStarTemperatureScale() {
+        return clockData.getStarTemperatureScale();
     }
 
-    public double getLunarPhase() {
-        return clockData.getLunarPhase();
+    public float getStarApparentScale() {
+        return clockData.getStarApparentScale();
     }
 
-    public void setLunarPhase(double lunarPhase) {
-        clockData.setLunarPhase(lunarPhase);
+    public float getStarBrightness() {
+        return clockData.getStarBrightness();
     }
 
-    public float getLunarIllumination() {
-        return clockData.getLunarIllumination();
+    public Vector3 getStarColor() {
+        return clockData.getStarColor();
     }
 
-    public void setLunarIllumination(float lunarIllumination) {
-        clockData.setLunarIllumination(lunarIllumination);
+    public void setStarlight(
+            float starTemperatureScale,
+            float starApparentScale,
+            float starBrightness,
+            Vector3 starColor) {
+        clockData.setStarlight(starTemperatureScale, starApparentScale, starBrightness, starColor);
     }
 
-    public float getLunarLatitude() {
-        return clockData.getLunarLatitude();
+    public PlanetMoonStruct[] getMoons() {
+        return clockData.getMoons();
     }
 
-    public void setLunarLatitude(float lunarLatitude) {
-        clockData.setLunarLatitude(lunarLatitude);
+    public void setMoons(PlanetMoonStruct[] planetMoonStructs) {
+        clockData.setMoons(planetMoonStructs);
     }
 
-    public float getLunarSizeScale() {
-        return clockData.getLunarSizeScale();
+    public Vector3Double getLunarPlace(int moon) {
+        return clockData.getLunarPlace(moon);
     }
 
-    public void setLunarSizeScale(float lunarSizeScale) {
-        clockData.setLunarSizeScale(lunarSizeScale);
+    public float getLunarIllumination(int moon) {
+        return clockData.getLunarIllumination(moon);
+    }
+
+    public float getLunarSizeScale(int moon) {
+        return clockData.getLunarSizeScale(moon);
+    }
+
+    public void setLunarState(int moon, float illumination, float sizeScale) {
+        clockData.setLunarState(moon, illumination, sizeScale);
     }
 }

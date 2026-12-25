@@ -5,6 +5,7 @@ import java.io.File;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.shader.ShaderSourceStruct;
 import application.bootstrap.shaderpipeline.shader.ShaderType;
+import application.bootstrap.shaderpipeline.uniforms.ShaderSettingUtility;
 import application.bootstrap.shaderpipeline.uniforms.UniformData;
 import application.bootstrap.shaderpipeline.uniforms.UniformType;
 import engine.root.BuilderPackage;
@@ -23,6 +24,7 @@ class ShaderBuilder extends BuilderPackage {
      */
 
     // Internal
+    private ShaderManager shaderManager;
     private ShaderLoader shaderLoader;
     private File root;
 
@@ -31,6 +33,7 @@ class ShaderBuilder extends BuilderPackage {
     @Override
     protected void get() {
 
+        this.shaderManager = get(ShaderManager.class);
         this.shaderLoader = get(ShaderLoader.class);
         this.root = new File(EngineSetting.SHADER_PATH);
     }
@@ -216,7 +219,7 @@ class ShaderBuilder extends BuilderPackage {
                     if (countStr.isEmpty())
                         throwException("Unsized arrays not supported: " + name);
 
-                    arrayCount = ShaderParserUtility.parseIntOrDefault(countStr, 0);
+                    arrayCount = resolveArrayCount(countStr);
 
                     if (arrayCount == 0)
                         throwException("Could not resolve array size for: " + name);
@@ -227,6 +230,14 @@ class ShaderBuilder extends BuilderPackage {
 
             shaderSourceStruct.addUniformDeclaration(new UniformData(uniformType, variableName, arrayCount));
         }
+    }
+
+    private int resolveArrayCount(String countStr) {
+        return countStr.startsWith(ShaderSetting.SHADER_GLSL_SETTING_PREFIX)
+                ? ShaderSettingUtility.resolveInt(
+                        shaderManager.getSettingName2SettingValue(),
+                        countStr.substring(ShaderSetting.SHADER_GLSL_SETTING_PREFIX.length()))
+                : ShaderParserUtility.parseIntOrDefault(countStr, 0);
     }
 
     // Includes \\

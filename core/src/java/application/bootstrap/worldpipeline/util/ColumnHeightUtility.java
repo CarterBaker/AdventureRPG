@@ -58,8 +58,18 @@ public class ColumnHeightUtility extends EngineUtility {
     }
 
     public static int findColumnTop(ChunkInstance chunkInstance, BlockManager blockManager, int blockX, int blockZ) {
+        return findColumnTop(
+                chunkInstance, blockManager, blockX, blockZ, EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE);
+    }
 
-        for (int subChunkIndex = EngineSetting.WORLD_HEIGHT - 1; subChunkIndex >= 0; subChunkIndex--) {
+    public static int findColumnTop(
+            ChunkInstance chunkInstance,
+            BlockManager blockManager,
+            int blockX,
+            int blockZ,
+            int ceilingY) {
+
+        for (int subChunkIndex = (ceilingY - 1) / EngineSetting.CHUNK_SIZE; subChunkIndex >= 0; subChunkIndex--) {
 
             SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkIndex);
 
@@ -71,12 +81,12 @@ public class ColumnHeightUtility extends EngineUtility {
             if (subChunkInstance.isUniformFill()) {
 
                 if (subChunkInstance.getUniformGeometryType() != DynamicGeometryType.NONE)
-                    return subChunkBase + EngineSetting.CHUNK_SIZE;
+                    return Math.min(ceilingY, subChunkBase + EngineSetting.CHUNK_SIZE);
 
                 continue;
             }
 
-            for (int localY = EngineSetting.CHUNK_SIZE - 1; localY >= 0; localY--) {
+            for (int localY = Math.min(EngineSetting.CHUNK_SIZE, ceilingY - subChunkBase) - 1; localY >= 0; localY--) {
 
                 BlockHandle blockHandle =
                         blockManager.getBlockHandleFromBlockID(subChunkInstance.getBlock(blockX, localY, blockZ));

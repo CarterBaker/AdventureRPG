@@ -21,13 +21,17 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 class WorldMemoryBranch extends BranchPackage {
 
     /*
-     * What play changed in a world that code would otherwise derive, for SaveManager: kept once per world in its saves,
-     * shared by every character in it, read the first time the world is asked about and held from then on. The file
-     * holds the epoch of the world's clock, every being play changed with its regards and the names it calls others by
-     * and the day they were kept, every being felled by a blow with the day it fell, every thing a household keeps that
-     * a player took with the day it was taken and the day its household has another, and every settlement's tally of
-     * the material it used mending what players broke; every identity is kept whole. An entry that cannot be read is
-     * passed over, and a file that cannot be read is a world play has changed nothing in yet.
+     * What play changed in a world that code would otherwise derive, for
+     * SaveManager: kept once per world in its saves, shared by every character
+     * in it, read the first time the world is asked about and held from then
+     * on. The file holds every being play changed with its regards and the
+     * names it calls others by and the day they were kept, every being felled
+     * by a blow with the day it fell, every thing a household keeps that a
+     * player took with the day it was taken and the day its household has
+     * another, and every settlement's tally of the material it used mending
+     * what players broke; every identity is kept whole. An entry that cannot
+     * be read is passed over, and a file that cannot be read is a world play
+     * has changed nothing in yet.
      */
 
     // Internal
@@ -80,9 +84,6 @@ class WorldMemoryBranch extends BranchPackage {
 
         if (memoryArpg == null)
             return worldMemoryInstance;
-
-        if (ArpgUtility.hasNumber(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_EPOCH))
-            worldMemoryInstance.setEpoch(memoryArpg.get(SaveSetting.WORLD_MEMORY_KEY_EPOCH).getAsLong());
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_BEINGS))
             readBeings(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_BEINGS), worldMemoryInstance);
@@ -216,9 +217,6 @@ class WorldMemoryBranch extends BranchPackage {
 
         WorldMemoryInstance worldMemoryInstance = resolve(worldHandle);
         ArpgObjectStruct memoryArpg = new ArpgObjectStruct();
-
-        if (worldMemoryInstance.hasEpoch())
-            memoryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_EPOCH, worldMemoryInstance.getEpoch());
 
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_BEINGS, buildBeings(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_FALLEN, buildFallen(worldMemoryInstance));

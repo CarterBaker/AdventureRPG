@@ -26,6 +26,7 @@ import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.soundpipeline.SoundSetting;
+import application.bootstrap.universepipeline.UniverseSetting;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -47,6 +48,7 @@ public class ShaderSetting {
             RenderSetting.class,
             ImageSetting.class,
             LightingSetting.class,
+            UniverseSetting.class,
             WorldSetting.class,
             OceanSetting.class,
             MapSetting.class,
@@ -240,6 +242,7 @@ public class ShaderSetting {
     // Sprite Builder
     public static final String SPRITE_KEY_BORDER = "border";
     public static final String SPRITE_KEY_STRETCH = "stretch";
+    public static final String SPRITE_KEY_REPEAT = "repeat";
     public static final int SPRITE_BORDER_LEFT = 0;
     public static final int SPRITE_BORDER_BOTTOM = 1;
     public static final int SPRITE_BORDER_RIGHT = 2;

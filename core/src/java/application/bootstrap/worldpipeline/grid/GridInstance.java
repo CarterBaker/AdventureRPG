@@ -7,7 +7,9 @@ import application.bootstrap.oceanpipeline.turbulence.TurbulenceInstance;
 import application.bootstrap.oceanpipeline.wave.WaveInstance;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
+import application.bootstrap.universepipeline.space.SpaceFrameStruct;
 import application.bootstrap.weatherpipeline.precipitation.PrecipitationInstance;
+import application.bootstrap.weatherpipeline.snow.SnowInstance;
 import application.bootstrap.weatherpipeline.temperature.TemperatureInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.wind.WindInstance;
@@ -99,6 +101,9 @@ public class GridInstance extends InstancePackage {
     private UBOInstance moonLightUBOInstance;
     private UBOInstance skyColorUBOInstance;
     private UBOInstance celestialUBOInstance;
+    private UBOInstance spaceUBOInstance;
+    private SpaceFrameStruct spaceFrameStruct;
+    private boolean groundHidden;
 
     // Weather Map
     private UBOInstance weatherMapUBOInstance;
@@ -114,6 +119,10 @@ public class GridInstance extends InstancePackage {
     // Precipitation
     private PrecipitationInstance precipitationInstance;
     private UBOInstance precipitationUBOInstance;
+
+    // Snow
+    private SnowInstance snowInstance;
+    private UBOInstance snowUBOInstance;
 
     // Ocean
     private TurbulenceInstance turbulenceInstance;
@@ -172,6 +181,7 @@ public class GridInstance extends InstancePackage {
             UBOInstance moonLightUBOInstance,
             UBOInstance skyColorUBOInstance,
             UBOInstance celestialUBOInstance,
+            UBOInstance spaceUBOInstance,
             UBOInstance weatherMapUBOInstance,
             WeatherInstance weatherInstance,
             TemperatureInstance temperatureInstance,
@@ -179,6 +189,8 @@ public class GridInstance extends InstancePackage {
             UBOInstance windUBOInstance,
             PrecipitationInstance precipitationInstance,
             UBOInstance precipitationUBOInstance,
+            SnowInstance snowInstance,
+            UBOInstance snowUBOInstance,
             TurbulenceInstance turbulenceInstance,
             ExposureInstance exposureInstance,
             WaveInstance waveInstance,
@@ -226,6 +238,8 @@ public class GridInstance extends InstancePackage {
         this.moonLightUBOInstance = moonLightUBOInstance;
         this.skyColorUBOInstance = skyColorUBOInstance;
         this.celestialUBOInstance = celestialUBOInstance;
+        this.spaceUBOInstance = spaceUBOInstance;
+        this.spaceFrameStruct = new SpaceFrameStruct();
 
         // Weather Map
         this.weatherMapUBOInstance = weatherMapUBOInstance;
@@ -241,6 +255,10 @@ public class GridInstance extends InstancePackage {
         // Precipitation
         this.precipitationInstance = precipitationInstance;
         this.precipitationUBOInstance = precipitationUBOInstance;
+
+        // Snow
+        this.snowInstance = snowInstance;
+        this.snowUBOInstance = snowUBOInstance;
 
         // Ocean
         this.turbulenceInstance = turbulenceInstance;
@@ -452,9 +470,7 @@ public class GridInstance extends InstancePackage {
             return;
         }
 
-        boolean restart = chartRestart
-                || !globeChartStruct.isAnchored()
-                || globeChartStruct.getWorldID() != worldHandle.getWorldID();
+        boolean restart = isChartStale();
 
         if (restart)
             activeGlobeFrameStruct.set(activeChunkCoordinate, 0);
@@ -489,7 +505,7 @@ public class GridInstance extends InstancePackage {
     // Any thread
     public void resolveFrame(long chunkCoordinate, GlobeFrameStruct outGlobeFrameStruct) {
 
-        if (!getWorldHandle().isGlobe()) {
+        if (!getWorldHandle().isGlobe() || isChartStale()) {
             outGlobeFrameStruct.set(chunkCoordinate, 0);
             return;
         }
@@ -499,6 +515,12 @@ public class GridInstance extends InstancePackage {
                 globeChartStruct,
                 chunkCoordinate,
                 outGlobeFrameStruct);
+    }
+
+    private boolean isChartStale() {
+        return chartRestart
+                || !globeChartStruct.isAnchored()
+                || globeChartStruct.getWorldID() != getWorldHandle().getWorldID();
     }
 
     public boolean isChartNearCorner() {
@@ -716,6 +738,22 @@ public class GridInstance extends InstancePackage {
         return celestialUBOInstance;
     }
 
+    public UBOInstance getSpaceDataUBO() {
+        return spaceUBOInstance;
+    }
+
+    public SpaceFrameStruct getSpaceFrame() {
+        return spaceFrameStruct;
+    }
+
+    public boolean isGroundHidden() {
+        return groundHidden;
+    }
+
+    public void setGroundHidden(boolean groundHidden) {
+        this.groundHidden = groundHidden;
+    }
+
     public UBOInstance getWeatherMapUBO() {
         return weatherMapUBOInstance;
     }
@@ -742,6 +780,14 @@ public class GridInstance extends InstancePackage {
 
     public UBOInstance getPrecipitationDataUBO() {
         return precipitationUBOInstance;
+    }
+
+    public SnowInstance getSnowInstance() {
+        return snowInstance;
+    }
+
+    public UBOInstance getSnowDataUBO() {
+        return snowUBOInstance;
     }
 
     public TurbulenceInstance getTurbulenceInstance() {

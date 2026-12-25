@@ -490,6 +490,11 @@ class InfoValidationBranch extends BranchPackage {
             return;
         }
 
+        if (!infoRuleStruct.isMultiple(value.getAsDouble())) {
+            addIssue(InfoSetting.INFO_PROBLEM_MULTIPLE_OF + formatBound(infoRuleStruct.getMultipleOf(), whole));
+            return;
+        }
+
         if (infoRuleStruct.hasIndexInto() && !isIndexOf(infoRuleStruct.getIndexInto(), value.getAsDouble())) {
             addIssue(InfoSetting.INFO_PROBLEM_INDEX_PREFIX + infoRuleStruct.getIndexInto()
                     + InfoSetting.INFO_PROBLEM_INDEX_COUNT + countEntryList(infoRuleStruct.getIndexInto())

@@ -13,8 +13,9 @@ public class StatisticsHandle extends HandlePackage {
      * relative to the entity's own level — with the revisions of everything it
      * was resolved from, so it is rebuilt only once one of them moves; and the
      * entity's vitality: the share of its health it has left, how freshly it
-     * bleeds, how long until it regenerates again, and whether it has been
-     * defeated. Health is kept as a share so a change in its maximum neither
+     * bleeds, how long until it regenerates again, how far cold or heat has
+     * got into it, below zero for cold and hurting from one either way, and
+     * whether it has been defeated. Health is kept as a share so a change in its maximum neither
      * heals nor wounds. Only ProgressionManager resolves the stats and
      * CombatManager and ProgressionManager move the vitality. Lives on
      * EntityInstance.
@@ -46,6 +47,7 @@ public class StatisticsHandle extends HandlePackage {
     // Vitality
     private float health;
     private float bleed;
+    private float thermalStress;
     private float regenerationDelay;
     private boolean defeated;
 
@@ -120,6 +122,7 @@ public class StatisticsHandle extends HandlePackage {
 
         this.health = ProgressionSetting.VITALITY_FULL;
         this.bleed = 0f;
+        this.thermalStress = 0f;
         this.regenerationDelay = 0f;
         this.defeated = false;
     }
@@ -138,6 +141,14 @@ public class StatisticsHandle extends HandlePackage {
 
     public void setBleed(float bleed) {
         this.bleed = bleed;
+    }
+
+    public float getThermalStress() {
+        return thermalStress;
+    }
+
+    public void setThermalStress(float thermalStress) {
+        this.thermalStress = thermalStress;
     }
 
     public float getRegenerationDelay() {

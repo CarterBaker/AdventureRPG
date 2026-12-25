@@ -16,7 +16,8 @@ public class ProjectileInstance extends InstancePackage {
      * and how it moves — velocity, orientation and the spin it tumbles with —
      * how long it has flown, whether it has struck anyone yet, and whether it
      * was only let fall loose, so that it lands no blow on anyone or anything
-     * on its way down. Once it comes to rest it remembers the height of the
+     * on its way down. One that shatters is gone at the first thing it meets.
+     * Once it comes to rest it remembers the height of the
      * ground under it until it can settle back into the world, or, on a
      * vehicle's deck, that vehicle and the point it rests on in the vehicle's
      * model blocks. Launched by ProjectileManager and owned by it until it
@@ -41,6 +42,7 @@ public class ProjectileInstance extends InstancePackage {
     private float flightTime;
     private boolean struck;
     private boolean loose;
+    private boolean shattered;
 
     // Rest
     private boolean resting;
@@ -183,6 +185,14 @@ public class ProjectileInstance extends InstancePackage {
 
     public boolean isLoose() {
         return loose;
+    }
+
+    public void shatter() {
+        this.shattered = true;
+    }
+
+    public boolean isShattered() {
+        return shattered;
     }
 
     public boolean isResting() {

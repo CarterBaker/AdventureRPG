@@ -17,16 +17,22 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleInstance extends InstancePackage {
 
     /*
-     * One vehicle in the world. Its pose is the world position of its centre of mass and the turn from its model axes
-     * to the world's, the rotation matrix of that turn kept current with it; it moves with a linear and an angular
-     * velocity, and every step gathers the forces and torques on it about its centre of mass before VehicleMotionBranch
-     * integrates them. It carries the sea it last sampled under each hull column, who stands at its helm and where its
-     * rudder lies, the throttle its motors run at and how far their blades have turned, how far its envelope is
-     * inflated and toward what, how far each mast's yards are braced and each sail is set, every point of its cloth,
-     * how far each door stands open and whether it is opening or shutting, whether its anchors are let go, how much
-     * cable each has out, whether each holds the bottom and where, every point of each cable and how far the capstan
-     * has turned, how much water it has taken on, and the cargo set down aboard. Cloth and cable points are model
-     * blocks, three floats each, the step before kept beside them. Spawned and owned by VehicleManager.
+     * One vehicle in the world. Its pose is the world position of its centre
+     * of mass and the turn from its model axes to the world's, the rotation
+     * matrix of that turn kept current with it; it moves with a linear and an
+     * angular velocity, and every step gathers the forces and torques on it
+     * about its centre of mass before VehicleMotionBranch integrates them. It
+     * carries the sea it last sampled under each hull column, who stands at
+     * its helm and where its rudder lies, the throttle its motors run at and
+     * how far their blades have turned, how far its envelope is inflated and
+     * toward what, how far each mast's yards are braced and each sail is set,
+     * every point of its cloth, how far each door stands open and whether it
+     * is opening or shutting, whether its anchors are let go, how much cable
+     * each has out, whether each holds the bottom and where, every point of
+     * each cable and how far the capstan has turned, how much water it has
+     * taken on, the cargo set down aboard, and its voyage among the planets.
+     * Cloth and cable points are model blocks, three floats each, the step
+     * before kept beside them. Spawned and owned by VehicleManager.
      */
 
     // Internal
@@ -93,6 +99,9 @@ public class VehicleInstance extends InstancePackage {
     // Cargo
     private ObjectArrayList<VehicleCargoInstance> cargo;
 
+    // Voyage
+    private VoyageStruct voyageStruct;
+
     // Internal \\
 
     @Override
@@ -113,6 +122,9 @@ public class VehicleInstance extends InstancePackage {
 
         // Cargo
         this.cargo = new ObjectArrayList<>();
+
+        // Voyage
+        this.voyageStruct = new VoyageStruct();
     }
 
     // Constructor \\
@@ -173,6 +185,10 @@ public class VehicleInstance extends InstancePackage {
 
     public void refreshRotation() {
         orientation.toMatrix(rotation);
+    }
+
+    public void setWorldHandle(WorldHandle worldHandle) {
+        this.worldHandle = worldHandle;
     }
 
     // Forces \\
@@ -462,5 +478,9 @@ public class VehicleInstance extends InstancePackage {
 
     public ObjectArrayList<VehicleCargoInstance> getCargo() {
         return cargo;
+    }
+
+    public VoyageStruct getVoyage() {
+        return voyageStruct;
     }
 }

@@ -39,7 +39,8 @@ public class ItemDefinitionData extends DataPackage {
      * used on and nurture what covers it by a number of levels, as grass seed sows
      * grass and a moisture pouch feeds moss. An item may be a station, opened
      * where it stands like a container is, as a drafting table opens the
-     * shipwright. Owned by ItemDefinitionHandle for the engine lifetime.
+     * shipwright. An item may name the snow it shatters into, and one thrown is
+     * gone in a puff of it at the first thing it meets. Owned by ItemDefinitionHandle for the engine lifetime.
      */
 
     // Identity
@@ -55,6 +56,7 @@ public class ItemDefinitionData extends DataPackage {
     // Properties
     private final float weight;
     private final boolean solid;
+    private final String shattersIntoName;
 
     // Equipment
     private final FitHandle fitHandle;
@@ -113,6 +115,7 @@ public class ItemDefinitionData extends DataPackage {
             short itemCategoryID,
             float weight,
             boolean solid,
+            String shattersIntoName,
             FitHandle fitHandle,
             ObjectArrayList<ItemWornModelStruct> wornModels,
             ValueMapStruct statsValueMapStruct,
@@ -149,6 +152,7 @@ public class ItemDefinitionData extends DataPackage {
         // Properties
         this.weight = weight;
         this.solid = solid;
+        this.shattersIntoName = shattersIntoName;
 
         // Equipment
         this.fitHandle = fitHandle;
@@ -229,6 +233,14 @@ public class ItemDefinitionData extends DataPackage {
 
     public boolean isSolid() {
         return solid;
+    }
+
+    public String getShattersIntoName() {
+        return shattersIntoName;
+    }
+
+    public boolean shatters() {
+        return !shattersIntoName.equals(ItemSetting.ITEM_SHATTERS_NONE);
     }
 
     public FitHandle getFitHandle() {

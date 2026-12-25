@@ -37,8 +37,10 @@ public class ShortcutData extends DataPackage {
 
     // Hint
     private final String hint;
-    private final int canvasMask;
-    private final int toolMask;
+
+    // Reach
+    private final long canvasMask;
+    private final long toolMask;
 
     // Constructor \\
 
@@ -53,8 +55,8 @@ public class ShortcutData extends DataPackage {
             String actionArg,
             boolean repeat,
             String hint,
-            int canvasMask,
-            int toolMask) {
+            long canvasMask,
+            long toolMask) {
 
         // Identity
         this.shortcutName = shortcutName;
@@ -75,6 +77,8 @@ public class ShortcutData extends DataPackage {
 
         // Hint
         this.hint = hint;
+
+        // Reach
         this.canvasMask = canvasMask;
         this.toolMask = toolMask;
     }
@@ -121,11 +125,11 @@ public class ShortcutData extends DataPackage {
         return hint;
     }
 
-    public int getCanvasMask() {
+    public long getCanvasMask() {
         return canvasMask;
     }
 
-    public int getToolMask() {
+    public long getToolMask() {
         return toolMask;
     }
 }

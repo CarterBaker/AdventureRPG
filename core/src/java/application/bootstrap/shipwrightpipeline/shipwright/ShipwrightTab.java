@@ -38,7 +38,7 @@ public enum ShipwrightTab {
                     ShipwrightTool.OPENINGS,
                     ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE,
                     ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE,
-                    ShipwrightTool.FURNITURE,
+                    ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE,
                     ShipwrightTool.STAIRS, ShipwrightTool.STAIRS, ShipwrightTool.STAIRS },
             new int[] {
                     ShipWall.FULL.ordinal(), ShipWall.HALF.ordinal(), ShipWall.RAILING.ordinal(),
@@ -49,7 +49,7 @@ public enum ShipwrightTab {
                     ShipwrightSetting.SHIPWRIGHT_ITEM_HELM, ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE,
                     ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN,
                     ShipDrive.INBOARD.toItem(), ShipDrive.OUTBOARD.toItem(), ShipDrive.FAN.toItem(),
-                    ShipDrive.ENVELOPE.toItem(),
+                    ShipDrive.ENVELOPE.toItem(), ShipDrive.STAR.toItem(),
                     ShipClimb.STAIR.ordinal(), ShipClimb.LADDER.ordinal(), ShipClimb.BOARDING.ordinal() },
             new String[] {
                     ShipwrightSetting.SHIPWRIGHT_SECTION_WALLS, ShipwrightSetting.SHIPWRIGHT_SECTION_WALLS,

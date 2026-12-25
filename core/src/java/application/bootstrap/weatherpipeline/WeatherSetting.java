@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 
 public class WeatherSetting {
@@ -60,6 +61,11 @@ public class WeatherSetting {
     public static final String WEATHER_KEY_HUMIDITY = "humidity";
     public static final String WEATHER_KEY_VISIBILITY = "visibility";
     public static final String WEATHER_KEY_TEMPERATURE_MODIFIER = "temperatureModifier";
+    public static final String WEATHER_KEY_GAS = "gas";
+    public static final String WEATHER_KEY_GAS_COLOR = "color";
+    public static final String WEATHER_KEY_GAS_DENSITY = "density";
+    public static final String WEATHER_KEY_GAS_SWIRL = "swirl";
+    public static final String WEATHER_KEY_GAS_HEIGHT = "height";
     public static final String WEATHER_KEY_CLOUDS = "clouds";
     public static final String WEATHER_KEY_NAME = "name";
     public static final String WEATHER_KEY_CHANCE = "chance";
@@ -83,7 +89,7 @@ public class WeatherSetting {
     public static final float KPH_TO_METERS_PER_SECOND = 1000f / 3600f;
     public static final int MAX_CLOUDS_PER_WEATHER = 3;
     public static final int WEATHER_CELL_RESOLVES_PER_FRAME = 32;
-    public static final int WEATHER_CELL_SIZE_PIXELS = 2;
+    public static final int WEATHER_CELL_SIZE_PERIODS = 2;
     public static final double WEATHER_FLOW_MEANDER_ANGLE_DEGREES = 18.0;
     public static final double WEATHER_FLOW_MEANDER_PERIOD_SECONDS = 108000.0;
     public static final double WEATHER_FLOW_MEANDER_SECONDARY_PERIOD_SECONDS = 39600.0;
@@ -186,8 +192,6 @@ public class WeatherSetting {
     public static final int PRECIPITATION_COLUMN_VECTORS = PRECIPITATION_MAP_SIZE * PRECIPITATION_MAP_SIZE
             / (PRECIPITATION_HEIGHTS_PER_INT * PRECIPITATION_INTS_PER_VECTOR);
     public static final int PRECIPITATION_REFRESH_PER_FRAME = 128;
-    public static final float PRECIPITATION_SNOW_BLEND_RANGE = 1.5f;
-    public static final float PRECIPITATION_SNOW_TEMPERATURE = 0.5f;
     public static final int PRECIPITATION_STALE_REFRESH_LIMIT = 1024;
     public static final int PRECIPITATION_UNASSIGNED_COLUMN = Integer.MIN_VALUE;
     public static final int PRECIPITATION_UNKNOWN_HEIGHT = 0xFFFF;
@@ -204,6 +208,104 @@ public class WeatherSetting {
     public static final float TEMPERATURE_DRIFT_FREQUENCY = 0.02f;
     public static final float TEMPERATURE_KELVIN_OFFSET = 273.15f;
     public static final float TEMPERATURE_PRECIPITATION_COOLING = 4.0f;
+
+    public static final float TEMPERATURE_LAPSE_PER_SCALE_HEIGHT = 55f;
+    public static final float TEMPERATURE_PLACE_EASE_RATE = 0.12f;
+
+    // Snow
+    public static final String SNOW_NONE = "";
+    public static final String SNOW_KEY_COLOR = "color";
+    public static final String SNOW_KEY_FREEZING_TEMPERATURE = "freezing_temperature";
+    public static final String SNOW_KEY_FREEZING_RANGE = "freezing_range";
+    public static final String SNOW_KEY_FALL_METERS_PER_DAY = "fall_meters_per_day";
+    public static final String SNOW_KEY_SETTLE_SHARE_PER_DAY = "settle_share_per_day";
+    public static final String SNOW_KEY_MELT_METERS_PER_DEGREE_DAY = "melt_meters_per_degree_day";
+    public static final String SNOW_KEY_MAX_DEPTH = "max_depth";
+    public static final String SNOW_KEY_TRODDEN_SHARE = "trodden_share";
+    public static final String SNOW_KEY_BLOCK = "block";
+    public static final String SNOW_KEY_BALL_ITEM = "ball_item";
+    public static final String SNOW_KEY_SOUND = "sound";
+    public static final float SNOW_DEPTH_LIMIT_METERS = 1f;
+
+    // Snow Pack
+    public static final int SNOW_NODE_SIDE = 32;
+    public static final int SNOW_NODE_CHUNKS = EngineSetting.WORLD_PERIOD_CHUNKS;
+    public static final int SNOW_NODE_HALF_SIDE = SNOW_NODE_SIDE / 2;
+    public static final int SNOW_NODE_DRIFT = 6;
+    public static final int SNOW_NODE_COUNT = SNOW_NODE_SIDE * SNOW_NODE_SIDE;
+    public static final int SNOW_BANDS = 8;
+    public static final int SNOW_LEVEL_COUNT = SNOW_NODE_COUNT * SNOW_BANDS;
+    public static final float SNOW_BAND_BLOCKS =
+            (EngineSetting.WORLD_HEIGHT_BLOCKS - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS) / (SNOW_BANDS - 1f);
+    public static final int SNOW_STEPS_PER_DAY = 4;
+    public static final float SNOW_STEP_DAYS = 1f / SNOW_STEPS_PER_DAY;
+    public static final int SNOW_WEATHER_DAYS = 8;
+    public static final int SNOW_WEATHER_CERTAIN_DAYS = 5;
+    public static final int SNOW_WEATHER_STEPS = SNOW_WEATHER_DAYS * SNOW_STEPS_PER_DAY;
+    public static final int SNOW_WEATHER_STRIDE = 2;
+    public static final int SNOW_WEATHER_SIDE = SNOW_NODE_SIDE / SNOW_WEATHER_STRIDE;
+    public static final float SNOW_SWING_SHARE = 0.7f;
+    public static final int SNOW_LEVEL_BITS = 8;
+    public static final int SNOW_LEVEL_MASK = 0xFF;
+    public static final int SNOW_LEVELS_PER_INT = 4;
+    public static final int SNOW_INTS_PER_VECTOR = 4;
+    public static final int SNOW_VECTOR_COUNT = SNOW_LEVEL_COUNT / (SNOW_LEVELS_PER_INT * SNOW_INTS_PER_VECTOR);
+    public static final int SNOW_VECTOR_LEVELS = SNOW_LEVELS_PER_INT * SNOW_INTS_PER_VECTOR;
+    public static final float SNOW_GROUND_EPSILON = 0.01f;
+    public static final double SNOW_BLEND_STEP = 0.01;
+    public static final String SNOW_DATA_UBO = "SnowData";
+    public static final String UNIFORM_SNOW_PACK = "u_snowPack";
+    public static final String UNIFORM_SNOW_WINDOW = "u_snowWindow";
+    public static final String UNIFORM_SNOW_SURFACE = "u_snowSurface";
+    public static final String UNIFORM_SNOW_TRAIL = "u_snowTrail";
+    public static final String UNIFORM_SNOW_TRAIL_TEXTURE = "u_snowTrailTexture";
+    public static final int SNOW_TRAIL_TILE_SIDE = EngineSetting.SUB_VOXEL_RESOLUTION;
+    public static final int SNOW_TRAIL_COLUMN_SIDE = SNOW_TRAIL_TILE_SIDE / EngineSetting.SUB_BLOCK_DIVISIONS;
+    public static final int SNOW_TRAIL_TILE_BYTES =
+            SNOW_TRAIL_TILE_SIDE * SNOW_TRAIL_TILE_SIDE * EngineSetting.COLOR_CHANNEL_COUNT;
+    public static final int SNOW_TRAIL_WINDOW_TILES = 64;
+    public static final int SNOW_TRAIL_WINDOW_HALF_TILES = SNOW_TRAIL_WINDOW_TILES / 2;
+    public static final int SNOW_TRAIL_WINDOW_MASK = SNOW_TRAIL_WINDOW_TILES - 1;
+    public static final int SNOW_TRAIL_TILE_COUNT = SNOW_TRAIL_WINDOW_TILES * SNOW_TRAIL_WINDOW_TILES;
+    public static final int SNOW_TRAIL_SIDE = SNOW_TRAIL_WINDOW_TILES * SNOW_TRAIL_TILE_SIDE;
+    public static final float SNOW_TRAIL_REACH_BLOCKS = SNOW_TRAIL_WINDOW_HALF_TILES - 1f;
+    public static final int SNOW_TRAIL_TILE_LIMIT = 1 << 14;
+    public static final int SNOW_TRAIL_UNTOUCHED = 0;
+    public static final int SNOW_TRAIL_LEFT_STEPS = 254;
+    public static final int SNOW_TRAIL_LEVEL_WRAP = 254;
+    public static final int SNOW_TRAIL_LEVEL_NONE = 0;
+    public static final int SNOW_TRAIL_LEVEL_OTHER = 255;
+    public static final int SNOW_TRAIL_FALL_MASK = 0xFF;
+    public static final float SNOW_TRAIL_FALL_METERS = 1f / 128f;
+    public static final double SNOW_TRAIL_FALL_SPAN_METERS = 1.5;
+    public static final int SNOW_PUFF_RING = 1 << 8;
+    public static final int SNOW_PUFF_RING_MASK = SNOW_PUFF_RING - 1;
+    public static final String SNOW_PUFF_MATERIAL = "particles/SnowPuffMaterial";
+    public static final long SNOW_PUFF_RANDOM_SEED = 0x534E4F57L;
+    public static final int SNOW_PUFF_CAPACITY = 1024;
+    public static final float SNOW_PUFF_REACH = 48f;
+    public static final float SNOW_PUFF_GRAVITY = 7f;
+    public static final float SNOW_PUFF_DRAG = 1.8f;
+    public static final float SNOW_PUFF_SIZE_MIN = 1f / 32f;
+    public static final float SNOW_PUFF_SIZE_MAX = 1f / 14f;
+    public static final float SNOW_PUFF_LIFE_MIN = 0.35f;
+    public static final float SNOW_PUFF_LIFE_MAX = 0.95f;
+    public static final float SNOW_PUFF_FADE_SECONDS = 0.2f;
+    public static final float SNOW_PUFF_SPREAD = 0.6f;
+    public static final float SNOW_PUFF_UP_MIN = 0.35f;
+    public static final int SNOW_PUFF_AGE = 0;
+    public static final int SNOW_PUFF_LIFE = 1;
+    public static final int SNOW_PUFF_SIZE = 2;
+    public static final int SNOW_PUFF_FLOOR = 3;
+    public static final int SNOW_PUFF_VELOCITY_X = 4;
+    public static final int SNOW_PUFF_VELOCITY_Y = 5;
+    public static final int SNOW_PUFF_VELOCITY_Z = 6;
+    public static final int SNOW_PUFF_RED = 7;
+    public static final int SNOW_PUFF_GREEN = 8;
+    public static final int SNOW_PUFF_BLUE = 9;
+    public static final int SNOW_PUFF_FLOATS = 10;
+    public static final int[] SNOW_PUFF_INSTANCE_ATTR_SIZES = { 4, 4 };
+    public static final int SNOW_PUFF_INSTANCE_FLOATS = 8;
 
     // Season
     public static final float DEFAULT_SEASON_BASE_WIND_SPEED = 3.0f;
@@ -275,9 +377,21 @@ public class WeatherSetting {
     public static final String UNIFORM_SKY_BELT_COLOR = "u_skyBeltColor";
     public static final String UNIFORM_SKY_BLEND = "u_skyBlend";
     public static final String UNIFORM_SKY_ATMOSPHERE = "u_skyAtmosphere";
+    public static final String UNIFORM_SKY_GAS = "u_skyGas";
+    public static final String UNIFORM_SKY_GAS_FLOW = "u_skyGasFlow";
+    public static final float SKY_GAS_DRIFT_SHARE = 0.6f;
+    public static final double SKY_GAS_WRAP_METERS = 65536.0;
+    public static final float SKY_GAS_NIGHT_LIGHT = 0.06f;
     public static final float SKY_ALTITUDE_HORIZON_EXPONENT = 0.5f;
     public static final float SKY_ALTITUDE_BAND_EXPONENT = 0.5f;
     public static final float SKY_ALTITUDE_BAND_MIN = 0.05f;
+    public static final float SKY_SPACE_DIP = 2f;
+    public static final float SKY_SPACE_FADE_FIRST = 0.3f;
+    public static final float SKY_SPACE_FADE_LAST = 0.9f;
+    public static final float SKY_SPACE_NEAR_METERS = 150f;
+    public static final String UNIFORM_SKY_SPACE = "u_skySpace";
+    public static final String UNIFORM_SPACE_GLOBES = "u_spaceGlobes";
+    public static final String UNIFORM_SPACE_GROUND = "u_spaceGround";
     public static final float SKY_HAZE_HUMIDITY_SHARE = 0.5f;
     public static final float SKY_HAZE_REFERENCE = 0.3f;
     public static final float SKY_HAZE_HALO_GAIN = 2.0f;

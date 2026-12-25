@@ -14,7 +14,8 @@ class SpriteBuilder extends BuilderPackage {
     /*
      * Reads a sprite's image and its companion file, read once per sprite, for SpriteLoader to build the sprite
      * from. The companion's border gives the nine-slice margins, and its stretch switch scales the sliced centre
-     * instead of tiling it, for artwork whose gradient must span the whole element.
+     * instead of tiling it, for artwork whose gradient must span the whole element. Its repeat switch lets the
+     * picture run on past its own edges, for artwork a shader lays along a border or slides over the screen.
      */
 
     // Load \\
@@ -53,5 +54,9 @@ class SpriteBuilder extends BuilderPackage {
 
     boolean parseStretch(ArpgObjectStruct arpg) {
         return arpg != null && ArpgUtility.getBoolean(arpg, ShaderSetting.SPRITE_KEY_STRETCH, false);
+    }
+
+    boolean parseRepeat(ArpgObjectStruct arpg) {
+        return arpg != null && ArpgUtility.getBoolean(arpg, ShaderSetting.SPRITE_KEY_REPEAT, false);
     }
 }

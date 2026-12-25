@@ -8,7 +8,7 @@ import engine.util.mathematics.vectors.Vector3;
 public class CameraInstance extends InstancePackage {
 
     /*
-     * Runtime perspective camera. Wraps CameraData and delegates all mutation
+     * Runtime camera, perspective or orthographic. Wraps CameraData and delegates all mutation
      * and reads through it. No UBO ownership, no dirty tracking —
      * CameraBufferSystem
      * reads from whichever camera is active on the window and pushes to the
@@ -48,6 +48,14 @@ public class CameraInstance extends InstancePackage {
 
     public void setNearPlane(float nearPlane) {
         cameraData.setNearPlane(nearPlane);
+    }
+
+    public void setOrthographic(float halfHeight, float depth) {
+        cameraData.setOrthographic(halfHeight, depth);
+    }
+
+    public void setPerspective() {
+        cameraData.setPerspective();
     }
 
     public void setShake(float yawDegrees, float pitchDegrees, float rollDegrees) {
@@ -118,5 +126,9 @@ public class CameraInstance extends InstancePackage {
 
     public void getPickRay(float ndcX, float ndcY, Vector3 outOrigin, Vector3 outDirection) {
         cameraData.getPickRay(ndcX, ndcY, outOrigin, outDirection);
+    }
+
+    public void getEye(float x, float y, float z, Vector3 out) {
+        cameraData.getEye(x, y, z, out);
     }
 }

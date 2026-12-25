@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
+import application.bootstrap.universepipeline.space.SpaceFrameStruct;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
@@ -14,6 +15,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
+import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -25,33 +27,48 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleManager extends ManagerPackage {
 
     /*
-     * Owns the vehicle palette and every vehicle in the world; spawn() and despawn() are the one way a vehicle enters
-     * and leaves it. Vehicles step in UPDATE on their own fixed clock, ahead of the entity pipeline, so every entity
-     * moved and every camera placed this frame meets a vehicle where it is drawn. Each step a vehicle whose chunk is
-     * loaded steers and trims through VehicleRigBranch, pays out or hauls in its anchors' cables through
-     * VehicleMooringBranch, blows its cloth through VehicleClothBranch, samples the sea and floods through
-     * VehicleHullBranch, then over every sub-step gathers gravity, the sea's lift and drag, its sails, motors, envelope
-     * and rudder, the land and its anchors, and VehicleMotionBranch integrates them. A vehicle is never pinned to the
-     * world: at anchor it still floats and rocks, held only by its cables. A puppet's cloth and cables are stepped
-     * through animate(). Riders are carried to where the deck now stands once every vehicle has stepped, and every door
-     * swings toward open or shut. The helm, the sails, the doors and the anchor change only through here, and an entity
-     * leaving the world lets go of every vehicle through releaseEntity(). Every vehicle type is drawn at the drafting
-     * table, the game's own by the editor and the player's in the game, and enters the palette through
-     * registerVehicle(), at boot or while the game runs; a type drawn again under the same name replaces the old one,
-     * which keeps sailing where it already floats and frees its meshes once the last of it leaves the world.
-     * spawnBeside() launches a vehicle beside an entity. Every vehicle is heard through VehicleSoundBranch, and while
-     * the game is paused no vehicle steps and every one falls silent. While held — a recording plays back in their
-     * stead — none steps or is drawn, and createPuppet() makes the drawn-only vehicles a recording poses instead.
+     * Owns the vehicle palette and every vehicle in the world; spawn() and
+     * despawn() are the one way a vehicle enters and leaves it. Vehicles step
+     * in UPDATE on their own fixed clock, ahead of the entity pipeline, so
+     * every entity moved and every camera placed this frame meets a vehicle
+     * where it is drawn. Each step a vehicle whose chunk is loaded steers and
+     * trims through VehicleRigBranch, pays out or hauls in its anchors' cables
+     * through VehicleMooringBranch, blows its cloth through
+     * VehicleClothBranch, samples the sea and floods through
+     * VehicleHullBranch, then over every sub-step gathers gravity, the sea's
+     * lift and drag, its sails, motors, envelope and rudder, the land and its
+     * anchors, and VehicleMotionBranch integrates them. A vehicle is never
+     * pinned to the world: at anchor it still floats and rocks, held only by
+     * its cables. A puppet's cloth and cables are stepped through animate().
+     * Riders are carried to where the deck now stands once every vehicle has
+     * stepped, and every door swings toward open or shut. The helm, the sails,
+     * the doors and the anchor change only through here, and an entity leaving
+     * the world lets go of every vehicle through releaseEntity(). Every
+     * vehicle type is drawn at the drafting table, the game's own by the
+     * editor and the player's in the game, and enters the palette through
+     * registerVehicle(), at boot or while the game runs; a type drawn again
+     * under the same name replaces the old one, which keeps sailing where it
+     * already floats and frees its meshes once the last of it leaves the
+     * world. A vehicle whose star drive runs is borne by it instead of by the
+     * sea, and once it has flown out of a planet's sky VehicleStarDriveBranch
+     * carries it among the planets, its place there read through
+     * findVoyageFrame(). spawnBeside() launches a vehicle beside an entity.
+     * Every vehicle is heard through VehicleSoundBranch, and while the game is
+     * paused no vehicle steps and every one falls silent. While held — a
+     * recording plays back in their stead — none steps or is drawn, and
+     * createPuppet() makes the drawn-only vehicles a recording poses instead.
      */
 
     // Internal
     private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
+    private WorldManager worldManager;
     private VehicleRiderSystem vehicleRiderSystem;
     private VehicleCargoSystem vehicleCargoSystem;
 
     // Branches
     private VehicleAssemblyBranch vehicleAssemblyBranch;
+    private VehicleStarDriveBranch vehicleStarDriveBranch;
     private VehicleMotionBranch vehicleMotionBranch;
     private VehicleHullBranch vehicleHullBranch;
     private VehicleRigBranch vehicleRigBranch;
@@ -98,6 +115,7 @@ public class VehicleManager extends ManagerPackage {
         // Branches
         create(VehicleHullFormBranch.class);
         this.vehicleAssemblyBranch = create(VehicleAssemblyBranch.class);
+        this.vehicleStarDriveBranch = create(VehicleStarDriveBranch.class);
         this.vehicleMotionBranch = create(VehicleMotionBranch.class);
         this.vehicleHullBranch = create(VehicleHullBranch.class);
         this.vehicleRigBranch = create(VehicleRigBranch.class);
@@ -133,6 +151,7 @@ public class VehicleManager extends ManagerPackage {
 
         this.worldStreamManager = get(WorldStreamManager.class);
         this.clockManager = get(ClockManager.class);
+        this.worldManager = get(WorldManager.class);
     }
 
     // Management \\
@@ -220,13 +239,23 @@ public class VehicleManager extends ManagerPackage {
 
     private void stepVehicle(VehicleInstance vehicleInstance) {
 
-        if (worldStreamManager.getChunkInstance(vehicleInstance.getWorldPositionStruct().getChunkCoordinate()) == null)
+        boolean flying = vehicleStarDriveBranch.isFlying(vehicleInstance);
+
+        if (vehicleInstance.getWorldHandle() != worldManager.getActiveWorld() || !flying && worldStreamManager
+                .getChunkInstance(vehicleInstance.getWorldPositionStruct().getChunkCoordinate()) == null)
             return;
 
         vehicleDoorBranch.swing(vehicleInstance, timeStep);
         vehicleRigBranch.trim(vehicleInstance, timeStep);
-        vehicleMooringBranch.stepAnchors(vehicleInstance, timeStep);
         vehicleClothBranch.step(vehicleInstance, timeStep);
+        vehicleStarDriveBranch.turn(vehicleInstance, timeStep);
+
+        if (vehicleInstance.getVoyage().isUnderway()) {
+            vehicleStarDriveBranch.voyage(vehicleInstance, timeStep);
+            return;
+        }
+
+        vehicleMooringBranch.stepAnchors(vehicleInstance, timeStep);
         vehicleHullBranch.sampleSea(vehicleInstance);
         vehicleHullBranch.flood(vehicleInstance, timeStep);
 
@@ -235,15 +264,27 @@ public class VehicleManager extends ManagerPackage {
         for (int i = 0; i < VehicleSetting.VEHICLE_SUB_STEPS; i++) {
 
             vehicleInstance.clearForces();
-            vehicleMotionBranch.applyGravity(vehicleInstance);
+            applyBearing(vehicleInstance);
             vehicleHullBranch.applyForces(vehicleInstance);
-            vehicleRigBranch.applyForces(vehicleInstance);
             vehicleGroundBranch.applyForces(vehicleInstance);
             vehicleMooringBranch.applyForces(vehicleInstance);
             vehicleMotionBranch.integrate(vehicleInstance, subStep);
         }
 
         WorldPositionUtility.settleChunk(vehicleInstance.getWorldHandle(), vehicleInstance.getWorldPositionStruct());
+        vehicleStarDriveBranch.leaveSky(vehicleInstance);
+    }
+
+    private void applyBearing(VehicleInstance vehicleInstance) {
+
+        if (vehicleStarDriveBranch.isRunning(vehicleInstance)) {
+            vehicleStarDriveBranch.applyForces(vehicleInstance);
+            return;
+        }
+
+        vehicleMotionBranch.applyGravity(vehicleInstance);
+        vehicleRigBranch.applyForces(vehicleInstance);
+        vehicleStarDriveBranch.breakFall(vehicleInstance);
     }
 
     // Survey \\
@@ -390,7 +431,7 @@ public class VehicleManager extends ManagerPackage {
 
         releaseHelm(entityInstance);
         vehicleInstance.setHelmsman(entityInstance);
-        vehicleInstance.setThrottle(1f);
+        vehicleInstance.setThrottle(vehicleInstance.getVehicleHandle().hasStarDrive() ? 0f : 1f);
         vehicleSoundBranch.helm(vehicleInstance);
     }
 
@@ -522,6 +563,22 @@ public class VehicleManager extends ManagerPackage {
         }
 
         return false;
+    }
+
+    // Voyage \\
+
+    public void carryVoyages() {
+        for (int i = 0; i < vehicles.size(); i++)
+            vehicleStarDriveBranch.rideAlong(vehicles.get(i));
+    }
+
+    public SpaceFrameStruct findVoyageFrame(EntityInstance entityInstance) {
+
+        VehicleInstance vehicleInstance = vehicleRiderSystem.findVehicle(entityInstance);
+
+        return vehicleInstance == null || !vehicleInstance.getVoyage().isUnderway()
+                ? null
+                : vehicleInstance.getVoyage().getSpaceFrame();
     }
 
     // Accessible \\

@@ -9,17 +9,17 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 public class WorldMemoryInstance extends InstancePackage {
 
     /*
-     * Everything play changed in one world that code would otherwise derive, kept once per world and shared by every
-     * character in it: the moment of real time its clock counts from, so time passes there while no one plays, what
-     * play changed in each being, by identity, and the day each being felled by a blow fell, by identity, which every
-     * trace of its life ends it on, and every thing a household keeps that a player took, by its identity, with the day
-     * it was taken and the day its household has another in its place, and how much each settlement has used of every
-     * source of material mending what players broke, by the settlement, which the derived world digs and fells and
-     * spends by. Changed only on the main thread, but for the tallies, which mending on any thread adds to.
+     * Everything play changed in one world that code would otherwise derive,
+     * kept once per world and shared by every character in it: what play
+     * changed in each being, by identity, and the day each being felled by a
+     * blow fell, by identity, which every trace of its life ends it on, and
+     * every thing a household keeps that a player took, by its identity, with
+     * the day it was taken and the day its household has another in its place,
+     * and how much each settlement has used of every source of material
+     * mending what players broke, by the settlement, which the derived world
+     * digs and fells and spends by. Changed only on the main thread, but for
+     * the tallies, which mending on any thread adds to.
      */
-
-    // Clock
-    private long epoch;
 
     // Beings
     private Long2ObjectOpenHashMap<BeingMemoryStruct> identity2Being;
@@ -38,9 +38,6 @@ public class WorldMemoryInstance extends InstancePackage {
 
     public void constructor() {
 
-        // Clock
-        this.epoch = SaveSetting.WORLD_EPOCH_NONE;
-
         // Beings
         this.identity2Being = new Long2ObjectOpenHashMap<>();
 
@@ -56,20 +53,6 @@ public class WorldMemoryInstance extends InstancePackage {
 
         // Materials
         this.settlement2Materials = new Long2ObjectOpenHashMap<>();
-    }
-
-    // Clock \\
-
-    public long getEpoch() {
-        return epoch;
-    }
-
-    public boolean hasEpoch() {
-        return epoch != SaveSetting.WORLD_EPOCH_NONE;
-    }
-
-    public void setEpoch(long epoch) {
-        this.epoch = epoch;
     }
 
     // Beings \\

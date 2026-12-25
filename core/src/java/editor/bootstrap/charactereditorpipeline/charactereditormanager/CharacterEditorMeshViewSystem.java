@@ -1,5 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushUtility;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -9,9 +10,9 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterRegionS
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
-import engine.assets.camera.CameraInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
@@ -277,6 +278,7 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
             float pixelY,
             float radius,
             float strength,
+            boolean rounded,
             IntArrayList vertices,
             FloatArrayList strengths) {
 
@@ -286,21 +288,53 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
         if (characterMeshDocumentInstance == null)
             return;
 
+        BrushHandle brushHandle = brushManager.getActiveBrush();
+
         for (int v = 0; v < getVertexCount(); v++) {
 
             if (!project(getX(v), getY(v), getZ(v), screenScratch))
                 continue;
 
-            float falloff = BrushUtility.resolveCoverage(
-                    brushManager.getActiveBrush(), screenScratch.x - pixelX, screenScratch.y - pixelY, radius)
-                    * characterEditorManager.getRegionShare(
-                    characterMeshDocumentInstance, characterEditorModeSystem.getRegion(), v);
+            float dx = screenScratch.x - pixelX;
+            float dy = screenScratch.y - pixelY;
+            float falloff = (rounded
+                    ? BrushUtility.resolveRoundedCoverage(brushHandle, dx, dy, radius)
+                    : BrushUtility.resolveCoverage(brushHandle, dx, dy, radius)) * resolveRegionShare(v);
 
             if (falloff > 0f && isReachable(v) && isVisible(v)) {
                 vertices.add(v);
                 strengths.add(falloff * strength);
             }
         }
+    }
+
+    public void collectBall(Vector3 center, float radius, IntArrayList vertices, FloatArrayList strengths) {
+
+        vertices.clear();
+        strengths.clear();
+
+        for (int v = 0; v < getVertexCount(); v++) {
+
+            float dx = getX(v) - center.x;
+            float dy = getY(v) - center.y;
+            float dz = getZ(v) - center.z;
+            float reach = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / radius;
+
+            if (reach >= 1f || characterMeshDocumentInstance.isHidden(v))
+                continue;
+
+            float falloff = CurveUtility.smoothstep(1f - reach) * resolveRegionShare(v);
+
+            if (falloff > 0f) {
+                vertices.add(v);
+                strengths.add(falloff);
+            }
+        }
+    }
+
+    private float resolveRegionShare(int vertexIndex) {
+        return characterEditorManager.getRegionShare(
+                characterMeshDocumentInstance, characterEditorModeSystem.getRegion(), vertexIndex);
     }
 
     public int pickFace(float pixelX, float pixelY, Vector2 uvOut) {
@@ -375,6 +409,34 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
         }
 
         return pickedCorner != EngineSetting.INDEX_NOT_FOUND ? picked : EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public void collectEdge(float pixelX, float pixelY, IntArrayList vertices) {
+
+        vertices.clear();
+
+        int face = pickEdge(pixelX, pixelY);
+
+        if (face == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+
+        vertices.add(riggedMeshStruct.getFaceVertex(face, pickedCorner));
+        vertices.add(riggedMeshStruct.getFaceVertex(face, riggedMeshStruct.getNextCorner(face, pickedCorner)));
+    }
+
+    public void collectFace(float pixelX, float pixelY, IntArrayList vertices) {
+
+        vertices.clear();
+
+        int face = castFace(pixelX, pixelY);
+
+        if (face == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        for (int c = 0; c < characterMeshDocumentInstance.getMesh().getFaceCornerCount(face); c++)
+            vertices.add(characterMeshDocumentInstance.getMesh().getFaceVertex(face, c));
     }
 
     private float resolveSegmentDistance(float pixelX, float pixelY) {
@@ -540,17 +602,16 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
 
     private boolean isOccluded(float x, float y, float z) {
 
-        CameraInstance cameraInstance = context.getWindow().getActiveCamera();
-        Vector3 eye = cameraInstance.getPosition();
-        float dx = x - eye.x;
-        float dy = y - eye.y;
-        float dz = z - eye.z;
+        context.getWindow().getActiveCamera().getEye(x, y, z, rayOrigin);
+
+        float dx = x - rayOrigin.x;
+        float dy = y - rayOrigin.y;
+        float dz = z - rayOrigin.z;
         float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 
         if (distance <= 0f)
             return false;
 
-        rayOrigin.set(eye);
         rayDirection.set(dx / distance, dy / distance, dz / distance);
 
         buildOcclusion();

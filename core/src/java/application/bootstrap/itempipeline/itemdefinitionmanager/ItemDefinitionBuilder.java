@@ -244,6 +244,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 itemCategoryID,
                 weight,
                 solid,
+                ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SHATTERS_INTO,
+                ItemSetting.ITEM_SHATTERS_NONE),
                 fitHandle,
                 wornModelBranch.parse(itemArpg, fitHandle, itemName),
                 valueMapStruct,

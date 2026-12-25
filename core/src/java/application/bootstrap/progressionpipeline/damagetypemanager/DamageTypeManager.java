@@ -26,6 +26,10 @@ public class DamageTypeManager extends ManagerPackage {
     private short fallDamageTypeID;
     private short drowningDamageTypeID;
     private short asphyxiationDamageTypeID;
+    private short coldDamageTypeID;
+    private short heatDamageTypeID;
+    private short pressureDamageTypeID;
+    private short poisonDamageTypeID;
 
     // Internal \\
 
@@ -48,6 +52,10 @@ public class DamageTypeManager extends ManagerPackage {
         this.fallDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_FALL);
         this.drowningDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_DROWNING);
         this.asphyxiationDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_ASPHYXIATION);
+        this.coldDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_COLD);
+        this.heatDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_HEAT);
+        this.pressureDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_PRESSURE);
+        this.poisonDamageTypeID = getDamageTypeIDFromDamageTypeName(CombatSetting.DAMAGE_TYPE_POISON);
     }
 
     // Management \\
@@ -85,6 +93,22 @@ public class DamageTypeManager extends ManagerPackage {
 
     public short getAsphyxiationDamageTypeID() {
         return asphyxiationDamageTypeID;
+    }
+
+    public short getColdDamageTypeID() {
+        return coldDamageTypeID;
+    }
+
+    public short getHeatDamageTypeID() {
+        return heatDamageTypeID;
+    }
+
+    public short getPressureDamageTypeID() {
+        return pressureDamageTypeID;
+    }
+
+    public short getPoisonDamageTypeID() {
+        return poisonDamageTypeID;
     }
 
     // Accessible \\

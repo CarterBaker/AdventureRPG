@@ -88,10 +88,28 @@ public class EntitySetting {
     public static final float BONE_CONTROL_CURVE_TANGENT_LIMIT_SQUARED =
             BONE_CONTROL_CURVE_TANGENT_LIMIT * BONE_CONTROL_CURVE_TANGENT_LIMIT;
 
+    // Species Loader
+    public static final String SPECIES_KEY_SPECIES = "species";
+    public static final String SPECIES_KEY_NAME = "name";
+
+    // Species Builder
+    public static final String SPECIES_KEY_BREATHES = "breathes";
+    public static final String SPECIES_KEY_BREATHES_WATER = "breathes_water";
+    public static final String SPECIES_KEY_PARTICLE = "particle";
+    public static final String SPECIES_KEY_MIN_PRESSURE = "min_pressure";
+    public static final String SPECIES_KEY_POISONS = "poisons";
+    public static final String SPECIES_KEY_MAX_PRESSURE = "max_pressure";
+    public static final String SPECIES_KEY_TEMPERATURE = "temperature";
+    public static final String SPECIES_KEY_UNDRESSED = "undressed";
+    public static final String SPECIES_KEY_PRESSURE = "pressure";
+    public static final String SPECIES_KEY_MIN = "min";
+    public static final String SPECIES_KEY_MAX = "max";
+
     // Race Builder
     public static final String RACE_KEY_GENDERS = "genders";
     public static final String RACE_KEY_EQUIPMENT = "equipment";
     public static final String RACE_KEY_APPEARANCE = "appearance";
+    public static final String RACE_KEY_SPECIES = "species";
     public static final String RACE_KEY_LIFE = "life";
     public static final String RACE_KEY_LIFESPAN = "lifespan";
     public static final String RACE_KEY_SPREAD = "spread";
@@ -222,6 +240,18 @@ public class EntitySetting {
 
     // Entity Rig And Player
     public static final float BLOCK_PLACEMENT_INTERVAL = 0.1f;
+
+    // Snow Branch
+    public static final float SNOW_DIG_HALF_BLOCKS = 0.25f;
+    public static final int SNOW_DIG_FLAKES = 22;
+    public static final float SNOW_DIG_FLAKE_SPEED = 2.6f;
+    public static final float SNOW_GATHER_HALF_BLOCKS = 0.12f;
+    public static final float SNOW_GATHER_DEPTH_BLOCKS = 0.125f;
+    public static final float SNOW_GATHER_INTERVAL = 0.5f;
+    public static final int SNOW_GATHER_FLAKES = 8;
+    public static final float SNOW_GATHER_FLAKE_SPEED = 1.4f;
+
+    // Placement
     public static final float DEFAULT_ENTITY_SIZE = 1f;
     public static final float DEFAULT_ENTITY_WEIGHT = 1f;
     public static final float DEFAULT_EYE_LEVEL = 0.91f;

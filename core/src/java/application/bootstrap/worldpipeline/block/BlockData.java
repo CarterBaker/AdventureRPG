@@ -14,7 +14,9 @@ public class BlockData extends DataPackage {
      * artificial blocks always meet their neighbors flat. A breakable solid
      * block names the tool that breaks it and the item texture its block
      * piece is drawn with. Every face also carries its texture's average
-     * albedo, the color terrain drawn without textures stands in with.
+     * albedo, the color terrain drawn without textures stands in with. A block
+     * that melts names the warmth it melts above and how many eighths of it go
+     * for every degree over a day.
      */
 
     // Identity
@@ -40,6 +42,8 @@ public class BlockData extends DataPackage {
 
     // Physics
     private final float viscosity;
+    private final float meltTemperature;
+    private final float meltRate;
 
     // Sound
     private final SoundSurfaceStruct soundSurfaceStruct;
@@ -62,6 +66,8 @@ public class BlockData extends DataPackage {
             int durability,
             String itemTextureName,
             float viscosity,
+            float meltTemperature,
+            float meltRate,
             SoundSurfaceStruct soundSurfaceStruct) {
 
         this.blockName = blockName;
@@ -88,6 +94,8 @@ public class BlockData extends DataPackage {
         this.itemTextureName = itemTextureName;
 
         this.viscosity = viscosity;
+        this.meltTemperature = meltTemperature;
+        this.meltRate = meltRate;
 
         this.soundSurfaceStruct = soundSurfaceStruct;
     }
@@ -164,6 +172,18 @@ public class BlockData extends DataPackage {
 
     public boolean hasViscosity() {
         return viscosity != WorldSetting.BLOCK_VISCOSITY_UNDEFINED;
+    }
+
+    public boolean melts() {
+        return meltRate > 0f;
+    }
+
+    public float getMeltTemperature() {
+        return meltTemperature;
+    }
+
+    public float getMeltRate() {
+        return meltRate;
     }
 
     public boolean hasSoundSurface() {

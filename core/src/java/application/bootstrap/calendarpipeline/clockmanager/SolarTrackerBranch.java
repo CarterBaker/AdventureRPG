@@ -1,8 +1,8 @@
 package application.bootstrap.calendarpipeline.clockmanager;
 
-import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.PeriodUtility;
@@ -18,45 +18,25 @@ class SolarTrackerBranch extends BranchPackage {
      * ecliptic longitude, counted from the vernal equinox, is turned by the
      * world's axial tilt onto the equatorial sphere, which gives the sun's
      * declination: high in summer, low in winter, on the equator at either
-     * equinox. Every grid's sun, its day length and its stars read it.
+     * equinox. Every grid's sun, its day length and its stars read it, and so
+     * does any other planet looked at from afar.
      */
-
-    // Internal
-    private CalendarHandle calendarHandle;
-    private ClockHandle clockHandle;
-    private double obliquity;
-
-    // Assignment \\
-
-    void assignData(CalendarHandle calendarHandle, ClockHandle clockHandle, float axialTilt) {
-
-        // Internal
-        this.calendarHandle = calendarHandle;
-        this.clockHandle = clockHandle;
-        this.obliquity = Math.toRadians(axialTilt);
-    }
 
     // Solar Tracker \\
 
-    void advanceOrbit() {
+    void advanceOrbit(PlanetOrbitStruct planetOrbitStruct, double obliquity, ClockHandle clockHandle) {
 
-        double eccentricity = calendarHandle.getStarEccentricity();
-        double perihelion = calendarHandle.getStarPerihelion();
+        double eccentricity = planetOrbitStruct.getEccentricity();
+        double perihelion = planetOrbitStruct.getPerihelion();
         double meanAnomaly = PeriodUtility.wrapFraction(clockHandle.getVisualYearProgress() - perihelion)
                 * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
         double eccentricAnomaly = CelestialUtility.resolveEccentricAnomaly(meanAnomaly, eccentricity);
         double longitude = CelestialUtility.resolveTrueAnomaly(eccentricAnomaly, eccentricity)
-                + PeriodUtility.wrapFraction(perihelion - calendarHandle.getStarEquinox())
+                + PeriodUtility.wrapFraction(perihelion - planetOrbitStruct.getEquinox())
                 * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
         clockHandle.setSolarLongitude(longitude);
         clockHandle.setSolarDistance(CelestialUtility.resolveOrbitDistance(eccentricAnomaly, eccentricity));
         CelestialUtility.resolveEquatorialPlace(longitude, 0.0, obliquity, clockHandle.getSolarPlace());
-    }
-
-    // Accessible \\
-
-    double getObliquity() {
-        return obliquity;
     }
 }

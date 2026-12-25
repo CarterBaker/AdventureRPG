@@ -45,6 +45,7 @@ public class TreeSystem extends SystemPackage {
         treeFallRenderSystem.pushFallingTrees(
                 playerEntityInstance.getWorldHandle(),
                 playerEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                worldSystem.getGridInstance().getSnowDataUBO(),
                 worldSystem.getWorldFbo(),
                 context.getWindow());
     }

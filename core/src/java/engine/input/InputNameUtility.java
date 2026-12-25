@@ -68,6 +68,9 @@ public class InputNameUtility extends EngineUtility {
 
     private static String toTitle(String constantName) {
 
+        if (constantName.matches(EngineSetting.INPUT_NAME_NUMBER_FIELDS))
+            return constantName.substring(EngineSetting.INPUT_NAME_NUMBER_PREFIX.length());
+
         String[] words = constantName.split(EngineSetting.INPUT_NAME_FIELD_SEPARATOR);
         StringBuilder stringBuilder = new StringBuilder();
 

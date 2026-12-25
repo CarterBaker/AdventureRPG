@@ -16,6 +16,7 @@ import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.precipitationmanager.PrecipitationManager;
+import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -52,6 +53,7 @@ class GridBuildSystem extends SystemPackage {
     private WeatherPatternManager weatherPatternManager;
     private WindManager windManager;
     private PrecipitationManager precipitationManager;
+    private SnowManager snowManager;
     private TurbulenceManager turbulenceManager;
     private ExposureManager exposureManager;
     private WaveManager waveManager;
@@ -67,9 +69,11 @@ class GridBuildSystem extends SystemPackage {
     private UBOHandle moonLightBaseUBOHandle;
     private UBOHandle skyColorBaseUBOHandle;
     private UBOHandle celestialBaseUBOHandle;
+    private UBOHandle spaceBaseUBOHandle;
     private UBOHandle weatherMapBaseUBOHandle;
     private UBOHandle windBaseUBOHandle;
     private UBOHandle precipitationBaseUBOHandle;
+    private UBOHandle snowBaseUBOHandle;
     private UBOHandle oceanBaseUBOHandle;
     private UBOHandle settingsBaseUBOHandle;
 
@@ -92,6 +96,7 @@ class GridBuildSystem extends SystemPackage {
         this.weatherPatternManager = get(WeatherPatternManager.class);
         this.windManager = get(WindManager.class);
         this.precipitationManager = get(PrecipitationManager.class);
+        this.snowManager = get(SnowManager.class);
         this.turbulenceManager = get(TurbulenceManager.class);
         this.exposureManager = get(ExposureManager.class);
         this.waveManager = get(WaveManager.class);
@@ -105,9 +110,11 @@ class GridBuildSystem extends SystemPackage {
         this.moonLightBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.MOON_LIGHT_UBO);
         this.skyColorBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.SKY_COLOR_UBO);
         this.celestialBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.CELESTIAL_DATA_UBO);
+        this.spaceBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.SPACE_DATA_UBO);
         this.weatherMapBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.WEATHER_MAP_UBO);
         this.windBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.WIND_DATA_UBO);
         this.precipitationBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.PRECIPITATION_DATA_UBO);
+        this.snowBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WeatherSetting.SNOW_DATA_UBO);
         this.oceanBaseUBOHandle = uboManager.getUBOHandleFromUBOName(OceanSetting.OCEAN_DATA_UBO);
         this.settingsBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SETTINGS_UBO);
     }
@@ -161,6 +168,7 @@ class GridBuildSystem extends SystemPackage {
                 uboManager.createUBOInstance(moonLightBaseUBOHandle),
                 uboManager.createUBOInstance(skyColorBaseUBOHandle),
                 uboManager.createUBOInstance(celestialBaseUBOHandle),
+                uboManager.createUBOInstance(spaceBaseUBOHandle),
                 uboManager.createUBOInstance(weatherMapBaseUBOHandle),
                 weatherPatternManager.createLocalWeatherInstance(),
                 weatherPatternManager.createTemperatureInstance(),
@@ -168,6 +176,8 @@ class GridBuildSystem extends SystemPackage {
                 uboManager.createUBOInstance(windBaseUBOHandle),
                 precipitationManager.createPrecipitationInstance(),
                 uboManager.createUBOInstance(precipitationBaseUBOHandle),
+                snowManager.createSnowInstance(),
+                uboManager.createUBOInstance(snowBaseUBOHandle),
                 turbulenceManager.createTurbulenceInstance(),
                 exposureManager.createExposureInstance(),
                 waveManager.createWaveInstance(),

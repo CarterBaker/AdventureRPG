@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import engine.root.BranchPackage;
@@ -79,7 +80,11 @@ class CharacterRigPropertyBranch extends BranchPackage {
 
     private boolean isActionKey(String keyName) {
         return switch (keyName) {
-            case CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE,
+            case CharacterEditorSetting.CHARACTER_RIG_KEY_MOVE,
+                    CharacterEditorSetting.CHARACTER_RIG_KEY_TURN,
+                    CharacterEditorSetting.CHARACTER_RIG_KEY_SCALE,
+                    CharacterEditorSetting.CHARACTER_RIG_KEY_EXTRUDE,
+                    CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE,
                     CharacterEditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE,
                     CharacterEditorSetting.CHARACTER_RIG_KEY_MIRROR_BONE,
                     CharacterEditorSetting.CHARACTER_RIG_KEY_SYMMETRIZE_LEFT,
@@ -391,6 +396,16 @@ class CharacterRigPropertyBranch extends BranchPackage {
             return;
 
         switch (keyName) {
+            case CharacterEditorSetting.CHARACTER_RIG_KEY_MOVE -> characterEditorManager.requestTransform(
+                    CharacterEditorTransform.GRAB, null);
+            case CharacterEditorSetting.CHARACTER_RIG_KEY_TURN -> characterEditorManager.requestTransform(
+                    CharacterEditorTransform.ROTATE, null);
+            case CharacterEditorSetting.CHARACTER_RIG_KEY_SCALE -> characterEditorManager.requestTransform(
+                    CharacterEditorTransform.SCALE, null);
+            case CharacterEditorSetting.CHARACTER_RIG_KEY_EXTRUDE -> {
+                if (characterRigBranch.beginExtrude(characterEditorManager.isMirror()))
+                    characterEditorManager.requestTransform(CharacterEditorTransform.GRAB, null);
+            }
             case CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE -> characterRigBranch.addBone(null);
             case CharacterEditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE -> characterRigBranch.removeBone(boneIndex);
             case CharacterEditorSetting.CHARACTER_RIG_KEY_MIRROR_BONE -> characterRigBranch.mirrorBone(boneIndex);

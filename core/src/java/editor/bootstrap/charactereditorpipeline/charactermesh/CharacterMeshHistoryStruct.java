@@ -11,7 +11,7 @@ public class CharacterMeshHistoryStruct extends StructPackage {
     /*
      * One undo step of a character mesh: a copy of the whole mesh and of
      * its vertex selection, with how much of each vertex the selection
-     * holds, as they stood on one side of an edit, and whether the mesh
+     * holds and how much of it is masked, as they stood on one side of an edit, and whether the mesh
      * then held unsaved changes, so undo, redo and a cancelled edit each
      * put one side back exactly. A step that joined a part to the body also
      * holds the rig on both sides of the joining, the rig to put back with
@@ -26,6 +26,9 @@ public class CharacterMeshHistoryStruct extends StructPackage {
     private final BooleanArrayList selection;
     private final FloatArrayList selectionWeights;
 
+    // Mask
+    private final FloatArrayList mask;
+
     // State
     private final boolean dirty;
 
@@ -39,6 +42,7 @@ public class CharacterMeshHistoryStruct extends StructPackage {
             RiggedMeshStruct riggedMeshStruct,
             BooleanArrayList selection,
             FloatArrayList selectionWeights,
+            FloatArrayList mask,
             boolean dirty,
             ArpgObjectStruct rigRestore,
             ArpgObjectStruct rigExpected) {
@@ -49,6 +53,9 @@ public class CharacterMeshHistoryStruct extends StructPackage {
         // Selection
         this.selection = new BooleanArrayList(selection);
         this.selectionWeights = new FloatArrayList(selectionWeights);
+
+        // Mask
+        this.mask = new FloatArrayList(mask);
 
         // State
         this.dirty = dirty;
@@ -70,6 +77,10 @@ public class CharacterMeshHistoryStruct extends StructPackage {
 
     public FloatArrayList getSelectionWeights() {
         return selectionWeights;
+    }
+
+    public FloatArrayList getMask() {
+        return mask;
     }
 
     public boolean isDirty() {

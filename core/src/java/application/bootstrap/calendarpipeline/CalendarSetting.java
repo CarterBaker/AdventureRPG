@@ -15,7 +15,6 @@ public class CalendarSetting {
     public static final String CALENDAR_KEY_DAYS_PER_DAY = "daysPerDay";
     public static final String CALENDAR_KEY_HOURS_PER_DAY = "hoursPerDay";
     public static final String CALENDAR_KEY_MINUTES_PER_HOUR = "minutesPerHour";
-    public static final String CALENDAR_KEY_LUNAR_CYCLE_DAYS = "lunarCycleDays";
     public static final String CALENDAR_KEY_MIDDAY_OFFSET = "middayOffset";
     public static final String CALENDAR_KEY_YEARS_PER_AGE = "yearsPerAge";
     public static final String CALENDAR_KEY_START = "start";
@@ -25,23 +24,6 @@ public class CalendarSetting {
     public static final String CALENDAR_KEY_DAY_OF_MONTH = "dayOfMonth";
     public static final String CALENDAR_KEY_HOUR = "hour";
     public static final String CALENDAR_KEY_MINUTE = "minute";
-    public static final String CALENDAR_KEY_STAR = "star";
-    public static final String CALENDAR_KEY_DISTANCE = "distance";
-    public static final String CALENDAR_KEY_LUMINOSITY = "luminosity";
-    public static final String CALENDAR_KEY_ECCENTRICITY = "eccentricity";
-    public static final String CALENDAR_KEY_PERIHELION = "perihelion";
-    public static final String CALENDAR_KEY_EQUINOX = "equinox";
-    public static final String CALENDAR_KEY_MOON = "moon";
-    public static final String CALENDAR_KEY_PHASE_OFFSET = "phaseOffset";
-    public static final String CALENDAR_KEY_INCLINATION = "inclination";
-    public static final String CALENDAR_KEY_NODAL_CYCLE_DAYS = "nodalCycleDays";
-    public static final String CALENDAR_KEY_DISTANCE_CYCLE_DAYS = "distanceCycleDays";
-    public static final String CALENDAR_KEY_SIZE_VARIATION = "sizeVariation";
-    public static final String CALENDAR_KEY_RADIUS = "radius";
-    public static final String CALENDAR_KEY_SEASONS = "seasons";
-    public static final String CALENDAR_KEY_START_MONTH = "startMonth";
-    public static final String CALENDAR_KEY_START_DAY_OF_MONTH = "startDayOfMonth";
-    public static final String CALENDAR_KEY_DAY_LENGTH = "dayLength";
 
     // Time & Clock
     public static final long CLOCK_DAILY_STREAM_NOISE = 0L;
@@ -54,11 +36,11 @@ public class CalendarSetting {
     public static final double CLOCK_SUNSET_MAX = 0.95;
     public static final double CLOCK_SUNSET_MIN = 0.55;
     public static final double CLOCK_THREE_QUARTERS = 0.75;
-    public static final float CALENDAR_DEFAULT_DAY_LENGTH = 0.5f;
     public static final long MILLIS_PER_REAL_DAY = 86400000L;
 
     // Lighting
-    public static final int CELESTIAL_KEPLER_ITERATIONS = 6;
+    public static final int CELESTIAL_KEPLER_ITERATIONS = 10;
+    public static final double CELESTIAL_KEPLER_LEAD = 0.85;
     public static final double CELESTIAL_CELSIUS_TO_KELVIN = 273.15;
     public static final double CELESTIAL_REFRACTION_SCALE = 1.02;
     public static final double CELESTIAL_REFRACTION_LIFT = 10.3;
@@ -75,12 +57,6 @@ public class CalendarSetting {
     public static final double CELESTIAL_AIR_CLEAR_TRANSMITTANCE = 0.7;
     public static final double CELESTIAL_AIR_TRANSMITTANCE_EXPONENT = 0.678;
     public static final float CELESTIAL_POLE_MAX_ELEVATION_DEGREES = 90f;
-    public static final float DEFAULT_MOON_DISTANCE = 60.3f;
-    public static final float DEFAULT_MOON_RADIUS = 0.2727f;
-    public static final float DEFAULT_STAR_ECCENTRICITY = 0.0167f;
-    public static final float DEFAULT_STAR_EQUINOX = 0.0f;
-    public static final float DEFAULT_STAR_PERIHELION = 0.0f;
-    public static final float MOON_MAX_INCLINATION_DEGREES = 90f;
 
     // Clock Buffer
     public static final String UNIFORM_TIME = "u_time";

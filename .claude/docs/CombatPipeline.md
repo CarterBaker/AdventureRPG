@@ -28,6 +28,8 @@ formulas. `.claude/CLAUDE.md` still applies in full.
 - **Anything flying:** only `ProjectileManager.launch` (hand throws, cannons) and `drop` (let fall, no blow).
 - **Landing a projectile:** only `ProjectileLandingBranch`, snapped to the sub-voxel grid; a block piece becomes a
   sub-block of its block in the nearest octant that takes it.
+- **A shattering item** (`shatters_into`): `ProjectileFlightBranch` puffs its snow and marks it shattered in place of
+  landing; `ProjectileManager` drops it. Its blow still lands.
 - **Drawing projectiles:** `ProjectileRenderSystem`, per frame (they move, so no retained draw), one pooled item
   model each from `ItemModelManager`.
 
@@ -49,4 +51,5 @@ formulas. `.claude/CLAUDE.md` still applies in full.
 
 - A projectile's tumble rotates about its shape's centre through `TransformUtility.transformDirection`; never read
   `Matrix4.val` slots by number.
-- Every hurt the world deals goes through `HazardBranch` (physics) into `damage` with no source.
+- Every hurt the world deals goes through `HazardBranch` and `ExposureBranch` (physics) into `damageShare`, a share of
+  health with no source.

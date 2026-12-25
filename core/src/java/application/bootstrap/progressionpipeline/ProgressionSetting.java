@@ -154,6 +154,8 @@ public class ProgressionSetting {
 
     // Stats
     public static final String STAT_ARMOR = "armor";
+    public static final String STAT_WARMTH = "warmth";
+    public static final String STAT_COOLING = "cooling";
     public static final String STAT_ATTACK_SPEED = "attack_speed";
     public static final String STAT_CARRY_CAPACITY = "carry_capacity";
     public static final String STAT_CRIT_CHANCE = "crit_chance";
@@ -284,6 +286,26 @@ public class ProgressionSetting {
     public static final String SOUND_CUE_LEVEL_UP = "progression/LevelUp";
     public static final String SOUND_CUE_SKILL = "progression/Skill";
     public static final String SOUND_CUE_PROFESSION = "progression/Profession";
+
+    // Thermal System
+    public static final String UNIFORM_THERMAL = "u_thermal";
+    public static final String UNIFORM_FROST_TEXTURE = "u_frostTexture";
+    public static final String UNIFORM_FLAME_TEXTURE = "u_flameTexture";
+    public static final String UNIFORM_THERMAL_FLAKE_TEXTURE = "u_snowflakeTexture";
+    public static final String UNIFORM_SWEAT_TEXTURE = "u_sweatTexture";
+    public static final String SPRITE_FROST = "thermal/Frost";
+    public static final String SPRITE_FLAME_NOISE = "thermal/FlameNoise";
+    public static final String SPRITE_SNOWFLAKE = "thermal/Snowflake";
+    public static final String SPRITE_SWEAT_DROP = "thermal/SweatDrop";
+    public static final float THERMAL_TIME_PERIOD = 1000f;
+    public static final float THERMAL_VISIBLE_THRESHOLD = 0.005f;
+    public static final float THERMAL_COLD_START = 0.3f;
+    public static final float THERMAL_COLD_FULL = 1.1f;
+    public static final float THERMAL_SWEAT_START = 0.15f;
+    public static final float THERMAL_SWEAT_FULL = 0.8f;
+    public static final float THERMAL_HEAT_START = 0.5f;
+    public static final float THERMAL_HEAT_FULL = 1.1f;
+    public static final float THERMAL_EASE_RATE = 1.5f;
 
     // Vitality System
     public static final String UNIFORM_VITALITY = "u_vitality";

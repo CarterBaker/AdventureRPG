@@ -15,7 +15,8 @@ public class RawInputHandle extends HandlePackage {
      * Everything that needs to know what the user is physically doing reads from
      * here.
      * InputSystem only writes if the mouse is hovering over this context's window —
-     * otherwise all state stays false/zero. No concept of active or focused window.
+     * otherwise all state stays false/zero. While a gesture of its own holds the pointer, the tools read it at rest
+     * where the gesture began. No concept of active or focused window.
      */
 
     // Keys
@@ -85,6 +86,15 @@ public class RawInputHandle extends HandlePackage {
         Arrays.fill(buttonsReleased, false);
         mouseX = mouseY = deltaX = deltaY = 0f;
         scrollX = scrollY = 0f;
+    }
+
+    // Hold \\
+
+    public void hold(float mouseX, float mouseY) {
+
+        clear();
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
     }
 
     // Keys \\

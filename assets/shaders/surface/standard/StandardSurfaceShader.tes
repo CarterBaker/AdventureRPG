@@ -4,7 +4,8 @@
  * Tessellation evaluation stage of the standard surface. Each tessellated vertex is snapped to the quarter-block
  * lattice and, on natural faces within the detail radius, rounded by the bevel, moved by the natural noise and the
  * edge warp and raised by the height map, every offset a pure function of position so neighbouring patches meet
- * exactly. Its normal is found by evaluating the displaced surface a short step along each tangent, and the result
+ * exactly. Where snow lies the vertex is raised by it, on ground open to the sky and along the top edge of the faces
+ * beneath it. Its normal is found by evaluating the displaced surface a short step along each tangent, and the result
  * is curved toward the horizon and projected.
  */
 
@@ -23,6 +24,7 @@ in vec4  teEdgeLow[];
 in vec4  teEdgeHigh[];
 in float teCoverage[];
 in float teContent[];
+in float teSky[];
 
 out vec3 vLocalPos;
 out vec3 vUVLocalPos;
@@ -32,6 +34,10 @@ flat out float vOrient;
 out vec3 vColor;
 flat out float vCoverage;
 flat out float vContent;
+out float vSnowDepth;
+out float vSnowPlace;
+flat out float vSnowGround;
+flat out vec4 vSnowEdge;
 
 #include "includes/CameraData.glsl"
 #include "includes/WorldCurvature.glsl"
@@ -43,6 +49,7 @@ flat out float vContent;
 #include "surface/includes/NearTerrainNoise.glsl"
 #include "surface/includes/Bevel.glsl"
 #include "surface/includes/HeightDisplacement.glsl"
+#include "surface/includes/SnowGround.glsl"
 
 const float HEIGHT_FD_EPSILON_BLOCKS = 0.02;
 const float DERIVATIVE_EPSILON       = 1e-6;
@@ -135,6 +142,33 @@ void main() {
             if (dot(fdNormal, normal) < 0.0)
                 fdNormal = -fdNormal;
             normal = fdNormal;
+        }
+    }
+
+    vSnowDepth  = 0.0;
+    vSnowPlace  = 0.0;
+    vSnowGround = 0.0;
+    vSnowEdge   = vec4(0.0);
+
+    if (u_snowWindow.z != 0 && teNormal[0].y >= 0.0) {
+        vec3  tuck;
+        vec3  face  = teNormal[0];
+        float share = resolveSnowShare(
+            baseWorldPos, origin, tangentA, tangentB, face, teSky[0],
+            sizeASub, sizeBSub, cellsPerEntry, teEdgeLow[0], teEdgeHigh[0], tuck);
+
+        vSnowPlace  = dot(baseWorldPos - origin, tangentA) / ENGINE_SUB_BLOCK_SIZE;
+        vSnowGround = origin.y + (face.y == 0.0 ? sizeB : 0.0);
+        vSnowEdge   = vec4(teEdgeLow[0].w, teEdgeHigh[0].w, float(cellsPerEntry), face.y == 0.0 ? 1.0 : 0.0);
+
+        if (share > 0.0) {
+            vSnowDepth = resolveSnowDepth(baseWorldPos) * share;
+
+            float buried = clamp(vSnowDepth / SNOW_SMOOTHING_METERS, 0.0, 1.0);
+
+            worldPos.y = mix(worldPos.y, baseWorldPos.y, buried) + resolveSnowRise(vSnowDepth);
+            worldPos  += tuck * buried;
+            normal     = normalize(mix(normal, face, buried));
         }
     }
 

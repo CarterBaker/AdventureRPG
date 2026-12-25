@@ -1,6 +1,7 @@
 package editor.bootstrap.toolpipeline.toolmanager;
 
 import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.toolpipeline.ToolSetting;
@@ -21,7 +22,10 @@ public class ViewCameraSystem extends SystemPackage {
      * The one camera every 3D editor viewport looks through, orbiting what
      * the context's ViewCameraSubject frames. A drag with the orbit button
      * turns the view, a drag with the pan button slides the point it turns
-     * about so what is shown follows the pointer, and each notch of the wheel
+     * about so what is shown follows the pointer; the navigate button, which
+     * no tool ever takes, turns the view whatever tool is in hand, slides it
+     * with the pan modifier held and zooms it with the zoom modifier, as
+     * Blender's middle button does; and each notch of the wheel
      * zooms by one factor, the distance measured in the subject's bounding
      * radius so the frame holds as it grows, shrinks or changes (unless a
      * tool claimed the wheel that frame); zoomed in as
@@ -38,7 +42,8 @@ public class ViewCameraSystem extends SystemPackage {
      * begins only on a press over the view that no tool of the window claimed
      * that frame, made with no other button held, so it reads input late,
      * after every tool has had the press. A view can be snapped to look back
-     * along any axis, centred, and the pan set back to the middle. The way
+     * along any axis, centred, and the pan set back to the middle, and a
+     * subject that takes one seen in an orthographic view. The way
      * it faces, its pan and its distance are its ViewCameraStateStruct. A
      * context naming a kind of view to share (ViewCameraProvider) shares
      * it with the tabs stacked with it that name the same kind, as one
@@ -52,6 +57,7 @@ public class ViewCameraSystem extends SystemPackage {
     // Internal
     private TabManager tabManager;
     private EditorInputSystem editorInputSystem;
+    private ShortcutManager shortcutManager;
     private ViewCameraSubject viewCameraSubject;
 
     // View
@@ -64,7 +70,6 @@ public class ViewCameraSystem extends SystemPackage {
     // Orbit
     private Vector3 target;
     private Vector3 position;
-    private Vector3 direction;
     private Vector2 rotation;
 
     // Basis
@@ -73,6 +78,8 @@ public class ViewCameraSystem extends SystemPackage {
 
     // Drag
     private int dragButton;
+    private int slideShortcutID;
+    private int zoomShortcutID;
 
     // Internal \\
 
@@ -85,7 +92,6 @@ public class ViewCameraSystem extends SystemPackage {
         // Orbit
         this.target = new Vector3();
         this.position = new Vector3();
-        this.direction = new Vector3();
         this.rotation = new Vector2();
 
         // Basis
@@ -101,6 +107,7 @@ public class ViewCameraSystem extends SystemPackage {
 
         this.tabManager = get(TabManager.class);
         this.editorInputSystem = get(EditorInputSystem.class);
+        this.shortcutManager = get(ShortcutManager.class);
 
         if (!(context instanceof ViewCameraProvider))
             throwException("'" + context.getClass().getSimpleName()
@@ -119,6 +126,13 @@ public class ViewCameraSystem extends SystemPackage {
         placeCamera();
     }
 
+    @Override
+    protected void start() {
+
+        this.slideShortcutID = shortcutManager.getShortcutIDFromShortcutName(ToolSetting.VIEW_CAMERA_SHORTCUT_SLIDE);
+        this.zoomShortcutID = shortcutManager.getShortcutIDFromShortcutName(ToolSetting.VIEW_CAMERA_SHORTCUT_ZOOM);
+    }
+
     // Update \\
 
     @Override
@@ -134,14 +148,8 @@ public class ViewCameraSystem extends SystemPackage {
         if (!viewCameraSubject.isShown())
             return;
 
-        if (isTurning()) {
-
-            float pace = resolveOrbitPace();
-
-            rotate(rawInputHandle.getDeltaX() * pace, rawInputHandle.getDeltaY() * pace);
-        }
-        else if (dragButton == ToolSetting.VIEW_CAMERA_BUTTON_PAN)
-            slide(rawInputHandle.getDeltaX(), rawInputHandle.getDeltaY());
+        if (dragButton != EngineSetting.INDEX_NOT_FOUND)
+            drag(rawInputHandle.getDeltaX(), rawInputHandle.getDeltaY());
 
         if (editorInputSystem.isPointerOver() && !editorInputSystem.isWheelClaimed()
                 && rawInputHandle.getScrollY() != 0f)
@@ -157,7 +165,7 @@ public class ViewCameraSystem extends SystemPackage {
         float distance = viewCameraStateStruct.getDistance();
         float zoomed = distance * (float) Math.pow(ToolSetting.VIEW_CAMERA_ZOOM_FACTOR, -notches);
 
-        if (viewCameraSubject.getSurfaceRadius() > 0f) {
+        if (viewCameraSubject.getSurfaceRadius() > 0f || isOrthographic()) {
             viewCameraStateStruct.setDistance(Math.clamp(
                     zoomed, ToolSetting.VIEW_CAMERA_SURFACE_DISTANCE_MIN, ToolSetting.VIEW_CAMERA_DISTANCE_MAX));
             return;
@@ -209,10 +217,29 @@ public class ViewCameraSystem extends SystemPackage {
 
     // Drag \\
 
+    private void drag(float deltaX, float deltaY) {
+
+        boolean navigates = dragButton == ToolSetting.VIEW_CAMERA_BUTTON_NAVIGATE;
+
+        if (navigates && shortcutManager.isHeld(zoomShortcutID, context.getWindow()))
+            zoom(-deltaY * ToolSetting.VIEW_CAMERA_ZOOM_NOTCHES_PER_PIXEL);
+        else if (!viewCameraSubject.isAnchored() && (dragButton == ToolSetting.VIEW_CAMERA_BUTTON_PAN
+                || navigates && shortcutManager.isHeld(slideShortcutID, context.getWindow())))
+            slide(deltaX, deltaY);
+        else {
+            float pace = resolveOrbitPace();
+
+            viewCameraStateStruct.turn(deltaX * pace, deltaY * pace);
+        }
+    }
+
     private int resolveDrag(RawInputHandle rawInputHandle) {
 
         if (dragButton != EngineSetting.INDEX_NOT_FOUND && rawInputHandle.isButtonHeld(dragButton))
             return dragButton;
+
+        if (editorInputSystem.isViewClicked(ToolSetting.VIEW_CAMERA_BUTTON_NAVIGATE))
+            return ToolSetting.VIEW_CAMERA_BUTTON_NAVIGATE;
 
         if (beginsDrag(rawInputHandle, ToolSetting.VIEW_CAMERA_BUTTON_ORBIT, ToolSetting.VIEW_CAMERA_BUTTON_PAN))
             return ToolSetting.VIEW_CAMERA_BUTTON_ORBIT;
@@ -230,26 +257,11 @@ public class ViewCameraSystem extends SystemPackage {
 
     // Orbit \\
 
-    private boolean isTurning() {
-        return dragButton == ToolSetting.VIEW_CAMERA_BUTTON_ORBIT
-                || dragButton == ToolSetting.VIEW_CAMERA_BUTTON_PAN && viewCameraSubject.isAnchored();
-    }
-
     private void aimInitial() {
 
         CameraInstance cameraInstance = context.getWindow().getActiveCamera();
 
         rotation.set(ToolSetting.VIEW_CAMERA_INITIAL_YAW_DEGREES, ToolSetting.VIEW_CAMERA_INITIAL_PITCH_DEGREES);
-        cameraInstance.setRotation(rotation);
-        viewCameraStateStruct.aim(cameraInstance.getDirection());
-    }
-
-    private void rotate(float yawDegrees, float pitchDegrees) {
-
-        CameraInstance cameraInstance = context.getWindow().getActiveCamera();
-
-        rotation.set(yawDegrees, pitchDegrees);
-        cameraInstance.setDirection(viewCameraStateStruct.getDirection());
         cameraInstance.setRotation(rotation);
         viewCameraStateStruct.aim(cameraInstance.getDirection());
     }
@@ -270,17 +282,13 @@ public class ViewCameraSystem extends SystemPackage {
 
     public void snap(float[] axis) {
 
-        float lean = axis[EngineSetting.AXIS_Y] != 0f ? ToolSetting.VIEW_CAMERA_VERTICAL_LEAN : 0f;
-
-        direction.set(-axis[EngineSetting.AXIS_X] - lean, -axis[EngineSetting.AXIS_Y],
-                -axis[EngineSetting.AXIS_Z]);
-        viewCameraStateStruct.aim(direction);
+        viewCameraStateStruct.snap(axis);
         centre();
     }
 
     public void centre() {
 
-        viewCameraStateStruct.getPan().set(0f, 0f, 0f);
+        viewCameraStateStruct.centre();
         placeCamera();
     }
 
@@ -298,7 +306,10 @@ public class ViewCameraSystem extends SystemPackage {
             return;
 
         float height = resolveHeight();
-        float reach = viewCameraSubject.getSurfaceRadius() + height;
+        float reach = isOrthographic()
+                ? ToolSetting.VIEW_CAMERA_ORTHOGRAPHIC_REACH_RADII * viewCameraSubject.getBoundingRadius()
+                        + viewCameraStateStruct.getPan().length()
+                : viewCameraSubject.getSurfaceRadius() + height;
 
         target.set(
                 viewCameraSubject.getCenter(EngineSetting.AXIS_X),
@@ -314,6 +325,17 @@ public class ViewCameraSystem extends SystemPackage {
                 height * ToolSetting.VIEW_CAMERA_NEAR_SHARE,
                 ToolSetting.VIEW_CAMERA_NEAR_MIN,
                 EngineSetting.CAMERA_NEAR_PLANE));
+
+        if (isOrthographic())
+            cameraInstance.setOrthographic(
+                    height * (float) Math.tan(Math.toRadians(cameraInstance.getFOV() * EngineSetting.HALF)),
+                    reach * EngineSetting.RADIUS_SIDES);
+        else
+            cameraInstance.setPerspective();
+    }
+
+    private boolean isOrthographic() {
+        return viewCameraStateStruct.isOrthographic() && viewCameraSubject.takesOrthographic();
     }
 
     private float resolveHeight() {

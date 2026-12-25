@@ -16,6 +16,7 @@ import application.bootstrap.entitypipeline.progression.ProficiencyHandle;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
+import application.bootstrap.entitypipeline.species.SpeciesHandle;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
@@ -36,21 +37,23 @@ public class EntityInstance extends InstancePackage {
     /*
      * Runtime entity spawned by EntityManager, holding its template and all
      * per-instance state. Its size is held to whole sub-voxels, so every body
-     * measures in sixteenths of a block. setWeight() keeps weight and body build
-     * in step, updateAnimation() is the one path that advances its animation tree,
-     * playing whatever action its hands are in over its movement — a weapon's own
-     * clip where the action carries one — getStat() reads a stat's total, resolved
-     * through ProgressionManager only once something it is built from has changed,
-     * getEyePosition() is the one place its eye — where it aims from — is placed,
-     * and getModelPoint() sets a point of its body in the world just where it is
-     * drawn; before each update its springs are told how it stands turned and
-     * sized and how far it travelled, across chunks as well, so its hair keeps its
-     * momentum. Its level, attributes, trades, skills, conduct, professions,
-     * nature and life live in their own handles, the same for a player as for any
-     * NPC, and it carries one of the genders its race allows, wearing the model
-     * that gender requires and moving by its animation tree. Its race is its
-     * template's until setRaceData() makes it another, as the creator does for a
-     * player choosing among the playable races.
+     * measures in sixteenths of a block. setWeight() keeps weight and body
+     * build in step, updateAnimation() is the one path that advances its
+     * animation tree, playing whatever action its hands are in over its
+     * movement — a weapon's own clip where the action carries one — getStat()
+     * reads a stat's total, resolved through ProgressionManager only once
+     * something it is built from has changed, getEyePosition() is the one
+     * place its eye — where it aims from — is placed, and getModelPoint() sets
+     * a point of its body in the world just where it is drawn; before each
+     * update its springs are told how it stands turned and sized and how far
+     * it travelled, across chunks as well, so its hair keeps its momentum. Its
+     * level, attributes, trades, skills, conduct, professions, nature and life
+     * live in their own handles, the same for a player as for any NPC, and it
+     * carries one of the genders its race allows, wearing the model that
+     * gender requires and moving by its animation tree. Its race is its
+     * template's until setRaceData() makes it another, as the creator does for
+     * a player choosing among the playable races, and so is its species until
+     * setSpeciesHandle() gives it another's.
      */
 
     // Internal
@@ -101,6 +104,7 @@ public class EntityInstance extends InstancePackage {
     private Vector3 size;
     private float weight;
     private RaceData raceData;
+    private SpeciesHandle speciesHandle;
     private short genderID;
     private RaceGenderStruct raceGenderStruct;
 
@@ -206,6 +210,7 @@ public class EntityInstance extends InstancePackage {
     private void applyRace(RaceData raceData) {
 
         this.raceData = raceData;
+        this.speciesHandle = raceData.getSpeciesHandle();
         this.genderID = raceData.getDefaultGenderID();
         this.raceGenderStruct = raceData.getGender(genderID);
 
@@ -236,6 +241,14 @@ public class EntityInstance extends InstancePackage {
 
     public RaceData getRaceData() {
         return raceData;
+    }
+
+    public SpeciesHandle getSpeciesHandle() {
+        return speciesHandle;
+    }
+
+    public void setSpeciesHandle(SpeciesHandle speciesHandle) {
+        this.speciesHandle = speciesHandle;
     }
 
     public float getRaceScale() {
@@ -345,6 +358,10 @@ public class EntityInstance extends InstancePackage {
 
     public WorldHandle getWorldHandle() {
         return worldHandle;
+    }
+
+    public void setWorldHandle(WorldHandle worldHandle) {
+        this.worldHandle = worldHandle;
     }
 
     public BehaviorHandle getBehaviorHandle() {

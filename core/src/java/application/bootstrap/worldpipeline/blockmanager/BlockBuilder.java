@@ -178,6 +178,18 @@ class BlockBuilder extends BuilderPackage {
         else
             viscosity = ArpgUtility.getFloat(blockArpg, WorldSetting.BLOCK_KEY_VISCOSITY, viscosity);
 
+        // Melting
+        float meltTemperature = 0f;
+        float meltRate = 0f;
+
+        if (blockArpg.has(WorldSetting.BLOCK_KEY_MELTS)) {
+
+            ArpgObjectStruct meltsArpg = ArpgUtility.validateObject(blockArpg, WorldSetting.BLOCK_KEY_MELTS);
+
+            meltTemperature = ArpgUtility.validateFloat(meltsArpg, WorldSetting.BLOCK_KEY_MELTS_TEMPERATURE);
+            meltRate = ArpgUtility.validateFloat(meltsArpg, WorldSetting.BLOCK_KEY_MELTS_RATE);
+        }
+
         // Sound
         SoundSurfaceStruct soundSurfaceStruct = soundCueManager.getSurfaceStruct(
                 ArpgUtility.getString(blockArpg, WorldSetting.BLOCK_KEY_SOUND, SoundSetting.SOUND_SURFACE_NONE));
@@ -197,6 +209,7 @@ class BlockBuilder extends BuilderPackage {
                 breakTier, requiredToolTypeID, durability,
                 itemTextureName,
                 viscosity,
+                meltTemperature, meltRate,
                 soundSurfaceStruct);
 
         BlockHandle blockHandle = create(BlockHandle.class);
@@ -308,6 +321,8 @@ class BlockBuilder extends BuilderPackage {
                 outsideBlockHandle.getDurability(),
                 outsideBlockHandle.getItemTextureName(),
                 WorldSetting.BLOCK_VISCOSITY_UNDEFINED,
+                outsideBlockHandle.getMeltTemperature(),
+                outsideBlockHandle.getMeltRate(),
                 outsideBlockHandle.getSoundSurface());
 
         BlockHandle blockHandle = create(BlockHandle.class);

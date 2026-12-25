@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline.util;
 
+import application.bootstrap.universepipeline.planet.PlanetAtmosphereStruct;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import engine.root.EngineSetting;
@@ -21,8 +22,9 @@ public final class SkyColorUtility extends EngineUtility {
 
     // Altitude \\
 
-    public static float resolveAirAbove(float altitude, float scaleHeight) {
-        return (float) Math.exp(-Math.max(altitude, 0f) / scaleHeight);
+    public static float resolveAirAbove(float altitude, PlanetAtmosphereStruct planetAtmosphereStruct) {
+        return planetAtmosphereStruct.getSkyThickness()
+                * (float) Math.exp(-Math.max(altitude, 0f) / planetAtmosphereStruct.getScaleHeight());
     }
 
     public static float resolveHorizonDip(float altitude, double radius) {

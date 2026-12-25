@@ -74,7 +74,7 @@ public class CompositeRenderSystem extends SystemPackage {
         if (compositeBufferInstance.isEmpty())
             return;
 
-        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getShownRenderQueueHandle();
 
         if (renderQueueHandle == null)
             return;

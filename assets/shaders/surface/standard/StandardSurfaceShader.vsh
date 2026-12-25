@@ -1,11 +1,11 @@
 #version 400 core
 
 /*
- * Vertex stage of the standard surface: every block face of the chunk grid, drawn without a vertex buffer. Each
- * vertex reads its quad's record from the grid's quad buffer by its vertex number, unpacks the face, size,
- * orientation, naturalness, edge unit and content from the record's meta word, the tile and covering from its
- * surface word, the corner's tint and the patch's edge columns, and hands them to the control stage at the corner's
- * place in the world.
+ * Vertex stage of the standard surface: every block face of the chunk grid, drawn without a vertex buffer. Each vertex
+ * reads its quad's record from the grid's quad buffer by its vertex number, unpacks the face, size, orientation,
+ * naturalness, edge unit and content from the record's meta word, the tile and covering from its surface word with
+ * whether it lies open to the sky, the corner's tint and the patch's edge columns, and hands them to the control stage
+ * at the corner's place in the world.
  */
 
 #include "includes/GridCoordinateData.glsl"
@@ -27,10 +27,11 @@ out vec4  tcEdgeLow;
 out vec4  tcEdgeHigh;
 out float tcCoverage;
 out float tcContent;
+out float tcSky;
 
 const int  QUAD_SIZE_MASK         = (1 << ENGINE_GEOMETRY_META_SIZE_BITS) - 1;
 const int  QUAD_ENCODED_FACE_MASK = (1 << ENGINE_GEOMETRY_META_ENCODED_FACE_BITS) - 1;
-const uint QUAD_COVERAGE_MASK     = (1u << ENGINE_QUAD_RECORD_TILE_SHIFT) - 1u;
+const uint QUAD_COVERAGE_MASK     = (1u << ENGINE_QUAD_RECORD_SKY_SHIFT) - 1u;
 
 void main() {
     int   base   = getQuadIndex(gl_VertexID) * (ENGINE_QUAD_RECORD_SOLID_INTS / ENGINE_QUAD_RECORD_TEXEL_INTS);
@@ -68,5 +69,6 @@ void main() {
     tcEdgeLow   = vec4(unpackQuadWords(middle.z, middle.w, tail.x));
     tcEdgeHigh  = vec4(unpackQuadWords(tail.y, tail.z, tail.w));
     tcCoverage  = float(surface & QUAD_COVERAGE_MASK);
+    tcSky       = float((surface >> ENGINE_QUAD_RECORD_SKY_SHIFT) & 1u);
     tcContent   = float((meta >> ENGINE_GEOMETRY_META_CONTENT_SHIFT) & ENGINE_CONTENT_WORD_MASK);
 }

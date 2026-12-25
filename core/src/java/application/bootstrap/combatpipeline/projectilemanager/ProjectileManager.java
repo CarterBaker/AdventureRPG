@@ -165,7 +165,8 @@ public class ProjectileManager extends ManagerPackage {
             if (!projectileInstance.isResting())
                 projectileFlightBranch.step(projectileInstance, timeStep);
 
-            if (projectileInstance.isResting() && projectileLandingBranch.settle(projectileInstance))
+            if (projectileInstance.isShattered()
+                    || projectileInstance.isResting() && projectileLandingBranch.settle(projectileInstance))
                 projectiles.remove(i);
         }
     }

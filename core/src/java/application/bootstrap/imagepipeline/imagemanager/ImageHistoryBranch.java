@@ -5,20 +5,21 @@ import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagehistory.ImageHistoryStruct;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import engine.assets.image.Pixmap;
+import engine.assets.image.PixmapTileStruct;
 import engine.root.BranchPackage;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 
 class ImageHistoryBranch extends BranchPackage {
 
     /*
-     * Records undo steps. While a step is open each pixel keeps the color it
-     * had before its first change; committing turns them into one step with
-     * the colors they ended on, clears the redo history, and drops the oldest
-     * steps once the history holds too many or too many pixels. Undo and redo
-     * write one side of a step back and move it to the other stack.
+     * Records undo steps. While a step is open each tile keeps how it stood
+     * before the step's first change to it; committing pairs those with how
+     * the tiles ended, clears the redo history, and drops the oldest steps
+     * once the history holds too many or too much. Undo and redo put one side
+     * of a step back and move it to the other stack.
      */
 
     // Management \\
@@ -36,13 +37,13 @@ class ImageHistoryBranch extends BranchPackage {
             ImageHistoryStruct imageHistoryStruct) {
 
         steps.push(imageHistoryStruct);
-        imageDocumentInstance.adjustHistoryPixels(imageHistoryStruct.getPixelCount());
+        imageDocumentInstance.adjustHistoryBytes(imageHistoryStruct.getRetainedBytes());
     }
 
     private void clearSteps(ImageDocumentInstance imageDocumentInstance, ObjectArrayList<ImageHistoryStruct> steps) {
 
         for (int i = 0; i < steps.size(); i++)
-            imageDocumentInstance.adjustHistoryPixels(-steps.get(i).getPixelCount());
+            imageDocumentInstance.adjustHistoryBytes(-steps.get(i).getRetainedBytes());
 
         steps.clear();
     }
@@ -53,61 +54,59 @@ class ImageHistoryBranch extends BranchPackage {
 
         while (undoSteps.size() > 1
                 && (undoSteps.size() > ImageSetting.IMAGE_HISTORY_MAX_STEPS
-                        || imageDocumentInstance.getHistoryPixels() > ImageSetting.IMAGE_HISTORY_MAX_PIXELS))
-            imageDocumentInstance.adjustHistoryPixels(-undoSteps.remove(0).getPixelCount());
+                        || imageDocumentInstance.getHistoryBytes() > ImageSetting.IMAGE_HISTORY_MAX_BYTES))
+            imageDocumentInstance.adjustHistoryBytes(-undoSteps.remove(0).getRetainedBytes());
     }
 
     // Step \\
 
     void beginStep(ImageDocumentInstance imageDocumentInstance) {
 
-        imageDocumentInstance.getStepBeforeColors().clear();
+        imageDocumentInstance.getStepBeforeTiles().clear();
         imageDocumentInstance.getStepRegion().clear();
     }
 
-    void record(ImageDocumentInstance imageDocumentInstance, int pixelIndex, int beforeColor) {
+    void record(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
-        Int2IntOpenHashMap stepBeforeColors = imageDocumentInstance.getStepBeforeColors();
+        recordTile(imageDocumentInstance, imageDocumentInstance.getPixmap().getTileIndex(x, y));
+        imageDocumentInstance.getStepRegion().include(x, y);
+    }
 
-        if (stepBeforeColors.containsKey(pixelIndex))
-            return;
+    void recordTile(ImageDocumentInstance imageDocumentInstance, int tileIndex) {
 
-        stepBeforeColors.put(pixelIndex, beforeColor);
+        Int2ObjectOpenHashMap<PixmapTileStruct> stepBeforeTiles = imageDocumentInstance.getStepBeforeTiles();
 
-        int width = imageDocumentInstance.getWidth();
-
-        imageDocumentInstance.getStepRegion().include(pixelIndex % width, pixelIndex / width);
+        if (!stepBeforeTiles.containsKey(tileIndex))
+            stepBeforeTiles.put(tileIndex, imageDocumentInstance.getPixmap().captureTile(tileIndex));
     }
 
     void commitStep(ImageDocumentInstance imageDocumentInstance) {
 
-        int count = imageDocumentInstance.getStepBeforeColors().size();
+        int count = imageDocumentInstance.getStepBeforeTiles().size();
 
         if (count == 0)
             return;
 
-        int[] pixelIndices = new int[count];
-        int[] beforeColors = new int[count];
-        int[] afterColors = new int[count];
-        int width = imageDocumentInstance.getWidth();
+        int[] tileIndices = new int[count];
+        PixmapTileStruct[] beforeTiles = new PixmapTileStruct[count];
+        PixmapTileStruct[] afterTiles = new PixmapTileStruct[count];
         Pixmap pixmap = imageDocumentInstance.getPixmap();
 
-        ObjectIterator<Int2IntMap.Entry> iterator
-                = imageDocumentInstance.getStepBeforeColors().int2IntEntrySet().fastIterator();
+        ObjectIterator<Int2ObjectMap.Entry<PixmapTileStruct>> iterator
+                = imageDocumentInstance.getStepBeforeTiles().int2ObjectEntrySet().fastIterator();
 
         for (int i = 0; iterator.hasNext(); i++) {
 
-            Int2IntMap.Entry entry = iterator.next();
-            int pixelIndex = entry.getIntKey();
+            Int2ObjectMap.Entry<PixmapTileStruct> entry = iterator.next();
 
-            pixelIndices[i] = pixelIndex;
-            beforeColors[i] = entry.getIntValue();
-            afterColors[i] = pixmap.getPixel(pixelIndex % width, pixelIndex / width);
+            tileIndices[i] = entry.getIntKey();
+            beforeTiles[i] = entry.getValue();
+            afterTiles[i] = pixmap.captureTile(tileIndices[i]);
         }
 
         clearSteps(imageDocumentInstance, imageDocumentInstance.getRedoSteps());
         pushStep(imageDocumentInstance, imageDocumentInstance.getUndoSteps(),
-                new ImageHistoryStruct(pixelIndices, beforeColors, afterColors, imageDocumentInstance.getStepRegion()));
+                new ImageHistoryStruct(tileIndices, beforeTiles, afterTiles, imageDocumentInstance.getStepRegion()));
         trim(imageDocumentInstance);
         beginStep(imageDocumentInstance);
     }
@@ -140,18 +139,12 @@ class ImageHistoryBranch extends BranchPackage {
             return null;
 
         ImageHistoryStruct imageHistoryStruct = from.pop();
-        int width = imageDocumentInstance.getWidth();
         Pixmap pixmap = imageDocumentInstance.getPixmap();
 
-        for (int i = 0; i < imageHistoryStruct.getPixelCount(); i++) {
-
-            int pixelIndex = imageHistoryStruct.getPixelIndex(i);
-
-            pixmap.drawPixel(
-                    pixelIndex % width,
-                    pixelIndex / width,
-                    before ? imageHistoryStruct.getBeforeColor(i) : imageHistoryStruct.getAfterColor(i));
-        }
+        for (int i = 0; i < imageHistoryStruct.getTileCount(); i++)
+            pixmap.restoreTile(
+                    imageHistoryStruct.getTileIndex(i),
+                    before ? imageHistoryStruct.getBeforeTile(i) : imageHistoryStruct.getAfterTile(i));
 
         to.push(imageHistoryStruct);
 

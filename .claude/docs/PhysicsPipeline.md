@@ -14,7 +14,7 @@ applies in full.
 
 | Folder | Holds |
 |---|---|
-| `movementmanager/` | `MovementManager` and its branches: `MovementBranch` (horizontal), `GravityBranch` (gravity, the one jump impulse), `SwimBranch` (every liquid interaction), `LedgeBranch` (clambering), `FlightBranch` (free flight), `FacingBranch`, `BlockCollisionBranch`, `HazardBranch` (falls, breath), `NaturalGroundOffsetBranch`, `MovementSoundBranch` |
+| `movementmanager/` | `MovementManager` and its branches: `MovementBranch` (horizontal), `GravityBranch` (gravity, the one jump impulse), `SwimBranch` (every liquid interaction), `LedgeBranch` (clambering), `FlightBranch` (free flight), `FacingBranch`, `BlockCollisionBranch`, `HazardBranch` (falls, breath), `ExposureBranch` (the planet's cold, heat, pressure and poisons), `NaturalGroundOffsetBranch`, `MovementSoundBranch`, `SnowTreadBranch` (prints, trenches, wading and what stands under a foot) |
 | `physicsnoisemanager/` | `NaturalNoiseSystem` (bakes the natural noise lattice once and pushes it to `NaturalNoiseData`), `PhysicsNoiseManager` (CPU sampling of it) |
 | `raycastmanager/` | `RaycastManager`, `BlockCastBranch` (sub-block DDA) |
 | `util/` | `BlockCastStruct` (a cast's result, written in place), `RayBoxUtility` (the one ray-against-box test), `SubBlockSampleUtility` (sub-block world queries) |
@@ -26,7 +26,7 @@ applies in full.
 - **A jump:** only `GravityBranch.jump`, with the height already adjusted by `SwimBranch`.
 - **Collision:** only `BlockCollisionBranch`, one axis at a time with a thin skin; solid world items near the move are
   gathered once per move and clamp the same sweep.
-- **Hurt by the world:** only `HazardBranch`, through the combat damage path as a share of health with no source.
+- **Hurt by the world:** only `HazardBranch` and `ExposureBranch`, through the combat damage path as a share of health with no source.
 - **Ray against a box:** only `RayBoxUtility` (world item picking and combat targeting both use it).
 - **Ray against blocks:** only `BlockCastBranch`; callers pass a `BlockCastStruct` they own.
 
@@ -43,6 +43,13 @@ applies in full.
 - **Hazards.** A landing faster than a fall from the safe height hurts by the share of the way on to the lethal height
   its speed reached; a breath lasts so long under water or buried and returns once clear, and once spent every tick
   costs a share of health.
+- **Exposure.** Once a tick an entity feels the air around it against what its species bears (`EntityPipeline.md`):
+  temperature, pressure at its height, and each poison's partial pressure, each hurting by how far past its limit it
+  is. Breath is held while the partial pressure of what it breathes is too low. A rider aboard a ship with a star
+  drive is sheltered from all of it (`VehicleRiderSystem.isSheltered`). A player feels the undressed range widened by
+  its `warmth` and `cooling` stats, plus the sun unless shaded; what it feels eases into its thermal stress, which hurts
+  only past 1 either way and which `ThermalSystem` draws.
+- **Snow Tread.** Every size is a share of the body's own, so a hare barely marks what a giant strides through.
 - **Facing**, **Flight.** Turn smoothing and twist limits; free-camera flight speeds.
 
 The fixed step (`FIXED_TIME_STEP`, `MAX_FIXED_STEPS_PER_FRAME`) is `EngineSetting`'s: `EnginePackage` runs it.
@@ -53,6 +60,7 @@ The fixed step (`FIXED_TIME_STEP`, `MAX_FIXED_STEPS_PER_FRAME`) is `EngineSettin
 
 ## Traps
 
+- Gravity is the planet's: `GRAVITY_FORCE` times its `gravity_multiplier`, for falls and fall damage alike.
 - Y is owned by gravity on land and by swimming once submerged; `MovementBranch` never touches it.
 - Collision scratch (item boxes, ledge reach) lives on the branch; never allocate per move.
 - The natural ground offset reads the same lattice the tessellation stages displace terrain with; change both or

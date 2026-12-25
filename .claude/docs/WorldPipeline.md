@@ -31,7 +31,7 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 | `chunkstreammanager/`, `chunk/`, `subchunk/` | `ChunkStreamManager`, `ChunkQueueManager` (scan, load, assess, unload budgets), one branch per stage (`GenerationBranch`, `BuildBranch`, `MergeBranch`, `RenderBranch`, `BatchBranch`, `AssessmentBranch`, `DumpBranch`, `TreeBuildBranch`, `TreeRenderBranch`, `ItemLoadBranch`, `ItemRenderBranch`), `QueueOperation`, `ChunkQueueItem`; `ChunkInstance`, `ChunkData` (the stage graph), `ChunkDataSyncContainer`, `ChunkDataUtility`, `ChunkNeighborHandle`, `ChunkLockBatchStruct`, `ChunkLockBatchPoolStruct`, `ChunkLockResult`; `SubChunkInstance`, `LiquidFallStruct` |
 | `megastreammanager/`, `megachunk/` | `MegaStreamManager`, `MegaQueueManager`, `MegaAssessBranch`, `MegaMergeBranch`, `MegaDumpBranch`, `MegaRenderBranch`, `MegaTreeBuildBranch`, `MegaTreeRenderBranch`, `MegaTreeAsyncContainer`, `MegaQueueOperation`; `MegaChunkInstance`, `MegaData`, `MegaDataSyncContainer`, `MegaDataUtility`, `MegaBatchHandle` |
 | `macrostreammanager/`, `macrochunk/` | `MacroStreamManager`, `MacroQueueManager`, `MacroRingBranch`, `MacroBuildBranch` (samples a tile), `MacroCanopyBranch`, `MacroTreeBranch`, `MacroSettlementBranch`, `MacroRenderBranch`, `MacroBuildAsyncContainer`, `MacroQueueOperation`; `MacroChunkInstance`, `MacroWaterInstance`, `MacroDataSyncContainer` |
-| `worldtickmanager/` | `WorldTickManager`, `FullTickBranch`, `PartialTickBranch`, `ComplexTickBranch`, `LiquidTickBranch`, `CoverageTickBranch`, `SubChunkRebuildBranch` |
+| `worldtickmanager/` | `WorldTickManager`, `FullTickBranch`, `PartialTickBranch`, `ComplexTickBranch`, `LiquidTickBranch`, `CoverageTickBranch`, `MeltTickBranch` (blocks with `melts`: a sixteenth of each part's cells a visit, by the warmth and sun where they stand since they were last read or changed), `SubChunkRebuildBranch` |
 | `worldrendermanager/` | `WorldRenderManager` (GPU entries of every chunk, mega and macro; the two push call sites), `FrustumCullingSystem`, `MacroRenderSystem`, `MacroWaterRenderSystem`, `WorldRenderInstance`, `RenderType` |
 | Per window (`RuntimeContext` creates them) | `gridmanager/WorldSystem` (the window's grid and world target), `liquidmanager/WaterSystem`, `BubbleSystem`, `WaterfallSpraySystem`, `treemanager/TreeSystem` (falling trees), `constructdraftmanager/StructureTableSystem`, `StructureTableDialogSystem`, `StructureTableRenderSystem`, `StructureBenchSystem`, `StructureBenchRenderSystem`; `particle/ParticlePoolStruct` and `util/ParticleUtility` are shared by the water and wind particles. The benchmark contexts add `worldstreammanager/StreamBenchmarkSystem` and `FlightBenchmarkSystem` |
 | `worldspawn/` | `WorldSpawnPaletteHandle`, `WorldSpawnStruct` (where NPCs live in a subchunk) |
@@ -70,8 +70,14 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
 
 ## Who owns each operation
 
-- **Worlds:** `WorldLoader` scans; `WorldBuilder` reads the world image, its height layer and the companion `.arpg`
-  (seed written back on first load). Hand placements change only through `WorldManager`, each change bumping the
+- **Worlds:** a world is a planet (`UniversePipeline.md`). `WorldLoader` scans `assets/planets/`; `WorldBuilder` reads
+  the planet's `.arpg` and its small `Overview.png` only (seed written back on first load).
+- **Maps:** a planet's map is six square images beside its file, `<Planet>/Map_1.png` to `Map_6.png` (one to a cube
+  face) with `Height_1.png` to `Height_6.png`, of any side that divides its size, up to 32768 square, each planet its
+  own. `WorldMapBranch` alone holds them in memory: whoever needs one asks every frame (`WorldManager.requestMap`),
+  the faces are read on the streaming threads into tiles that keep only what differs (`TilePixmap`), and a map nobody
+  has asked for in `WORLD_MAP_IDLE_SECONDS` is dropped unless it holds unsaved edits. `openMap` waits for one instead
+  and is only for a player's first arrival. Hand placements change only through `WorldManager`, each change bumping the
   placement revision (and the generation revision when generation stands it up).
 - **Blocks:** `BlockBuilder` reads a block file (`BLOCK_KEY_*`), faces left out take the side texture. A material is
   drawn either as liquid or as solid quad records, never both. An entry with `outside` and `inside` is a two-sided kind
@@ -219,8 +225,7 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
 
 ## Setting notes
 
-- **Globe.** A globe world's image holds its six cube faces side by side in the standard cube map order, each as tall as
-  the image, and its cube rotation turns the block grid's cube inside the globe, in degrees about X, Y and Z. Its
+- **Globe.** A planet's map holds its six cube faces in the standard cube map order, each an image of its own, and its cube rotation turns the block grid's cube inside the globe, in degrees about X, Y and Z. Its
   canonical coordinates lay face after face along x a stride of face spans apart, with a margin of spans before and
   after each face, so a place measured past a face's edge still names that face
 - **World Map.** The shared day and night and weather overlays any view can show, and how far a world image edit reaches
@@ -245,7 +250,7 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
 - **Covering Defaults.** Every optional field of a covering file
 - **Biome Coverings.** The tint a biome lends the coverings that grow in it, and the optional coverings it lays.
 - **Biome Habitability.** How readily roaming beings are found on a biome, or an ocean, that names none.
-- **Terrain Elevation.** A world's height layer is a grey image beside its world image, one level per world pixel,
+- **Terrain Elevation.** A world's height layer is a grey image beside each face of its map, one level per world pixel,
   neutral leaving the biomes as they are. Raising pulls land toward the height limit and the sea floor toward the
   surface, lowering pulls land toward the shore and the sea floor down, each by its share of the way, and elevation
   fades in across the shore so coastlines, islands and lakes keep the shape the biome map draws. Sampled through a

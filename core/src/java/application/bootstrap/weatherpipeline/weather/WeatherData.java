@@ -37,6 +37,7 @@ public class WeatherData extends DataPackage {
     private final float humidity;
     private final float visibility;
     private final float temperatureModifier;
+    private final WeatherGasStruct weatherGasStruct;
 
     // Constructor \\
 
@@ -55,7 +56,8 @@ public class WeatherData extends DataPackage {
             float fogDensityScale,
             float humidity,
             float visibility,
-            float temperatureModifier) {
+            float temperatureModifier,
+            WeatherGasStruct weatherGasStruct) {
 
         this.weatherName = weatherName;
         this.weatherID = weatherID;
@@ -72,6 +74,7 @@ public class WeatherData extends DataPackage {
         this.humidity = humidity;
         this.visibility = visibility;
         this.temperatureModifier = temperatureModifier;
+        this.weatherGasStruct = weatherGasStruct;
     }
 
     // Accessible \\
@@ -134,5 +137,9 @@ public class WeatherData extends DataPackage {
 
     public float getTemperatureModifier() {
         return temperatureModifier;
+    }
+
+    public WeatherGasStruct getGas() {
+        return weatherGasStruct;
     }
 }

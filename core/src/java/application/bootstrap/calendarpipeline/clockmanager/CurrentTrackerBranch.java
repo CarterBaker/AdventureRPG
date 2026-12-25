@@ -73,7 +73,7 @@ class CurrentTrackerBranch extends BranchPackage {
 
     boolean advanceGlobalTime() {
 
-        long elapsedSinceEpoch = internal.getTime() - clockHandle.getWorldEpochStart();
+        long elapsedSinceEpoch = internal.getTime() - clockHandle.getEpochStart();
         long elapsedSinceStartDay = elapsedSinceEpoch + startMillisIntoDay;
 
         long totalDaysElapsed = Math.floorDiv(elapsedSinceStartDay, millisPerGameDay);
@@ -104,7 +104,7 @@ class CurrentTrackerBranch extends BranchPackage {
 
         long elapsedSinceStartDay = totalDaysElapsed * millisPerGameDay + resolveMillisIntoDay(minuteOfDay);
 
-        clockHandle.setWorldEpochStart(internal.getTime() - (elapsedSinceStartDay - startMillisIntoDay));
+        clockHandle.setEpochStart(internal.getTime() - (elapsedSinceStartDay - startMillisIntoDay));
     }
 
     long resolveTotalDays(long elapsedSinceEpoch) {

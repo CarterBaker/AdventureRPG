@@ -25,6 +25,7 @@ public class DevCommandSystem extends SystemPackage {
     private DevItemSystem devItemSystem;
     private DevVehicleSystem devVehicleSystem;
     private DevTeleportSystem devTeleportSystem;
+    private DevSpeciesSystem devSpeciesSystem;
     private DevTimeSystem devTimeSystem;
     private RecorderManager recorderManager;
 
@@ -54,6 +55,7 @@ public class DevCommandSystem extends SystemPackage {
         this.devItemSystem = get(DevItemSystem.class);
         this.devVehicleSystem = get(DevVehicleSystem.class);
         this.devTeleportSystem = get(DevTeleportSystem.class);
+        this.devSpeciesSystem = get(DevSpeciesSystem.class);
         this.devTimeSystem = get(DevTimeSystem.class);
         this.recorderManager = get(RecorderManager.class);
     }
@@ -67,6 +69,10 @@ public class DevCommandSystem extends SystemPackage {
         commandName2Action.put(CommandSetting.COMMAND_REMOVE_VEHICLE, command -> devVehicleSystem.removeVehicle());
         commandName2Action.put(CommandSetting.COMMAND_TELEPORT,
                 command -> devTeleportSystem.teleport(command.getArgument(0), command.getArgument(1)));
+        commandName2Action.put(CommandSetting.COMMAND_TRAVEL,
+                command -> devTeleportSystem.travel(command.getArgument(0)));
+        commandName2Action.put(CommandSetting.COMMAND_SPECIES,
+                command -> devSpeciesSystem.become(command.getArgument(0)));
         commandName2Action.put(CommandSetting.COMMAND_TIME,
                 command -> devTimeSystem.advanceTime(command.getArgument(0), command.getArgument(1)));
         commandName2Action.put(CommandSetting.COMMAND_DAWN,

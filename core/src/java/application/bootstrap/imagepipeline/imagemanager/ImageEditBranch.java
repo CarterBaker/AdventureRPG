@@ -11,12 +11,14 @@ import application.bootstrap.imagepipeline.util.ImageColorUtility;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import engine.assets.image.Pixmap;
+import engine.assets.image.TilePixmap;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.RandomUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 
 class ImageEditBranch extends BranchPackage {
 
@@ -48,7 +50,7 @@ class ImageEditBranch extends BranchPackage {
     private ImageHistoryBranch imageHistoryBranch;
 
     // Scratch
-    private IntArrayList fillStack;
+    private LongArrayList fillStack;
     private IntArrayList tipPixels;
     private int[] neighbourColors;
     private int[] neighbourCounts;
@@ -61,7 +63,7 @@ class ImageEditBranch extends BranchPackage {
 
         int side = ImageSetting.IMAGE_SMOOTH_REACH_PIXELS * EngineSetting.RADIUS_SIDES + 1;
 
-        this.fillStack = new IntArrayList();
+        this.fillStack = new LongArrayList();
         this.tipPixels = new IntArrayList();
         this.neighbourColors = new int[side * side];
         this.neighbourCounts = new int[side * side];
@@ -110,13 +112,13 @@ class ImageEditBranch extends BranchPackage {
             float t = i * spacing / length;
             int x = Math.round(fromX + (targetX - fromX) * t);
             int y = Math.round(fromY + (targetY - fromY) * t);
-            int index = toStrokePixel(imageDocumentInstance, fromX, x, y);
+            long pixel = toStrokePixel(imageDocumentInstance, fromX, x, y);
 
-            if (index == EngineSetting.INDEX_NOT_FOUND)
+            if (pixel == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            int pixelX = index % imageDocumentInstance.getWidth();
-            int pixelY = index / imageDocumentInstance.getWidth();
+            int pixelX = Coordinate2Long.unpackX(pixel);
+            int pixelY = Coordinate2Long.unpackY(pixel);
 
             stamp(imageDocumentInstance, pixelX, pixelY, imageBrushStruct, imageRegionStruct);
             imageDocumentInstance.moveStroke(pixelX, pixelY);
@@ -136,11 +138,11 @@ class ImageEditBranch extends BranchPackage {
                 imageDocumentInstance.getCubeTexel());
     }
 
-    private int toStrokePixel(ImageDocumentInstance imageDocumentInstance, int fromX, int x, int y) {
+    private long toStrokePixel(ImageDocumentInstance imageDocumentInstance, int fromX, int x, int y) {
 
         imageDocumentInstance.anchorCube(fromX);
 
-        return toPixelIndex(imageDocumentInstance, x, y);
+        return toPixel(imageDocumentInstance, x, y);
     }
 
     void stamp(
@@ -392,14 +394,13 @@ class ImageEditBranch extends BranchPackage {
 
         imageDocumentInstance.anchorCube(x);
 
-        int start = toPixelIndex(imageDocumentInstance, x, y);
+        long start = toPixel(imageDocumentInstance, x, y);
 
         if (start == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        int width = imageDocumentInstance.getWidth();
         Pixmap pixmap = imageDocumentInstance.getPixmap();
-        int target = pixmap.getPixel(start % width, start / width);
+        int target = pixmap.getPixel(Coordinate2Long.unpackX(start), Coordinate2Long.unpackY(start));
 
         if (target == color)
             return;
@@ -409,15 +410,19 @@ class ImageEditBranch extends BranchPackage {
 
         while (!fillStack.isEmpty()) {
 
-            int index = fillStack.popInt();
-            int pixelX = index % width;
-            int pixelY = index / width;
+            long pixel = fillStack.popLong();
+            int pixelX = Coordinate2Long.unpackX(pixel);
+            int pixelY = Coordinate2Long.unpackY(pixel);
 
             if (pixmap.getPixel(pixelX, pixelY) != target)
                 continue;
 
-            writePixel(imageDocumentInstance, pixelX, pixelY, color, imageRegionStruct);
             imageDocumentInstance.anchorCube(pixelX);
+
+            if (fillTile(imageDocumentInstance, pixelX, pixelY, target, color, imageRegionStruct))
+                continue;
+
+            writePixel(imageDocumentInstance, pixelX, pixelY, color, imageRegionStruct);
             pushFillNeighbor(imageDocumentInstance, pixelX + 1, pixelY, target);
             pushFillNeighbor(imageDocumentInstance, pixelX - 1, pixelY, target);
             pushFillNeighbor(imageDocumentInstance, pixelX, pixelY + 1, target);
@@ -425,14 +430,90 @@ class ImageEditBranch extends BranchPackage {
         }
     }
 
+    private boolean fillTile(
+            ImageDocumentInstance imageDocumentInstance,
+            int pixelX,
+            int pixelY,
+            int target,
+            int color,
+            ImageRegionStruct imageRegionStruct) {
+
+        if (!(imageDocumentInstance.getPixmap() instanceof TilePixmap tilePixmap))
+            return false;
+
+        int tileIndex = tilePixmap.getTileIndex(pixelX, pixelY);
+
+        if (!tilePixmap.isTileUniform(tileIndex))
+            return false;
+
+        int faceTexels = imageDocumentInstance.isCube()
+                ? imageDocumentInstance.getCubeFaceTexels()
+                : imageDocumentInstance.getWidth();
+        int faceMinX = pixelX / faceTexels * faceTexels;
+        int tileMinX = pixelX & ~EngineSetting.PIXMAP_TILE_MASK;
+        int minY = pixelY & ~EngineSetting.PIXMAP_TILE_MASK;
+        int tileMaxX = Math.min(imageDocumentInstance.getWidth(), tileMinX + EngineSetting.PIXMAP_TILE_SIDE) - 1;
+        int maxY = Math.min(imageDocumentInstance.getHeight(), minY + EngineSetting.PIXMAP_TILE_SIDE) - 1;
+
+        if (tileMinX < faceMinX || tileMaxX >= faceMinX + faceTexels)
+            return false;
+
+        imageHistoryBranch.record(imageDocumentInstance, tileMinX, minY);
+        imageHistoryBranch.record(imageDocumentInstance, tileMaxX, maxY);
+        tilePixmap.fillTile(tileIndex, color);
+        imageRegionStruct.include(tileMinX, minY);
+        imageRegionStruct.include(tileMaxX, maxY);
+
+        for (int x = tileMinX; x <= tileMaxX; x++) {
+            pushFillNeighbor(imageDocumentInstance, x, minY - 1, target);
+            pushFillNeighbor(imageDocumentInstance, x, maxY + 1, target);
+        }
+
+        for (int y = minY; y <= maxY; y++) {
+            pushFillNeighbor(imageDocumentInstance, tileMinX - 1, y, target);
+            pushFillNeighbor(imageDocumentInstance, tileMaxX + 1, y, target);
+        }
+
+        return true;
+    }
+
     private void pushFillNeighbor(ImageDocumentInstance imageDocumentInstance, int x, int y, int target) {
 
-        int index = toPixelIndex(imageDocumentInstance, x, y);
+        long pixel = toPixel(imageDocumentInstance, x, y);
 
-        if (index != EngineSetting.INDEX_NOT_FOUND
+        if (pixel != EngineSetting.INDEX_NOT_FOUND
                 && imageDocumentInstance.getPixmap().getPixel(
-                        index % imageDocumentInstance.getWidth(), index / imageDocumentInstance.getWidth()) == target)
-            fillStack.add(index);
+                        Coordinate2Long.unpackX(pixel), Coordinate2Long.unpackY(pixel)) == target)
+            fillStack.add(pixel);
+    }
+
+    // Replace \\
+
+    void replaceColor(
+            ImageDocumentInstance imageDocumentInstance,
+            int color,
+            int replacementColor,
+            ImageRegionStruct imageRegionStruct) {
+
+        Pixmap pixmap = imageDocumentInstance.getPixmap();
+        int side = EngineSetting.PIXMAP_TILE_SIDE;
+
+        for (int minY = 0; minY < pixmap.getHeight(); minY += side)
+            for (int minX = 0; minX < pixmap.getWidth(); minX += side) {
+
+                int tileIndex = pixmap.getTileIndex(minX, minY);
+
+                if (!pixmap.captureTile(tileIndex).holdsColor(color))
+                    continue;
+
+                int maxX = Math.min(pixmap.getWidth(), minX + side);
+                int maxY = Math.min(pixmap.getHeight(), minY + side);
+
+                for (int y = minY; y < maxY; y++)
+                    for (int x = minX; x < maxX; x++)
+                        if (pixmap.getPixel(x, y) == color)
+                            writePixel(imageDocumentInstance, x, y, replacementColor, imageRegionStruct);
+            }
     }
 
     // Pixels \\
@@ -509,21 +590,19 @@ class ImageEditBranch extends BranchPackage {
             int color,
             ImageRegionStruct imageRegionStruct) {
 
-        int index = toPixelIndex(imageDocumentInstance, x, y);
+        long pixel = toPixel(imageDocumentInstance, x, y);
 
-        if (index == EngineSetting.INDEX_NOT_FOUND)
+        if (pixel == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        int width = imageDocumentInstance.getWidth();
-        int pixelX = index % width;
-        int pixelY = index / width;
+        int pixelX = Coordinate2Long.unpackX(pixel);
+        int pixelY = Coordinate2Long.unpackY(pixel);
         Pixmap pixmap = imageDocumentInstance.getPixmap();
-        int before = pixmap.getPixel(pixelX, pixelY);
 
-        if (before == color)
+        if (pixmap.getPixel(pixelX, pixelY) == color)
             return;
 
-        imageHistoryBranch.record(imageDocumentInstance, index, before);
+        imageHistoryBranch.record(imageDocumentInstance, pixelX, pixelY);
         pixmap.drawPixel(pixelX, pixelY, color);
         imageRegionStruct.include(pixelX, pixelY);
     }
@@ -532,10 +611,10 @@ class ImageEditBranch extends BranchPackage {
 
         if (imageDocumentInstance.isCube()) {
 
-            int index = toPixelIndex(imageDocumentInstance, x, y);
+            long pixel = toCubePixel(imageDocumentInstance, x, y);
 
             return imageDocumentInstance.getPixmap().getPixel(
-                    index % imageDocumentInstance.getWidth(), index / imageDocumentInstance.getWidth());
+                    Coordinate2Long.unpackX(pixel), Coordinate2Long.unpackY(pixel));
         }
 
         int width = imageDocumentInstance.getWidth();
@@ -548,30 +627,29 @@ class ImageEditBranch extends BranchPackage {
         return imageDocumentInstance.getPixmap().getPixel(pixelX, pixelY);
     }
 
-    private int toPixelIndex(ImageDocumentInstance imageDocumentInstance, int x, int y) {
+    private long toPixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
         int width = imageDocumentInstance.getWidth();
         int height = imageDocumentInstance.getHeight();
 
         if (imageDocumentInstance.isCube())
-            return toCubePixelIndex(imageDocumentInstance, x, y);
+            return toCubePixel(imageDocumentInstance, x, y);
 
         if (imageDocumentInstance.isWrapping())
-            return Math.floorMod(y, height) * width + Math.floorMod(x, width);
+            return Coordinate2Long.pack(Math.floorMod(x, width), Math.floorMod(y, height));
 
         if (x < 0 || y < 0 || x >= width || y >= height)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        return y * width + x;
+        return Coordinate2Long.pack(x, y);
     }
 
-    private int toCubePixelIndex(ImageDocumentInstance imageDocumentInstance, int x, int y) {
+    private long toCubePixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
         int faceTexels = imageDocumentInstance.getCubeFaceTexels();
         int face = imageDocumentInstance.getAnchorFace();
-        long pixel = GlobeUtility.resolveImagePixel(
-                faceTexels, face, x - face * faceTexels, y, imageDocumentInstance.getCubeTexel());
 
-        return Coordinate2Long.unpackY(pixel) * imageDocumentInstance.getWidth() + Coordinate2Long.unpackX(pixel);
+        return GlobeUtility.resolveImagePixel(
+                faceTexels, face, x - face * faceTexels, y, imageDocumentInstance.getCubeTexel());
     }
 }

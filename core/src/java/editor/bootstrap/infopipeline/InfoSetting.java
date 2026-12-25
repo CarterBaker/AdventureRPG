@@ -93,6 +93,7 @@ public class InfoSetting {
     public static final String INFO_PROBLEM_DISTINCT = "Repeats a value an earlier element already holds";
     public static final String INFO_PROBLEM_WHOLE_NUMBER = "Must be a whole number";
     public static final String INFO_PROBLEM_ONE_OF = "Must be one of: ";
+    public static final String INFO_PROBLEM_MULTIPLE_OF = "Must be a whole multiple of ";
     public static final String INFO_PROBLEM_INDEX_PREFIX = "Must index this entry's ";
     public static final String INFO_PROBLEM_INDEX_COUNT = ", which hold ";
     public static final String INFO_PROBLEM_BELOW_FIELD = "Must not be below ";
@@ -178,6 +179,7 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_KEY_MAX = "max";
     public static final String INFO_SCHEMA_KEY_AT_LEAST_FIELD = "at_least_field";
     public static final String INFO_SCHEMA_KEY_ONE_OF = "one_of";
+    public static final String INFO_SCHEMA_KEY_MULTIPLE_OF = "multiple_of";
     public static final String INFO_SCHEMA_KEY_INDEX_INTO = "index_into";
     public static final String INFO_SCHEMA_KEY_ASCENDING_FROM = "ascending_from";
     public static final String INFO_SCHEMA_KEY_MIN_COUNT = "min_count";
@@ -213,7 +215,7 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_ANIMATION_TREES = "AnimationTrees";
     public static final String INFO_SCHEMA_RIGS = "Rigs";
     public static final String INFO_SCHEMA_BONE_CONTROLS = "BoneControls";
-    public static final String INFO_SCHEMA_WORLDS = "Worlds";
+    public static final String INFO_SCHEMA_PLANETS = "Planets";
     public static final String INFO_SCHEMA_SHIP_STYLES = "ShipStyles";
     public static final String INFO_SCHEMA_VEHICLES = "Vehicles";
     public static final String INFO_SCHEMA_SHORTCUTS = "Shortcuts";
@@ -283,9 +285,9 @@ public class InfoSetting {
     public static final String DEV_INFO_ROW_SUN_FLATTENING = "Sun Flattening";
     public static final String DEV_INFO_ROW_SUN_DECLINATION = "Sun Declination";
     public static final String DEV_INFO_ROW_SUN_DISTANCE = "Sun Distance";
-    public static final String DEV_INFO_ROW_MOON_ELEVATION = "Moon Elevation";
-    public static final String DEV_INFO_ROW_MOON_LIT = "Moon Lit";
-    public static final String DEV_INFO_ROW_MOON_SIZE = "Moon Size";
+    public static final String DEV_INFO_ROW_MOON_ELEVATION = " Elevation";
+    public static final String DEV_INFO_ROW_MOON_LIT = " Lit";
+    public static final String DEV_INFO_ROW_MOON_SIZE = " Size";
     public static final String DEV_INFO_ROW_WEATHER = "Weather";
     public static final String DEV_INFO_ROW_TEMPERATURE = "Temperature";
     public static final String DEV_INFO_ROW_WIND = "Wind Speed";

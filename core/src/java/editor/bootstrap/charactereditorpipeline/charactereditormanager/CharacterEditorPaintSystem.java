@@ -255,12 +255,14 @@ public class CharacterEditorPaintSystem extends SystemPackage {
 
     private boolean isTwinShown(RiggedMeshStruct riggedMeshStruct, int twinFace) {
 
-        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(twinFace); c++)
-            if (Float.isNaN(
-            screens.getFloat(
-            mirrorVertices.getInt(riggedMeshStruct.getFaceVertex(twinFace, c))
-            * EngineSetting.VECTOR2_COMPONENT_COUNT)))
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(twinFace); c++) {
+
+            int twin = mirrorVertices.getInt(riggedMeshStruct.getFaceVertex(twinFace, c));
+
+            if (twin == EngineSetting.INDEX_NOT_FOUND
+                    || Float.isNaN(screens.getFloat(twin * EngineSetting.VECTOR2_COMPONENT_COUNT)))
                 return false;
+        }
 
         return true;
     }

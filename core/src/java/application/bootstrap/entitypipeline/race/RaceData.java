@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.race;
 
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
+import application.bootstrap.entitypipeline.species.SpeciesHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
@@ -9,24 +10,28 @@ import engine.root.EngineSetting;
 public class RaceData extends DataPackage {
 
     /*
-     * Immutable race loaded from ARPG: the genders it may be made as, at
-     * least one, each with the character model it requires, the first the
-     * one a new being of it starts as. Every gender is on the race's one rig,
-     * so its equipment boxes and their anchors, its optional appearance — sliders, colors,
-     * features and the starting look of each gender — and every clip it plays
-     * are laid out by one set of bones. The model height is the default
-     * gender's mesh's, the height every gender is scaled against. A
-     * playable race is one the game's creator offers the player. A being of
-     * the race lives about its lifespan in calendar years, a life straying
-     * as far as its spread either way, and comes of age at its adult age; a
-     * newborn stands its child scale of a grown one's height and grows to it
-     * as it comes of age, its age shape, when the race names one, weighed in
-     * full at birth and not at all once grown.
+     * Immutable race loaded from ARPG: the genders it may be made as, at least
+     * one, each with the character model it requires, the first the one a new
+     * being of it starts as. Every gender is on the race's one rig, so its
+     * equipment boxes and their anchors, its optional appearance — sliders,
+     * colors, features and the starting look of each gender — and every clip
+     * it plays are laid out by one set of bones. The model height is the
+     * default gender's mesh's, the height every gender is scaled against. A
+     * playable race is one the game's creator offers the player. Its species
+     * is what a body of it breathes and bears. A being of the race lives about
+     * its lifespan in calendar years, a life straying as far as its spread
+     * either way, and comes of age at its adult age; a newborn stands its
+     * child scale of a grown one's height and grows to it as it comes of age,
+     * its age shape, when the race names one, weighed in full at birth and not
+     * at all once grown.
      */
 
     // Identity
     private final String raceName;
     private final boolean playable;
+
+    // Species
+    private final SpeciesHandle speciesHandle;
 
     // Rig
     private final RigHandle rigHandle;
@@ -53,6 +58,7 @@ public class RaceData extends DataPackage {
     public RaceData(
             String raceName,
             boolean playable,
+            SpeciesHandle speciesHandle,
             RigHandle rigHandle,
             RaceGenderStruct[] genders,
             AppearanceData appearanceData,
@@ -66,6 +72,9 @@ public class RaceData extends DataPackage {
         // Identity
         this.raceName = raceName;
         this.playable = playable;
+
+        // Species
+        this.speciesHandle = speciesHandle;
 
         // Rig
         this.rigHandle = rigHandle;
@@ -134,6 +143,10 @@ public class RaceData extends DataPackage {
 
     public boolean isPlayable() {
         return playable;
+    }
+
+    public SpeciesHandle getSpeciesHandle() {
+        return speciesHandle;
     }
 
     public RigHandle getRigHandle() {

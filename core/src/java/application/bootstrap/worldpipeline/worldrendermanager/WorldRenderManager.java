@@ -71,7 +71,7 @@ public class WorldRenderManager extends ManagerPackage {
      * into the grid's water target, after deferred lighting, with the grid's light
      * and sky data and the scene it refracts and reflects bound on each push.
      * Every other material whose shader reads the cloud noise, for the clouds'
-     * shadows, has it bound on each push with the grid's sunlight and weather map,
+     * shadows, has it bound on each push with the grid's sunlight, weather map and snow,
      * since the shared buffers behind those blocks are never written.
      * pushSurfaceCall() and pushWaterCall() are the single call sites for both,
      * shared by chunks, megas and macros, and every draw they submit is a retained
@@ -256,6 +256,11 @@ public class WorldRenderManager extends ManagerPackage {
 
             if (windowInstance == null || worldFBOInstance == null)
                 continue;
+
+            if (gridInstance.isGroundHidden()) {
+                renderManager.ensureFboRendered(worldFBOInstance, windowInstance);
+                continue;
+            }
 
             frustumCullingSystem.refresh(gridInstance);
             resolveWaterTarget(gridInstance);
@@ -544,7 +549,12 @@ public class WorldRenderManager extends ManagerPackage {
         if (materialInstance.getUniform(WeatherSetting.UNIFORM_CLOUD_NOISE) != null) {
             materialInstance.setUBO(gridInstance.getSunLightUBO());
             materialInstance.setUBO(gridInstance.getWeatherMapUBO());
+            materialInstance.setUBO(gridInstance.getSnowDataUBO());
         }
+
+        if (materialInstance.getUniform(WeatherSetting.UNIFORM_SNOW_TRAIL_TEXTURE) != null)
+            materialInstance.setUniform(
+                    WeatherSetting.UNIFORM_SNOW_TRAIL_TEXTURE, gridInstance.getSnowInstance().getTrailTexture());
 
         renderManager.pushRetainedCall(retainedCallInstance, worldFBOInstance, WorldSetting.DEFAULT_RENDER_DEPTH,
                 windowInstance);

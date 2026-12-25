@@ -31,6 +31,7 @@ import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import editor.runtime.EditorSetting;
+import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix3Double;
 import engine.util.mathematics.vectors.Vector2;
@@ -53,13 +54,14 @@ public class WorldEditorRenderSystem extends SystemPackage {
      * dragging and, while the layer picked places, an icon for every
      * hand-placed settlement, construct and camera through
      * PlacementIconSystem, those being moved drawn where they would stand,
-     * and, while shown, an arrow for every player at their place and facing.
-     * A globe world is drawn instead as one quad over the window whose shader
+     * and, while shown, an arrow for every player at their place and facing. A
+     * globe world is drawn instead as one quad over the window whose shader
      * casts the view camera's rays at the ball and reads both layers there,
-     * drawing the brush, the footprint, the box and, while the Cube layer is
-     * shown, the block grid's cube in the same pass; markers stand where the
-     * ball shows their place and hide behind it. Marker quads are pooled with
-     * their own materials.
+     * from the pages of the map WorldMapPageBranch keeps for the view, drawing
+     * the brush, the footprint, the box and, while the Cube layer is shown,
+     * the block grid's cube in the same pass; markers stand where the ball
+     * shows their place and hide behind it. Marker quads are pooled with their
+     * own materials.
      */
 
     // Internal
@@ -191,25 +193,32 @@ public class WorldEditorRenderSystem extends SystemPackage {
     protected void update() {
 
         WindowInstance windowInstance = context.getWindow();
-        ImageDocumentInstance imageDocumentInstance = worldEditorManager.getWorldImage();
-        int texture = imageManager.useTexture(imageDocumentInstance);
 
-        if (texture != 0 && windowInstance.getWidth() > 0 && windowInstance.getHeight() > 0) {
+        if (windowInstance.getWidth() > 0 && windowInstance.getHeight() > 0) {
 
-            if (worldEditorViewSystem.isShown())
-                renderGlobe(windowInstance, imageDocumentInstance, texture);
-            else {
-                renderImage(windowInstance, imageDocumentInstance, texture);
-                renderHeights(windowInstance);
-                renderBrush(windowInstance);
-                renderFootprint(windowInstance);
-                renderBox(windowInstance);
-            }
-
-            renderMarkers(windowInstance);
+            if (worldEditorViewSystem.isShown()) {
+                renderGlobe(windowInstance, worldEditorManager.getWorldImage());
+                renderMarkers(windowInstance);
+            } else if (worldEditorManager.isMapOpen())
+                renderPlane(windowInstance, worldEditorManager.getWorldImage());
         }
 
         fboRenderSystem.pushFbo(fboInstance, RenderSetting.LAYER_WORLD, windowInstance);
+    }
+
+    private void renderPlane(WindowInstance windowInstance, ImageDocumentInstance imageDocumentInstance) {
+
+        int texture = imageManager.useTexture(imageDocumentInstance);
+
+        if (texture == 0)
+            return;
+
+        renderImage(windowInstance, imageDocumentInstance, texture);
+        renderHeights(windowInstance);
+        renderBrush(windowInstance);
+        renderFootprint(windowInstance);
+        renderBox(windowInstance);
+        renderMarkers(windowInstance);
     }
 
     // Image \\
@@ -222,6 +231,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
             return;
 
         MaterialInstance materialInstance = modelInstance.getMaterial();
+
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_VIEW_RECT, viewRect);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_UV_RECT, uvRect);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_TILE_TEXTURE, texture);
@@ -231,22 +241,29 @@ public class WorldEditorRenderSystem extends SystemPackage {
 
     // Globe \\
 
-    private void renderGlobe(WindowInstance windowInstance, ImageDocumentInstance imageDocumentInstance, int texture) {
+    private void renderGlobe(WindowInstance windowInstance, ImageDocumentInstance imageDocumentInstance) {
 
         MaterialInstance materialInstance = globeModelInstance.getMaterial();
-        int heightTexture = imageManager.useTexture(worldEditorManager.getHeightImage());
-        boolean heightsShown = heightTexture != 0 && worldEditorLayerSystem.isShown(WorldEditorLayer.HEIGHTS);
+        GlobeViewStruct globeViewStruct = worldEditorViewSystem.getGlobeView();
+        WorldMapPageBranch worldMapPageBranch = worldEditorManager.getMapPages();
+
+        worldMapPageBranch.request(
+                worldEditorManager.getWorldHandle(), globeViewStruct, windowInstance.getWidth(),
+                windowInstance.getHeight());
+
+        if (!worldMapPageBranch.isShowing(worldEditorManager.getWorldHandle()))
+            return;
 
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_VIEW_RECT, windowRect);
-        materialInstance.setUniform(WorldEditorSetting.UNIFORM_TILE_TEXTURE, texture);
-        materialInstance.setUniform(WorldEditorSetting.UNIFORM_HEIGHT_TEXTURE, heightsShown ? heightTexture : texture);
+        materialInstance.setUniform(WorldEditorSetting.UNIFORM_PAGE_ATLAS, worldMapPageBranch.getAtlasTexture());
+        materialInstance.setUniform(WorldEditorSetting.UNIFORM_PAGE_TABLE, worldMapPageBranch.getTableTexture());
+        materialInstance.setUniform(WorldEditorSetting.UNIFORM_TOP_LEVEL, (float) worldMapPageBranch.getTopLevel());
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_SHOW_BIOMES,
                 toSwitch(worldEditorLayerSystem.isShown(WorldEditorLayer.BIOMES)));
-        materialInstance.setUniform(WorldEditorSetting.UNIFORM_SHOW_HEIGHTS, toSwitch(heightsShown));
+        materialInstance.setUniform(WorldEditorSetting.UNIFORM_SHOW_HEIGHTS,
+                toSwitch(worldEditorLayerSystem.isShown(WorldEditorLayer.HEIGHTS)));
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_OVERLAY_ALPHA, WorldEditorSetting.HEIGHT_OVERLAY_ALPHA);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_FACE_TEXELS, (float) imageDocumentInstance.getHeight());
-        GlobeViewStruct globeViewStruct = worldEditorViewSystem.getGlobeView();
-
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_GLOBE_CAMERA, globeViewStruct.getPosition());
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_GLOBE_FORWARD, globeViewStruct.getForward());
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_GLOBE_RIGHT, globeViewStruct.getRight());
@@ -314,7 +331,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_FOOTPRINT_FACE, (float) face);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_FOOTPRINT_CENTER, footprintCenter);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_FOOTPRINT_RADIUS,
-                shown ? (float) (radiusBlocks / WorldImagePointStruct.resolvePixelBlocks()) : 0f);
+                shown ? (float) (radiusBlocks / worldEditorManager.getWorldHandle().getBlocksPerPixel()) : 0f);
     }
 
     private void aimGlobeBox(MaterialInstance materialInstance) {
@@ -372,6 +389,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
             return;
 
         MaterialInstance materialInstance = heightModelInstance.getMaterial();
+
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_VIEW_RECT, viewRect);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_UV_RECT, uvRect);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_TILE_TEXTURE, texture);
@@ -444,7 +462,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
         if (!worldEditorToolSystem.isHovering() || !isStanding() || radiusBlocks <= 0)
             return;
 
-        double radius = radiusBlocks / WorldImagePointStruct.resolvePixelBlocks();
+        double radius = radiusBlocks / worldEditorManager.getWorldHandle().getBlocksPerPixel();
         double pixelX = worldEditorToolSystem.getHoveredImageX();
         double pixelY = worldEditorToolSystem.getHoveredImageY();
 
@@ -547,12 +565,15 @@ public class WorldEditorRenderSystem extends SystemPackage {
         if (screenX < -size || screenY < -size || screenX > width + size || screenY > height + size)
             return false;
 
-        markerScale.set(size / width * 2f, size / height * 2f);
-        markerCenter.set(screenX / width * 2f - 1f, screenY / height * 2f - 1f);
+        markerScale.set(size / width * EngineSetting.CLIP_SPACE_SPAN, size / height * EngineSetting.CLIP_SPACE_SPAN);
+        markerCenter.set(
+                screenX / width * EngineSetting.CLIP_SPACE_SPAN - 1f,
+                screenY / height * EngineSetting.CLIP_SPACE_SPAN - 1f);
         markerDirection.set(headingX, -headingZ);
 
         ModelInstance modelInstance = acquireMarkerModel(index);
         MaterialInstance materialInstance = modelInstance.getMaterial();
+
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_MARKER_CENTER, markerCenter);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_MARKER_DIRECTION, markerDirection);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_MARKER_SCALE, markerScale);
@@ -569,6 +590,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
 
         ModelInstance modelInstance = modelManager.createModel(
                 meshHandle, materialManager.cloneMaterial(markerMaterialID));
+
         markerModels.add(modelInstance);
 
         return modelInstance;
@@ -582,9 +604,9 @@ public class WorldEditorRenderSystem extends SystemPackage {
         float height = windowInstance.getHeight();
 
         viewRect.set(
-                worldEditorViewSystem.imageToScreenX(left) / width * 2f - 1f,
-                worldEditorViewSystem.imageToScreenY(bottom) / height * 2f - 1f,
-                worldEditorViewSystem.imageToScreenX(right) / width * 2f - 1f,
-                worldEditorViewSystem.imageToScreenY(top) / height * 2f - 1f);
+                worldEditorViewSystem.imageToScreenX(left) / width * EngineSetting.CLIP_SPACE_SPAN - 1f,
+                worldEditorViewSystem.imageToScreenY(bottom) / height * EngineSetting.CLIP_SPACE_SPAN - 1f,
+                worldEditorViewSystem.imageToScreenX(right) / width * EngineSetting.CLIP_SPACE_SPAN - 1f,
+                worldEditorViewSystem.imageToScreenY(top) / height * EngineSetting.CLIP_SPACE_SPAN - 1f);
     }
 }

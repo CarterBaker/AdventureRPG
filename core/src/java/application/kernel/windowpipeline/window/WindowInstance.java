@@ -417,6 +417,10 @@ public class WindowInstance extends InstancePackage {
         return hasCompositeTarget() ? compositeTargetWindowInstance.getRenderQueueHandle() : renderQueueHandle;
     }
 
+    public RenderQueueHandle getShownRenderQueueHandle() {
+        return isWithdrawn() ? null : getRenderQueueHandle();
+    }
+
     public MenuListHandle getMenuListHandle() {
         return menuListHandle;
     }

@@ -29,8 +29,8 @@ class FullGeometryBranch extends BranchPackage {
      * A face that is not block-simple, and every face of a subdivided block,
      * belongs to PartialGeometryBranch instead, and expansion here never
      * crosses into one, so the two passes never emit the same surface. A
-     * quad only grows over blocks whose face carries the same coverage word
-     * and that hold the same content.
+     * quad only grows over blocks whose face carries the same coverage word,
+     * that hold the same content and that lie alike open to the sky or not.
      */
 
     // Internal
@@ -152,6 +152,7 @@ class FullGeometryBranch extends BranchPackage {
         short baseOrientation = rotationBlockPaletteHandle.getBlock(xyz);
         int baseCoverageWord = surfaceEmissionBranch.resolveCoverageWord(subChunkInstance, xyz, direction3Vector);
         short baseContent = surfaceEmissionBranch.resolveContent(subChunkInstance, xyz);
+        int baseSkyBit = resolveSkyBit(subCellGridStruct, xyz, direction3Vector);
 
         accumulatedBatch.set(ChunkCoordinateUtility.getIndex(xyz));
 
@@ -172,6 +173,7 @@ class FullGeometryBranch extends BranchPackage {
                 baseOrientation,
                 baseCoverageWord,
                 baseContent,
+                baseSkyBit,
                 accumulatedBatch)) {
             markRow(xyz, tangentA, tangentB, sizeA, sizeB, accumulatedBatch);
             sizeA++;
@@ -194,6 +196,7 @@ class FullGeometryBranch extends BranchPackage {
                 baseOrientation,
                 baseCoverageWord,
                 baseContent,
+                baseSkyBit,
                 accumulatedBatch)) {
             markRow(xyz, tangentB, tangentA, sizeB, sizeA, accumulatedBatch);
             sizeB++;
@@ -233,6 +236,7 @@ class FullGeometryBranch extends BranchPackage {
             short baseOrientation,
             int baseCoverageWord,
             short baseContent,
+            int baseSkyBit,
             BitSet accumulatedBatch) {
 
         if (currentSize >= maxMergeExtent)
@@ -263,6 +267,7 @@ class FullGeometryBranch extends BranchPackage {
                     baseOrientation,
                     baseCoverageWord,
                     baseContent,
+                    baseSkyBit,
                     accumulatedBatch))
                 return false;
         }
@@ -299,6 +304,7 @@ class FullGeometryBranch extends BranchPackage {
             short baseOrientation,
             int baseCoverageWord,
             short baseContent,
+            int baseSkyBit,
             BitSet accumulatedBatch) {
 
         if (accumulatedBatch.get(ChunkCoordinateUtility.getIndex(checkXYZ)))
@@ -326,7 +332,19 @@ class FullGeometryBranch extends BranchPackage {
         if (!blockHasFace(subCellGridStruct, subChunkInstance, checkXYZ, direction3Vector, blockHandle))
             return false;
 
+        if (resolveSkyBit(subCellGridStruct, checkXYZ, direction3Vector) != baseSkyBit)
+            return false;
+
         return subCellSampleBranch.isBlockSimple(
                 subCellGridStruct, checkXYZ, direction3Vector, blockHandle);
+    }
+
+    private int resolveSkyBit(SubCellGridStruct subCellGridStruct, int xyz, Direction3Vector direction3Vector) {
+        return surfaceEmissionBranch.resolveSkyBit(
+                subCellGridStruct,
+                toFrontSub(Coordinate3Int.unpackX(xyz), direction3Vector.x),
+                toFrontSub(Coordinate3Int.unpackY(xyz), direction3Vector.y),
+                toFrontSub(Coordinate3Int.unpackZ(xyz), direction3Vector.z),
+                direction3Vector);
     }
 }

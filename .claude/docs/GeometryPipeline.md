@@ -63,6 +63,8 @@ Files, Primitive Mesh, Shape Mesh (`SHAPE_MESH_*`), Overlay Mesh, Macro Mesh, Re
   its cells and shell (`SubCellSampleBranch`) and routes each cell by `DynamicGeometryType` to its branch. Terrain and
   water write packed quad records (`QuadPacketInstance`); partial and complex blocks write float vertices
   (`DynamicPacketInstance`). `buildTrees` meshes a chunk's trees; `MacroMeshBranch` builds distant terrain tiles.
+- **Snow on the ground:** a top face open to the sky carries a flag and how the ground steps at its edges in its record;
+  the depth is added on the GPU, so weather never rebuilds a mesh (`WeatherPipeline.md`).
 - **Merging:** a chunk or mega merges its children's packets: `QuadPacketInstance.reserve` every source, then
   `commitReserve` once, then `merge` shifts each record's position word with one add. Texture tiles travel with the
   packet so texture streaming knows what to keep.

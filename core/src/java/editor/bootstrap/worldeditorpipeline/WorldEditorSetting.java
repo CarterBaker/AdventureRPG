@@ -11,11 +11,27 @@ public class WorldEditorSetting {
      * its manager and branches first, then its runtime context.
      */
 
+    // World Planet
+    public static final String WORLD_EDITOR_MESSAGE_NO_STAR =
+            "List this planet under a star in Universes and restart to see it: ";
+    public static final String WORLD_EDITOR_MESSAGE_NOT_SAVED = "Save this planet to see it: ";
+    public static final String WORLD_EDITOR_MESSAGE_NO_BIOMES = "Give this planet a biome to see it: ";
+    public static final int WORLD_EDITOR_BLANK_FACE_TEXELS = 1024;
+
+    // World Map Pages
+    public static final int MAP_ATLAS_PAGES_PER_SIDE = 16;
+    public static final int MAP_PAGE_LOADS = 8;
+    public static final int MAP_PAGE_RAY_STEP_PIXELS = 48;
+    public static final double MAP_PAGE_LEVEL_SPAN = 1.6;
+
     // World Editor Manager
+    public static final String WORLD_EDITOR_HEIGHT_IMAGE_SUFFIX = "_Height";
+    public static final String WORLD_EDITOR_STATUS_NO_PLANET = "Pick a planet in the Hierarchy (Planets tab)";
+    public static final String WORLD_EDITOR_STATUS_OPENING = "Opening its full map";
     public static final String WORLD_EDITOR_MESSAGE_SAVED = "Saved ";
     public static final String WORLD_EDITOR_MESSAGE_SAVE_FAILED = "Could not save ";
     public static final String WORLD_EDITOR_STATUS_NO_BIOME =
-            "No biome selected: list the biomes this world paints with in its Biomes field (Worlds tab)";
+            "No biome selected: list the biomes this planet paints with in its Biomes field (Planets tab)";
     public static final String WORLD_EDITOR_MESSAGE_UNKNOWN_COLOR = "No biome paints this color";
     public static final String WORLD_EDITOR_MESSAGE_PICKED = "Picked ";
     public static final String WORLD_EDITOR_MESSAGE_NOTHING_TO_UNDO = "Nothing to undo";
@@ -103,7 +119,9 @@ public class WorldEditorSetting {
     public static final String UNIFORM_BRUSH_SHAPE = "u_shape";
     public static final String UNIFORM_BRUSH_RATIO = "u_ratio";
     public static final String UNIFORM_BRUSH_ANGLE = "u_angle";
-    public static final String UNIFORM_HEIGHT_TEXTURE = "u_heightTexture";
+    public static final String UNIFORM_PAGE_ATLAS = "u_pageAtlas";
+    public static final String UNIFORM_PAGE_TABLE = "u_pageTable";
+    public static final String UNIFORM_TOP_LEVEL = "u_topLevel";
     public static final String UNIFORM_SHOW_BIOMES = "u_showBiomes";
     public static final String UNIFORM_SHOW_HEIGHTS = "u_showHeights";
     public static final String UNIFORM_FACE_TEXELS = "u_faceTexels";
@@ -221,13 +239,18 @@ public class WorldEditorSetting {
     public static final String GLOBE_SPACE_UNIFORM_PIXEL_ANGLE = "u_pixelAngle";
     public static final String GLOBE_SPACE_UNIFORM_SHOW_STARS = "u_showStars";
     public static final String GLOBE_SPACE_UNIFORM_SHOW_SUN = "u_showSun";
-    public static final String GLOBE_SPACE_UNIFORM_SHOW_MOON = "u_showMoon";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_COUNT = "u_moonCount";
+    public static final String GLOBE_SPACE_UNIFORM_RING_COUNT = "u_ringCount";
     public static final String GLOBE_SPACE_UNIFORM_SHOW_ATMOSPHERE = "u_showAtmosphere";
     public static final String GLOBE_SPACE_UNIFORM_SIDEREAL_TURN = "u_siderealTurn";
     public static final String GLOBE_SPACE_UNIFORM_SUN_DIRECTION = "u_sunDirection";
+    public static final String GLOBE_SPACE_UNIFORM_STAR_COLOR = "u_starColor";
     public static final String GLOBE_SPACE_UNIFORM_SUN_RADIUS = "u_sunRadius";
-    public static final String GLOBE_SPACE_UNIFORM_MOON_CENTER = "u_moonCenter";
-    public static final String GLOBE_SPACE_UNIFORM_MOON_RADIUS = "u_moonRadius";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_BODIES = "u_moonBodies";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_COLORS = "u_moonColors";
+    public static final String GLOBE_SPACE_UNIFORM_RING_SPANS = "u_ringSpans";
+    public static final String GLOBE_SPACE_UNIFORM_RING_COLORS = "u_ringColors";
+    public static final String GLOBE_SPACE_UNIFORM_RAYLEIGH_DEPTH = "u_rayleighDepth";
     public static final String GLOBE_SPACE_UNIFORM_MOON_TEXTURE = "u_moonTexture";
     public static final String GLOBE_SPACE_UNIFORM_RAYLEIGH_HEIGHT = "u_rayleighHeight";
     public static final String GLOBE_SPACE_UNIFORM_MIE_HEIGHT = "u_mieHeight";

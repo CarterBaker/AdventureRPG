@@ -11,6 +11,7 @@ import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
@@ -36,7 +37,9 @@ public class WeatherPatternManager extends ManagerPackage {
      * chart lays the copy of the cell nearest the grid, on the cube. The
      * weather over a column on any other day is worked out the same way, the
      * flow carried back to that day (sampleWeatherAt), so a storm seen is the
-     * storm the world remembers.
+     * storm the world remembers. resolveTemperatureAt() is the air's own
+     * temperature at a place, out of the sun: the grid's at sea level, warmed
+     * or cooled by the place's biome and height.
      */
 
     // Internal
@@ -184,21 +187,21 @@ public class WeatherPatternManager extends ManagerPackage {
 
         releaseAllCells();
 
-        int pixelBlocks = EngineSetting.CHUNKS_PER_PIXEL * EngineSetting.CHUNK_SIZE;
-        int pixelCountX = Math.max(1, worldHandle.getWorldScale().x / pixelBlocks);
-        int pixelCountZ = worldHandle.isGlobe()
-                ? pixelCountX
-                : Math.max(1, worldHandle.getWorldScale().y / pixelBlocks);
-        int cellPixels = resolveLargestDivisor(
-                greatestCommonDivisor(pixelCountX, pixelCountZ), WeatherSetting.WEATHER_CELL_SIZE_PIXELS);
+        int periodBlocks = EngineSetting.WORLD_PERIOD_CHUNKS * EngineSetting.CHUNK_SIZE;
+        int periodCountX = Math.max(1, worldHandle.getWorldScale().x / periodBlocks);
+        int periodCountZ = worldHandle.isGlobe()
+                ? periodCountX
+                : Math.max(1, worldHandle.getWorldScale().y / periodBlocks);
+        int cellPeriods = resolveLargestDivisor(
+                greatestCommonDivisor(periodCountX, periodCountZ), WeatherSetting.WEATHER_CELL_SIZE_PERIODS);
 
         this.mapWorldHandle = worldHandle;
         this.worldWidthBlocks = worldHandle.getWorldScale().x;
-        this.worldHeightBlocks = (double) pixelCountZ * pixelBlocks;
-        this.cellSizeChunks = (double) cellPixels * EngineSetting.CHUNKS_PER_PIXEL;
+        this.worldHeightBlocks = (double) periodCountZ * periodBlocks;
+        this.cellSizeChunks = (double) cellPeriods * EngineSetting.WORLD_PERIOD_CHUNKS;
         this.cellSizeBlocks = cellSizeChunks * EngineSetting.CHUNK_SIZE;
-        this.worldCellCountX = pixelCountX / cellPixels;
-        this.worldCellCountZ = pixelCountZ / cellPixels;
+        this.worldCellCountX = periodCountX / cellPeriods;
+        this.worldCellCountZ = periodCountZ / cellPeriods;
         this.shapePeriodBlocks = cellSizeBlocks * resolveLargestDivisor(
                 greatestCommonDivisor(worldCellCountX, worldCellCountZ),
                 WeatherSetting.WEATHER_MAP_SHAPE_PERIOD_MAX_CELLS);
@@ -413,9 +416,9 @@ public class WeatherPatternManager extends ManagerPackage {
             }
 
             double visualTimeOfDay = gridInstance.getClockInstance().getVisualTimeOfDay();
-            float temperature = temperatureSystem.computeTemperature(weatherInstance, visualTimeOfDay);
 
-            gridInstance.getTemperatureInstance().setTemperature(temperature);
+            temperatureSystem.applyPlace(
+                    gridInstance, temperatureSystem.computeTemperature(weatherInstance, visualTimeOfDay), deltaTime);
         }
     }
 
@@ -451,6 +454,40 @@ public class WeatherPatternManager extends ManagerPackage {
                         (int) Math.floor(cellWorldZ / EngineSetting.CHUNK_SIZE)),
                 sampleCellPercentile(cellX, cellZ),
                 clockManager.getSeasonOfDay((long) Math.floor(calendarDay)));
+    }
+
+    public float samplePercentileAt(double worldXBlocks, double worldZBlocks, double calendarDay) {
+
+        double flowSeconds = clockManager.resolveGameSecondsAt(calendarDay);
+        double noiseX = worldXBlocks - WeatherFlowUtility.resolveOffsetXBlocks(mapWorldHandle, flowSeconds);
+        double noiseZ = worldZBlocks - WeatherFlowUtility.resolveOffsetZBlocks(mapWorldHandle, flowSeconds);
+
+        return sampleCellPercentile(
+                Math.floorMod((int) Math.floor(noiseX / cellSizeBlocks), worldCellCountX),
+                Math.floorMod((int) Math.floor(noiseZ / cellSizeBlocks), worldCellCountZ));
+    }
+
+    // Temperature \\
+
+    public float resolveTemperatureAt(GridInstance gridInstance, WorldPositionStruct worldPositionStruct) {
+        return gridInstance.getTemperatureInstance().getSeaLevelTemperature()
+                + temperatureSystem.resolvePlaceOffset(gridInstance, worldPositionStruct);
+    }
+
+    public void sampleClimate(
+            double yearProgress,
+            int index,
+            float[] baseTemperatures,
+            float[] temperatureVariances) {
+        temperatureSystem.sampleClimate(yearProgress, index, baseTemperatures, temperatureVariances);
+    }
+
+    public float resolveMeanTemperatureAt(
+            GridInstance gridInstance,
+            WorldPositionStruct worldPositionStruct,
+            double calendarDay) {
+        return temperatureSystem.resolveMeanTemperature(calendarDay)
+                + temperatureSystem.resolvePlaceOffset(gridInstance, worldPositionStruct);
     }
 
     // Grid Factory \\

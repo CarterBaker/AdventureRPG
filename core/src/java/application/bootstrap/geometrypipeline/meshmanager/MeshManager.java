@@ -261,6 +261,10 @@ public class MeshManager extends ManagerPackage {
         RiggedMeshGeometryUtility.packNormals(riggedMeshStruct, riggedMeshScratchStruct, normals);
     }
 
+    public void settleRiggedNormals(RiggedMeshStruct riggedMeshStruct) {
+        RiggedMeshGeometryUtility.settleNormals(riggedMeshStruct, riggedMeshScratchStruct);
+    }
+
     int[] parseRiggedNormals(ArpgObjectStruct meshArpg, RiggedMeshStruct riggedMeshStruct) {
         return RiggedMeshArpgUtility.parseNormals(meshArpg, riggedMeshStruct);
     }

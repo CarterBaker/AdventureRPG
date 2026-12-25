@@ -71,7 +71,7 @@ public class RiverManager extends ManagerPackage {
 
     private void restreamChange(RiverChangeStruct riverChangeStruct) {
 
-        int cellPixels = WorldSetting.RIVER_CELL_PIXELS;
+        int cellPixels = RiverNetworkBranch.resolveCellPixels(riverChangeStruct.getWorldHandle());
         int minPixelX = riverChangeStruct.getMinCellX() * cellPixels;
         int minPixelZ = riverChangeStruct.getMinCellZ() * cellPixels;
         int maxPixelX = (riverChangeStruct.getMaxCellX() + 1) * cellPixels - 1;

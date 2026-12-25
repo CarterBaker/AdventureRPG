@@ -47,12 +47,9 @@ public class ShortcutHandle extends HandlePackage {
         return (heldModifiers & modifiers) == modifiers && (!hasKey() || input.isKeyDown(shortcutData.getKey()));
     }
 
-    // Hint \\
+    // Reach \\
 
-    public boolean isHintShown(ToolCanvas canvas, EditorTool tool) {
-
-        if (shortcutData.getHint() == null)
-            return false;
+    public boolean reaches(ToolCanvas canvas, EditorTool tool) {
 
         int canvasOrdinal = canvas != null ? canvas.ordinal() : EngineSetting.INDEX_NOT_FOUND;
         int toolOrdinal = tool != null ? tool.ordinal() : EngineSetting.INDEX_NOT_FOUND;
@@ -61,8 +58,17 @@ public class ShortcutHandle extends HandlePackage {
                 && matchesMask(shortcutData.getToolMask(), toolOrdinal);
     }
 
-    private boolean matchesMask(int mask, int ordinal) {
-        return mask == 0 || ordinal != EngineSetting.INDEX_NOT_FOUND && (mask & 1 << ordinal) != 0;
+    private boolean matchesMask(long mask, int ordinal) {
+        return mask == 0L || ordinal != EngineSetting.INDEX_NOT_FOUND && (mask & 1L << ordinal) != 0L;
+    }
+
+    public boolean sharesReach(ShortcutHandle shortcutHandle) {
+        return overlaps(shortcutData.getCanvasMask(), shortcutHandle.getShortcutData().getCanvasMask())
+                && overlaps(shortcutData.getToolMask(), shortcutHandle.getShortcutData().getToolMask());
+    }
+
+    private boolean overlaps(long mask, long otherMask) {
+        return mask == 0L || otherMask == 0L || (mask & otherMask) != 0L;
     }
 
     // Accessible \\

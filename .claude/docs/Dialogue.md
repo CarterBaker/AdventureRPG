@@ -305,7 +305,7 @@ between two replies is strong.
 - **Overhearing.** What is said to a resident moves the regard of residents within `NPC_EARSHOT_BLOCKS` who think well
   of that resident, by `NPC_OVERHEAR_SHARE` of the shift times how well they think of it.
 - **Only what the players change is kept** (owner's rule: everything NPCs are and do falls out of the seed, the time
-  and formulas; the players are the only perturbation). The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
+  and formulas; the players are the only perturbation). The world's memory (`Saves/Planets/<Planet>/Memory.arpg`,
   `SaveManager`'s `WorldMemoryBranch`) holds each being's regard for the characters of the world and the names it calls
   those that asked, with the day they were kept (`keepBeing` as it leaves the world and as the world is saved,
   `recallBeing` as it comes in). Nothing ticks while it is away: as it comes again, what it still remembers is worked

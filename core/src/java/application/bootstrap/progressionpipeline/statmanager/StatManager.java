@@ -28,6 +28,8 @@ public class StatManager extends ManagerPackage {
     private short healthStatID;
     private short damageStatID;
     private short armorStatID;
+    private short warmthStatID;
+    private short coolingStatID;
     private short healthRegenStatID;
     private short attackSpeedStatID;
     private short moveSpeedStatID;
@@ -61,6 +63,8 @@ public class StatManager extends ManagerPackage {
         this.healthStatID = getStatIDFromStatName(ProgressionSetting.STAT_HEALTH);
         this.damageStatID = getStatIDFromStatName(ProgressionSetting.STAT_DAMAGE);
         this.armorStatID = getStatIDFromStatName(ProgressionSetting.STAT_ARMOR);
+        this.warmthStatID = getStatIDFromStatName(ProgressionSetting.STAT_WARMTH);
+        this.coolingStatID = getStatIDFromStatName(ProgressionSetting.STAT_COOLING);
         this.healthRegenStatID = getStatIDFromStatName(ProgressionSetting.STAT_HEALTH_REGEN);
         this.attackSpeedStatID = getStatIDFromStatName(ProgressionSetting.STAT_ATTACK_SPEED);
         this.moveSpeedStatID = getStatIDFromStatName(ProgressionSetting.STAT_MOVE_SPEED);
@@ -106,6 +110,14 @@ public class StatManager extends ManagerPackage {
 
     public short getArmorStatID() {
         return armorStatID;
+    }
+
+    public short getWarmthStatID() {
+        return warmthStatID;
+    }
+
+    public short getCoolingStatID() {
+        return coolingStatID;
     }
 
     public short getHealthRegenStatID() {

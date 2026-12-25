@@ -76,6 +76,7 @@ public class PlacementManager extends ManagerPackage {
 
     // Branches
     private BlockBranch blockBranch;
+    private SnowBranch snowBranch;
     private CoverageBranch coverageBranch;
     private ItemBranch itemBranch;
     private ItemActionBranch itemActionBranch;
@@ -95,6 +96,7 @@ public class PlacementManager extends ManagerPackage {
 
         // Branches
         this.blockBranch = create(BlockBranch.class);
+        this.snowBranch = create(SnowBranch.class);
         this.coverageBranch = create(CoverageBranch.class);
         this.itemBranch = create(ItemBranch.class);
         this.itemActionBranch = create(ItemActionBranch.class);
@@ -169,8 +171,18 @@ public class PlacementManager extends ManagerPackage {
             return;
         }
 
-        if (primaryAction || !castFrom(entityInstance, origin, direction))
+        if (!castFrom(entityInstance, origin, direction))
             return;
+
+        if (primaryAction) {
+
+            if (snowBranch.tryGather(entityInstance, blockCastStruct)) {
+                timeSinceLastPlacement = placementInterval - EntitySetting.SNOW_GATHER_INTERVAL;
+                combatManager.gesture(entityInstance, EntityAction.PICK_UP);
+            }
+
+            return;
+        }
 
         if (handlePlaceAction(entityInstance, direction, blockCastStruct)) {
             timeSinceLastPlacement = 0;
@@ -185,6 +197,11 @@ public class PlacementManager extends ManagerPackage {
         if (!blockCastStruct.isHit()) {
             blockBranch.resetBreakTarget();
             return BlowOutcome.TURNED;
+        }
+
+        if (snowBranch.tryDig(blowStruct, blockCastStruct)) {
+            blockBranch.resetBreakTarget();
+            return BlowOutcome.BROKEN;
         }
 
         return blockBranch.tryBreak(blowStruct, blockCastStruct);
@@ -237,7 +254,7 @@ public class PlacementManager extends ManagerPackage {
         if (itemDefinitionHandle.isBlockPiece())
             blockBranch.previewPiece(itemDefinitionHandle, blockCastStruct, placementPreviewStruct);
         else if (itemDefinitionHandle.isTool())
-            blockBranch.previewBreak(itemInstance, blockCastStruct, placementPreviewStruct);
+            blockBranch.previewBreak(entityInstance, itemInstance, blockCastStruct, placementPreviewStruct);
         else if (isSetDown(itemDefinitionHandle))
             itemBranch.previewOnBlock(entityInstance, direction, blockCastStruct, placementPreviewStruct);
     }

@@ -12,6 +12,7 @@ import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.race.RaceHandle;
+import application.bootstrap.entitypipeline.speciesmanager.SpeciesManager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -35,26 +36,29 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 class RaceBuilder extends BuilderPackage {
 
     /*
-     * Parses race ARPG into RaceData wrapped in a RaceHandle. "genders" maps every
-     * gender the race may be made as, at least one, the first its default, to the
-     * character model it requires: a rigged "mesh", the "rig" that mesh is skinned
-     * to, the "material" it is drawn with and the "animation_tree" it moves by, on
-     * that rig, beside the "shapes" and "features" it starts with. Every gender
-     * must be on one rig, the race's, since its "equipment" boxes' anchors, its
-     * optional "appearance" and every clip it plays are laid out by those bones.
-     * Genders naming one material share one clone. "playable" (true unless it says
-     * otherwise) offers the race in the game's creator. "life" holds how long a
-     * being of the race lives: its "lifespan" and the "spread" a life strays from
-     * it either way, and the "adult" age it comes of age at, each in calendar
-     * years, the "child_scale" a newborn stands of a grown one's height, and the
-     * "age_shape", a slider of its appearance a child's youth is weighed on, the
-     * engine's defaults for any left out. "equipment" lists the body's equipment
-     * boxes in the order the board shows them: each its "name", "label", the body
-     * "slots" it stands for, whether it is a "hand" or the "pack", whether it is
-     * "hideable" (true unless it says otherwise), its "side", its "board" and the
-     * "anchors" a piece is fixed at, each a "bone" with a "position", "rotation",
-     * "size" and whether it is a "hold". Bootstrap only, apart from the
-     * unregistered preview builds an editor makes of a race it is changing.
+     * Parses race ARPG into RaceData wrapped in a RaceHandle. "genders" maps
+     * every gender the race may be made as, at least one, the first its
+     * default, to the character model it requires: a rigged "mesh", the "rig"
+     * that mesh is skinned to, the "material" it is drawn with and the
+     * "animation_tree" it moves by, on that rig, beside the "shapes" and
+     * "features" it starts with. Every gender must be on one rig, the race's,
+     * since its "equipment" boxes' anchors, its optional "appearance" and
+     * every clip it plays are laid out by those bones. Genders naming one
+     * material share one clone. "playable" (true unless it says otherwise)
+     * offers the race in the game's creator. "species" names what its bodies
+     * breathe and bear. "life" holds how long a being of the race lives: its
+     * "lifespan" and the "spread" a life strays from it either way, and the
+     * "adult" age it comes of age at, each in calendar years, the
+     * "child_scale" a newborn stands of a grown one's height, and the
+     * "age_shape", a slider of its appearance a child's youth is weighed on,
+     * the engine's defaults for any left out. "equipment" lists the body's
+     * equipment boxes in the order the board shows them: each its "name",
+     * "label", the body "slots" it stands for, whether it is a "hand" or the
+     * "pack", whether it is "hideable" (true unless it says otherwise), its
+     * "side", its "board" and the "anchors" a piece is fixed at, each a "bone"
+     * with a "position", "rotation", "size" and whether it is a "hold".
+     * Bootstrap only, apart from the unregistered preview builds an editor
+     * makes of a race it is changing.
      */
 
     // Internal
@@ -65,6 +69,7 @@ class RaceBuilder extends BuilderPackage {
     private AnimationTreeManager animationTreeManager;
     private GenderManager genderManager;
     private BodySlotManager bodySlotManager;
+    private SpeciesManager speciesManager;
     private AppearanceBuilder appearanceBuilder;
 
     // Internal \\
@@ -80,6 +85,7 @@ class RaceBuilder extends BuilderPackage {
         this.animationTreeManager = get(AnimationTreeManager.class);
         this.genderManager = get(GenderManager.class);
         this.bodySlotManager = get(BodySlotManager.class);
+        this.speciesManager = get(SpeciesManager.class);
         this.appearanceBuilder = get(AppearanceBuilder.class);
     }
 
@@ -130,6 +136,9 @@ class RaceBuilder extends BuilderPackage {
         raceHandle.constructor(new RaceData(
                 raceName,
                 ArpgUtility.getBoolean(arpg, EntitySetting.RACE_KEY_PLAYABLE, true),
+                speciesManager.getSpeciesHandleFromSpeciesID(
+                        speciesManager.getSpeciesIDFromSpeciesName(
+                                ArpgUtility.validateString(arpg, EntitySetting.RACE_KEY_SPECIES))),
                 rigHandle,
                 genders,
                 appearanceData,

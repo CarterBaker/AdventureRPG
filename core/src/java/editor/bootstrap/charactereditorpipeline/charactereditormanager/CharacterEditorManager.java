@@ -21,6 +21,7 @@ import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneDisplay;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterBoneKind;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorElement;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorPose;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
@@ -95,7 +96,8 @@ public class CharacterEditorManager extends ManagerPackage {
      * rig's spring chains — the hair's laid on the locks
      * its cards are found in — are previewed live on the modelling layers while
      * Preview Springs is on, the preview then playing the pose chosen and
-     * travelling at its pace. Edits, previews, mesh files, selection,
+     * travelling at its pace. The character worked on last is opened again
+     * by the first character tab of the next session. Edits, previews, mesh files, selection,
      * geometry, sculpting, weights, the rig, hair locks, history, panel
      * values and panel rows each live in their own branch.
      */
@@ -124,6 +126,8 @@ public class CharacterEditorManager extends ManagerPackage {
     private CharacterWeightBranch characterWeightBranch;
     private CharacterSculptBranch characterSculptBranch;
     private CharacterShapeBranch characterShapeBranch;
+    private CharacterMaskBranch characterMaskBranch;
+    private CharacterReshapeBranch characterReshapeBranch;
     private CharacterTopologyBranch characterTopologyBranch;
     private CharacterEdgeBranch characterEdgeBranch;
     private CharacterGroomBranch characterGroomBranch;
@@ -134,6 +138,7 @@ public class CharacterEditorManager extends ManagerPackage {
     private CharacterGraftBranch characterGraftBranch;
     private CharacterWorkspaceBranch characterWorkspaceBranch;
     private CharacterFurBranch characterFurBranch;
+    private CharacterStateBranch characterStateBranch;
     private StampManager stampManager;
 
     // Palette
@@ -197,6 +202,7 @@ public class CharacterEditorManager extends ManagerPackage {
 
     // Strokes
     private boolean strokeMoved;
+    private EditorTool strokeTool;
 
     // Scratch
     private ObjectArrayList<String> partKeys;
@@ -204,6 +210,7 @@ public class CharacterEditorManager extends ManagerPackage {
 
     // Status
     private String statusMessage;
+    private String transformText;
     private String placementMessage;
     private int revision;
 
@@ -226,6 +233,9 @@ public class CharacterEditorManager extends ManagerPackage {
         this.characterWeightBranch = create(CharacterWeightBranch.class);
         this.characterSculptBranch = create(CharacterSculptBranch.class);
         this.characterShapeBranch = create(CharacterShapeBranch.class);
+        this.characterMaskBranch = create(CharacterMaskBranch.class);
+        this.characterReshapeBranch = create(CharacterReshapeBranch.class);
+        create(CharacterBridgeBranch.class);
         this.characterTopologyBranch = create(CharacterTopologyBranch.class);
         this.characterEdgeBranch = create(CharacterEdgeBranch.class);
         this.characterGroomBranch = create(CharacterGroomBranch.class);
@@ -253,6 +263,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.characterPlacementBranch = create(CharacterPlacementBranch.class);
         this.characterGraftBranch = create(CharacterGraftBranch.class);
         this.characterFurBranch = create(CharacterFurBranch.class);
+        this.characterStateBranch = create(CharacterStateBranch.class);
 
         // Palette
         this.raceName2CharacterDocument = new Object2ObjectOpenHashMap<>();
@@ -329,6 +340,16 @@ public class CharacterEditorManager extends ManagerPackage {
     }
 
     // Races \\
+
+    void openLastCharacter() {
+        if (activeCharacterDocumentInstance == null)
+            characterStateBranch.restore();
+    }
+
+    private void keepCharacter() {
+        if (activeCharacterDocumentInstance != null)
+            characterStateBranch.save(activeCharacterDocumentInstance, genderIndex, pickedRegionKey);
+    }
 
     private void openEntityRace(InfoEntryStruct entityInfoEntryStruct) {
 
@@ -772,6 +793,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.blink = 0f;
         colorName2ToneIndex.clear();
         Arrays.fill(shapeValues, Float.NaN);
+        keepCharacter();
         notifyChanged();
     }
 
@@ -1035,6 +1057,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.pickedCharacterRegionStruct = pickedCharacterRegionStruct;
         this.pickedRegionKey = pickedCharacterRegionStruct.getKey();
         regionPickRevision++;
+        keepCharacter();
         notifyChanged();
     }
 
@@ -1372,6 +1395,14 @@ public class CharacterEditorManager extends ManagerPackage {
             characterSelectionBranch.selectLoop(characterMeshDocumentInstance, vertexA, vertexB, selection);
     }
 
+    public void selectRing(int faceIndex, int corner, CharacterEditorSelection selection) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        if (characterMeshDocumentInstance != null && !characterSculptBranch.isTransforming())
+            characterEdgeBranch.selectRing(characterMeshDocumentInstance, faceIndex, corner, selection);
+    }
+
     public void selectVertices(IntArrayList vertices, CharacterEditorSelection selection) {
 
         CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
@@ -1422,6 +1453,51 @@ public class CharacterEditorManager extends ManagerPackage {
         return true;
     }
 
+    public boolean beginReshape(CharacterEditorTransform transform, Matrix4[] skinningMatrices) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        if (characterMeshDocumentInstance == null || mode != CharacterEditorMode.MESH
+                || !characterSculptBranch.beginReshape(
+                        characterMeshDocumentInstance, transform, isPosed() ? skinningMatrices : null))
+            return false;
+
+        notifyChanged();
+
+        return true;
+    }
+
+    public void updateReshape(float amount) {
+        if (characterReshapeBranch.isReshaping())
+            characterReshapeBranch.reshape(amount);
+    }
+
+    public IntArrayList getSlideVertices() {
+        return characterReshapeBranch.getSlideVertices();
+    }
+
+    public int getSlideRail(int index, boolean left) {
+        return characterReshapeBranch.getRail(index, left);
+    }
+
+    public void showTransformAmount(CharacterEditorTransform transform, int axis, float amount, String unit) {
+
+        String text = transform.getLabel()
+                + (axis != EngineSetting.INDEX_NOT_FOUND
+                ? CharacterEditorSetting.CHARACTER_VIEW_AMOUNT_GAP
+                        + CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]
+                : "")
+                + CharacterEditorSetting.CHARACTER_VIEW_AMOUNT_GAP
+                + CharacterViewUtility.formatNumber(amount)
+                + unit;
+
+        if (text.equals(transformText))
+            return;
+
+        this.transformText = text;
+        notifyChanged();
+    }
+
     public void updateTransform(CharacterEditorTransform transform, Vector3 vector, float amount) {
         characterSculptBranch.updateTransform(transform, vector, amount);
     }
@@ -1463,17 +1539,25 @@ public class CharacterEditorManager extends ManagerPackage {
 
     // Strokes \\
 
-    public void beginStroke(CharacterEditorSelection selection, Matrix4[] skinningMatrices) {
+    public void beginStroke(
+            CharacterEditorSelection selection,
+            Matrix4[] skinningMatrices,
+            boolean smoothing) {
 
         CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+        EditorTool tool = toolManager.getTool(mode.getToolCanvas());
+
+        this.strokeTool = smoothing ? EditorTool.SMOOTH : tool;
 
         if (characterMeshDocumentInstance == null)
             return;
 
         if (isSelectStroke())
             characterSelectionBranch.beginStroke(characterMeshDocumentInstance, selection);
-        else if (toolManager.getTool(mode.getToolCanvas()) == EditorTool.TOPOLOGY)
+        else if (tool == EditorTool.TOPOLOGY)
             characterTopologyBranch.beginStroke(characterMeshDocumentInstance);
+        else if (tool == EditorTool.MASK)
+            characterMaskBranch.beginStroke(characterMeshDocumentInstance, smoothing);
         else if (mode == CharacterEditorMode.SCULPT) {
             if (!refusePlayingPose())
                 characterShapeBranch.beginStroke(characterMeshDocumentInstance, isPosed() ? skinningMatrices : null);
@@ -1497,28 +1581,33 @@ public class CharacterEditorManager extends ManagerPackage {
         if (!characterMeshDocumentInstance.hasOpenStep())
             return;
 
-        EditorTool tool = toolManager.getTool(mode.getToolCanvas());
-
         if (characterTopologyBranch.isStroking()) {
             characterTopologyBranch.stroke(characterMeshDocumentInstance, vertices, strengths, characterStampStruct);
+            return;
+        }
+
+        if (characterMaskBranch.isStroking()) {
+            characterMaskBranch.stroke(
+                    characterMeshDocumentInstance, vertices, strengths, characterStampStruct.isInverted());
             return;
         }
 
         this.strokeMoved = true;
 
         if (mode == CharacterEditorMode.SCULPT) {
-            characterShapeBranch.stroke(characterMeshDocumentInstance, tool, vertices, strengths, characterStampStruct);
+            characterShapeBranch.stroke(
+                    characterMeshDocumentInstance, strokeTool, vertices, strengths, characterStampStruct);
             return;
         }
 
-        if (tool == EditorTool.SMOOTH) {
+        if (strokeTool == EditorTool.SMOOTH) {
             characterWeightBranch.blur(characterMeshDocumentInstance, vertices, strengths);
             return;
         }
 
         characterWeightBranch.paint(
                 characterMeshDocumentInstance, selectedBoneIndex, vertices, strengths,
-                tool == EditorTool.ERASE ? 0f : weightTarget);
+                strokeTool == EditorTool.ERASE ? 0f : weightTarget);
     }
 
     public void showStroke() {
@@ -1551,9 +1640,45 @@ public class CharacterEditorManager extends ManagerPackage {
 
         switch (toolManager.getTool(mode.getToolCanvas())) {
             case FLIP_EDGE -> characterEdgeBranch.flip(characterMeshDocumentInstance, faceIndex, corner, inverted);
-            case LOOP_CUT -> characterEdgeBranch.cutLoop(characterMeshDocumentInstance, faceIndex, corner);
             default -> characterEdgeBranch.dissolveLoop(characterMeshDocumentInstance, faceIndex, corner);
         }
+    }
+
+    public boolean isLoopCutTool() {
+        return isEdgeTool() && toolManager.getTool(mode.getToolCanvas()) == EditorTool.LOOP_CUT;
+    }
+
+    void leaveEdgeTool() {
+        toolManager.selectTool(mode.getToolCanvas(), EditorTool.SELECT);
+    }
+
+    public boolean resolveCut(int faceIndex, int corner) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        return characterMeshDocumentInstance != null
+                && characterEdgeBranch.resolveCut(characterMeshDocumentInstance, faceIndex, corner);
+    }
+
+    public IntArrayList getCutRungs() {
+        return characterEdgeBranch.getRingRungs();
+    }
+
+    public float resolveCutShare(int cut, int cuts, float share) {
+        return characterEdgeBranch.resolveCutShare(cut, cuts, share);
+    }
+
+    public void cutLoop(int faceIndex, int corner, float share, int cuts) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        if (characterMeshDocumentInstance == null)
+            return;
+
+        if (characterMeshDocumentInstance.isEditingShape())
+            setStatusMessage(CharacterEditorSetting.CHARACTER_EDITOR_MESSAGE_TOPOLOGY_SHAPE);
+        else
+            characterEdgeBranch.cutLoop(characterMeshDocumentInstance, faceIndex, corner, share, cuts);
     }
 
     String getTopologyStatsText(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
@@ -1576,6 +1701,8 @@ public class CharacterEditorManager extends ManagerPackage {
 
         if (characterTopologyBranch.isStroking())
             characterTopologyBranch.endStroke(characterMeshDocumentInstance);
+        else if (characterMaskBranch.isStroking())
+            characterMaskBranch.endStroke(characterMeshDocumentInstance);
         else if (mode == CharacterEditorMode.SCULPT)
             characterShapeBranch.endStroke(characterMeshDocumentInstance);
         else
@@ -1802,13 +1929,14 @@ public class CharacterEditorManager extends ManagerPackage {
     }
 
     public boolean beginRigGesture() {
-        return mode == CharacterEditorMode.RIG && syncRig() && characterRigBranch.beginGesture();
+        return mode == CharacterEditorMode.RIG && syncRig()
+                && (characterRigBranch.isGesturing() || characterRigBranch.beginGesture());
     }
 
     public void moveRigJoint(Vector3 worldMove) {
 
         if (characterRigBranch.isGesturing())
-            characterRigBranch.moveGesture(worldMove);
+            characterRigBranch.moveGesture(worldMove, isMirror());
     }
 
     public void rotateRigBone(Matrix4 worldTurn) {
@@ -1820,7 +1948,7 @@ public class CharacterEditorManager extends ManagerPackage {
     public void scaleRigBone(float factorX, float factorY, float factorZ) {
 
         if (characterRigBranch.isGesturing())
-            characterRigBranch.scaleGesture(factorX, factorY, factorZ);
+            characterRigBranch.scaleGesture(factorX, factorY, factorZ, isMirror());
     }
 
     public void endRigGesture() {
@@ -2543,6 +2671,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.genderIndex = genderIndex;
         this.requestedTransform = null;
         Arrays.fill(shapeValues, Float.NaN);
+        keepCharacter();
         notifyChanged();
     }
 
@@ -2760,6 +2889,19 @@ public class CharacterEditorManager extends ManagerPackage {
         return isCanvasSwitchOn(ToolOption.WIREFRAME);
     }
 
+    public CharacterEditorElement getElement() {
+
+        ToolCanvas canvas = mode.getToolCanvas();
+
+        return canvas != null && canvas.findOption(ToolOption.ELEMENT) != null
+                ? CharacterEditorElement.VALUES[Math.round(toolManager.getOption(canvas, ToolOption.ELEMENT))]
+                : CharacterEditorElement.VERTEX;
+    }
+
+    public void setElement(CharacterEditorElement element) {
+        toolManager.setTargetOption(ToolOption.ELEMENT, element.ordinal());
+    }
+
     public boolean isGizmo() {
 
         ToolCanvas canvas = mode.getToolCanvas();
@@ -2859,6 +3001,11 @@ public class CharacterEditorManager extends ManagerPackage {
         return mode.isMeshMode() && mode.getToolCanvas().strokes(toolManager.getTool(mode.getToolCanvas()));
     }
 
+    public boolean isGrabTool() {
+        return mode == CharacterEditorMode.SCULPT
+                && toolManager.getTool(mode.getToolCanvas()) == EditorTool.GRAB;
+    }
+
     public boolean isSelectStroke() {
         return isBrushTool() && toolManager.getTool(mode.getToolCanvas()) == EditorTool.SELECT;
     }
@@ -2875,6 +3022,10 @@ public class CharacterEditorManager extends ManagerPackage {
         EditorTool tool = toolManager.getTool(mode.getToolCanvas());
 
         return tool == EditorTool.PICK || tool == EditorTool.POSE;
+    }
+
+    public boolean isDrawingBones(CharacterEditorMode mode) {
+        return mode.drawsBones() && (!mode.editsVertices() || mode == CharacterEditorMode.WEIGHTS || isBoneTool());
     }
 
     public boolean isEdgeTool() {
@@ -2993,14 +3144,18 @@ public class CharacterEditorManager extends ManagerPackage {
         if (characterMeshDocumentInstance.isDirty())
             statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
-        if (characterSculptBranch.isTransforming())
-            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(CharacterEditorSetting.CHARACTER_EDITOR_STATUS_TRANSFORM_HINT);
-        else
-            appendHint(statusStringBuilder);
+        appendHint(statusStringBuilder);
     }
 
     private void appendHint(StringBuilder statusStringBuilder) {
+
+        if (characterSculptBranch.isTransforming() || characterRigBranch.isGesturing()) {
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(transformText)
+                    .append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
+                    .append(CharacterEditorSetting.CHARACTER_EDITOR_STATUS_TRANSFORM_HINT);
+            return;
+        }
 
         if (mode.getHint() != null)
             statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(mode.getHint());

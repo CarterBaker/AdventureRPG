@@ -145,6 +145,44 @@ public class EngineSetting {
     public static final int BYTES_PER_PIXEL_RGBA = 4;
     public static final int SCRATCH_BUFFER_GROWTH_FACTOR = 2;
 
+    // Pixmap Tiles
+    public static final int PIXMAP_TILE_SHIFT = 7;
+    public static final int PIXMAP_TILE_SIDE = 1 << PIXMAP_TILE_SHIFT;
+    public static final int PIXMAP_TILE_MASK = PIXMAP_TILE_SIDE - 1;
+    public static final int PIXMAP_TILE_PIXELS = PIXMAP_TILE_SIDE * PIXMAP_TILE_SIDE;
+    public static final int PIXMAP_TILE_MAX_COLORS = 256;
+    public static final int PIXMAP_TILE_CELL_SHIFT = 5;
+    public static final int PIXMAP_TILE_CELL_SIDE = 1 << PIXMAP_TILE_CELL_SHIFT;
+    public static final int PIXMAP_TILE_CELLS_PER_SIDE = PIXMAP_TILE_SIDE / PIXMAP_TILE_CELL_SIDE;
+    public static final int PIXMAP_TILE_CELL_TAPS_PER_SIDE = 4;
+    public static final int PIXMAP_TILE_COLOR_SLOTS = 1024;
+    public static final int PIXMAP_TILE_COLOR_HASH = 0x9E3779B1;
+    public static final int PIXMAP_TILE_COLOR_HASH_SHIFT = 22;
+    public static final int PIXMAP_UNPACKED_TILES = 4096;
+
+    // PNG
+    public static final long PNG_SIGNATURE = 0x89504E470D0A1A0AL;
+    public static final int PNG_CHUNK_HEADER = 0x49484452;
+    public static final int PNG_CHUNK_PALETTE = 0x504C5445;
+    public static final int PNG_CHUNK_TRANSPARENCY = 0x74524E53;
+    public static final int PNG_CHUNK_DATA = 0x49444154;
+    public static final int PNG_CHUNK_END = 0x49454E44;
+    public static final int PNG_HEADER_BYTES = 13;
+    public static final int PNG_CHECKSUM_BYTES = 4;
+    public static final int PNG_BIT_DEPTH = 8;
+    public static final int PNG_COLOR_GREY = 0;
+    public static final int PNG_COLOR_RGB = 2;
+    public static final int PNG_COLOR_INDEXED = 3;
+    public static final int PNG_COLOR_GREY_ALPHA = 4;
+    public static final int PNG_COLOR_RGB_ALPHA = 6;
+    public static final int PNG_GREY_ALPHA_CHANNELS = 2;
+    public static final int PNG_FILTER_NONE = 0;
+    public static final int PNG_FILTER_SUB = 1;
+    public static final int PNG_FILTER_UP = 2;
+    public static final int PNG_FILTER_AVERAGE = 3;
+    public static final int PNG_FILTER_PAETH = 4;
+    public static final int PNG_STREAM_BUFFER_BYTES = 65536;
+
     // Uniform Components
     public static final int VECTOR2_COMPONENT_COUNT = 2;
     public static final int VECTOR3_COMPONENT_COUNT = 3;
@@ -329,7 +367,8 @@ public class EngineSetting {
     public static final String TEMPORARY_FILE_SUFFIX = ".tmp";
     public static final int LOADER_BATCH_SIZE = 32;
     public static final String SAVE_DIRECTORY = "Saves";
-    public static final String WORLD_SAVE_DIRECTORY = "Worlds";
+    public static final String UNIVERSE_SAVE_FILE = "Universe";
+    public static final String WORLD_SAVE_DIRECTORY = "Planets";
     public static final String WORLD_SAVE_PLACEMENTS_FILE = "Placements";
     public static final String WORLD_SAVE_MEMORY_FILE = "Memory";
     public static final String WORLD_SAVE_EDITS_DIRECTORY = "Edits";
@@ -366,6 +405,7 @@ public class EngineSetting {
     public static final String ASSET_MANIFEST_KEY_ASSETS = "assets";
     public static final String ASSET_MANIFEST_PATH = "application/manifests";
     public static final String ASSET_ROOT_PATH = ".";
+    public static final String ATOM_PATH = "atoms";
     public static final String ATTRIBUTE_PATH = "attributes";
     public static final String AWAY_LIFE_PATH = "awaylives";
     public static final String BEHAVIOR_PATH = "behaviors";
@@ -409,8 +449,11 @@ public class EngineSetting {
     public static final String MESH_PATH = "mesh";
     public static final String MOOD_PATH = "moods";
     public static final String NPC_PATH = "npcs";
+    public static final String PARTICLE_PATH = "particles";
     public static final String PASS_PATH = "processingpasses";
     public static final String PHRASE_PATH = "phrases";
+    public static final String SPECIES_PATH = "species";
+    public static final String SNOW_PATH = "snows";
     public static final String POSSESSION_PATH = "possessions";
     public static final String PROFESSION_PATH = "professions";
     public static final String QUICK_REPLY_PATH = "quickreplies";
@@ -450,7 +493,8 @@ public class EngineSetting {
     public static final String WEAPON_PATH = "weapons";
     public static final String WEATHER_PATH = "weathers";
     public static final String WORD_PATH = "words";
-    public static final String WORLD_TEXTURE_PATH = "worlds";
+    public static final String UNIVERSE_PATH = "universes";
+    public static final String WORLD_TEXTURE_PATH = "planets";
 
     // File Names
     public static final String FILE_NAME_FORBIDDEN_CHARACTERS = "<>:\"/\\|?*";
@@ -666,7 +710,7 @@ public class EngineSetting {
     public static final int BLOCK_PALETTE_THRESHOLD = 512;
     public static final int BLOCK_STORAGE_POOL_CAPACITY = 1024;
     public static final float BLOCK_SIZE = 1.0f;
-    public static final int CHUNKS_PER_PIXEL = 32;
+    public static final int WORLD_PERIOD_CHUNKS = 32;
     public static final int CHUNK_SIZE = 16;
     public static final int MACRO_CHUNK_SIZE = 16;
     public static final int MEGA_CHUNK_SIZE = 4;
@@ -806,6 +850,8 @@ public class EngineSetting {
     public static final String INPUT_NAME_COMBO_SEPARATOR = " + ";
     public static final String INPUT_NAME_FIELD_SEPARATOR = "_";
     public static final String INPUT_NAME_MOUSE_PREFIX = "Mouse ";
+    public static final String INPUT_NAME_NUMBER_FIELDS = "NUM_\\d";
+    public static final String INPUT_NAME_NUMBER_PREFIX = "NUM_";
     public static final String INPUT_NAME_UNKNOWN = "Unbound";
     public static final String INPUT_NAME_WORD_SEPARATOR = " ";
 

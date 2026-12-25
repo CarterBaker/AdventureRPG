@@ -15,6 +15,7 @@ in vec4  vOceanState;
 out vec4 FragColor;
 
 #include "liquid/includes/WaterShading.glsl"
+#include "includes/SpaceFade.glsl"
 
 void main() {
     WaterSurface surface;
@@ -26,5 +27,5 @@ void main() {
 
     vec3 foamEdges = max(fwidth(surface.foamValues), vec3(WATER_FOAM_EDGE_MIN));
 
-    FragColor = vec4(shadeWaterSurface(surface, foamEdges), 1.0);
+    FragColor = vec4(shadeWaterSurface(surface, foamEdges), 1.0 - resolveSpaceFade(surface.surfaceDistance));
 }

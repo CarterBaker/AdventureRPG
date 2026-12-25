@@ -94,7 +94,8 @@ public class CommandConsoleDialSystem extends SystemPackage {
 
         commandConsoleDialStruct.getNeedleElement().setRotation(
                 -turnSteps * CommandSetting.COMMAND_CONSOLE_DIAL_FULL_TURN_DEGREES / stepsPerTurn);
-        commandConsoleDialStruct.getValueElement().setFontText(DevTimeUtility.formatValue(unit, value, calendarHandle));
+        commandConsoleDialStruct.getValueElement().setFontText(
+                DevTimeUtility.formatValue(unit, value, clockManager.getClockHandle(), calendarHandle));
         commandConsoleDialStruct.setShown(value, stepsPerTurn);
     }
 
@@ -107,7 +108,7 @@ public class CommandConsoleDialSystem extends SystemPackage {
     }
 
     public boolean isAvailable(DevTimeUnit unit) {
-        return DevTimeUtility.isAvailable(unit, clockManager.getCalendarHandle());
+        return DevTimeUtility.isAvailable(unit, clockManager.getClockHandle());
     }
 
     public void addDial(ElementInstance elementInstance, CommandHandle commandHandle, DevTimeUnit unit) {

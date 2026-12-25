@@ -1,9 +1,13 @@
 package application.bootstrap.geometrypipeline.dynamicgeometry;
 
+import java.util.Arrays;
+
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.worldpipeline.block.BlockHandle;
+import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import engine.graphics.color.Color;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class SubCellGridStruct extends StructPackage {
@@ -16,13 +20,17 @@ public class SubCellGridStruct extends StructPackage {
      * neighbor holds no block, no geometry, a whole mask and no biome; a cell
      * outside the world holds air, a whole mask and no biome. SubCellSampleBranch
      * fills it once per subchunk, so every sample a build takes is one array
-     * read and never a walk through a handle.
+     * read and never a walk through a handle. Beside them stands the height
+     * from which every sub-block column of the shell lies open to the sky,
+     * counted from the shell's floor and found when the build first asks for
+     * it, so snow is laid only on faces open to the sky.
      */
 
     // Layout
     private final int strideZ;
     private final int strideY;
     private final int origin;
+    private final int skySide;
 
     // Cells
     private final BlockHandle[] cellBlockHandles;
@@ -35,6 +43,11 @@ public class SubCellGridStruct extends StructPackage {
     private final float[] cellBiomeGreen;
     private final float[] cellBiomeBlue;
 
+    // Sky
+    private final int[] skyFloors;
+    private ChunkInstance chunkInstance;
+    private int baseY;
+
     // Constructor \\
 
     public SubCellGridStruct(int chunkSize) {
@@ -46,6 +59,7 @@ public class SubCellGridStruct extends StructPackage {
         this.strideZ = side;
         this.strideY = side * side;
         this.origin = strideY + strideZ + 1;
+        this.skySide = side * EngineSetting.SUB_BLOCK_DIVISIONS;
 
         // Cells
         this.cellBlockHandles = new BlockHandle[cellCount];
@@ -57,9 +71,23 @@ public class SubCellGridStruct extends StructPackage {
         this.cellBiomeRed = new float[cellCount];
         this.cellBiomeGreen = new float[cellCount];
         this.cellBiomeBlue = new float[cellCount];
+
+        // Sky
+        this.skyFloors = new int[skySide * skySide];
     }
 
     // Management \\
+
+    public void beginSky(ChunkInstance chunkInstance, int baseY) {
+
+        this.chunkInstance = chunkInstance;
+        this.baseY = baseY;
+        Arrays.fill(skyFloors, EngineSetting.INDEX_NOT_FOUND);
+    }
+
+    public void setSkyFloor(int skyIndex, int skyFloor) {
+        skyFloors[skyIndex] = skyFloor;
+    }
 
     public void setCell(int index, BlockHandle blockHandle, int mask) {
 
@@ -81,6 +109,22 @@ public class SubCellGridStruct extends StructPackage {
     }
 
     // Accessible \\
+
+    public ChunkInstance getChunkInstance() {
+        return chunkInstance;
+    }
+
+    public int getBaseY() {
+        return baseY;
+    }
+
+    public int toSkyIndex(int subX, int subZ) {
+        return (subZ + EngineSetting.SUB_BLOCK_DIVISIONS) * skySide + subX + EngineSetting.SUB_BLOCK_DIVISIONS;
+    }
+
+    public int getSkyFloor(int skyIndex) {
+        return skyFloors[skyIndex];
+    }
 
     public int toIndex(int cellX, int cellY, int cellZ) {
         return origin + cellY * strideY + cellZ * strideZ + cellX;

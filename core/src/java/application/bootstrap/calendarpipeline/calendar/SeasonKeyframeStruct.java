@@ -8,13 +8,13 @@ import engine.util.mathematics.extras.PeriodUtility;
 public class SeasonKeyframeStruct extends StructPackage {
 
     /*
-     * A calendar's named seasons resolved into sorted, wrapped keyframe
-     * centers — each season's center date expressed as a [0, 1) fraction
-     * of the year. order[i] gives the original season index backing
-     * sorted slot i, so callers can build their own per-season value
-     * arrays (day length, color, anything else) in the same sorted order.
-     * resolveEasedT() is the single shared entry point for blending any
-     * such per-season value array against a point in the year.
+     * A planet's named seasons resolved into sorted, wrapped keyframe centers
+     * — each season's center date expressed as a [0, 1) fraction of the year.
+     * order[i] gives the original season index backing sorted slot i, so
+     * callers can build their own per-season value arrays (day length, color,
+     * anything else) in the same sorted order. resolveEasedT() is the single
+     * shared entry point for blending any such per-season value array against
+     * a point in the year.
      */
 
     // Keyframes

@@ -3,6 +3,7 @@ package application.bootstrap.weatherpipeline.weather;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.curves.CurveUtility;
+import engine.util.mathematics.vectors.Vector3;
 
 public class WeatherInstance extends InstancePackage {
 
@@ -145,6 +146,39 @@ public class WeatherInstance extends InstancePackage {
 
     public float getBlendedCloudCoverage() {
         return lerp(previousWeatherHandle.getCloudCoverage(), weatherHandle.getCloudCoverage());
+    }
+
+    // Blended Gas \\
+
+    public float getBlendedGasDensity() {
+        return lerp(previousWeatherHandle.getGas().getDensity(), weatherHandle.getGas().getDensity());
+    }
+
+    public float getBlendedGasSwirl() {
+        return blendGas(previousWeatherHandle.getGas().getSwirl(), weatherHandle.getGas().getSwirl());
+    }
+
+    public float getBlendedGasHeight() {
+        return blendGas(previousWeatherHandle.getGas().getHeight(), weatherHandle.getGas().getHeight());
+    }
+
+    public void getBlendedGasColor(Vector3 out) {
+
+        Vector3 previousColor = previousWeatherHandle.getGas().getColor();
+        Vector3 color = weatherHandle.getGas().getColor();
+
+        out.set(
+                blendGas(previousColor.x, color.x),
+                blendGas(previousColor.y, color.y),
+                blendGas(previousColor.z, color.z));
+    }
+
+    private float blendGas(float from, float to) {
+
+        float toShare = getEasedTransitionT() * weatherHandle.getGas().getDensity();
+        float density = getBlendedGasDensity();
+
+        return density > 0f ? from + (to - from) * toShare / density : to;
     }
 
     // Utility \\

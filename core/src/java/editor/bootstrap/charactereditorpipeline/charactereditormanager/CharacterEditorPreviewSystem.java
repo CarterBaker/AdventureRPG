@@ -215,7 +215,7 @@ public class CharacterEditorPreviewSystem extends SystemPackage implements Chara
 
         CharacterEditorMode mode = characterEditorModeSystem.getMode();
 
-        if (mode.drawsBones())
+        if (characterEditorManager.isDrawingBones(mode))
             pushBones(mode == CharacterEditorMode.RIG);
         else if (mode == CharacterEditorMode.EQUIPMENT)
             pushAnchorMarkers();

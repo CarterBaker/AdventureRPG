@@ -1,17 +1,18 @@
 /*
- * The sun: a round body ringed by tongues of flame. The ring is drawn twice, a deeper back ring turning one way
- * behind the bright front ring turning the other, and every tongue sways and flickers on its own beat, more at its
- * tip than at its root, so the fire around the edge never sits still. The flames only wake when the view turns
- * toward the sun, fading in and stretching from their roots the closer the gaze comes to its centre, and only as
- * much as the scene and the clouds leave the sun's disc in view. The body breathes very slightly. Its size follows
- * the distance of the calendar's star and the world's distance from it, it warms toward orange and flattens with
- * refraction as it sinks, fades under overcast, and sets behind the horizon line.
+ * The sun: a round body ringed by tongues of flame. The ring is drawn twice, a deeper back ring turning one way behind
+ * the bright front ring turning the other, and every tongue sways and flickers on its own beat, more at its tip than at
+ * its root, so the fire around the edge never sits still. The flames only wake when the view turns toward the sun,
+ * fading in and stretching from their roots the closer the gaze comes to its centre, and only as much as the scene and
+ * the clouds leave the sun's disc in view. The body breathes very slightly. Its size follows the distance of the
+ * calendar's star and the world's distance from it, it takes the color of the star's own light, warms toward orange and
+ * flattens with refraction as it sinks, fades under overcast, and sets behind the horizon line.
  */
 
 #include "includes/TimeData.glsl"
 #include "includes/CameraData.glsl"
 #include "includes/SkyColorData.glsl"
 #include "includes/CelestialData.glsl"
+#include "includes/SunLightData.glsl"
 #include "sky/util/SkyBodies.glsl"
 #include "sky/util/SkySunVisibility.glsl"
 
@@ -71,16 +72,16 @@ float resolveSunGaze(vec3 sunDir) {
 }
 
 vec3 drawSun(vec3 color, vec3 dir, vec3 sunDir, float pixelAngle) {
-    float bodyExtent  = SKY_SUN_RADIUS * u_sunScale / SKY_SUN_PICTURE_FILL;
+    float bodyExtent  = SKY_SUN_RADIUS * u_sunPlace.w / SKY_SUN_PICTURE_FILL;
     float flameExtent = bodyExtent * SKY_SUN_FLAME_EXTENT;
     vec2  plane       = squashSkyBodyPlane(resolveSkyBodyPlane(dir, sunDir), sunDir, u_sunSquash);
 
     if (max(abs(plane.x), abs(plane.y)) > flameExtent * SKY_SUN_BACK_SCALE)
         return color;
 
-    float visibility = resolveSkyBodyHorizon(dir) * (1.0 - u_skyBlend.w * SKY_SUN_OVERCAST_FADE);
-    float low        = 1.0 - smoothstep(0.0, SKY_SUN_LOW_ELEVATION, sunDir.y);
-    vec3  tint       = mix(vec3(1.0), SKY_SUN_LOW_TINT, low);
+    float visibility = resolveSkyBodyHorizon(dir) * (1.0 - resolveSkyOvercast() * SKY_SUN_OVERCAST_FADE);
+    float low        = (1.0 - smoothstep(0.0, SKY_SUN_LOW_ELEVATION, sunDir.y)) * (1.0 - u_skySpace.x);
+    vec3  tint       = mix(vec3(1.0), SKY_SUN_LOW_TINT, low) * u_sunColor;
 
     float gaze = resolveSunGaze(sunDir);
 

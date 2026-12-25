@@ -308,6 +308,8 @@ class InfoSchemaBuilder extends BuilderPackage {
                 Double.POSITIVE_INFINITY, type, key, schemaName);
         String atLeastField = ArpgUtility.getString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_AT_LEAST_FIELD, null);
         DoubleArrayList oneOf = parseNumbers(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ONE_OF, type, key, schemaName);
+        double multipleOf =
+                parseBound(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_MULTIPLE_OF, 0.0, type, key, schemaName);
         String indexInto = ArpgUtility.getString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_INDEX_INTO, null);
         double ascendingFrom =
                 parseBound(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ASCENDING_FROM, Double.NaN, type, key, schemaName);
@@ -363,15 +365,15 @@ class InfoSchemaBuilder extends BuilderPackage {
                     + "' is acyclic, but only a string naming an entry can be.");
 
         return new InfoRuleStruct(
-                min, max, minExclusive, maxExclusive, atLeastField, oneOf, indexInto, ascendingFrom, minCount,
-                maxCount, infoRecordStruct, requiredUnless, requiredWhenKey, requiredWhenValues, conflictsWith,
-                acyclic);
+                min, max, minExclusive, maxExclusive, atLeastField, oneOf, multipleOf, indexInto,
+                ascendingFrom, minCount, maxCount, infoRecordStruct, requiredUnless, requiredWhenKey,
+                requiredWhenValues, conflictsWith, acyclic);
     }
 
     private InfoRuleStruct createOpenRule() {
         return new InfoRuleStruct(
-                Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, false, false, null, new DoubleArrayList(), null,
-                Double.NaN, 0, Integer.MAX_VALUE, null, null, null, new ObjectArrayList<>(), null, false);
+                Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, false, false, null, new DoubleArrayList(), 0.0,
+                null, Double.NaN, 0, Integer.MAX_VALUE, null, null, null, new ObjectArrayList<>(), null, false);
     }
 
     private DoubleArrayList parseNumbers(

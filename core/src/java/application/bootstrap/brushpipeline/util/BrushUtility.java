@@ -55,6 +55,15 @@ public class BrushUtility extends EngineUtility {
         return CurveUtility.smoothstep(t);
     }
 
+    public static float resolveRoundedCoverage(BrushHandle brushHandle, float dx, float dy, float radius) {
+
+        float coverage = resolveCoverage(brushHandle, dx, dy, radius);
+
+        return coverage > 0f && radius > 0f
+                ? Math.min(coverage, CurveUtility.smoothstep(1f - measure(brushHandle, dx, dy) / radius))
+                : coverage;
+    }
+
     // Spacing \\
 
     public static float resolveSpacing(BrushHandle brushHandle, float radius) {

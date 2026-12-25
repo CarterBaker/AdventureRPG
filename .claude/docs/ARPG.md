@@ -8,7 +8,7 @@ The `.arpg` format, `ArpgUtility`, the text form, content schemas, baked texture
 
 Every data file is `.arpg`: everything under `assets/`, companions beside their PNG or OGG (same stem), and user files
 under `Documents/My Games/AdventureRPG/` (only `Saves`, `Screenshots`, `bin`): `Saves/Characters/*.arpg`,
-`Saves/Worlds/<World>/` (`Placements`, `Memory`, `Items`, `Edits/<x>_<z>`), `bin/Settings.arpg`,
+`Saves/Universe.arpg` (the one clock), `Saves/Planets/<Planet>/` (`Placements`, `Memory`, `Items`, `Edits/<x>_<z>`), `bin/Settings.arpg`,
 `bin/EditorSettings.arpg`, `bin/editorLayout/*.arpg`, the workspace `bin/Assets/` (`Images`, `Items`, `Characters`,
 ...), logs in `bin/Logs`. `.json` is ignored by the engine.
 
@@ -64,15 +64,15 @@ shown as ignored.
 - References: `reference` (a schema, or `{"by": sibling, "schemas": {...}}`), `resource` (`{"directory", "naming":
   "stem"|"file"|"tile"}`), `local` (`a[]`, `a[.]`, `m{.}`, `m{}`), `key_reference` on maps, `allow` (e.g. `""`),
   `acyclic`.
-- Numbers: `min`/`max`, `above`/`below`, `at_least_field`, `one_of`, `index_into`, `ascending_from`. Lists:
+- Numbers: `min`/`max`, `above`/`below`, `multiple_of`, `at_least_field`, `one_of`, `index_into`, `ascending_from`. Lists:
   `min_count`/`max_count`, `record`s for packed int arrays. Fields: `required_unless`, `required_when`,
   `conflicts_with`, `distinct`, `unique`. Schema-wide: `reference_form: "name"`, `required_names`,
   `fixed_entries: true`.
 
 | Layout | Schemas |
 |---|---|
-| One entry per file; the path under the directory, without extension, is the name | Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, Layouts, Livings, Materials, NoteSets, Passes, Possessions, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipStyles, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, UBOs, Vehicles, Weathers, Worlds |
-| An array of entries named by `name` | Blocks (`blocks`), FBOs (`application/fbos`, `fbos`), Items (`items`), PhotoFilters (`photo_filters`), Threads (`application/threads`), Tools (`tools`); Words, Intents, Replies, Phrases, Topics, Traits, Moods, Relations, Verdicts, Scenarios (lower-case directory and key); QuickReplies (`quick_replies`) |
+| One entry per file; the path under the directory, without extension, is the name | Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, Layouts, Livings, Materials, NoteSets, Passes, Planets, Possessions, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipStyles, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, UBOs, Universes, Vehicles, Weathers |
+| An array of entries named by `name` | Atoms, Particles, Species (lower-case directory and key); Blocks (`blocks`), FBOs (`application/fbos`, `fbos`), Items (`items`), PhotoFilters (`photo_filters`), Threads (`application/threads`), Tools (`tools`); Words, Intents, Replies, Phrases, Topics, Traits, Moods, Relations, Verdicts, Scenarios (lower-case directory and key); QuickReplies (`quick_replies`) |
 | No schema: read the code | Menus (`MenuBuilder`), Meshes (`MeshBuilder`, `RiggedMeshArpgUtility`, `SubVoxelArpgUtility`), Commands (`CommandBuilder`) |
 | Written only by a tool | `bakedtextures` (bake tool), `lessons` (dialogue trainer), `bakedimpostors` (editor impostor bake) |
 

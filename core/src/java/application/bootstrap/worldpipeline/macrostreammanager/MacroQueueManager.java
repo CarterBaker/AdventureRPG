@@ -32,7 +32,8 @@ class MacroQueueManager extends ManagerPackage {
      * live edit rebuilds only the tiles its region reaches, each drawing its
      * old mesh until the new one lands. On a globe a tile the chart comes to
      * lay on another face cell, or turned another way, is built again from
-     * its new frame.
+     * its new frame. Out in space, where the ground is hidden, a grid has no
+     * ring and its tiles go a few a frame.
      */
 
     // Internal
@@ -110,7 +111,9 @@ class MacroQueueManager extends ManagerPackage {
 
             GridInstance gridInstance = (GridInstance) elements[i];
 
-            if (macroRingBranch.updateRing(gridInstance))
+            if (gridInstance.isGroundHidden())
+                gridInstance.resetMacroRing();
+            else if (macroRingBranch.updateRing(gridInstance))
                 placeActiveMacros(gridInstance);
 
             admitMacros(gridInstance);

@@ -13,7 +13,7 @@ kernels have their own guide, `.claude/docs/KernelPipeline.md`. `.claude/CLAUDE.
 |---|---|
 | `engine/root/` | The class hierarchy (`UtilityPackage` to `EnginePackage`), the four engines, `EngineSetting`, `EngineContext`, `SystemContext`, `EngineState`, `WindowPlatform` |
 | `engine/util/` | `arpg/` (the `.arpg` format, see `.claude/docs/ARPG.md`), `io/` (files, asset manifests), `log/`, `registry/`, `memory/` (direct buffers), `queue/`, `mathematics/` |
-| `engine/assets/` | `Pixmap` and `PixmapUtility` (RGBA images), `AtlasUtility` (rectangle packing), the camera Data and Instances |
+| `engine/assets/` | `Pixmap` and `PixmapUtility` (RGBA images), `TilePixmap` (a large image in tiles that hold only what differs, one color for a flat one), `PngUtility` (reads a PNG straight into such tiles a band at a time; the file must not be interlaced), `AtlasUtility` (rectangle packing), the camera Data and Instances |
 | `engine/graphics/` | `Color` and `PackedColorUtility`, `Display`, the `GL20`/`GL30`/`GL40` call surfaces |
 | `engine/input/` | `Keys`, `Buttons`, `InputCode`, `Binding`, `Input` (the backend contract), `InputNameUtility` |
 | `engine/settings/` | `Settings` (the user's settings), `KeyBindings`, `SettingsUtility` |

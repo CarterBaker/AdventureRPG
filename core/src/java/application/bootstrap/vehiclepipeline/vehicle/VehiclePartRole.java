@@ -3,16 +3,23 @@ package application.bootstrap.vehiclepipeline.vehicle;
 public enum VehiclePartRole {
 
     /*
-     * What one part of a vehicle is for, named in lower case by vehicle data. A role fixes everything about how the
-     * part behaves: whether riders and cargo collide with it, whether it keeps the sea out of the hull, whether it can
-     * be climbed, how it moves when it is drawn, what the activate binding does to it, and whether it is cloth the wind
-     * blows. A mast needs a pivot, the vertical axis its yards brace about; a yard names its mast and a sail its yard;
-     * a helm needs a pivot and an axle, and a rudder a pivot, the hinge it swings about. A console steers as a helm
-     * does, powering the motors. An anchor hangs from the end of its cable, and a capstan turns about its drum as the
-     * cables run. A motor's blades spin about their axle at its pivot and drive the vehicle forward while it runs, and
-     * an envelope lifts it by the gas it holds. A flag, like a sail, is cloth. A door, a hatch or a port lid needs a
-     * pivot and an axis, the hinge it swings open about, and a portcullis, such as a row of port lids, lifts clear by
-     * its own height and seals the hull like its planking does; both stop riders and cargo only while they stand shut.
+     * What one part of a vehicle is for, named in lower case by vehicle data.
+     * A role fixes everything about how the part behaves: whether riders and
+     * cargo collide with it, whether it keeps the sea out of the hull, whether
+     * it can be climbed, how it moves when it is drawn, what the activate
+     * binding does to it, and whether it is cloth the wind blows. A mast needs
+     * a pivot, the vertical axis its yards brace about; a yard names its mast
+     * and a sail its yard; a helm needs a pivot and an axle, and a rudder a
+     * pivot, the hinge it swings about. A console steers as a helm does,
+     * powering the motors. An anchor hangs from the end of its cable, and a
+     * capstan turns about its drum as the cables run. A motor's blades spin
+     * about their axle at its pivot and drive the vehicle forward while it
+     * runs, and an envelope lifts it by the gas it holds. A star drive bears
+     * its whole weight and flies it between planets. A flag, like a sail, is
+     * cloth. A door, a hatch or a port lid needs a pivot and an axis, the
+     * hinge it swings open about, and a portcullis, such as a row of port
+     * lids, lifts clear by its own height and seals the hull like its planking
+     * does; both stop riders and cargo only while they stand shut.
      */
 
     HULL(true, true, false, VehiclePartMotion.STATIC, VehiclePartControl.NONE, false),
@@ -29,6 +36,7 @@ public enum VehiclePartRole {
     RUDDER(false, false, false, VehiclePartMotion.RUDDER, VehiclePartControl.NONE, false),
     MOTOR(false, false, false, VehiclePartMotion.SPIN, VehiclePartControl.NONE, false),
     ENVELOPE(false, false, false, VehiclePartMotion.STATIC, VehiclePartControl.NONE, false),
+    STAR_DRIVE(true, false, false, VehiclePartMotion.STATIC, VehiclePartControl.NONE, false),
     ANCHOR(false, false, false, VehiclePartMotion.HANG, VehiclePartControl.NONE, false),
     CAPSTAN(true, false, false, VehiclePartMotion.WINCH, VehiclePartControl.MOOR, false),
     DOOR(true, false, false, VehiclePartMotion.SWING, VehiclePartControl.OPEN, false),

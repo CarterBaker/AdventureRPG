@@ -167,7 +167,7 @@ public class WorldMapRenderSystem extends SystemPackage {
 
         WindowInstance windowInstance = context.getWindow();
 
-        if (windowInstance.getWidth() > 0 && windowInstance.getHeight() > 0) {
+        if (worldMapViewSystem.hasWorld() && windowInstance.getWidth() > 0 && windowInstance.getHeight() > 0) {
 
             resolveOverlays();
 

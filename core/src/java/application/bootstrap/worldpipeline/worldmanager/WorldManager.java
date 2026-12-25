@@ -21,25 +21,26 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WorldManager extends ManagerPackage {
 
     /*
-     * Owns the world palette and drives world loading via WorldLoader.
-     * Tracks the active world and exposes the standard registry API. The active
-     * world defaults to the starting world on first access if not yet set.
-     * Also owns every world's live hand-picked placements, seeded from its
-     * companion file on first use and changed only through here: generation
-     * threads read an immutable snapshot, every change bumps the placement
-     * revision, and a change to a placement generation stands up bumps the
-     * generation revision too, so whatever was planned from the old ones is
-     * planned again while a camera moving plans nothing anew. Reloading reads
-     * them back from the companion file. The structures players stand are
-     * kept apart, read by generation as the hand placements are but kept in
-     * the world's saves through SaveManager, never in its companion file, so
-     * a world's file holds only what was authored for it. The editor can
-     * add a virtual world, built in memory over an image it keeps painting,
-     * which streams like any other but is never saved.
+     * Owns the palette of planets' worlds, each loaded by WorldLoader when it
+     * is first asked for. Tracks the active world, the planet being played on,
+     * whose clock and weather run: the starting world until another is
+     * activated. Also owns every world's live hand-picked placements, seeded
+     * from its companion file on first use and changed only through here:
+     * generation threads read an immutable snapshot, every change bumps the
+     * placement revision, and a change to a placement generation stands up
+     * bumps the generation revision too, so whatever was planned from the old
+     * ones is planned again while a camera moving plans nothing anew.
+     * Reloading reads them back from the companion file. The structures
+     * players stand are kept apart, read by generation as the hand placements
+     * are but kept in the world's saves through SaveManager, never in its
+     * companion file, so a world's file holds only what was authored for it.
+     * The editor can add a virtual world, built in memory over an image it
+     * keeps painting, which streams like any other but is never saved.
      */
 
     // Internal
     private SaveManager saveManager;
+    private WorldMapBranch worldMapBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> worldName2WorldID;
@@ -50,6 +51,7 @@ public class WorldManager extends ManagerPackage {
 
     // Placement
     private Int2ObjectOpenHashMap<WorldPlacementStruct[]> worldID2Placements;
+    private WorldPlacementStruct[] noPlacements;
     private volatile int placementRevision;
     private volatile int generationRevision;
 
@@ -67,11 +69,13 @@ public class WorldManager extends ManagerPackage {
 
         // Placement
         this.worldID2Placements = new Int2ObjectOpenHashMap<>();
+        this.noPlacements = new WorldPlacementStruct[0];
 
         // Structures
         this.worldID2StructurePlacements = new Int2ObjectOpenHashMap<>();
 
         create(WorldLoader.class);
+        this.worldMapBranch = create(WorldMapBranch.class);
         create(WorldShapeBufferSystem.class);
     }
 
@@ -88,17 +92,31 @@ public class WorldManager extends ManagerPackage {
     }
 
     void addWorld(WorldHandle worldHandle) {
-
         worldID2WorldHandle.set(worldHandle.getWorldID(), worldHandle);
-
-        if (activeWorldHandle == null && worldHandle.getWorldName().equals(WorldSetting.STARTING_WORLD))
-            activeWorldHandle = worldHandle;
     }
 
     // On-Demand \\
 
     public void request(String worldName) {
         ((WorldLoader) internalLoader).request(worldName);
+    }
+
+    public boolean hasPlanetFile(String worldName) {
+        return ((WorldLoader) internalLoader).hasFile(worldName);
+    }
+
+    public boolean hasPlanetImages(String worldName) {
+        return ((WorldLoader) internalLoader).resolveMapFiles(worldName, 1)[0].isFile();
+    }
+
+    public File[] createPlanetImageFiles(String worldName, int faceCount) {
+
+        File[] files = ((WorldLoader) internalLoader).resolveMapFiles(worldName, faceCount);
+
+        if (!files[0].getParentFile().isDirectory() && !files[0].getParentFile().mkdirs())
+            errorLog("Could not create the folder of the planet's images: " + files[0].getParentFile().getPath());
+
+        return files;
     }
 
     public WorldHandle createVirtualWorld(String worldName, Pixmap world) {
@@ -109,10 +127,28 @@ public class WorldManager extends ManagerPackage {
         return ((WorldLoader) internalLoader).buildVirtual(worldName, world);
     }
 
+    // Maps \\
+
+    public boolean requestMap(WorldHandle worldHandle) {
+        return worldMapBranch.request(worldHandle);
+    }
+
+    public void openMap(WorldHandle worldHandle) {
+        worldMapBranch.openNow(worldHandle);
+    }
+
+    public void refreshOverview(WorldHandle worldHandle) {
+        worldMapBranch.refreshOverview(worldHandle.getMap());
+    }
+
     // Placement \\
 
     // Any thread
     public WorldPlacementStruct[] getPlacements(WorldHandle worldHandle) {
+
+        if (worldHandle == null)
+            return noPlacements;
+
         synchronized (worldID2Placements) {
 
             WorldPlacementStruct[] placements = worldID2Placements.get(worldHandle.getWorldID());
@@ -250,7 +286,7 @@ public class WorldManager extends ManagerPackage {
 
     public boolean reloadPlacements(WorldHandle worldHandle) {
 
-        ArpgObjectStruct worldArpg = ArpgUtility.tryLoadObject(resolveCompanionFile(worldHandle));
+        ArpgObjectStruct worldArpg = ArpgUtility.tryLoadObject(worldHandle.getWorldFile());
 
         if (worldArpg == null)
             return false;
@@ -270,10 +306,6 @@ public class WorldManager extends ManagerPackage {
 
         if (generated)
             generationRevision++;
-    }
-
-    private File resolveCompanionFile(WorldHandle worldHandle) {
-        return ArpgUtility.resolveCompanionFile(worldHandle.getWorldFile());
     }
 
     // Shape \\
@@ -327,8 +359,16 @@ public class WorldManager extends ManagerPackage {
     public WorldHandle getActiveWorld() {
 
         if (activeWorldHandle == null)
-            activeWorldHandle = getWorldHandleFromWorldName(WorldSetting.STARTING_WORLD);
+            activeWorldHandle = getStartingWorld();
 
         return activeWorldHandle;
+    }
+
+    public WorldHandle getStartingWorld() {
+        return getWorldHandleFromWorldName(WorldSetting.STARTING_WORLD);
+    }
+
+    public void activateWorld(WorldHandle worldHandle) {
+        this.activeWorldHandle = worldHandle;
     }
 }

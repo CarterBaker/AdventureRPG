@@ -71,7 +71,7 @@ public class WorldMapLayerSystem extends SystemPackage {
 
             WorldMapLayer listed = WorldMapLayer.VALUES[i];
 
-            if (listed.isSpace() && !worldMapViewSystem.getWorldHandle().isGlobe())
+            if (listed.isSpace() && !worldMapViewSystem.isShown())
                 continue;
 
             roots.add(new LayerNodeStruct(

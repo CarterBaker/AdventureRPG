@@ -79,6 +79,10 @@ public class ImageManager extends ManagerPackage {
     // Management \\
 
     public ImageDocumentInstance openImage(String imageName, File file, Pixmap pixmap, boolean wrapping) {
+        return openImage(imageName, new File[] { file }, pixmap, wrapping);
+    }
+
+    public ImageDocumentInstance openImage(String imageName, File[] files, Pixmap pixmap, boolean wrapping) {
 
         ImageDocumentInstance imageDocumentInstance = imageName2ImageDocument.get(imageName);
 
@@ -86,7 +90,7 @@ public class ImageManager extends ManagerPackage {
             return imageDocumentInstance;
 
         imageDocumentInstance = create(ImageDocumentInstance.class);
-        imageDocumentInstance.constructor(imageName, file, pixmap, wrapping);
+        imageDocumentInstance.constructor(imageName, files, pixmap, wrapping);
         imageName2ImageDocument.put(imageName, imageDocumentInstance);
 
         return imageDocumentInstance;
@@ -152,6 +156,17 @@ public class ImageManager extends ManagerPackage {
 
         editImageRegionStruct.clear();
         imageEditBranch.fill(imageDocumentInstance, x, y, color, editImageRegionStruct);
+        imageHistoryBranch.commitStep(imageDocumentInstance);
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
+    }
+
+    public void replaceColor(ImageDocumentInstance imageDocumentInstance, int color, int replacementColor) {
+
+        endStroke(imageDocumentInstance);
+        imageHistoryBranch.beginStep(imageDocumentInstance);
+
+        editImageRegionStruct.clear();
+        imageEditBranch.replaceColor(imageDocumentInstance, color, replacementColor, editImageRegionStruct);
         imageHistoryBranch.commitStep(imageDocumentInstance);
         notifyEdited(imageDocumentInstance, editImageRegionStruct);
     }
@@ -437,7 +452,7 @@ public class ImageManager extends ManagerPackage {
         if (imageRegionStruct.isEmpty())
             return;
 
-        imageDocumentInstance.markEdited();
+        imageDocumentInstance.markEdited(imageRegionStruct);
         imageDocumentInstance.queueUpload(imageRegionStruct);
 
         ObjectArrayList<Consumer<ImageRegionStruct>> listeners = imageName2EditListeners.get(

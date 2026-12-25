@@ -44,6 +44,11 @@ public class ItemEditorFrameSystem extends SystemPackage implements ViewCameraSu
     }
 
     @Override
+    public boolean takesOrthographic() {
+        return true;
+    }
+
+    @Override
     public float getBoundingRadius() {
 
         SubVoxelModelStruct subVoxelModelStruct = getModel();

@@ -9,6 +9,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockRotationType;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
@@ -16,6 +17,7 @@ import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.liquidmanager.LiquidManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
+import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
@@ -50,7 +52,10 @@ public class BlockPlacementSystem extends SystemPackage {
      * moment its block is edited. Every edit is recorded through SaveManager,
      * with what stood there before, so it is laid back whenever the chunk is
      * generated again, and restoreCell() gives a changed cell back as
-     * generation stood it.
+     * generation stood it. An edit at the top of its column bares the snow
+     * there and rebuilds the ground it covered or opened, and meltCell() takes
+     * a cell down a layer at a time for the melting tick, which holds the
+     * chunk's lock and rebuilds what it touched.
      */
 
     // Internal
@@ -62,6 +67,7 @@ public class BlockPlacementSystem extends SystemPackage {
     private WorldRenderManager worldRenderManager;
     private WorldItemSpaceSystem worldItemSpaceSystem;
     private SaveManager saveManager;
+    private SnowManager snowManager;
 
     // Settings
     private int worldHeight;
@@ -104,6 +110,7 @@ public class BlockPlacementSystem extends SystemPackage {
         this.worldRenderManager = get(WorldRenderManager.class);
         this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
         this.saveManager = get(SaveManager.class);
+        this.snowManager = get(SnowManager.class);
     }
 
     // Placement \\
@@ -448,7 +455,27 @@ public class BlockPlacementSystem extends SystemPackage {
 
         liquidManager.wakeLiquid(chunkInstance, subChunkY, packedXYZ);
         rebuildColumn(chunkInstance, subChunkY, packedXYZ);
+        settleSnow(chunkInstance, subChunkY, packedXYZ);
         mergeAndRender(chunkInstance);
+    }
+
+    private void settleSnow(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
+
+        int blockX = Coordinate3Int.unpackX(packedXYZ);
+        int blockZ = Coordinate3Int.unpackZ(packedXYZ);
+        int blockY = subChunkY * chunkSize + Coordinate3Int.unpackY(packedXYZ);
+
+        if (ColumnHeightUtility.findColumnTop(chunkInstance, blockManager, blockX, blockZ) > blockY + 1)
+            return;
+
+        snowManager.bare(chunkInstance, blockX, blockZ);
+
+        int groundSubChunkY = (ColumnHeightUtility.findColumnTop(
+                chunkInstance, blockManager, blockX, blockZ, blockY) - 1) / chunkSize;
+
+        if (groundSubChunkY < subChunkY - 1
+                || groundSubChunkY < subChunkY && !ChunkCoordinateUtility.isAtEdge(packedXYZ, Direction3Vector.DOWN))
+            rebuildSubChunk(chunkInstance, groundSubChunkY);
     }
 
     private void settleNeighbours(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
@@ -470,9 +497,28 @@ public class BlockPlacementSystem extends SystemPackage {
         subChunkInstance.setSubBlocks(packedXYZ, blockID, mask);
         subChunkInstance.getBlockRotationPaletteHandle().setBlock(packedXYZ, orientation);
 
+        if (blockManager.getBlockHandleFromBlockID(blockID).melts())
+            subChunkInstance.beginMelting();
+
         if (mask == GeometrySetting.SUB_BLOCK_MASK_FULL
                 && blockManager.getGeometryFromBlockID(blockID) == DynamicGeometryType.LIQUID)
             subChunkInstance.setLiquidLevel(packedXYZ, WorldSetting.LIQUID_LEVEL_MAX);
+    }
+
+    // Melt \\
+
+    public void meltCell(ChunkInstance chunkInstance, int subChunkY, int packedXYZ, int mask) {
+
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
+        short priorBlockID = subChunkInstance.getBlock(packedXYZ);
+        int priorMask = subChunkInstance.getSubBlockMask(packedXYZ);
+        short orientation = subChunkInstance.getBlockRotationPaletteHandle().getBlock(packedXYZ);
+        short priorCoverage = subChunkInstance.getCoverage(packedXYZ);
+
+        writeCell(subChunkInstance, packedXYZ, priorBlockID, mask, orientation);
+        saveManager.recordCell(chunkInstance, subChunkY, packedXYZ, priorBlockID, priorMask, orientation,
+                priorCoverage);
+        liquidManager.wakeLiquid(chunkInstance, subChunkY, packedXYZ);
     }
 
     // Rebuild \\

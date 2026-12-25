@@ -46,7 +46,7 @@ public class DevTimeSystem extends SystemPackage {
             return;
         }
 
-        if (!DevTimeUtility.isAvailable(unit, calendarHandle)) {
+        if (!DevTimeUtility.isAvailable(unit, clockManager.getClockHandle())) {
             errorLog(windowInstance.getTitle() + CommandSetting.COMMAND_MESSAGE_TIME_UNAVAILABLE + unit.getUnitName());
             return;
         }

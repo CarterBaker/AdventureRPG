@@ -8,7 +8,7 @@
  */
 
 #include "includes/Angles.glsl"
-#include "editor/includes/GlobeFace.glsl"
+#include "includes/GlobeFace.glsl"
 #include "editor/includes/GlobeView.glsl"
 #include "editor/includes/WorldMapOverlay.glsl"
 

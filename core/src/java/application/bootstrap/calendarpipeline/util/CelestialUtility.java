@@ -1,10 +1,12 @@
 package application.bootstrap.calendarpipeline.util;
 
 import application.bootstrap.calendarpipeline.CalendarSetting;
+import application.bootstrap.calendarpipeline.clock.ClockHandle;
+import application.bootstrap.universepipeline.universe.CometStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.PeriodUtility;
-import engine.util.mathematics.matrices.Matrix4;
+import engine.util.mathematics.matrices.Matrix3Double;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 
@@ -14,19 +16,20 @@ public class CelestialUtility extends EngineUtility {
      * The geometry of the sky, shared by everything that needs to know where
      * something in it stands, worked as an ephemeris works it. The world runs
      * its orbit by Kepler's laws, so the sun's place along the ecliptic and
-     * its distance fall out of the year; the moon stands on the ecliptic its
-     * phase ahead of the sun, lifted off it by its orbital latitude. A body's
+     * its distance fall out of the year, and a comet's place falls out of its
+     * own ellipse the same way; the moon stands on the ecliptic its phase
+     * ahead of the sun, lifted off it by its orbital latitude. A body's
      * ecliptic place is turned by the world's axial tilt onto the equatorial
      * sphere, and the sphere turns once per sidereal day about the celestial
      * pole, which stands due north at an elevation equal to the observer's
      * latitude, so the sun climbs high in summer and low in winter, days
-     * lengthen and shorten by the sunrise equation, and the stars, the sun
-     * and the moon all turn together. All of it is worked in the sky's own
-     * frame, up +Y, north +Z and east -X; a grid whose +Z is not true north
-     * turns it by its north heading. The air lifts and flattens a body near
-     * the horizon by refraction, more in cold air, and dims its light by the air
-     * it crosses. A globe seen from space
-     * reads the same places in its own frame, north +Y.
+     * lengthen and shorten by the sunrise equation, and the stars, the sun and
+     * the moon all turn together. All of it is worked in the sky's own frame,
+     * up +Y, north +Z and east -X; a grid whose +Z is not true north turns it
+     * by its north heading. The air lifts and flattens a body near the horizon
+     * by refraction, more in cold air, and dims its light by the air it
+     * crosses. A globe seen from space reads the same places in its own frame,
+     * north +Y.
      */
 
     // Visual Day \\
@@ -46,7 +49,8 @@ public class CelestialUtility extends EngineUtility {
 
     public static double resolveEccentricAnomaly(double meanAnomaly, double eccentricity) {
 
-        double eccentricAnomaly = meanAnomaly;
+        double eccentricAnomaly = meanAnomaly
+                + Math.signum(Math.sin(meanAnomaly)) * CalendarSetting.CELESTIAL_KEPLER_LEAD * eccentricity;
 
         for (int i = 0; i < CalendarSetting.CELESTIAL_KEPLER_ITERATIONS; i++)
             eccentricAnomaly -= (eccentricAnomaly - eccentricity * Math.sin(eccentricAnomaly) - meanAnomaly)
@@ -65,6 +69,22 @@ public class CelestialUtility extends EngineUtility {
         return 1.0 - eccentricity * Math.cos(eccentricAnomaly);
     }
 
+    public static void resolveCometPlace(CometStruct cometStruct, double years, Vector3Double out) {
+
+        double visits = (years - cometStruct.getFirstReturnYears()) / cometStruct.getPeriodYears();
+        double meanAnomaly = (visits - Math.rint(visits)) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+        double eccentricAnomaly = resolveEccentricAnomaly(meanAnomaly, cometStruct.getEccentricity());
+        double along = Math.cos(eccentricAnomaly) - cometStruct.getEccentricity();
+        double aside = Math.sin(eccentricAnomaly);
+        Vector3Double longAxis = cometStruct.getLongAxis();
+        Vector3Double shortAxis = cometStruct.getShortAxis();
+
+        out.set(
+                longAxis.x * along + shortAxis.x * aside,
+                longAxis.y * along + shortAxis.y * aside,
+                longAxis.z * along + shortAxis.z * aside);
+    }
+
     // Ecliptic \\
 
     public static void resolveEquatorialPlace(
@@ -74,16 +94,20 @@ public class CelestialUtility extends EngineUtility {
             Vector3Double out) {
 
         double cosLatitude = Math.cos(latitude);
-        double eclipticX = cosLatitude * Math.cos(longitude);
-        double eclipticY = cosLatitude * Math.sin(longitude);
-        double eclipticZ = Math.sin(latitude);
+
+        out.set(cosLatitude * Math.cos(longitude), cosLatitude * Math.sin(longitude), Math.sin(latitude));
+        turnToEquator(out, obliquity);
+    }
+
+    public static void turnToEquator(Vector3Double place, double obliquity) {
+
         double cosObliquity = Math.cos(obliquity);
         double sinObliquity = Math.sin(obliquity);
 
-        out.set(
-                eclipticX,
-                eclipticY * cosObliquity - eclipticZ * sinObliquity,
-                eclipticY * sinObliquity + eclipticZ * cosObliquity);
+        place.set(
+                place.x,
+                place.y * cosObliquity - place.z * sinObliquity,
+                place.y * sinObliquity + place.z * cosObliquity);
     }
 
     public static double resolveDeclination(Vector3Double place) {
@@ -95,6 +119,12 @@ public class CelestialUtility extends EngineUtility {
     public static double resolveSiderealTime(double localTimeOfDay, Vector3Double solarPlace) {
         return PeriodUtility.wrapFraction(localTimeOfDay - EngineSetting.HALF_DOUBLE
                 + Math.atan2(solarPlace.y, solarPlace.x) / EngineSetting.FULL_TURN_RADIANS_DOUBLE);
+    }
+
+    public static double resolveReferenceSiderealTime(ClockHandle clockHandle, float planetaryOffset) {
+        return resolveSiderealTime(
+                PeriodUtility.wrapFraction(clockHandle.getRawTimeOfDay() - planetaryOffset),
+                clockHandle.getSolarPlace());
     }
 
     public static void resolveHorizonDirection(
@@ -133,7 +163,7 @@ public class CelestialUtility extends EngineUtility {
 
     // Air \\
 
-    public static float resolveAirTransmittance(Vector3 direction) {
+    public static float resolveAirTransmittance(Vector3 direction, float skyThickness) {
 
         if (direction.y <= 0f)
             return 0f;
@@ -147,7 +177,7 @@ public class CelestialUtility extends EngineUtility {
 
         return (float) Math.pow(
                 CalendarSetting.CELESTIAL_AIR_CLEAR_TRANSMITTANCE,
-                Math.pow(airMass, CalendarSetting.CELESTIAL_AIR_TRANSMITTANCE_EXPONENT) - 1.0);
+                skyThickness * (Math.pow(airMass, CalendarSetting.CELESTIAL_AIR_TRANSMITTANCE_EXPONENT) - 1.0));
     }
 
     // Refraction \\
@@ -215,27 +245,27 @@ public class CelestialUtility extends EngineUtility {
         return latitudeFactor * Math.toRadians(CalendarSetting.CELESTIAL_POLE_MAX_ELEVATION_DEGREES);
     }
 
-    public static void resolveStarRotation(double siderealTime, double latitude, double northHeading, Matrix4 out) {
+    public static void resolveHorizonFrame(
+            double siderealTime,
+            double latitude,
+            double northHeading,
+            Matrix3Double out) {
 
         double turn = siderealTime * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
-        float cosTurn = (float) Math.cos(turn);
-        float sinTurn = (float) Math.sin(turn);
-        float cosLatitude = (float) Math.cos(latitude);
-        float sinLatitude = (float) Math.sin(latitude);
-        float cosHeading = (float) Math.cos(northHeading);
-        float sinHeading = (float) Math.sin(northHeading);
-
-        float m00 = cosTurn;
-        float m10 = sinTurn;
-        float m20 = 0f;
-        float m02 = sinTurn * sinLatitude;
-        float m12 = -cosTurn * sinLatitude;
-        float m22 = cosLatitude;
+        double cosTurn = Math.cos(turn);
+        double sinTurn = Math.sin(turn);
+        double cosLatitude = Math.cos(latitude);
+        double sinLatitude = Math.sin(latitude);
+        double cosHeading = Math.cos(northHeading);
+        double sinHeading = Math.sin(northHeading);
+        double northX = -cosTurn * sinLatitude;
+        double northY = -sinTurn * sinLatitude;
 
         out.set(
-                m00 * cosHeading + m02 * sinHeading, -sinTurn * cosLatitude, m02 * cosHeading - m00 * sinHeading, 0f,
-                m10 * cosHeading + m12 * sinHeading, cosTurn * cosLatitude, m12 * cosHeading - m10 * sinHeading, 0f,
-                m20 * cosHeading + m22 * sinHeading, sinLatitude, m22 * cosHeading - m20 * sinHeading, 0f,
-                0f, 0f, 0f, 1f);
+                sinTurn * cosHeading + northX * sinHeading, cosTurn * cosLatitude,
+                northX * cosHeading - sinTurn * sinHeading,
+                northY * sinHeading - cosTurn * cosHeading, sinTurn * cosLatitude,
+                northY * cosHeading + cosTurn * sinHeading,
+                cosLatitude * sinHeading, sinLatitude, cosLatitude * cosHeading);
     }
 }

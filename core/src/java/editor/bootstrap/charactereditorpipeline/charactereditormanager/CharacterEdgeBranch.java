@@ -31,8 +31,9 @@ class CharacterEdgeBranch extends BranchPackage {
      * way, so a "/" becomes a "\" and two quads stay two quads. Loop Cut is
      * Blender's Loop Cut and Maya's Insert Edge Loop: the ring of quads
      * across the edge clicked, walked through each quad's opposite edge
-     * until it closes, meets an open edge or a triangle, is cut through the
-     * middle of every edge it crosses. Dissolve Loop is Maya's Delete Edge
+     * until it closes, meets an open edge or a triangle, is cut across every
+     * edge it crosses, once at the share slid to or several times evenly,
+     * the rungs it would cut handed out beforehand for a preview. Dissolve Loop is Maya's Delete Edge
      * Loop: the edge loop through the edge clicked, walked straight on
      * through every vertex four faces meet at, is taken away and its
      * vertices with it, the faces either side joined in pairs, so the mesh
@@ -87,6 +88,10 @@ class CharacterEdgeBranch extends BranchPackage {
     private int ringFloor;
     private boolean ringOverlap;
     private Long2IntOpenHashMap edge2Middle;
+    private Long2IntOpenHashMap edge2Left;
+    private IntArrayList ringRungs;
+    private float cutShare;
+    private int cutCount;
     private LongArrayList loopEdges;
     private LongOpenHashSet loopEdgeSet;
     private IntOpenHashSet loopFaceSet;
@@ -138,6 +143,9 @@ class CharacterEdgeBranch extends BranchPackage {
         this.ringFaceSet = new IntOpenHashSet();
         this.edge2Middle = new Long2IntOpenHashMap();
         edge2Middle.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+        this.edge2Left = new Long2IntOpenHashMap();
+        edge2Left.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+        this.ringRungs = new IntArrayList();
         this.loopEdges = new LongArrayList();
         this.loopEdgeSet = new LongOpenHashSet();
         this.loopFaceSet = new IntOpenHashSet();
@@ -329,26 +337,85 @@ class CharacterEdgeBranch extends BranchPackage {
 
     // Loop Cut \\
 
-    void cutLoop(CharacterMeshDocumentInstance characterMeshDocumentInstance, int faceIndex, int corner) {
+    boolean resolveCut(CharacterMeshDocumentInstance characterMeshDocumentInstance, int faceIndex, int corner) {
 
         RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        if (countDistinct(riggedMeshStruct, faceIndex) != RenderSetting.QUAD_VERTEX_COUNT) {
-            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_TOPOLOGY_MESSAGE_RING_TRIANGLE);
-            return;
-        }
+        ringRungs.clear();
+
+        if (countDistinct(riggedMeshStruct, faceIndex) != RenderSetting.QUAD_VERTEX_COUNT)
+            return false;
 
         buildEdgeFaces(riggedMeshStruct);
         ringFaces.clear();
         ringCorners.clear();
         ringFaceSet.clear();
+        edge2Left.clear();
         this.ringFloor = 0;
+        layRung(riggedMeshStruct.getFaceVertex(faceIndex, corner),
+                riggedMeshStruct.getFaceVertex(faceIndex, riggedMeshStruct.getNextCorner(faceIndex, corner)));
         collectRing(riggedMeshStruct, faceIndex, corner);
         addTwinRing(riggedMeshStruct, faceIndex, corner);
+
+        for (int i = 0; i < ringFaces.size(); i++)
+            addRungs(riggedMeshStruct, ringFaces.getInt(i), ringCorners.getInt(i));
+
+        return true;
+    }
+
+    private void layRung(int left, int right) {
+        edge2Left.put(RiggedMeshStruct.toEdgeKey(left, right), left);
+    }
+
+    private void addRungs(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
+
+        int first = riggedMeshStruct.getFaceVertex(faceIndex, corner);
+        int second = riggedMeshStruct.getFaceVertex(
+                faceIndex, (corner + GeometrySetting.QUAD_CORNER_SECOND) % RenderSetting.QUAD_VERTEX_COUNT);
+        int third = riggedMeshStruct.getFaceVertex(
+                faceIndex, (corner + GeometrySetting.QUAD_CORNER_THIRD) % RenderSetting.QUAD_VERTEX_COUNT);
+        int fourth = riggedMeshStruct.getFaceVertex(
+                faceIndex, (corner + GeometrySetting.QUAD_CORNER_FOURTH) % RenderSetting.QUAD_VERTEX_COUNT);
+        int nearLeft = edge2Left.get(RiggedMeshStruct.toEdgeKey(first, second));
+        int farLeft = edge2Left.get(RiggedMeshStruct.toEdgeKey(third, fourth));
+        boolean straight =
+                nearLeft != EngineSetting.INDEX_NOT_FOUND ? nearLeft == first : farLeft == fourth;
+
+        if (nearLeft == EngineSetting.INDEX_NOT_FOUND)
+            layRung(straight ? first : second, straight ? second : first);
+
+        if (farLeft == EngineSetting.INDEX_NOT_FOUND)
+            layRung(straight ? fourth : third, straight ? third : fourth);
+
+        ringRungs.add(straight ? first : second);
+        ringRungs.add(straight ? second : first);
+        ringRungs.add(straight ? fourth : third);
+        ringRungs.add(straight ? third : fourth);
+    }
+
+    IntArrayList getRingRungs() {
+        return ringRungs;
+    }
+
+    void cutLoop(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int faceIndex,
+            int corner,
+            float share,
+            int cuts) {
+
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+
+        if (!resolveCut(characterMeshDocumentInstance, faceIndex, corner)) {
+            characterEditorManager.setStatusMessage(CharacterEditorSetting.CHARACTER_TOPOLOGY_MESSAGE_RING_TRIANGLE);
+            return;
+        }
 
         characterHistoryBranch.begin(characterMeshDocumentInstance);
         edge2Middle.clear();
         vertexList.clear();
+        this.cutShare = share;
+        this.cutCount = cuts;
 
         int faceCount = ringFaces.size();
 
@@ -360,6 +427,15 @@ class CharacterEdgeBranch extends BranchPackage {
 
         if (characterMeshBranch.finishEdit(characterMeshDocumentInstance))
             characterEditorManager.setStatusMessage(faceCount + CharacterEditorSetting.CHARACTER_TOPOLOGY_MESSAGE_CUT);
+    }
+
+    void selectRing(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int faceIndex,
+            int corner,
+            CharacterEditorSelection selection) {
+        if (resolveCut(characterMeshDocumentInstance, faceIndex, corner))
+            characterSelectionBranch.select(characterMeshDocumentInstance, ringRungs, selection);
     }
 
     private void addTwinRing(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
@@ -392,6 +468,8 @@ class CharacterEdgeBranch extends BranchPackage {
         if (ringFaceSet.contains(twinFace) || twinCorner == EngineSetting.INDEX_NOT_FOUND
                 || countDistinct(riggedMeshStruct, twinFace) != RenderSetting.QUAD_VERTEX_COUNT)
             return;
+
+        layRung(twinA, twinB);
 
         int kept = ringFaces.size();
 
@@ -455,81 +533,113 @@ class CharacterEdgeBranch extends BranchPackage {
 
     private void cutRingFace(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner) {
 
-        int[] quad = quadScratch;
-        float[] uvs = quadUVScratch;
         boolean authored = riggedMeshStruct.hasAuthoredUVs(faceIndex);
 
         for (int i = 0; i < RenderSetting.QUAD_VERTEX_COUNT; i++) {
 
             int source = (corner + i) % RenderSetting.QUAD_VERTEX_COUNT;
 
-            quad[i] = riggedMeshStruct.getFaceVertex(faceIndex, source);
-            uvs[i * EngineSetting.VECTOR2_COMPONENT_COUNT] = riggedMeshStruct.getFaceU(faceIndex, source);
-            uvs[i * EngineSetting.VECTOR2_COMPONENT_COUNT + 1] = riggedMeshStruct.getFaceV(faceIndex, source);
+            quadScratch[i] = riggedMeshStruct.getFaceVertex(faceIndex, source);
+            quadUVScratch[i * EngineSetting.VECTOR2_COMPONENT_COUNT] = riggedMeshStruct.getFaceU(faceIndex, source);
+            quadUVScratch[i * EngineSetting.VECTOR2_COMPONENT_COUNT + 1] = riggedMeshStruct.getFaceV(faceIndex, source);
         }
 
-        int secondUV = GeometrySetting.QUAD_CORNER_SECOND * EngineSetting.VECTOR2_COMPONENT_COUNT;
-        int thirdUV = GeometrySetting.QUAD_CORNER_THIRD * EngineSetting.VECTOR2_COMPONENT_COUNT;
-        int fourthUV = GeometrySetting.QUAD_CORNER_FOURTH * EngineSetting.VECTOR2_COMPONENT_COUNT;
-        int first = resolveMiddle(
-                riggedMeshStruct, quad[GeometrySetting.QUAD_CORNER_FIRST], quad[GeometrySetting.QUAD_CORNER_SECOND]);
-        int second = resolveMiddle(
-                riggedMeshStruct, quad[GeometrySetting.QUAD_CORNER_THIRD], quad[GeometrySetting.QUAD_CORNER_FOURTH]);
-        float firstU = (uvs[0] + uvs[secondUV]) * EngineSetting.HALF;
-        float firstV = (uvs[1] + uvs[secondUV + 1]) * EngineSetting.HALF;
-        float secondU = (uvs[thirdUV] + uvs[fourthUV]) * EngineSetting.HALF;
-        float secondV = (uvs[thirdUV + 1] + uvs[fourthUV + 1]) * EngineSetting.HALF;
-        int added = riggedMeshStruct.addFace(
-                first,
-                quad[GeometrySetting.QUAD_CORNER_SECOND],
-                quad[GeometrySetting.QUAD_CORNER_THIRD],
-                second,
-                riggedMeshStruct.getFaceTexture(faceIndex));
+        int first = quadScratch[GeometrySetting.QUAD_CORNER_FIRST];
+        int second = quadScratch[GeometrySetting.QUAD_CORNER_SECOND];
+        int third = quadScratch[GeometrySetting.QUAD_CORNER_THIRD];
+        int fourth = quadScratch[GeometrySetting.QUAD_CORNER_FOURTH];
+        boolean straight = edge2Left.get(RiggedMeshStruct.toEdgeKey(first, second)) == first;
+        int nearCuts = resolveCuts(riggedMeshStruct, first, second);
+        int farCuts = resolveCuts(riggedMeshStruct, fourth, third);
+        int nearFrom = first;
+        int farFrom = fourth;
+        float fromShare = 0f;
 
-        riggedMeshStruct.setFaceZone(added, riggedMeshStruct.getFaceZone(faceIndex));
-        riggedMeshStruct.setFaceVertex(
-                faceIndex, GeometrySetting.QUAD_CORNER_FIRST, quad[GeometrySetting.QUAD_CORNER_FIRST]);
-        riggedMeshStruct.setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_SECOND, first);
-        riggedMeshStruct.setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD, second);
-        riggedMeshStruct.setFaceVertex(
-                faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, quad[GeometrySetting.QUAD_CORNER_FOURTH]);
-        riggedMeshStruct.setFacePins(faceIndex, 0);
+        for (int i = 0; i <= cutCount; i++) {
 
-        if (!authored)
-            return;
+            boolean last = i == cutCount;
+            int cut = straight ? i : cutCount - 1 - i;
+            int nearTo = last ? second : nearCuts + cut;
+            int farTo = last ? third : farCuts + cut;
+            float toShare = last ? 1f : straight ? resolveCutShare(cut) : 1f - resolveCutShare(cut);
+            int target = i == 0 ? faceIndex : riggedMeshStruct.duplicateFace(faceIndex);
 
-        riggedMeshStruct.setFaceUV(faceIndex, GeometrySetting.QUAD_CORNER_FIRST, uvs[0], uvs[1]);
-        riggedMeshStruct.setFaceUV(faceIndex, GeometrySetting.QUAD_CORNER_SECOND, firstU, firstV);
-        riggedMeshStruct.setFaceUV(faceIndex, GeometrySetting.QUAD_CORNER_THIRD, secondU, secondV);
-        riggedMeshStruct.setFaceUV(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, uvs[fourthUV], uvs[fourthUV + 1]);
-        riggedMeshStruct.setFaceUV(added, GeometrySetting.QUAD_CORNER_FIRST, firstU, firstV);
-        riggedMeshStruct.setFaceUV(added, GeometrySetting.QUAD_CORNER_SECOND, uvs[secondUV], uvs[secondUV + 1]);
-        riggedMeshStruct.setFaceUV(added, GeometrySetting.QUAD_CORNER_THIRD, uvs[thirdUV], uvs[thirdUV + 1]);
-        riggedMeshStruct.setFaceUV(added, GeometrySetting.QUAD_CORNER_FOURTH, secondU, secondV);
+            riggedMeshStruct.setFaceVertex(target, GeometrySetting.QUAD_CORNER_FIRST, nearFrom);
+            riggedMeshStruct.setFaceVertex(target, GeometrySetting.QUAD_CORNER_SECOND, nearTo);
+            riggedMeshStruct.setFaceVertex(target, GeometrySetting.QUAD_CORNER_THIRD, farTo);
+            riggedMeshStruct.setFaceVertex(target, GeometrySetting.QUAD_CORNER_FOURTH, farFrom);
+            riggedMeshStruct.setFacePins(target, 0);
+
+            if (authored) {
+                writeCutUV(riggedMeshStruct, target, GeometrySetting.QUAD_CORNER_FIRST, fromShare, true);
+                writeCutUV(riggedMeshStruct, target, GeometrySetting.QUAD_CORNER_SECOND, toShare, true);
+                writeCutUV(riggedMeshStruct, target, GeometrySetting.QUAD_CORNER_THIRD, toShare, false);
+                writeCutUV(riggedMeshStruct, target, GeometrySetting.QUAD_CORNER_FOURTH, fromShare, false);
+            }
+
+            nearFrom = nearTo;
+            farFrom = farTo;
+            fromShare = toShare;
+        }
     }
 
-    private int resolveMiddle(RiggedMeshStruct riggedMeshStruct, int a, int b) {
+    private void writeCutUV(RiggedMeshStruct riggedMeshStruct, int faceIndex, int corner, float share, boolean near) {
+
+        int from = (near ? GeometrySetting.QUAD_CORNER_FIRST : GeometrySetting.QUAD_CORNER_FOURTH)
+                * EngineSetting.VECTOR2_COMPONENT_COUNT;
+        int to = (near ? GeometrySetting.QUAD_CORNER_SECOND : GeometrySetting.QUAD_CORNER_THIRD)
+                * EngineSetting.VECTOR2_COMPONENT_COUNT;
+
+        riggedMeshStruct.setFaceUV(
+                faceIndex,
+                corner,
+                quadUVScratch[from] + (quadUVScratch[to] - quadUVScratch[from]) * share,
+                quadUVScratch[from + 1] + (quadUVScratch[to + 1] - quadUVScratch[from + 1]) * share);
+    }
+
+    float resolveCutShare(int cut, int cuts, float share) {
+        return cuts == 1 ? share : (cut + 1f) / (cuts + 1f);
+    }
+
+    private float resolveCutShare(int cut) {
+        return resolveCutShare(cut, cutCount, cutShare);
+    }
+
+    private int resolveCuts(RiggedMeshStruct riggedMeshStruct, int a, int b) {
 
         long key = RiggedMeshStruct.toEdgeKey(a, b);
-        int middle = edge2Middle.get(key);
+        int cuts = edge2Middle.get(key);
 
-        if (middle != EngineSetting.INDEX_NOT_FOUND)
-            return middle;
+        if (cuts != EngineSetting.INDEX_NOT_FOUND)
+            return cuts;
 
-        int low = Math.min(a, b);
-        int high = Math.max(a, b);
+        int left = edge2Left.get(key);
+        int right = left == a ? b : a;
+        boolean seam = riggedMeshStruct.isSeam(a, b);
+        int previous = left;
 
-        middle = characterTopologyBranch.addBetween(riggedMeshStruct, low, high, EngineSetting.HALF);
-        edge2Middle.put(key, middle);
-        vertexList.add(middle);
+        cuts = riggedMeshStruct.getVertexCount();
+        edge2Middle.put(key, cuts);
 
-        if (riggedMeshStruct.isSeam(low, high)) {
-            riggedMeshStruct.setSeam(low, high, false);
-            riggedMeshStruct.setSeam(low, middle, true);
-            riggedMeshStruct.setSeam(middle, high, true);
+        if (seam)
+            riggedMeshStruct.setSeam(a, b, false);
+
+        for (int i = 0; i < cutCount; i++) {
+
+            int middle = characterTopologyBranch.addBetween(riggedMeshStruct, left, right, resolveCutShare(i));
+
+            vertexList.add(middle);
+
+            if (seam)
+                riggedMeshStruct.setSeam(previous, middle, true);
+
+            previous = middle;
         }
 
-        return middle;
+        if (seam)
+            riggedMeshStruct.setSeam(previous, right, true);
+
+        return cuts;
     }
 
     // Dissolve Loop \\

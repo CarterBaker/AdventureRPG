@@ -103,6 +103,7 @@ class BlockPieceBranch extends BranchPackage {
                 itemCategoryManager.getItemCategoryIDFromItemCategoryName(ItemSetting.ITEM_CATEGORY_MATERIAL),
                 ItemSetting.BLOCK_PIECE_WEIGHT,
                 true,
+                ItemSetting.ITEM_SHATTERS_NONE,
                 null,
                 new ObjectArrayList<>(),
                 ValueMapStruct.EMPTY,

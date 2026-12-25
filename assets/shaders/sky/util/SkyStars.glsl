@@ -1,12 +1,12 @@
 /*
- * The fixed stars. Every star keeps one place on the star sphere and the sphere turns with the calendar, so
- * constellations hold their shapes and the sky can be steered by: the bright pole star stands still due north at
- * the observer's latitude, a dimmer one marks the south pole, and the rest wheel around them through the night and
- * drift with the seasons. Stars are dealt from a cube of cells laid over the sphere, a dense field of faint points
- * and a sparse field of bright ones drawn as cartoon stars, each with its own brightness, color and twinkle.
- * Twinkling grows toward the horizon where the air is thickest, faint stars drown first in moonlight, and all of
- * them fade as the sky brightens or clouds over. The stars themselves are dealt by StarField, which the editor's
- * space view shares.
+ * The fixed stars. Every star keeps one place on the star sphere, the same from every planet and from space between
+ * them, and the sphere turns with the calendar, so constellations hold their shapes and the sky can be steered by: on a
+ * planet the bright pole star stands still due north at the observer's latitude, a dimmer one marks the south pole, and
+ * the rest wheel around them through the night and drift with the seasons. Stars are dealt from a cube of cells laid
+ * over the sphere, a dense field of faint points and a sparse field of bright ones drawn as cartoon stars, each with
+ * its own brightness, color and twinkle. Twinkling grows toward the horizon where the air is thickest, faint stars
+ * drown first in moonlight, and all of them fade as the sky brightens or clouds over. The stars themselves are dealt by
+ * StarField, which the editor's space view shares.
  */
 
 #include "sky/util/StarField.glsl"
@@ -37,8 +37,6 @@ const float SKY_STAR_BRIGHT_GLOW_SPREAD = 1.4;
 const float SKY_STAR_BRIGHT_TINT        = 0.35;
 const float SKY_STAR_BRIGHT_REACH       = 1.5;
 
-const vec3  SKY_STAR_POLE_NORTH         = vec3(0.0, 0.0, 1.0);
-const vec3  SKY_STAR_POLE_SOUTH         = vec3(0.0, 0.0, -1.0);
 const float SKY_STAR_POLE_NORTH_RADIUS  = 0.0170;
 const float SKY_STAR_POLE_SOUTH_RADIUS  = 0.0120;
 const float SKY_STAR_POLE_NORTH_SEED    = 0.53;
@@ -60,8 +58,9 @@ const float SKY_STAR_OVERCAST_FADE      = 1.0;
 
 float resolveStarVisibility(vec3 dir) {
     float dark  = 1.0 - smoothstep(SKY_STAR_DAYLIGHT_START, SKY_STAR_DAYLIGHT_END, u_skyBlend.z * u_skyAtmosphere.w);
-    float clear = clamp(1.0 - u_skyBlend.w * SKY_STAR_OVERCAST_FADE, 0.0, 1.0);
-    float air   = mix(SKY_STAR_EXTINCTION_FLOOR, 1.0, smoothstep(0.0, SKY_STAR_EXTINCTION_HEIGHT, dir.y));
+    float clear = clamp(1.0 - resolveSkyOvercast() * SKY_STAR_OVERCAST_FADE, 0.0, 1.0);
+    float air   = mix(SKY_STAR_EXTINCTION_FLOOR, 1.0,
+        smoothstep(0.0, SKY_STAR_EXTINCTION_HEIGHT, dir.y + u_skyAtmosphere.x));
 
     return dark * clear * air * resolveSkyBodyHorizon(dir);
 }
@@ -70,7 +69,7 @@ float resolveStarTwinkleAmount(vec3 dir) {
     return mix(
         SKY_STAR_TWINKLE_HORIZON,
         SKY_STAR_TWINKLE_ZENITH,
-        smoothstep(0.0, SKY_STAR_TWINKLE_HEIGHT, dir.y));
+        smoothstep(0.0, SKY_STAR_TWINKLE_HEIGHT, dir.y)) * (1.0 - u_skySpace.x);
 }
 
 float resolveStarTwinkle(float seed, float amount) {
@@ -103,9 +102,8 @@ vec3 resolveStarFieldLight(vec3 sphereDir, float pixelAngle, float twinkleAmount
 }
 
 vec3 drawStarPicture(
-    vec3 color, vec3 dir, vec3 starSphereDir, float radius, float seed,
+    vec3 color, vec3 dir, vec3 starDir, float radius, float seed,
     float pixelAngle, float visibility, float twinkleAmount) {
-    vec3  starDir = transpose(mat3(u_starRotation)) * starSphereDir;
     float twinkle = resolveStarTwinkle(seed, twinkleAmount);
     float size    = radius * (1.0 + SKY_STAR_BRIGHT_PULSE * (twinkle - 1.0));
     vec2  plane   = resolveSkyBodyPlane(dir, starDir);
@@ -136,16 +134,21 @@ vec3 drawBrightStars(
 
     if (star.w > 0.0)
         color = drawStarPicture(
-            color, dir, star.xyz, mix(SKY_STAR_BRIGHT_RADIUS_MIN, SKY_STAR_BRIGHT_RADIUS_MAX, star.w), seed,
+            color, dir, transpose(mat3(u_starRotation)) * star.xyz, mix(SKY_STAR_BRIGHT_RADIUS_MIN, SKY_STAR_BRIGHT_RADIUS_MAX, star.w), seed,
             pixelAngle, visibility, twinkleAmount);
 
+    float poleVisibility = visibility * (1.0 - u_skySpace.x);
+
+    if (poleVisibility <= 0.0)
+        return color;
+
     color = drawStarPicture(
-        color, dir, SKY_STAR_POLE_NORTH, SKY_STAR_POLE_NORTH_RADIUS, SKY_STAR_POLE_NORTH_SEED,
-        pixelAngle, visibility, twinkleAmount);
+        color, dir, u_skyPole.xyz, SKY_STAR_POLE_NORTH_RADIUS, SKY_STAR_POLE_NORTH_SEED,
+        pixelAngle, poleVisibility, twinkleAmount);
 
     return drawStarPicture(
-        color, dir, SKY_STAR_POLE_SOUTH, SKY_STAR_POLE_SOUTH_RADIUS, SKY_STAR_POLE_SOUTH_SEED,
-        pixelAngle, visibility, twinkleAmount);
+        color, dir, -u_skyPole.xyz, SKY_STAR_POLE_SOUTH_RADIUS, SKY_STAR_POLE_SOUTH_SEED,
+        pixelAngle, poleVisibility, twinkleAmount);
 }
 
 vec3 drawStars(vec3 color, vec3 dir, float pixelAngle) {

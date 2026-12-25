@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
@@ -16,10 +17,12 @@ import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.savepipeline.SaveSetting;
+import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -34,20 +37,27 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class PlayerRestoreBranch extends BranchPackage {
 
     /*
-     * Applies a character save to a window's player in place. The save is fully validated first, so a stale one changes
-     * nothing; the location is wrapped into world bounds; inventory restores leniently, logging and skipping items that
-     * no longer exist or fit. The race and gender a save names are taken on first, so the appearance restores onto
-     * their model; a save older than them keeps the being's own. The discoveries a save holds replace the being's, each
-     * recorded through ProgressionManager as it was first found; a save older than them leaves none. The away life a
-     * save holds is read into the record given; a save older than it leaves a character never yet seen, which makes
-     * nothing of the time before. A look — a character and inventory without a place — restores onto any being the same
-     * way.
+     * Applies a character save to a window's player in place. The save is
+     * fully validated first, so a stale one changes nothing; the player is
+     * carried to the planet it was saved on, the location wrapped into its
+     * bounds; inventory restores leniently, logging and skipping items that no
+     * longer exist or fit. The race and gender a save names are taken on
+     * first, so the appearance restores onto their model; a save older than
+     * them keeps the being's own. The discoveries a save holds replace the
+     * being's, each recorded through ProgressionManager as it was first found;
+     * a save older than them leaves none. The away life a save holds is read
+     * into the record given; a save older than it leaves a character never yet
+     * seen, which makes nothing of the time before. A look — a character and
+     * inventory without a place — restores onto any being the same way.
      */
 
     // Internal
     private FeatureManager featureManager;
     private RaceManager raceManager;
     private GenderManager genderManager;
+    private PlayerManager playerManager;
+    private UniverseManager universeManager;
+    private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private ProgressionManager progressionManager;
     private ItemArpgBranch itemArpgBranch;
@@ -60,6 +70,9 @@ class PlayerRestoreBranch extends BranchPackage {
         this.featureManager = get(FeatureManager.class);
         this.raceManager = get(RaceManager.class);
         this.genderManager = get(GenderManager.class);
+        this.playerManager = get(PlayerManager.class);
+        this.universeManager = get(UniverseManager.class);
+        this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
@@ -107,6 +120,8 @@ class PlayerRestoreBranch extends BranchPackage {
                 ArpgUtility.validateInt(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_X),
                 ArpgUtility.validateInt(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_Z));
 
+        playerManager.enterWorld(playerEntityInstance, worldManager.getWorldHandleFromWorldName(
+                ArpgUtility.validateString(locationArpg, SaveSetting.PLAYER_SAVE_KEY_WORLD)));
         playerEntityInstance.setLocation(
                 WorldWrapUtility.wrapAroundChunk(parseVector(locationArpg, SaveSetting.PLAYER_SAVE_KEY_POSITION)),
                 WorldWrapUtility.wrapAroundWorld(playerEntityInstance.getWorldHandle(), chunkCoordinate));
@@ -375,12 +390,12 @@ class PlayerRestoreBranch extends BranchPackage {
     private boolean isPlayerValid(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
         return ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_LOCATION)
                 && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
-                && isLocationValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_LOCATION), playerEntityInstance)
+                && isLocationValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_LOCATION))
                 && isCharacterValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
                         playerEntityInstance);
     }
 
-    private boolean isLocationValid(ArpgObjectStruct locationArpg, EntityInstance playerEntityInstance) {
+    private boolean isLocationValid(ArpgObjectStruct locationArpg) {
 
         if (!ArpgUtility.hasString(locationArpg, SaveSetting.PLAYER_SAVE_KEY_WORLD)
                 || !ArpgUtility.hasObject(locationArpg, SaveSetting.PLAYER_SAVE_KEY_CHUNK))
@@ -388,8 +403,9 @@ class PlayerRestoreBranch extends BranchPackage {
 
         ArpgObjectStruct chunkArpg = locationArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHUNK);
 
-        return locationArpg.get(SaveSetting.PLAYER_SAVE_KEY_WORLD).getAsString()
-                .equals(playerEntityInstance.getWorldHandle().getWorldName())
+        String worldName = locationArpg.get(SaveSetting.PLAYER_SAVE_KEY_WORLD).getAsString();
+
+        return universeManager.hasPlanet(worldName) && worldManager.hasPlanetFile(worldName)
                 && ArpgUtility.hasNumber(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_X)
                 && ArpgUtility.hasNumber(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_Z)
                 && isVectorValid(locationArpg, SaveSetting.PLAYER_SAVE_KEY_POSITION);
@@ -553,5 +569,4 @@ class PlayerRestoreBranch extends BranchPackage {
                 ArpgUtility.validateFloat(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_Y),
                 ArpgUtility.validateFloat(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_Z));
     }
-
 }

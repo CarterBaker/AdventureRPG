@@ -40,7 +40,8 @@ class RenderSystem extends SystemPackage {
     /*
      * Drives all draw submission and flushing for a window's render queue —
      * depth-sorted batches, retained draws, screen passes, and skinned characters. A target's
-     * per-frame and retained batches draw merged by depth band, the frame's first within a band. Each render
+     * per-frame and retained batches draw merged by depth band, the frame's first within a band, and the bands
+     * laid over the skinned characters after them, so what blends there blends over a character too. Each render
      * target pass and each shader batch inside it is a profiler GPU scope,
      * and every draw is counted against it. The screen clears to nothing on
      * a transparent window and to black on any other, and screen passes lay
@@ -116,8 +117,9 @@ class RenderSystem extends SystemPackage {
             RenderGLSLUtility.clearBuffer(clearColor.r, clearColor.g, clearColor.b, clearColor.a);
             RenderGLSLUtility.clearDepthBuffer();
 
-            drawDepthSortedBatches(renderQueueHandle, targetFBOInstance, osWindowInstance);
+            drawDepthSortedBatches(renderQueueHandle, targetFBOInstance, osWindowInstance, false);
             drawSkinnedBatches(renderQueueHandle, targetFBOInstance, osWindowInstance);
+            drawDepthSortedBatches(renderQueueHandle, targetFBOInstance, osWindowInstance, true);
 
             compositeRenderSystem.draw(renderQueueHandle, targetFBOInstance, osWindowInstance);
             targetFBOInstance.unbind();
@@ -157,7 +159,8 @@ class RenderSystem extends SystemPackage {
     private void drawDepthSortedBatches(
             RenderQueueHandle renderQueueHandle,
             FBOInstance fboInstance,
-            WindowInstance windowInstance) {
+            WindowInstance windowInstance,
+            boolean overSkinned) {
 
         IntArrayList depthOrder = renderQueueHandle.fbo2DepthOrder.get(fboInstance);
 
@@ -178,11 +181,17 @@ class RenderSystem extends SystemPackage {
                     ? retainedDepthOrder.getInt(retainedIndex)
                     : Integer.MAX_VALUE;
 
+            boolean drawn = Math.min(frameDepth, retainedDepth) >= RenderSetting.DEPTH_OVER_SKINNED == overSkinned;
+
             if (frameDepth <= retainedDepth) {
-                drawBatches(depth2BatchList.get(frameDepth), windowInstance);
+                if (drawn)
+                    drawBatches(depth2BatchList.get(frameDepth), windowInstance);
+
                 frameIndex++;
             } else {
-                drawBatches(retainedTargetStruct.getDepthBatchList(retainedIndex), windowInstance);
+                if (drawn)
+                    drawBatches(retainedTargetStruct.getDepthBatchList(retainedIndex), windowInstance);
+
                 retainedIndex++;
             }
         }
@@ -376,7 +385,7 @@ class RenderSystem extends SystemPackage {
             MaskStruct maskStruct,
             WindowInstance windowInstance) {
 
-        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getShownRenderQueueHandle();
 
         if (renderQueueHandle == null || renderQueueHandle.isRenderBufferFull() || fboInstance == null)
             return;
@@ -432,7 +441,7 @@ class RenderSystem extends SystemPackage {
             int depth,
             WindowInstance windowInstance) {
 
-        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getShownRenderQueueHandle();
 
         if (renderQueueHandle == null || fboInstance == null || !renderQueueHandle.claimRetainedCall())
             return;
@@ -474,7 +483,7 @@ class RenderSystem extends SystemPackage {
 
     void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct, WindowInstance windowInstance, int order) {
 
-        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getShownRenderQueueHandle();
 
         if (renderQueueHandle == null || renderQueueHandle.isRenderBufferFull())
             return;
@@ -563,7 +572,7 @@ class RenderSystem extends SystemPackage {
             FBOInstance fboInstance,
             WindowInstance windowInstance) {
 
-        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getShownRenderQueueHandle();
 
         if (renderQueueHandle == null || fboInstance == null)
             return;
@@ -604,7 +613,7 @@ class RenderSystem extends SystemPackage {
 
     void ensureTargetQueued(FBOInstance fboInstance, WindowInstance windowInstance) {
 
-        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getShownRenderQueueHandle();
 
         if (renderQueueHandle == null || fboInstance == null)
             return;

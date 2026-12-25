@@ -24,7 +24,10 @@ public class ToolSetting {
     public static final String TOOL_CREASE = "Crease";
     public static final String TOOL_RELAX = "Relax";
     public static final String TOOL_FLATTEN = "Flatten";
+    public static final String TOOL_CLAY = "Clay";
+    public static final String TOOL_GRAB = "Grab";
     public static final String TOOL_NUDGE = "Nudge";
+    public static final String TOOL_MASK = "Mask";
     public static final String TOOL_RAISE = "Raise";
     public static final String TOOL_LOWER = "Lower";
     public static final String TOOL_TOPOLOGY = "Topology";
@@ -83,8 +86,11 @@ public class ToolSetting {
     public static final String CHARACTER_EDITOR_LABEL_GRAB = "Grab  (G)";
     public static final String CHARACTER_EDITOR_LABEL_ROTATE = "Rotate  (R)";
     public static final String CHARACTER_EDITOR_LABEL_SCALE = "Scale  (S)";
+    public static final String CHARACTER_EDITOR_LABEL_SLIDE = "Edge Slide  (G G)";
     public static final String CHARACTER_EDITOR_HEADER_GEOMETRY = "Geometry";
     public static final String CHARACTER_EDITOR_LABEL_EXTRUDE = "Extrude  (E)";
+    public static final String CHARACTER_EDITOR_LABEL_INSET = "Inset  (I)";
+    public static final String CHARACTER_EDITOR_LABEL_BEVEL = "Bevel  (Ctrl+B)";
     public static final String CHARACTER_EDITOR_LABEL_DUPLICATE = "Duplicate  (Shift+D)";
     public static final String CHARACTER_EDITOR_LABEL_DELETE_VERTICES = "Delete Vertices  (X)";
     public static final String CHARACTER_EDITOR_LABEL_DELETE_FACES = "Delete Faces";
@@ -92,6 +98,7 @@ public class ToolSetting {
     public static final String CHARACTER_EDITOR_LABEL_SYMMETRIZE_NEGATIVE = "Symmetrize  -X to +X";
     public static final String CHARACTER_TOPOLOGY_HEADER_FACES = "Faces";
     public static final String CHARACTER_EDITOR_LABEL_MAKE_FACE = "Make Face  (F)";
+    public static final String CHARACTER_EDITOR_LABEL_BRIDGE = "Bridge Edges  (Ctrl+E)";
     public static final String CHARACTER_EDITOR_LABEL_MERGE = "Merge at Center  (M)";
     public static final String CHARACTER_TOPOLOGY_LABEL_MERGE_DISTANCE = "Merge by Distance";
     public static final String CHARACTER_EDITOR_LABEL_SUBDIVIDE = "Subdivide Faces";
@@ -131,9 +138,13 @@ public class ToolSetting {
     public static final String CHARACTER_EDITOR_LABEL_HIDE = "Hide  (H)";
     public static final String CHARACTER_EDITOR_LABEL_HIDE_UNSELECTED = "Hide Unselected  (Shift+H)";
     public static final String CHARACTER_EDITOR_LABEL_REVEAL = "Reveal  (Alt+H)";
+    public static final String CHARACTER_EDITOR_HEADER_MASK = "Mask";
+    public static final String CHARACTER_EDITOR_LABEL_MASK_INVERT = "Invert Mask  (Ctrl+I)";
+    public static final String CHARACTER_EDITOR_LABEL_MASK_CLEAR = "Clear Mask  (Alt+M)";
     public static final String CHARACTER_EDITOR_HEADER_POSE = "Pose";
     public static final String CHARACTER_EDITOR_LABEL_POSE_RESET = "Reset Pose  (Alt+R)";
     public static final String CHARACTER_RIG_HEADER_ACTIONS = "Rig";
+    public static final String CHARACTER_RIG_LABEL_EXTRUDE = "Extrude Bone  (E)";
     public static final String CHARACTER_RIG_LABEL_RIG_NEW = "New Rig For The Model";
     public static final String CHARACTER_RIG_LABEL_RIG_OWN = "Rig Of Its Own";
     public static final String CHARACTER_RIG_LABEL_DIGITS = "Rig Digits";
@@ -261,6 +272,8 @@ public class ToolSetting {
     public static final float TOOL_HAIR_WIDTH_DEFAULT = 20f;
     public static final String[] TOOL_SHAPE_NAMES = { "Sphere", "Cube", "Cylinder", "Plane" };
     public static final int TOOL_SHAPE_DEFAULT = 0;
+    public static final String[] TOOL_ELEMENT_NAMES = { "Vertices", "Edges", "Faces" };
+    public static final int TOOL_ELEMENT_DEFAULT = 0;
     public static final String[] TOOL_PIECE_NAMES = { "Full Block", "Partial Block" };
     public static final int TOOL_PIECE_FULL = 0;
     public static final String[] TOOL_COMB_NAMES = { "Back and Down", "Forward and Up" };
@@ -292,7 +305,12 @@ public class ToolSetting {
     public static final String TOOL_OPTION_SHAPE = "Shape";
     public static final String TOOL_OPTION_DEPTH = "Depth";
     public static final String TOOL_OPTION_SPACING = "Spacing";
+    public static final String TOOL_OPTION_ELEMENT = "Select By";
     public static final String TOOL_OPTION_PIECE = "Piece";
+
+    // Typed Number Struct
+    public static final int TYPED_NUMBER_DIGITS = 10;
+    public static final String TYPED_NUMBER_POINT = ".";
 
     // Tool Option Struct
     public static final float TOOL_OPTION_PRECISION = 100f;
@@ -328,21 +346,29 @@ public class ToolSetting {
     public static final float NODE_GRAPH_PICKED_ALPHA = 0.45f;
     public static final float NODE_GRAPH_NODE_ALPHA = 1f;
 
+    // Editor Input System
+    public static final float OPTION_PULL_PIXELS = 400f;
+
     // View Camera System
     public static final int VIEW_CAMERA_BUTTON_ORBIT = Buttons.LEFT;
     public static final int VIEW_CAMERA_BUTTON_PAN = Buttons.RIGHT;
+    public static final int VIEW_CAMERA_BUTTON_NAVIGATE = Buttons.MIDDLE;
+    public static final String VIEW_CAMERA_SHORTCUT_SLIDE = "Tools/SlideView";
+    public static final String VIEW_CAMERA_SHORTCUT_ZOOM = "Tools/ZoomView";
     public static final float VIEW_CAMERA_DISTANCE_MIN = 0.15f;
     public static final float VIEW_CAMERA_SURFACE_DISTANCE_MIN = 0.0005f;
     public static final float VIEW_CAMERA_DISTANCE_MAX = 8f;
     public static final float VIEW_CAMERA_ORBIT_DEGREES_PER_PIXEL = 0.4f;
     public static final float VIEW_CAMERA_ZOOM_FACTOR = 1.08f;
+    public static final float VIEW_CAMERA_ZOOM_NOTCHES_PER_PIXEL = 0.08f;
+    public static final float VIEW_CAMERA_ORTHOGRAPHIC_REACH_RADII = 6f;
     public static final float VIEW_CAMERA_NEAR_SHARE = 0.02f;
     public static final float VIEW_CAMERA_NEAR_MIN = 0.001f;
     public static final float VIEW_CAMERA_INITIAL_YAW_DEGREES = 35f;
     public static final float VIEW_CAMERA_INITIAL_PITCH_DEGREES = 18f;
-    public static final float VIEW_CAMERA_VERTICAL_LEAN = 0.02f;
 
     // View Camera State Struct
+    public static final float VIEW_CAMERA_VERTICAL_LEAN = 0.0005f;
     public static final float VIEW_CAMERA_DISTANCE_DEFAULT = 2.2f;
 
     // View Gizmo System

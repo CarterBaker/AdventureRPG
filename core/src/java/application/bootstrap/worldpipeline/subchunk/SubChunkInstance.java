@@ -39,8 +39,9 @@ public class SubChunkInstance extends WorldRenderInstance {
      * moment its block or sub-block mask changes, so an ore never outlives the
      * rock that held it. The world spawn
      * palette is made only when a spot someone lives at is first recorded here,
-     * so a subchunk nobody lives in carries none. Writes happen under the
-     * chunk's lock.
+     * so a subchunk nobody lives in carries none. One holding a block that
+     * melts keeps the day each part of it was last melted, made as the first
+     * such block is written. Writes happen under the chunk's lock.
      */
 
     // Internal
@@ -63,6 +64,10 @@ public class SubChunkInstance extends WorldRenderInstance {
 
     // Content
     private boolean contained;
+
+    // Melting
+    private boolean melting;
+    private double[] meltDays;
 
     // Block Type Composition
     private ReferenceOpenHashSet<DynamicGeometryType> containedBlockTypes;
@@ -200,6 +205,7 @@ public class SubChunkInstance extends WorldRenderInstance {
 
         populated = false;
         covered = false;
+        melting = false;
         contained = false;
     }
 
@@ -476,6 +482,32 @@ public class SubChunkInstance extends WorldRenderInstance {
 
     public boolean hasCoverage() {
         return covered;
+    }
+
+    // Melting \\
+
+    public void beginMelting() {
+
+        if (melting)
+            return;
+
+        if (meltDays == null)
+            meltDays = new double[WorldSetting.MELT_PHASES];
+
+        Arrays.fill(meltDays, 0.0);
+        melting = true;
+    }
+
+    public boolean isMelting() {
+        return melting;
+    }
+
+    public double getMeltDay(int phase) {
+        return meltDays[phase];
+    }
+
+    public void setMeltDay(int phase, double day) {
+        meltDays[phase] = day;
     }
 
     // Content \\

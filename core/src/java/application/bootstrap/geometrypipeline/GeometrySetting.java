@@ -41,6 +41,7 @@ public class GeometrySetting {
     public static final int SUB_CELL_COLUMN_FRONT_EMPTY = 0;
     public static final int SUB_CELL_COLUMN_FRONT_NATURAL = 1;
     public static final int SUB_CELL_COLUMN_FRONT_ARTIFICIAL = 2;
+    public static final int SUB_CELL_COLUMN_FRONT_SKY = 3;
     public static final int SUB_CELL_COLUMN_FRONT_SHIFT = 2;
     public static final int SUB_CELL_SIDE_SIGN_STEP = 2;
     public static final int SUB_CELL_FRONT_OCTANT = 0;
@@ -58,6 +59,7 @@ public class GeometrySetting {
     public static final int QUAD_RECORD_TEXEL_INTS = 4;
     public static final int QUAD_RECORD_SOLID_INTS = 12;
     public static final int QUAD_RECORD_TILE_SHIFT = 16;
+    public static final int QUAD_RECORD_SKY_SHIFT = QUAD_RECORD_TILE_SHIFT - 1;
     public static final int QUAD_RECORD_STREAM_WORD_BITS = 24;
     public static final int QUAD_RECORD_STREAM_WORD_MASK = (1 << QUAD_RECORD_STREAM_WORD_BITS) - 1;
     public static final int QUAD_RECORD_STREAM_SECOND_LOW_SHIFT = Integer.SIZE - QUAD_RECORD_STREAM_WORD_BITS;
@@ -121,6 +123,7 @@ public class GeometrySetting {
     public static final int RIGGED_MESH_NORMAL_SCALE = 511;
     public static final int RIGGED_MESH_NORMAL_MASK = 0x3FF;
     public static final int RIGGED_MESH_NORMAL_BITS = 10;
+    public static final float REFLECTION_SHARE = 2f;
     public static final int RIGGED_MESH_TILE_LIMIT = 65536;
     public static final int RIGGED_MESH_BONE_LIMIT = 256;
     public static final int RIGGED_MESH_TILE_INTS = 2;
@@ -266,6 +269,12 @@ public class GeometrySetting {
     public static final String MESH_KEY_VALUES = "values";
     public static final String MESH_KEY_DELTAS = "deltas";
     public static final String MESH_KEY_NORMALS = "normals";
+    public static final String MESH_KEY_AUTHORED_NORMALS = "authored_normals";
+    public static final String MESH_KEY_STAMPS = "stamps";
+    public static final String MESH_KEY_QUAD_STAMPS = "quad_stamps";
+    public static final String MESH_STAMP_KEY_NAME = "name";
+    public static final String MESH_STAMP_KEY_SIDE = "side";
+    public static final String MESH_STAMP_KEY_STAMP = "stamp";
 
     // Rig Files
     public static final String RIG_KEY_BONES = "bones";

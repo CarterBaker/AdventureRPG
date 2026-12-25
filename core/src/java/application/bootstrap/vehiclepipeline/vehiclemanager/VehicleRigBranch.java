@@ -21,22 +21,31 @@ import engine.util.mathematics.vectors.Vector3;
 class VehicleRigBranch extends BranchPackage {
 
     /*
-     * A vehicle's drives and rudder. Every drive it carries adds to one propulsion: sails set and drawing, motors
-     * running and an envelope holding gas. Once a step the wheel or the console swings the rudder while the helm is
-     * held over, but only while someone stands at the helm, every anchor is aboard and something drives the vehicle;
-     * otherwise the rudder swings free with the sea running across the hull, so a vehicle under way with no hand at the
-     * helm wanders where the wind and waves turn it. The motors run only while a hand stands at the helm with the
-     * anchors aboard, starting at full ahead as the helm is taken, the throttle opened ahead or closed astern by the
-     * helmsman's input, and their blades turn as fast as they run; the envelope's gas is let in or out toward what the
-     * helmsman asks and is held where it stands once the helm is left. Every sail is set or taken in at its hoist rate,
-     * and every mast's yards brace toward the angle that draws the most drive from the wind across the deck, within
-     * their limit. Every sub-step each sail is pushed along its face by the wind it meets, the wind over the grid less
-     * the sail's own motion, at the pressure that wind has across the face, scaled by how far the sail is set, through
-     * its centre high above the hull, so a press of canvas heels the hull over and canvas taken aback drives it astern;
-     * each motor thrusts along the length, swung with the rudder so it steers the vehicle in the air as on the water,
-     * by the disc its blades sweep; the envelope lifts through its centre by the gas it holds, less as the air thins
-     * with height, and drags through the air; and the rudder under the stern pushes across the hull by the water
-     * streaming past it, which only bites while the hull makes way.
+     * A vehicle's drives and rudder. Every drive it carries adds to one
+     * propulsion: sails set and drawing, motors running, an envelope holding
+     * gas and a star drive. Once a step the wheel or the console swings the
+     * rudder while the helm is held over, but only while someone stands at the
+     * helm, every anchor is aboard and something drives the vehicle; otherwise
+     * the rudder swings free with the sea running across the hull, so a
+     * vehicle under way with no hand at the helm wanders where the wind and
+     * waves turn it. The motors run only while a hand stands at the helm with
+     * the anchors aboard, starting at full ahead as the helm is taken, the
+     * throttle opened ahead or closed astern by the helmsman's input, and
+     * their blades turn as fast as they run; the envelope's gas is let in or
+     * out toward what the helmsman asks and is held where it stands once the
+     * helm is left. Every sail is set or taken in at its hoist rate, and every
+     * mast's yards brace toward the angle that draws the most drive from the
+     * wind across the deck, within their limit. Every sub-step each sail is
+     * pushed along its face by the wind it meets, the wind over the grid less
+     * the sail's own motion, at the pressure that wind has across the face,
+     * scaled by how far the sail is set, through its centre high above the
+     * hull, so a press of canvas heels the hull over and canvas taken aback
+     * drives it astern; each motor thrusts along the length, swung with the
+     * rudder so it steers the vehicle in the air as on the water, by the disc
+     * its blades sweep; the envelope lifts through its centre by the gas it
+     * holds, less as the air thins with height, and drags through the air; and
+     * the rudder under the stern pushes across the hull by the water streaming
+     * past it, which only bites while the hull makes way.
      */
 
     // Internal
@@ -110,7 +119,11 @@ class VehicleRigBranch extends BranchPackage {
     }
 
     private boolean isMotorRunning(VehicleInstance vehicleInstance) {
-        return vehicleInstance.getVehicleHandle().getMotorCount() > 0 && vehicleInstance.getHelmsman() != null
+
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
+
+        return (vehicleHandle.getMotorCount() > 0 || vehicleHandle.hasStarDrive())
+                && vehicleInstance.getHelmsman() != null
                 && !vehicleInstance.isMoored();
     }
 

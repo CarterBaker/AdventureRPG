@@ -1,15 +1,19 @@
 #version 330 core
 
 /*
- * The space round a globe world in the World Editor and the World Map, drawn after the globe with the globe's own
- * rays and to scale: the game's own star field turned by the sidereal clock, the sun at its true direction and
- * apparent size with its glare, the moon at its distance and radius lit in its phase and eclipsed in the world's
- * shadow, and the air over the globe single-scattered by Rayleigh and Mie, marched along each ray and toward the
- * sun, then exposed. Each body is drawn only while its layer's eye is open.
+ * The space round a globe world in the World Editor and the World Map, drawn
+ * after the globe with the globe's own rays and to scale: the game's own star
+ * field turned by the sidereal clock, the sun at its true direction and
+ * apparent size with its glare, every moon at its distance and radius lit in
+ * its phase and eclipsed in the world's shadow, the rings round its equator,
+ * and the air over the globe single-scattered by Rayleigh and Mie, marched
+ * along each ray and toward the sun, then exposed. Each body is drawn only
+ * while its layer's eye is open.
  */
 
 #include "sky/util/StarField.glsl"
 #include "includes/Angles.glsl"
+#include "includes/PlanetRing.glsl"
 #include "editor/includes/GlobeView.glsl"
 
 in vec2 vQuadUV;
@@ -18,14 +22,18 @@ uniform float u_pixelAngle;
 
 uniform float u_showStars;
 uniform float u_showSun;
-uniform float u_showMoon;
 uniform float u_showAtmosphere;
 
 uniform float u_siderealTurn;
 uniform vec3  u_sunDirection;
+uniform vec3  u_starColor;
 uniform float u_sunRadius;
-uniform vec3  u_moonCenter;
-uniform float u_moonRadius;
+uniform vec4  u_moonBodies[ENGINE_PLANET_MAX_MOONS];
+uniform vec4  u_moonColors[ENGINE_PLANET_MAX_MOONS];
+uniform int   u_moonCount;
+uniform vec4  u_ringSpans[ENGINE_PLANET_MAX_RINGS];
+uniform vec4  u_ringColors[ENGINE_PLANET_MAX_RINGS];
+uniform int   u_ringCount;
 uniform sampler2D u_moonTexture;
 
 uniform float u_atmosphereHeight;
@@ -58,6 +66,7 @@ const float NO_HIT              = 1e30;
 const float STAR_PIXEL_SHARE    = 0.6;
 const float SUN_LIMB_DARKENING  = 0.4;
 const float MOON_FACING_BIAS    = 1e-4;
+const float RING_MIN_SLOPE      = 1e-5;
 
 vec2 crossSphere(vec3 origin, vec3 ray, vec3 center, float radius) {
     vec3  offset = origin - center;
@@ -117,7 +126,7 @@ vec3 drawSun(vec3 ray) {
     float body  = (1.0 - smoothstep(1.0 - u_pixelAngle / disc, 1.0, limb)) * (1.0 - SUN_LIMB_DARKENING * limb * limb);
     float glare = u_sunGlow * exp(-apart / (disc * u_sunGlowSpread));
 
-    return u_sunColor * (body * u_sunIntensity + glare);
+    return u_sunColor * u_starColor * (body * u_sunIntensity + glare);
 }
 
 float worldShadow(vec3 point) {
@@ -131,18 +140,34 @@ float worldShadow(vec3 point) {
     return 1.0 - smoothstep(1.0 - u_sunRadius * -along, 1.0 + u_sunRadius * -along, apart);
 }
 
-vec3 drawMoon(vec3 point) {
-    vec3  normal  = normalize(point - u_moonCenter);
-    vec3  facing  = normalize(-u_moonCenter);
+vec3 drawMoon(vec3 point, int moon) {
+    vec3  center  = u_moonBodies[moon].xyz;
+    vec3  normal  = normalize(point - center);
+    vec3  facing  = normalize(-center);
     vec3  right   = normalize(cross(vec3(0.0, 1.0, 0.0), facing));
     vec3  up      = cross(facing, right);
     vec2  plane   = vec2(dot(normal, right), dot(normal, up)) * sign(dot(normal, facing) + MOON_FACING_BIAS);
-    vec3  picture = texture(u_moonTexture, 0.5 + 0.5 * plane * u_moonPictureFill).rgb;
+    vec3  picture = texture(u_moonTexture, 0.5 + 0.5 * plane * u_moonPictureFill).rgb * u_moonColors[moon].rgb;
     float lit     = max(dot(normal, u_sunDirection), 0.0);
     float shadow  = worldShadow(point);
     vec3  sunlit  = picture * lit * mix(vec3(1.0), u_moonEclipseTint, shadow);
 
-    return sunlit * u_moonBrightness + picture * u_moonEarthshine;
+    return sunlit * u_starColor * u_moonBrightness + picture * u_moonEarthshine;
+}
+
+vec4 drawRing(vec3 ray, float limit) {
+    if (u_ringCount == 0 || abs(ray.y) < RING_MIN_SLOPE)
+        return vec4(0.0);
+
+    float reach = -u_globeCamera.y / ray.y;
+
+    if (reach <= 0.0 || reach >= limit)
+        return vec4(0.0);
+
+    vec3 point = u_globeCamera + ray * reach;
+    vec4 ring  = resolvePlanetRing(length(point), u_ringSpans, u_ringColors, u_ringCount);
+
+    return vec4(ring.rgb * resolvePlanetShade(point, u_sunDirection), ring.a);
 }
 
 vec2 sunwardDepth(vec3 point) {
@@ -203,7 +228,7 @@ vec4 scatterAir(vec3 origin, vec3 ray, float limit) {
     float phaseR     = RAYLEIGH_PHASE * (1.0 + cosine * cosine);
     float phaseM     = 3.0 / (8.0 * PI) * ((1.0 - g * g) * (1.0 + cosine * cosine))
         / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * cosine, 1.5));
-    vec3  light      = u_sunIntensity * (rayleigh * scatterR * phaseR + mie * scatterM * phaseM);
+    vec3  light      = u_sunIntensity * u_starColor * (rayleigh * scatterR * phaseR + mie * scatterM * phaseM);
     vec3  throughput = exp(-(extinctionR * viewDepth.x + extinctionM * viewDepth.y));
 
     return vec4(light, dot(throughput, vec3(1.0 / 3.0)));
@@ -217,22 +242,38 @@ void main() {
     vec2  ndc   = vQuadUV * 2.0 - 1.0;
     vec3  ray   = resolveGlobeRay(ndc);
     float globe = strikeSphere(u_globeCamera, ray, vec3(0.0), 1.0);
-    float moon  = u_showMoon > 0.5 ? strikeSphere(u_globeCamera, ray, u_moonCenter, u_moonRadius) : NO_HIT;
-    vec4  air   = u_showAtmosphere > 0.5 ? scatterAir(u_globeCamera, ray, min(globe, moon)) : vec4(0.0, 0.0, 0.0, 1.0);
+    float moon  = NO_HIT;
+    int   which = 0;
+
+    for (int i = 0; i < u_moonCount; i++) {
+        float hit = strikeSphere(u_globeCamera, ray, u_moonBodies[i].xyz, u_moonBodies[i].w);
+
+        if (hit < moon) {
+            moon  = hit;
+            which = i;
+        }
+    }
+
+    float body = min(globe, moon);
+    vec4  air  = u_showAtmosphere > 0.5 ? scatterAir(u_globeCamera, ray, body) : vec4(0.0, 0.0, 0.0, 1.0);
+    vec4  ring = drawRing(ray, body);
 
     if (moon < globe) {
-        vec3 color = drawMoon(u_globeCamera + ray * moon) * air.a + air.rgb;
-        FragColor  = vec4(expose(color), 1.0);
+        vec3 color = drawMoon(u_globeCamera + ray * moon, which) * air.a + air.rgb;
+        FragColor  = vec4(mix(expose(color), ring.rgb, ring.a), 1.0);
         return;
     }
 
     if (globe < NO_HIT) {
-        float cover = 1.0 - air.a;
+        float airCover = 1.0 - air.a;
+        float cover    = 1.0 - air.a * (1.0 - ring.a);
 
         if (cover <= 0.0)
             discard;
 
-        FragColor = vec4(min(expose(air.rgb) / cover, vec3(1.0)), cover);
+        vec3 haze = airCover > 0.0 ? min(expose(air.rgb) / airCover, vec3(1.0)) : vec3(0.0);
+
+        FragColor = vec4((haze * airCover * (1.0 - ring.a) + ring.rgb * ring.a) / cover, cover);
         return;
     }
 
@@ -244,5 +285,5 @@ void main() {
     if (u_showSun > 0.5)
         space += drawSun(ray);
 
-    FragColor = vec4(expose(space * air.a + air.rgb), 1.0);
+    FragColor = vec4(mix(expose(space * air.a + air.rgb), ring.rgb, ring.a), 1.0);
 }

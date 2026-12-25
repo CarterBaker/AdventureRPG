@@ -64,7 +64,8 @@ class ShipwrightStyleBranch extends BranchPackage {
         mapParts(ShipStyleSlot.SPARS, ShipwrightSetting.SHIP_PART_BOWSPRIT, ShipwrightSetting.SHIP_PART_FLAG_STAFF,
                 ShipwrightSetting.SHIP_PART_FAN_PYLONS, ShipwrightSetting.SHIP_PART_LADDER_RAILS,
                 ShipwrightSetting.SHIP_PART_WHEEL);
-        mapParts(ShipStyleSlot.GLASS, ShipwrightSetting.SHIP_PART_GLASS, ShipwrightSetting.SHIP_PART_GLASS_FLOOR);
+        mapParts(ShipStyleSlot.GLASS, ShipwrightSetting.SHIP_PART_GLASS, ShipwrightSetting.SHIP_PART_GLASS_FLOOR,
+                ShipwrightSetting.SHIP_PART_STAR_DRIVE);
         mapParts(ShipStyleSlot.RIGGING, ShipwrightSetting.SHIP_PART_STAYS, ShipwrightSetting.SHIP_PART_TETHERS,
                 ShipwrightSetting.SHIP_PART_BOARDING_ROPES);
 

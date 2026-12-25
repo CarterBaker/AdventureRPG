@@ -266,6 +266,11 @@ public class CharacterViewPoseSystem extends SystemPackage implements ViewCamera
     }
 
     @Override
+    public boolean takesOrthographic() {
+        return true;
+    }
+
+    @Override
     public float getBoundingRadius() {
         return raceData.getModelHeight() * CharacterEditorSetting.CHARACTER_VIEW_FRAME_HEIGHT_SHARE;
     }

@@ -15,7 +15,7 @@ set every grid draws and samples. `OceanPipeline` is created after the calendar 
 
 | Folder | Holds |
 |---|---|
-| `tidemanager/` | `TideManager`: moon and sun placed by the global clock, two bulges each, the surface published as a height and as quantized liquid levels held a lead above it |
+| `tidemanager/` | `TideManager`: every moon of the planet and its star placed by the global clock, two bulges each, the surface published as a height and as quantized liquid levels held a lead above it |
 | `turbulencemanager/`, `turbulence/` | `TurbulenceManager` (each grid's sea state from local and nearby weather, the ocean clock); `TurbulenceInstance` |
 | `exposuremanager/`, `exposure/` | `ExposureManager` (cached open-water share per world cell, probed nearest first under a budget), `ExposureProbeBranch`; `ExposureInstance` |
 | `wavemanager/`, `wave/` | `WaveManager` (wave set, phases, submersion, the CPU sample methods), `WaveBufferSystem` (ocean UBO); `WaveInstance` |

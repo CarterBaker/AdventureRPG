@@ -459,7 +459,7 @@ class CharacterPaintBranch extends BranchPackage {
             CharacterPaintCanvasInstance characterPaintCanvasInstance = strokeCanvases.get(i);
             ImageDocumentInstance layerImageDocumentInstance =
                     characterPaintCanvasInstance.getLayer(characterPaintCanvasInstance.getActiveLayer());
-            boolean painted = !layerImageDocumentInstance.getStepBeforeColors().isEmpty();
+            boolean painted = !layerImageDocumentInstance.getStepBeforeTiles().isEmpty();
 
             imageManager.endStroke(layerImageDocumentInstance);
 

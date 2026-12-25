@@ -24,7 +24,8 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
      * of the way (never drawn, picked, reached or selected, their faces
      * left out of the preview, kept through edits that keep the vertex
      * count, and every one shown again when an undo or a revert renumbers
-     * the mesh), the vertex each mirrors across x, its undo history, and
+     * the mesh), how far each vertex is masked out of the sculpting strokes
+     * (cleared with them), the vertex each mirrors across x, its undo history, and
      * the shape key being sculpted with the base positions it was lifted
      * from. The revision moves on every change of geometry or
      * selection so viewports know to redraw; dirty marks changes not yet
@@ -50,6 +51,10 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     // Hidden
     private BooleanArrayList hidden;
     private int hiddenCount;
+
+    // Mask
+    private FloatArrayList mask;
+    private boolean masked;
 
     // Mirror
     private IntArrayList mirrorVertices;
@@ -86,6 +91,9 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         // Hidden
         this.hidden = new BooleanArrayList();
 
+        // Mask
+        this.mask = new FloatArrayList();
+
         // Mirror
         this.mirrorVertices = new IntArrayList();
 
@@ -116,6 +124,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         selectionWeights.clear();
         cornerSelection.clear();
         hidden.clear();
+        mask.clear();
         syncSelection();
     }
 
@@ -146,6 +155,8 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         selection.addAll(stepCharacterMeshHistoryStruct.getSelection());
         selectionWeights.clear();
         selectionWeights.addAll(stepCharacterMeshHistoryStruct.getSelectionWeights());
+        mask.clear();
+        mask.addAll(stepCharacterMeshHistoryStruct.getMask());
         cornerSelection.clear();
         syncSelection();
 
@@ -179,7 +190,26 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         if (activeVertex >= vertexCount)
             this.activeVertex = EngineSetting.INDEX_NOT_FOUND;
 
+        syncMask(vertexCount);
         syncCornerSelection();
+    }
+
+    private void syncMask(int vertexCount) {
+
+        if (mask.size() != vertexCount) {
+            mask.clear();
+            mask.size(vertexCount);
+        }
+
+        resolveMasked();
+    }
+
+    private void resolveMasked() {
+
+        this.masked = false;
+
+        for (int i = 0; i < mask.size() && !masked; i++)
+            this.masked = mask.getFloat(i) > 0f;
     }
 
     private void syncCornerSelection() {
@@ -216,6 +246,16 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
 
         if (hide)
             selection.set(vertexIndex, false);
+    }
+
+    public void setMask(int vertexIndex, float share) {
+        mask.set(vertexIndex, share);
+    }
+
+    public void markMaskChanged() {
+
+        resolveMasked();
+        this.revision++;
     }
 
     public void markHiddenRemapped() {
@@ -306,6 +346,18 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
                 return true;
 
         return false;
+    }
+
+    public FloatArrayList getMask() {
+        return mask;
+    }
+
+    public float getMask(int vertexIndex) {
+        return mask.getFloat(vertexIndex);
+    }
+
+    public boolean isMasked() {
+        return masked;
     }
 
     public IntArrayList getMirrorVertices() {

@@ -23,8 +23,8 @@ class PartialGeometryBranch extends BranchPackage {
     /*
      * Sub-block resolution pass. Owns every face of a subdivided block and
      * every whole-block face that is not block-simple, greedily merging
-     * sub-faces of matching block, biome, orientation, coverage word and
-     * content within the subchunk and the merge extent limit.
+     * sub-faces of matching block, biome, orientation, coverage word, content
+     * and openness to the sky within the subchunk and the merge extent limit.
      */
 
     // Internal
@@ -152,6 +152,7 @@ class PartialGeometryBranch extends BranchPackage {
         int baseCoverageWord = surfaceEmissionBranch.resolveCoverageWord(
                 subChunkInstance, baseCellXYZ, direction3Vector);
         short baseContent = surfaceEmissionBranch.resolveContent(subChunkInstance, baseCellXYZ);
+        int baseSkyBit = surfaceEmissionBranch.resolveSkyBit(subCellGridStruct, subX, subY, subZ, direction3Vector);
 
         subAccumulatedBatch.set(getSubIndex(subX, subY, subZ));
 
@@ -172,6 +173,7 @@ class PartialGeometryBranch extends BranchPackage {
                 baseOrientation,
                 baseCoverageWord,
                 baseContent,
+                baseSkyBit,
                 subAccumulatedBatch)) {
             markRow(subX, subY, subZ, tangentA, tangentB, sizeA, sizeB, subAccumulatedBatch);
             sizeA++;
@@ -194,6 +196,7 @@ class PartialGeometryBranch extends BranchPackage {
                 baseOrientation,
                 baseCoverageWord,
                 baseContent,
+                baseSkyBit,
                 subAccumulatedBatch)) {
             markRow(subX, subY, subZ, tangentB, tangentA, sizeB, sizeA, subAccumulatedBatch);
             sizeB++;
@@ -231,6 +234,7 @@ class PartialGeometryBranch extends BranchPackage {
             short baseOrientation,
             int baseCoverageWord,
             short baseContent,
+            int baseSkyBit,
             BitSet subAccumulatedBatch) {
 
         if (currentSize >= maxMergeExtent)
@@ -258,6 +262,7 @@ class PartialGeometryBranch extends BranchPackage {
                     baseOrientation,
                     baseCoverageWord,
                     baseContent,
+                    baseSkyBit,
                     subAccumulatedBatch))
                 return false;
         }
@@ -293,6 +298,7 @@ class PartialGeometryBranch extends BranchPackage {
             short baseOrientation,
             int baseCoverageWord,
             short baseContent,
+            int baseSkyBit,
             BitSet subAccumulatedBatch) {
 
         if (subAccumulatedBatch.get(getSubIndex(checkX, checkY, checkZ)))
@@ -326,6 +332,10 @@ class PartialGeometryBranch extends BranchPackage {
 
         if (!subCellSampleBranch.hasSubFace(
                 subCellGridStruct, checkX, checkY, checkZ, blockHandle, direction3Vector))
+            return false;
+
+        if (surfaceEmissionBranch.resolveSkyBit(subCellGridStruct, checkX, checkY, checkZ, direction3Vector)
+                != baseSkyBit)
             return false;
 
         return SubBlockUtility.isSubdivided(mask) || !subCellSampleBranch.isBlockSimple(

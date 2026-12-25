@@ -1,20 +1,27 @@
 package application.bootstrap.weatherpipeline.skymanager;
 
+import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.universepipeline.space.SpaceBodyStruct;
+import application.bootstrap.universepipeline.spacemanager.SpaceManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.season.SkyPhaseStruct;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
+import application.bootstrap.weatherpipeline.wind.WindHandle;
+import application.bootstrap.weatherpipeline.windmanager.WindManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.assets.camera.CameraInstance;
+import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.curves.CurveUtility;
+import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector4;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -25,18 +32,23 @@ class SkyColorSystem extends SystemPackage {
      * The single source of sky and cloud color. Each frame resolves the season
      * palette, then per grid places it at the grid's solar elevation, tints it
      * by temperature and local weather, and gives each day a seeded character
-     * that eases into the next. As the grid's camera climbs, the air above it
-     * thins by the world's scale height: the dome darkens toward the black of
-     * space, the horizon band narrows and dips below level as the planet
-     * curves away, and the stars come out by day. How widely the sun's halo
-     * spreads follows the haze and humidity of the local weather and how low
-     * the sun shines. Writes the result to the grid's SkyColorData UBO.
+     * that eases into the next. By day the whole sky takes the color of the
+     * planet's star and dims with its distance from it. As the grid's camera
+     * climbs, the air above it thins by the world's scale height: the dome
+     * darkens toward the black of space, the horizon band narrows and dips
+     * below level as the planet curves away, and the stars come out by day.
+     * How widely the sun's halo spreads follows the haze and humidity of the
+     * local weather and how low the sun shines. Any gas the weather fills the
+     * air with is lit by the hour, thinned by the camera's height and set
+     * drifting on the wind. Writes the result to the grid's SkyColorData UBO.
      */
 
     // Internal
     private UBOManager uboManager;
     private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
+    private WindManager windManager;
+    private SpaceManager spaceManager;
     private SkyPaletteBranch skyPaletteBranch;
 
     // Working Palette
@@ -44,6 +56,15 @@ class SkyColorSystem extends SystemPackage {
     private Vector3 fogColor;
     private Vector4 blend;
     private Vector4 atmosphere;
+    private Vector4 space;
+    private Vector3 starlight;
+
+    // Gas
+    private Vector3 gasColor;
+    private Vector4 gas;
+    private Vector4 gasFlow;
+    private double gasDriftX;
+    private double gasDriftZ;
 
     // Temperature Accents
     private Vector3 coldAccentVector3;
@@ -78,6 +99,13 @@ class SkyColorSystem extends SystemPackage {
         this.fogColor = new Vector3();
         this.blend = new Vector4();
         this.atmosphere = new Vector4();
+        this.space = new Vector4();
+        this.starlight = new Vector3();
+
+        // Gas
+        this.gasColor = new Vector3();
+        this.gas = new Vector4();
+        this.gasFlow = new Vector4();
 
         // Temperature Accents
         this.coldAccentVector3 = new Vector3(
@@ -96,6 +124,8 @@ class SkyColorSystem extends SystemPackage {
         this.uboManager = get(UBOManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.clockManager = get(ClockManager.class);
+        this.windManager = get(WindManager.class);
+        this.spaceManager = get(SpaceManager.class);
     }
 
     // Assignment \\
@@ -119,6 +149,7 @@ class SkyColorSystem extends SystemPackage {
 
         skyPaletteBranch.resolvePalette();
         resolveDailyCharacter();
+        driftGas();
 
         Object[] elements = grids.elements();
 
@@ -138,8 +169,10 @@ class SkyColorSystem extends SystemPackage {
         applyTemperature(gridInstance.getTemperatureInstance().getTemperature());
         applyDailyCharacter();
         applyWeather(gridInstance.getWeatherInstance());
+        applyStarlight();
         resolveFog();
         applyAltitude(gridInstance);
+        resolveGas(gridInstance);
 
         UBOInstance uboInstance = gridInstance.getSkyColorUBO();
 
@@ -154,7 +187,28 @@ class SkyColorSystem extends SystemPackage {
         uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_BLEND, blend.set(
                 glowStrength, beltStrength, daylight, overcast));
         uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_ATMOSPHERE, atmosphere);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_SPACE, space);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_GAS, gas);
+        uboInstance.updateUniform(WeatherSetting.UNIFORM_SKY_GAS_FLOW, gasFlow);
         uboManager.push(uboInstance);
+    }
+
+    // Starlight \\
+
+    private void applyStarlight() {
+
+        ClockHandle clockHandle = clockManager.getClockHandle();
+
+        SkyColorUtility.lerpTowards(
+                starlight.set(1f), clockHandle.getStarColor(), daylight);
+        starlight.multiply(SkyColorUtility.lerp(1f, clockHandle.getStarBrightness(), daylight));
+
+        skyPhaseStruct.getZenith().multiply(starlight);
+        skyPhaseStruct.getHorizon().multiply(starlight);
+        skyPhaseStruct.getGlow().multiply(starlight);
+        skyPhaseStruct.getCloud().multiply(starlight);
+        skyPhaseStruct.getCloudLight().multiply(starlight);
+        skyPhaseStruct.getCloudShadow().multiply(starlight);
     }
 
     // Altitude \\
@@ -165,7 +219,8 @@ class SkyColorSystem extends SystemPackage {
         CameraInstance cameraInstance = gridInstance.getWindowInstance().getActiveCamera();
         float altitude = cameraInstance == null ? 0f : cameraInstance.getPosition().y
                 - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
-        float airAbove = SkyColorUtility.resolveAirAbove(altitude, worldHandle.getAtmosphereScaleHeight());
+        boolean inSpace = gridInstance.getClockInstance().isInSpace();
+        float airAbove = inSpace ? 0f : SkyColorUtility.resolveAirAbove(altitude, worldHandle.getAtmosphere());
         float horizonAir = (float) Math.pow(airAbove, WeatherSetting.SKY_ALTITUDE_HORIZON_EXPONENT);
 
         skyPhaseStruct.getZenith().multiply(airAbove);
@@ -174,7 +229,8 @@ class SkyColorSystem extends SystemPackage {
         this.beltStrength *= horizonAir;
 
         atmosphere.set(
-                SkyColorUtility.resolveHorizonDip(altitude, GlobeUtility.resolvePlanetRadiusBlocks(worldHandle)),
+                inSpace ? WeatherSetting.SKY_SPACE_DIP : SkyColorUtility.resolveHorizonDip(
+                        altitude, GlobeUtility.resolvePlanetRadiusBlocks(worldHandle)),
                 Math.max(
                         WeatherSetting.SKY_ALTITUDE_BAND_MIN,
                         (float) Math.pow(airAbove, WeatherSetting.SKY_ALTITUDE_BAND_EXPONENT)),
@@ -182,6 +238,66 @@ class SkyColorSystem extends SystemPackage {
                         gridInstance.getWeatherInstance(),
                         gridInstance.getClockInstance().getSunDirection().y),
                 airAbove);
+        space.set(
+                inSpace ? 1f : resolveSpaceFade(worldHandle, altitude), WeatherSetting.SKY_SPACE_NEAR_METERS, 0f, 0f);
+        gridInstance.setGroundHidden(space.x >= 1f);
+    }
+
+    private float resolveSpaceFade(WorldHandle worldHandle, float altitude) {
+
+        SpaceBodyStruct spaceBodyStruct = spaceManager.getBody(worldHandle);
+
+        if (spaceBodyStruct == null)
+            return 0f;
+
+        return CurveUtility.smoothstep(
+                WeatherSetting.SKY_SPACE_FADE_FIRST, WeatherSetting.SKY_SPACE_FADE_LAST,
+                (float) (altitude / spaceBodyStruct.getCeiling()));
+    }
+
+    // Gas \\
+
+    private void driftGas() {
+
+        WindHandle windHandle = windManager.getWindHandle();
+        double step = windHandle.getGlobalWindSpeed() * WeatherSetting.SKY_GAS_DRIFT_SHARE * internal.getDeltaTime();
+
+        this.gasDriftX = (gasDriftX - windHandle.getGlobalWindDirection().x * step)
+                % WeatherSetting.SKY_GAS_WRAP_METERS;
+        this.gasDriftZ = (gasDriftZ - windHandle.getGlobalWindDirection().z * step)
+                % WeatherSetting.SKY_GAS_WRAP_METERS;
+    }
+
+    private void resolveGas(GridInstance gridInstance) {
+
+        WeatherInstance weatherInstance = gridInstance.getWeatherInstance();
+        CameraInstance cameraInstance = gridInstance.getWindowInstance().getActiveCamera();
+
+        if (cameraInstance == null || !weatherInstance.isConfigured() || weatherInstance.getBlendedGasDensity() <= 0f) {
+            gas.set(0f, 0f, 0f, 0f);
+            return;
+        }
+
+        Vector3 position = cameraInstance.getPosition();
+        long chunkCoordinate = gridInstance.getActiveChunkCoordinate();
+        float height = weatherInstance.getBlendedGasHeight();
+        float altitude = position.y - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float density = weatherInstance.getBlendedGasDensity() * (float) Math.exp(-Math.max(altitude, 0f) / height);
+
+        weatherInstance.getBlendedGasColor(gasColor);
+        gasColor.multiply(starlight).multiply(
+                SkyColorUtility.lerp(WeatherSetting.SKY_GAS_NIGHT_LIGHT, 1f, daylight));
+        gas.set(gasColor.x, gasColor.y, gasColor.z, density);
+        gasFlow.set(
+                wrapGas(Coordinate2Long.unpackX(chunkCoordinate), position.x, gasDriftX),
+                wrapGas(Coordinate2Long.unpackY(chunkCoordinate), position.z, gasDriftZ),
+                weatherInstance.getBlendedGasSwirl(),
+                height);
+    }
+
+    private float wrapGas(int chunk, float position, double drift) {
+        return (float) (((double) chunk * EngineSetting.CHUNK_SIZE + position + drift)
+                % WeatherSetting.SKY_GAS_WRAP_METERS);
     }
 
     // Cycle \\

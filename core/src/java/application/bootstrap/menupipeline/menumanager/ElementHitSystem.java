@@ -74,7 +74,7 @@ public class ElementHitSystem extends SystemPackage {
 
             Input rawInput = inputManager.getRawInput(draggedElementWindowInstance);
 
-            if (rawInput.isMouseDown(Buttons.LEFT)) {
+            if (rawInput != null && rawInput.isMouseDown(Buttons.LEFT)) {
                 executeCallback(
                         draggedElementInstance.getEffectiveOnDragClass(),
                         draggedElementInstance.getEffectiveOnDragMethod(),

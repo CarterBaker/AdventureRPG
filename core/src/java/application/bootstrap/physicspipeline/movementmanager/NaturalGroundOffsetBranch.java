@@ -24,7 +24,8 @@ public class NaturalGroundOffsetBranch extends BranchPackage {
      * into WorldPositionStruct, so collision and gravity stay on the flat
      * position; the body and the eye are both drawn on it, so the entity
      * stands, and looks out from, the ground it is seen on. Stair-step lifts
-     * ease out through the same smoothing.
+     * ease out through the same smoothing, and so does the rise onto the snow
+     * trodden under its feet.
      */
 
     // Internal
@@ -57,10 +58,12 @@ public class NaturalGroundOffsetBranch extends BranchPackage {
 
     // Update \\
 
-    void update(EntityInstance entityInstance) {
+    void update(EntityInstance entityInstance, float snowRise) {
 
         EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
-        float target = entityStateHandle.isGrounded() ? resolveTargetOffset(entityInstance) : 0f;
+        float target = entityStateHandle.isGrounded()
+                ? Math.max(snowRise, resolveTargetOffset(entityInstance))
+                : 0f;
 
         float current = entityStateHandle.getGroundOffset();
         float smoothing = Math.min(1f, internal.getDeltaTime() * EngineSetting.NATURAL_GROUND_OFFSET_SMOOTHING);

@@ -18,7 +18,8 @@ public enum ToolOption {
      * well, X-Ray picks through the surface as if it were glass, Wireframe
      * draws the edges of the mesh worked over its surface, Gizmo stands the
      * transform handles on the selection, and Shape which
-     * shape a viewer shows a material on, and Piece whether a construct is
+     * shape a viewer shows a material on, Select By whether a mesh is picked
+     * by its vertices, edges or faces, and Piece whether a construct is
      * built of whole blocks or of their sub-block octants. Each canvas declares the range, step and
      * starting value of every option it honours, since each measures in its
      * own units. Most options belong to the tools that carry them; a canvas
@@ -40,6 +41,7 @@ public enum ToolOption {
     WIREFRAME(ToolSetting.TOOL_OPTION_WIREFRAME, true),
     GIZMO(ToolSetting.TOOL_OPTION_GIZMO, true),
     SHAPE(ToolSetting.TOOL_OPTION_SHAPE, true),
+    ELEMENT(ToolSetting.TOOL_OPTION_ELEMENT, true),
     DEPTH(ToolSetting.TOOL_OPTION_DEPTH),
     SPACING(ToolSetting.TOOL_OPTION_SPACING),
     PIECE(ToolSetting.TOOL_OPTION_PIECE, true);

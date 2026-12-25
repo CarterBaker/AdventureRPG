@@ -224,4 +224,8 @@ public class BiomeHandle extends HandlePackage {
     public float getHabitability() {
         return biomeData.getHabitability();
     }
+
+    public float getTemperature() {
+        return biomeData.getTemperature();
+    }
 }

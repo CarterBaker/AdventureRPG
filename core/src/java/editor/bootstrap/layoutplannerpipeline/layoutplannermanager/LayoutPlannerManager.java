@@ -8,7 +8,6 @@ import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutPart;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
-import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
@@ -188,10 +187,7 @@ public class LayoutPlannerManager extends ManagerPackage {
             return;
         }
 
-        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
-
-        if (activeWorldHandle != null)
-            worldEditorManager.restreamWorld(activeWorldHandle);
+        worldEditorManager.restreamWorld(worldManager.getActiveWorld());
 
         setStatusMessage(LayoutPlannerSetting.LAYOUT_PLANNER_MESSAGE_ROAD_LIVE + constructName);
     }

@@ -20,17 +20,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ShipwrightDriveBranch extends BranchPackage {
 
     /*
-     * The console a powered ship is steered from and every drive besides its sails, each built as parts of its own once
-     * the hull is laid. The console is a pedestal with a slanted desk, steering as a helm does. An inboard motor is an
-     * engine on the bottom deck turning a screw under the stern, just aft of the rudder, the second and third to either
-     * side of the first. An outboard motor clamps over an open deck's edge, its shaft hanging clear of the widest the
-     * side reaches below it down to the keel, its propeller at the foot. A fan is a great airscrew on a pylon standing
-     * on an open deck. Every screw, propeller and fan is a motor part, its blades crossed in the plane across the
-     * length so it spins about its hub and drives along it. The envelope is built once the rig stands, over everything
-     * aboard: a gas bag drawn as a smooth ellipsoid of revolution about the length in rings of quads, as long and as
-     * broad as shares of the hull, centred over the mooring post it is set down as, and tethered to the edge of the
-     * highest deck under it either side by at least two pairs of ropes. Every rule is one findDriveProblem query, asked
-     * by the table before setting a drive down and by the compile before building it.
+     * The console a powered ship is steered from and every drive besides its
+     * sails, each built as parts of its own once the hull is laid. The console
+     * is a pedestal with a slanted desk, steering as a helm does. An inboard
+     * motor is an engine on the bottom deck turning a screw under the stern,
+     * just aft of the rudder, the second and third to either side of the
+     * first. An outboard motor clamps over an open deck's edge, its shaft
+     * hanging clear of the widest the side reaches below it down to the keel,
+     * its propeller at the foot. A fan is a great airscrew on a pylon standing
+     * on an open deck. Every screw, propeller and fan is a motor part, its
+     * blades crossed in the plane across the length so it spins about its hub
+     * and drives along it. The envelope is built once the rig stands, over
+     * everything aboard: a gas bag drawn as a smooth ellipsoid of revolution
+     * about the length in rings of quads, as long and as broad as shares of
+     * the hull, centred over the mooring post it is set down as, and tethered
+     * to the edge of the highest deck under it either side by at least two
+     * pairs of ropes. The star drive is a glass core in an iron cage. Every
+     * rule is one findDriveProblem query, asked by the table before setting a
+     * drive down and by the compile before building it.
      */
 
     // Internal
@@ -86,6 +93,11 @@ class ShipwrightDriveBranch extends BranchPackage {
                     : isOpenFloor(shipLayoutStruct, cell, drive, true)
                             ? ShipwrightSetting.SHIP_PROBLEM_NONE
                             : ShipwrightSetting.SHIPWRIGHT_PROBLEM_ENVELOPE_DECK;
+            case STAR -> count >= 1
+                    ? ShipwrightSetting.SHIPWRIGHT_PROBLEM_STAR_ONE
+                    : isOpenFloor(shipLayoutStruct, cell, drive, false)
+                            ? ShipwrightSetting.SHIP_PROBLEM_NONE
+                            : ShipwrightSetting.SHIPWRIGHT_PROBLEM_STAR_FLOOR;
         };
     }
 
@@ -183,6 +195,8 @@ class ShipwrightDriveBranch extends BranchPackage {
                 ShipwrightSetting.SHIP_TEXTURE_IRON);
         VehiclePartStruct pylonsVehiclePartStruct = createPart(
                 ShipwrightSetting.SHIP_PART_FAN_PYLONS, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_SPAR);
+        VehiclePartStruct cageVehiclePartStruct = createPart(
+                ShipwrightSetting.SHIP_PART_STAR_CAGE, VehiclePartRole.STRUCTURE, ShipwrightSetting.SHIP_TEXTURE_IRON);
 
         for (int i = 0; i < ShipDrive.VALUES.length; i++) {
 
@@ -205,6 +219,7 @@ class ShipwrightDriveBranch extends BranchPackage {
                     case FAN -> addFan(shipLayoutStruct, cell, index, pylonsVehiclePartStruct);
                     case ENVELOPE -> {
                     }
+                    case STAR -> addStarDrive(shipLayoutStruct, cell, cageVehiclePartStruct);
                 }
             }
         }
@@ -212,6 +227,7 @@ class ShipwrightDriveBranch extends BranchPackage {
         addIfBuilt(shipLayoutStruct, enginesVehiclePartStruct);
         addIfBuilt(shipLayoutStruct, mountsVehiclePartStruct);
         addIfBuilt(shipLayoutStruct, pylonsVehiclePartStruct);
+        addIfBuilt(shipLayoutStruct, cageVehiclePartStruct);
     }
 
     private void addInboard(
@@ -373,6 +389,50 @@ class ShipwrightDriveBranch extends BranchPackage {
                 hubZ + radius);
 
         return propellerVehiclePartStruct;
+    }
+
+    private void addStarDrive(
+            ShipLayoutStruct shipLayoutStruct,
+            int cell,
+            VehiclePartStruct cageVehiclePartStruct) {
+
+        int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        int floor = ShipCellUtility.unpackLevel(cell) * ShipwrightSetting.SHIP_DECK_HEIGHT;
+
+        shipLayoutStruct.addPart(buildStarDrive(
+                cageVehiclePartStruct,
+                (shipLayoutStruct.getOriginX() + ShipCellUtility.unpackX(cell)) * octant,
+                (floor + 1) * octant,
+                ShipCellUtility.unpackZ(cell) * octant));
+    }
+
+    VehiclePartStruct buildStarDrive(VehiclePartStruct cageVehiclePartStruct, int minX, int floor, int minZ) {
+
+        int size = ShipDrive.STAR.getSize() * ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        int plate = ShipwrightSetting.SHIP_STAR_DRIVE_PLATE_SUB_VOXELS;
+        int inset = ShipwrightSetting.SHIP_STAR_DRIVE_CORE_INSET_SUB_VOXELS;
+        int top = floor + ShipwrightSetting.SHIP_STAR_DRIVE_HEIGHT_SUB_VOXELS;
+        VehiclePartStruct coreVehiclePartStruct = createPart(
+                ShipwrightSetting.SHIP_PART_STAR_DRIVE, VehiclePartRole.STAR_DRIVE,
+                ShipwrightSetting.SHIP_TEXTURE_GLASS);
+
+        cageVehiclePartStruct.addBox(minX, floor, minZ, minX + size, floor + plate, minZ + size);
+        cageVehiclePartStruct.addBox(minX, top - plate, minZ, minX + size, top, minZ + size);
+        addCagePost(cageVehiclePartStruct, minX, floor, minZ, top);
+        addCagePost(cageVehiclePartStruct, minX + size - plate, floor, minZ, top);
+        addCagePost(cageVehiclePartStruct, minX, floor, minZ + size - plate, top);
+        addCagePost(cageVehiclePartStruct, minX + size - plate, floor, minZ + size - plate, top);
+        coreVehiclePartStruct.addBox(minX + inset, floor + plate, minZ + inset, minX + size - inset, top - plate,
+                minZ + size - inset);
+
+        return coreVehiclePartStruct;
+    }
+
+    private void addCagePost(VehiclePartStruct cageVehiclePartStruct, int minX, int floor, int minZ, int top) {
+
+        int plate = ShipwrightSetting.SHIP_STAR_DRIVE_PLATE_SUB_VOXELS;
+
+        cageVehiclePartStruct.addBox(minX, floor + plate, minZ, minX + plate, top - plate, minZ + plate);
     }
 
     // Envelope \\

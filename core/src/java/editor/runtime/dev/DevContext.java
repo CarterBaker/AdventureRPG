@@ -7,6 +7,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTem
 import editor.bootstrap.commandpipeline.command.CommandStruct;
 import editor.bootstrap.commandpipeline.commandmanager.DevCommandSystem;
 import editor.bootstrap.commandpipeline.commandmanager.DevItemSystem;
+import editor.bootstrap.commandpipeline.commandmanager.DevSpeciesSystem;
 import editor.bootstrap.commandpipeline.commandmanager.DevTeleportSystem;
 import editor.bootstrap.commandpipeline.commandmanager.DevTimeSystem;
 import editor.bootstrap.commandpipeline.commandmanager.DevVehicleSystem;
@@ -85,6 +86,7 @@ public class DevContext extends RuntimeContext
         create(DevItemSystem.class);
         create(DevVehicleSystem.class);
         create(DevTeleportSystem.class);
+        create(DevSpeciesSystem.class);
         create(DevTimeSystem.class);
 
         // Recorder

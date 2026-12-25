@@ -27,13 +27,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class VehicleAssemblyBranch extends BranchPackage {
 
     /*
-     * Assembles a vehicle type from its design, the one way any vehicle type is made, whether read from a file at boot
-     * or drawn at the drafting table while the game runs. Its parts are linked by name, a yard to its mast and a sail
-     * to its yard, a structure to the control it is a fitting of, and every mast, door, anchor, motor and piece of
-     * cloth numbered in data order; there is at most one helm or console, one rudder, one capstan and one envelope.
-     * Geometry and the hull's physics are worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail spreads
-     * across the bounds of its part, and every ladder box can be climbed from a little either side of it. A malformed
-     * design fails here, before it can enter the world. Releasing a type frees every mesh it drew with.
+     * Assembles a vehicle type from its design, the one way any vehicle type
+     * is made, whether read from a file at boot or drawn at the drafting table
+     * while the game runs. Its parts are linked by name, a yard to its mast
+     * and a sail to its yard, a structure to the control it is a fitting of,
+     * and every mast, door, anchor, motor and piece of cloth numbered in data
+     * order; there is at most one helm or console, one rudder, one capstan,
+     * one envelope and one star drive. Geometry and the hull's physics are
+     * worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail
+     * spreads across the bounds of its part, and every ladder box can be
+     * climbed from a little either side of it. A malformed design fails here,
+     * before it can enter the world. Releasing a type frees every mesh it drew
+     * with.
      */
 
     // Internal
@@ -95,6 +100,7 @@ class VehicleAssemblyBranch extends BranchPackage {
                 resolveClothTiles(parts, clothParts),
                 resolveClothDesignTiles(parts, clothParts),
                 findSinglePart(parts, VehiclePartRole.ENVELOPE, vehicleName),
+                findSinglePart(parts, VehiclePartRole.STAR_DRIVE, vehicleName),
                 solidSubVoxelGridStruct,
                 buildClimbZones(parts),
                 hullMeshes,

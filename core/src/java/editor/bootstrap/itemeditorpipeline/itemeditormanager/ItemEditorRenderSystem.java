@@ -114,7 +114,7 @@ public class ItemEditorRenderSystem extends SystemPackage {
     @Override
     protected void awake() {
 
-        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_SCENE, context.getWindow());
+        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_VIEWER, context.getWindow());
 
         this.gridModelInstance = createModel(ItemEditorSetting.MESH_GRID, ItemEditorSetting.MATERIAL_GRID);
         this.placeCursorModelInstance =

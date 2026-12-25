@@ -109,7 +109,8 @@ every key. A rebind replaces the Data in place under the same ID. `ShortcutUtili
 
 The Command Console's and Console's panels (`CommandConsole*System`, `ConsolePanelSystem`, `ProfilerPanelSystem`)
 and the Dev window's command systems (`DevCommandSystem`, `DevTimeSystem`, `DevTeleportSystem`, `DevItemSystem`,
-`DevVehicleSystem`, `FreeCameraSystem`) live in `commandmanager/`; their records in `command/`, `DevTimeUtility` in
+`DevVehicleSystem`, `DevSpeciesSystem` (the player made any species, to try who survives where; `travel` is the
+teleport system's), `FreeCameraSystem`) live in `commandmanager/`; their records in `command/`, `DevTimeUtility` in
 `util/`.
 
 

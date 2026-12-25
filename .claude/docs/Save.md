@@ -1,15 +1,15 @@
 # Saves
 
-How the game keeps what players change and derives everything else: one world to a computer, every save through the
+How the game keeps what players change and derives everything else: one universe to a computer, every save through the
 save pipeline, world items kept by the world. The code guide is `.claude/docs/SavePipeline.md`. Read it before
 touching `application.bootstrap.savepipeline`, anything written under `Saves/`, or anything that decides what is
 saved. `.claude/CLAUDE.md` still applies in full.
 
 ---
 
-- **One world, many players.** The game has one world to a computer (perhaps a second for multiplayer, kept apart);
-  a save is a player within that world. What belongs to the world (cells changed after generation, structures players
-  stood) is kept once per world under `Saves/Worlds/<World>/`, shared by every character, never in a character's save.
+- **One universe, many players.** The game has one universe to a computer (perhaps a second for multiplayer, kept
+  apart); a save is a player within it, standing on one of its planets. What belongs to the world (cells changed after generation, structures players
+  stood) is kept once per world under `Saves/Planets/<Planet>/`, shared by every character, never in a character's save.
 - **Every save goes through the save pipeline.** `SaveManager` (`application.bootstrap.savepipeline`) owns what is
   written to and read from `Saves/`, a branch to each kind (`PlayerSaveBranch`, `ChunkEditBranch`,
   `PlacementSaveBranch`, `LibrarySaveBranch`, `WorldMemoryBranch`, `WorldItemBranch`); other systems call it, never a
@@ -31,8 +31,11 @@ saved. `.claude/CLAUDE.md` still applies in full.
   (`SettlementWorksBranch`): a quarry pit a drawn bearing past the settlement's edge dug a block for every block of
   stone and earth, a wood lot cleared of trees as wide as the wood used; what was bought shows only in the tally, for
   the economy to come.
+- **The universe has one clock.** `Saves/Universe.arpg` (`UniverseSaveBranch`) keeps the moment of real time it counts
+  from, written when the first character is made; the time on every planet is worked out from it, so it passes while
+  no one plays. Leaving a planet writes what it remembers (`SaveManager.leaveWorld`).
 - **World items are kept by the world.** Every world item a player changes is kept in the world's
-  `Saves/Worlds/<World>/Items.arpg` (`WorldItemBranch`, canonical chunk axes, read on the main thread as the world's
+  `Saves/Planets/<Planet>/Items.arpg` (`WorldItemBranch`, canonical chunk axes, read on the main thread as the world's
   clock is wired and laid back over every chunk generated, `SaveManager.applyItems`): an item generation stands that a
   player took (`recordItemTaken`, from `ItemBranch.pickUp` and a door turned by `ItemActionBranch`), what a player left
   in a real item it opened (`recordItemOpened`, from `WorldItemPlacementSystem.resolveItemInstance`, a household's
@@ -44,9 +47,8 @@ saved. `.claude/CLAUDE.md` still applies in full.
   decides what is kept.
 - **Save only what the players change; derive everything else (owner's rule).** Whatever code can work out from the
   world's seed, the time and formulas (every being's life, family, looks, nature, bonds, where it is and what it does)
-  is never saved, however long the world was left. The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
-  `WorldMemoryBranch`) keeps only the perturbations: the moment of real time the world's clock counts from
-  (`ClockManager` takes it as it wires the world, so time passes while no one plays), each being's regard for the
+  is never saved, however long the world was left. The world's memory (`Saves/Planets/<Planet>/Memory.arpg`,
+  `WorldMemoryBranch`) keeps only the perturbations: each being's regard for the
   characters of the world and the names it calls them by with the day they were kept (what it still remembers worked out
   from the time passed as it comes again, never ticked down while away), the day each being fell that no trace of its
   life held, and each thing a household keeps that a player took, until its household has another (see

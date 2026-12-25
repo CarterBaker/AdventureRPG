@@ -7,9 +7,10 @@ import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import engine.assets.image.Pixmap;
+import engine.assets.image.PixmapTileStruct;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector3Double;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ImageDocumentInstance extends InstancePackage {
@@ -20,15 +21,17 @@ public class ImageDocumentInstance extends InstancePackage {
      * them sees every change at once — and whether its edges wrap, or, for a
      * globe's image, whether its pixels are cube map faces side by side, a
      * pixel past a face's edge being the one on the face beyond, read about
-     * the face an edit is anchored on. It holds
-     * its GPU texture with the region still to upload, the stroke being
-     * drawn, the undo step being recorded and its undo and redo history. The
-     * revision moves on every change; dirty marks changes not yet saved.
+     * the face an edit is anchored on. Such an image saves each face to a file
+     * of its own. It holds its GPU texture with the region still to upload,
+     * the stroke being drawn, the undo step being recorded, as the tiles it
+     * changes were before it, and its undo and redo history. The revision
+     * moves on every change; the unsaved region spans the changes not yet
+     * saved.
      */
 
     // Identity
     private String imageName;
-    private File file;
+    private File[] files;
 
     // Pixels
     private Pixmap pixmap;
@@ -51,14 +54,14 @@ public class ImageDocumentInstance extends InstancePackage {
     private int strokeY;
 
     // History
-    private Int2IntOpenHashMap stepBeforeColors;
+    private Int2ObjectOpenHashMap<PixmapTileStruct> stepBeforeTiles;
     private ImageRegionStruct stepImageRegionStruct;
     private ObjectArrayList<ImageHistoryStruct> undoSteps;
     private ObjectArrayList<ImageHistoryStruct> redoSteps;
-    private long historyPixels;
+    private long historyBytes;
 
     // State
-    private boolean dirty;
+    private ImageRegionStruct unsavedImageRegionStruct;
     private int revision;
 
     // Internal \\
@@ -74,19 +77,22 @@ public class ImageDocumentInstance extends InstancePackage {
         this.cubeDirection = new Vector3Double();
 
         // History
-        this.stepBeforeColors = new Int2IntOpenHashMap();
+        this.stepBeforeTiles = new Int2ObjectOpenHashMap<>();
         this.stepImageRegionStruct = new ImageRegionStruct();
         this.undoSteps = new ObjectArrayList<>();
         this.redoSteps = new ObjectArrayList<>();
+
+        // State
+        this.unsavedImageRegionStruct = new ImageRegionStruct();
     }
 
     // Constructor \\
 
-    public void constructor(String imageName, File file, Pixmap pixmap, boolean wrapping) {
+    public void constructor(String imageName, File[] files, Pixmap pixmap, boolean wrapping) {
 
         // Identity
         this.imageName = imageName;
-        this.file = file;
+        this.files = files;
 
         // Pixels
         this.pixmap = pixmap;
@@ -143,21 +149,21 @@ public class ImageDocumentInstance extends InstancePackage {
 
     // History \\
 
-    public void adjustHistoryPixels(long delta) {
-        this.historyPixels += delta;
+    public void adjustHistoryBytes(long delta) {
+        this.historyBytes += delta;
     }
 
     // State \\
 
-    public void markEdited() {
+    public void markEdited(ImageRegionStruct imageRegionStruct) {
 
-        this.dirty = true;
+        unsavedImageRegionStruct.include(imageRegionStruct);
         this.revision++;
     }
 
     public void markSaved() {
 
-        this.dirty = false;
+        unsavedImageRegionStruct.clear();
         this.revision++;
     }
 
@@ -167,8 +173,8 @@ public class ImageDocumentInstance extends InstancePackage {
         return imageName;
     }
 
-    public File getFile() {
-        return file;
+    public File[] getFiles() {
+        return files;
     }
 
     public Pixmap getPixmap() {
@@ -231,8 +237,8 @@ public class ImageDocumentInstance extends InstancePackage {
         return strokeY;
     }
 
-    public Int2IntOpenHashMap getStepBeforeColors() {
-        return stepBeforeColors;
+    public Int2ObjectOpenHashMap<PixmapTileStruct> getStepBeforeTiles() {
+        return stepBeforeTiles;
     }
 
     public ImageRegionStruct getStepRegion() {
@@ -247,12 +253,16 @@ public class ImageDocumentInstance extends InstancePackage {
         return redoSteps;
     }
 
-    public long getHistoryPixels() {
-        return historyPixels;
+    public long getHistoryBytes() {
+        return historyBytes;
     }
 
     public boolean isDirty() {
-        return dirty;
+        return !unsavedImageRegionStruct.isEmpty();
+    }
+
+    public ImageRegionStruct getUnsavedRegion() {
+        return unsavedImageRegionStruct;
     }
 
     public int getRevision() {

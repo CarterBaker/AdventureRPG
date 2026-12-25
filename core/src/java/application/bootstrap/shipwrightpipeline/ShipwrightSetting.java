@@ -103,7 +103,8 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_REFUSAL_NAME = "Name the ship before saving";
     public static final String SHIPWRIGHT_REFUSAL_NAME_TAKEN = "A ship of that name is already kept";
     public static final String SHIPWRIGHT_REFUSAL_HELM = "Set a helm or a console down before saving";
-    public static final String SHIPWRIGHT_REFUSAL_CONSOLE = "Motors, fans and an envelope are run from a console";
+    public static final String SHIPWRIGHT_REFUSAL_CONSOLE =
+            "Motors, fans, an envelope and a star drive are run from a console";
     public static final String SHIPWRIGHT_REFUSAL_CAPSTAN = "Set a capstan down before saving";
     public static final String SHIPWRIGHT_REFUSAL_LAUNCH = "Save the ship before launching it";
     public static final String SHIPWRIGHT_STATUS_LAUNCHED = "Launched ";
@@ -111,7 +112,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_SECTION_DESIGNS = "Designs";
     public static final String SHIPWRIGHT_SECTION_STYLES = "Styles";
     public static final int SHIPWRIGHT_ITEM_DRIVES = 3;
-    public static final int SHIPWRIGHT_ITEM_FURNISHINGS = SHIPWRIGHT_ITEM_DRIVES + 4;
+    public static final int SHIPWRIGHT_ITEM_FURNISHINGS = SHIPWRIGHT_ITEM_DRIVES + 5;
     public static final String SHIPWRIGHT_TEXT_UNKNOWN_ITEM = "Unknown furniture";
     public static final int SHIPWRIGHT_ITEM_HELM = 0;
     public static final String SHIPWRIGHT_TEXT_HELM = "Helm";
@@ -164,6 +165,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_TEXT_OUTBOARD = "Outboard motor";
     public static final String SHIPWRIGHT_TEXT_FAN = "Fan";
     public static final String SHIPWRIGHT_TEXT_ENVELOPE = "Envelope";
+    public static final String SHIPWRIGHT_TEXT_STAR = "Star drive";
 
     // Ship Layout Struct
     public static final int SHIP_DECK_HEIGHT = 5;
@@ -464,6 +466,8 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_PROBLEM_FAN_FLOOR = "A fan stands on open floor under the open sky";
     public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_ONE = "A ship carries one envelope";
     public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_DECK = "The envelope moors on the top deck's open floor";
+    public static final String SHIPWRIGHT_PROBLEM_STAR_ONE = "A ship carries one star drive";
+    public static final String SHIPWRIGHT_PROBLEM_STAR_FLOOR = "A star drive stands on open floor";
     public static final String SHIPWRIGHT_PROBLEM_CONSOLE_FLOOR = "The console must stand on open floor";
     public static final int SHIP_CONSOLE_HEIGHT = 14;
     public static final int SHIP_CONSOLE_DESK_SUB_VOXELS = 4;
@@ -471,6 +475,7 @@ public class ShipwrightSetting {
     public static final String SHIP_PART_ENGINES = "Engines";
     public static final String SHIP_PART_OUTBOARD_MOUNTS = "OutboardMounts";
     public static final String SHIP_PART_FAN_PYLONS = "FanPylons";
+    public static final String SHIP_PART_STAR_CAGE = "StarDriveCage";
     public static final int SHIP_SCREW_RADIUS_SUB_VOXELS = 7;
     public static final int SHIP_MOTOR_BLADE_SUB_VOXELS = 2;
     public static final String SHIP_PART_SCREW = "Screw";
@@ -504,6 +509,10 @@ public class ShipwrightSetting {
     public static final int SHIP_ENGINE_HEAD_INSET_SUB_VOXELS = 3;
     public static final int SHIP_OUTBOARD_SHAFT_CLEARANCE_SHAFTS = 2;
     public static final int SHIP_FAN_BASE_SUB_VOXELS = 2;
+    public static final int SHIP_STAR_DRIVE_HEIGHT_SUB_VOXELS = 20;
+    public static final int SHIP_STAR_DRIVE_PLATE_SUB_VOXELS = 2;
+    public static final int SHIP_STAR_DRIVE_CORE_INSET_SUB_VOXELS = 3;
+    public static final String SHIP_PART_STAR_DRIVE = "StarDrive";
     public static final int SHIP_MOORING_POST_TOP_OCTANTS = 2;
 
     // Shipwright Style Branch
@@ -630,7 +639,8 @@ public class ShipwrightSetting {
 
     // Ship Blueprint Arpg Utility
     public static final int SHIP_PLACE_FIELDS = 2;
-    public static final String[] SHIP_DRIVE_KEYS = { "inboard_motors", "outboard_motors", "fans", "envelopes" };
+    public static final String[] SHIP_DRIVE_KEYS = { "inboard_motors", "outboard_motors", "fans", "envelopes",
+            "star_drives" };
     public static final String SHIP_BLUEPRINT_KEY_CATEGORY = "category";
     public static final String SHIP_BLUEPRINT_KEY_STYLE = "style";
     public static final String SHIP_BLUEPRINT_KEY_DECKS = "decks";
@@ -810,7 +820,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_NAME_UNNAMED = "Unnamed ship - click to name";
     public static final String[] SHIPWRIGHT_HINTS = {
             "Decks, waists and roofs both sides or one; glass floors the bottom waist, take it up for a diving bay",
-            "Walls, railings and lips; doors, windows, floors, guns, helm or console, motors, fans, envelope, stairs",
+            "Walls, railings and lips; doors, windows, floors, guns, helm or console, motors, star drive, stairs",
             "Pick a style to dress the whole ship, or a design for its sails or its flag",
             "Step a mast on the centre line; its height, sails and rigging follow from the hull",
             "Pick an item below and set it down; a cannon stands on a gun platform set in Fittings" };

@@ -8,6 +8,7 @@
 #include "includes/SkyColorData.glsl"
 #include "includes/SunLightData.glsl"
 #include "sky/util/SkyColor.glsl"
+#include "sky/util/SkyGas.glsl"
 
 const float FOG_EPSILON           = 0.0001;
 const float FOG_DISTANCE_EXPONENT = 1.5;
@@ -61,5 +62,6 @@ vec3 applyAtmosphericFog(vec3 color, vec3 worldPos, vec3 viewDir, float litAmoun
     float fogWeight   = resolveFogWeight(mix(FOG_SHADOW_SCALE, FOG_LIT_SCALE, litAmount), seamBlend);
     float fogBlend    = resolveFogEdge(fogT * fogWeight, fogFraction);
 
-    return mix(color, resolveFogColor(viewDir, fogFraction), fogBlend);
+    return applyGas(
+        mix(color, resolveFogColor(viewDir, fogFraction), fogBlend), viewDir, length(worldPos - u_cameraPosition));
 }

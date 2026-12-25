@@ -3,6 +3,7 @@ package application.bootstrap.geometrypipeline.meshmanager;
 import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.geometrypipeline.mesh.MeshStampStruct;
 import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -31,9 +32,12 @@ class RiggedMeshArpgUtility extends EngineUtility {
      * they take in quad_uvs and, in the bits above, the corners pinned for unwrapping; the optional seams lists the
      * edges cut for unwrapping as vertex pairs; masks and morphs are sparse, each channel and target listing the
      * vertices it touches beside their values or three deltas each; and normals stores every corner's smoothed normal,
-     * packed as the vertex buffer holds it, so loading does not compute them. Writing keeps every other field of the
-     * source file in place, so a mesh read and written unchanged comes back byte for byte. MeshBuilder parses through
-     * here and the character editor reads and writes through here.
+     * packed as the vertex buffer holds it, so loading does not compute them; authored_normals marks them as set by
+     * hand, one a vertex, which the editor then keeps instead of computing its own. stamps lists the body parts the
+     * mesh is made of, each the rig record it belongs to, its side and the stamp file it came from, and quad_stamps
+     * gives each quad its part, counted from 1, or 0 for none. Writing keeps every other field of the source file in
+     * place, so a mesh read and written unchanged comes back byte for byte. MeshBuilder parses through here and the
+     * character editor reads and writes through here.
      */
 
     // Detection \\
@@ -61,6 +65,8 @@ class RiggedMeshArpgUtility extends EngineUtility {
         parseInfluences(riggedMeshStruct, geometryArpg, sourceName);
         parseMasks(riggedMeshStruct, geometryArpg, sourceName);
         parseMorphs(riggedMeshStruct, geometryArpg, sourceName);
+        parseStamps(riggedMeshStruct, geometryArpg, sourceName);
+        parseAuthoredNormals(riggedMeshStruct, geometryArpg, sourceName);
 
         return riggedMeshStruct;
     }
@@ -345,6 +351,77 @@ class RiggedMeshArpgUtility extends EngineUtility {
         }
     }
 
+    private static void parseStamps(
+            RiggedMeshStruct riggedMeshStruct,
+            ArpgObjectStruct geometryArpg,
+            String sourceName) {
+
+        if (!ArpgUtility.hasArray(geometryArpg, GeometrySetting.MESH_KEY_STAMPS))
+            return;
+
+        ArpgArrayStruct stampsArpg = geometryArpg.getAsArray(GeometrySetting.MESH_KEY_STAMPS);
+        ArpgBufferStruct quadStamps =
+                ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_QUAD_STAMPS);
+
+        for (int s = 0; s < stampsArpg.size(); s++) {
+
+            ArpgObjectStruct stampArpg = stampsArpg.get(s).getAsObject();
+            int stampIndex = riggedMeshStruct.resolveStamp(
+                    new MeshStampStruct(
+                            ArpgUtility.validateString(stampArpg, GeometrySetting.MESH_STAMP_KEY_NAME),
+                            ArpgUtility.getString(stampArpg, GeometrySetting.MESH_STAMP_KEY_SIDE, ""),
+                            ArpgUtility.getString(stampArpg, GeometrySetting.MESH_STAMP_KEY_STAMP, "")));
+
+            if (stampIndex != s)
+                throwException("Rigged mesh lists the same body part twice. File: " + sourceName);
+        }
+
+        if (quadStamps.size() != riggedMeshStruct.getFaceCount())
+            throwException("Rigged mesh lists " + quadStamps.size() + " quad stamps for "
+                    + riggedMeshStruct.getFaceCount() + " quads. File: " + sourceName);
+
+        for (int f = 0; f < quadStamps.size(); f++) {
+
+            int stampIndex = quadStamps.getInt(f) - 1;
+
+            if (stampIndex >= riggedMeshStruct.getStampCount())
+                throwException("Rigged mesh quad " + f + " names a body part the file does not list. File: "
+                        + sourceName);
+
+            riggedMeshStruct.setFaceStamp(f, stampIndex);
+        }
+    }
+
+    private static void parseAuthoredNormals(
+            RiggedMeshStruct riggedMeshStruct,
+            ArpgObjectStruct geometryArpg,
+            String sourceName) {
+
+        if (!ArpgUtility.getBoolean(geometryArpg, GeometrySetting.MESH_KEY_AUTHORED_NORMALS, false))
+            return;
+
+        ArpgBufferStruct normals =
+                ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_NORMALS, ArpgBufferType.INT32);
+
+        if (normals.size() != riggedMeshStruct.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT)
+            throwException("Rigged mesh authors " + normals.size() + " normals for "
+                    + riggedMeshStruct.getFaceCount() + " quads, expected four a quad. File: " + sourceName);
+
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
+
+                int vertexIndex = riggedMeshStruct.getFaceVertex(f, c);
+                int normal = normals.getInt(f * RenderSetting.QUAD_VERTEX_COUNT + c);
+                int authored = riggedMeshStruct.getNormal(vertexIndex);
+
+                if (authored != 0 && authored != normal)
+                    throwException("Rigged mesh authors two normals for vertex " + vertexIndex
+                            + ", which takes one. File: " + sourceName);
+
+                riggedMeshStruct.setNormal(vertexIndex, normal);
+            }
+    }
+
     private static int findMaskChannel(String channelName) {
 
         for (int i = 0; i < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; i++)
@@ -420,7 +497,49 @@ class RiggedMeshArpgUtility extends EngineUtility {
         geometryArpg.add(GeometrySetting.MESH_KEY_NORMALS,
                 ArpgUtility.toBuffer(ArpgBufferType.INT32, normals, normals.length));
 
+        if (riggedMeshStruct.hasNormals())
+            geometryArpg.addProperty(GeometrySetting.MESH_KEY_AUTHORED_NORMALS, true);
+
+        if (riggedMeshStruct.getStampCount() > 0)
+            writeStamps(riggedMeshStruct, geometryArpg);
+
         return geometryArpg;
+    }
+
+    private static void writeStamps(RiggedMeshStruct riggedMeshStruct, ArpgObjectStruct geometryArpg) {
+
+        int faceCount = riggedMeshStruct.getFaceCount();
+        int[] quadStamps = new int[faceCount];
+        int[] fileStamps = new int[riggedMeshStruct.getStampCount()];
+        ArpgArrayStruct stampsArpg = new ArpgArrayStruct();
+
+        for (int f = 0; f < faceCount; f++) {
+
+            int stampIndex = riggedMeshStruct.getFaceStamp(f);
+
+            if (stampIndex == EngineSetting.INDEX_NOT_FOUND)
+                continue;
+
+            if (fileStamps[stampIndex] == 0) {
+
+                MeshStampStruct meshStampStruct = riggedMeshStruct.getStamp(stampIndex);
+                ArpgObjectStruct stampArpg = new ArpgObjectStruct();
+
+                stampArpg.addProperty(GeometrySetting.MESH_STAMP_KEY_NAME, meshStampStruct.getRecordName());
+                stampArpg.addProperty(GeometrySetting.MESH_STAMP_KEY_SIDE, meshStampStruct.getSide());
+                stampArpg.addProperty(GeometrySetting.MESH_STAMP_KEY_STAMP, meshStampStruct.getStampName());
+                stampsArpg.add(stampArpg);
+                fileStamps[stampIndex] = stampsArpg.size();
+            }
+
+            quadStamps[f] = fileStamps[stampIndex];
+        }
+
+        if (stampsArpg.size() == 0)
+            return;
+
+        geometryArpg.add(GeometrySetting.MESH_KEY_STAMPS, stampsArpg);
+        geometryArpg.add(GeometrySetting.MESH_KEY_QUAD_STAMPS, ArpgUtility.toIndexBuffer(quadStamps, faceCount));
     }
 
     private static int[] resolveFileVertices(RiggedMeshStruct riggedMeshStruct) {
@@ -442,11 +561,10 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
                 String vertexKey = stringBuilder.toString();
 
-                if (key2File.getInt(vertexKey) != EngineSetting.INDEX_NOT_FOUND)
-                    continue;
+                if (key2File.getInt(vertexKey) == EngineSetting.INDEX_NOT_FOUND)
+                    key2File.put(vertexKey, key2File.size());
 
-                key2File.put(vertexKey, key2File.size());
-                fileVertices[vertexIndex] = key2File.size() - 1;
+                fileVertices[vertexIndex] = key2File.getInt(vertexKey);
             }
 
         return fileVertices;
@@ -699,5 +817,8 @@ class RiggedMeshArpgUtility extends EngineUtility {
         for (int i = 0; i < riggedMeshStruct.getInfluenceCount(vertexIndex); i++)
             stringBuilder.append('|').append(riggedMeshStruct.getInfluenceBone(vertexIndex, i)).append(':')
                     .append(Float.floatToIntBits(riggedMeshStruct.getInfluenceWeight(vertexIndex, i)));
+
+        if (riggedMeshStruct.hasNormals())
+            stringBuilder.append('/').append(riggedMeshStruct.getNormal(vertexIndex));
     }
 }

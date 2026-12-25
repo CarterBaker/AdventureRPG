@@ -32,6 +32,8 @@ class CharacterMeshPropertyBranch extends BranchPackage {
     private CharacterSymmetryBranch characterSymmetryBranch;
     private CharacterWeightBranch characterWeightBranch;
     private CharacterEdgeBranch characterEdgeBranch;
+    private CharacterBridgeBranch characterBridgeBranch;
+    private CharacterMaskBranch characterMaskBranch;
 
     // Scratch
     private Vector3 centerScratch;
@@ -61,6 +63,8 @@ class CharacterMeshPropertyBranch extends BranchPackage {
         this.characterSymmetryBranch = get(CharacterSymmetryBranch.class);
         this.characterWeightBranch = get(CharacterWeightBranch.class);
         this.characterEdgeBranch = get(CharacterEdgeBranch.class);
+        this.characterBridgeBranch = get(CharacterBridgeBranch.class);
+        this.characterMaskBranch = get(CharacterMaskBranch.class);
     }
 
     // Keys \\
@@ -108,14 +112,20 @@ class CharacterMeshPropertyBranch extends BranchPackage {
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_HIDE_UNSELECTED,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_REVEAL,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_MASK_INVERT,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_MASK_CLEAR,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_GRAB,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_ROTATE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_SCALE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_INSET,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_BEVEL,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_SLIDE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_VERTICES,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_BRIDGE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE,
                     CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE,
@@ -426,6 +436,10 @@ class CharacterMeshPropertyBranch extends BranchPackage {
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_ADD_SHAPE ->
                     characterMeshBranch.addShape(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET -> characterEditorManager.resetEditPose();
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_MASK_INVERT ->
+                    characterMaskBranch.invert(characterMeshDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_MASK_CLEAR ->
+                    characterMaskBranch.clear(characterMeshDocumentInstance);
             default -> {
                 if (isSelectionAction(keyName))
                     actSelection(characterMeshDocumentInstance, keyName);
@@ -534,6 +548,12 @@ class CharacterMeshPropertyBranch extends BranchPackage {
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SCALE -> characterEditorManager.requestTransform(
                     CharacterEditorTransform.SCALE, null);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE -> extrude(characterMeshDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_INSET -> characterEditorManager.requestTransform(
+                    CharacterEditorTransform.INSET, null);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BEVEL -> characterEditorManager.requestTransform(
+                    CharacterEditorTransform.BEVEL, null);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SLIDE -> characterEditorManager.requestTransform(
+                    CharacterEditorTransform.SLIDE, null);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE -> {
                 if (characterSculptBranch.duplicate(characterMeshDocumentInstance))
                     characterEditorManager.requestTransform(CharacterEditorTransform.GRAB, null);
@@ -544,6 +564,8 @@ class CharacterMeshPropertyBranch extends BranchPackage {
                     characterSculptBranch.deleteFaces(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE ->
                     characterSculptBranch.makeFace(characterMeshDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BRIDGE ->
+                    characterBridgeBranch.bridge(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE ->
                     characterSculptBranch.merge(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE ->

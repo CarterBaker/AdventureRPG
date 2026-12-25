@@ -67,6 +67,14 @@ public class SeasonManager extends ManagerPackage {
         return seasonBlendSystem.getTemperatureVariance();
     }
 
+    public void sampleClimate(
+            double yearProgress,
+            int index,
+            float[] baseTemperatures,
+            float[] temperatureVariances) {
+        seasonBlendSystem.sampleClimate(yearProgress, index, baseTemperatures, temperatureVariances);
+    }
+
     // Accessible \\
 
     public boolean hasSeason(String seasonName) {

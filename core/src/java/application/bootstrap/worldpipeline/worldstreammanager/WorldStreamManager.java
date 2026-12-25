@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
+import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -51,6 +52,7 @@ public class WorldStreamManager extends ManagerPackage {
     private MegaStreamManager megaStreamManager;
     private MacroStreamManager macroStreamManager;
     private SettingsSystem settingsSystem;
+    private SnowManager snowManager;
 
     // Grids
     private ObjectArrayList<GridInstance> grids;
@@ -85,6 +87,7 @@ public class WorldStreamManager extends ManagerPackage {
         this.biomeManager = get(BiomeManager.class);
         this.playerManager = get(PlayerManager.class);
         this.settingsSystem = get(SettingsSystem.class);
+        this.snowManager = get(SnowManager.class);
     }
 
     @Override
@@ -200,14 +203,31 @@ public class WorldStreamManager extends ManagerPackage {
         chunkStreamManager.onGridRemoved(gridInstance);
         megaStreamManager.onGridRemoved(gridInstance);
         macroStreamManager.onGridRemoved(gridInstance);
+        snowManager.closeSnowInstance(gridInstance.getSnowInstance());
     }
 
     private void rebuildGrid(GridInstance gridInstance) {
 
+        releaseStreams(gridInstance);
+        gridManager.rebuildGrid(gridInstance);
+    }
+
+    private void releaseStreams(GridInstance gridInstance) {
+
         chunkStreamManager.onGridRebuilt(gridInstance);
         megaStreamManager.onGridRebuilt(gridInstance);
         macroStreamManager.onGridRebuilt(gridInstance);
-        gridManager.rebuildGrid(gridInstance);
+    }
+
+    public void restreamFor(EntityInstance entityInstance) {
+
+        GridInstance gridInstance = getGridForFocal(entityInstance);
+
+        if (gridInstance == null)
+            return;
+
+        releaseStreams(gridInstance);
+        gridInstance.restartChart();
     }
 
     // Range \\

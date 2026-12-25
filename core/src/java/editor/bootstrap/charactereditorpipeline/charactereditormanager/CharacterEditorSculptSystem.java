@@ -5,6 +5,7 @@ import application.bootstrap.brushpipeline.util.BrushUtility;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorElement;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
@@ -12,11 +13,13 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterGizmoSo
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
+import editor.bootstrap.toolpipeline.tool.TypedNumberStruct;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
 import engine.input.Keys;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -75,8 +78,11 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     private int loopSelectionShortcutID;
     private int snapShortcutID;
     private int invertStrokeShortcutID;
+    private int smoothStrokeShortcutID;
 
     // Selection
+    private boolean sweeping;
+    private CharacterEditorSelection sweepSelection;
     private boolean pressed;
     private boolean pressClaimed;
     private boolean boxSelecting;
@@ -85,6 +91,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
     // Stroke
     private boolean stroking;
+    private boolean grabbing;
     private float strokeX;
     private float strokeY;
     private float stampX;
@@ -104,6 +111,8 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     private float startMouseX;
     private float startMouseY;
     private float startAxisParameter;
+    private Vector2 slideGuide;
+    private TypedNumberStruct typedNumberStruct;
 
     // Scratch
     private IntArrayList hits;
@@ -112,6 +121,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     private Vector3 rayDirection;
     private Vector3 vectorScratch;
     private Vector3 hitScratch;
+    private Vector2 screenScratch;
 
     // Internal \\
 
@@ -128,6 +138,8 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         this.pivot = new Vector3();
         this.pivotScreen = new Vector2();
         this.startHit = new Vector3();
+        this.slideGuide = new Vector2();
+        this.typedNumberStruct = new TypedNumberStruct();
 
         // Scratch
         this.hits = new IntArrayList();
@@ -136,6 +148,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         this.rayDirection = new Vector3();
         this.vectorScratch = new Vector3();
         this.hitScratch = new Vector3();
+        this.screenScratch = new Vector2();
     }
 
     @Override
@@ -168,6 +181,8 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         this.snapShortcutID = shortcutManager.getShortcutIDFromShortcutName(CharacterEditorSetting.SHORTCUT_SNAP);
         this.invertStrokeShortcutID = shortcutManager.getShortcutIDFromShortcutName(
                 CharacterEditorSetting.SHORTCUT_INVERT_STROKE);
+        this.smoothStrokeShortcutID = shortcutManager.getShortcutIDFromShortcutName(
+                CharacterEditorSetting.SHORTCUT_SMOOTH_STROKE);
     }
 
     // Update \\
@@ -189,6 +204,11 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
         if (stroking) {
             updateStroke(rawInputHandle);
+            return;
+        }
+
+        if (sweeping) {
+            sweepElements(rawInputHandle);
             return;
         }
 
@@ -224,6 +244,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             characterEditorManager.endStroke();
 
         this.stroking = false;
+        this.sweeping = false;
         this.pressed = false;
         this.boxSelecting = false;
     }
@@ -243,6 +264,11 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     public void cycleMesh(String key) {
         if (isReady() && characterEditorManager.getMode() == CharacterEditorMode.MESH)
             characterEditorManager.cycle(key, 1);
+    }
+
+    public void chooseElement(String elementName) {
+        if (isReady())
+            characterEditorManager.setElement(ArpgUtility.toEnum(elementName, CharacterEditorElement.class));
     }
 
     private boolean isReady() {
@@ -265,13 +291,20 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         boolean shift = isShortcutHeld(addSelectionShortcutID);
         boolean control = isShortcutHeld(subtractSelectionShortcutID);
 
-        if (characterEditorManager.isBrushTool()
+        boolean loop = isShortcutHeld(loopSelectionShortcutID);
+
+        if (characterEditorManager.isSelectStroke() && !loop
+                && characterEditorManager.getElement() != CharacterEditorElement.VERTEX) {
+            beginSweep(mouseX, mouseY, shift, control);
+            return;
+        }
+
+        if (characterEditorManager.isBrushTool() && !(loop && characterEditorManager.isSelectStroke())
                 && (beginStroke(mouseX, mouseY, resolveSelection(control)) || !characterEditorManager.isSelectStroke()))
             return;
 
-        int vertexIndex = characterEditorMeshViewSystem.pickVertex(
-                mouseX, mouseY, CharacterEditorSetting.CHARACTER_VIEW_PICK_RADIUS_PIXELS);
-        boolean modified = shift || control || isShortcutHeld(loopSelectionShortcutID);
+        boolean picked = pickElement(mouseX, mouseY, CharacterEditorSetting.CHARACTER_VIEW_PICK_RADIUS_PIXELS);
+        boolean modified = shift || control || loop;
         CharacterEditorTransform toolTransform = characterEditorManager.getToolTransform();
         int gizmoAxis = characterGizmoSystem.getHoveredAxis();
 
@@ -287,10 +320,10 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             }
         }
 
-        if (toolTransform != null && vertexIndex != EngineSetting.INDEX_NOT_FOUND && !modified) {
+        if (toolTransform != null && picked && !modified) {
 
-            if (!characterEditorMeshViewSystem.getActiveDocument().isSelected(vertexIndex))
-                characterEditorManager.selectVertex(vertexIndex, CharacterEditorSelection.REPLACE);
+            if (!isPickSelected())
+                characterEditorManager.selectVertices(hits, CharacterEditorSelection.REPLACE);
 
             startTransform(toolTransform, mouseX, mouseY);
             this.draggingTransform = transform != null;
@@ -302,13 +335,75 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         }
 
         this.pressed = true;
-        this.pressClaimed = modified || vertexIndex != EngineSetting.INDEX_NOT_FOUND;
+        this.pressClaimed = modified || picked;
         this.boxSelecting = false;
         this.pressX = mouseX;
         this.pressY = mouseY;
 
         if (pressClaimed)
             editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
+    }
+
+    private boolean pickElement(float mouseX, float mouseY, float radius) {
+
+        hits.clear();
+
+        switch (characterEditorManager.getElement()) {
+            case VERTEX -> {
+                int vertexIndex = characterEditorMeshViewSystem.pickVertex(mouseX, mouseY, radius);
+
+                if (vertexIndex != EngineSetting.INDEX_NOT_FOUND)
+                    hits.add(vertexIndex);
+            }
+            case EDGE -> characterEditorMeshViewSystem.collectEdge(mouseX, mouseY, hits);
+            case FACE -> characterEditorMeshViewSystem.collectFace(mouseX, mouseY, hits);
+        }
+
+        return !hits.isEmpty();
+    }
+
+    private boolean isPickSelected() {
+
+        for (int i = 0; i < hits.size(); i++)
+            if (!characterEditorMeshViewSystem.getActiveDocument().isSelected(hits.getInt(i)))
+                return false;
+
+        return true;
+    }
+
+    private void beginSweep(float mouseX, float mouseY, boolean shift, boolean control) {
+
+        if (!pickElement(mouseX, mouseY, 0f)) {
+            this.pressed = true;
+            this.pressClaimed = shift || control;
+            this.boxSelecting = false;
+            this.pressX = mouseX;
+            this.pressY = mouseY;
+
+            if (pressClaimed)
+                editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
+
+            return;
+        }
+
+        boolean removing = control || shift && isPickSelected();
+
+        editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
+        this.sweeping = true;
+        this.sweepSelection = resolveSelection(removing);
+        characterEditorManager.selectVertices(hits, sweepSelection);
+    }
+
+    private void sweepElements(RawInputHandle rawInputHandle) {
+
+        if (!rawInputHandle.isButtonHeld(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)) {
+            this.sweeping = false;
+            return;
+        }
+
+        if (pickElement(rawInputHandle.getMouseX(), rawInputHandle.getMouseY(), 0f)
+                && isPickSelected() != (sweepSelection == CharacterEditorSelection.ADD))
+            characterEditorManager.selectVertices(hits, sweepSelection);
     }
 
     private void updateSelection(RawInputHandle rawInputHandle) {
@@ -338,27 +433,32 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         } else if (isShortcutHeld(loopSelectionShortcutID))
             pickLoop(mouseX, mouseY, control);
         else
-            pickVertex(mouseX, mouseY, shift, control);
+            pickSingle(mouseX, mouseY, shift, control);
 
         this.pressed = false;
         this.boxSelecting = false;
     }
 
-    private void pickVertex(float mouseX, float mouseY, boolean shift, boolean control) {
+    private void pickSingle(float mouseX, float mouseY, boolean shift, boolean control) {
 
-        int vertexIndex = characterEditorMeshViewSystem.pickVertex(
+        boolean picked = pickElement(
                 mouseX, mouseY, CharacterEditorSetting.CHARACTER_VIEW_CLICK_PICK_RADIUS_PIXELS);
 
-        if (vertexIndex == EngineSetting.INDEX_NOT_FOUND) {
+        if (characterEditorManager.getElement() != CharacterEditorElement.VERTEX && picked) {
+            characterEditorManager.selectVertices(hits, resolveSelection(control || shift && isPickSelected()));
+            return;
+        }
+
+        if (!picked) {
 
             if (!shift && !control)
-                characterEditorManager.selectVertex(vertexIndex, CharacterEditorSelection.REPLACE);
+                characterEditorManager.selectVertex(EngineSetting.INDEX_NOT_FOUND, CharacterEditorSelection.REPLACE);
 
             return;
         }
 
         characterEditorManager.selectVertex(
-                vertexIndex,
+                hits.getInt(0),
                 shift && !control ? CharacterEditorSelection.TOGGLE : resolveSelection(control));
     }
 
@@ -371,6 +471,11 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
         RiggedMeshStruct riggedMeshStruct = characterEditorMeshViewSystem.getActiveDocument().getMesh();
         int corner = characterEditorMeshViewSystem.getPickedCorner();
+
+        if (characterEditorManager.getElement() == CharacterEditorElement.FACE) {
+            characterEditorManager.selectRing(face, corner, resolveSelection(control));
+            return;
+        }
 
         characterEditorManager.selectLoop(
                 riggedMeshStruct.getFaceVertex(face, corner),
@@ -386,28 +491,57 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
     private boolean beginStroke(float mouseX, float mouseY, CharacterEditorSelection selection) {
 
-        characterEditorMeshViewSystem.collectBrush(
-                mouseX,
-                mouseY,
-                characterEditorManager.getBrushRadius(),
-                characterEditorManager.getBrushStrength(),
-                hits,
-                strengths);
+        boolean smoothing = !characterEditorManager.isSelectStroke() && isShortcutHeld(smoothStrokeShortcutID);
+
+        this.grabbing = !smoothing && characterEditorManager.isGrabTool();
+
+        if (grabbing)
+            collectGrab(mouseX, mouseY);
+        else
+            collectStamp(mouseX, mouseY);
 
         if (hits.isEmpty())
             return false;
 
         editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
-        characterEditorManager.beginStroke(selection, characterEditorMeshViewSystem.getSkinningMatrices());
+        characterEditorManager.beginStroke(
+                selection, characterEditorMeshViewSystem.getSkinningMatrices(), smoothing);
         this.stroking = true;
         this.strokeX = mouseX;
         this.strokeY = mouseY;
         this.stampX = mouseX;
         this.stampY = mouseY;
-        stamp(mouseX, mouseY);
+
+        if (!grabbing)
+            stamp(mouseX, mouseY);
+
         characterEditorManager.showStroke();
 
         return true;
+    }
+
+    private void collectStamp(float x, float y) {
+        characterEditorMeshViewSystem.collectBrush(
+                x,
+                y,
+                characterEditorManager.getBrushRadius(),
+                characterEditorManager.getBrushStrength(),
+                characterEditorManager.getMode() == CharacterEditorMode.SCULPT,
+                hits,
+                strengths);
+    }
+
+    private void collectGrab(float mouseX, float mouseY) {
+
+        hits.clear();
+        strengths.clear();
+
+        if (characterEditorMeshViewSystem.pickSurface(mouseX, mouseY, stampDepth, vectorScratch)
+                == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        aimStamp(mouseX, mouseY);
+        characterEditorMeshViewSystem.collectBall(stampDepth, characterStampStruct.getRadius(), hits, strengths);
     }
 
     private void updateStroke(RawInputHandle rawInputHandle) {
@@ -418,8 +552,23 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             return;
         }
 
-        continueStroke(rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
+        if (grabbing)
+            dragGrab(rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
+        else
+            continueStroke(rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
+
         characterEditorManager.showStroke();
+    }
+
+    private void dragGrab(float mouseX, float mouseY) {
+
+        if (mouseX == stampX && mouseY == stampY)
+            return;
+
+        aimStamp(mouseX, mouseY);
+        characterEditorManager.stroke(hits, strengths, characterStampStruct);
+        this.stampX = mouseX;
+        this.stampY = mouseY;
     }
 
     private void continueStroke(float mouseX, float mouseY) {
@@ -449,13 +598,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
     private void stamp(float x, float y) {
 
-        characterEditorMeshViewSystem.collectBrush(
-                x,
-                y,
-                characterEditorManager.getBrushRadius(),
-                characterEditorManager.getBrushStrength(),
-                hits,
-                strengths);
+        collectStamp(x, y);
 
         if (!hits.isEmpty()) {
             placeStamp(x, y);
@@ -477,14 +620,16 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
                 nearest = hits.getInt(i);
             }
 
-        Vector3 view = context.getWindow().getActiveCamera().getDirection();
-
         stampDepth.set(
                 characterEditorMeshViewSystem.getX(nearest),
                 characterEditorMeshViewSystem.getY(nearest),
                 characterEditorMeshViewSystem.getZ(nearest));
-        characterStampStruct.getViewDirection().set(view);
+        aimStamp(x, y);
+    }
 
+    private void aimStamp(float x, float y) {
+
+        characterStampStruct.getViewDirection().set(context.getWindow().getActiveCamera().getDirection());
         resolveAtDepth(x, y, characterStampStruct.getCenter());
         resolveAtDepth(x + characterEditorManager.getBrushRadius(), y, hitScratch);
         characterStampStruct.setRadius(hitScratch.subtract(characterStampStruct.getCenter()).length());
@@ -508,10 +653,13 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         if (requestedAxis)
             axisVector.set(characterEditorManager.getRequestedAxis());
 
-        if (!characterEditorManager.beginTransform(characterEditorMeshViewSystem.getSkinningMatrices()))
+        if (requested.isReshape()
+                ? !characterEditorManager.beginReshape(requested, characterEditorMeshViewSystem.getSkinningMatrices())
+                : !characterEditorManager.beginTransform(characterEditorMeshViewSystem.getSkinningMatrices()))
             return;
 
         this.transform = requested;
+        typedNumberStruct.clear();
         shortcutManager.holdGesture(context.getWindow());
         this.transformAxis = EngineSetting.INDEX_NOT_FOUND;
         this.customAxis = requestedAxis;
@@ -522,6 +670,9 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
         if (!characterEditorMeshViewSystem.project(pivot.x, pivot.y, pivot.z, pivotScreen))
             pivotScreen.set(startMouseX, startMouseY);
+
+        if (requested == CharacterEditorTransform.SLIDE)
+            resolveSlideGuide();
 
         anchorGrab();
     }
@@ -546,8 +697,26 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             return;
         }
 
-        lockAxis(rawInputHandle);
-        resizeProportional(rawInputHandle);
+        if (transform == CharacterEditorTransform.GRAB && !draggingTransform
+                && rawInputHandle.isKeyClicked(CharacterEditorSetting.CHARACTER_VIEW_KEY_SLIDE)) {
+            characterEditorManager.cancelTransform();
+            endTransform();
+            startTransform(
+                    CharacterEditorTransform.SLIDE, rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
+            return;
+        }
+
+        typedNumberStruct.read(rawInputHandle);
+
+        if (!transform.isReshape()) {
+
+            if (transform == CharacterEditorTransform.GRAB && typedNumberStruct.hasValue() && !hasAxis())
+                holdAxis(0);
+
+            lockAxis(rawInputHandle);
+            resizeProportional(rawInputHandle);
+        }
+
         applyTransform(rawInputHandle);
 
         boolean released =
@@ -615,6 +784,8 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             case GRAB -> applyGrab(mouseX, mouseY, snap);
             case ROTATE -> applyRotate(mouseX, mouseY, snap);
             case SCALE -> applyScale(mouseX, mouseY, snap);
+            case INSET, BEVEL -> applyReach(mouseX, mouseY, snap);
+            case SLIDE -> applySlide(mouseX, mouseY, snap);
         }
     }
 
@@ -624,9 +795,12 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
         if (hasAxis()) {
 
-            float distance = snapValue(resolveAxisParameter() - startAxisParameter, snap);
+            float distance = typedNumberStruct.hasValue()
+                    ? typedNumberStruct.getValue()
+                    : snapValue(resolveAxisParameter() - startAxisParameter, snap);
 
             vectorScratch.set(axisVector).multiply(distance);
+            showAmount(distance, CharacterEditorSetting.CHARACTER_VIEW_UNIT_METERS);
         } else {
 
             resolvePlaneHit(pivot, hitScratch);
@@ -634,6 +808,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
                     snapValue(hitScratch.x - startHit.x, snap),
                     snapValue(hitScratch.y - startHit.y, snap),
                     snapValue(hitScratch.z - startHit.z, snap));
+            showAmount(vectorScratch.length(), CharacterEditorSetting.CHARACTER_VIEW_UNIT_METERS);
         }
 
         characterEditorManager.updateTransform(CharacterEditorTransform.GRAB, vectorScratch, 0f);
@@ -661,6 +836,10 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             Math.round(Math.toDegrees(angle) / CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES)
                     * CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES);
 
+        if (typedNumberStruct.hasValue())
+            angle = (float) Math.toRadians(typedNumberStruct.getValue());
+
+        showAmount((float) Math.toDegrees(angle), CharacterEditorSetting.CHARACTER_VIEW_UNIT_DEGREES);
         characterEditorManager.updateTransform(CharacterEditorTransform.ROTATE, vectorScratch, angle);
     }
 
@@ -675,6 +854,11 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             factor = Math.round(factor / CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE)
                     * CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE;
 
+        if (typedNumberStruct.hasValue())
+            factor = typedNumberStruct.getValue();
+
+        showAmount(factor, CharacterEditorSetting.CHARACTER_VIEW_UNIT_TIMES);
+
         if (transformAxis == EngineSetting.INDEX_NOT_FOUND)
             vectorScratch.set(factor, factor, factor);
         else
@@ -684,6 +868,90 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
                     transformAxis == EngineSetting.AXIS_Z ? factor : 1f);
 
         characterEditorManager.updateTransform(CharacterEditorTransform.SCALE, vectorScratch, 0f);
+    }
+
+    private void applyReach(float mouseX, float mouseY, boolean snap) {
+
+        characterEditorMeshViewSystem.resolveRay(mouseX, mouseY, rayOrigin, rayDirection);
+        resolvePlaneHit(pivot, hitScratch);
+
+        float start = vectorScratch.set(startHit).subtract(pivot).length();
+        float reach = hitScratch.subtract(pivot).length();
+        float amount = typedNumberStruct.hasValue()
+                ? typedNumberStruct.getValue()
+                : snapValue(Math.abs(reach - start), snap);
+
+        showAmount(amount, CharacterEditorSetting.CHARACTER_VIEW_UNIT_METERS);
+        characterEditorManager.updateReshape(amount);
+    }
+
+    private void applySlide(float mouseX, float mouseY, boolean snap) {
+
+        float lengthSquared = slideGuide.x * slideGuide.x + slideGuide.y * slideGuide.y;
+        float share = lengthSquared > 0f
+                ? ((mouseX - startMouseX) * slideGuide.x + (mouseY - startMouseY) * slideGuide.y) / lengthSquared
+                : 0f;
+
+        if (snap)
+            share = Math.round(share / CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE)
+                    * CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE;
+
+        if (typedNumberStruct.hasValue())
+            share = typedNumberStruct.getValue();
+
+        share = Math.clamp(share, -1f, 1f);
+        showAmount(share, CharacterEditorSetting.CHARACTER_VIEW_UNIT_SHARE);
+        characterEditorManager.updateReshape(share);
+    }
+
+    private void resolveSlideGuide() {
+
+        IntArrayList slideVertices = characterEditorManager.getSlideVertices();
+        float nearest = Float.MAX_VALUE;
+
+        slideGuide.set(0f, 0f);
+
+        for (int i = 0; i < slideVertices.size(); i++) {
+
+            int vertexIndex = slideVertices.getInt(i);
+            int left = characterEditorManager.getSlideRail(i, true);
+            int right = characterEditorManager.getSlideRail(i, false);
+
+            if (left == EngineSetting.INDEX_NOT_FOUND && right == EngineSetting.INDEX_NOT_FOUND
+                    || !projectVertex(vertexIndex, screenScratch))
+                continue;
+
+            float dx = screenScratch.x - startMouseX;
+            float dy = screenScratch.y - startMouseY;
+            float distance = dx * dx + dy * dy;
+
+            if (distance >= nearest)
+                continue;
+
+            float x = screenScratch.x;
+            float y = screenScratch.y;
+            boolean towardLeft = left != EngineSetting.INDEX_NOT_FOUND;
+
+            if (!projectVertex(towardLeft ? left : right, screenScratch))
+                continue;
+
+            nearest = distance;
+            slideGuide.set(
+                    towardLeft ? screenScratch.x - x : x - screenScratch.x,
+                    towardLeft ? screenScratch.y - y : y - screenScratch.y);
+        }
+    }
+
+    private boolean projectVertex(int vertexIndex, Vector2 out) {
+        return characterEditorMeshViewSystem.project(
+                characterEditorMeshViewSystem.getX(vertexIndex),
+                characterEditorMeshViewSystem.getY(vertexIndex),
+                characterEditorMeshViewSystem.getZ(vertexIndex),
+                out);
+    }
+
+    private void showAmount(float amount, String unit) {
+        characterEditorManager.showTransformAmount(transform, transformAxis, amount, unit);
     }
 
     // Grab Geometry \\
@@ -743,7 +1011,10 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     }
 
     public boolean isBrushShown() {
-        return characterEditorManager.isBrushTool() && (stroking || editorInputSystem.isPointerActive());
+        return characterEditorManager.isBrushTool()
+                && !(characterEditorManager.isSelectStroke()
+                && characterEditorManager.getElement() != CharacterEditorElement.VERTEX)
+                && (stroking || editorInputSystem.isPointerActive());
     }
 
     // Accessible \\

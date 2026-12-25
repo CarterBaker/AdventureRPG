@@ -1,5 +1,5 @@
 /*
- * Lays the weather pass's clouds over a surface another pass draws. Beside its premultiplied cloud color, the
+ * Lays the weather pass's clouds over a surface another pass draws. Beside its cloud color and cover, the
  * weather pass writes a distance target: x = distance along the view ray to the cloud surface it drew in that
  * pixel, y = density per block of the fog around a camera standing inside a cloud, z and w = where the rain shafts
  * in front of that cloud begin along the ray and their optical depth, which the precipitation pass lays
@@ -25,8 +25,10 @@ vec4 sampleCloudInFront(sampler2D cloudColor, sampler2D cloudDistance, vec2 uv, 
             ivec2 texel  = clamp(base + ivec2(x, y), ivec2(0), size - 1);
             float weight = (x == 0 ? 1.0 - blend.x : blend.x) * (y == 0 ? 1.0 - blend.y : blend.y);
 
-            if (texelFetch(cloudDistance, texel, 0).x < fragmentDistance)
-                cloud += texelFetch(cloudColor, texel, 0) * weight;
+            if (texelFetch(cloudDistance, texel, 0).x < fragmentDistance) {
+                vec4 picture = texelFetch(cloudColor, texel, 0);
+                cloud += vec4(picture.rgb * picture.a, picture.a) * weight;
+            }
         }
     }
 

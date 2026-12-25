@@ -12,7 +12,7 @@ An entity is a template (`assets/entities/`) made of a race (`assets/races/`), e
 character model each requires (mesh, rig, material, animation tree) and the appearance a character starts with and may
 be shaped to. `EntityManager.spawnEntity` makes an `EntityInstance` from a template; the player and every resident are
 the same kind of instance, drawn the same way. `EntityPipeline` creates, in order: `BehaviorManager`,
-`FeatureManager`, `AnimationTreeManager`, `BoneControlManager`, `RaceManager`, `EntityManager`, `PlayerManager`,
+`FeatureManager`, `AnimationTreeManager`, `BoneControlManager`, `SpeciesManager`, `RaceManager`, `EntityManager`, `PlayerManager`,
 `PathfindingManager`, `LivingManager`, `PossessionManager`, `ActivityManager`, `ScheduleManager`, `NpcManager`. A race
 resolves its features, trees and rig controls while it loads, and a template its race, so each comes after what it
 names.
@@ -25,11 +25,12 @@ names.
 | `featuremanager/`, `feature/` | Appearance features by slot (head shape, hair, eyes, brows, mouth), `FeatureSlot` |
 | `animationtreemanager/`, `animationtree/` | Trees (states to nodes, blends, bone masks); `AnimationStateHandle` (one body's playback), `AnimationSpringStruct` (its spring chains), `AnimationFollowerStruct` (a worn rig following the body) |
 | `bonecontrolmanager/`, `bonecontrol/` | Rig controls (one slider driving several bone sliders along a curve) |
+| `speciesmanager/`, `species/` | Species (`assets/species/`): the particle a being breathes and how much of it, or water, or nothing; the particles that poison it; the temperatures (dressed for home, and a player's `undressed`) and pressures it bears. A race names its species |
 | `racemanager/`, `race/` | `RaceBuilder`, `AppearanceBuilder` (a race's look and creator), `RaceData`, `RaceGenderStruct` |
 | `appearance/` | `AppearanceData` (a race's sliders, bodies, expressions, creator), `AppearanceHandle` (one character's look, face and followers) |
 | `entitymanager/`, `entity/` | Templates, `EntityInstance`, its input, state and action handles, `EntityRenderSystem` (the one way characters draw) |
-| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
-| `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `ItemBranch`, `ItemActionBranch`, `CoverageBranch`, `PlacementPreviewRenderSystem` |
+| `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, `PlayerTravelBranch` (players between planets, each one's map kept in memory), the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
+| `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch`, `PlacementPreviewRenderSystem` |
 | `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
 | `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine, wander, steer, perception, combat, speech, chat, repair), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |

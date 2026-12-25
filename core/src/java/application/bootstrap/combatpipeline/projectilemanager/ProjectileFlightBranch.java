@@ -22,6 +22,8 @@ import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCastStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
+import application.bootstrap.weatherpipeline.snow.SnowHandle;
+import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
@@ -72,6 +74,7 @@ class ProjectileFlightBranch extends BranchPackage {
     private SkillManager skillManager;
     private DamageTypeManager damageTypeManager;
     private SoundCueManager soundCueManager;
+    private SnowManager snowManager;
 
     // Cues
     private int bounceCueID;
@@ -120,6 +123,7 @@ class ProjectileFlightBranch extends BranchPackage {
         this.skillManager = get(SkillManager.class);
         this.damageTypeManager = get(DamageTypeManager.class);
         this.soundCueManager = get(SoundCueManager.class);
+        this.snowManager = get(SnowManager.class);
     }
 
     @Override
@@ -233,8 +237,13 @@ class ProjectileFlightBranch extends BranchPackage {
         if (treeHit && treeCastStruct.isWood())
             reach = treeCastStruct.getDistance();
 
-        if (!projectileInstance.hasStruck())
-            strikeEntity(projectileInstance, reach);
+        boolean struck = !projectileInstance.hasStruck() && strikeEntity(projectileInstance, reach);
+
+        if (projectileInstance.getItemInstance().getItemDefinitionHandle().shatters()
+                && (struck || vehicleHit || blockCastStruct.isHit() || treeHit && treeCastStruct.isWood())) {
+            shatter(projectileInstance, reach);
+            return;
+        }
 
         if (treeHit && meetTree(projectileInstance, reach))
             return;
@@ -263,6 +272,24 @@ class ProjectileFlightBranch extends BranchPackage {
                 direction.z * reach + face.z * offset);
 
         bounce(projectileInstance, face, position.y - face.y * offset);
+    }
+
+    private void shatter(ProjectileInstance projectileInstance, float reach) {
+
+        SnowHandle snowHandle = snowManager.getSnowHandleFromSnowName(
+                projectileInstance.getItemInstance().getItemDefinitionHandle().getShattersIntoName());
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+
+        position.add(direction.x * reach, direction.y * reach, direction.z * reach);
+        snowManager.puff(
+                projectileInstance.getWorldHandle(), snowHandle, worldPositionStruct.getChunkCoordinate(),
+                position.x, position.y, position.z,
+                CombatSetting.PROJECTILE_SHATTER_FLAKES, CombatSetting.PROJECTILE_SHATTER_FLAKE_SPEED);
+        soundCueManager.playCueAt(
+                snowHandle.getSoundSurface().getBreakCueID(), 1f, projectileInstance.getWorldHandle(),
+                worldPositionStruct);
+        projectileInstance.shatter();
     }
 
     private void bounce(ProjectileInstance projectileInstance, Direction3Vector face, float faceY) {
@@ -370,7 +397,7 @@ class ProjectileFlightBranch extends BranchPackage {
 
     // Strike \\
 
-    private void strikeEntity(ProjectileInstance projectileInstance, float reach) {
+    private boolean strikeEntity(ProjectileInstance projectileInstance, float reach) {
 
         WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
         EntityInstance targetEntityInstance = combatManager.findTarget(
@@ -381,7 +408,7 @@ class ProjectileFlightBranch extends BranchPackage {
                 reach);
 
         if (targetEntityInstance == null)
-            return;
+            return false;
 
         EntityInstance throwerEntityInstance = projectileInstance.getThrower();
 
@@ -399,6 +426,8 @@ class ProjectileFlightBranch extends BranchPackage {
                 -velocity.x * CombatSetting.PROJECTILE_STRIKE_REBOUND,
                 velocity.y,
                 -velocity.z * CombatSetting.PROJECTILE_STRIKE_REBOUND);
+
+        return true;
     }
 
     // Tree \\

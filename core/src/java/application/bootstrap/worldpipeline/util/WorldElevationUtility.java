@@ -1,15 +1,13 @@
 package application.bootstrap.worldpipeline.util;
 
-import java.io.File;
-
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.worldpipeline.world.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.assets.image.Pixmap;
+import engine.assets.image.TilePixmap;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
-import engine.util.io.FileUtility;
 import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 
@@ -21,35 +19,14 @@ public final class WorldElevationUtility extends EngineUtility {
      * its red channel: neutral is no elevation, the darkest level -1 and the
      * brightest 1. Positions read the layer through a cubic B-spline over the
      * four by four pixels around them, wrapping both ways on a torus and
-     * reading across the image faces on a globe,
-     * so painted levels become broad, smooth slopes rather than steps. The
-     * layer's file is the world image's name with the height suffix, in the
-     * same folder and format.
+     * reading across the image faces on a globe, so painted levels become
+     * broad, smooth slopes rather than steps.
      */
 
-    // File \\
-
-    public static File resolveHeightLayerFile(File worldFile) {
-        return new File(
-                worldFile.getParentFile(),
-                FileUtility.getFileName(worldFile) + WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX
-                        + EngineSetting.EXTENSION_SEPARATOR + FileUtility.getExtension(worldFile));
-    }
-
-    public static boolean isHeightLayerFile(File file) {
-        return FileUtility.getFileName(file).endsWith(WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX);
-    }
+    // Layer \\
 
     public static Pixmap createNeutralLayer(int width, int height) {
-
-        Pixmap layer = new Pixmap(width, height, Pixmap.Format.RGBA8888);
-        int neutral = toLayerColor(WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL);
-
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                layer.drawPixel(x, y, neutral);
-
-        return layer;
+        return new TilePixmap(width, height, toLayerColor(WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL));
     }
 
     // Level \\
@@ -93,7 +70,7 @@ public final class WorldElevationUtility extends EngineUtility {
                     surfacePointStruct.getTexelScratch());
         }
 
-        double blocksPerPixel = EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
+        double blocksPerPixel = surfacePointStruct.getWorldHandle().getBlocksPerPixel();
 
         return sampleSpline(
                 layer, surfacePointStruct.getX() / blocksPerPixel

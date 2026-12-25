@@ -85,14 +85,14 @@ public class WorldEditRegionStruct extends StructPackage {
             return;
         }
 
-        int chunksPerPixel = EngineSetting.CHUNKS_PER_PIXEL;
-        int margin = WorldSetting.WORLD_LIVE_REBUILD_MARGIN_CHUNKS;
+        double pixelChunks = editedWorldHandle.getBlocksPerPixel() / EngineSetting.CHUNK_SIZE;
+        double margin = resolveMarginBlocks(editedWorldHandle) / EngineSetting.CHUNK_SIZE;
 
         this.worldHandle = editedWorldHandle;
-        this.minChunkX = Math.min(minChunkX, minPixelX * chunksPerPixel - margin);
-        this.minChunkZ = Math.min(minChunkZ, minPixelZ * chunksPerPixel - margin);
-        this.maxChunkX = Math.max(maxChunkX, (maxPixelX + 1) * chunksPerPixel - 1 + margin);
-        this.maxChunkZ = Math.max(maxChunkZ, (maxPixelZ + 1) * chunksPerPixel - 1 + margin);
+        this.minChunkX = Math.min(minChunkX, (int) Math.floor(minPixelX * pixelChunks - margin));
+        this.minChunkZ = Math.min(minChunkZ, (int) Math.floor(minPixelZ * pixelChunks - margin));
+        this.maxChunkX = Math.max(maxChunkX, (int) Math.ceil((maxPixelX + 1) * pixelChunks + margin) - 1);
+        this.maxChunkZ = Math.max(maxChunkZ, (int) Math.ceil((maxPixelZ + 1) * pixelChunks + margin) - 1);
         this.empty = false;
     }
 
@@ -107,8 +107,7 @@ public class WorldEditRegionStruct extends StructPackage {
 
         globeCapStruct.includeImagePixels(
                 editedWorldHandle, minPixelX, minPixelZ, maxPixelX, maxPixelZ,
-                WorldSetting.WORLD_LIVE_REBUILD_MARGIN_CHUNKS * EngineSetting.CHUNK_SIZE
-                        / GlobeUtility.getRadiusBlocks(editedWorldHandle));
+                resolveMarginBlocks(editedWorldHandle) / GlobeUtility.getRadiusBlocks(editedWorldHandle));
         this.empty = false;
     }
 
@@ -175,6 +174,13 @@ public class WorldEditRegionStruct extends StructPackage {
 
         return Math.floorMod(origin - min, worldChunks) < span
                 || Math.floorMod(min - origin, worldChunks) < size;
+    }
+
+    // Utility \\
+
+    private double resolveMarginBlocks(WorldHandle editedWorldHandle) {
+        return WorldSetting.MAP_EDIT_MARGIN_PIXELS * editedWorldHandle.getBlocksPerPixel()
+                + WorldSetting.CONSTRUCT_MAX_EXTENT_BLOCKS;
     }
 
     // Accessible \\

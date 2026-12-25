@@ -23,6 +23,7 @@
 #include "includes/TileTextures.glsl"
 #include "trees/includes/TreeLeaf.glsl"
 #include "includes/Angles.glsl"
+#include "includes/SnowDust.glsl"
 
 const float TREE_LEAF_MIN_LENGTH      = 0.0001;
 const float TREE_LEAF_FROND_ARC       = 0.7;
@@ -221,7 +222,7 @@ bool shadeTreeLeaf(
     float ao     = mix(TREE_LEAF_HEART_AO, 1.0, clamp(length(local), 0.0, 1.0))
         * mix(TREE_LEAF_UNDERSIDE_AO, 1.0, dome.y * 0.5 + 0.5);
 
-    albedoOut   = vec4(albedo.rgb * color * shade, 1.0);
+    albedoOut   = vec4(dustWithSnow(albedo.rgb * color, worldPos, dome) * shade, 1.0);
     normalOut   = vec4(normalize(mat3(u_view) * normal), 1.0);
     materialOut = vec4(resolveCloudSunVisibility(worldPos), TREE_LEAF_SPECULAR, ao, 1.0);
 

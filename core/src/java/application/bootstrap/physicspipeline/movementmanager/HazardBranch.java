@@ -3,10 +3,12 @@ package application.bootstrap.physicspipeline.movementmanager;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.entitypipeline.species.SpeciesHandle;
+import application.bootstrap.entitypipeline.species.SpeciesTraceStruct;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.progressionpipeline.damagetypemanager.DamageTypeManager;
-import application.bootstrap.progressionpipeline.statmanager.StatManager;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleRiderSystem;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
@@ -18,40 +20,32 @@ class HazardBranch extends BranchPackage {
     /*
      * Hurts an entity for what its movement just led it into, through the one
      * damage path every blow takes, each hurt a share of its health with no
-     * source: a landing on anything but water, by how fast it fell against
-     * the speed of a fall from the safe and the lethal heights, read from the
+     * source: a landing on anything but water, by how fast it fell against the
+     * speed of a fall from the safe and the lethal heights, read from the
      * landing MovementSoundBranch is about to hear; and a breath held while
-     * the water closes over its eyes or its head lies buried in a solid
-     * block, which once spent drowns or smothers it a share each tick. Breath
-     * comes back once the head is clear. Every entity moves through here,
+     * there is nothing its species breathes around its head, for a body with
+     * lungs the water closing over its eyes, a solid block round its head or
+     * air too poor in what it needs, for one with gills being out of the
+     * water, which once spent drowns or smothers it a share each tick. Breath
+     * comes back once it can breathe again. Every entity moves through here,
      * players and NPCs alike.
      */
 
     // Internal
     private CombatManager combatManager;
     private DamageTypeManager damageTypeManager;
-    private StatManager statManager;
+    private VehicleRiderSystem vehicleRiderSystem;
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
 
-    // Cached Vectors
-    private Vector3 still;
-
     // Internal \\
-
-    @Override
-    protected void create() {
-
-        // Cached Vectors
-        this.still = new Vector3();
-    }
 
     @Override
     protected void get() {
 
         this.combatManager = get(CombatManager.class);
         this.damageTypeManager = get(DamageTypeManager.class);
-        this.statManager = get(StatManager.class);
+        this.vehicleRiderSystem = get(VehicleRiderSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
     }
@@ -87,7 +81,8 @@ class HazardBranch extends BranchPackage {
         if (energy <= safe)
             return;
 
-        hurt(entityInstance, (energy - safe) / (lethal - safe), damageTypeManager.getFallDamageTypeID());
+        combatManager.damageShare(
+                entityInstance, (energy - safe) / (lethal - safe), damageTypeManager.getFallDamageTypeID());
     }
 
     // Breath \\
@@ -97,7 +92,7 @@ class HazardBranch extends BranchPackage {
         float deltaTime = internal.getDeltaTime();
         boolean buried = !eyeSubmerged && isHeadBuried(entityInstance);
 
-        if (!eyeSubmerged && !buried) {
+        if (canBreathe(entityInstance, eyeSubmerged, buried)) {
             entityStateHandle.setBreath(Math.min(1f, entityStateHandle.getBreath()
                     + deltaTime / PhysicsSetting.BREATH_RECOVER_SECONDS));
             entityStateHandle.setBreathTickTime(0f);
@@ -115,7 +110,7 @@ class HazardBranch extends BranchPackage {
 
         if (held >= PhysicsSetting.BREATH_TICK_SECONDS) {
             held -= PhysicsSetting.BREATH_TICK_SECONDS;
-            hurt(
+            combatManager.damageShare(
                     entityInstance,
                     PhysicsSetting.BREATH_SHARE_PER_TICK,
                     eyeSubmerged
@@ -124,6 +119,27 @@ class HazardBranch extends BranchPackage {
         }
 
         entityStateHandle.setBreathTickTime(held);
+    }
+
+    private boolean canBreathe(EntityInstance entityInstance, boolean eyeSubmerged, boolean buried) {
+
+        SpeciesHandle speciesHandle = entityInstance.getSpeciesHandle();
+        SpeciesTraceStruct breathSpeciesTraceStruct = speciesHandle.getBreathSpeciesTraceStruct();
+
+        if (breathSpeciesTraceStruct == null && !speciesHandle.breathesWater())
+            return true;
+
+        if (eyeSubmerged)
+            return speciesHandle.breathesWater();
+
+        if (buried)
+            return false;
+
+        return vehicleRiderSystem.isSheltered(entityInstance)
+                || breathSpeciesTraceStruct != null
+                && entityInstance.getWorldHandle().getAtmosphere().resolvePartialPressure(
+                breathSpeciesTraceStruct.getParticleID(), ExposureBranch.resolveAltitude(entityInstance))
+                >= breathSpeciesTraceStruct.getPartialPressure();
     }
 
     private boolean isHeadBuried(EntityInstance entityInstance) {
@@ -138,16 +154,5 @@ class HazardBranch extends BranchPackage {
                 SubBlockSampleUtility.toSub(position.x + size.x * EngineSetting.HALF),
                 SubBlockSampleUtility.toSub(position.y + entityInstance.getEyeHeight()),
                 SubBlockSampleUtility.toSub(position.z + size.z * EngineSetting.HALF));
-    }
-
-    // Hurt \\
-
-    private void hurt(EntityInstance entityInstance, float share, short damageTypeID) {
-        combatManager.damage(
-                null,
-                entityInstance,
-                share * entityInstance.getStat(statManager.getHealthStatID()),
-                damageTypeID,
-                still);
     }
 }

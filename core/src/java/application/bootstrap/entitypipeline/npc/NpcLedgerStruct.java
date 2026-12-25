@@ -87,6 +87,11 @@ public class NpcLedgerStruct extends StructPackage {
 
         int index = count++;
 
+        items[index] = null;
+        holders[index] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
+        seatStarts[index] = 0;
+        seatCounts[index] = 0;
+
         while (index > 0 && fromDays[index - 1] > fromDay) {
             move(index - 1, index);
             index--;
@@ -98,10 +103,6 @@ public class NpcLedgerStruct extends StructPackage {
         identities[index] = identity;
         fromDays[index] = fromDay;
         toDays[index] = toDay;
-        items[index] = null;
-        holders[index] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
-        seatStarts[index] = 0;
-        seatCounts[index] = 0;
     }
 
     private void move(int from, int to) {

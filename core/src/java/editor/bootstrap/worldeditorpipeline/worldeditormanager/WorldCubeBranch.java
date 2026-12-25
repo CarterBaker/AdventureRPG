@@ -72,7 +72,7 @@ class WorldCubeBranch extends BranchPackage {
 
     @Override
     protected void awake() {
-        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_WORLDS, this::adoptEntry);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_PLANETS, this::adoptEntry);
     }
 
     // Entry \\
@@ -117,7 +117,8 @@ class WorldCubeBranch extends BranchPackage {
     // Select \\
 
     void select(WorldHandle worldHandle) {
-        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
+        infoManager.selectEntry(
+                InfoSetting.INFO_SCHEMA_PLANETS, worldHandle.getWorldName(), worldHandle.getWorldName());
     }
 
     // Turn \\
@@ -220,7 +221,7 @@ class WorldCubeBranch extends BranchPackage {
         degrees.add(degreesZ);
 
         infoManager.editEntry(
-                InfoSetting.INFO_SCHEMA_WORLDS,
+                InfoSetting.INFO_SCHEMA_PLANETS,
                 worldHandle.getWorldName(),
                 worldHandle.getWorldName(),
                 worldArpg -> {

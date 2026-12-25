@@ -99,6 +99,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | glTF import and export | `docs/GLTF.md` |
 | Saves, anything under `Saves/`, what is saved | `docs/Save.md` (design), `docs/SavePipeline.md` (code) |
 | Worlds, blocks, coverings, liquids, grids, chunk streaming, ticks, world rendering, terrain generation, biomes, caves, rivers, trees | `docs/WorldPipeline.md` |
+| The universe, planets, moons, rings, atmospheres, atoms and particles, space and flight between planets | `docs/UniversePipeline.md` |
 | The world map: tiles, views, overlays, markers | `docs/MapPipeline.md` |
 | Tides, turbulence, exposure, waves | `docs/OceanPipeline.md` |
 | Weathering, away lives, constructs, layouts, the drafting table and builder's bench | `docs/World.md` (design), `docs/WorldPipeline.md` (code) |
@@ -110,7 +111,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Animation clips and curves | `docs/AnimationPipeline.md` |
 | Shaders, UBOs, textures and streaming, materials, sprites, passes | `docs/ShaderPipeline.md` |
 | Cameras, framebuffers, readback, render queue, photo filters | `docs/RenderPipeline.md` |
-| Sun, moon and star light | `docs/LightingPipeline.md` |
+| Sun, moon and star light, comets, meteors | `docs/LightingPipeline.md` |
 | Image editing framework (strokes, layers, history, map generation) | `docs/ImagePipeline.md` |
 | Image Editor, Palette maps, layered images | `docs/ImageEditorPipeline.md` |
 | Editor tabs, docking, layouts, tools, shortcut dispatch, File menu, Layers and Properties targets, info content, commands, stamps, transitions, libraries, materials, tree viewer and impostors, editor menu callbacks, the editor's runtime contexts (code) | `docs/EditorCorePipeline.md` |
@@ -124,6 +125,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Brush tips and thumbnails | `docs/BrushPipeline.md` |
 | Calendars, the clock, sun and moon positions | `docs/CalendarPipeline.md` |
 | Clouds, weather, seasons, wind, temperature, precipitation, sky colour | `docs/WeatherPipeline.md` |
+| Snow, prints, melting, shade, warmth of clothes, cold and heat screens | `docs/Snow.md` (design), `docs/WeatherPipeline.md` (code) |
 | Vehicles, ships, Shipwright, riders | `docs/VehiclePipeline.md`, `docs/Vehicle.md` |
 | Recipes, crafting, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
 | Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |

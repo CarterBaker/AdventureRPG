@@ -35,7 +35,8 @@ public class ToolManager extends ManagerPackage {
      * change of option moves its own revision, so the panel sets its values
      * in place while a slider drags. One choice option at a time may have its
      * drop-down open, listing its choices under its row until one is picked
-     * or it is closed again. The tools, their options and the brush
+     * or it is closed again. An option pulled by its key is handed to the
+     * target's EditorInputSystem, which sets it with the pointer. The tools, their options and the brush
      * in use are kept between sessions
      * through ToolStateBranch, written once on the frame after they change.
      * Brushes are content: an edit or delete in the Hierarchy reaches the
@@ -63,6 +64,9 @@ public class ToolManager extends ManagerPackage {
 
     // Choices
     private ToolOption openChoice;
+
+    // Pull
+    private ToolOption pulledOption;
 
     // Status
     private int revision;
@@ -276,6 +280,26 @@ public class ToolManager extends ManagerPackage {
 
         this.openChoice = null;
         notifyChanged();
+    }
+
+    public void pullOption(ToolOption option) {
+
+        ToolCanvas canvas = getCanvas();
+
+        if (canvas != null && canvas.findOption(option) != null && getTool(canvas).hasOption(option))
+            this.pulledOption = option;
+    }
+
+    ToolOption takePulledOption(WindowInstance windowInstance) {
+
+        if (pulledOption == null || getCanvasWindow() != windowInstance)
+            return null;
+
+        ToolOption option = pulledOption;
+
+        this.pulledOption = null;
+
+        return option;
     }
 
     void setOption(ToolCanvas canvas, ToolOption option, float value) {

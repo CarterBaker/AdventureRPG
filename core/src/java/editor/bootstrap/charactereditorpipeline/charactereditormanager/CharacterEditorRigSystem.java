@@ -8,6 +8,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterGizmoSo
 import editor.bootstrap.charactereditorpipeline.util.CharacterBonePickUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
+import editor.bootstrap.toolpipeline.tool.TypedNumberStruct;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -39,9 +40,13 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
      * through the Tools tab's own collider actions. A press on a handle of the transform
      * gizmo (CharacterGizmoSystem) drags the selected bone held to that
      * axis: Move along it, Rotate about it, Scale its size along it. A press
-     * that does none of these is left to the view camera. A drag is one undo step: letting go
-     * keeps it, a right click or Escape puts the rig back, and Ctrl snaps it.
-     * Edits are written only on frames the pointer moves. A bind edit never
+     * that does none of these is left to the view camera. The same three
+     * edits also start from a key, following the pointer with no button held
+     * until a click or Enter, and so does an extruded bone, which starts at
+     * its parent's joint; X, Y and Z hold either kind to an axis and a typed
+     * number sets it exactly. A gesture is one undo step: letting go or
+     * confirming keeps it, a right click or Escape puts the rig back, and
+     * Ctrl snaps it. Edits are written only when what they follow changed. A bind edit never
      * moves the mesh: the skin stays where it is, as a rig tool keeps it.
      */
 
@@ -59,7 +64,9 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
     private int eraseColliderShortcutID;
 
     // Drag
-    private EditorTool dragTool;
+    private CharacterEditorTransform dragTransform;
+    private boolean dragHeld;
+    private boolean dragStale;
     private int dragAxis;
     private Vector3 dragAxisVector;
     private Vector3 joint;
@@ -70,6 +77,8 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
     private float startMouseY;
     private float lastMouseX;
     private float lastMouseY;
+    private float lastTypedValue;
+    private TypedNumberStruct typedNumberStruct;
 
     // Scratch
     private FloatArrayList pickScreen;
@@ -93,6 +102,7 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
         this.joint = new Vector3();
         this.jointScreen = new Vector2();
         this.startHit = new Vector3();
+        this.typedNumberStruct = new TypedNumberStruct();
 
         // Scratch
         this.pickScreen = new FloatArrayList();
@@ -144,8 +154,17 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
             return;
         }
 
-        if (dragTool != null) {
+        CharacterEditorTransform requested = characterEditorManager.takeTransformRequest();
+
+        if (dragTransform != null) {
             updateDrag(rawInputHandle);
+            return;
+        }
+
+        if (requested != null) {
+            startDrag(
+                    requested, EngineSetting.INDEX_NOT_FOUND, false,
+                    rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
             return;
         }
 
@@ -158,10 +177,19 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
 
     private void abandon() {
 
-        if (dragTool != null)
-            characterEditorManager.endRigGesture();
+        if (dragTransform == null)
+            return;
 
-        this.dragTool = null;
+        characterEditorManager.endRigGesture();
+        endDrag();
+    }
+
+    // Actions \\
+
+    public void act(String key) {
+        if (characterEditorManager.getMode() == CharacterEditorMode.RIG && dragTransform == null
+                && editorInputSystem.isPointerActive() && !viewCameraSystem.isDragging())
+            characterEditorManager.act(key);
     }
 
     // Press \\
@@ -173,7 +201,7 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
 
         if (gizmoAxis != EngineSetting.INDEX_NOT_FOUND && getGizmoTransform() != null) {
             editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
-            startDrag(tool, gizmoAxis, mouseX, mouseY);
+            startDrag(getGizmoTransform(), gizmoAxis, true, mouseX, mouseY);
             return;
         }
 
@@ -204,7 +232,8 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
         }
 
         if (CharacterEditorTransform.forTool(tool) != null)
-            startDrag(tool, EngineSetting.INDEX_NOT_FOUND, mouseX, mouseY);
+            startDrag(
+                    CharacterEditorTransform.forTool(tool), EngineSetting.INDEX_NOT_FOUND, true, mouseX, mouseY);
     }
 
     private int pickJoint(float mouseX, float mouseY) {
@@ -244,7 +273,12 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
 
     // Drag \\
 
-    private void startDrag(EditorTool tool, int axis, float mouseX, float mouseY) {
+    private void startDrag(
+            CharacterEditorTransform characterEditorTransform,
+            int axis,
+            boolean held,
+            float mouseX,
+            float mouseY) {
 
         if (!characterEditorManager.beginRigGesture())
             return;
@@ -258,12 +292,11 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
 
         resolveHit(mouseX, mouseY, startHit);
 
-        this.dragTool = tool;
-        this.dragAxis = axis;
-        dragAxisVector.set(
-                axis == EngineSetting.AXIS_X ? 1f : 0f,
-                axis == EngineSetting.AXIS_Y ? 1f : 0f,
-                axis == EngineSetting.AXIS_Z ? 1f : 0f);
+        this.dragTransform = characterEditorTransform;
+        this.dragHeld = held;
+        typedNumberStruct.clear();
+        shortcutManager.holdGesture(context.getWindow());
+        holdAxis(axis);
         this.startDistance = Math.max(
                 CharacterEditorSetting.CHARACTER_VIEW_SCALE_MIN_PIXELS,
                 (float) Math.hypot(mouseX - jointScreen.x, mouseY - jointScreen.y));
@@ -279,32 +312,70 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
                 || rawInputHandle.isButtonClicked(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_CANCEL)) {
             editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_CANCEL);
             characterEditorManager.cancelRigGesture();
-            this.dragTool = null;
+            endDrag();
             return;
         }
 
-        if (!rawInputHandle.isButtonHeld(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)) {
+        if (dragHeld
+                ? !rawInputHandle.isButtonHeld(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)
+                : rawInputHandle.isButtonClicked(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)
+                || rawInputHandle.isKeyClicked(Keys.ENTER)
+                || rawInputHandle.isKeyClicked(Keys.NUMPAD_ENTER)) {
+            editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
             characterEditorManager.endRigGesture();
-            this.dragTool = null;
+            endDrag();
             return;
         }
+
+        typedNumberStruct.read(rawInputHandle);
+        lockAxis(rawInputHandle);
 
         float mouseX = rawInputHandle.getMouseX();
         float mouseY = rawInputHandle.getMouseY();
 
-        if (mouseX == lastMouseX && mouseY == lastMouseY)
+        if (!dragStale && mouseX == lastMouseX && mouseY == lastMouseY
+                && typedNumberStruct.getValue() == lastTypedValue)
             return;
 
+        this.dragStale = false;
         this.lastMouseX = mouseX;
         this.lastMouseY = mouseY;
+        this.lastTypedValue = typedNumberStruct.getValue();
 
         boolean snap = shortcutManager.isHeld(snapShortcutID, context.getWindow());
 
-        switch (dragTool) {
-            case MOVE -> applyMove(mouseX, mouseY, snap);
+        switch (dragTransform) {
+            case GRAB -> applyMove(mouseX, mouseY, snap);
             case ROTATE -> applyRotate(mouseX, mouseY, snap);
             default -> applyScale(mouseX, mouseY, snap);
         }
+    }
+
+    private void endDrag() {
+
+        this.dragTransform = null;
+        shortcutManager.releaseGesture(context.getWindow());
+    }
+
+    private void lockAxis(RawInputHandle rawInputHandle) {
+
+        for (int axis = 0; axis < CharacterEditorSetting.CHARACTER_VIEW_KEY_AXES.length; axis++)
+            if (rawInputHandle.isKeyClicked(CharacterEditorSetting.CHARACTER_VIEW_KEY_AXES[axis]))
+                holdAxis(dragAxis == axis ? EngineSetting.INDEX_NOT_FOUND : axis);
+
+        if (dragTransform == CharacterEditorTransform.GRAB && typedNumberStruct.hasValue()
+                && dragAxis == EngineSetting.INDEX_NOT_FOUND)
+            holdAxis(EngineSetting.AXIS_X);
+    }
+
+    private void holdAxis(int axis) {
+
+        this.dragAxis = axis;
+        this.dragStale = true;
+        dragAxisVector.set(
+                axis == EngineSetting.AXIS_X ? 1f : 0f,
+                axis == EngineSetting.AXIS_Y ? 1f : 0f,
+                axis == EngineSetting.AXIS_Z ? 1f : 0f);
     }
 
     private void applyMove(float mouseX, float mouseY, boolean snap) {
@@ -317,11 +388,18 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
             float along = hitScratch.x * dragAxisVector.x + hitScratch.y * dragAxisVector.y
                     + hitScratch.z * dragAxisVector.z;
 
+            if (typedNumberStruct.hasValue())
+                along = typedNumberStruct.getValue();
+
             hitScratch.set(dragAxisVector.x * along, dragAxisVector.y * along, dragAxisVector.z * along);
         }
 
-        hitScratch.set(snapValue(hitScratch.x, snap), snapValue(hitScratch.y, snap), snapValue(hitScratch.z, snap));
+        if (!typedNumberStruct.hasValue())
+            hitScratch.set(
+                    snapValue(hitScratch.x, snap), snapValue(hitScratch.y, snap), snapValue(hitScratch.z, snap));
+
         characterEditorManager.moveRigJoint(hitScratch);
+        showAmount(hitScratch.length(), CharacterEditorSetting.CHARACTER_VIEW_UNIT_METERS);
     }
 
     private void applyRotate(float mouseX, float mouseY, boolean snap) {
@@ -336,12 +414,18 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
             Math.round(Math.toDegrees(angle) / CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES)
                     * CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES);
 
+        if (typedNumberStruct.hasValue())
+            angle = (float) Math.toRadians(typedNumberStruct.getValue());
+
+        showAmount((float) Math.toDegrees(angle), CharacterEditorSetting.CHARACTER_VIEW_UNIT_DEGREES);
+
         if (dragAxis == EngineSetting.INDEX_NOT_FOUND)
             axisScratch.set(-view.x, -view.y, -view.z).normalize();
         else {
             axisScratch.set(dragAxisVector);
 
-            if (axisScratch.x * view.x + axisScratch.y * view.y + axisScratch.z * view.z > 0f)
+            if (!typedNumberStruct.hasValue()
+                    && axisScratch.x * view.x + axisScratch.y * view.y + axisScratch.z * view.z > 0f)
                 angle = -angle;
         }
 
@@ -357,17 +441,25 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
             factor = Math.round(factor / CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE)
                     * CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE;
 
+        if (typedNumberStruct.hasValue())
+            factor = typedNumberStruct.getValue();
+
+        showAmount(factor, CharacterEditorSetting.CHARACTER_VIEW_UNIT_TIMES);
         characterEditorManager.scaleRigBone(
                 dragAxis == EngineSetting.INDEX_NOT_FOUND || dragAxis == EngineSetting.AXIS_X ? factor : 1f,
                 dragAxis == EngineSetting.INDEX_NOT_FOUND || dragAxis == EngineSetting.AXIS_Y ? factor : 1f,
                 dragAxis == EngineSetting.INDEX_NOT_FOUND || dragAxis == EngineSetting.AXIS_Z ? factor : 1f);
     }
 
+    private void showAmount(float amount, String unit) {
+        characterEditorManager.showTransformAmount(dragTransform, dragAxis, amount, unit);
+    }
+
     // Gizmo \\
 
     @Override
     public CharacterEditorTransform getGizmoTransform() {
-        return characterEditorManager.getMode() == CharacterEditorMode.RIG && dragTool == null
+        return characterEditorManager.getMode() == CharacterEditorMode.RIG && dragTransform == null
                 && characterEditorManager.getSelectedRigBoneIndex() != EngineSetting.INDEX_NOT_FOUND
                 ? CharacterEditorTransform.forTool(characterEditorManager.getRigTool())
                 : null;
@@ -401,5 +493,23 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
             return value;
 
         return Math.round(value / step) * step;
+    }
+
+    // Accessible \\
+
+    public boolean hasDragAxis() {
+        return dragTransform != null && dragAxis != EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public Vector3 getJoint() {
+        return joint;
+    }
+
+    public Vector3 getDragAxisVector() {
+        return dragAxisVector;
+    }
+
+    public int getDragAxis() {
+        return dragAxis;
     }
 }

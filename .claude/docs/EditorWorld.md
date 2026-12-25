@@ -8,6 +8,10 @@ table and the builder's bench is in `World.md`.
 
 ## World Editor and World Map
 
+- **A planet first.** The World Editor, World Map and planners show nothing until a planet is picked under Planets in
+  the Hierarchy; no planet is shown by default. The tab says what it is waiting for: a planet, its map being read, or
+  what the planet's file lacks. A new planet with no images gets blank ones, all its first biome. Only the part of a
+  map in view is on the GPU, at the detail it is seen at, so a 32768 map paints like a small one.
 - **World Editor.** The Biomes layer paints biomes and places settlements and cameras; the Heights layer shapes ground
   with Brush (Ctrl lowers, `WorldEditor/InvertStroke`), Smooth, Flatten, Swirl, Scatter, Erase, each stamping the
   Brushes tab's tip. The Hand only looks. The Palette lists the biomes the world's `biomes` field names (on the Biomes
@@ -19,11 +23,11 @@ table and the builder's bench is in `World.md`.
   layer (globe only, on top) shows the block grid's cube: Select picks the world's entry, Rotate turns it as a
   trackball, written to `cube_rotation` on release (`WorldCubeBranch`, own Undo and Redo), and the world turns and
   restreams. Blocks and image positions meet only through `WorldImagePointStruct`.
-- **A globe in space.** On a globe the World Editor and World Map list Stars, Sun and Moon under the world and
+- **A globe in space.** On a globe the World Editor and World Map list Stars, Sun and Moons under the world and
   Atmosphere over it (eyes only), drawn to scale by the one `GlobeSpaceRenderSystem` (`editor.runtime.globespace`,
   `editor/globespace/GlobeSpaceShader`) with the globe's rays: the game's stars (`sky/util/StarField.glsl`), the sun at
-  its true direction and size, the moon at the calendar's `distance` and `radius`, tidally locked, phased and eclipsed,
-  and single-scattered air (Rayleigh and Mie, thickness `atmosphere_scale_height`, as `SkyColorSystem`). Places come
+  its true direction and size, every moon at the planet's `distance` and `radius`, tidally locked, phased and eclipsed, its rings,
+  and single-scattered air (Rayleigh and Mie, from the planet's own atmosphere). Places come
   from the game clock through `CelestialUtility.resolveGlobeDirection`. A new body draws through it, never a renderer
   of its own.
 - **World Map.** The active world from above, tiles generated on the fly (`MapManager`). On a globe it shares the World

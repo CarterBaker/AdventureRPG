@@ -1,15 +1,15 @@
 /*
- * Per-patch view culling for the tessellation control stage. A patch whose bounding sphere lies wholly outside the
- * near plane or any side plane of the view frustum is dropped before a single vertex is evaluated, so the detail
- * ring behind and beside the camera costs nothing. The sphere spans the patch's four corners, widened by more than
- * the bevel, natural distortion, height relief and edge warp can ever move a vertex together, so a displaced patch
- * is never dropped while any of it can reach the screen, and a dropped patch is off screen, so no crack can show
+ * Per-patch view culling for the tessellation control stage. A patch whose bounding sphere lies wholly outside the near
+ * plane or any side plane of the view frustum is dropped before a single vertex is evaluated, so the detail ring behind
+ * and beside the camera costs nothing. The sphere spans the patch's four corners, widened by more than the bevel,
+ * natural distortion, height relief, edge warp and the deepest snow can ever move a vertex together, so a displaced
+ * patch is never dropped while any of it can reach the screen, and a dropped patch is off screen, so no crack can show
  * along its edge. The far plane is left to the chunk culling, which already scopes the grid to the render distance.
  */
 
 #include "includes/CameraData.glsl"
 
-const float PATCH_CULL_MARGIN_BLOCKS = 1.5;
+const float PATCH_CULL_MARGIN_BLOCKS = 2.5;
 
 vec4 getViewProjectionRow(int row) {
     return vec4(u_viewProjection[0][row], u_viewProjection[1][row], u_viewProjection[2][row], u_viewProjection[3][row]);

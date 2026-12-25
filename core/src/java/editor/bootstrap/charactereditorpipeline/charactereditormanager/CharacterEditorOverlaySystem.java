@@ -1,5 +1,7 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import java.util.Arrays;
+
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushUtility;
@@ -18,6 +20,7 @@ import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorElement;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
@@ -27,6 +30,7 @@ import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
+import editor.bootstrap.toolpipeline.util.ToolOption;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.TransformUtility;
@@ -49,7 +53,9 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
      * colour as far as it is selected, so a soft brush's falloff shows, and
      * the edges marked as seams are drawn wider in red, as Blender draws
      * them; in Weights each vertex is coloured by the selected bone's
-     * weight on it. With
+     * weight on it, and the skin itself with the same heat between them. In
+     * Mesh and Topology the faces whose every corner is selected are tinted,
+     * and in Sculpt whatever is masked is darkened. With
      * X-Ray off the overlay is depth tested against the character, nudged
      * toward the camera, so hidden vertices stay hidden; with it on it
      * draws over everything. The box being dragged, the brush of any mesh
@@ -73,6 +79,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private BrushManager brushManager;
     private CharacterEditorMeshViewSystem characterEditorMeshViewSystem;
     private CharacterEditorSculptSystem characterEditorSculptSystem;
+    private CharacterEditorRigSystem characterEditorRigSystem;
     private CharacterEditorStampSystem characterEditorStampSystem;
     private CharacterEditorEdgeSystem characterEditorEdgeSystem;
     private StampManager stampManager;
@@ -90,6 +97,8 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private ModelInstance modelInstance;
     private boolean depthBiasApplied;
     private boolean depthBiasXray;
+    private MeshInstance surfaceOverlayMeshInstance;
+    private ModelInstance surfaceModelInstance;
     private MeshInstance guideOverlayMeshInstance;
     private ModelInstance guideModelInstance;
     private MeshInstance colliderOverlayMeshInstance;
@@ -102,6 +111,8 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     // Geometry
     private FloatArrayList vertices;
     private IntArrayList indices;
+    private FloatArrayList surfaceVertices;
+    private IntArrayList surfaceIndices;
     private FloatArrayList guideVertices;
     private IntArrayList guideIndices;
     private FloatArrayList colliderVertices;
@@ -112,6 +123,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private IntArrayList groomIndices;
     private FloatArrayList cardRows;
     private LongOpenHashSet edges;
+    private FloatArrayList dotSpacings;
 
     // Ghost
     private StampHandle ghostStampHandle;
@@ -124,6 +136,10 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private int builtManagerRevision;
     private boolean builtDots;
     private boolean builtWireframe;
+    private CharacterEditorElement builtElement;
+    private int builtSurfaceRevision;
+    private int builtSurfaceManagerRevision;
+    private CharacterMeshDocumentInstance surfaceCharacterMeshDocumentInstance;
     private int builtColliderRevision;
     private int builtStampRevision;
     private int builtStampManagerRevision;
@@ -154,6 +170,8 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         // Geometry
         this.vertices = new FloatArrayList();
         this.indices = new IntArrayList();
+        this.surfaceVertices = new FloatArrayList();
+        this.surfaceIndices = new IntArrayList();
         this.guideVertices = new FloatArrayList();
         this.guideIndices = new IntArrayList();
         this.colliderVertices = new FloatArrayList();
@@ -164,6 +182,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         this.groomIndices = new IntArrayList();
         this.cardRows = new FloatArrayList();
         this.edges = new LongOpenHashSet();
+        this.dotSpacings = new FloatArrayList();
 
         // Ghost
         this.ghostEdges = new IntArrayList();
@@ -171,6 +190,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         // State
         this.builtRevision = EngineSetting.INDEX_NOT_FOUND;
         this.builtManagerRevision = EngineSetting.INDEX_NOT_FOUND;
+        this.builtSurfaceRevision = EngineSetting.INDEX_NOT_FOUND;
         this.builtColliderRevision = EngineSetting.INDEX_NOT_FOUND;
         this.builtStampRevision = EngineSetting.INDEX_NOT_FOUND;
         this.builtGroomRevision = EngineSetting.INDEX_NOT_FOUND;
@@ -198,6 +218,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         this.brushManager = get(BrushManager.class);
         this.characterEditorMeshViewSystem = get(CharacterEditorMeshViewSystem.class);
         this.characterEditorSculptSystem = get(CharacterEditorSculptSystem.class);
+        this.characterEditorRigSystem = get(CharacterEditorRigSystem.class);
         this.characterEditorStampSystem = get(CharacterEditorStampSystem.class);
         this.characterEditorEdgeSystem = get(CharacterEditorEdgeSystem.class);
         this.stampManager = get(StampManager.class);
@@ -222,6 +243,9 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         if (meshInstance != null)
             modelManager.removeMesh(meshInstance);
 
+        if (surfaceOverlayMeshInstance != null)
+            modelManager.removeMesh(surfaceOverlayMeshInstance);
+
         if (guideOverlayMeshInstance != null)
             modelManager.removeMesh(guideOverlayMeshInstance);
 
@@ -245,10 +269,23 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         if (characterEditorManager.getMode().showsColliders())
             pushColliderOverlay(windowInstance);
 
-        if (!characterEditorManager.getMode().isMeshMode() || !characterEditorMeshViewSystem.hasActiveDocument())
-            return;
+        if (characterEditorManager.getMode().isMeshMode() && characterEditorMeshViewSystem.hasActiveDocument())
+            pushModeOverlays(windowInstance);
+
+        if (buildGuides())
+            renderManager.pushRenderCall(
+                    guideModelInstance,
+                    characterViewRenderSystem.getOverlayFbo(),
+                    CharacterEditorSetting.DEPTH_GUIDES,
+                    windowInstance);
+    }
+
+    private void pushModeOverlays(WindowInstance windowInstance) {
 
         boolean xray = characterEditorManager.isXray();
+
+        if (showsSurface())
+            pushSurfaceOverlay(windowInstance);
 
         if (characterEditorManager.getMode().showsVertices() || characterEditorManager.isWireframe())
             pushMeshOverlay(windowInstance, xray);
@@ -258,13 +295,6 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
 
         if (characterEditorManager.getMode().groomsHair())
             pushGroomOverlay(windowInstance);
-
-        if (buildGuides())
-            renderManager.pushRenderCall(
-                    guideModelInstance,
-                    characterViewRenderSystem.getOverlayFbo(),
-                    CharacterEditorSetting.DEPTH_GUIDES,
-                    windowInstance);
     }
 
     private void pushMeshOverlay(WindowInstance windowInstance, boolean xray) {
@@ -291,6 +321,162 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         modelInstance.getMaterial().setUniform(
                 CharacterEditorSetting.UNIFORM_DEPTH_BIAS,
                 xray ? 0f : CharacterEditorSetting.OVERLAY_DEPTH_BIAS);
+    }
+
+    // Surface Overlay \\
+
+    private boolean showsSurface() {
+        return switch (characterEditorManager.getMode()) {
+            case MESH, TOPOLOGY, WEIGHTS -> true;
+            case SCULPT -> characterEditorMeshViewSystem.getActiveDocument().isMasked();
+            default -> false;
+        };
+    }
+
+    private void pushSurfaceOverlay(WindowInstance windowInstance) {
+
+        syncSurfaceOverlay();
+
+        if (surfaceModelInstance != null && !surfaceIndices.isEmpty())
+            renderManager.pushRenderCall(
+                    surfaceModelInstance,
+                    characterViewRenderSystem.getSceneFbo(),
+                    CharacterEditorSetting.DEPTH_SURFACE,
+                    windowInstance);
+    }
+
+    private void syncSurfaceOverlay() {
+
+        CharacterMeshDocumentInstance documentCharacterMeshDocumentInstance =
+                characterEditorMeshViewSystem.getActiveDocument();
+
+        if (documentCharacterMeshDocumentInstance == surfaceCharacterMeshDocumentInstance
+                && documentCharacterMeshDocumentInstance.getRevision() == builtSurfaceRevision
+                && characterEditorManager.getRevision() == builtSurfaceManagerRevision
+                && !characterEditorManager.isPosePlaying())
+            return;
+
+        characterEditorMeshViewSystem.refresh();
+        this.surfaceCharacterMeshDocumentInstance = documentCharacterMeshDocumentInstance;
+        this.builtSurfaceRevision = documentCharacterMeshDocumentInstance.getRevision();
+        this.builtSurfaceManagerRevision = characterEditorManager.getRevision();
+        surfaceVertices.clear();
+        surfaceIndices.clear();
+
+        if (characterEditorManager.getMode().showsVertices()
+                && characterEditorManager.getMode() != CharacterEditorMode.WEIGHTS)
+            appendSelectedFaces(documentCharacterMeshDocumentInstance);
+        else
+            appendShadedFaces(documentCharacterMeshDocumentInstance);
+
+        if (surfaceIndices.isEmpty())
+            return;
+
+        if (surfaceOverlayMeshInstance == null) {
+            this.surfaceOverlayMeshInstance = meshManager.createMesh(vaoHandle, surfaceVertices, surfaceIndices);
+            this.surfaceModelInstance = modelManager.createModel(surfaceOverlayMeshInstance, overlayMaterialID);
+            surfaceModelInstance.getMaterial().setUniform(
+                    CharacterEditorSetting.UNIFORM_DEPTH_BIAS, CharacterEditorSetting.SURFACE_DEPTH_BIAS);
+            return;
+        }
+
+        meshManager.updateMesh(surfaceOverlayMeshInstance, surfaceVertices, surfaceIndices);
+        surfaceModelInstance.updateMeshData(surfaceOverlayMeshInstance.getMeshData());
+    }
+
+    private void appendSelectedFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+
+        setColor(CharacterEditorSetting.COLOR_FACE_SELECTED);
+
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
+
+            int corners = riggedMeshStruct.getFaceCornerCount(f);
+            int selected = 0;
+
+            for (int c = 0; c < corners; c++)
+                if (characterMeshDocumentInstance.isSelected(riggedMeshStruct.getFaceVertex(f, c)))
+                    selected++;
+
+            if (selected < corners)
+                continue;
+
+            int base = surfaceVertices.size() / GeometrySetting.OVERLAY_MESH_VERTEX_FLOATS;
+
+            for (int c = 0; c < corners; c++)
+                appendSurfaceVertex(riggedMeshStruct.getFaceVertex(f, c));
+
+            for (int c = 1; c + 1 < corners; c++)
+                appendSurfaceTriangle(base, base + c, base + c + 1);
+        }
+    }
+
+    private void appendShadedFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        boolean weights = characterEditorManager.getMode() == CharacterEditorMode.WEIGHTS;
+
+        surfaceVertices.ensureCapacity(
+                riggedMeshStruct.getVertexCount() * GeometrySetting.OVERLAY_MESH_VERTEX_FLOATS);
+
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++) {
+
+            if (weights)
+                resolveHeat(riggedMeshStruct.getBoneWeight(v, characterEditorManager.getSelectedBoneIndex()));
+            else
+                setColor(CharacterEditorSetting.COLOR_MASK);
+
+            colorScratch[EngineSetting.RGBA_ALPHA_OFFSET] = weights
+                    ? CharacterEditorSetting.SURFACE_HEAT_ALPHA
+                    : colorScratch[EngineSetting.RGBA_ALPHA_OFFSET] * characterMeshDocumentInstance.getMask(v);
+            appendSurfaceVertex(v);
+        }
+
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            if (isFaceShown(characterMeshDocumentInstance, f, weights))
+                for (int c = 1; c + 1 < riggedMeshStruct.getFaceCornerCount(f); c++)
+                    appendSurfaceTriangle(
+                            riggedMeshStruct.getFaceVertex(f, 0),
+                            riggedMeshStruct.getFaceVertex(f, c),
+                            riggedMeshStruct.getFaceVertex(f, c + 1));
+    }
+
+    private boolean isFaceShown(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int faceIndex,
+            boolean weights) {
+
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        boolean shaded = weights;
+
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
+
+            int vertexIndex = riggedMeshStruct.getFaceVertex(faceIndex, c);
+
+            if (!characterEditorMeshViewSystem.isInRegion(vertexIndex))
+                return false;
+
+            shaded |= characterMeshDocumentInstance.getMask(vertexIndex) > 0f;
+        }
+
+        return shaded;
+    }
+
+    private void appendSurfaceVertex(int vertexIndex) {
+        OverlayMeshUtility.appendSurfaceVertex(
+                surfaceVertices,
+                characterEditorMeshViewSystem.getX(vertexIndex),
+                characterEditorMeshViewSystem.getY(vertexIndex),
+                characterEditorMeshViewSystem.getZ(vertexIndex),
+                colorScratch);
+    }
+
+    private void appendSurfaceTriangle(int a, int b, int c) {
+
+        surfaceIndices.add(a);
+        surfaceIndices.add(b);
+        surfaceIndices.add(c);
     }
 
     // Groom Overlay \\
@@ -366,6 +552,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
                 pointA.y,
                 pointA.z,
                 CharacterEditorSetting.STRAND_ROOT_HALF_PIXELS,
+                0f,
                 colorScratch);
 
         for (int i = 0; i + 1 < characterStrandStruct.getPointCount(); i++) {
@@ -640,6 +827,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
                     i == active
                             ? CharacterEditorSetting.ATTACH_ACTIVE_HALF_PIXELS
                             : CharacterEditorSetting.ATTACH_HALF_PIXELS,
+                    0f,
                     colorScratch);
         }
     }
@@ -731,6 +919,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
                 && characterEditorManager.getRevision() == builtManagerRevision
                 && dots == builtDots
                 && wireframe == builtWireframe
+                && characterEditorManager.getElement() == builtElement
                 && !posePlayed)
             return;
 
@@ -745,6 +934,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         this.builtManagerRevision = characterEditorManager.getRevision();
         this.builtDots = dots;
         this.builtWireframe = wireframe;
+        this.builtElement = characterEditorManager.getElement();
 
         buildMeshOverlay(documentCharacterMeshDocumentInstance, dots, wireframe);
 
@@ -754,6 +944,9 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         if (meshInstance == null) {
             this.meshInstance = meshManager.createMesh(vaoHandle, vertices, indices);
             this.modelInstance = modelManager.createModel(meshInstance, overlayMaterialID);
+            modelInstance.getMaterial().setUniform(
+                    CharacterEditorSetting.UNIFORM_DENSITY_PIXELS,
+                    CharacterEditorSetting.OVERLAY_DENSITY_PIXELS);
             return;
         }
 
@@ -775,13 +968,45 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
                 (riggedMeshStruct.getVertexCount() + riggedMeshStruct.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT)
                 * RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.OVERLAY_MESH_VERTEX_FLOATS);
 
-        if (dots)
+        if (dots && builtElement == CharacterEditorElement.VERTEX) {
+
+            measureDotSpacings(riggedMeshStruct);
+
             for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
                 if (characterEditorMeshViewSystem.isInRegion(v))
                     appendVertexDot(characterMeshDocumentInstance, v, weights);
+        }
 
         if (wireframe)
             appendEdges(characterMeshDocumentInstance, weights);
+    }
+
+    private void measureDotSpacings(RiggedMeshStruct riggedMeshStruct) {
+
+        dotSpacings.size(riggedMeshStruct.getVertexCount());
+        Arrays.fill(dotSpacings.elements(), 0, dotSpacings.size(), 0f);
+
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
+
+                int a = riggedMeshStruct.getFaceVertex(f, c);
+                int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
+                float dx = characterEditorMeshViewSystem.getX(b) - characterEditorMeshViewSystem.getX(a);
+                float dy = characterEditorMeshViewSystem.getY(b) - characterEditorMeshViewSystem.getY(a);
+                float dz = characterEditorMeshViewSystem.getZ(b) - characterEditorMeshViewSystem.getZ(a);
+                float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                keepDotSpacing(a, length);
+                keepDotSpacing(b, length);
+            }
+    }
+
+    private void keepDotSpacing(int vertexIndex, float length) {
+
+        float spacing = dotSpacings.getFloat(vertexIndex);
+
+        if (length > 0f && (spacing == 0f || length < spacing))
+            dotSpacings.set(vertexIndex, length);
     }
 
     private void appendVertexDot(
@@ -820,6 +1045,7 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
                 characterEditorMeshViewSystem.getY(vertexIndex),
                 characterEditorMeshViewSystem.getZ(vertexIndex),
                 half,
+                selected ? 0f : dotSpacings.getFloat(vertexIndex),
                 colorScratch);
     }
 
@@ -900,13 +1126,26 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
             appendBrushGuide(rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
 
         if (characterEditorSculptSystem.hasTransformAxis())
-            appendAxisGuide();
+            appendAxisGuide(
+                    characterEditorSculptSystem.getPivot(),
+                    characterEditorSculptSystem.getAxisVector(),
+                    characterEditorSculptSystem.getTransformAxis());
+
+        if (characterEditorRigSystem.hasDragAxis())
+            appendAxisGuide(
+                    characterEditorRigSystem.getJoint(),
+                    characterEditorRigSystem.getDragAxisVector(),
+                    characterEditorRigSystem.getDragAxis());
 
         if (characterEditorSculptSystem.isProportionalShown())
             appendProportionalGuide();
 
-        if (characterEditorEdgeSystem.hasHoveredEdge())
-            appendEdgeGuide();
+        if (characterEditorEdgeSystem.hasHoveredEdge()) {
+            if (characterEditorEdgeSystem.isCutShown())
+                appendCutGuide();
+            else
+                appendEdgeGuide();
+        }
 
         if (guideIndices.isEmpty())
             return false;
@@ -939,10 +1178,18 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
     private void appendBrushGuide(float mouseX, float mouseY) {
 
         float radius = characterEditorManager.getBrushRadius();
-        BrushHandle brushHandle = brushManager.getActiveBrush();
-        int segments = CharacterEditorSetting.BRUSH_GUIDE_SEGMENTS;
 
         setColor(CharacterEditorSetting.COLOR_GUIDE);
+        appendBrushOutline(mouseX, mouseY, radius);
+
+        if (editorInputSystem.isPulling(ToolOption.STRENGTH))
+            appendBrushOutline(mouseX, mouseY, radius * characterEditorManager.getBrushStrength());
+    }
+
+    private void appendBrushOutline(float mouseX, float mouseY, float radius) {
+
+        BrushHandle brushHandle = brushManager.getActiveBrush();
+        int segments = CharacterEditorSetting.BRUSH_GUIDE_SEGMENTS;
 
         for (int i = 0; i < segments; i++) {
 
@@ -961,11 +1208,8 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
         }
     }
 
-    private void appendAxisGuide() {
+    private void appendAxisGuide(Vector3 pivot, Vector3 axis, int axisIndex) {
 
-        Vector3 pivot = characterEditorSculptSystem.getPivot();
-        Vector3 axis = characterEditorSculptSystem.getAxisVector();
-        int axisIndex = characterEditorSculptSystem.getTransformAxis();
         float length = CharacterEditorSetting.AXIS_GUIDE_LENGTH;
 
         setColor(axisIndex == EngineSetting.INDEX_NOT_FOUND
@@ -1036,6 +1280,56 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
                 characterEditorMeshViewSystem.getZ(b),
                 CharacterEditorSetting.EDGE_HOVER_HALF_PIXELS,
                 colorScratch);
+    }
+
+    private void appendCutGuide() {
+
+        IntArrayList cutRungs = characterEditorManager.getCutRungs();
+        int cuts = characterEditorEdgeSystem.getCuts();
+
+        setColor(CharacterEditorSetting.COLOR_EDGE_HOVER);
+
+        for (int i = 0; i < cutRungs.size(); i += RenderSetting.QUAD_VERTEX_COUNT)
+            for (int cut = 0; cut < cuts; cut++) {
+
+                float share = characterEditorManager.resolveCutShare(
+                        cut, cuts, characterEditorEdgeSystem.getCutShare());
+
+                resolveRungPoint(
+                        cutRungs.getInt(i + GeometrySetting.QUAD_CORNER_FIRST),
+                        cutRungs.getInt(i + GeometrySetting.QUAD_CORNER_SECOND),
+                        share,
+                        pointA);
+                resolveRungPoint(
+                        cutRungs.getInt(i + GeometrySetting.QUAD_CORNER_THIRD),
+                        cutRungs.getInt(i + GeometrySetting.QUAD_CORNER_FOURTH),
+                        share,
+                        pointB);
+                OverlayMeshUtility.appendLine(
+                        guideVertices,
+                        guideIndices,
+                        pointA.x,
+                        pointA.y,
+                        pointA.z,
+                        pointB.x,
+                        pointB.y,
+                        pointB.z,
+                        CharacterEditorSetting.EDGE_HOVER_HALF_PIXELS,
+                        colorScratch);
+            }
+    }
+
+    private void resolveRungPoint(int left, int right, float share, Vector3 out) {
+        out.set(
+                characterEditorMeshViewSystem.getX(left)
+                        + (characterEditorMeshViewSystem.getX(right)
+                        - characterEditorMeshViewSystem.getX(left)) * share,
+                characterEditorMeshViewSystem.getY(left)
+                        + (characterEditorMeshViewSystem.getY(right)
+                        - characterEditorMeshViewSystem.getY(left)) * share,
+                characterEditorMeshViewSystem.getZ(left)
+                        + (characterEditorMeshViewSystem.getZ(right) - characterEditorMeshViewSystem.getZ(left))
+                                * share);
     }
 
     private void appendScreenLine(float x0, float y0, float x1, float y1) {

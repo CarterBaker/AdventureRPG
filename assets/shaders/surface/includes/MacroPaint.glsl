@@ -1,13 +1,13 @@
 /*
- * The colors of distant macro terrain, painted as a cartoon backdrop's hills and mountains are; the lighting pass
- * then lights it as one (postprocessing/lighting/includes/PaintedLighting.glsl). Ground turns from its top color to
- * its slope color by steepness, along an edge that wanders in soft blobs across the facets rather than following
- * them, so grass spills down a gentle spur and rock breaks out through a meadow as broad painted shapes. Meadows
- * carry large soft patches a little sunnier or shadier than their color, rock is cooled toward the blue grey of
- * painted stone, and high rock pales toward the cream of a sunlit peak. Every field is a pure function of world
- * position, anchored on a period of the world map's pixel in chunks from the player's chunk, which divides every
- * world, so it wraps with the world and never moves as the player walks; nothing here needs a fragment stage, so
- * any stage may include it. The peak heights sit within the reach of the highest mountain biomes above sea level.
+ * The colors of distant macro terrain, painted as a cartoon backdrop's hills and mountains are; the lighting pass then
+ * lights it as one (postprocessing/lighting/includes/PaintedLighting.glsl). Ground turns from its top color to its
+ * slope color by steepness, along an edge that wanders in soft blobs across the facets rather than following them, so
+ * grass spills down a gentle spur and rock breaks out through a meadow as broad painted shapes. Meadows carry large
+ * soft patches a little sunnier or shadier than their color, rock is cooled toward the blue grey of painted stone, and
+ * high rock pales toward the cream of a sunlit peak. Every field is a pure function of world position, anchored on a
+ * period of whole chunks from the player's chunk, which divides every world's size, so it wraps with the world and
+ * never moves as the player walks; nothing here needs a fragment stage, so any stage may include it. The peak heights
+ * sit within the reach of the highest mountain biomes above sea level.
  */
 
 #include "includes/PlayerPositionData.glsl"
@@ -44,7 +44,7 @@ const int   MACRO_PAINT_HASH_SHIFT_A    = 15;
 const int   MACRO_PAINT_HASH_SHIFT_B    = 13;
 
 int wrapMacroPaintChunk(int chunk) {
-    return ((chunk % ENGINE_CHUNKS_PER_PIXEL) + ENGINE_CHUNKS_PER_PIXEL) % ENGINE_CHUNKS_PER_PIXEL;
+    return ((chunk % ENGINE_WORLD_PERIOD_CHUNKS) + ENGINE_WORLD_PERIOD_CHUNKS) % ENGINE_WORLD_PERIOD_CHUNKS;
 }
 
 vec3 anchorMacroPaint(vec3 position) {
@@ -66,7 +66,7 @@ float hashMacroPaint(ivec2 cell, int cells) {
 }
 
 float sampleMacroPaintNoise(vec2 position, float cellBlocks) {
-    float period = float(ENGINE_CHUNKS_PER_PIXEL) * float(ENGINE_CHUNK_SIZE);
+    float period = float(ENGINE_WORLD_PERIOD_CHUNKS) * float(ENGINE_CHUNK_SIZE);
     int   cells  = max(1, int(round(period / cellBlocks)));
     vec2  grid   = position * (float(cells) / period);
     ivec2 cell   = ivec2(floor(grid));

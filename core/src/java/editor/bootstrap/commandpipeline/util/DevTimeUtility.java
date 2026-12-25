@@ -2,12 +2,14 @@ package editor.bootstrap.commandpipeline.util;
 
 import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
+import application.bootstrap.calendarpipeline.calendar.SeasonCycleStruct;
 import application.bootstrap.calendarpipeline.calendar.SeasonRangeStruct;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.command.DevTimeUnit;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.PeriodUtility;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class DevTimeUtility extends EngineUtility {
 
@@ -28,12 +30,8 @@ public class DevTimeUtility extends EngineUtility {
 
     // Availability \\
 
-    public static boolean isAvailable(DevTimeUnit unit, CalendarHandle calendarHandle) {
-        return switch (unit) {
-            case SEASON -> !calendarHandle.getSeasons().isEmpty();
-            case MOON -> calendarHandle.hasMoon();
-            default -> true;
-        };
+    public static boolean isAvailable(DevTimeUnit unit, ClockHandle clockHandle) {
+        return unit != DevTimeUnit.MOON || clockHandle.getMoons().length > 0;
     }
 
     // Range \\
@@ -53,10 +51,10 @@ public class DevTimeUtility extends EngineUtility {
             case WEEKDAY -> calendarHandle.getDaysPerWeek();
             case DAY -> calendarHandle.getMonthDays(clockHandle.getCurrentMonth());
             case MONTH -> calendarHandle.getMonthCount();
-            case SEASON -> calendarHandle.getSeasons().size();
+            case SEASON -> clockHandle.getSeasonCycle().getSeasons().size();
             case YEAR -> calendarHandle.getYearsPerAge() - 1;
             case AGE -> calendarHandle.getStartAge() + CommandSetting.DEV_TIME_AGE_SPAN;
-            case MOON -> calendarHandle.getLunarCycleDays();
+            case MOON -> resolveMoonCycleDays(clockHandle);
         };
     }
 
@@ -69,10 +67,10 @@ public class DevTimeUtility extends EngineUtility {
             case WEEKDAY -> clockHandle.getCurrentDayOfWeek();
             case DAY -> clockHandle.getCurrentDayOfMonth();
             case MONTH -> clockHandle.getCurrentMonth() + 1;
-            case SEASON -> resolveSeasonValue(clockHandle, calendarHandle);
+            case SEASON -> resolveSeasonValue(clockHandle);
             case YEAR -> clockHandle.getCurrentYear();
             case AGE -> clockHandle.getCurrentAge();
-            case MOON -> resolveMoonValue(clockHandle, calendarHandle);
+            case MOON -> resolveMoonValue(clockHandle);
         };
     }
 
@@ -80,42 +78,53 @@ public class DevTimeUtility extends EngineUtility {
         return clockHandle.getCurrentHour() * calendarHandle.getMinutesPerHour() + clockHandle.getCurrentMinute();
     }
 
-    private static int resolveSeasonValue(ClockHandle clockHandle, CalendarHandle calendarHandle) {
+    private static int resolveSeasonValue(ClockHandle clockHandle) {
 
         String seasonName = clockHandle.getCurrentSeason();
 
-        for (int i = 0; i < calendarHandle.getSeasons().size(); i++)
-            if (calendarHandle.getSeasons().get(i).getName().equals(seasonName))
+        for (int i = 0; i < clockHandle.getSeasonCycle().getSeasons().size(); i++)
+            if (clockHandle.getSeasonCycle().getSeasons().get(i).getName().equals(seasonName))
                 return i + 1;
 
-        return getMinimum(DevTimeUnit.SEASON, calendarHandle);
+        return 1;
     }
 
-    private static int resolveMoonValue(ClockHandle clockHandle, CalendarHandle calendarHandle) {
+    private static int resolveMoonValue(ClockHandle clockHandle) {
 
-        int lunarCycleDays = calendarHandle.getLunarCycleDays();
-        int offsetDays = (int) Math.floor(calendarHandle.getMoonPhaseOffset() * lunarCycleDays);
+        if (clockHandle.getMoons().length == 0)
+            return 1;
+
+        int lunarCycleDays = resolveMoonCycleDays(clockHandle);
+        int offsetDays = (int) Math.floor(clockHandle.getMoons()[0].getPhaseOffset() * lunarCycleDays);
 
         return (int) Math.floorMod(clockHandle.getTotalDaysWithOffset() + offsetDays, (long) lunarCycleDays) + 1;
     }
 
+    private static int resolveMoonCycleDays(ClockHandle clockHandle) {
+        return clockHandle.getMoons().length == 0 ? 1 : clockHandle.getMoons()[0].getWholeCycleDays();
+    }
+
     // Format \\
 
-    public static String formatValue(DevTimeUnit unit, int value, CalendarHandle calendarHandle) {
+    public static String formatValue(
+            DevTimeUnit unit,
+            int value,
+            ClockHandle clockHandle,
+            CalendarHandle calendarHandle) {
         return switch (unit) {
             case MINUTE -> String.format(CommandSetting.DEV_TIME_MINUTE_FORMAT, value);
             case WEEKDAY -> calendarHandle.getDay(value - 1);
             case MONTH -> calendarHandle.getMonthName(value - 1);
-            case SEASON -> calendarHandle.getSeasons().get(value - 1).getName();
-            case MOON -> resolveMoonPhaseName(value, calendarHandle);
+            case SEASON -> clockHandle.getSeasonCycle().getSeasons().get(value - 1).getName();
+            case MOON -> resolveMoonPhaseName(value, clockHandle);
             default -> String.valueOf(value);
         };
     }
 
-    private static String resolveMoonPhaseName(int value, CalendarHandle calendarHandle) {
+    private static String resolveMoonPhaseName(int value, ClockHandle clockHandle) {
 
         int phaseCount = CommandSetting.DEV_TIME_MOON_PHASES.length;
-        int phase = Math.round((value - 1) * phaseCount / (float) calendarHandle.getLunarCycleDays()) % phaseCount;
+        int phase = Math.round((value - 1) * phaseCount / (float) resolveMoonCycleDays(clockHandle)) % phaseCount;
 
         return CommandSetting.DEV_TIME_MOON_PHASES[phase];
     }
@@ -124,7 +133,7 @@ public class DevTimeUtility extends EngineUtility {
         return new StringBuilder()
                 .append(dayOfMonth)
                 .append(CommandSetting.DEV_TIME_WORD_SEPARATOR)
-                .append(formatValue(DevTimeUnit.MONTH, month + 1, calendarHandle))
+                .append(calendarHandle.getMonthName(month))
                 .append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
                 .append(CommandSetting.DEV_TIME_YEAR_PREFIX)
                 .append(year)
@@ -136,18 +145,18 @@ public class DevTimeUtility extends EngineUtility {
     public static String describeClock(ClockHandle clockHandle, CalendarHandle calendarHandle) {
 
         StringBuilder stringBuilder = new StringBuilder()
-                .append(formatValue(DevTimeUnit.HOUR, clockHandle.getCurrentHour(), calendarHandle))
+                .append(formatValue(DevTimeUnit.HOUR, clockHandle.getCurrentHour(), clockHandle, calendarHandle))
                 .append(CommandSetting.DEV_TIME_CLOCK_SEPARATOR)
-                .append(formatValue(DevTimeUnit.MINUTE, clockHandle.getCurrentMinute(), calendarHandle))
+                .append(formatValue(DevTimeUnit.MINUTE, clockHandle.getCurrentMinute(), clockHandle, calendarHandle))
                 .append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
-                .append(formatValue(DevTimeUnit.WEEKDAY, clockHandle.getCurrentDayOfWeek(), calendarHandle))
+                .append(formatValue(
+                        DevTimeUnit.WEEKDAY, clockHandle.getCurrentDayOfWeek(), clockHandle, calendarHandle))
                 .append(CommandSetting.DEV_TIME_WORD_SEPARATOR)
                 .append(clockHandle.getCurrentDayOfMonth())
                 .append(CommandSetting.DEV_TIME_WORD_SEPARATOR)
-                .append(formatValue(DevTimeUnit.MONTH, clockHandle.getCurrentMonth() + 1, calendarHandle));
+                .append(formatValue(DevTimeUnit.MONTH, clockHandle.getCurrentMonth() + 1, clockHandle, calendarHandle));
 
-        if (isAvailable(DevTimeUnit.SEASON, calendarHandle))
-            stringBuilder.append(CommandSetting.DEV_TIME_DATE_SEPARATOR).append(clockHandle.getCurrentSeason());
+        stringBuilder.append(CommandSetting.DEV_TIME_DATE_SEPARATOR).append(clockHandle.getCurrentSeason());
 
         stringBuilder.append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
                 .append(CommandSetting.DEV_TIME_YEAR_PREFIX)
@@ -155,10 +164,10 @@ public class DevTimeUtility extends EngineUtility {
                 .append(CommandSetting.DEV_TIME_AGE_PREFIX)
                 .append(clockHandle.getCurrentAge());
 
-        if (isAvailable(DevTimeUnit.MOON, calendarHandle))
+        if (isAvailable(DevTimeUnit.MOON, clockHandle))
             stringBuilder.append(CommandSetting.DEV_TIME_DATE_SEPARATOR)
                     .append(
-                    formatValue(DevTimeUnit.MOON, resolveMoonValue(clockHandle, calendarHandle), calendarHandle))
+                    formatValue(DevTimeUnit.MOON, resolveMoonValue(clockHandle), clockHandle, calendarHandle))
                     .append(CommandSetting.DEV_TIME_MOON_SUFFIX);
 
         return stringBuilder.toString();
@@ -237,19 +246,21 @@ public class DevTimeUtility extends EngineUtility {
 
     private static long resolveSeasonTarget(long amount, ClockHandle clockHandle, CalendarHandle calendarHandle) {
 
-        int seasonCount = calendarHandle.getSeasons().size();
-        int season = resolveSeasonValue(clockHandle, calendarHandle) - 1;
+        SeasonCycleStruct seasonCycleStruct = clockHandle.getSeasonCycle();
+        ObjectArrayList<SeasonRangeStruct> seasons = seasonCycleStruct.getSeasons();
+        int seasonCount = seasons.size();
+        int season = resolveSeasonValue(clockHandle) - 1;
         int dayOfYear =
                 calendarHandle.getDayOfYearZeroIndexed(
                 clockHandle.getCurrentMonth(), clockHandle.getCurrentDayOfMonth());
         long seasonYear = resolveYearCount(clockHandle, calendarHandle)
-                - (resolveSeasonStart(calendarHandle.getSeasons().get(season), calendarHandle) > dayOfYear ? 1 : 0);
+                - (seasonCycleStruct.getStartDayOfYear(seasons.get(season)) > dayOfYear ? 1 : 0);
         long totalSeasons = season + amount;
         SeasonRangeStruct seasonRangeStruct =
-                calendarHandle.getSeasons().get((int) Math.floorMod(totalSeasons, (long) seasonCount));
+                seasons.get((int) Math.floorMod(totalSeasons, (long) seasonCount));
 
         return (seasonYear + Math.floorDiv(totalSeasons, seasonCount)) * calendarHandle.getTotalDaysInYear()
-                + resolveSeasonStart(seasonRangeStruct, calendarHandle);
+                + seasonCycleStruct.getStartDayOfYear(seasonRangeStruct);
     }
 
     private static long resolveYearCount(ClockHandle clockHandle, CalendarHandle calendarHandle) {
@@ -262,11 +273,6 @@ public class DevTimeUtility extends EngineUtility {
 
     private static int resolveMinutesPerDay(CalendarHandle calendarHandle) {
         return calendarHandle.getHoursPerDay() * calendarHandle.getMinutesPerHour();
-    }
-
-    private static int resolveSeasonStart(SeasonRangeStruct seasonRangeStruct, CalendarHandle calendarHandle) {
-        return calendarHandle.getDayOfYearZeroIndexed(
-                seasonRangeStruct.getStartMonth(), seasonRangeStruct.getStartDayOfMonth());
     }
 
     // Units \\

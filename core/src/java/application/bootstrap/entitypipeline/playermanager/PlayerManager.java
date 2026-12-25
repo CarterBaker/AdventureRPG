@@ -33,6 +33,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
+import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -59,41 +60,42 @@ public class PlayerManager extends ManagerPackage {
      * first-person toggle adjust; gameplay always aims from the eye. Closing
      * in, FirstPersonBranch seats the camera at the posed head's eyes and
      * bends and twists the chest after the look, the feet staying planted
-     * while a still player looks around, and CameraShakeBranch shakes the
-     * view with the jolts the player takes while it is in play. Only the
-     * hovered window's player updates, gated on its menu lock. Also handles
+     * while a still player looks around, and CameraShakeBranch shakes the view
+     * with the jolts the player takes while it is in play. Only the hovered
+     * window's player updates, gated on its menu lock. Also handles
      * free-camera flight, rerolls, spawn verification, and character-creator
-     * previews, and advances the player's animation after movement each
-     * frame. despawnPlayer() mirrors spawnPlayer(), forgetting every
-     * per-window entry and taking the player out of the world when its window
-     * closes. After movement the player's input reaches the world through
-     * PlacementManager and its fighting — attacks, aiming and blocking —
-     * through CombatManager, the side of each read from the player's step by
-     * PlayerGestureSystem; a raised guard or a stagger holds the player to a
-     * walk and an attack keeps it from sprinting. Behind a raised guard the
-     * view turns slower. Aboard a vehicle the view
-     * turns with the deck, a player at the helm steers with its sideways
-     * input, and the activate binding works the vehicle control the player
-     * faces before it reaches PlacementManager. A teleported player lets go
-     * of any vehicle and is dropped onto the ground of the column it was sent
-     * to, by the same check that verifies a spawn. A held window's player and
-     * camera are left exactly as something else places them — a recording
-     * playing back — until the hold is let go. While a window's main menu
-     * looks out over the world, hovered or not, MenuViewBranch seats its
+     * previews, and advances the player's animation after movement each frame.
+     * despawnPlayer() mirrors spawnPlayer(), forgetting every per-window entry
+     * and taking the player out of the world when its window closes. After
+     * movement the player's input reaches the world through PlacementManager
+     * and its fighting — attacks, aiming and blocking — through CombatManager,
+     * the side of each read from the player's step by PlayerGestureSystem; a
+     * raised guard or a stagger holds the player to a walk and an attack keeps
+     * it from sprinting. Behind a raised guard the view turns slower. Aboard a
+     * vehicle the view turns with the deck, a player at the helm steers with
+     * its sideways input, and the activate binding works the vehicle control
+     * the player faces before it reaches PlacementManager. A teleported player
+     * lets go of any vehicle and is dropped onto the ground of the column it
+     * was sent to, by the same check that verifies a spawn. A held window's
+     * player and camera are left exactly as something else places them — a
+     * recording playing back — until the hold is let go. While a window's main
+     * menu looks out over the world, hovered or not, MenuViewBranch seats its
      * camera at one of the world's hand-placed cameras, the player carried to
      * that camera's column and dropped onto its ground by the same check, so
-     * the world streams around the view and the camera never starts inside
-     * the ground. Each window's player position reaches its draw through a
-     * window draw step added to RenderManager. A performing window's player
-     * stands still with its hands held from the world, its input cleared each
-     * frame, while it still falls, animates and looks around; it is not in
-     * play, so nothing else reads its bindings.
+     * the world streams around the view and the camera never starts inside the
+     * ground. Each window's player position reaches its draw through a window
+     * draw step added to RenderManager. Players are carried between planets by
+     * PlayerTravelBranch. A performing window's player stands still with its
+     * hands held from the world, its input cleared each frame, while it still
+     * falls, animates and looks around; it is not in play, so nothing else
+     * reads its bindings.
      */
 
     // Internal
     private MovementManager movementManager;
     private EntityManager entityManager;
     private BlockManager blockManager;
+    private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private WindowManager windowManager;
     private RenderManager renderManager;
@@ -105,6 +107,7 @@ public class PlayerManager extends ManagerPackage {
     private CameraShakeBranch cameraShakeBranch;
     private MenuViewBranch menuViewBranch;
     private PhotoCameraBranch photoCameraBranch;
+    private PlayerTravelBranch playerTravelBranch;
     private PlacementManager placementManager;
     private CombatManager combatManager;
     private VehicleControlSystem vehicleControlSystem;
@@ -175,6 +178,7 @@ public class PlayerManager extends ManagerPackage {
         this.cameraShakeBranch = create(CameraShakeBranch.class);
         this.menuViewBranch = create(MenuViewBranch.class);
         this.photoCameraBranch = create(PhotoCameraBranch.class);
+        this.playerTravelBranch = create(PlayerTravelBranch.class);
         this.placementManager = create(PlacementManager.class);
 
         this.windowID2Player = new Int2ObjectOpenHashMap<>();
@@ -222,6 +226,7 @@ public class PlayerManager extends ManagerPackage {
         this.movementManager = get(MovementManager.class);
         this.entityManager = get(EntityManager.class);
         this.blockManager = get(BlockManager.class);
+        this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.windowManager = get(WindowManager.class);
         this.renderManager = get(RenderManager.class);
@@ -244,6 +249,8 @@ public class PlayerManager extends ManagerPackage {
         if (windowID2Player.isEmpty())
             return;
 
+        playerTravelBranch.keepMaps(windowID2Player);
+        playerTravelBranch.advance();
         pushStreamViewer();
         updateMenuViews();
 
@@ -303,6 +310,8 @@ public class PlayerManager extends ManagerPackage {
             WindowInstance windowInstance,
             RawInputHandle rawInputHandle,
             WorldHandle worldHandle) {
+
+        worldManager.openMap(worldHandle);
 
         EntityInstance entityInstance = entityManager.spawnEntity(EntitySetting.DEFAULT_PLAYER_RACE, worldHandle);
         int windowID = windowInstance.getWindowID();
@@ -519,6 +528,20 @@ public class PlayerManager extends ManagerPackage {
                         (int) Math.floorDiv(blockZ, EngineSetting.CHUNK_SIZE)),
                 (int) Math.floorMod(blockX, EngineSetting.CHUNK_SIZE),
                 (int) Math.floorMod(blockZ, EngineSetting.CHUNK_SIZE));
+    }
+
+    // Travel \\
+
+    public void sendPlayerForWindow(int windowID, WorldHandle worldHandle) {
+        playerTravelBranch.send(windowID, worldHandle);
+    }
+
+    public void enterWorld(EntityInstance entityInstance, WorldHandle worldHandle) {
+        playerTravelBranch.enterWorld(entityInstance, worldHandle);
+    }
+
+    public void crossTo(EntityInstance entityInstance, WorldHandle worldHandle) {
+        playerTravelBranch.crossTo(entityInstance, worldHandle);
     }
 
     // Menu View \\
@@ -1081,7 +1104,7 @@ public class PlayerManager extends ManagerPackage {
         ChunkInstance activeChunkInstance = worldStreamManager.getChunkInstance(
                 worldPositionStruct.getChunkCoordinate());
 
-        if (activeChunkInstance == null)
+        if (activeChunkInstance == null || activeChunkInstance.getWorldHandle() != entityInstance.getWorldHandle())
             return true;
 
         if (!activeChunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))

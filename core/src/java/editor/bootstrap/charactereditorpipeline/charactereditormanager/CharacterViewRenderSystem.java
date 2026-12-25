@@ -146,7 +146,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
 
         WindowInstance windowInstance = context.getWindow();
 
-        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_SCENE, windowInstance);
+        this.fboInstance = fboManager.cloneFbo(EditorSetting.FBO_EDITOR_VIEWER, windowInstance);
         this.overlayFBOInstance = fboManager.cloneFbo(CharacterEditorSetting.FBO_EDITOR_OVERLAY, windowInstance);
         this.modelInstance = createModel(
                 CharacterEditorSetting.CHARACTER_VIEW_MATERIAL_GRID,

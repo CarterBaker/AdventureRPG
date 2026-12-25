@@ -27,8 +27,8 @@ class RoadRouteBranch extends BranchPackage {
      * round is cheaper. The cells are read from the bare land, its sea and
      * lakes, only as the search reaches them; rivers are left to the plan,
      * which bridges them where the route crosses. The route is rounded and laid out at the road's point
-     * spacing, ending exactly at both points; with no route found it runs
-     * straight.
+     * spacing, ending exactly at both points; with no route found, or both
+     * points in one cell, it runs straight.
      */
 
     // Internal
@@ -68,7 +68,8 @@ class RoadRouteBranch extends BranchPackage {
 
             int start = toCell(scratch, startX, startZ);
             int goal = toCell(scratch, endX, endZ);
-            boolean found = search(scratch, worldHandle, constructRoadStruct.getMaxGrade(), start, goal);
+            boolean found = start != goal
+                    && search(scratch, worldHandle, constructRoadStruct.getMaxGrade(), start, goal);
 
             scratch.routeX.add(startX);
             scratch.routeZ.add(startZ);

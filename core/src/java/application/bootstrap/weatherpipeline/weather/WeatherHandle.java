@@ -93,4 +93,8 @@ public class WeatherHandle extends HandlePackage {
     public float getSeverity() {
         return weatherData.getCloudCoverage() + weatherData.getPrecipitationIntensity();
     }
+
+    public WeatherGasStruct getGas() {
+        return weatherData.getGas();
+    }
 }

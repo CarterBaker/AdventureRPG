@@ -9,7 +9,6 @@ import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
-import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -60,7 +59,6 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
     // Internal
     private EditorInputSystem editorInputSystem;
     private WorldStreamManager worldStreamManager;
-    private WorldManager worldManager;
     private MapManager mapManager;
     private WorldEditorManager worldEditorManager;
     private PlayerManager playerManager;
@@ -133,7 +131,6 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
         this.editorInputSystem = get(EditorInputSystem.class);
         this.worldMapLayerSystem = get(WorldMapLayerSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
-        this.worldManager = get(WorldManager.class);
         this.mapManager = get(MapManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.playerManager = get(PlayerManager.class);
@@ -147,6 +144,9 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
         resolveGrid();
         resolvePlayer();
+
+        if (worldHandle == null)
+            return;
 
         if (isShown()) {
             updateGlobe();
@@ -412,7 +412,7 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
         Object[] elements = grids.elements();
         int size = grids.size();
 
-        worldHandle = worldManager.getActiveWorld();
+        worldHandle = worldEditorManager.getOpenWorldHandle();
         gridInstance = null;
 
         for (int i = 0; i < size; i++) {
@@ -590,6 +590,10 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
     public MapViewStruct getMapView() {
         return mapViewStruct;
+    }
+
+    public boolean hasWorld() {
+        return worldHandle != null;
     }
 
     public WorldHandle getWorldHandle() {

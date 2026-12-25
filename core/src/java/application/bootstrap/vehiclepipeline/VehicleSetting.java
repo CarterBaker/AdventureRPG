@@ -72,6 +72,27 @@ public class VehicleSetting {
     public static final float VEHICLE_MAX_SPEED = 30f;
     public static final float VEHICLE_MAX_SPIN = 3f;
 
+    // Vehicle Star Drive Branch
+    public static final float STAR_DRIVE_TURN_EASE = 3f;
+    public static final float STAR_DRIVE_TURN_RATE = 0.6f;
+    public static final float STAR_DRIVE_LEVEL_RATE = 1f;
+    public static final float STAR_DRIVE_LOW_SPEED = 40f;
+    public static final float STAR_DRIVE_HIGH_SPEED = 400f;
+    public static final float STAR_DRIVE_LOW_CLIMB = 25f;
+    public static final float STAR_DRIVE_HIGH_CLIMB = 400f;
+    public static final float STAR_DRIVE_RESPONSE = 2f;
+    public static final float STAR_DRIVE_MAX_ACCELERATION = 40f;
+    public static final float STAR_DRIVE_SETTLE_SPEED = 2f;
+    public static final float STAR_DRIVE_SETTLE_RESPONSE = 10f;
+    public static final float STAR_DRIVE_NEAR_RADII = 1f;
+    public static final float STAR_DRIVE_FAR_RADII = 3f;
+    public static final double STAR_DRIVE_CLOSING_SECONDS = 4.0;
+    public static final double STAR_DRIVE_PITCH_RATE = 0.6;
+    public static final double STAR_DRIVE_STAR_CLEARANCE = 1.5;
+    public static final double STAR_DRIVE_SKY_FLOOR_SHARE = 0.98;
+    public static final double STAR_DRIVE_LEVEL_LEAST_SINE = 1.0e-9;
+    public static final double STAR_DRIVE_SPACE_LEVEL = 2.0;
+
     // Vehicle Hull Branch
     public static final float VEHICLE_DRAG_LINEAR_SPEED = 0.5f;
     public static final float VEHICLE_SWAMP_SHARE = 0.5f;

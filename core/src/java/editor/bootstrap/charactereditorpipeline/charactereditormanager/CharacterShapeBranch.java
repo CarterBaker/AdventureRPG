@@ -196,7 +196,7 @@ class CharacterShapeBranch extends BranchPackage {
 
         for (int i = 0; i < vertices.size(); i++)
             share(
-                    vertices.getInt(i), moves.getFloat(i * EngineSetting.AXIS_COUNT),
+                    vertices.getInt(i), strengths.getFloat(i), moves.getFloat(i * EngineSetting.AXIS_COUNT),
                     moves.getFloat(i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y),
                     moves.getFloat(i * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z));
 
@@ -284,7 +284,20 @@ class CharacterShapeBranch extends BranchPackage {
                 move.set(areaNormal).multiply(-distance * strength * characterStampStruct.getDirection()
                         * CharacterEditorSetting.CHARACTER_SCULPT_FLATTEN_RATE);
             }
-            case NUDGE -> move.set(characterStampStruct.getDrag()).multiply(strength);
+            case CLAY -> {
+                float direction = characterStampStruct.getDirection();
+                float lift = characterStampStruct.getRadius() * CharacterEditorSetting.CHARACTER_SCULPT_CLAY_LIFT
+                        * direction
+                        - ((x - areaCenter.x) * areaNormal.x
+                        + (y - areaCenter.y) * areaNormal.y
+                        + (z - areaCenter.z) * areaNormal.z);
+
+                move.set(areaNormal).multiply(
+                        lift * direction > 0f
+                                ? lift * strength * CharacterEditorSetting.CHARACTER_SCULPT_CLAY_RATE
+                                : 0f);
+            }
+            case GRAB, NUDGE -> move.set(characterStampStruct.getDrag()).multiply(strength);
             default -> move.set(0f, 0f, 0f);
         }
     }
@@ -299,9 +312,9 @@ class CharacterShapeBranch extends BranchPackage {
         TransformUtility.transformDirection(blendScratch, move.x, move.y, move.z, move);
     }
 
-    private void share(int vertexIndex, float dx, float dy, float dz) {
+    private void share(int vertexIndex, float strength, float dx, float dy, float dz) {
 
-        accumulate(vertexIndex, dx, dy, dz);
+        accumulate(vertexIndex, strength, dx, dy, dz);
 
         if (!mirrored)
             return;
@@ -310,20 +323,24 @@ class CharacterShapeBranch extends BranchPackage {
 
         if (mirror != EngineSetting.INDEX_NOT_FOUND
                 && characterEditorManager.isInRegion(strokeCharacterMeshDocumentInstance, mirror))
-            accumulate(mirror, -dx, dy, dz);
+            accumulate(mirror, strength, -dx, dy, dz);
     }
 
-    private void accumulate(int vertexIndex, float dx, float dy, float dz) {
+    private void accumulate(int vertexIndex, float strength, float dx, float dy, float dz) {
 
         int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        float free = strength * (1f - strokeCharacterMeshDocumentInstance.getMask(vertexIndex));
+
+        if (free <= 0f)
+            return;
 
         if (shares.getFloat(vertexIndex) == 0f)
             touched.add(vertexIndex);
 
-        accumulated.set(base, accumulated.getFloat(base) + dx);
-        accumulated.set(base + 1, accumulated.getFloat(base + EngineSetting.AXIS_Y) + dy);
-        accumulated.set(base + EngineSetting.AXIS_Z, accumulated.getFloat(base + EngineSetting.AXIS_Z) + dz);
-        shares.set(vertexIndex, shares.getFloat(vertexIndex) + 1f);
+        accumulated.set(base, accumulated.getFloat(base) + dx * free);
+        accumulated.set(base + 1, accumulated.getFloat(base + EngineSetting.AXIS_Y) + dy * free);
+        accumulated.set(base + EngineSetting.AXIS_Z, accumulated.getFloat(base + EngineSetting.AXIS_Z) + dz * free);
+        shares.set(vertexIndex, shares.getFloat(vertexIndex) + strength);
     }
 
     private void apply() {

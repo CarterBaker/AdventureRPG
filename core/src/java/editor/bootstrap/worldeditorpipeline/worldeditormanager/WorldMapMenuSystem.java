@@ -14,6 +14,7 @@ import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
+import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
 import engine.root.SystemPackage;
 
 public class WorldMapMenuSystem extends SystemPackage {
@@ -33,12 +34,14 @@ public class WorldMapMenuSystem extends SystemPackage {
     private BiomeManager biomeManager;
     private EditorInputSystem editorInputSystem;
     private WorldMapViewSystem worldMapViewSystem;
+    private WorldEditorManager worldEditorManager;
 
     // Menus
     private MenuInstance menuInstance;
 
     // Status
     private TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
+    private WorldHandle sampledWorldHandle;
     private long sampledBlockX;
     private long sampledBlockZ;
     private String biomeName;
@@ -64,6 +67,7 @@ public class WorldMapMenuSystem extends SystemPackage {
         this.biomeManager = get(BiomeManager.class);
         this.editorInputSystem = get(EditorInputSystem.class);
         this.worldMapViewSystem = get(WorldMapViewSystem.class);
+        this.worldEditorManager = get(WorldEditorManager.class);
     }
 
     @Override
@@ -109,6 +113,9 @@ public class WorldMapMenuSystem extends SystemPackage {
 
     private String resolveStatus() {
 
+        if (!worldMapViewSystem.hasWorld())
+            return worldEditorManager.getStatusText(WorldEditorLayer.BIOMES, false, 0, 0);
+
         WorldHandle worldHandle = worldMapViewSystem.getWorldHandle();
         double worldX = worldMapViewSystem.getCenterX();
         double worldZ = worldMapViewSystem.getCenterZ();
@@ -124,7 +131,8 @@ public class WorldMapMenuSystem extends SystemPackage {
         long blockX = (long) Math.floor(WorldWrapUtility.wrapBlockX(worldHandle, worldX));
         long blockZ = (long) Math.floor(WorldWrapUtility.wrapBlockZ(worldHandle, worldZ));
 
-        if (blockX != sampledBlockX || blockZ != sampledBlockZ) {
+        if (worldHandle != sampledWorldHandle || blockX != sampledBlockX || blockZ != sampledBlockZ) {
+            sampledWorldHandle = worldHandle;
             sampledBlockX = blockX;
             sampledBlockZ = blockZ;
             worldGenerationManager.sampleSurface(worldHandle, blockX, blockZ, terrainSurfaceSampleStruct);

@@ -2,19 +2,21 @@
 
 /*
  * The World Editor on a globe world, drawn by one ray-cast pass: each pixel's ray strikes the globe, finds the face
- * and texel of the side-by-side cube images it lands on, and shows the Biomes and Heights layers there, a texel
+ * and texel of the side-by-side cube images it lands on, reads the page of the map that lies there at the detail the
+ * pixel needs, or the nearest coarser one ready, and shows the Biomes and Heights layers there, a texel
  * grid once texels grow large on screen, the block cube inside the globe with its edges and corners traced on the
  * surface while the Cube layer shows, and the brush, footprint and selection box outlines on the face they lie on.
  */
 
-#include "editor/includes/GlobeFace.glsl"
+#include "includes/GlobeFace.glsl"
 #include "editor/includes/GlobeView.glsl"
 #include "editor/includes/BrushTip.glsl"
 
 in vec2 vQuadUV;
 
-uniform sampler2D u_tileTexture;
-uniform sampler2D u_heightTexture;
+uniform sampler2D u_pageAtlas;
+uniform sampler2D u_pageTable;
+uniform float     u_topLevel;
 uniform float     u_showBiomes;
 uniform float     u_showHeights;
 uniform float     u_overlayAlpha;
@@ -55,6 +57,8 @@ const float GLOBE_SHADE_FLOOR    = 0.7;
 const float GLOBE_EPSILON        = 1e-6;
 const float CUBE_FACE_EPSILON    = 1e-4;
 const float TEXEL_EDGE_INSET     = 1e-3;
+const float BYTE_SCALE           = 255.0;
+const int   PAGE_TEXELS          = ENGINE_WORLD_MAP_PAGE_TEXELS;
 
 bool onFacePlane(vec3 d, int face, out vec2 texel) {
     float major = dot(d, GLOBE_FACE_NORMAL[face]);
@@ -63,6 +67,31 @@ bool onFacePlane(vec3 d, int face, out vec2 texel) {
     texel = (plane / max(major, GLOBE_EPSILON) + 1.0) * 0.5 * u_faceTexels;
 
     return major > 0.0;
+}
+
+int pagesPerSide(int level) {
+    int levelTexels = (int(u_faceTexels) + (1 << level) - 1) >> level;
+
+    return (levelTexels + PAGE_TEXELS - 1) / PAGE_TEXELS;
+}
+
+vec4 readMap(vec3 d, int face, vec2 texel) {
+    float major = dot(d, GLOBE_FACE_NORMAL[face]);
+    float span  = max(length(dFdx(d)), length(dFdy(d))) * 0.5 * u_faceTexels / major;
+    int   level = int(clamp(floor(log2(max(span, 1.0)) + 0.5), 0.0, u_topLevel));
+    int   row   = 0;
+
+    for (int i = 0; i < level; i++)
+        row += pagesPerSide(i);
+
+    ivec2 page  = (ivec2(texel) >> level) / PAGE_TEXELS;
+    ivec4 entry = ivec4(texelFetch(
+            u_pageTable, ivec2(face * pagesPerSide(level) + page.x, row + page.y), 0) * BYTE_SCALE + 0.5);
+
+    if (entry.a == 0)
+        return vec4(u_emptyColor.rgb, 0.5);
+
+    return texelFetch(u_pageAtlas, entry.rg * PAGE_TEXELS + (ivec2(texel) >> entry.b) % PAGE_TEXELS, 0);
 }
 
 float brushOutline(vec3 d) {
@@ -159,12 +188,11 @@ void main() {
     onFacePlane(point, face, texel);
     texel = clamp(texel, vec2(0.0), vec2(u_faceTexels - TEXEL_EDGE_INSET));
 
-    vec2 image = vec2(float(face) * u_faceTexels + texel.x, texel.y);
-    vec2 uv    = image / vec2(GLOBE_FACE_COUNT * u_faceTexels, u_faceTexels);
-    vec3 color = u_showBiomes > 0.5 ? texture(u_tileTexture, uv).rgb : u_emptyColor.rgb;
+    vec4 land  = readMap(point, face, texel);
+    vec3 color = u_showBiomes > 0.5 ? land.rgb : u_emptyColor.rgb;
 
     if (u_showHeights > 0.5)
-        color = mix(color, texture(u_heightTexture, uv).rgb, u_overlayAlpha);
+        color = mix(color, vec3(land.a), u_overlayAlpha);
 
     color *= mix(GLOBE_SHADE_FLOOR, 1.0, max(dot(point, -ray), 0.0));
     color  = mix(color, u_gridColor.rgb, texelGrid(texel) * u_gridColor.a);

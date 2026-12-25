@@ -281,7 +281,7 @@ class MaterialSampleBranch extends BranchPackage {
         }
 
         PixmapUtility.copyPixels(source, copy);
-        previewDocuments[map] = imageManager.openImage(imageName, null, copy, true);
+        previewDocuments[map] = imageManager.openImage(imageName, (File) null, copy, true);
         previewSources[map] = source;
     }
 

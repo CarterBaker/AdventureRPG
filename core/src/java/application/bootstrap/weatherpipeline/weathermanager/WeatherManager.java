@@ -10,6 +10,7 @@ import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.mathematics.vectors.Vector2;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -30,7 +31,10 @@ public class WeatherManager extends ManagerPackage {
      * every player sees the same weather. The flow can be held where a
      * recording puts it and let go again. resolveWeatherInSeason() answers for
      * any season, its pools kept apart from the live ones, so the weather of
-     * another day can be worked out as it stood. Every weather is resolved in
+     * another day can be worked out as it stood, and
+     * resolveExpectedPrecipitation() what a biome's season can be expected to
+     * drop, by its intensity and how far below the season its wet hours run.
+     * Every weather is resolved in
      * awake(), so those pools build off the main thread.
      */
 
@@ -183,27 +187,61 @@ public class WeatherManager extends ManagerPackage {
     // History \\
 
     public WeatherHandle resolveWeatherInSeason(long worldChunkCoordinate, float noisePercentile, String seasonName) {
+        return resolveWeatherInSeason(resolveBiome(worldChunkCoordinate), noisePercentile, seasonName);
+    }
 
-        BiomeHandle biomeHandle = resolveBiome(worldChunkCoordinate);
+    public WeatherHandle resolveWeatherInSeason(BiomeHandle biomeHandle, float noisePercentile, String seasonName) {
+        synchronized (historyKey2Handles) {
+
+            long key = ensureHistoryPool(biomeHandle, seasonName);
+
+            return regionSampleSystem.pickFromPool(
+                    historyKey2Handles.get(key), historyKey2Chances.get(key), noisePercentile);
+        }
+    }
+
+    public void resolveExpectedPrecipitation(BiomeHandle biomeHandle, String seasonName, Vector2 out) {
+        synchronized (historyKey2Handles) {
+
+            long key = ensureHistoryPool(biomeHandle, seasonName);
+            ObjectArrayList<WeatherHandle> handles = historyKey2Handles.get(key);
+            FloatArrayList chances = historyKey2Chances.get(key);
+            float totalChance = 0f;
+            float intensity = 0f;
+            float wetOffset = 0f;
+
+            for (int i = 0; i < handles.size(); i++) {
+
+                float chance = Math.max(0f, chances.getFloat(i));
+                float fallen = chance * handles.get(i).getPrecipitationIntensity();
+
+                totalChance += chance;
+                intensity += fallen;
+                wetOffset += fallen * (handles.get(i).getTemperatureModifier()
+                        - handles.get(i).getPrecipitationIntensity()
+                        * WeatherSetting.TEMPERATURE_PRECIPITATION_COOLING);
+            }
+
+            out.set(totalChance > 0f ? intensity / totalChance : 0f, intensity > 0f ? wetOffset / intensity : 0f);
+        }
+    }
+
+    private long ensureHistoryPool(BiomeHandle biomeHandle, String seasonName) {
+
         long key = ((long) biomeHandle.getBiomeID() << Integer.SIZE)
                 | (RegistryUtility.toNameSeed(seasonName) & WeatherSetting.WEATHER_HISTORY_KEY_MASK);
 
-        synchronized (historyKey2Handles) {
+        if (historyKey2Handles.containsKey(key))
+            return key;
 
-            ObjectArrayList<WeatherHandle> handles = historyKey2Handles.get(key);
+        ObjectArrayList<WeatherHandle> handles = new ObjectArrayList<>();
+        FloatArrayList weightedChances = new FloatArrayList();
 
-            if (handles == null) {
+        buildPool(biomeHandle, seasonName, handles, weightedChances);
+        historyKey2Handles.put(key, handles);
+        historyKey2Chances.put(key, weightedChances);
 
-                FloatArrayList weightedChances = new FloatArrayList();
-
-                handles = new ObjectArrayList<>();
-                buildPool(biomeHandle, seasonName, handles, weightedChances);
-                historyKey2Handles.put(key, handles);
-                historyKey2Chances.put(key, weightedChances);
-            }
-
-            return regionSampleSystem.pickFromPool(handles, historyKey2Chances.get(key), noisePercentile);
-        }
+        return key;
     }
 
     // Pools \\

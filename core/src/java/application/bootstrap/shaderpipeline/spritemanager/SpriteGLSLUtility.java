@@ -17,18 +17,17 @@ class SpriteGLSLUtility extends EngineUtility {
 
     // GPU Upload \\
 
-    static int pushSprite(BufferedImage image) {
+    static int pushSprite(BufferedImage image, boolean repeat) {
 
         int handle = EngineContext.gl20.glGenTexture();
+        int wrap = repeat ? EngineSetting.GL_REPEAT : EngineSetting.GL_CLAMP_TO_EDGE;
 
         if (handle == 0)
             throwException("GPU handle could not be generated for sprite");
 
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, handle);
-        EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_S,
-                EngineSetting.GL_CLAMP_TO_EDGE);
-        EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_T,
-                EngineSetting.GL_CLAMP_TO_EDGE);
+        EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_S, wrap);
+        EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_WRAP_T, wrap);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MIN_FILTER,
                 EngineSetting.GL_LINEAR);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MAG_FILTER,

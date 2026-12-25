@@ -9,7 +9,9 @@ import engine.util.mathematics.vectors.Vector3;
 public class CameraData extends DataPackage {
 
     /*
-     * Perspective camera state. Setters only mark the cached matrices stale;
+     * Perspective camera state, or orthographic while a half height is set:
+     * the metres shown above and below the middle of the view, with every
+     * pick ray then running along the view. Setters only mark the cached matrices stale;
      * projection, view and their inverses are rebuilt once, on the first
      * matrix read after a change, using scratch basis vectors so a frame of
      * camera movement never allocates. A shake turns the view matrix alone —
@@ -39,6 +41,8 @@ public class CameraData extends DataPackage {
     private float fov;
     private float nearPlane;
     private final float farPlane;
+    private float orthographicHalfHeight;
+    private float orthographicDepth;
 
     // Shake
     private float shakeYaw;
@@ -134,6 +138,20 @@ public class CameraData extends DataPackage {
         this.dirty = true;
     }
 
+    public void setOrthographic(float halfHeight, float depth) {
+
+        if (orthographicHalfHeight == halfHeight && orthographicDepth == depth)
+            return;
+
+        this.orthographicHalfHeight = halfHeight;
+        this.orthographicDepth = depth;
+        this.dirty = true;
+    }
+
+    public void setPerspective() {
+        setOrthographic(0f, 0f);
+    }
+
     public void setShake(float yawDegrees, float pitchDegrees, float rollDegrees) {
 
         float yaw = (float) Math.toRadians(yawDegrees);
@@ -153,6 +171,11 @@ public class CameraData extends DataPackage {
 
     public void getPickRay(float ndcX, float ndcY, Vector3 outOrigin, Vector3 outDirection) {
 
+        if (isOrthographic()) {
+            resolveParallelRay(ndcX, ndcY, outOrigin, outDirection);
+            return;
+        }
+
         float tanHalfFov = (float) Math.tan(Math.toRadians(getSafeFov()) * EngineSetting.HALF);
         float horizontal = ndcX * tanHalfFov * getSafeAspect();
         float vertical = ndcY * tanHalfFov;
@@ -166,6 +189,34 @@ public class CameraData extends DataPackage {
                 forwardScratch.z + sideScratch.z * horizontal + upScratch.z * vertical).normalize();
     }
 
+    private void resolveParallelRay(float ndcX, float ndcY, Vector3 outOrigin, Vector3 outDirection) {
+
+        float horizontal = ndcX * orthographicHalfHeight * getSafeAspect();
+        float vertical = ndcY * orthographicHalfHeight;
+
+        resolveBasis(directionVec, upVec);
+
+        outOrigin.set(
+                positionVec.x + sideScratch.x * horizontal + upScratch.x * vertical,
+                positionVec.y + sideScratch.y * horizontal + upScratch.y * vertical,
+                positionVec.z + sideScratch.z * horizontal + upScratch.z * vertical);
+        outDirection.set(forwardScratch);
+    }
+
+    public void getEye(float x, float y, float z, Vector3 out) {
+
+        out.set(positionVec);
+
+        if (!isOrthographic())
+            return;
+
+        float depth = (x - positionVec.x) * directionVec.x
+                + (y - positionVec.y) * directionVec.y
+                + (z - positionVec.z) * directionVec.z;
+
+        out.set(x - directionVec.x * depth, y - directionVec.y * depth, z - directionVec.z * depth);
+    }
+
     // Sync \\
 
     private void syncIfDirty() {
@@ -173,7 +224,11 @@ public class CameraData extends DataPackage {
         if (!dirty)
             return;
 
-        setPerspective(projectionMat);
+        if (isOrthographic())
+            projectParallel(projectionMat);
+        else
+            projectPerspective(projectionMat);
+
         setLookAt(viewMat, positionVec);
         viewProjectionMat.set(projectionMat).multiply(viewMat);
 
@@ -183,7 +238,7 @@ public class CameraData extends DataPackage {
         this.dirty = false;
     }
 
-    private void setPerspective(Matrix4 out) {
+    private void projectPerspective(Matrix4 out) {
 
         float f = (float) (1.0 / Math.tan(Math.toRadians(getSafeFov()) * EngineSetting.HALF));
         float aspect = getSafeAspect();
@@ -195,6 +250,14 @@ public class CameraData extends DataPackage {
                 0, f, 0, 0,
                 0, 0, (far + near) / (near - far), (EngineSetting.CLIP_SPACE_SPAN * far * near) / (near - far),
                 0, 0, -1f, 0);
+    }
+
+    private void projectParallel(Matrix4 out) {
+        out.set(
+                1f / (orthographicHalfHeight * getSafeAspect()), 0, 0, 0,
+                0, 1f / orthographicHalfHeight, 0, 0,
+                0, 0, -EngineSetting.CLIP_SPACE_SPAN / orthographicDepth, -1f,
+                0, 0, 0, 1f);
     }
 
     private void setLookAt(Matrix4 out, Vector3 pos) {
@@ -319,6 +382,10 @@ public class CameraData extends DataPackage {
 
     public float getFOV() {
         return fov;
+    }
+
+    public boolean isOrthographic() {
+        return orthographicHalfHeight > 0f;
     }
 
     public float getNearPlane() {

@@ -45,6 +45,8 @@ body slots), `ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the 
   equipment box stands for. `"worn"` fits bend with the body (worn models); the rest are fixed to an anchor. A fit
   that is not `"gear"` (`carried`, a log in both arms) gives no level, tier or condition. Two-handed is a fit
   (`two_hands`, `carried`), not an item flag. The boxes themselves are the body's (`EntityPipeline.md`).
+- **Shattering:** an item with `"shatters_into"` names the snow it is; thrown, it is gone where it lands in that snow's
+  puff (`CombatPipeline.md`).
 - **Body slots** mean nothing to a skeleton: two pieces sharing one never sit together. Only
   `BodySlotManager.resolveMask` reads a list of slot numbers.
 

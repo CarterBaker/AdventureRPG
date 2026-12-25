@@ -13,11 +13,17 @@ import engine.util.mathematics.vectors.Vector3;
 class VehicleMotionBranch extends BranchPackage {
 
     /*
-     * Moves a vehicle as one rigid body. Gravity pulls through its centre of mass along the world's own gravity, and
-     * every force gathered over the sub-step then moves it by semi-implicit Euler: its velocity first, then its spin
-     * through its inertia turned into world axes, gyroscopic term included, then its position and its orientation along
-     * what they have become. Speed and spin are capped so no stiff contact can ever fling it.
+     * Moves a vehicle as one rigid body. Gravity pulls through its centre of
+     * mass along the world's own gravity, and every force gathered over the
+     * sub-step then moves it by semi-implicit Euler: its velocity first, then
+     * its spin through its inertia turned into world axes, gyroscopic term
+     * included, then its position and its orientation along what they have
+     * become. Speed and spin are capped so no stiff contact can ever fling it,
+     * a star drive's speed higher than any other's.
      */
+
+    // Internal
+    private VehicleStarDriveBranch vehicleStarDriveBranch;
 
     // Scratch
     private Vector3 bodyScratch;
@@ -31,6 +37,11 @@ class VehicleMotionBranch extends BranchPackage {
         // Scratch
         this.bodyScratch = new Vector3();
         this.spinScratch = new Quaternion();
+    }
+
+    @Override
+    protected void get() {
+        this.vehicleStarDriveBranch = get(VehicleStarDriveBranch.class);
     }
 
     // Gravity \\
@@ -66,7 +77,7 @@ class VehicleMotionBranch extends BranchPackage {
         float inverseMass = 1f / vehicleInstance.getVehicleHandle().getHull().getMass();
 
         velocity.add(force.x * inverseMass * subStep, force.y * inverseMass * subStep, force.z * inverseMass * subStep);
-        clampLength(velocity, VehicleSetting.VEHICLE_MAX_SPEED);
+        clampLength(velocity, vehicleStarDriveBranch.resolveSpeedLimit(vehicleInstance));
     }
 
     private void integrateSpin(VehicleInstance vehicleInstance, float subStep) {

@@ -386,4 +386,7 @@ public class EditorMenuSetting {
     public static final String[] MATERIALS_IMAGE_PATTERNS = { "*.png" };
     public static final String MATERIALS_IMAGE_DESCRIPTION = "PNG images (*.png)";
     public static final String MATERIALS_DIALOG_CHOOSE_IMAGE = "Choose the Map's Image";
+
+    // View Camera Branch
+    public static final float VIEW_CAMERA_TURN_DEGREES = 15f;
 }

@@ -5,20 +5,23 @@ import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.lightingpipeline.LightingSetting;
+import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
 
 public class MoonLightSystem extends SystemPackage {
 
     /*
-     * Computes moon direction, color and intensity each frame from time of day
-     * and the moon's place in its orbit, read live from the clock so it follows
-     * world switches. The moon stands on the sky its phase ahead of the sun —
-     * beside it when new, opposite it when full — so it rises later every
-     * day, riding above or below the sun's path by its orbital latitude, as
-     * the grid's clock turned it onto its horizon. Its light grows
-     * with how much of its face is lit and with how close it passes, dims by
-     * the air it crosses, and a calendar with no moon gives none.
+     * Computes the direction, color and intensity of moonlight each frame from
+     * every moon's place in its orbit, read live from the clock so it follows
+     * a change of planet. A moon stands on the sky its phase ahead of the sun,
+     * beside it when new and opposite it when full, so it rises later every
+     * day, riding above or below the sun's path, as the grid's clock turned it
+     * onto its horizon. Its light grows with how much of its face is lit and
+     * with how large it stands in the sky, and dims by the air it crosses.
+     * Moons up together shine as one light, from between them and nearer the
+     * brighter, so the light never jumps as one rises; a planet with no moon
+     * has none.
      */
 
     // Output
@@ -68,26 +71,54 @@ public class MoonLightSystem extends SystemPackage {
 
     // Update \\
 
-    public void update(ClockInstance clockInstance) {
+    public void update(ClockInstance clockInstance, float skyThickness) {
 
         ClockHandle clockHandle = clockManager.getClockHandle();
-        float illumination = clockHandle.getLunarIllumination();
-        float sizeScale = clockHandle.getLunarSizeScale();
+        PlanetMoonStruct[] planetMoonStructs = clockHandle.getMoons();
 
-        direction.set(clockInstance.getMoonDirection());
+        direction.set(0f, 0f, 0f);
+        color.set(0f, 0f, 0f);
+        this.intensity = 0f;
 
-        float brightness = MOON_BRIGHTNESS_BASE + illumination * MOON_BRIGHTNESS_LUNAR_SCALE;
+        for (int i = 0; i < planetMoonStructs.length; i++)
+            addMoon(
+                    clockInstance.getMoonDirection(i),
+                    clockHandle.getLunarIllumination(i),
+                    clockInstance.getMoonScale(i),
+                    skyThickness);
 
-        color.set(brightness * MOON_COLOR_R, brightness * MOON_COLOR_G, brightness * MOON_COLOR_B);
-        intensity = computeIntensity(CelestialUtility.resolveAirTransmittance(direction), illumination)
-                * sizeScale * sizeScale;
+        settle(clockInstance);
     }
 
-    private float computeIntensity(float transmittance, float illumination) {
+    private void addMoon(Vector3 moonDirection, float illumination, float sizeScale, float skyThickness) {
 
         float phaseScale = MOON_PHASE_MIN + illumination * MOON_PHASE_MAX;
+        float moonIntensity = CelestialUtility.resolveAirTransmittance(moonDirection, skyThickness) * phaseScale
+                * MOON_MAX_INTENSITY * sizeScale * sizeScale;
+        float brightness = (MOON_BRIGHTNESS_BASE + illumination * MOON_BRIGHTNESS_LUNAR_SCALE) * moonIntensity;
 
-        return transmittance * phaseScale * MOON_MAX_INTENSITY;
+        direction.x += moonDirection.x * moonIntensity;
+        direction.y += moonDirection.y * moonIntensity;
+        direction.z += moonDirection.z * moonIntensity;
+        color.x += brightness * MOON_COLOR_R;
+        color.y += brightness * MOON_COLOR_G;
+        color.z += brightness * MOON_COLOR_B;
+        this.intensity += moonIntensity;
+    }
+
+    private void settle(ClockInstance clockInstance) {
+
+        if (intensity <= 0f) {
+            if (clockManager.getClockHandle().getMoons().length > 0)
+                direction.set(clockInstance.getMoonDirection(0));
+            else
+                direction.set(0f, -1f, 0f);
+
+            return;
+        }
+
+        color.multiply(1f / intensity);
+        direction.normalize();
     }
 
     // Accessible \\

@@ -1,20 +1,23 @@
 package application.bootstrap.imagepipeline.imagehistory;
 
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
+import engine.assets.image.PixmapTileStruct;
 import engine.root.StructPackage;
 
 public class ImageHistoryStruct extends StructPackage {
 
     /*
-     * One undo step of an image: every pixel a stroke or fill changed, by
-     * index into the image, with its RGBA8888 color before and after, and the
-     * region they span, so undo and redo each write one side back.
+     * One undo step of an image: every tile a stroke or fill changed, as it
+     * was before and after, and the region of pixels changed in them, so undo
+     * and redo each put one side back. A tile of one color costs next to
+     * nothing, so flooding a whole planet is as cheap to undo as a stroke.
      */
 
-    // Pixels
-    private final int[] pixelIndices;
-    private final int[] beforeColors;
-    private final int[] afterColors;
+    // Tiles
+    private final int[] tileIndices;
+    private final PixmapTileStruct[] beforeTiles;
+    private final PixmapTileStruct[] afterTiles;
+    private final long retainedBytes;
 
     // Region
     private final ImageRegionStruct imageRegionStruct;
@@ -22,37 +25,52 @@ public class ImageHistoryStruct extends StructPackage {
     // Constructor \\
 
     public ImageHistoryStruct(
-            int[] pixelIndices,
-            int[] beforeColors,
-            int[] afterColors,
+            int[] tileIndices,
+            PixmapTileStruct[] beforeTiles,
+            PixmapTileStruct[] afterTiles,
             ImageRegionStruct imageRegionStruct) {
 
-        // Pixels
-        this.pixelIndices = pixelIndices;
-        this.beforeColors = beforeColors;
-        this.afterColors = afterColors;
+        // Tiles
+        this.tileIndices = tileIndices;
+        this.beforeTiles = beforeTiles;
+        this.afterTiles = afterTiles;
+        this.retainedBytes = sumBytes(beforeTiles) + sumBytes(afterTiles);
 
         // Region
         this.imageRegionStruct = new ImageRegionStruct();
         this.imageRegionStruct.set(imageRegionStruct);
     }
 
+    private static long sumBytes(PixmapTileStruct[] tiles) {
+
+        long bytes = 0L;
+
+        for (int i = 0; i < tiles.length; i++)
+            bytes += tiles[i].getRetainedBytes();
+
+        return bytes;
+    }
+
     // Accessible \\
 
-    public int getPixelCount() {
-        return pixelIndices.length;
+    public int getTileCount() {
+        return tileIndices.length;
     }
 
-    public int getPixelIndex(int index) {
-        return pixelIndices[index];
+    public int getTileIndex(int index) {
+        return tileIndices[index];
     }
 
-    public int getBeforeColor(int index) {
-        return beforeColors[index];
+    public PixmapTileStruct getBeforeTile(int index) {
+        return beforeTiles[index];
     }
 
-    public int getAfterColor(int index) {
-        return afterColors[index];
+    public PixmapTileStruct getAfterTile(int index) {
+        return afterTiles[index];
+    }
+
+    public long getRetainedBytes() {
+        return retainedBytes;
     }
 
     public ImageRegionStruct getRegion() {

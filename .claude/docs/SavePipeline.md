@@ -1,6 +1,6 @@
 # Save Pipeline (code guide)
 
-Where the save code lives, who owns each operation, its settings and its traps. The design (one world, many players;
+Where the save code lives, who owns each operation, its settings and its traps. The design (one universe, many players;
 save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md` still applies in full.
 
 ---
@@ -20,6 +20,7 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 | `PlacementSaveBranch` | The structures players stood, per world |
 | `WorldItemBranch` | Every world item a player changed, per world |
 | `WorldMemoryBranch` | The world's memory file: read the first time the world is asked about, held, written with the saves |
+| `UniverseSaveBranch` | The universe's file: the moment its one clock counts from |
 | `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, contents) |
 | `LibrarySaveBranch` | The libraries a player keeps: ships, structures, designs |
 
@@ -37,9 +38,9 @@ one set). `SAVE_PATH` and the other file paths stay in `EngineSetting`.
 
 - **Chunk edits.** Every cell changed after generation, kept per world in region files of square chunks
   (`CHUNK_EDIT_REGION_CHUNKS`): its block, sub-block mask, orientation (turned to the chunk's canonical axes like the
-  mask) and coverage, now and as generation stood it.
-- **World memory.** What play changes laid over what code derives, kept once per world: the epoch the world's clock
-  counts from when none is kept, the day a being that never fell falls on, the day a possession never taken was taken
+  mask) and coverage, now and as generation stood it. `getEditDay` answers when a cell was last changed, which melting
+  counts from. Prints in snow are never saved.
+- **World memory.** What play changes laid over what code derives, kept once per planet: the day a being that never fell falls on, the day a possession never taken was taken
   on, the years in which a being's regard for a character it barely knew fades by half and how many times longer the
   strongest regard lasts, the regard either way below which it is forgotten, and the years a name a being was asked
   to call a character by is kept once it has forgotten the character.

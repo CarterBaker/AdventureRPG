@@ -111,7 +111,7 @@ public class WorldItemRenderSystem extends SystemPackage {
                 WindowInstance windowInstance = grids.get(i).getWindowInstance();
                 FBOInstance fboInstance = grids.get(i).getRenderTargetFbo();
 
-                if (windowInstance == null || fboInstance == null)
+                if (windowInstance == null || fboInstance == null || grids.get(i).isGroundHidden())
                     continue;
 
                 renderManager.ensureFboRendered(fboInstance, windowInstance);

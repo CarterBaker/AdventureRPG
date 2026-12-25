@@ -8,13 +8,18 @@ public enum CharacterEditorTransform {
     /*
      * The ways a mesh selection follows the pointer while a transform is
      * held: Grab moves it, Rotate turns it about its centre, and Scale grows
-     * or shrinks it from its centre, each free or held to one axis. Each is
-     * also the tool that drags it, Move, Rotate or Scale.
+     * or shrinks it from its centre, each free or held to one axis, and each
+     * also the tool that drags it, Move, Rotate or Scale. Inset, Bevel and
+     * Edge Slide reshape the faces about the selection by an amount the
+     * pointer drags, and have no tool of their own.
      */
 
     GRAB(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_GRAB, EditorTool.MOVE),
     ROTATE(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_ROTATE, EditorTool.ROTATE),
-    SCALE(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_SCALE, EditorTool.SCALE);
+    SCALE(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_SCALE, EditorTool.SCALE),
+    INSET(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_INSET, null),
+    BEVEL(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_BEVEL, null),
+    SLIDE(CharacterEditorSetting.CHARACTER_EDITOR_TRANSFORM_SLIDE, null);
 
     // Values
     public static final CharacterEditorTransform[] VALUES = values();
@@ -43,6 +48,10 @@ public enum CharacterEditorTransform {
     }
 
     // Accessible \\
+
+    public boolean isReshape() {
+        return tool == null;
+    }
 
     public String getLabel() {
         return label;

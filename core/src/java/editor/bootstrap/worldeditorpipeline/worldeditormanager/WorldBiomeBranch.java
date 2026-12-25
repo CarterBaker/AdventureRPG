@@ -62,8 +62,8 @@ class WorldBiomeBranch extends BranchPackage {
         infoManager.addSelectionListener(
                 InfoSetting.INFO_SCHEMA_BIOMES,
                 entry -> worldEditorManager.applyBiomeSelection(entry.getEntryName()));
-        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_WORLDS, entry -> worldEditorManager.invalidatePalette());
-        infoManager.addReplaceListener(InfoSetting.INFO_SCHEMA_WORLDS, this::replaceWorldBiome);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_PLANETS, entry -> worldEditorManager.invalidatePalette());
+        infoManager.addReplaceListener(InfoSetting.INFO_SCHEMA_PLANETS, this::replaceWorldBiome);
     }
 
     // Delete \\
@@ -90,7 +90,7 @@ class WorldBiomeBranch extends BranchPackage {
             return;
 
         InfoEntryStruct infoEntryStruct = infoManager.findEntry(
-                InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
+                InfoSetting.INFO_SCHEMA_PLANETS, worldHandle.getWorldName(), worldHandle.getWorldName());
 
         if (infoEntryStruct == null
                 || !ArpgUtility.hasArray(infoEntryStruct.getArpg(), WorldEditorSetting.WORLD_EDITOR_KEY_BIOMES))

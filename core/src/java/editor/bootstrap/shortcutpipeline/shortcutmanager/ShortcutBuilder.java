@@ -196,16 +196,16 @@ class ShortcutBuilder extends BuilderPackage {
         return hint.isEmpty() ? null : hint;
     }
 
-    private <T extends Enum<T>> int parseMask(ArpgObjectStruct shortcutArpg, String key, Class<T> type) {
+    private <T extends Enum<T>> long parseMask(ArpgObjectStruct shortcutArpg, String key, Class<T> type) {
 
         if (!ArpgUtility.hasArray(shortcutArpg, key))
-            return 0;
+            return 0L;
 
         ArpgArrayStruct namesArpg = ArpgUtility.validateArray(shortcutArpg, key);
-        int mask = 0;
+        long mask = 0L;
 
         for (int i = 0; i < namesArpg.size(); i++)
-            mask |= 1 << ArpgUtility.toEnum(namesArpg.get(i).getAsString(), type).ordinal();
+            mask |= 1L << ArpgUtility.toEnum(namesArpg.get(i).getAsString(), type).ordinal();
 
         return mask;
     }

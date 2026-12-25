@@ -163,9 +163,9 @@ public class OceanSetting {
     public static final int OCEAN_TIDE_BAND_MIN_Y = OCEAN_TIDE_MIN_SURFACE_LEVELS / WorldSetting.LIQUID_LEVEL_MAX;
 
     // Terrain Shape
-    public static final int OCEAN_SPILL_CHUNKS = 2;
+    public static final float OCEAN_SPILL_PIXELS = 0.0625f;
     public static final float OCEAN_REACH_THRESHOLD = WorldSetting.BIOME_OCEAN_FLOOD_THRESHOLD
-            - OCEAN_SPILL_CHUNKS / (WorldSetting.BIOME_BLEND_BAND_PIXELS * EngineSetting.CHUNKS_PER_PIXEL);
+            - OCEAN_SPILL_PIXELS / WorldSetting.BIOME_BLEND_BAND_PIXELS;
 
     // Water
     public static final String UNIFORM_WATER_SCENE_COLOR = "u_waterSceneColor";

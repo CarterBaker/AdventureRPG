@@ -1,5 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshHistoryStruct;
@@ -11,7 +12,8 @@ class CharacterHistoryBranch extends BranchPackage {
 
     /*
      * Records a character mesh's undo steps. An edit opens a step with a copy
-     * of the mesh as it stood; committing it clears the redo history and
+     * of the mesh as it stood, its authored normals settled where the skin
+     * under them stands now; committing it clears the redo history and
      * drops the oldest steps past the limit, and cancelling it puts the copy
      * back. Undo and redo swap the mesh with the step on top of one stack and
      * move the side they replaced onto the other. A step that joined a part
@@ -27,6 +29,7 @@ class CharacterHistoryBranch extends BranchPackage {
     // Internal
     private CharacterRigBranch characterRigBranch;
     private CharacterMeshBranch characterMeshBranch;
+    private MeshManager meshManager;
 
     // Internal \\
 
@@ -35,6 +38,7 @@ class CharacterHistoryBranch extends BranchPackage {
 
         this.characterRigBranch = get(CharacterRigBranch.class);
         this.characterMeshBranch = get(CharacterMeshBranch.class);
+        this.meshManager = get(MeshManager.class);
     }
 
     // Management \\
@@ -50,10 +54,14 @@ class CharacterHistoryBranch extends BranchPackage {
             CharacterMeshDocumentInstance characterMeshDocumentInstance,
             ArpgObjectStruct rigRestore,
             ArpgObjectStruct rigExpected) {
+
+        meshManager.settleRiggedNormals(characterMeshDocumentInstance.getMesh());
+
         return new CharacterMeshHistoryStruct(
                 characterMeshDocumentInstance.getMesh(),
                 characterMeshDocumentInstance.getSelection(),
                 characterMeshDocumentInstance.getSelectionWeights(),
+                characterMeshDocumentInstance.getMask(),
                 characterMeshDocumentInstance.isDirty(),
                 rigRestore,
                 rigExpected);

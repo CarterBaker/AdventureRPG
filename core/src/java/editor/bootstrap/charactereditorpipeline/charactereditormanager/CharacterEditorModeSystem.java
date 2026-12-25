@@ -43,6 +43,11 @@ public class CharacterEditorModeSystem extends SystemPackage {
         this.mode = ((CharacterModeProvider) context).getMode();
     }
 
+    @Override
+    protected void start() {
+        characterEditorManager.openLastCharacter();
+    }
+
     // Update \\
 
     @Override

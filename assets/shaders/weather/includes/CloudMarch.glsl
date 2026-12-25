@@ -20,6 +20,7 @@
 #include "weather/includes/CloudDome.glsl"
 #include "weather/includes/CloudVisual.glsl"
 #include "weather/includes/CloudRain.glsl"
+#include "sky/util/SkyGas.glsl"
 
 const int   CLOUD_MARCH_STEP_BUDGET  = 64;
 const int   CLOUD_MARCH_REFINE_STEPS = 5;
@@ -214,9 +215,11 @@ vec3 shadeCloudHit(vec3 rayDir, int layer, CloudHit hit) {
     float       columnHeight = (hit.heightFraction - column.bottom)
         / max(column.top - column.bottom, CLOUD_MARCH_EPSILON);
 
-    return shadeCloudSurface(
+    vec3 painted = shadeCloudSurface(
         resolveCloudLight(rayDir), resolveCloudLayerAlbedo(layer), resolveCloudSurfaceNormal(layer, rayDir, hit),
         clamp(columnHeight, 0.0, 1.0), column.crease, u_weatherLayerShape[layer].w, length(rayDir.xz) * hit.t);
+
+    return applyGas(painted, normalize(rayDir), length(rayDir) * hit.t);
 }
 
 vec2 resolveRainShaft(vec3 rayDir, float tLimit, float jitter) {

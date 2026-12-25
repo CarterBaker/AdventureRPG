@@ -946,7 +946,7 @@ class ConstructSiteBranch extends BranchPackage {
         int pixelX = (int) Math.floor(worldImagePointStruct.getImageX());
         int pixelZ = (int) Math.floor(worldImagePointStruct.getImageY());
         int reach = WorldSetting.CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS + (int) Math.ceil(
-                reachBlocks / WorldImagePointStruct.resolvePixelBlocks());
+                reachBlocks / worldHandle.getBlocksPerPixel());
 
         mapManager.invalidateWorldPixels(worldHandle, pixelX - reach, pixelZ - reach, pixelX + reach, pixelZ + reach);
         worldStreamManager.requestLiveRebuild(

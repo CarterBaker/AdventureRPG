@@ -43,7 +43,8 @@ public enum ToolCanvas {
      * weigh, and Pose, which turns a bone out of the way while the mesh
      * follows; every modelling canvas of a character mirrors (how the bones
      * are drawn is the Properties tab's Bone Display). A character's Topology
-     * tab flips, cuts and dissolves the edges clicked and evens the faces
+     * tab flips, cuts and dissolves the edges clicked (its mesh tab cuts
+     * loops too) and evens the faces
      * under the brush, and cleans what a retopology pass leaves; its Hair tab
      * draws, grows, combs, smooths, lengthens, shortens and cuts strands of
      * hair and paints them with the material chosen. A character's Stamp tab
@@ -93,10 +94,11 @@ public enum ToolCanvas {
             ToolSetting.TOOL_CANVAS_CHARACTER_MESH,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE,
-                    EditorTool.PICK, EditorTool.POSE },
+                    EditorTool.LOOP_CUT, EditorTool.PICK, EditorTool.POSE },
             new ToolActionGroupStruct[] { meshTransform(), meshGeometry(), meshSelection(), meshPose() },
             false,
             screenSize(),
+            element(),
             mirror(),
             xray(),
             wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON),
@@ -111,6 +113,7 @@ public enum ToolCanvas {
             screenSize(),
             strength(ToolSetting.TOOL_TOPOLOGY_STRENGTH_DEFAULT),
             detail(),
+            element(),
             mirror(),
             xray(),
             wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON)),
@@ -130,8 +133,10 @@ public enum ToolCanvas {
     CHARACTER_SCULPT(
             ToolSetting.TOOL_CANVAS_CHARACTER_SCULPT,
             new EditorTool[] {
-                    EditorTool.HAND, EditorTool.BRUSH, EditorTool.SMOOTH, EditorTool.RELAX, EditorTool.INFLATE,
-                    EditorTool.PINCH, EditorTool.CREASE, EditorTool.FLATTEN, EditorTool.NUDGE },
+                    EditorTool.HAND, EditorTool.BRUSH, EditorTool.CLAY, EditorTool.GRAB, EditorTool.SMOOTH,
+                    EditorTool.RELAX, EditorTool.INFLATE, EditorTool.PINCH, EditorTool.CREASE, EditorTool.FLATTEN,
+                    EditorTool.NUDGE, EditorTool.MASK },
+            new ToolActionGroupStruct[] { sculptMask() },
             true,
             screenSize(),
             strength(ToolSetting.TOOL_SCULPT_STRENGTH_DEFAULT),
@@ -168,7 +173,8 @@ public enum ToolCanvas {
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE,
                     EditorTool.PLACE, EditorTool.ERASE, EditorTool.COLLIDER },
-            new ToolActionGroupStruct[] { rigActions(), rigLayers(), colliderActions(), hairActions() },
+            new ToolActionGroupStruct[] {
+                    rigTransforms(), rigActions(), rigLayers(), colliderActions(), hairActions() },
             false,
             mirror()),
     CHARACTER_UV(
@@ -177,6 +183,7 @@ public enum ToolCanvas {
             new ToolActionGroupStruct[] { uvSeams(), uvUnwrap(), meshSelection() },
             false,
             screenSize(),
+            element(),
             mirror(),
             xray(),
             wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON)),
@@ -286,13 +293,17 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, CharacterEditorSetting.CHARACTER_EDITOR_KEY_GRAB),
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_ROTATE),
-                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SCALE));
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SCALE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SLIDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_SLIDE));
     }
 
     private static ToolActionGroupStruct meshGeometry() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_GEOMETRY,
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_EXTRUDE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_INSET, CharacterEditorSetting.CHARACTER_EDITOR_KEY_INSET),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_BEVEL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_BEVEL),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_BRIDGE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_BRIDGE),
                 action(
                 ToolSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
                 action(
@@ -314,6 +325,7 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_TOPOLOGY_HEADER_FACES,
                 action(
                 ToolSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_BRIDGE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_BRIDGE),
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_MERGE, CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE),
                 action(
                         ToolSetting.CHARACTER_TOPOLOGY_LABEL_MERGE_DISTANCE,
@@ -431,6 +443,17 @@ public enum ToolCanvas {
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_REVEAL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_REVEAL));
     }
 
+    private static ToolActionGroupStruct sculptMask() {
+        return new ToolActionGroupStruct(
+                ToolSetting.CHARACTER_EDITOR_HEADER_MASK,
+                action(
+                        ToolSetting.CHARACTER_EDITOR_LABEL_MASK_INVERT,
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_MASK_INVERT),
+                action(
+                        ToolSetting.CHARACTER_EDITOR_LABEL_MASK_CLEAR,
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_MASK_CLEAR));
+    }
+
     private static ToolActionGroupStruct meshPose() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_EDITOR_HEADER_POSE,
@@ -438,9 +461,18 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, CharacterEditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
     }
 
+    private static ToolActionGroupStruct rigTransforms() {
+        return new ToolActionGroupStruct(
+                ToolSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, CharacterEditorSetting.CHARACTER_RIG_KEY_MOVE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, CharacterEditorSetting.CHARACTER_RIG_KEY_TURN),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, CharacterEditorSetting.CHARACTER_RIG_KEY_SCALE));
+    }
+
     private static ToolActionGroupStruct rigActions() {
         return new ToolActionGroupStruct(
                 ToolSetting.CHARACTER_RIG_HEADER_ACTIONS,
+                action(ToolSetting.CHARACTER_RIG_LABEL_EXTRUDE, CharacterEditorSetting.CHARACTER_RIG_KEY_EXTRUDE),
                 action(
                 CharacterEditorSetting.CHARACTER_RIG_LABEL_ADD_BONE, CharacterEditorSetting.CHARACTER_RIG_KEY_ADD_BONE),
                 action(
@@ -753,6 +785,10 @@ public enum ToolCanvas {
 
     private static ToolOptionStruct shape() {
         return choice(ToolOption.SHAPE, ToolSetting.TOOL_SHAPE_NAMES, ToolSetting.TOOL_SHAPE_DEFAULT);
+    }
+
+    private static ToolOptionStruct element() {
+        return choice(ToolOption.ELEMENT, ToolSetting.TOOL_ELEMENT_NAMES, ToolSetting.TOOL_ELEMENT_DEFAULT);
     }
 
     private static ToolOptionStruct piece() {

@@ -46,6 +46,8 @@ class CharacterSculptBranch extends BranchPackage {
     private CharacterHistoryBranch characterHistoryBranch;
     private CharacterSelectionBranch characterSelectionBranch;
     private CharacterWeightBranch characterWeightBranch;
+    private CharacterReshapeBranch characterReshapeBranch;
+    private CharacterTopologyBranch characterTopologyBranch;
 
     // Transform
     private CharacterMeshDocumentInstance transformCharacterMeshDocumentInstance;
@@ -127,6 +129,8 @@ class CharacterSculptBranch extends BranchPackage {
         this.characterHistoryBranch = get(CharacterHistoryBranch.class);
         this.characterSelectionBranch = get(CharacterSelectionBranch.class);
         this.characterWeightBranch = get(CharacterWeightBranch.class);
+        this.characterReshapeBranch = get(CharacterReshapeBranch.class);
+        this.characterTopologyBranch = get(CharacterTopologyBranch.class);
     }
 
     // Transform \\
@@ -199,6 +203,15 @@ class CharacterSculptBranch extends BranchPackage {
         this.transformCharacterMeshDocumentInstance = characterMeshDocumentInstance;
 
         return true;
+    }
+
+    boolean beginReshape(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            CharacterEditorTransform transform,
+            Matrix4[] skinningMatrices) {
+        return !isTransforming()
+                && resolveSelectionCenter(characterMeshDocumentInstance, skinningMatrices, transformPivot)
+                && characterReshapeBranch.begin(characterMeshDocumentInstance, transform);
     }
 
     private void holdVertex(RiggedMeshStruct riggedMeshStruct, int vertexIndex, float factor) {
@@ -429,7 +442,7 @@ class CharacterSculptBranch extends BranchPackage {
         switch (transform) {
             case GRAB -> pointScratch.set(x + vector.x, y + vector.y, z + vector.z);
             case ROTATE -> CharacterMeshUtility.rotate(x, y, z, transformPivot, vector, amount, pointScratch);
-            case SCALE -> pointScratch.set(
+            default -> pointScratch.set(
                     transformPivot.x + (x - transformPivot.x) * vector.x,
                     transformPivot.y + (y - transformPivot.y) * vector.y,
                     transformPivot.z + (z - transformPivot.z) * vector.z);
@@ -485,6 +498,11 @@ class CharacterSculptBranch extends BranchPackage {
 
     void confirmTransform() {
 
+        if (characterReshapeBranch.isReshaping()) {
+            characterReshapeBranch.confirm();
+            return;
+        }
+
         CharacterMeshDocumentInstance characterMeshDocumentInstance = transformCharacterMeshDocumentInstance;
 
         if (characterMeshDocumentInstance == null)
@@ -495,6 +513,11 @@ class CharacterSculptBranch extends BranchPackage {
     }
 
     void cancelTransform() {
+
+        if (characterReshapeBranch.isReshaping()) {
+            characterReshapeBranch.cancel();
+            return;
+        }
 
         CharacterMeshDocumentInstance characterMeshDocumentInstance = transformCharacterMeshDocumentInstance;
 
@@ -508,7 +531,7 @@ class CharacterSculptBranch extends BranchPackage {
     }
 
     boolean isTransforming() {
-        return transformCharacterMeshDocumentInstance != null;
+        return transformCharacterMeshDocumentInstance != null || characterReshapeBranch.isReshaping();
     }
 
     Vector3 getTransformPivot() {
@@ -634,8 +657,11 @@ class CharacterSculptBranch extends BranchPackage {
                     int b = riggedMeshStruct.getFaceVertex(f, riggedMeshStruct.getNextCorner(f, c));
 
                     if (a != b && edge2Value.get(toEdgeKey(a, b)) == 1)
-                        riggedMeshStruct.addFace(
-                                a, b, vertexRemap.getInt(b), vertexRemap.getInt(a), riggedMeshStruct.getFaceTexture(f));
+                        riggedMeshStruct.copyFaceKind(
+                                f,
+                                riggedMeshStruct.addFace(
+                                        a, b, vertexRemap.getInt(b), vertexRemap.getInt(a),
+                                        riggedMeshStruct.getFaceTexture(f)));
                 }
 
                 for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++)
@@ -675,8 +701,11 @@ class CharacterSculptBranch extends BranchPackage {
                 edge2Value.put(edgeKey, f);
                 remapDuplicate(riggedMeshStruct, a);
                 remapDuplicate(riggedMeshStruct, b);
-                riggedMeshStruct.addFace(
-                        a, b, vertexRemap.getInt(b), vertexRemap.getInt(a), riggedMeshStruct.getFaceTexture(f));
+                riggedMeshStruct.copyFaceKind(
+                        f,
+                        riggedMeshStruct.addFace(
+                                a, b, vertexRemap.getInt(b), vertexRemap.getInt(a),
+                                riggedMeshStruct.getFaceTexture(f)));
                 extruded = true;
             }
 
@@ -795,9 +824,17 @@ class CharacterSculptBranch extends BranchPackage {
         }
 
         characterHistoryBranch.begin(characterMeshDocumentInstance);
+        removeSelectedFaces(characterMeshDocumentInstance);
+        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
+    }
+
+    void removeSelectedFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        if (flagSelectedFaces(characterMeshDocumentInstance) == 0)
+            return;
+
         characterMeshDocumentInstance.getMesh().removeFaces(faceFlags);
         removeOrphans(characterMeshDocumentInstance);
-        characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
 
     // Make Face \\
@@ -824,22 +861,21 @@ class CharacterSculptBranch extends BranchPackage {
         characterHistoryBranch.begin(characterMeshDocumentInstance);
 
         int last = vertexList.getInt(vertexList.size() - 1);
-        int texture = resolveNeighbourTexture(riggedMeshStruct, vertexList);
 
-        riggedMeshStruct.addFace(
+        addNeighbourFace(
+                riggedMeshStruct,
                 vertexList.getInt(GeometrySetting.QUAD_CORNER_FIRST),
                 vertexList.getInt(GeometrySetting.QUAD_CORNER_SECOND),
                 vertexList.getInt(GeometrySetting.QUAD_CORNER_THIRD),
-                last,
-                texture);
+                last);
 
         if (characterEditorManager.isMirror() && collectTwins(characterMeshDocumentInstance, vertexList) == 0)
-            riggedMeshStruct.addFace(
+            addNeighbourFace(
+                    riggedMeshStruct,
                     twinList.getInt(0),
                     twinList.getInt(twinList.size() - 1),
                     twinList.getInt(twinList.size() - CharacterEditorSetting.CHARACTER_FACE_SECOND_FROM_END),
-                    twinList.getInt(1),
-                    texture);
+                    twinList.getInt(1));
 
         characterMeshBranch.finishEdit(characterMeshDocumentInstance);
     }
@@ -943,14 +979,25 @@ class CharacterSculptBranch extends BranchPackage {
         return (float) Math.atan2(dx * wx + dy * wy + dz * wz, dx * ux + dy * uy + dz * uz);
     }
 
-    private int resolveNeighbourTexture(RiggedMeshStruct riggedMeshStruct, IntArrayList vertices) {
+    private void addNeighbourFace(RiggedMeshStruct riggedMeshStruct, int v0, int v1, int v2, int v3) {
+
+        int neighbour = findNeighbourFace(riggedMeshStruct, v0, v1, v2, v3);
+        int added = riggedMeshStruct.addFace(
+                v0, v1, v2, v3,
+                neighbour != EngineSetting.INDEX_NOT_FOUND ? riggedMeshStruct.getFaceTexture(neighbour) : 0);
+
+        if (neighbour != EngineSetting.INDEX_NOT_FOUND)
+            riggedMeshStruct.copyFaceKind(neighbour, added);
+    }
+
+    private int findNeighbourFace(RiggedMeshStruct riggedMeshStruct, int v0, int v1, int v2, int v3) {
 
         for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
-            for (int i = 0; i < vertices.size(); i++)
-                if (riggedMeshStruct.usesVertex(f, vertices.getInt(i)))
-                    return riggedMeshStruct.getFaceTexture(f);
+            if (riggedMeshStruct.usesVertex(f, v0) || riggedMeshStruct.usesVertex(f, v1)
+                    || riggedMeshStruct.usesVertex(f, v2) || riggedMeshStruct.usesVertex(f, v3))
+                return f;
 
-        return 0;
+        return EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Merge \\
@@ -1034,7 +1081,7 @@ class CharacterSculptBranch extends BranchPackage {
             float y,
             float z) {
 
-        characterWeightBranch.average(riggedMeshStruct, vertices, target);
+        characterTopologyBranch.average(riggedMeshStruct, vertices, target);
         CharacterMeshUtility.setRoundedPosition(riggedMeshStruct, target, x, y, z);
 
         for (int i = 0; i < vertices.size(); i++)
@@ -1115,6 +1162,10 @@ class CharacterSculptBranch extends BranchPackage {
         int f2 = riggedMeshStruct.addFace(center, m12, v2, m23, texture);
         int f3 = riggedMeshStruct.addFace(m30, center, m23, v3, texture);
 
+        riggedMeshStruct.copyFaceKind(faceIndex, f1);
+        riggedMeshStruct.copyFaceKind(faceIndex, f2);
+        riggedMeshStruct.copyFaceKind(faceIndex, f3);
+
         riggedMeshStruct.setFaceVertex(faceIndex, 1, m01);
         riggedMeshStruct.setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD, center);
         riggedMeshStruct.setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, m30);
@@ -1191,18 +1242,7 @@ class CharacterSculptBranch extends BranchPackage {
         if (midpoint != EngineSetting.INDEX_NOT_FOUND)
             return midpoint;
 
-        midpoint = riggedMeshStruct.addVertex(0f, 0f, 0f);
-        CharacterMeshUtility.setRoundedPosition(
-                riggedMeshStruct,
-                midpoint,
-                (riggedMeshStruct.getX(a) + riggedMeshStruct.getX(b)) * EngineSetting.HALF,
-                (riggedMeshStruct.getY(a) + riggedMeshStruct.getY(b)) * EngineSetting.HALF,
-                (riggedMeshStruct.getZ(a) + riggedMeshStruct.getZ(b)) * EngineSetting.HALF);
-
-        vertexList.clear();
-        vertexList.add(a);
-        vertexList.add(b);
-        characterWeightBranch.average(riggedMeshStruct, vertexList, midpoint);
+        midpoint = characterTopologyBranch.addBetween(riggedMeshStruct, a, b, EngineSetting.HALF);
         edge2Value.put(edgeKey, midpoint);
 
         return midpoint;
@@ -1210,34 +1250,12 @@ class CharacterSculptBranch extends BranchPackage {
 
     private int resolveCenterVertex(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
-        int center = riggedMeshStruct.addVertex(0f, 0f, 0f);
-        double x = 0.0;
-        double y = 0.0;
-        double z = 0.0;
-
         vertexList.clear();
 
-        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++) {
+        for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faceIndex); c++)
+            vertexList.add(riggedMeshStruct.getFaceVertex(faceIndex, c));
 
-            int corner = riggedMeshStruct.getFaceVertex(faceIndex, c);
-
-            x += riggedMeshStruct.getX(corner);
-            y += riggedMeshStruct.getY(corner);
-            z += riggedMeshStruct.getZ(corner);
-            vertexList.add(corner);
-        }
-
-        double share = 1.0 / riggedMeshStruct.getFaceCornerCount(faceIndex);
-
-        CharacterMeshUtility.setRoundedPosition(
-                riggedMeshStruct,
-                center,
-                (float) (x * share),
-                (float) (y * share),
-                (float) (z * share));
-        characterWeightBranch.average(riggedMeshStruct, vertexList, center);
-
-        return center;
+        return characterTopologyBranch.addAverage(riggedMeshStruct, vertexList);
     }
 
     // Parts \\

@@ -44,22 +44,33 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class SaveManager extends ManagerPackage {
 
     /*
-     * Owns the character saves and the world's. The game has one world to a computer and every character is a player in
-     * it, so a world's own state, the cells changed after generation and the structures players stood, is kept once in
-     * the world's saves and shared by every character, apart from the characters' own saves, and written whenever a
-     * character is. So is the world's memory, what the players changed that code would otherwise derive, and nothing
-     * else: the moment of real time its clock counts from, so time passes there while no one plays, each being's regard
-     * for every character of the world and the name it calls one that asked, kept as the being leaves the world and
-     * laid back over it as it comes in again, and the day each being fell that no trace of its life holds, which every
-     * trace of its life then ends it on. What beings do among themselves is derived afresh every time and never kept.
-     * The libraries a player keeps (ships, structures, designs) are kept beside them, shared by every character in the
-     * same way. Creates, continues, loads and closes characters, writing the active one when it is created, replaced or
-     * its context tears down. Only the main window writes saves, and an unreadable save is logged and left untouched. A
-     * character is known to the world by the identity its name gives it; until saves carry progression, a loaded
-     * character starts its progression afresh under that identity, alive and whole, and lives out the time since it was
-     * last seen through AwayLifeManager: it may not have lived through it, or it is found where the life it made while
-     * away stands, its record kept in its save. A being's look — its body, appearance and gear, without its place — is
-     * captured and applied by the same branches, so a copy of any being looks just as it does.
+     * Owns the character saves and the universe's. The game has one universe
+     * to a computer and every character is a player in it, so the moment of
+     * real time its clock counts from is kept once for all its planets,
+     * letting time pass everywhere while no one plays, and a planet's own
+     * state, the cells changed after generation and the structures players
+     * stood, is kept once in the world's saves and shared by every character,
+     * apart from the characters' own saves, and written whenever a character
+     * is. So is the world's memory, what the players changed that code would
+     * otherwise derive, and nothing else: each being's regard for every
+     * character of the world and the name it calls one that asked, kept as the
+     * being leaves the world and laid back over it as it comes in again, and
+     * the day each being fell that no trace of its life holds, which every
+     * trace of its life then ends it on. What beings do among themselves is
+     * derived afresh every time and never kept. The libraries a player keeps
+     * (ships, structures, designs) are kept beside them, shared by every
+     * character in the same way. Creates, continues, loads and closes
+     * characters, writing the active one when it is created, replaced or its
+     * context tears down. Only the main window writes saves, and an unreadable
+     * save is logged and left untouched. A character is known to the world by
+     * the identity its name gives it; until saves carry progression, a loaded
+     * character starts its progression afresh under that identity, alive and
+     * whole, and lives out the time since it was last seen through
+     * AwayLifeManager: it may not have lived through it, or it is found where
+     * the life it made while away stands, its record kept in its save. A
+     * being's look — its body, appearance and gear, without its place — is
+     * captured and applied by the same branches, so a copy of any being looks
+     * just as it does.
      */
 
     // Internal
@@ -74,6 +85,7 @@ public class SaveManager extends ManagerPackage {
     private PlacementSaveBranch placementSaveBranch;
     private LibrarySaveBranch librarySaveBranch;
     private WorldMemoryBranch worldMemoryBranch;
+    private UniverseSaveBranch universeSaveBranch;
     private WorldItemBranch worldItemBranch;
     private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
@@ -106,6 +118,7 @@ public class SaveManager extends ManagerPackage {
         this.placementSaveBranch = create(PlacementSaveBranch.class);
         this.librarySaveBranch = create(LibrarySaveBranch.class);
         this.worldMemoryBranch = create(WorldMemoryBranch.class);
+        this.universeSaveBranch = create(UniverseSaveBranch.class);
         this.worldItemBranch = create(WorldItemBranch.class);
 
         // Directory
@@ -154,6 +167,8 @@ public class SaveManager extends ManagerPackage {
     public void newCharacter(WindowInstance windowInstance) {
 
         closeCharacter(windowInstance);
+        playerManager.enterWorld(
+                playerManager.getPlayerForWindow(windowInstance.getWindowID()), worldManager.getStartingWorld());
         playerManager.rerollPlayerForWindow(windowInstance.getWindowID());
     }
 
@@ -215,9 +230,7 @@ public class SaveManager extends ManagerPackage {
         if (!isSaveWindow(windowInstance))
             return;
 
-        chunkEditBranch.flush();
-        worldItemBranch.flush();
-        keepWorld(worldManager.getActiveWorld());
+        leaveWorld(worldManager.getActiveWorld());
 
         if (activeCharacterName == null)
             return;
@@ -298,6 +311,10 @@ public class SaveManager extends ManagerPackage {
         return chunkEditBranch.restoreCell(chunkInstance, subChunkY, packedXYZ);
     }
 
+    public double getEditDay(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
+        return chunkEditBranch.getEditDay(chunkInstance, subChunkY, packedXYZ);
+    }
+
     public void collectRestorable(ChunkInstance chunkInstance, IntArrayList out) {
         chunkEditBranch.collectRestorable(chunkInstance, out);
     }
@@ -364,11 +381,21 @@ public class SaveManager extends ManagerPackage {
         return activeAwayLifeRecordInstance;
     }
 
-    public long getWorldEpoch(WorldHandle worldHandle) {
+    public long getEpoch() {
+        return universeSaveBranch.readEpoch();
+    }
+
+    public void openWorld(WorldHandle worldHandle) {
 
         worldItemBranch.resolve(worldHandle);
+        worldMemoryBranch.resolve(worldHandle);
+    }
 
-        return worldMemoryBranch.resolve(worldHandle).getEpoch();
+    public void leaveWorld(WorldHandle worldHandle) {
+
+        chunkEditBranch.flush();
+        worldItemBranch.flush();
+        keepWorld(worldHandle);
     }
 
     public void recallBeing(EntityInstance entityInstance) {
@@ -503,8 +530,8 @@ public class SaveManager extends ManagerPackage {
 
         npcManager.keepResidents();
         forgetFaded(worldMemoryInstance, clockManager.getCalendarDay());
-        worldMemoryInstance.setEpoch(clockManager.getClockHandle().getWorldEpochStart());
         worldMemoryBranch.write(worldHandle);
+        universeSaveBranch.writeEpoch(clockManager.getClockHandle().getEpochStart());
     }
 
     // Library \\

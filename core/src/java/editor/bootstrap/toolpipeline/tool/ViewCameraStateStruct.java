@@ -1,6 +1,7 @@
 package editor.bootstrap.toolpipeline.tool;
 
 import editor.bootstrap.toolpipeline.ToolSetting;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -15,13 +16,18 @@ public class ViewCameraStateStruct extends StructPackage {
      * view (a torus world's map or image) keeps its middle and its zoom in
      * blocks on the plane beside it, so flat views stacked together frame
      * the same ground whatever units each draws in; a view that finds the
-     * plane other than it last left it takes the view handed to it.
+     * plane other than it last left it takes the view handed to it. Snapped
+     * along an axis the view turns orthographic, as Blender's Auto
+     * Perspective has it, and back to perspective once it is turned away; a
+     * view made orthographic by hand stays so.
      */
 
     // Orbit
     private final Vector3 direction;
     private final Vector3 pan;
     private float distance;
+    private boolean orthographic;
+    private boolean snapped;
 
     // Plane
     private double planeX;
@@ -42,6 +48,56 @@ public class ViewCameraStateStruct extends StructPackage {
 
     public void aim(Vector3 facing) {
         direction.set(facing).normalize();
+    }
+
+    public void turn(float yawDegrees, float pitchDegrees) {
+
+        double limit = Math.toRadians(EngineSetting.CAMERA_MAX_PITCH_DEGREES);
+        double yaw = Math.atan2(direction.x, direction.z) - Math.toRadians(yawDegrees);
+        double pitch = Math.clamp(Math.asin(-direction.y) + Math.toRadians(pitchDegrees), -limit, limit);
+        double level = Math.cos(pitch);
+
+        direction.set(
+                (float) (Math.sin(yaw) * level), (float) -Math.sin(pitch), (float) (Math.cos(yaw) * level)).normalize();
+        leaveSnap();
+    }
+
+    public void snap(float[] axis) {
+
+        float lean = axis[EngineSetting.AXIS_Y] != 0f ? ToolSetting.VIEW_CAMERA_VERTICAL_LEAN : 0f;
+
+        direction.set(
+                -axis[EngineSetting.AXIS_X], -axis[EngineSetting.AXIS_Y],
+                -axis[EngineSetting.AXIS_Z] - lean).normalize();
+        this.snapped = snapped || !orthographic;
+        this.orthographic = true;
+    }
+
+    private void leaveSnap() {
+
+        if (!snapped)
+            return;
+
+        this.snapped = false;
+        this.orthographic = false;
+    }
+
+    public void toggleOrthographic() {
+
+        this.orthographic = !orthographic;
+        this.snapped = false;
+    }
+
+    public void centre() {
+        pan.set(0f, 0f, 0f);
+    }
+
+    public void frame(Vector3 middle, float radii) {
+
+        pan.set(middle);
+        this.distance = Math.clamp(
+                radii * ToolSetting.VIEW_CAMERA_DISTANCE_DEFAULT,
+                ToolSetting.VIEW_CAMERA_DISTANCE_MIN, ToolSetting.VIEW_CAMERA_DISTANCE_MAX);
     }
 
     public void setDistance(float distance) {
@@ -66,6 +122,8 @@ public class ViewCameraStateStruct extends StructPackage {
         direction.set(viewCameraStateStruct.direction);
         pan.set(viewCameraStateStruct.pan);
         this.distance = viewCameraStateStruct.distance;
+        this.orthographic = viewCameraStateStruct.orthographic;
+        this.snapped = viewCameraStateStruct.snapped;
         this.planeX = viewCameraStateStruct.planeX;
         this.planeZ = viewCameraStateStruct.planeZ;
         this.planeBlocksPerPixel = viewCameraStateStruct.planeBlocksPerPixel;
@@ -83,6 +141,10 @@ public class ViewCameraStateStruct extends StructPackage {
 
     public float getDistance() {
         return distance;
+    }
+
+    public boolean isOrthographic() {
+        return orthographic;
     }
 
     public boolean hasPlane() {

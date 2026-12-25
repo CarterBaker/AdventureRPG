@@ -3,6 +3,7 @@ package editor.bootstrap.shortcutpipeline.shortcutmanager;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import application.kernel.windowpipeline.windowmanager.WindowManager;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ExportDialogBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NameDialogBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.search.EditorSearchBranch;
@@ -32,25 +33,32 @@ public class ShortcutManager extends ManagerPackage {
      * it belongs to. Shortcuts load from ARPG, one tool's to a file, and are
      * registered by their qualified names. Each frame the active window, the
      * one ActiveWindowManager names whether or not the pointer is over it, is
-     * matched to its context's shortcuts, and the first one pressed runs its action through
-     * ElementHitSystem, exactly as a menu button would, inside that context's
-     * crash boundary. A tool reads a held shortcut by the ID its name
+     * matched to its context's shortcuts, and the first one pressed runs its
+     * action through ElementHitSystem, exactly as a menu button would, inside
+     * that context's crash boundary. A key pressed with the pointer over a
+     * view, while a panel is active, makes the view active and runs a frame
+     * later, once the view has read the pointer, so a tool picked in the
+     * Tools tab is worked straight away. A tool reads a held shortcut by the ID its name
      * resolves to once, so a gesture's modifiers are bound in data like
-     * every key. Two shortcuts of one tool on the same keys are rejected at
-     * load, and nothing is pressed while a dialog takes typed text or the
+     * every key. A shortcut kept to some canvases or tools runs, and is
+     * hinted, only on those, so one key may do a different job on each and a
+     * key a window keeps for one canvas stays the shared tool key on the
+     * others. Two shortcuts of one tool on the same keys that reach the same
+     * canvas and tool are rejected at load, and nothing is pressed while a dialog takes typed text or the
      * settings dialog is open. A shortcut rebound there takes its new keys in
      * place, under the same ID, once its file is saved. A file marked shared
      * holds keys that also work in every window ToolManager opens, the shared
      * tool keys, after that window's own, so a window's own key wins where the
      * two share one. The shortcuts that carry a hint are read out for the
      * hint bar through appendHints(), the window's own first, and a rebind
-     * moves the revision so the bar reads them again. A window holding a modal gesture (
-     a transform under way) reads that
+     * moves the revision so the bar reads them again. A window holding a modal gesture (a
+     * transform under way, an option pulled with the pointer) reads that
      * gesture's keys itself, so none of its shortcuts runs until it lets go.
      */
 
     // Internal
     private ActiveWindowManager activeWindowManager;
+    private WindowManager windowManager;
     private InputManager inputManager;
     private ToolManager toolManager;
     private ElementHitSystem elementHitSystem;
@@ -67,6 +75,10 @@ public class ShortcutManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<Class<? extends ContextPackage>, ObjectArrayList<ShortcutHandle>>
             contextClass2HintedShortcuts;
     private ObjectArrayList<Class<? extends ContextPackage>> sharedContextClasses;
+
+    // Focus
+    private ShortcutHandle awaitedShortcutHandle;
+    private boolean focusMoved;
 
     // Gesture
     private WindowInstance gestureWindowInstance;
@@ -92,6 +104,7 @@ public class ShortcutManager extends ManagerPackage {
     protected void get() {
 
         this.activeWindowManager = get(ActiveWindowManager.class);
+        this.windowManager = get(WindowManager.class);
         this.inputManager = get(InputManager.class);
         this.toolManager = get(ToolManager.class);
         this.elementHitSystem = get(ElementHitSystem.class);
@@ -208,29 +221,67 @@ public class ShortcutManager extends ManagerPackage {
     @Override
     protected void update() {
 
+        this.focusMoved = !isWithheld() && gestureWindowInstance == null && focusView();
+
         WindowInstance windowInstance = activeWindowManager.getActiveWindow();
 
         if (windowInstance == null || windowInstance.getContext() == null || isWithheld()
                 || windowInstance == gestureWindowInstance)
             return;
 
+        if (awaitedShortcutHandle != null) {
+
+            ShortcutHandle shortcutHandle = awaitedShortcutHandle;
+
+            this.awaitedShortcutHandle = null;
+            runShortcut(shortcutHandle, windowInstance);
+            return;
+        }
+
         Input input = inputManager.getRawInput(windowInstance);
         int heldModifiers = ShortcutModifier.resolveHeld(input);
-
+        ToolCanvas canvas = toolManager.getWindowCanvas(windowInstance);
         ObjectArrayList<ShortcutHandle> ownShortcuts = findShortcuts(
                 contextClass2PressedShortcuts, windowInstance.getContext().getClass());
 
-        if (runPressed(ownShortcuts, windowInstance, input, heldModifiers) || !toolManager.isToolWindow(windowInstance))
+        if (runPressed(ownShortcuts, windowInstance, canvas, input, heldModifiers)
+                || !toolManager.isToolWindow(windowInstance))
             return;
+
+        ToolCanvas targetCanvas = canvas != null ? canvas : toolManager.getCanvas();
 
         for (int i = 0; i < sharedContextClasses.size(); i++) {
 
             ObjectArrayList<ShortcutHandle> sharedShortcuts = contextClass2PressedShortcuts.get(
                     sharedContextClasses.get(i));
 
-            if (runPressed(sharedShortcuts, windowInstance, input, heldModifiers))
+            if (runPressed(sharedShortcuts, windowInstance, targetCanvas, input, heldModifiers))
                 return;
         }
+    }
+
+    private boolean focusView() {
+
+        WindowInstance hoveredWindowInstance = windowManager.getHoveredWindow();
+
+        if (hoveredWindowInstance == null
+                || toolManager.getWindowCanvas(hoveredWindowInstance) == null
+                || toolManager.getWindowCanvas(activeWindowManager.getActiveWindow()) != null
+                || !isAnyKeyClicked(inputManager.getRawInput(hoveredWindowInstance)))
+            return false;
+
+        windowManager.setFocusedWindow(hoveredWindowInstance);
+
+        return true;
+    }
+
+    private boolean isAnyKeyClicked(Input input) {
+
+        for (int i = 0; i < EngineSetting.INPUT_KEY_CODE_COUNT; i++)
+            if (input.isKeyClicked(i))
+                return true;
+
+        return false;
     }
 
     private ObjectArrayList<ShortcutHandle> findShortcuts(
@@ -251,28 +302,39 @@ public class ShortcutManager extends ManagerPackage {
     private boolean runPressed(
             ObjectArrayList<ShortcutHandle> pressedShortcuts,
             WindowInstance windowInstance,
+            ToolCanvas canvas,
             Input input,
             int heldModifiers) {
 
         if (pressedShortcuts == null)
             return false;
 
+        EditorTool tool = canvas != null ? toolManager.getTool(canvas) : null;
+
         for (int i = 0; i < pressedShortcuts.size(); i++) {
 
             ShortcutHandle shortcutHandle = pressedShortcuts.get(i);
 
-            if (!shortcutHandle.isPressed(input, heldModifiers))
+            if (!shortcutHandle.isPressed(input, heldModifiers) || !shortcutHandle.reaches(canvas, tool))
                 continue;
 
-            elementHitSystem.executeAction(
-                    shortcutHandle.getActionClass(),
-                    shortcutHandle.getActionMethod(),
-                    shortcutHandle.getActionArg(),
-                    windowInstance);
+            if (focusMoved)
+                this.awaitedShortcutHandle = shortcutHandle;
+            else
+                runShortcut(shortcutHandle, windowInstance);
+
             return true;
         }
 
         return false;
+    }
+
+    private void runShortcut(ShortcutHandle shortcutHandle, WindowInstance windowInstance) {
+        elementHitSystem.executeAction(
+                shortcutHandle.getActionClass(),
+                shortcutHandle.getActionMethod(),
+                shortcutHandle.getActionArg(),
+                windowInstance);
     }
 
     // Gestures \\
@@ -328,7 +390,7 @@ public class ShortcutManager extends ManagerPackage {
 
             ShortcutHandle shortcutHandle = hintedShortcuts.get(i);
 
-            if (!shortcutHandle.isHintShown(canvas, tool))
+            if (!shortcutHandle.reaches(canvas, tool))
                 continue;
 
             if (!textStringBuilder.isEmpty())
@@ -357,7 +419,8 @@ public class ShortcutManager extends ManagerPackage {
             ShortcutHandle otherShortcutHandle = pressedShortcuts.get(i);
 
             if (otherShortcutHandle != shortcutHandle && otherShortcutHandle.getKey() == key
-                    && otherShortcutHandle.getModifiers() == modifiers)
+                    && otherShortcutHandle.getModifiers() == modifiers
+                    && otherShortcutHandle.sharesReach(shortcutHandle))
                 return otherShortcutHandle;
         }
 

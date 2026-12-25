@@ -1,23 +1,29 @@
 package application.bootstrap.calendarpipeline.clock;
 
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
+import application.bootstrap.calendarpipeline.calendar.SeasonCycleStruct;
+import application.bootstrap.universepipeline.UniverseSetting;
+import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import engine.root.DataPackage;
+import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 
 public class ClockData extends DataPackage {
 
     /*
-     * Global clock state for one world: the epoch, the active
-     * calendar, every current time value derived from them each frame, and
-     * where the moon stands in its orbit. Location-specific time of day lives
-     * in each grid's ClockInstance.
+     * Global clock state for the universe: the epoch, its calendar, the
+     * seasons of the planet being played on, every current time value derived
+     * from them each frame, and where that planet's moons stand in their
+     * orbits. Location-specific time of day lives in each grid's
+     * ClockInstance.
      */
 
     // Epoch
-    private long worldEpochStart;
+    private long epochStart;
 
     // Calendar
     private CalendarHandle calendarHandle;
+    private SeasonCycleStruct seasonCycleStruct;
 
     // Time State
     private double worldSecondsElapsed;
@@ -49,36 +55,47 @@ public class ClockData extends DataPackage {
     private double solarLongitude;
     private double solarDistance;
 
+    // Starlight
+    private float starTemperatureScale;
+    private float starApparentScale;
+    private float starBrightness;
+    private Vector3 starColor;
+
     // Lunar State
-    private final Vector3Double lunarPlace;
-    private double lunarPhase;
-    private float lunarIllumination;
-    private float lunarLatitude;
-    private float lunarSizeScale;
+    private PlanetMoonStruct[] planetMoonStructs;
+    private final Vector3Double[] lunarPlaces;
+    private final float[] lunarIlluminations;
+    private final float[] lunarSizeScales;
 
     // Constructor \\
 
-    public ClockData(long worldEpochStart) {
+    public ClockData(long epochStart) {
 
         // Epoch
-        this.worldEpochStart = worldEpochStart;
+        this.epochStart = epochStart;
 
         // Solar State
         this.solarPlace = new Vector3Double();
         this.solarDistance = 1.0;
 
         // Lunar State
-        this.lunarPlace = new Vector3Double();
+        this.planetMoonStructs = new PlanetMoonStruct[0];
+        this.lunarPlaces = new Vector3Double[UniverseSetting.PLANET_MAX_MOONS];
+        this.lunarIlluminations = new float[UniverseSetting.PLANET_MAX_MOONS];
+        this.lunarSizeScales = new float[UniverseSetting.PLANET_MAX_MOONS];
+
+        for (int i = 0; i < lunarPlaces.length; i++)
+            lunarPlaces[i] = new Vector3Double();
     }
 
     // Accessible \\
 
-    public long getWorldEpochStart() {
-        return worldEpochStart;
+    public long getEpochStart() {
+        return epochStart;
     }
 
-    public void setWorldEpochStart(long worldEpochStart) {
-        this.worldEpochStart = worldEpochStart;
+    public void setEpochStart(long epochStart) {
+        this.epochStart = epochStart;
     }
 
     public CalendarHandle getCalendarHandle() {
@@ -87,6 +104,14 @@ public class ClockData extends DataPackage {
 
     public void setCalendarHandle(CalendarHandle calendarHandle) {
         this.calendarHandle = calendarHandle;
+    }
+
+    public SeasonCycleStruct getSeasonCycle() {
+        return seasonCycleStruct;
+    }
+
+    public void setSeasonCycle(SeasonCycleStruct seasonCycleStruct) {
+        this.seasonCycleStruct = seasonCycleStruct;
     }
 
     public double getWorldSecondsElapsed() {
@@ -245,39 +270,57 @@ public class ClockData extends DataPackage {
         this.solarDistance = solarDistance;
     }
 
-    public Vector3Double getLunarPlace() {
-        return lunarPlace;
+    public float getStarTemperatureScale() {
+        return starTemperatureScale;
     }
 
-    public double getLunarPhase() {
-        return lunarPhase;
+    public float getStarApparentScale() {
+        return starApparentScale;
     }
 
-    public void setLunarPhase(double lunarPhase) {
-        this.lunarPhase = lunarPhase;
+    public float getStarBrightness() {
+        return starBrightness;
     }
 
-    public float getLunarIllumination() {
-        return lunarIllumination;
+    public Vector3 getStarColor() {
+        return starColor;
     }
 
-    public void setLunarIllumination(float lunarIllumination) {
-        this.lunarIllumination = lunarIllumination;
+    public void setStarlight(
+            float starTemperatureScale,
+            float starApparentScale,
+            float starBrightness,
+            Vector3 starColor) {
+
+        this.starTemperatureScale = starTemperatureScale;
+        this.starApparentScale = starApparentScale;
+        this.starBrightness = starBrightness;
+        this.starColor = starColor;
     }
 
-    public float getLunarLatitude() {
-        return lunarLatitude;
+    public PlanetMoonStruct[] getMoons() {
+        return planetMoonStructs;
     }
 
-    public void setLunarLatitude(float lunarLatitude) {
-        this.lunarLatitude = lunarLatitude;
+    public void setMoons(PlanetMoonStruct[] planetMoonStructs) {
+        this.planetMoonStructs = planetMoonStructs;
     }
 
-    public float getLunarSizeScale() {
-        return lunarSizeScale;
+    public Vector3Double getLunarPlace(int moon) {
+        return lunarPlaces[moon];
     }
 
-    public void setLunarSizeScale(float lunarSizeScale) {
-        this.lunarSizeScale = lunarSizeScale;
+    public float getLunarIllumination(int moon) {
+        return lunarIlluminations[moon];
+    }
+
+    public float getLunarSizeScale(int moon) {
+        return lunarSizeScales[moon];
+    }
+
+    public void setLunarState(int moon, float illumination, float sizeScale) {
+
+        lunarIlluminations[moon] = illumination;
+        lunarSizeScales[moon] = sizeScale;
     }
 }

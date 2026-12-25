@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.universepipeline.planet.PlanetMoonStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.TideUtility;
 import engine.root.ManagerPackage;
@@ -72,13 +73,9 @@ public class TideManager extends ManagerPackage {
         double siderealTime = CelestialUtility.resolveSiderealTime(
                 clockHandle.getRawTimeOfDay(),
                 clockHandle.getSolarPlace());
-        float sizeScale = clockHandle.getLunarSizeScale();
         double solarNearness = 1.0 / clockHandle.getSolarDistance();
 
-        CelestialUtility.resolveHorizonDirection(clockHandle.getLunarPlace(), siderealTime, 0.0, bodyDirection);
-
-        double lunarPull = OceanSetting.OCEAN_TIDE_LUNAR_SHARE * sizeScale * sizeScale * sizeScale
-                * computeBulge(bodyDirection);
+        double lunarPull = computeLunarPull(clockHandle, siderealTime);
 
         CelestialUtility.resolveHorizonDirection(clockHandle.getSolarPlace(), siderealTime, 0.0, bodyDirection);
 
@@ -89,6 +86,24 @@ public class TideManager extends ManagerPackage {
                 * Math.max(-1.0, Math.min(1.0, lunarPull + solarPull)));
         surfaceHeightBlocks = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS + 1f + tideOffsetBlocks;
         surfaceLevels = TideUtility.toVoxelSurfaceLevels(surfaceHeightBlocks);
+    }
+
+    private double computeLunarPull(ClockHandle clockHandle, double siderealTime) {
+
+        PlanetMoonStruct[] planetMoonStructs = clockHandle.getMoons();
+        double pull = 0.0;
+
+        for (int i = 0; i < planetMoonStructs.length; i++) {
+
+            float sizeScale = clockHandle.getLunarSizeScale(i);
+
+            CelestialUtility.resolveHorizonDirection(clockHandle.getLunarPlace(i), siderealTime, 0.0, bodyDirection);
+
+            pull += OceanSetting.OCEAN_TIDE_LUNAR_SHARE * planetMoonStructs[i].getTidalScale() * sizeScale * sizeScale
+                    * sizeScale * computeBulge(bodyDirection);
+        }
+
+        return pull;
     }
 
     // Hold \\

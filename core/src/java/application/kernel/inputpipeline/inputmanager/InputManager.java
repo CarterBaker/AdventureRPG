@@ -115,7 +115,8 @@ public class InputManager extends ManagerPackage {
 
         Input rawInput = getRawInput(hoveredWindowInstance);
 
-        if (!rawInput.isMouseClicked(Buttons.LEFT) && !rawInput.isMouseClicked(Buttons.RIGHT))
+        if (!rawInput.isMouseClicked(Buttons.LEFT) && !rawInput.isMouseClicked(Buttons.RIGHT)
+                && !rawInput.isMouseClicked(Buttons.MIDDLE))
             return;
 
         if (hoveredWindowInstance != windowManager.getFocusedWindow()) {

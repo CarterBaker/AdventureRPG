@@ -44,6 +44,18 @@ public class PhysicsSetting {
     public static final float BREATH_RECOVER_SECONDS = 4f;
     public static final float BREATH_TICK_SECONDS = 1f;
     public static final float BREATH_SHARE_PER_TICK = 0.1f;
+
+    // Exposure Branch
+    public static final float EXPOSURE_TICK_SECONDS = 1f;
+    public static final float EXPOSURE_WARNING_DEGREES = 12f;
+    public static final float EXPOSURE_STRESS_SECONDS = 40f;
+    public static final float EXPOSURE_RELIEF_SECONDS = 12f;
+    public static final float EXPOSURE_STRESS_LIMIT = 1.5f;
+    public static final float WATER_FREEZING_CELSIUS = 0f;
+    public static final float WATER_BOILING_CELSIUS = 100f;
+    public static final float EXPOSURE_WORST_DEGREES = 200f;
+    public static final float EXPOSURE_LEAST_SHARE_PER_TICK = 0.01f;
+    public static final float EXPOSURE_WORST_SHARE_PER_TICK = 0.12f;
     public static final float FALL_LETHAL_BLOCKS = 32f;
     public static final float FALL_SAFE_BLOCKS = 7f;
 
@@ -58,6 +70,18 @@ public class PhysicsSetting {
 
     // Swim Branch
     public static final float VEHICLE_HULL_PROBE_HEIGHT = 0.25f;
+
+    // Snow Tread Branch
+    public static final int SNOW_STEP_FLAKES = 5;
+    public static final float SNOW_STEP_FLAKE_SPEED = 0.8f;
+    public static final float SNOW_STEP_FLAKE_SPEED_SHARE = 0.25f;
+    public static final float SNOW_WADE_HEIGHT_SHARE = 0.45f;
+    public static final float SNOW_WADE_SPEED_MULTIPLIER = 0.4f;
+    public static final float SNOW_TRENCH_HEIGHT_SHARE = 0.14f;
+    public static final float SNOW_TRENCH_WIDTH_SHARE = 0.34f;
+    public static final float SNOW_FOOT_LENGTH_SHARE = 0.08f;
+    public static final float SNOW_FOOT_WIDTH_SHARE = 0.55f;
+    public static final float SNOW_FOOT_SPREAD_SHARE = 0.2f;
 
     // Movement Sound Branch
     public static final String SOUND_CUE_JUMP = "movement/Jump";

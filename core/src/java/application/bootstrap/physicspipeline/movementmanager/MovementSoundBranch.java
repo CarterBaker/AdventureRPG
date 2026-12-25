@@ -26,7 +26,8 @@ class MovementSoundBranch extends BranchPackage {
      * block when bare, the deck of a ship, the shallows it wades or the water
      * it swims; a jump as it leaves the ground, a landing by how fast it fell,
      * and a splash by how fast it met the water. Every entity moves through
-     * here, players and NPCs alike, so all of them are heard the same way.
+     * here, players and NPCs alike, so all of them are heard the same way. A
+     * stride told of here is the one SnowTreadBranch presses into the snow.
      */
 
     // Internal
@@ -34,6 +35,7 @@ class MovementSoundBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
     private CoveringManager coveringManager;
+    private SnowTreadBranch snowTreadBranch;
 
     // Cues
     private int jumpCueID;
@@ -55,6 +57,7 @@ class MovementSoundBranch extends BranchPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
         this.coveringManager = get(CoveringManager.class);
+        this.snowTreadBranch = get(SnowTreadBranch.class);
     }
 
     @Override
@@ -74,19 +77,23 @@ class MovementSoundBranch extends BranchPackage {
 
     // Update \\
 
-    void update(EntityInstance entityInstance, boolean inWater, boolean swimming, boolean climbing, boolean onDeck) {
+    boolean update(EntityInstance entityInstance, boolean inWater, boolean swimming, boolean climbing, boolean onDeck) {
 
         EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
         boolean airborne = !entityStateHandle.isGrounded() && !swimming && !climbing;
 
         hearWater(entityInstance, entityStateHandle, inWater);
         hearGround(entityInstance, entityStateHandle, airborne, inWater, onDeck);
-        hearStride(entityInstance, entityStateHandle, airborne, inWater, swimming, climbing, onDeck);
+
+        boolean stepped = hearStride(
+                entityInstance, entityStateHandle, airborne, inWater, swimming, climbing, onDeck);
 
         entityStateHandle.setHeard(
                 airborne,
                 airborne ? Math.max(entityStateHandle.getHeardFallSpeed(), -entityStateHandle.getVerticalSpeed()) : 0f,
                 inWater);
+
+        return stepped;
     }
 
     private void hearWater(EntityInstance entityInstance, EntityStateHandle entityStateHandle, boolean inWater) {
@@ -122,7 +129,7 @@ class MovementSoundBranch extends BranchPackage {
         playSurface(resolveSurface(entityInstance, onDeck), resolveLoudness(speed), entityInstance);
     }
 
-    private void hearStride(
+    private boolean hearStride(
             EntityInstance entityInstance,
             EntityStateHandle entityStateHandle,
             boolean airborne,
@@ -139,17 +146,18 @@ class MovementSoundBranch extends BranchPackage {
 
         if (airborne || speed < PhysicsSetting.SOUND_STEP_SPEED_MIN) {
             entityStateHandle.setStepStride(stride * PhysicsSetting.SOUND_STEP_FIRST_SHARE);
-            return;
+            return false;
         }
 
         float walked = entityStateHandle.getStepStride() + speed * internal.getDeltaTime();
 
         if (walked < stride) {
             entityStateHandle.setStepStride(walked);
-            return;
+            return false;
         }
 
         entityStateHandle.setStepStride(walked - stride);
+        entityStateHandle.setRightStep(!entityStateHandle.isRightStep());
 
         float loudness = resolveLoudness(speed);
 
@@ -161,6 +169,8 @@ class MovementSoundBranch extends BranchPackage {
             play(wadeCueID, loudness, entityInstance);
         else
             playSurface(resolveSurface(entityInstance, onDeck), loudness, entityInstance);
+
+        return true;
     }
 
     // Surface \\
@@ -169,6 +179,11 @@ class MovementSoundBranch extends BranchPackage {
 
         if (onDeck)
             return deckSoundSurfaceStruct;
+
+        SoundSurfaceStruct snowSoundSurfaceStruct = snowTreadBranch.getSoundSurface();
+
+        if (snowSoundSurfaceStruct != null)
+            return snowSoundSurfaceStruct;
 
         WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
         Vector3 position = worldPositionStruct.getPosition();

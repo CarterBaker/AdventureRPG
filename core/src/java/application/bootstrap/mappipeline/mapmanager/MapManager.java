@@ -511,7 +511,7 @@ public class MapManager extends ManagerPackage {
         if (editedWorldHandle != worldHandle)
             return;
 
-        double pixelBlocks = EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
+        double pixelBlocks = worldHandle.getBlocksPerPixel();
         int margin = WorldSetting.MAP_EDIT_MARGIN_PIXELS;
 
         if (globe) {
