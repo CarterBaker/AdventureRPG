@@ -30,6 +30,8 @@ names, `LOOT_TABLE_NONE`), `Loot Table Builder` (keys and defaults), `Loot Table
   through `ItemManager`, each salted by the seed and the table's name seed, so the same seed draws the same loot. Gear
   is forged through `ProgressionManager` at the drawn level, its tier tilted by luck and the table's bias, from the same
   seed. An entry's count comes as whole stacks, each as full as the item allows.
+- **Outfits:** `getLootTableIDsFromLootTableNames` resolves a list of tables once, at load, for whoever is dressed from
+  them (a template's `outfit`, a resident's `gear`); `EntityManager.dressEntity` draws and wears them.
 - **Containers:** `fillContainer(container, tableID, seed)` packs one draw at a level from the table's own range,
   topping up stacks already inside first; what finds no room is left out, and a container that holds nothing is left
   alone.

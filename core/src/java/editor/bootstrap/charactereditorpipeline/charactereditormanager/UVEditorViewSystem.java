@@ -12,11 +12,11 @@ public class UVEditorViewSystem extends SystemPackage {
 
     /*
      * Where the UV Editor looks. The unit square of UV space is fitted to
-     * the window when the tab first has a size; the wheel zooms about the
-     * pointer and dragging the pan button moves the view, unless the tool
-     * system took the press, or the left button while the Hand is the tool. UV runs up and right, as window pixels do,
-     so
-     * a UV and a window position map by one scale and offset, handed to the
+     * the window, and again as the window is resized until the view is moved;
+     * Home fits it afresh and Period fits what is selected; the wheel zooms about the pointer
+     * and dragging the pan button moves the view, unless the tool system
+     * took the press, or the left button while the Hand is the tool. UV runs
+     * up and right, as window pixels do, so a UV and a window position map by one scale and offset, handed to the
      * shaders as one vector. The Image Editor looks at its image the same
      * way, its longer side spanning the unit square.
      */
@@ -28,7 +28,9 @@ public class UVEditorViewSystem extends SystemPackage {
     private double centerU;
     private double centerV;
     private double pixelsPerUnit;
-    private boolean fitted;
+    private int fittedWidth;
+    private int fittedHeight;
+    private boolean moved;
 
     // Pan
     private boolean panning;
@@ -61,18 +63,35 @@ public class UVEditorViewSystem extends SystemPackage {
         if (windowInstance.getWidth() <= 0 || windowInstance.getHeight() <= 0)
             return;
 
-        if (!fitted) {
-            this.centerU = EngineSetting.HALF_DOUBLE;
-            this.centerV = EngineSetting.HALF_DOUBLE;
-            this.pixelsPerUnit =
-                    Math.min(windowInstance.getWidth(), windowInstance.getHeight())
-                    * CharacterEditorSetting.FLAT_VIEW_FIT_SHARE;
-            this.fitted = true;
-        }
+        if (!moved && (windowInstance.getWidth() != fittedWidth || windowInstance.getHeight() != fittedHeight))
+            fit();
 
         handleZoom();
         handlePan();
         resolveMapping(windowInstance);
+    }
+
+    // Frame \\
+
+    public void fit() {
+
+        frame(0f, 0f, 1f, 1f);
+        this.moved = false;
+        this.fittedWidth = context.getWindow().getWidth();
+        this.fittedHeight = context.getWindow().getHeight();
+    }
+
+    public void frame(float minU, float minV, float maxU, float maxV) {
+
+        double span = Math.max(
+                CharacterEditorSetting.FLAT_VIEW_FRAME_SPAN_MIN,
+                Math.max(maxU - minU, maxV - minV));
+
+        this.centerU = (minU + maxU) * EngineSetting.HALF_DOUBLE;
+        this.centerV = (minV + maxV) * EngineSetting.HALF_DOUBLE;
+        this.pixelsPerUnit = Math.min(context.getWindow().getWidth(), context.getWindow().getHeight())
+                * CharacterEditorSetting.FLAT_VIEW_FIT_SHARE / span;
+        this.moved = true;
     }
 
     // Input \\
@@ -98,6 +117,7 @@ public class UVEditorViewSystem extends SystemPackage {
         this.centerU = pointerU + (centerU - pointerU) * pixelsPerUnit / zoomed;
         this.centerV = pointerV + (centerV - pointerV) * pixelsPerUnit / zoomed;
         this.pixelsPerUnit = zoomed;
+        this.moved = true;
     }
 
     private void handlePan() {
@@ -128,7 +148,10 @@ public class UVEditorViewSystem extends SystemPackage {
     private void beginPan(int button) {
 
         this.panning = true;
+        this.moved = true;
         this.panButton = button;
+        this.lastMouseX = editorInputSystem.getRawInputHandle().getMouseX();
+        this.lastMouseY = editorInputSystem.getRawInputHandle().getMouseY();
     }
 
     private void resolveMapping(WindowInstance windowInstance) {

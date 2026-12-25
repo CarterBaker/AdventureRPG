@@ -19,7 +19,8 @@ import engine.util.mathematics.vectors.Vector3Double;
 public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSubject {
 
     /*
-     * Where the world editor looks. A torus world's image is flat: the whole
+     * Where the world editor looks. With no planet picked it opens the one
+     * being played on. A torus world's image is flat: the whole
      * image fits the window when the tab first opens; scrolling zooms about
      * the pointer, from many window pixels per image pixel out to the image
      * shown small, and dragging the pan button, or the apply button while the
@@ -103,6 +104,8 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
 
         if (windowInstance.getWidth() <= 0 || windowInstance.getHeight() <= 0)
             return;
+
+        worldEditorManager.adoptPlayedPlanet();
 
         if (!worldEditorManager.hasWorld())
             return;

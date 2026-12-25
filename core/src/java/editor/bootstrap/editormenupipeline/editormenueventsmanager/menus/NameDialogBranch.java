@@ -4,6 +4,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -27,7 +29,10 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
      * should: a name dialog starts empty and takes any character the editor
      * font can draw that a file name may hold (spaces and underscores
      * included), a text dialog starts from the given text and takes any
-     * character the font can draw.
+     * character the font can draw. The given text starts selected, so typing
+     * replaces it; the Right arrow or End keeps it and types after it, and
+     * Ctrl+A selects it again. A mark shows the selection, or the caret at the
+     * text's end.
      */
 
     // Internal
@@ -42,6 +47,11 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
     private StringBuilder stringBuilder;
     private Predicate<String> nameValidator;
     private Consumer<String> confirmAction;
+
+    // Mark
+    private boolean selected;
+    private boolean markedSelected;
+    private float markedWidth;
 
     // Internal \\
 
@@ -69,6 +79,7 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
         }
 
         updateNameInput();
+        updateMark();
     }
 
     // Management \\
@@ -107,6 +118,8 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
         this.maxLength = freeText ? EditorMenuSetting.TEXT_INPUT_MAX_LENGTH : EditorSetting.NAME_INPUT_MAX_LENGTH;
         stringBuilder.setLength(0);
         stringBuilder.append(initialText, 0, Math.min(initialText.length(), maxLength));
+        this.selected = !stringBuilder.isEmpty();
+        this.markedWidth = EngineSetting.INDEX_NOT_FOUND;
 
         menuInstance =
                 menuManager.openMenuWindow(EditorMenuSetting.MENU_EDITOR_NAME_DIALOG, windowInstance.getGLWindow());
@@ -177,7 +190,15 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
             return;
         }
 
-        if (rawInput.isKeyClicked(Keys.BACKSPACE))
+        if (rawInput.isKeyClicked(Keys.A)
+                && (rawInput.isKeyDown(Keys.CONTROL_LEFT) || rawInput.isKeyDown(Keys.CONTROL_RIGHT)))
+            this.selected = !stringBuilder.isEmpty();
+
+        if (rawInput.isKeyClicked(Keys.RIGHT) || rawInput.isKeyClicked(Keys.END))
+            this.selected = false;
+
+        if (rawInput.isKeyClicked(Keys.BACKSPACE) || rawInput.isKeyRepeated(Keys.BACKSPACE)
+                || selected && rawInput.isKeyClicked(Keys.DELETE))
             removeNameCharacter();
     }
 
@@ -193,6 +214,8 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
 
     private void appendNameCharacter(char character) {
 
+        clearSelection();
+
         if (stringBuilder.length() >= maxLength)
             return;
 
@@ -205,8 +228,47 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
         if (stringBuilder.length() == 0)
             return;
 
-        stringBuilder.deleteCharAt(stringBuilder.length() - 1);
+        if (!selected)
+            stringBuilder.deleteCharAt(stringBuilder.length() - 1);
+
+        clearSelection();
         refreshNameLabel();
+    }
+
+    private void clearSelection() {
+
+        if (selected)
+            stringBuilder.setLength(0);
+
+        this.selected = false;
+    }
+
+    private void updateMark() {
+
+        if (menuInstance == null)
+            return;
+
+        ElementInstance labelElementInstance = menuInstance.getEntryPoint(EditorMenuSetting.ENTRY_NAME_DIALOG_LABEL);
+        float padding = MenuSetting.FONT_FIT_PADDING_X_PIXELS * MenuSetting.FONT_FIT_PADDED_SIDES;
+        float width = stringBuilder.isEmpty() ? 0f : Math.max(0f, Math.min(
+                labelElementInstance.getComputedW(),
+                labelElementInstance.resolveTextWidth(
+                        labelElementInstance.resolveFontSize(labelElementInstance.getComputedH()))) - padding);
+
+        if (width == markedWidth && selected == markedSelected)
+            return;
+
+        ElementInstance markElementInstance = menuInstance.getEntryPoint(EditorMenuSetting.ENTRY_NAME_DIALOG_MARK);
+
+        this.markedWidth = width;
+        this.markedSelected = selected;
+        markElementInstance.setPositionOverride(new DimensionVector2Struct(
+                DimensionValueStruct.ofAbsolute(
+                        EditorMenuSetting.TEXT_INPUT_MARK_LEFT_PIXELS + (selected ? 0f : width)),
+                DimensionValueStruct.ofAbsolute(0f)));
+        markElementInstance.setSizeOverride(new DimensionVector2Struct(
+                DimensionValueStruct.ofAbsolute(selected ? width : EditorMenuSetting.TEXT_INPUT_CARET_PIXELS),
+                DimensionValueStruct.ofAbsolute(EditorMenuSetting.TEXT_INPUT_MARK_HEIGHT_PIXELS)));
     }
 
     private void refreshNameLabel() {

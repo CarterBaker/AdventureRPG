@@ -8,8 +8,9 @@ Item definitions, tool types, real items, containers, worn models, item models a
 ## What it is
 
 `ItemPipeline` creates `ToolTypeManager` (first: item definitions name tool types while they build), then
-`ItemCategoryManager`, `BodySlotManager` and `FitManager` (item definitions name a category and a fit, and a fit names
-body slots), `ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the one place real items are made) and
+`ItemCategoryManager`, `BodySlotManager`, `FitManager` and `ItemPatternManager` (item definitions name a category, a
+fit and a pattern, and a fit names body slots), `ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the one
+place real items are made) and
 `ItemModelManager` (pooled models for one frame's draws).
 
 ## Where everything lives
@@ -20,7 +21,8 @@ body slots), `ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the 
 | `itemcategory/`, `itemcategorymanager/` | `ItemCategoryData`, `ItemCategoryHandle`; manager, loader, builder (`assets/itemcategories/`: the headings a container lists items under, in file order) |
 | `bodyslot/`, `bodyslotmanager/` | `BodySlotData`, `BodySlotHandle`; manager, loader, builder (`assets/bodyslots/`: numbered slots 1 to 64 with labels, held as one-bit masks) |
 | `fit/`, `fitmanager/` | `FitData`, `FitHandle`, `FitOptionStruct`; manager, loader, builder (`assets/fits/`: how a piece is worn) |
-| `itemdefinition/` | `ItemDefinitionData`, `ItemDefinitionHandle`, `ItemShapeStruct`, `ContainerSpaceStruct`, `LidClearanceStruct`, `ItemWornModelStruct`, `ItemActionStruct`, and the enums `EquipmentSide`, `ItemStation`, `ItemActionTrigger` |
+| `itempattern/`, `itempatternmanager/` | `ItemPatternData`, `ItemPatternHandle`, `ItemPatternChoiceStruct`, `ItemPatternOptionStruct`; manager, loader, builder, `ItemPatternMeshBranch` (`assets/itempatterns/`: the parts and finishes a held item is put together from) |
+| `itemdefinition/` | `ItemDefinitionData`, `ItemDefinitionHandle`, `ItemShapeStruct`, `ContainerSpaceStruct`, `LidClearanceStruct`, `ItemWornModelStruct`, `ItemFeatureSwapStruct` (what hair becomes under a hat), `ItemActionStruct`, and the enums `EquipmentSide`, `ItemStation`, `ItemActionTrigger` |
 | `itemdefinitionmanager/` | manager, loader, `ItemDefinitionBuilder`, `WornModelBranch` (the "worn" list), `BlockPieceBranch` (a broken sub-block's piece) |
 | `item/`, `itemmanager/` | `ItemInstance`; `ItemManager` |
 | `container/` | `ContainerInstance` (a box in sub-voxels, items packed by the cells their shapes fill), `ContainerSlotStruct` |
@@ -45,6 +47,29 @@ body slots), `ItemDefinitionManager`, `ItemRotationManager`, `ItemManager` (the 
   equipment box stands for. `"worn"` fits bend with the body (worn models); the rest are fixed to an anchor. A fit
   that is not `"gear"` (`carried`, a log in both arms) gives no level, tier or condition. Two-handed is a fit
   (`two_hands`, `carried`), not an item flag. The boxes themselves are the body's (`EntityPipeline.md`).
+- **What a held item looks like (item patterns).** An item naming a `"pattern"` is put together from parts, the
+  modular weapon approach: each of the pattern's `parts` (blade, guard, grip, pommel) is one of several `options`, a
+  rigged mesh on `ItemRig` modelled in the item's own space, so parts meet without being placed; each of its
+  `finishes` (metal, fittings, leather) swaps one texture the parts were painted with for one of its options. A
+  pattern stands beside neither `"painted"` nor `"container"`. The sub-voxel `mesh` stays the item's shape for
+  packing, placing and collision.
+- **A look** is one `long`, `ITEM_LOOK_CHOICE_BITS` to a choice in the pattern's order (parts, then finishes), so at
+  most `ITEM_LOOK_CHOICE_MAX` choices of `ITEM_LOOK_OPTION_MAX` options. Zero is every choice's first option. It is a
+  real item's own (`ItemInstance.getLook`): rolled by `GearBranch.forge` from the item's seed among the options its
+  tier opens (`tier` to `last_tier`, by `weight`), by the place for a world item generation set down
+  (`WorldItemPlacementSystem.resolveLook`), saved by name (`SavePipeline.md`). Only `ItemPatternHandle` reads or
+  packs one.
+- **A look's meshes** come only from `ItemModelManager.getMeshHandle(definition, look, index)`, one mesh to a part,
+  built the first time it is seen (about a millisecond) and kept by the finishes that part really wears
+  (`ItemPatternHandle.findMeshHandle`), so two swords that differ in their leather share a blade. Every renderer
+  draws an item as `getMeshCount` meshes, whatever kind it is.
+- **How it sits in the hand:** the pattern's `grip` is the point of the item, in metres, that lies in the palm, with
+  +Z along the handle, a blade's width along X and a single edge toward −X; `turn` turns the item about its handle in
+  degrees (a shield's face looks away from the arm). The hand's anchor is the race's (`EntityPipeline.md`).
+- **Hats and hair:** an item's `"feature_swaps"` say which style each hair style is shown as beneath it, parsed by
+  `WornModelBranch`, shown by `AppearanceHandle` (`CharacterEditorPipeline.md`, Hair under hats). The hairband has a
+  body slot of its own (30) and a helm takes that slot too, so the two are never worn together; a hat that should allow
+  a hairband simply leaves slot 30 out of its fit.
 - **Shattering:** an item with `"shatters_into"` names the snow it is; thrown, it is gone where it lands in that snow's
   puff (`CombatPipeline.md`).
 - **Body slots** mean nothing to a skeleton: two pieces sharing one never sit together. Only
@@ -58,6 +83,8 @@ registry keys first, then:
 - **Painted Items.** The field naming the painted mesh an item is drawn with, the name its drawn copy goes by, the
   layout of that copy (position, normal, UV, tile) and its stride in floats, and each item material's twin that draws
   it.
+- **Item Pattern Handle**, **Item Pattern Builder**, **Item Pattern Mesh Branch.** The bits of a look, its salt, the
+  format's keys, and what joins a part's mesh and textures into the name of the mesh built from them.
 - **Worn Items.** The field listing the models an item is worn as, the gender a model fitted to every gender names and
   the gender it stands for, the material a model drawn with the body's names, and how much a model fitted to the
   wearer's own gender, and to the slot's own side, counts toward being the one worn.
@@ -67,13 +94,17 @@ registry keys first, then:
 
 ## Structs kept
 
-Every Struct here is an immutable part of `ItemDefinitionData` (shape, container space, lid, worn model, action) or
-a slot record inside a container, and a fit's options; none is handed out on its own. The enums are code paths: the
-side a paired piece is fitted to, stations that open editors, triggers and material sources. Categories, body slots
-and fits are content.
+Every Struct here is an immutable part of `ItemDefinitionData` (shape, container space, lid, worn model, feature swap,
+action), a slot record inside a container, a fit's options, or a pattern's choices and their options; none is handed out on its
+own. The enums are code paths: the side a paired piece is fitted to, stations that open editors, triggers and material
+sources. Categories, body slots, fits and patterns are content.
 
 ## Traps
 
 - Item models are per frame: a model's uniforms are read when the frame draws, so every transformed draw needs its
   own pooled model.
+- A part's look mask is unread (`ITEM_LOOK_MASK_UNREAD`) until its mesh is first built: which finishes it wears is
+  known only from its textures.
+- A world item is drawn from one composite per material and mesh, so it holds a slot in each
+  (`WorldItemInstance`); removing one moves the last item of each composite into its place.
 - `ItemShapeStruct` quarter turns use `EngineSetting.HALF_TURN_QUARTERS` / `THREE_QUARTER_TURN_QUARTERS`.

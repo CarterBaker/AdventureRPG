@@ -1,5 +1,7 @@
 package editor.bootstrap.propertiespipeline;
 
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewTemplateStruct;
+
 public class PropertiesSetting {
 
     /*
@@ -41,6 +43,27 @@ public class PropertiesSetting {
     public static final float ROW_OFFSET_PIXELS = 4f;
     public static final float INDENT_PIXELS = 14f;
     public static final float TOGGLE_WIDTH_PIXELS = 16f;
+
+    // Property Row Source
+    public static final CharacterViewTemplateStruct PROPERTY_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/PropertyRows/property_header_row",
+            "editor/PropertyRows/property_item_row",
+            "editor/PropertyRows/property_item_row_selected",
+            "editor/PropertyRows/property_number_row",
+            "editor/PropertyRows/property_text_row",
+            "editor/PropertyRows/property_choice_row",
+            null,
+            null,
+            "property_row_label",
+            "property_row_value",
+            "property_row_value_button",
+            "property_row_decrease",
+            "property_row_increase",
+            "property_row_track",
+            "property_row_knob",
+            null,
+            null,
+            null);
 
     // Slider Utility
     public static final int SLIDER_STEPS = 200;

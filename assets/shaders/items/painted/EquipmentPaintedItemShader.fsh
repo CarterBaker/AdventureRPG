@@ -8,8 +8,11 @@
 in vec2 vUV;
 flat in int vTile;
 in vec3 vViewPosition;
+in vec3 vNormalView;
 
 #include "items/includes/ItemSurface.glsl"
+#include "items/includes/PaintedFacing.glsl"
+#include "includes/GBufferNormal.glsl"
 #include "includes/GBufferSurface.glsl"
 
 layout(location = 0) out vec4 gAlbedo;
@@ -24,10 +27,8 @@ void main() {
     if (albedo.a < TILE_ALPHA_CUTOFF)
         discard;
 
-    vec3 normalView = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-
     gAlbedo   = vec4(albedo.rgb, 1.0);
-    gNormal   = vec4(normalView, 1.0);
+    gNormal   = vec4(encodeSmoothNormal(faceViewer(vNormalView, vViewPosition)), 1.0);
     gMaterial = vec4(1.0, surface.specular, surface.ao, 1.0);
     gSurface  = encodeGBufferSurface(surface.metallic, surface.emissive);
 }

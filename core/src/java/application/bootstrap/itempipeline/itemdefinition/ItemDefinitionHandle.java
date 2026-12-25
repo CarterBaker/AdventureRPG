@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.itempipeline.fit.FitHandle;
+import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -106,6 +107,14 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     public MeshHandle getMeshHandle() {
         return itemDefinitionData.getMeshHandle();
+    }
+
+    public ItemPatternHandle getItemPatternHandle() {
+        return itemDefinitionData.getItemPatternHandle();
+    }
+
+    public boolean hasItemPattern() {
+        return itemDefinitionData.hasItemPattern();
     }
 
     public boolean hasOpenMesh() {

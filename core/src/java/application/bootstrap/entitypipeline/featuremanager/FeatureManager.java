@@ -12,12 +12,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class FeatureManager extends ManagerPackage {
 
     /*
-     * Owns the appearance feature palette for the engine lifetime — every
-     * selectable head shape, hair style, eye, brow, and mouth option. Also
-     * indexes features by slot so a character menu can list the choices for
-     * one slot. Which feature a given entity wears lives on its
-     * AppearanceHandle, never here. Auto-triggers an on-demand load via
-     * FeatureLoader on a name-based cache miss.
+     * Owns the appearance feature palette for the engine lifetime — every selectable head shape, hair style, eye,
+     * brow, and mouth option. Also indexes the offered features by slot so a character menu can list the choices for
+     * one slot. Which feature a given entity wears lives on its AppearanceHandle, never here. Auto-triggers an
+     * on-demand load via FeatureLoader on a name-based cache miss.
      */
 
     // Palette
@@ -51,7 +49,9 @@ public class FeatureManager extends ManagerPackage {
     void addFeature(FeatureHandle featureHandle) {
 
         featureID2FeatureHandle.set(featureHandle.getFeatureID(), featureHandle);
-        featureSlot2FeatureHandles.get(featureHandle.getFeatureSlot()).add(featureHandle);
+
+        if (featureHandle.isOffered())
+            featureSlot2FeatureHandles.get(featureHandle.getFeatureSlot()).add(featureHandle);
     }
 
     // Accessible \\

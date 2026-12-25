@@ -2,6 +2,7 @@ package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -14,6 +15,7 @@ import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
 import engine.root.SystemPackage;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class WorldEditorToolSystem extends SystemPackage {
 
@@ -27,7 +29,8 @@ public class WorldEditorToolSystem extends SystemPackage {
      * position under the pointer, and Select follows the editor's selection
      * conventions: a click picks the placement nearest the pointer, Shift and
      * Ctrl adding and taking away, a drag from a placement moves everything
-     * selected with it once released, and a drag from nothing draws a box.
+     * selected with it once released, and a drag from nothing draws a box on the window that picks every
+     * placement seen inside it.
      * Move begins nothing: its press drags the view as the pan button does.
      * On a globe's Cube layer Select picks the world's entry and Rotate turns
      * the cube from the point pressed on the ball to the point under the
@@ -39,7 +42,7 @@ public class WorldEditorToolSystem extends SystemPackage {
      * design previewed on every map at the column under it, and a drop stands
      * it there. The hovered pixel is kept for the brush outline and status
      * line, and the exact image position under the pointer for the placement
-     * footprint, the box and the move preview.
+     * footprint and the move preview.
      */
 
     // Internal
@@ -84,8 +87,18 @@ public class WorldEditorToolSystem extends SystemPackage {
     private double pressImageX;
     private double pressImageY;
     private WorldPlacementStruct worldPlacementStruct;
+    private ObjectArrayList<WorldPlacementStruct> boxedPlacements;
+    private WorldImagePointStruct worldImagePointStruct;
 
     // Internal \\
+
+    @Override
+    protected void create() {
+
+        // Selection
+        this.boxedPlacements = new ObjectArrayList<>();
+        this.worldImagePointStruct = new WorldImagePointStruct();
+    }
 
     @Override
     protected void get() {
@@ -311,21 +324,39 @@ public class WorldEditorToolSystem extends SystemPackage {
 
         if (moving)
             worldEditorManager.moveSelection(hoveredImageX - pressImageX, hoveredImageY - pressImageY);
-        else if (boxing)
-            worldEditorManager.boxSelection(
-                    Math.min(pressImageX, hoveredImageX),
-                    Math.min(pressImageY, hoveredImageY),
-                    Math.max(pressImageX, hoveredImageX),
-                    Math.max(pressImageY, hoveredImageY),
-                    add,
-                    subtract);
-        else
+        else if (boxing) {
+            collectBoxed();
+            worldEditorManager.boxSelection(boxedPlacements, add, subtract);
+        } else
             worldEditorManager.clickSelection(worldPlacementStruct, add, subtract);
 
         pressed = false;
         boxing = false;
         moving = false;
         worldPlacementStruct = null;
+    }
+
+    private void collectBoxed() {
+
+        WorldPlacementStruct[] placements = worldEditorManager.getPlacements();
+
+        boxedPlacements.clear();
+
+        for (int i = 0; i < placements.length; i++) {
+
+            worldImagePointStruct.locateImage(worldHandle, placements[i].getWorldX(), placements[i].getWorldZ());
+
+            if (!worldEditorViewSystem.project(
+                    worldImagePointStruct.getImageX(), worldImagePointStruct.getImageY()))
+                continue;
+
+            float projectedX = worldEditorViewSystem.getProjectedX();
+            float projectedY = worldEditorViewSystem.getProjectedY();
+
+            if (projectedX >= getBoxLeft() && projectedX <= getBoxRight()
+                    && projectedY >= getBoxBottom() && projectedY <= getBoxTop())
+                boxedPlacements.add(placements[i]);
+        }
     }
 
     private void beginDrag(boolean add, boolean subtract) {
@@ -404,6 +435,22 @@ public class WorldEditorToolSystem extends SystemPackage {
 
     public boolean isBoxing() {
         return boxing;
+    }
+
+    public float getBoxLeft() {
+        return Math.min(pressX, mouseX);
+    }
+
+    public float getBoxRight() {
+        return Math.max(pressX, mouseX);
+    }
+
+    public float getBoxBottom() {
+        return Math.min(pressY, mouseY);
+    }
+
+    public float getBoxTop() {
+        return Math.max(pressY, mouseY);
     }
 
     public boolean isMoving() {

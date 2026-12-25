@@ -8,11 +8,13 @@ import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.bootstrap.layerspipeline.layersmanager.LayersSourceSystem;
 import editor.bootstrap.propertiespipeline.properties.BiomePaletteSource;
 import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
-import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowSource;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.tabpipeline.TabSetting;
+import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
 import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
@@ -38,8 +40,8 @@ import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class WorldEditorContext extends ContextPackage
-        implements ToolCanvasProvider, WorldEditorLayerProvider, LayersProvider, PropertiesProvider, PaletteProvider,
-        BiomePaletteSource, FileMenuProvider, ViewCameraProvider {
+        implements ToolCanvasProvider, ToolActionProvider, WorldEditorLayerProvider, LayersProvider,
+        PropertyRowProvider, PaletteProvider, BiomePaletteSource, FileMenuProvider, ViewCameraProvider {
 
     /*
      * Editor tab for the world's images, one image pixel per biome cell of
@@ -55,7 +57,8 @@ public class WorldEditorContext extends ContextPackage
      * player's marker when shown. A design dragged from the Settlement
      * Planner is stood where it is dropped. The tools, brushes and design are
      * chosen in their own tabs, the biome painted in the Palette tab while
-     * the Biomes layer is picked, its fields in the Properties tab; the
+     * the Biomes layer is picked, its fields in the Properties tab, or the
+     * placement's while settlements, constructs or cameras are worked on; the
      * images, their history and
      * every live update live in the editor and engine. The tab is a tool
      * canvas for as long as it is open, working on the layer picked. A
@@ -118,6 +121,11 @@ public class WorldEditorContext extends ContextPackage
         return worldEditorManager.getToolCanvas(worldEditorLayerSystem.getLayer());
     }
 
+    @Override
+    public void runToolAction(String actionKey) {
+        worldEditorManager.runPlacementAction(actionKey, getWindow());
+    }
+
     // Layers \\
 
     @Override
@@ -154,7 +162,14 @@ public class WorldEditorContext extends ContextPackage
 
     @Override
     public PropertiesContent getPropertiesContent() {
-        return PropertiesContent.INFO;
+        return worldEditorManager.isPainting(worldEditorLayerSystem.getLayer())
+                ? PropertiesContent.INFO
+                : PropertiesContent.ROWS;
+    }
+
+    @Override
+    public PropertyRowSource getPropertyRows() {
+        return worldEditorManager.getPlacementRows();
     }
 
     // Palette \\

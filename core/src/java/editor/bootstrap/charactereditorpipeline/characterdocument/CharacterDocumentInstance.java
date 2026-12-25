@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.race.RaceHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.InstancePackage;
 import engine.util.arpg.ArpgObjectStruct;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class CharacterDocumentInstance extends InstancePackage {
 
@@ -13,7 +14,8 @@ public class CharacterDocumentInstance extends InstancePackage {
      * ARPG InfoManager owns; or a model from the workspace, a skinned mesh on
      * one of the game's rigs, by its name, previewed through a race built in
      * memory only (the template), which is null while the model is blank, its
-     * body not yet started. The last preview built is kept, and the preview
+     * body not yet started; or the parts of an item pattern, the game's own
+     * meshes, shown one at a time as a model is. The last preview built is kept, and the preview
      * revision moves every time a new one is built so viewports know to pose
      * it again; a refused rebuild keeps the last good preview and remembers
      * why it was refused.
@@ -26,6 +28,10 @@ public class CharacterDocumentInstance extends InstancePackage {
     private String modelName;
     private RigHandle modelRigHandle;
     private ArpgObjectStruct templateArpg;
+
+    // Item Pattern
+    private ObjectArrayList<String> partMeshNames;
+    private String partMeshName;
 
     // Preview
     private RaceHandle previewRaceHandle;
@@ -51,6 +57,16 @@ public class CharacterDocumentInstance extends InstancePackage {
     }
 
     // Management \\
+
+    public void setPartMeshNames(ObjectArrayList<String> partMeshNames) {
+        this.partMeshNames = partMeshNames;
+    }
+
+    public void showPart(String partMeshName, ArpgObjectStruct templateArpg) {
+
+        this.partMeshName = partMeshName;
+        this.templateArpg = templateArpg;
+    }
 
     public void setTemplate(ArpgObjectStruct templateArpg) {
         this.templateArpg = templateArpg;
@@ -91,6 +107,18 @@ public class CharacterDocumentInstance extends InstancePackage {
 
     public ArpgObjectStruct getTemplateArpg() {
         return templateArpg;
+    }
+
+    public boolean isItemPattern() {
+        return partMeshNames != null;
+    }
+
+    public ObjectArrayList<String> getPartMeshNames() {
+        return partMeshNames;
+    }
+
+    public String getPartMeshName() {
+        return partMeshName;
     }
 
     public boolean hasPreview() {

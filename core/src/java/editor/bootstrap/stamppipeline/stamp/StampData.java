@@ -11,35 +11,39 @@ import engine.util.mathematics.vectors.Vector3;
 public class StampData extends DataPackage {
 
     /*
-     * Immutable definition of one stamp, a body part a character is built
-     * from: its name, which is its file's path, and its registry ID; the name
-     * it is listed by and its kind; its own rig, the host placeholder first
-     * and the stamp's bones under it, with the bones' and layers' entries as
-     * the file holds them, to be written into a character's rig when the part
-     * joins it; the partial animations it brings, by the clip each joins,
-     * keyed on its own bones; its skinned mesh on that rig, in the stamp's
-     * own space; the
-     * plug it joins a host by, null for a root part placed alone; the
-     * sockets other parts may join it at; how a fur stamp lays its card,
-     * null for any other; and the bounds of its mesh.
+     * Immutable definition of one stamp, a body part a character is built from: its name, which is its file's path,
+     * and its registry ID; the name it is listed by, the name the body knows the part by and its kind; its own rig,
+     * the host placeholder first, then the body's bones it leans on and the stamp's own bones, with the entries of
+     * its bones, neighbours, layers, IK handles, springs and colliders as the file holds them, to be written into a
+     * character's rig when the part joins it; the partial animations it brings, by the clip each joins, keyed on its
+     * own bones; its skinned mesh on that rig, in the stamp's own space; the plug it joins a host by, null for a
+     * root part placed alone; the sockets other parts may join it at; how a fur stamp lays its card, null for any
+     * other; the bounds of its mesh; and the UVs of the same part on the body's other side, null where it has none
+     * of its own.
      */
 
     // Identity
     private final String stampName;
     private final int stampID;
     private final String displayName;
+    private final String partName;
     private final StampCategory category;
 
     // Rig
     private final RigHandle rigHandle;
     private final ArpgArrayStruct bonesArpg;
+    private final ArpgArrayStruct neighboursArpg;
     private final ArpgArrayStruct partsArpg;
+    private final ArpgArrayStruct ikArpg;
+    private final ArpgArrayStruct springsArpg;
+    private final ArpgArrayStruct collidersArpg;
 
     // Animations
     private final ArpgObjectStruct animationsArpg;
 
     // Mesh
     private final RiggedMeshStruct riggedMeshStruct;
+    private final float[] otherUVs;
     private final Vector3 boundsMin;
     private final Vector3 boundsMax;
 
@@ -56,12 +60,18 @@ public class StampData extends DataPackage {
             String stampName,
             int stampID,
             String displayName,
+            String partName,
             StampCategory category,
             RigHandle rigHandle,
             ArpgArrayStruct bonesArpg,
+            ArpgArrayStruct neighboursArpg,
             ArpgArrayStruct partsArpg,
+            ArpgArrayStruct ikArpg,
+            ArpgArrayStruct springsArpg,
+            ArpgArrayStruct collidersArpg,
             ArpgObjectStruct animationsArpg,
             RiggedMeshStruct riggedMeshStruct,
+            float[] otherUVs,
             StampSocketStruct plugStampSocketStruct,
             StampSocketStruct[] sockets,
             StampFurStruct stampFurStruct) {
@@ -70,18 +80,24 @@ public class StampData extends DataPackage {
         this.stampName = stampName;
         this.stampID = stampID;
         this.displayName = displayName;
+        this.partName = partName;
         this.category = category;
 
         // Rig
         this.rigHandle = rigHandle;
         this.bonesArpg = bonesArpg;
+        this.neighboursArpg = neighboursArpg;
         this.partsArpg = partsArpg;
+        this.ikArpg = ikArpg;
+        this.springsArpg = springsArpg;
+        this.collidersArpg = collidersArpg;
 
         // Animations
         this.animationsArpg = animationsArpg;
 
         // Mesh
         this.riggedMeshStruct = riggedMeshStruct;
+        this.otherUVs = otherUVs;
         this.boundsMin = new Vector3();
         this.boundsMax = new Vector3();
         resolveBounds();
@@ -128,6 +144,10 @@ public class StampData extends DataPackage {
         return displayName;
     }
 
+    public String getPartName() {
+        return partName;
+    }
+
     public StampCategory getCategory() {
         return category;
     }
@@ -140,8 +160,24 @@ public class StampData extends DataPackage {
         return bonesArpg;
     }
 
+    public ArpgArrayStruct getNeighboursArpg() {
+        return neighboursArpg;
+    }
+
     public ArpgArrayStruct getPartsArpg() {
         return partsArpg;
+    }
+
+    public ArpgArrayStruct getIkArpg() {
+        return ikArpg;
+    }
+
+    public ArpgArrayStruct getSpringsArpg() {
+        return springsArpg;
+    }
+
+    public ArpgArrayStruct getCollidersArpg() {
+        return collidersArpg;
     }
 
     public ArpgObjectStruct getAnimationsArpg() {
@@ -150,6 +186,10 @@ public class StampData extends DataPackage {
 
     public RiggedMeshStruct getMesh() {
         return riggedMeshStruct;
+    }
+
+    public float[] getOtherUVs() {
+        return otherUVs;
     }
 
     public Vector3 getBoundsMin() {

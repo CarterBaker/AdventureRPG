@@ -11,6 +11,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import editor.bootstrap.stamppipeline.StampSetting;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
+import editor.bootstrap.stamppipeline.util.StampRigUtility;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -180,7 +181,7 @@ public class StampsMenuSystem extends SystemPackage {
 
         injectDetail(StampSetting.STAMP_DETAIL_CATEGORY
                 + LabelUtility.toWords(ArpgUtility.toEnumName(stampHandle.getCategory())));
-        injectDetail(StampSetting.STAMP_DETAIL_BONES + (stampHandle.getRigHandle().getBoneCount() - 1));
+        injectDetail(StampSetting.STAMP_DETAIL_BONES + stampHandle.getBonesArpg().size());
         injectDetail(StampSetting.STAMP_DETAIL_FACES + stampHandle.getMesh().getFaceCount());
         injectDetail(stampHandle.hasPlug()
                 ? StampSetting.STAMP_DETAIL_PLUG + resolveTopBones(stampHandle)
@@ -266,15 +267,15 @@ public class StampsMenuSystem extends SystemPackage {
 
         StringBuilder stringBuilder = new StringBuilder();
 
-        for (int b = 1; b < stampHandle.getRigHandle().getBoneCount(); b++) {
+        for (int b = 0; b < stampHandle.getBonesArpg().size(); b++) {
 
-            if (stampHandle.getRigHandle().getBone(b).getParentIndex() != 0)
+            if (!StampRigUtility.isTopBone(stampHandle.getBonesArpg(), b))
                 continue;
 
             if (!stringBuilder.isEmpty())
                 stringBuilder.append(StampSetting.STAMP_DETAIL_SEPARATOR);
 
-            stringBuilder.append(LabelUtility.toWords(stampHandle.getRigHandle().getBone(b).getName()));
+            stringBuilder.append(LabelUtility.toWords(StampRigUtility.getBoneName(stampHandle.getBonesArpg(), b)));
         }
 
         return stringBuilder.toString();

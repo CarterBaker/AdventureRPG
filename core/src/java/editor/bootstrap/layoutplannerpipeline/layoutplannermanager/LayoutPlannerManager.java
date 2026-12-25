@@ -24,6 +24,7 @@ import editor.bootstrap.layoutplannerpipeline.layoutplanner.LayoutPlannerRole;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
 import editor.bootstrap.propertiespipeline.util.PlannerFieldUtility;
 import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -65,6 +66,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     private ConstructManager constructManager;
     private WorldManager worldManager;
     private WorldEditorManager worldEditorManager;
+    private EditorMessageManager editorMessageManager;
 
     // Choice
     private String layoutName;
@@ -109,6 +111,7 @@ public class LayoutPlannerManager extends ManagerPackage {
         this.constructManager = get(ConstructManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -681,6 +684,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     public void setStatusMessage(String message) {
 
         this.statusMessage = message;
+        editorMessageManager.report(message);
         notifyChanged();
     }
 

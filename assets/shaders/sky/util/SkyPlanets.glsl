@@ -10,12 +10,11 @@
 
 #include "includes/SkyColorData.glsl"
 #include "includes/SpaceData.glsl"
-#include "includes/GlobeFace.glsl"
+#include "includes/SpaceGlobes.glsl"
 #include "sky/util/SkyBodies.glsl"
 #include "sky/util/SkyStars.glsl"
 #include "sky/util/SkyRing.glsl"
 
-uniform sampler2D u_spaceGlobes;
 uniform sampler2D u_spaceGround;
 
 const float SKY_PLANET_NO_HIT          = 1.0e30;
@@ -35,15 +34,6 @@ const float SKY_PLANET_HALO_SHARE      = 0.75;
 const float SKY_PLANET_HALO_TURN       = 0.3;
 const float SKY_PLANET_GROUND_EDGE     = 0.12;
 const float SKY_PLANET_SKY_COVER       = 0.92;
-
-vec3 readPlanetGlobe(vec3 groundDir, float row) {
-    int   face  = locateGlobeFace(groundDir);
-    float inset = 0.5 / float(ENGINE_WORLD_MAP_PAGE_TEXELS);
-    vec2  texel = clamp(locateGlobeTexel(groundDir, face), inset, 1.0 - inset);
-    vec2  uv    = vec2((float(face) + texel.x) / GLOBE_FACE_COUNT, (row + texel.y) / float(ENGINE_SPACE_MAX_BODIES));
-
-    return textureLod(u_spaceGlobes, uv, 0.0).rgb;
-}
 
 vec3 resolvePlanetGround(vec3 normal, int slot) {
     int  row       = slot * 3;

@@ -19,6 +19,7 @@ import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerC
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerQuestionStruct;
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerTurnStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -58,6 +59,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     private WindowManager windowManager;
     private DialogueTrainerConversationBranch dialogueTrainerConversationBranch;
     private DialogueTrainerTagBranch dialogueTrainerTagBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Session
     private boolean playRequested;
@@ -150,6 +152,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         this.verdictManager = get(VerdictManager.class);
         this.wordManager = get(WordManager.class);
         this.windowManager = get(WindowManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     // Update \\
@@ -820,6 +823,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     private void setStatus(String statusText) {
 
         this.statusText = statusText;
+        editorMessageManager.report(statusText);
         revision++;
     }
 

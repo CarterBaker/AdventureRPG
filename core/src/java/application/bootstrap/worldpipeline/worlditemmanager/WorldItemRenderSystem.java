@@ -2,10 +2,11 @@ package application.bootstrap.worldpipeline.worlditemmanager;
 
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
+import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
-import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
@@ -19,17 +20,18 @@ import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Coordinate4Long;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
 public class WorldItemRenderSystem extends SystemPackage {
 
     /*
-     * Owns the composite buffers for world items. Chunks push and pull their
+     * Owns the composite buffers for world items, one for each mesh in each
+     * material, so an item drawn as the parts of its pattern lies in one for
+     * every part and every item with the same part shares it. Chunks push and pull their
      * items in O(1) by coordinate, single items add and remove at runtime with
      * swap-remove fixups, and every frame each grid's buffers are pushed into
      * its world target so items are depth tested and lit with the terrain. An
@@ -43,14 +45,16 @@ public class WorldItemRenderSystem extends SystemPackage {
 
     // Internal
     private MaterialManager materialManager;
+    private ItemModelManager itemModelManager;
     private CompositeBufferManager compositeBufferManager;
     private RenderManager renderManager;
     private WorldStreamManager worldStreamManager;
     private TextureManager textureManager;
 
-    // Item Definitions
-    private Int2ObjectOpenHashMap<WorldItemCompositeInstance> itemDefID2Composite;
-    private Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<WorldItemInstance>> itemDefID2SlotMap;
+    // Composites
+    private Int2ObjectOpenHashMap<Reference2ObjectOpenHashMap<MeshHandle, WorldItemCompositeInstance>>
+            materialID2Composites;
+    private ObjectArrayList<WorldItemCompositeInstance> composites;
 
     // Chunks
     private Long2ObjectOpenHashMap<ObjectArrayList<WorldItemInstance>> chunkCoord2Items;
@@ -68,8 +72,8 @@ public class WorldItemRenderSystem extends SystemPackage {
     @Override
     protected void create() {
 
-        this.itemDefID2Composite = new Int2ObjectOpenHashMap<>();
-        this.itemDefID2SlotMap = new Int2ObjectOpenHashMap<>();
+        this.materialID2Composites = new Int2ObjectOpenHashMap<>();
+        this.composites = new ObjectArrayList<>();
         this.chunkCoord2Items = new Long2ObjectOpenHashMap<>();
         this.itemListPool = new ObjectArrayList<>();
         this.chunkCoord2TextureUser = new Long2IntOpenHashMap();
@@ -82,6 +86,7 @@ public class WorldItemRenderSystem extends SystemPackage {
     protected void get() {
 
         this.materialManager = get(MaterialManager.class);
+        this.itemModelManager = get(ItemModelManager.class);
         this.compositeBufferManager = get(CompositeBufferManager.class);
         this.renderManager = get(RenderManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
@@ -96,12 +101,9 @@ public class WorldItemRenderSystem extends SystemPackage {
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
 
-        ObjectIterator<Int2ObjectMap.Entry<WorldItemCompositeInstance>> iterator = itemDefID2Composite
-                .int2ObjectEntrySet()
-                .fastIterator();
+        for (int composite = 0; composite < composites.size(); composite++) {
 
-        while (iterator.hasNext()) {
-            WorldItemCompositeInstance worldItemCompositeInstance = iterator.next().getValue();
+            WorldItemCompositeInstance worldItemCompositeInstance = composites.get(composite);
             CompositeBufferInstance compositeBufferInstance = worldItemCompositeInstance.getCompositeBuffer();
 
             if (compositeBufferInstance.isEmpty())
@@ -207,7 +209,8 @@ public class WorldItemRenderSystem extends SystemPackage {
         textureTileSetStruct.clear();
 
         for (int i = 0; items != null && i < items.size(); i++)
-            textureTileSetStruct.addAll(items.get(i).getItemDefinitionHandle().getMeshHandle().getTiles());
+            itemModelManager.collectTiles(
+                    items.get(i).getItemDefinitionHandle(), items.get(i).getLook(), textureTileSetStruct);
 
         if (textureTileSetStruct.isEmpty()) {
 
@@ -242,7 +245,7 @@ public class WorldItemRenderSystem extends SystemPackage {
 
         ObjectArrayList<WorldItemInstance> list = chunkCoord2Items.get(worldItemInstance.getChunkCoordinate());
 
-        if (worldItemInstance.getInstanceSlot() != -1 || list == null || !list.contains(worldItemInstance))
+        if (worldItemInstance.isDrawn() || list == null || !list.contains(worldItemInstance))
             return;
 
         addToBuffer(
@@ -262,10 +265,6 @@ public class WorldItemRenderSystem extends SystemPackage {
         int orientation = Coordinate4Long.unpackW(packed);
 
         float svr = EngineSetting.SUB_VOXEL_RESOLUTION;
-        WorldItemCompositeInstance worldItemCompositeInstance =
-                getOrCreateComposite(worldItemInstance.getItemDefinitionHandle());
-        int itemDefID = worldItemInstance.getItemDefinitionHandle().getItemID();
-
         float[] data = instanceDataScratch;
 
         data[WorldSetting.WORLD_ITEM_INSTANCE_CHUNK_X] = Float.intBitsToFloat(chunkX);
@@ -275,48 +274,21 @@ public class WorldItemRenderSystem extends SystemPackage {
         data[WorldSetting.WORLD_ITEM_INSTANCE_Y] = subY / svr;
         data[WorldSetting.WORLD_ITEM_INSTANCE_ORIENTATION] = orientation;
 
-        int slot = worldItemCompositeInstance.getCompositeBuffer().addInstance(data);
+        for (int mesh = 0; mesh < worldItemInstance.getMeshCount(); mesh++)
+            getOrCreateComposite(worldItemInstance, mesh).add(worldItemInstance, mesh, data);
 
-        worldItemInstance.setInstanceSlot(slot);
-
-        itemDefID2SlotMap
-                .computeIfAbsent(itemDefID, k -> new Int2ObjectOpenHashMap<>())
-                .put(slot, worldItemInstance);
+        worldItemInstance.setDrawn(true);
     }
 
     private void removeFromBuffer(WorldItemInstance worldItemInstance) {
 
-        int itemDefID = worldItemInstance.getItemDefinitionHandle().getItemID();
-        WorldItemCompositeInstance worldItemCompositeInstance = itemDefID2Composite.get(itemDefID);
-
-        if (worldItemCompositeInstance == null)
+        if (!worldItemInstance.isDrawn())
             return;
 
-        int slot = worldItemInstance.getInstanceSlot();
+        for (int mesh = 0; mesh < worldItemInstance.getMeshCount(); mesh++)
+            worldItemInstance.getComposite(mesh).remove(worldItemInstance, mesh);
 
-        if (slot == -1)
-            return;
-
-        CompositeBufferInstance compositeBufferInstance = worldItemCompositeInstance.getCompositeBuffer();
-        int movedFromSlot = compositeBufferInstance.removeInstance(slot);
-
-        worldItemInstance.clearInstanceSlot();
-
-        Int2ObjectOpenHashMap<WorldItemInstance> slotMap = itemDefID2SlotMap.get(itemDefID);
-
-        if (slotMap == null)
-            return;
-
-        slotMap.remove(slot);
-
-        if (slot != movedFromSlot) {
-            WorldItemInstance displacedWorldItemInstance = slotMap.remove(movedFromSlot);
-
-            if (displacedWorldItemInstance != null) {
-                displacedWorldItemInstance.setInstanceSlot(slot);
-                slotMap.put(slot, displacedWorldItemInstance);
-            }
-        }
+        worldItemInstance.setDrawn(false);
     }
 
     private static int countInstanceFloats() {
@@ -331,20 +303,34 @@ public class WorldItemRenderSystem extends SystemPackage {
 
     // Composite \\
 
-    private WorldItemCompositeInstance getOrCreateComposite(ItemDefinitionHandle itemDefinitionHandle) {
+    private WorldItemCompositeInstance getOrCreateComposite(WorldItemInstance worldItemInstance, int meshIndex) {
 
-        int itemDefID = itemDefinitionHandle.getItemID();
-        WorldItemCompositeInstance worldItemCompositeInstance = itemDefID2Composite.get(itemDefID);
+        ItemDefinitionHandle itemDefinitionHandle = worldItemInstance.getItemDefinitionHandle();
+        MeshHandle meshHandle =
+                itemModelManager.getMeshHandle(itemDefinitionHandle, worldItemInstance.getLook(), meshIndex);
+        int materialID = itemModelManager.resolveMaterial(
+                itemDefinitionHandle.getMaterialID(), meshHandle.getMeshData());
+        Reference2ObjectOpenHashMap<MeshHandle, WorldItemCompositeInstance> meshHandle2Composite =
+                materialID2Composites.get(materialID);
+
+        if (meshHandle2Composite == null) {
+            meshHandle2Composite = new Reference2ObjectOpenHashMap<>();
+            materialID2Composites.put(materialID, meshHandle2Composite);
+        }
+
+        WorldItemCompositeInstance worldItemCompositeInstance = meshHandle2Composite.get(meshHandle);
 
         if (worldItemCompositeInstance == null) {
-            MaterialInstance materialInstance = materialManager.cloneMaterial(itemDefinitionHandle.getMaterialID());
+
             CompositeBufferInstance compositeBufferInstance = create(CompositeBufferInstance.class);
 
-            compositeBufferManager.constructor(compositeBufferInstance, itemDefinitionHandle.getMeshHandle(),
+            compositeBufferManager.constructor(compositeBufferInstance, meshHandle,
                     WorldSetting.WORLD_ITEM_INSTANCE_ATTRIBUTE_SIZES);
             worldItemCompositeInstance = create(WorldItemCompositeInstance.class);
-            worldItemCompositeInstance.constructor(materialInstance, compositeBufferInstance);
-            itemDefID2Composite.put(itemDefID, worldItemCompositeInstance);
+            worldItemCompositeInstance.constructor(
+                    materialManager.cloneMaterial(materialID), compositeBufferInstance);
+            meshHandle2Composite.put(meshHandle, worldItemCompositeInstance);
+            composites.add(worldItemCompositeInstance);
         }
 
         return worldItemCompositeInstance;

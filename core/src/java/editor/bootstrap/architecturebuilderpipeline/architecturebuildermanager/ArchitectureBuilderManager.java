@@ -22,6 +22,7 @@ import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -53,6 +54,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private BlockManager blockManager;
     private ItemDefinitionManager itemDefinitionManager;
     private ArchitectureSlotBranch architectureSlotBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Choice
     private String architectureName;
@@ -101,6 +103,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         this.furnishingManager = get(FurnishingManager.class);
         this.blockManager = get(BlockManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -500,6 +503,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private void setStatusMessage(String message) {
 
         this.statusMessage = message;
+        editorMessageManager.report(message);
         this.revision++;
     }
 

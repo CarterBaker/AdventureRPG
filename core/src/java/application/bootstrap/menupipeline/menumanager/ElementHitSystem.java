@@ -14,6 +14,7 @@ import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.Buttons;
 import engine.input.Input;
+import engine.input.Keys;
 import engine.root.ContextPackage;
 import engine.root.SystemPackage;
 import engine.settings.KeyBindings;
@@ -24,11 +25,13 @@ public class ElementHitSystem extends SystemPackage {
 
     /*
      * Hover, click, drag and scroll dispatch across the hovered windows in priority order; the first hit wins.
-     * Callbacks name a class and method in menu ARPG and are resolved once, then invoked on the instance registered in
-     * the clicked window's context, inside that context's crash boundary. A method receives whichever of String,
+     * Callbacks name a class and method in menu ARPG and are resolved once, then invoked on the instance registered
+     * in the clicked window's context, inside that context's crash boundary. A method receives whichever of String,
      * MenuInstance, WindowInstance and ElementInstance it declares. Actions run from outside a menu, such as a
-     * shortcut, take the same path with no menu or element to hand over. A click on a menu that names a click cue plays
-     * it.
+     * shortcut, take the same path with no menu or element to hand over. A click on a menu that names a click cue
+     * plays it. A dropdown opens under the pointer, and closes on a choice made in it or on Escape; it then stays
+     * closed until its button is left or clicked. A click an element took stays taken for the whole frame, so a
+     * dialog that closes on it does not let it through to what lies underneath.
      */
 
     // Internal
@@ -40,11 +43,14 @@ public class ElementHitSystem extends SystemPackage {
     private ElementInstance pointedElementInstance;
     private ElementInstance draggedElementInstance;
     private ElementInstance openClickStateElementInstance;
+    private ElementInstance dismissedElementInstance;
+    private ElementInstance clickedElementInstance;
     private MenuInstance hoveredElementMenuInstance;
     private WindowInstance hoveredElementWindowInstance;
     private WindowInstance draggedElementWindowInstance;
     private WindowInstance openClickStateWindowInstance;
     private float collapseTolerance;
+    private boolean clickTaken;
 
     // Callbacks
     private Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<String,
@@ -70,6 +76,8 @@ public class ElementHitSystem extends SystemPackage {
 
     public void updateRaycast(ObjectArrayList<WindowInstance> hoveredWindows) {
 
+        this.clickTaken = false;
+
         if (draggedElementInstance != null) {
 
             Input rawInput = inputManager.getRawInput(draggedElementWindowInstance);
@@ -93,6 +101,7 @@ public class ElementHitSystem extends SystemPackage {
         }
 
         updateHover(hoveredWindows);
+        dismissOnEscape();
         fireOnHoverPerFrame();
         checkClickStateCollapse(hoveredWindows);
         updateScroll(hoveredWindows);
@@ -126,8 +135,11 @@ public class ElementHitSystem extends SystemPackage {
                     continue;
 
                 if (hitTestElements(menuInstance.getElements(), mx, my,
-                        0, 0, windowInstance.getWidth(), windowInstance.getHeight(), menuInstance))
+                        0, 0, windowInstance.getWidth(), windowInstance.getHeight(), menuInstance)) {
+                    this.clickTaken = true;
+                    dismissOnChoice();
                     return;
+                }
             }
         }
     }
@@ -136,6 +148,8 @@ public class ElementHitSystem extends SystemPackage {
 
         this.openClickStateElementInstance = null;
         this.openClickStateWindowInstance = null;
+        this.dismissedElementInstance = null;
+        this.clickedElementInstance = null;
         this.draggedElementInstance = null;
         this.draggedElementWindowInstance = null;
         clearHover();
@@ -186,6 +200,14 @@ public class ElementHitSystem extends SystemPackage {
         }
 
         pointElement(nextPointedElementInstance);
+
+        if (nextElementInstance != dismissedElementInstance
+                || nextElementInstance != null
+                && inputManager.bindingClicked(KeyBindings.PRIMARY, hoveredWindows.get(0)))
+            dismissedElementInstance = null;
+
+        if (dismissedElementInstance != null)
+            nextElementInstance = null;
 
         if (nextElementInstance == hoveredElementInstance)
             return;
@@ -283,6 +305,31 @@ public class ElementHitSystem extends SystemPackage {
 
         pointElement(null);
         fireHoverExit();
+    }
+
+    // Dismiss \\
+
+    private void dismissOnEscape() {
+        if (isDropdownOpen() && inputManager.getRawInput(hoveredElementWindowInstance).isKeyClicked(Keys.ESCAPE))
+            dismissDropdown();
+    }
+
+    private void dismissOnChoice() {
+
+        if (isDropdownOpen() && clickedElementInstance != null && clickedElementInstance != hoveredElementInstance)
+            dismissDropdown();
+
+        clickedElementInstance = null;
+    }
+
+    private void dismissDropdown() {
+
+        dismissedElementInstance = hoveredElementInstance;
+        clearHover();
+    }
+
+    private boolean isDropdownOpen() {
+        return hoveredElementInstance != null && resolveActiveHoverRoot(hoveredElementInstance) != null;
     }
 
     // Scroll \\
@@ -609,6 +656,7 @@ public class ElementHitSystem extends SystemPackage {
                 return true;
             }
 
+            clickedElementInstance = elementInstance;
             executeCallback(
                     elementInstance.getEffectiveActionClass(),
                     elementInstance.getEffectiveActionMethod(),
@@ -871,6 +919,10 @@ public class ElementHitSystem extends SystemPackage {
 
     public MenuInstance getHoveredMenu() {
         return hoveredElementMenuInstance;
+    }
+
+    public boolean isClickTaken() {
+        return clickTaken;
     }
 
 }

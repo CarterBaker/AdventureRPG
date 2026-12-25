@@ -6,6 +6,7 @@ import engine.root.DataPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
 public class ConstructData extends DataPackage {
 
@@ -15,7 +16,9 @@ public class ConstructData extends DataPackage {
      * sub-block mask, coverage, content and geometry, so stamping is a straight
      * walk over primitives, each block also naming the architecture block
      * slot it is laid in, if any, so the architecture building it may lay a
-     * block of its own there. Unlisted positions are left untouched; listed air
+     * block of its own there. The certain blocks come first, laid by every
+     * placement, then those of each part only some placements lay. Unlisted
+     * positions are left untouched; listed air
      * carves, and a construct that clears terrain also carves the ground
      * standing inside its footprint. The footprint grid spans the horizontal
      * bounds and holds, per column, whether any block is listed there and the
@@ -33,8 +36,9 @@ public class ConstructData extends DataPackage {
      * Placement rolls are salted by the name seed, so a construct lands in the
      * same cells whatever order it loads in. Its type says how it is placed,
      * its tags the roles a layout may draw it for, at its weight among the
-     * constructs sharing a tag, and a road construct holds its road and lays
-     * no blocks of its own.
+     * constructs sharing a tag, its architectures the building styles it occurs
+     * in, every one when it names none, and a road construct holds its road and
+     * lays no blocks of its own.
      */
 
     // Identity
@@ -45,6 +49,7 @@ public class ConstructData extends DataPackage {
     // Kind
     private final ConstructType type;
     private final String[] tags;
+    private final ShortOpenHashSet architectureIDs;
     private final float weight;
     private final ConstructRoadStruct constructRoadStruct;
 
@@ -59,6 +64,10 @@ public class ConstructData extends DataPackage {
     private final short[] blockContents;
     private final DynamicGeometryType[] blockGeometry;
     private final short[] blockSlotIDs;
+
+    // Parts
+    private final int certainBlockCount;
+    private final ConstructPartStruct[] parts;
 
     // Bounds
     private final int minOffsetX;
@@ -78,6 +87,7 @@ public class ConstructData extends DataPackage {
     // Ground
     private final int yOffsetBlocks;
     private final short foundationBlockID;
+    private final short foundationSlotID;
     private final boolean foundation;
     private final boolean clearTerrain;
     private final int[] openTopOffsetY;
@@ -120,6 +130,7 @@ public class ConstructData extends DataPackage {
             int nameSeed,
             ConstructType type,
             String[] tags,
+            ShortOpenHashSet architectureIDs,
             float weight,
             ConstructRoadStruct constructRoadStruct,
             int[] blockOffsetX,
@@ -132,6 +143,8 @@ public class ConstructData extends DataPackage {
             short[] blockContents,
             DynamicGeometryType[] blockGeometry,
             short[] blockSlotIDs,
+            int certainBlockCount,
+            ConstructPartStruct[] parts,
             int minOffsetX,
             int maxOffsetX,
             int minOffsetY,
@@ -145,6 +158,7 @@ public class ConstructData extends DataPackage {
             int[] footprintSideColors,
             int yOffsetBlocks,
             short foundationBlockID,
+            short foundationSlotID,
             boolean foundation,
             boolean clearTerrain,
             int[] openTopOffsetY,
@@ -171,6 +185,7 @@ public class ConstructData extends DataPackage {
         // Kind
         this.type = type;
         this.tags = tags;
+        this.architectureIDs = architectureIDs;
         this.weight = weight;
         this.constructRoadStruct = constructRoadStruct;
 
@@ -185,6 +200,10 @@ public class ConstructData extends DataPackage {
         this.blockContents = blockContents;
         this.blockGeometry = blockGeometry;
         this.blockSlotIDs = blockSlotIDs;
+
+        // Parts
+        this.certainBlockCount = certainBlockCount;
+        this.parts = parts;
 
         // Bounds
         this.minOffsetX = minOffsetX;
@@ -204,6 +223,7 @@ public class ConstructData extends DataPackage {
         // Ground
         this.yOffsetBlocks = yOffsetBlocks;
         this.foundationBlockID = foundationBlockID;
+        this.foundationSlotID = foundationSlotID;
         this.foundation = foundation;
         this.clearTerrain = clearTerrain;
         this.openTopOffsetY = openTopOffsetY;
@@ -261,6 +281,14 @@ public class ConstructData extends DataPackage {
         return tags;
     }
 
+    public ShortOpenHashSet getArchitectureIDs() {
+        return architectureIDs;
+    }
+
+    public boolean occursIn(short architectureID) {
+        return architectureIDs.isEmpty() || architectureIDs.contains(architectureID);
+    }
+
     public float getWeight() {
         return weight;
     }
@@ -313,6 +341,14 @@ public class ConstructData extends DataPackage {
         return blockSlotIDs;
     }
 
+    public int getCertainBlockCount() {
+        return certainBlockCount;
+    }
+
+    public ConstructPartStruct[] getParts() {
+        return parts;
+    }
+
     public int getMinOffsetX() {
         return minOffsetX;
     }
@@ -363,6 +399,10 @@ public class ConstructData extends DataPackage {
 
     public short getFoundationBlockID() {
         return foundationBlockID;
+    }
+
+    public short getFoundationSlotID() {
+        return foundationSlotID;
     }
 
     public boolean hasFoundation() {

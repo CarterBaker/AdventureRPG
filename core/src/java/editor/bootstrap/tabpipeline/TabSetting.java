@@ -203,8 +203,8 @@ public class TabSetting {
             + MENU_BAR_DIVIDER_WIDTH_PIXELS
             + 2f * MENU_BAR_SEARCH_GAP_PIXELS
             + MENU_BAR_SEARCH_MIN_WIDTH_PIXELS;
-    public static final float MENU_BAR_MENU_WIDTH_PIXELS = 100f;
-    public static final float MENU_BAR_MENU_MIN_WIDTH_PIXELS = 72f;
+    public static final float MENU_BAR_MENU_CHROME_PIXELS = 24f;
+    public static final float MENU_BAR_BUTTON_PIXELS = 24f;
     public static final float MENU_BAR_ROW_PIXELS = 32f;
     public static final String MENU_BAR_DOCK_ELEMENT = "dock_canvas";
     public static final float MENU_BAR_DOCK_INSET_X_PIXELS = 8f;
@@ -213,4 +213,5 @@ public class TabSetting {
     // Editor Hint Bar System
     public static final String HINT_BAR_CONTEXT_OPEN = "(";
     public static final int HINT_BAR_ENTRY_LABEL = 0;
+    public static final float HINT_BAR_MESSAGE_SECONDS = 6f;
 }

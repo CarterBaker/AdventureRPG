@@ -13,6 +13,7 @@ import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
 import editor.bootstrap.stylebuilderpipeline.StyleBuilderSetting;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -40,6 +41,7 @@ public class StyleBuilderManager extends ManagerPackage {
     // Internal
     private InfoManager infoManager;
     private TextureManager textureManager;
+    private EditorMessageManager editorMessageManager;
 
     // Choice
     private String styleName;
@@ -72,6 +74,7 @@ public class StyleBuilderManager extends ManagerPackage {
 
         this.infoManager = get(InfoManager.class);
         this.textureManager = get(TextureManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -335,6 +338,7 @@ public class StyleBuilderManager extends ManagerPackage {
     private void setStatusMessage(String message) {
 
         this.statusMessage = message;
+        editorMessageManager.report(message);
         this.revision++;
     }
 

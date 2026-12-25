@@ -3,7 +3,6 @@ package application.bootstrap.worldpipeline.architecture;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
@@ -19,9 +18,8 @@ public class ArchitectureData extends DataPackage {
      * piece of furniture, so every construct it builds, roads included, takes its
      * look; a slot it leaves empty keeps what the construct was authored with.
      * Which constructs a layout lays is never listed by the architecture: any
-     * construct may be built in any one, but an architecture may rename a role to
-     * a tag of its own, so a desert style draws its flat-roofed houses where a
-     * layout asks for a house; a role it does not rename is drawn by its own name.
+     * construct may be built in any one, and each names the architectures it
+     * occurs in where a settlement draws it.
      */
 
     // Identity
@@ -40,9 +38,6 @@ public class ArchitectureData extends DataPackage {
     private final Short2ShortOpenHashMap blockSlotID2BlockID;
     private final Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item;
 
-    // Roles
-    private final Object2ObjectOpenHashMap<String, String> role2Tag;
-
     // Constructor \\
 
     public ArchitectureData(
@@ -53,8 +48,7 @@ public class ArchitectureData extends DataPackage {
             ShortOpenHashSet layoutIDs,
             ArchitectureWallStruct architectureWallStruct,
             Short2ShortOpenHashMap blockSlotID2BlockID,
-            Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item,
-            Object2ObjectOpenHashMap<String, String> role2Tag) {
+            Short2ObjectOpenHashMap<ItemDefinitionHandle> furnishingID2Item) {
 
         // Identity
         this.architectureName = architectureName;
@@ -71,9 +65,6 @@ public class ArchitectureData extends DataPackage {
         // Slots
         this.blockSlotID2BlockID = blockSlotID2BlockID;
         this.furnishingID2Item = furnishingID2Item;
-
-        // Roles
-        this.role2Tag = role2Tag;
     }
 
     // Accessible \\
@@ -119,9 +110,5 @@ public class ArchitectureData extends DataPackage {
 
     public ItemDefinitionHandle getFurnitureItem(short furnishingID) {
         return furnishingID2Item.get(furnishingID);
-    }
-
-    public String resolveTag(String role) {
-        return role2Tag.getOrDefault(role, role);
     }
 }

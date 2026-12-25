@@ -5,7 +5,7 @@
  * and texel of the side-by-side cube images it lands on, reads the page of the map that lies there at the detail the
  * pixel needs, or the nearest coarser one ready, and shows the Biomes and Heights layers there, a texel
  * grid once texels grow large on screen, the block cube inside the globe with its edges and corners traced on the
- * surface while the Cube layer shows, and the brush, footprint and selection box outlines on the face they lie on.
+ * surface while the Cube layer shows, and the brush and footprint outlines on the face they lie on.
  */
 
 #include "includes/GlobeFace.glsl"
@@ -29,9 +29,6 @@ uniform float u_brushRadius;
 uniform float u_footprintFace;
 uniform vec2  u_footprintCenter;
 uniform float u_footprintRadius;
-
-uniform float u_showBox;
-uniform vec4  u_boxRect;
 
 uniform float u_showCube;
 uniform vec3  u_cubeAxisX;
@@ -114,18 +111,6 @@ float footprintOutline(vec3 d) {
     return resolveBrushRing(length(texel - u_footprintCenter) / u_footprintRadius);
 }
 
-float boxOutline(int face, vec2 texel) {
-    if (u_showBox < 0.5 || float(face) != floor(u_boxRect.x / u_faceTexels))
-        return 0.0;
-
-    vec2  image  = vec2(float(face) * u_faceTexels + texel.x, texel.y);
-    vec2  inside = min(image - u_boxRect.xy, u_boxRect.zw - image);
-    float edge   = min(inside.x, inside.y);
-    float pixel  = fwidth(edge);
-
-    return edge < 0.0 ? 0.0 : 1.0 - smoothstep(u_ringWidth * pixel, (u_ringWidth + 1.0) * pixel, edge);
-}
-
 float texelGrid(vec2 texel) {
     vec2  span  = fwidth(texel);
     float shown = smoothstep(1.0 / u_gridTexelPixels, 0.5 / u_gridTexelPixels, max(span.x, span.y));
@@ -206,7 +191,7 @@ void main() {
         color = mix(color, trace.rgb, trace.a);
     }
 
-    float outline = max(brushOutline(point), max(footprintOutline(point), boxOutline(face, texel)));
+    float outline = max(brushOutline(point), footprintOutline(point));
 
     FragColor = vec4(mix(color, u_ringColor.rgb, outline * u_ringColor.a), 1.0);
 }

@@ -20,6 +20,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.toolpipeline.tool.NodeGraphStruct;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
@@ -54,6 +55,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     private AnimationTreePropertyBranch animationTreePropertyBranch;
     private AnimationTreeRowBranch animationTreeRowBranch;
     private AnimationTreeGraphBranch animationTreeGraphBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private Object2ObjectOpenHashMap<String, TreeDocumentInstance> treeName2TreeDocument;
@@ -114,6 +116,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
         this.infoManager = get(InfoManager.class);
         this.entityManager = get(EntityManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -614,6 +617,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

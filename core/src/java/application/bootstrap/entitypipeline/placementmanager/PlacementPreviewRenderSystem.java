@@ -157,8 +157,8 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
                             + Coordinate4Long.unpackZ(packed) / resolution,
                     Coordinate4Long.unpackW(packed),
                     ghostMatrix);
-            pushGhost(placementPreviewStruct.getItem(), ghostMatrix, placementPreviewStruct.isValid(), fboInstance,
-                    EntitySetting.PLACEMENT_PREVIEW_RENDER_DEPTH, windowInstance);
+            pushGhost(placementPreviewStruct.getItem(), placementPreviewStruct.getLook(), ghostMatrix,
+                    placementPreviewStruct.isValid(), fboInstance, EntitySetting.PLACEMENT_PREVIEW_RENDER_DEPTH, windowInstance);
             return;
         }
 
@@ -215,16 +215,19 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
 
     public void pushGhost(
             ItemDefinitionHandle itemDefinitionHandle,
+            long look,
             Matrix4 placement,
             boolean valid,
             FBOInstance fboInstance,
             int depth,
             WindowInstance windowInstance) {
+        for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++) {
 
-        ModelInstance modelInstance = itemModelManager.acquireModel(
-                itemDefinitionHandle.getMeshHandle(), valid ? ghostValidMaterialID : ghostRefusedMaterialID);
+            ModelInstance modelInstance = itemModelManager.acquireModel(
+                    itemDefinitionHandle, look, mesh, valid ? ghostValidMaterialID : ghostRefusedMaterialID);
 
-        modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, placement);
-        renderManager.pushRenderCall(modelInstance, fboInstance, depth, windowInstance);
+            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, placement);
+            renderManager.pushRenderCall(modelInstance, fboInstance, depth, windowInstance);
+        }
     }
 }

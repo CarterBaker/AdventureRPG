@@ -2,6 +2,7 @@ package application.bootstrap.itempipeline.item;
 
 import java.util.Arrays;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
@@ -18,7 +19,8 @@ public class ItemInstance extends InstancePackage {
      * the one path that moves count from one stack into another, and a stack
      * absorbed down to nothing is spent and dropped by whoever held it; only
      * items alike in their gear stack. A piece of gear also carries its own
-     * level, tier, condition and rolled bonuses, set when it is forged through
+     * level, tier, condition, rolled bonuses and look, which parts and
+     * finishes of its pattern it is made of, set when it is forged through
      * ProgressionManager; everything else stays at level one, the lowest tier
      * and new. Condition wears from one toward zero, and at zero the gear is
      * old, never broken.
@@ -36,6 +38,7 @@ public class ItemInstance extends InstancePackage {
     // Gear
     private int level;
     private short tierID;
+    private long look;
     private float condition;
     private short[] bonusStatIDs;
     private float[] bonusValues;
@@ -53,6 +56,7 @@ public class ItemInstance extends InstancePackage {
         // Gear
         this.level = ProgressionSetting.LEVEL_START;
         this.tierID = ProgressionSetting.TIER_NONE;
+        this.look = ItemSetting.ITEM_LOOK_DEFAULT;
         this.condition = ProgressionSetting.CONDITION_NEW;
         this.bonusStatIDs = ProgressionSetting.GEAR_BONUS_IDS_NONE;
         this.bonusValues = ProgressionSetting.GEAR_BONUS_VALUES_NONE;
@@ -113,22 +117,25 @@ public class ItemInstance extends InstancePackage {
 
     public void copyGear(ItemInstance itemInstance) {
 
-        forge(itemInstance.level, itemInstance.tierID, itemInstance.bonusStatIDs, itemInstance.bonusValues);
+        forge(itemInstance.level, itemInstance.tierID, itemInstance.look, itemInstance.bonusStatIDs,
+                itemInstance.bonusValues);
         this.condition = itemInstance.condition;
     }
 
     private boolean isSameGear(ItemInstance itemInstance) {
         return level == itemInstance.level
                 && tierID == itemInstance.tierID
+                && look == itemInstance.look
                 && condition == itemInstance.condition
                 && Arrays.equals(bonusStatIDs, itemInstance.bonusStatIDs)
                 && Arrays.equals(bonusValues, itemInstance.bonusValues);
     }
 
-    public void forge(int level, short tierID, short[] bonusStatIDs, float[] bonusValues) {
+    public void forge(int level, short tierID, long look, short[] bonusStatIDs, float[] bonusValues) {
 
         this.level = level;
         this.tierID = tierID;
+        this.look = look;
         this.bonusStatIDs = bonusStatIDs;
         this.bonusValues = bonusValues;
     }
@@ -139,6 +146,14 @@ public class ItemInstance extends InstancePackage {
 
     public short getTierID() {
         return tierID;
+    }
+
+    public long getLook() {
+        return look;
+    }
+
+    public void setLook(long look) {
+        this.look = look;
     }
 
     public float getCondition() {

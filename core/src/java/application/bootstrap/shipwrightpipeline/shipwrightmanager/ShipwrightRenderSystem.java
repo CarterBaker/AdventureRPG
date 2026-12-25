@@ -9,6 +9,7 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.util.InventoryViewUtility;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -407,19 +408,15 @@ public class ShipwrightRenderSystem extends SystemPackage {
             ElementInstance iconElementInstance,
             WindowInstance windowInstance) {
 
-        MeshData meshData = itemDefinitionHandle.getMeshHandle().getMeshData();
-        Vector3 boundsMin = meshData.getBoundsMin();
-        Vector3 boundsMax = meshData.getBoundsMax();
-        float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
+        ItemShapeStruct itemShapeStruct = itemDefinitionHandle.getShape();
 
-        composeIcon(iconElementInstance,
-                Math.round(boundsMin.x * resolution),
-                Math.round(boundsMin.y * resolution),
-                Math.round(boundsMin.z * resolution),
-                Math.max(1, Math.round((boundsMax.x - boundsMin.x) * resolution)),
-                Math.max(1, Math.round((boundsMax.y - boundsMin.y) * resolution)),
-                Math.max(1, Math.round((boundsMax.z - boundsMin.z) * resolution)));
-        pushIconMesh(meshData, itemMaterialID, windowInstance);
+        composeIcon(iconElementInstance, itemShapeStruct.getOffsetX(), itemShapeStruct.getOffsetY(),
+                itemShapeStruct.getOffsetZ(), itemShapeStruct.getSizeX(), itemShapeStruct.getSizeY(),
+                itemShapeStruct.getSizeZ());
+
+        for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++)
+            pushIconMesh(itemModelManager.getMeshHandle(itemDefinitionHandle, ItemSetting.ITEM_LOOK_DEFAULT, mesh)
+                    .getMeshData(), itemMaterialID, windowInstance);
     }
 
     private void pushPreviewIcon(

@@ -24,6 +24,7 @@ class ConductBranch extends BranchPackage {
      * multiplied by the persuasion of whoever is liked, and an opinion adds a
      * sway toward those whose morality lies near one's own and the bond of
      * whatever the other is to the being — its young, its mate, its fellow.
+     * restoreMorality() and restoreDeed() put back what a save kept.
      */
 
     // Internal
@@ -104,6 +105,17 @@ class ConductBranch extends BranchPackage {
 
     float resolveMoralityShade(EntityInstance entityInstance) {
         return entityInstance.getConductHandle().getMorality().getValue() / ProgressionSetting.MORALITY_MAX;
+    }
+
+    // Restore \\
+
+    void restoreMorality(EntityInstance entityInstance, float morality, double time) {
+        entityInstance.getConductHandle().getMorality().reset(
+                Math.clamp(morality, -ProgressionSetting.MORALITY_MAX, ProgressionSetting.MORALITY_MAX), time);
+    }
+
+    void restoreDeed(EntityInstance entityInstance, short deedID, int count) {
+        entityInstance.getConductHandle().setDeedCount(deedID, Math.max(0, count));
     }
 
     // Affinity \\

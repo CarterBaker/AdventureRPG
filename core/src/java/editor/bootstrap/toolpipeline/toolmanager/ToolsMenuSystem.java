@@ -1,5 +1,8 @@
 package editor.bootstrap.toolpipeline.toolmanager;
 
+import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.element.ThemeColor;
@@ -37,7 +40,8 @@ public class ToolsMenuSystem extends SystemPackage {
      * the one in use, its drop-down listing every choice under it while open,
      * every part carrying the option's name and every choice its own. The brush a tool strokes with is
      * chosen in the Brushes tab, never here. The rows are rebuilt only when
-     * the target or its tool changes; a value that moves, as under a dragged
+     * the target or its tool changes, a group of actions folding away under its title by a click on it, and the
+     * options take only the height their rows need so the list has the rest; a value that moves, as under a dragged
      * slider, is set on its row in place.
      */
 
@@ -67,6 +71,7 @@ public class ToolsMenuSystem extends SystemPackage {
     // Status
     private int shownToolRevision;
     private int shownOptionRevision;
+    private int laidOutHeight;
 
     // Internal \\
 
@@ -117,8 +122,12 @@ public class ToolsMenuSystem extends SystemPackage {
 
         if (toolManager.getRevision() != shownToolRevision) {
             refreshRows();
+            layoutPanels();
             return;
         }
+
+        if (context.getWindow().getHeight() != laidOutHeight)
+            layoutPanels();
 
         if (toolManager.getOptionRevision() != shownOptionRevision)
             refreshValues();
@@ -150,6 +159,30 @@ public class ToolsMenuSystem extends SystemPackage {
 
         refreshTools(canvas, tool);
         refreshOptions(canvas, tool);
+    }
+
+    private void layoutPanels() {
+
+        this.laidOutHeight = context.getWindow().getHeight();
+
+        float wanted = ToolSetting.TOOLS_PANEL_CHROME_PIXELS
+                + optionElements.size() * ToolSetting.TOOLS_OPTION_ROW_PIXELS
+                + choiceElements.size() * ToolSetting.TOOLS_CHOICE_ROW_PIXELS;
+        float optionHeight = Math.min(wanted, laidOutHeight * ToolSetting.TOOLS_OPTION_PANEL_SHARE_MAX);
+
+        setPanelHeight(ToolSetting.TOOLS_ENTRY_OPTION_PANEL, DimensionValueStruct.ofAbsolute(optionHeight));
+        setPanelHeight(
+                ToolSetting.TOOLS_ENTRY_TOOL_PANEL,
+                DimensionValueStruct.ofPercentWithOffset(
+                        EngineSetting.PERCENT_MAX,
+                        -optionHeight - ToolSetting.TOOLS_PANEL_GAP_PIXELS * ToolSetting.TOOLS_PANEL_GAPS));
+    }
+
+    private void setPanelHeight(int entry, DimensionValueStruct heightDimensionValueStruct) {
+        menuInstance.getEntryPoint(entry).setSizeOverride(new DimensionVector2Struct(
+                DimensionValueStruct.ofPercentWithOffset(
+                        EngineSetting.PERCENT_MAX, -ToolSetting.TOOLS_PANEL_GAP_PIXELS * ToolSetting.TOOLS_PANEL_SIDES),
+                heightDimensionValueStruct));
     }
 
     // Tools \\
@@ -202,11 +235,24 @@ public class ToolsMenuSystem extends SystemPackage {
 
             ToolActionGroupStruct toolActionGroupStruct = groups[i];
             ToolActionStruct[] actions = toolActionGroupStruct.getActions();
+            boolean folded = toolManager.isActionGroupFolded(toolActionGroupStruct.getTitle());
 
             toolElements.add(menuManager.inject(
                     menuInstance, ToolSetting.TOOLS_ENTRY_TOOLS, ToolSetting.TOOLS_TEMPLATE_ACTION_GROUP_ROW,
-                    element -> setChildText(
-                    element, ToolSetting.TOOLS_ELEMENT_ACTION_GROUP_LABEL, toolActionGroupStruct.getTitle())));
+                    element -> {
+                        element.setActionArgOverride(toolActionGroupStruct.getTitle());
+                        setChildText(
+                                element, ToolSetting.TOOLS_ELEMENT_ACTION_GROUP_LABEL,
+                                toolActionGroupStruct.getTitle());
+                        setChildText(
+                                element, ToolSetting.TOOLS_ELEMENT_ACTION_GROUP_FOLD,
+                                folded
+                                        ? MenuSetting.HIERARCHY_COLLAPSED_MARKER
+                                        : MenuSetting.HIERARCHY_EXPANDED_MARKER);
+                    }));
+
+            if (folded)
+                continue;
 
             for (int j = 0; j < actions.length; j++)
                 toolElements.add(injectAction(actions[j]));

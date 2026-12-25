@@ -151,7 +151,7 @@ public class ConnectionsViewSystem extends SystemPackage {
         byte[] blockMasks = constructHandle.getBlockMasks();
         int turns = connectionsPieceStruct.getQuarterTurns();
 
-        for (int i = 0; i < blockIDs.length; i++) {
+        for (int i = 0; i < constructHandle.getCertainBlockCount(); i++) {
 
             int tile = VoxelPreviewUtility.resolveLaidTile(
                     subVoxelManager, blockManager.getBlockHandleFromBlockID(blockIDs[i]));

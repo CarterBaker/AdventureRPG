@@ -67,13 +67,14 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     private EditorInputSystem editorInputSystem;
     private ViewCameraSystem viewCameraSystem;
     private CharacterEditorManager characterEditorManager;
+    private CharacterEditorModeSystem characterEditorModeSystem;
     private CharacterEditorMeshViewSystem characterEditorMeshViewSystem;
     private CharacterGizmoSystem characterGizmoSystem;
     private ShortcutManager shortcutManager;
     private BrushManager brushManager;
 
     // Shortcuts
-    private int addSelectionShortcutID;
+    private int toggleSelectionShortcutID;
     private int subtractSelectionShortcutID;
     private int loopSelectionShortcutID;
     private int snapShortcutID;
@@ -157,6 +158,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
         this.editorInputSystem = get(EditorInputSystem.class);
         this.viewCameraSystem = get(ViewCameraSystem.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
+        this.characterEditorModeSystem = get(CharacterEditorModeSystem.class);
         this.characterEditorMeshViewSystem = get(CharacterEditorMeshViewSystem.class);
         this.characterGizmoSystem = get(CharacterGizmoSystem.class);
         this.shortcutManager = get(ShortcutManager.class);
@@ -172,8 +174,8 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     protected void start() {
 
         // Shortcuts
-        this.addSelectionShortcutID = shortcutManager.getShortcutIDFromShortcutName(
-                CharacterEditorSetting.SHORTCUT_ADD_SELECTION);
+        this.toggleSelectionShortcutID = shortcutManager.getShortcutIDFromShortcutName(
+                CharacterEditorSetting.SHORTCUT_TOGGLE_SELECTION);
         this.subtractSelectionShortcutID = shortcutManager.getShortcutIDFromShortcutName(
                 CharacterEditorSetting.SHORTCUT_SUBTRACT_SELECTION);
         this.loopSelectionShortcutID = shortcutManager.getShortcutIDFromShortcutName(
@@ -192,7 +194,8 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
         RawInputHandle rawInputHandle = editorInputSystem.getRawInputHandle();
 
-        if (!characterEditorManager.getMode().editsVertices() || !characterEditorMeshViewSystem.hasActiveDocument()) {
+        if (!characterEditorModeSystem.isWorkedIn() || !characterEditorManager.getMode().editsVertices()
+                || !characterEditorMeshViewSystem.hasActiveDocument()) {
             abandon();
             return;
         }
@@ -288,7 +291,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
 
     private void press(float mouseX, float mouseY) {
 
-        boolean shift = isShortcutHeld(addSelectionShortcutID);
+        boolean shift = isShortcutHeld(toggleSelectionShortcutID);
         boolean control = isShortcutHeld(subtractSelectionShortcutID);
 
         boolean loop = isShortcutHeld(loopSelectionShortcutID);
@@ -424,7 +427,7 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
             return;
         }
 
-        boolean shift = isShortcutHeld(addSelectionShortcutID);
+        boolean shift = isShortcutHeld(toggleSelectionShortcutID);
         boolean control = isShortcutHeld(subtractSelectionShortcutID);
 
         if (boxSelecting) {

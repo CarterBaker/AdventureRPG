@@ -64,6 +64,12 @@ class CharacterMeshRowBranch extends BranchPackage {
             ObjectArrayList<CharacterViewRowStruct> rows) {
 
         rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_PARTS));
+
+        if (characterDocumentInstance.isItemPattern()) {
+            addItemPartRows(characterDocumentInstance, rows);
+            return;
+        }
+
         partKeys.clear();
         characterMeshBranch.collectPartKeys(characterDocumentInstance, partKeys);
 
@@ -78,6 +84,26 @@ class CharacterMeshRowBranch extends BranchPackage {
                     CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_PART, partKey),
                     toPartLabel(characterDocumentInstance, partKey),
                     partKey.equals(characterEditorManager.getActivePartKey())));
+        }
+    }
+
+    private void addItemPartRows(
+            CharacterDocumentInstance characterDocumentInstance,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        ObjectArrayList<String> partMeshNames = characterDocumentInstance.getPartMeshNames();
+
+        for (int i = 0; i < partMeshNames.size(); i++) {
+
+            String partMeshName = partMeshNames.get(i);
+            String label = toLocalName(partMeshName);
+
+            rows.add(CharacterViewRowStruct.item(
+                    CharacterViewUtility.toKey(CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_PART, partMeshName),
+                    characterMeshBranch.isDirty(partMeshName)
+                            ? label + CharacterEditorSetting.CHARACTER_VIEW_DIRTY_MARKER
+                            : label,
+                    partMeshName.equals(characterDocumentInstance.getPartMeshName())));
         }
     }
 
@@ -135,6 +161,10 @@ class CharacterMeshRowBranch extends BranchPackage {
 
         if (characterSculptBranch.findSelectedFaceTexture(characterMeshDocumentInstance) != null) {
             rows.add(CharacterViewRowStruct.header(CharacterEditorSetting.CHARACTER_EDITOR_HEADER_FACES));
+            rows.add(CharacterViewRowStruct.text(
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_NAME,
+                    CharacterEditorSetting.CHARACTER_EDITOR_LABEL_BODY_PART,
+                    characterMeshPropertyBranch.getValueText(CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_NAME)));
             addChoice(rows, CharacterEditorSetting.CHARACTER_EDITOR_KEY_FACE_TEXTURE,
                     CharacterEditorSetting.CHARACTER_EDITOR_LABEL_TEXTURE);
         }

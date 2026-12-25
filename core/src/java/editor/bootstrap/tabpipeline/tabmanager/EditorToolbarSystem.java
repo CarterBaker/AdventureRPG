@@ -14,6 +14,7 @@ import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class EditorToolbarSystem extends SystemPackage {
@@ -52,6 +53,8 @@ public class EditorToolbarSystem extends SystemPackage {
 
     // Menu Bar
     private ObjectArrayList<ElementInstance> barMenus;
+    private FloatArrayList preferredWidths;
+    private FloatArrayList narrowestWidths;
     private ElementInstance elementInstance;
     private ElementInstance searchElementInstance;
     private ElementInstance barElementInstance;
@@ -65,6 +68,8 @@ public class EditorToolbarSystem extends SystemPackage {
 
         // Menu Bar
         this.barMenus = new ObjectArrayList<>();
+        this.preferredWidths = new FloatArrayList();
+        this.narrowestWidths = new FloatArrayList();
     }
 
     @Override
@@ -136,33 +141,20 @@ public class EditorToolbarSystem extends SystemPackage {
 
         float available = width - TabSetting.MENU_BAR_LEFT_PIXELS - TabSetting.MENU_BAR_RIGHT_RESERVE_PIXELS;
         float row = TabSetting.MENU_BAR_ROW_PIXELS;
-        int count = barMenus.size();
-        int perRow = StripLayoutUtility.resolvePerRow(
-                available,
-                count,
-                TabSetting.MENU_BAR_MENU_MIN_WIDTH_PIXELS,
-                0f);
-        float menuWidth = StripLayoutUtility.resolveWidth(
-                available,
-                perRow,
-                TabSetting.MENU_BAR_MENU_WIDTH_PIXELS,
-                0f);
-        float extra = (StripLayoutUtility.resolveRowCount(count, perRow) - 1) * row;
-        DimensionVector2Struct dimensionVector2Struct = new DimensionVector2Struct(
-                DimensionValueStruct.ofAbsolute(menuWidth),
-                DimensionValueStruct.ofAbsolute(row));
+        float menusEnd = TabSetting.MENU_BAR_LEFT_PIXELS;
+        int rowCount = 0;
 
-        for (int i = 0; i < count; i++) {
+        measureMenus();
 
-            ElementInstance elementInstance = barMenus.get(i);
+        for (int start = 0; start < barMenus.size(); rowCount++) {
 
-            elementInstance.setPositionOverride(new DimensionVector2Struct(
-                    DimensionValueStruct.ofAbsolute(TabSetting.MENU_BAR_LEFT_PIXELS + (i % perRow) * menuWidth),
-                    DimensionValueStruct.ofAbsolute(-(i / perRow) * row)));
-            elementInstance.setSizeOverride(dimensionVector2Struct);
+            int end = StripLayoutUtility.resolveRowEnd(narrowestWidths, start, available, 0f);
+
+            menusEnd = Math.max(menusEnd, placeMenuRow(start, end, rowCount, available));
+            start = end;
         }
 
-        float menusEnd = TabSetting.MENU_BAR_LEFT_PIXELS + Math.min(count, perRow) * menuWidth;
+        float extra = (rowCount - 1) * row;
         float searchStart = menusEnd + TabSetting.MENU_BAR_DIVIDER_WIDTH_PIXELS;
         float searchRoom = width - TabSetting.MENU_BAR_RIGHT_EDGE_PIXELS - searchStart;
         float searchWidth = Math.clamp(
@@ -189,6 +181,46 @@ public class EditorToolbarSystem extends SystemPackage {
                             -TabSetting.MENU_BAR_DOCK_INSET_Y_PIXELS - extra)));
     }
 
+    private void measureMenus() {
+
+        preferredWidths.clear();
+        narrowestWidths.clear();
+
+        for (int i = 0; i < barMenus.size(); i++) {
+
+            ElementInstance labelElementInstance = findLabel(barMenus.get(i));
+            float preferred = labelElementInstance.resolveTextWidth(
+                    labelElementInstance.resolveFontSize(TabSetting.MENU_BAR_BUTTON_PIXELS));
+            float narrowest = labelElementInstance.resolveTextWidth(settings.minTextSize);
+
+            preferredWidths.add(preferred + TabSetting.MENU_BAR_MENU_CHROME_PIXELS);
+            narrowestWidths.add(Math.min(preferred, narrowest) + TabSetting.MENU_BAR_MENU_CHROME_PIXELS);
+        }
+    }
+
+    private float placeMenuRow(int start, int end, int rowIndex, float available) {
+
+        float cap = StripLayoutUtility.resolveRowCap(preferredWidths, narrowestWidths, start, end, available, 0f);
+        float x = TabSetting.MENU_BAR_LEFT_PIXELS;
+
+        for (int i = start; i < end; i++) {
+
+            ElementInstance elementInstance = barMenus.get(i);
+            float menuWidth =
+                    StripLayoutUtility.capWidth(preferredWidths.getFloat(i), narrowestWidths.getFloat(i), cap);
+
+            elementInstance.setPositionOverride(new DimensionVector2Struct(
+                    DimensionValueStruct.ofAbsolute(x),
+                    DimensionValueStruct.ofAbsolute(-rowIndex * TabSetting.MENU_BAR_ROW_PIXELS)));
+            elementInstance.setSizeOverride(new DimensionVector2Struct(
+                    DimensionValueStruct.ofAbsolute(menuWidth),
+                    DimensionValueStruct.ofAbsolute(TabSetting.MENU_BAR_ROW_PIXELS)));
+            x += menuWidth;
+        }
+
+        return x;
+    }
+
     private void placeOnFirstRow(ElementInstance elementInstance, float x, float width) {
 
         if (elementInstance == null)
@@ -203,6 +235,24 @@ public class EditorToolbarSystem extends SystemPackage {
     }
 
     // Utility \\
+
+    private ElementInstance findLabel(ElementInstance elementInstance) {
+
+        if (elementInstance.getFontInstance() != null)
+            return elementInstance;
+
+        ObjectArrayList<ElementInstance> children = elementInstance.getChildren();
+
+        for (int i = 0; children != null && i < children.size(); i++) {
+
+            ElementInstance labelElementInstance = findLabel(children.get(i));
+
+            if (labelElementInstance != null)
+                return labelElementInstance;
+        }
+
+        return null;
+    }
 
     private ElementInstance findElement(MenuInstance menuInstance, String id) {
 

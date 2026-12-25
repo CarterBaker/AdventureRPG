@@ -8,6 +8,7 @@ import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.cameraplannerpipeline.CameraPlannerSetting;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -40,6 +41,8 @@ public class CameraPlannerManager extends ManagerPackage {
     private WorldEditorManager worldEditorManager;
     private ToolManager toolManager;
     private TabManager tabManager;
+    private EditorMessageManager editorMessageManager;
+    private CameraPlannerRowBranch cameraPlannerRowBranch;
 
     // Design
     private String name;
@@ -68,6 +71,9 @@ public class CameraPlannerManager extends ManagerPackage {
     @Override
     protected void create() {
 
+        // Internal
+        this.cameraPlannerRowBranch = create(CameraPlannerRowBranch.class);
+
         // Design
         this.name = CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_NAME;
         this.height = CameraPlannerSetting.CAMERA_PLANNER_DEFAULT_HEIGHT;
@@ -92,6 +98,7 @@ public class CameraPlannerManager extends ManagerPackage {
         this.worldEditorManager = get(WorldEditorManager.class);
         this.toolManager = get(ToolManager.class);
         this.tabManager = get(TabManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     // Update \\
@@ -140,9 +147,21 @@ public class CameraPlannerManager extends ManagerPackage {
         notifyChanged();
     }
 
+    // Actions \\
+
+    public void runAction(String actionKey, WindowInstance windowInstance) {
+        switch (actionKey) {
+            case CameraPlannerSetting.CAMERA_PLANNER_ACTION_PLACE -> place();
+            case CameraPlannerSetting.CAMERA_PLANNER_ACTION_PREVIEW -> preview(windowInstance);
+            case CameraPlannerSetting.CAMERA_PLANNER_ACTION_DESELECT -> detach();
+            case CameraPlannerSetting.CAMERA_PLANNER_ACTION_REMOVE -> removeEditedPlacement();
+            default -> throwException("The camera planner has no action \"" + actionKey + "\"");
+        }
+    }
+
     // Placing \\
 
-    public void place() {
+    private void place() {
 
         worldEditorManager.showCameras();
 
@@ -194,7 +213,7 @@ public class CameraPlannerManager extends ManagerPackage {
 
     // Preview \\
 
-    public void preview(WindowInstance windowInstance) {
+    private void preview(WindowInstance windowInstance) {
 
         tabManager.openPreview(windowInstance.getGLWindow());
         setStatusMessage(
@@ -248,7 +267,7 @@ public class CameraPlannerManager extends ManagerPackage {
         this.pitch = worldPlacementStruct.getPitch();
     }
 
-    public boolean requireEditedPlacement() {
+    private boolean requireEditedPlacement() {
 
         if (editedWorldPlacementStruct != null)
             return true;
@@ -278,29 +297,29 @@ public class CameraPlannerManager extends ManagerPackage {
 
     // View \\
 
-    public void stepHeight(int step) {
+    void stepHeight(int step) {
 
         this.height = clampHeight(height + step * CameraPlannerSetting.CAMERA_PLANNER_HEIGHT_STEP);
         applyDesign();
     }
 
-    public void stepYaw(int step) {
+    void stepYaw(int step) {
 
         this.yaw = wrapYaw(yaw + step * CameraPlannerSetting.CAMERA_PLANNER_YAW_STEP);
         applyDesign();
     }
 
-    public void stepPitch(int step) {
+    void stepPitch(int step) {
 
         this.pitch = clampPitch(pitch + step * CameraPlannerSetting.CAMERA_PLANNER_PITCH_STEP);
         applyDesign();
     }
 
-    public boolean isNameValid(String text) {
+    boolean isNameValid(String text) {
         return !text.trim().isEmpty();
     }
 
-    public boolean isValueValid(String text) {
+    boolean isValueValid(String text) {
         try {
             return Float.isFinite(Float.parseFloat(text.trim()));
         } catch (NumberFormatException e) {
@@ -308,7 +327,7 @@ public class CameraPlannerManager extends ManagerPackage {
         }
     }
 
-    public void setName(String text) {
+    void setName(String text) {
 
         if (!isNameValid(text))
             return;
@@ -317,7 +336,7 @@ public class CameraPlannerManager extends ManagerPackage {
         applyDesign();
     }
 
-    public void setHeight(String text) {
+    void setHeight(String text) {
 
         if (!isValueValid(text))
             return;
@@ -326,7 +345,7 @@ public class CameraPlannerManager extends ManagerPackage {
         applyDesign();
     }
 
-    public void setYaw(String text) {
+    void setYaw(String text) {
 
         if (!isValueValid(text))
             return;
@@ -335,7 +354,7 @@ public class CameraPlannerManager extends ManagerPackage {
         applyDesign();
     }
 
-    public void setPitch(String text) {
+    void setPitch(String text) {
 
         if (!isValueValid(text))
             return;
@@ -344,20 +363,32 @@ public class CameraPlannerManager extends ManagerPackage {
         applyDesign();
     }
 
-    public String getName() {
+    String getName() {
         return name;
     }
 
-    public String formatHeight() {
-        return Float.toString(height);
+    float getHeight() {
+        return height;
     }
 
-    public String formatYaw() {
-        return Float.toString(yaw);
+    float getYaw() {
+        return yaw;
     }
 
-    public String formatPitch() {
-        return Float.toString(pitch);
+    float getPitch() {
+        return pitch;
+    }
+
+    String formatHeight() {
+        return formatValue(height);
+    }
+
+    String formatYaw() {
+        return formatValue(yaw);
+    }
+
+    String formatPitch() {
+        return formatValue(pitch);
     }
 
     private float clampHeight(float value) {
@@ -381,7 +412,7 @@ public class CameraPlannerManager extends ManagerPackage {
 
     // Placement \\
 
-    public boolean isCoordinateValid(String text) {
+    boolean isCoordinateValid(String text) {
 
         if (editedWorldPlacementStruct == null)
             return false;
@@ -394,25 +425,32 @@ public class CameraPlannerManager extends ManagerPackage {
         }
     }
 
-    public void setEditedX(String text) {
+    void setEditedX(String text) {
         if (isCoordinateValid(text))
             reportMove(applyDesignAt(Long.parseLong(text.trim()), editedWorldPlacementStruct.getWorldZ()));
     }
 
-    public void setEditedZ(String text) {
+    void setEditedZ(String text) {
         if (isCoordinateValid(text))
             reportMove(applyDesignAt(editedWorldPlacementStruct.getWorldX(), Long.parseLong(text.trim())));
+    }
+
+    void stepEdited(int stepsX, int stepsZ) {
+        if (editedWorldPlacementStruct != null)
+            reportMove(applyDesignAt(
+                    editedWorldPlacementStruct.getWorldX() + stepsX,
+                    editedWorldPlacementStruct.getWorldZ() + stepsZ));
     }
 
     private void reportMove(String refusal) {
         setStatusMessage(refusal != null ? refusal : CameraPlannerSetting.CAMERA_PLANNER_MESSAGE_MOVED);
     }
 
-    public String formatEditedX() {
+    String formatEditedX() {
         return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldX()) : "";
     }
 
-    public String formatEditedZ() {
+    String formatEditedZ() {
         return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldZ()) : "";
     }
 
@@ -457,6 +495,7 @@ public class CameraPlannerManager extends ManagerPackage {
     private void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 
@@ -475,16 +514,10 @@ public class CameraPlannerManager extends ManagerPackage {
         return name + CameraPlannerSetting.CAMERA_PLANNER_STATUS_SEPARATOR + describeView();
     }
 
-    public String describeView() {
+    private String describeView() {
         return CameraPlannerSetting.CAMERA_PLANNER_STATUS_HEIGHT + formatValue(height)
                 + CameraPlannerSetting.CAMERA_PLANNER_STATUS_YAW + formatValue(yaw)
                 + CameraPlannerSetting.CAMERA_PLANNER_STATUS_PITCH + formatValue(pitch);
-    }
-
-    public String describeEdited() {
-        return editedWorldPlacementStruct != null
-                ? describePlacement(editedWorldPlacementStruct)
-                : CameraPlannerSetting.CAMERA_PLANNER_STATUS_NOTHING_EDITED;
     }
 
     public String describePlacement(WorldPlacementStruct worldPlacementStruct) {
@@ -504,6 +537,14 @@ public class CameraPlannerManager extends ManagerPackage {
     }
 
     // Accessible \\
+
+    public CameraPlannerRowBranch getRows() {
+        return cameraPlannerRowBranch;
+    }
+
+    public boolean isEditing() {
+        return editedWorldPlacementStruct != null;
+    }
 
     public ObjectArrayList<WorldPlacementStruct> getCameras() {
         return cameras;

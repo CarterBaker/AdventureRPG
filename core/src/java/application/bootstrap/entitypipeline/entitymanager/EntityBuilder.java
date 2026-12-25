@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityHandle;
 import application.bootstrap.entitypipeline.race.RaceHandle;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
+import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import engine.root.BuilderPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -29,6 +30,7 @@ class EntityBuilder extends BuilderPackage {
     // Internal
     private RaceManager raceManager;
     private WeaponManager weaponManager;
+    private LootTableManager lootTableManager;
 
     // Internal \\
 
@@ -38,6 +40,7 @@ class EntityBuilder extends BuilderPackage {
         // Internal
         this.raceManager = get(RaceManager.class);
         this.weaponManager = get(WeaponManager.class);
+        this.lootTableManager = get(LootTableManager.class);
     }
 
     // Build \\
@@ -58,13 +61,24 @@ class EntityBuilder extends BuilderPackage {
                 parseEyeLevel(arpg),
                 parseBehaviorName(arpg, sourceName),
                 parseWeapon(arpg, raceHandle, sourceName),
-                raceHandle);
+                raceHandle,
+                parseOutfit(arpg));
 
         EntityHandle entityHandle = create(EntityHandle.class);
 
         entityHandle.constructor(entityData);
 
         return entityHandle;
+    }
+
+    // Outfit Parsing \\
+
+    private short[] parseOutfit(ArpgObjectStruct arpg) {
+
+        if (!ArpgUtility.hasArray(arpg, EntitySetting.ENTITY_KEY_OUTFIT))
+            return new short[0];
+
+        return lootTableManager.getLootTableIDsFromLootTableNames(arpg.getAsArray(EntitySetting.ENTITY_KEY_OUTFIT));
     }
 
     // Combat Parsing \\

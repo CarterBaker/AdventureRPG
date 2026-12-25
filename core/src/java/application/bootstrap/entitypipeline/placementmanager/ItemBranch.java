@@ -129,9 +129,13 @@ class ItemBranch extends BranchPackage {
             EntityInstance entityInstance,
             boolean valid,
             PlacementPreviewStruct placementPreviewStruct) {
+
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
+
         placementPreviewStruct.setItem(
                 valid,
-                entityInstance.getInventoryHandle().getMainHand().getItemDefinitionHandle(),
+                itemInstance.getItemDefinitionHandle(),
+                itemInstance.getLook(),
                 worldItemPlacementStruct.getChunkCoordinate(),
                 worldItemPlacementStruct.getPackedPosition());
     }

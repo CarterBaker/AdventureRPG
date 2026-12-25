@@ -118,6 +118,46 @@ public class ProgressionManager extends ManagerPackage {
         entityInstance.getConductHandle().setIdentity(identity);
     }
 
+    public void restoreLevel(EntityInstance entityInstance, int level, double progress, int unspentPoints) {
+        experienceBranch.restore(entityInstance, level, progress, unspentPoints);
+    }
+
+    public void restoreAttribute(EntityInstance entityInstance, short attributeID, int value) {
+        attributeBranch.restore(entityInstance, attributeID, value);
+    }
+
+    public void restoreTrade(
+            EntityInstance entityInstance,
+            short tradeID,
+            float value,
+            float peak,
+            double lastUsedTime,
+            double settledTime) {
+        proficiencyBranch.restoreTrade(entityInstance, tradeID, value, peak, lastUsedTime, settledTime);
+    }
+
+    public void restoreSkill(
+            EntityInstance entityInstance,
+            short skillID,
+            float value,
+            float peak,
+            double lastUsedTime,
+            double settledTime) {
+        proficiencyBranch.restoreSkill(entityInstance, skillID, value, peak, lastUsedTime, settledTime);
+    }
+
+    public void restoreMorality(EntityInstance entityInstance, float morality) {
+        conductBranch.restoreMorality(entityInstance, morality, getTime());
+    }
+
+    public void restoreDeed(EntityInstance entityInstance, short deedID, int count) {
+        conductBranch.restoreDeed(entityInstance, deedID, count);
+    }
+
+    public void restoreProfession(EntityInstance entityInstance, short professionID, boolean active) {
+        careerBranch.restore(entityInstance, professionID, active);
+    }
+
     public void raiseBeing(EntityInstance entityInstance, int level, short professionID) {
 
         ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();

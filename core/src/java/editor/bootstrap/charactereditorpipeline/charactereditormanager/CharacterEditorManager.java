@@ -14,6 +14,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -47,7 +48,9 @@ import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.toolpipeline.ToolSetting;
+import editor.bootstrap.toolpipeline.tool.TypedNumberStruct;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -55,6 +58,7 @@ import editor.bootstrap.toolpipeline.util.ToolOption;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
@@ -76,7 +80,8 @@ public class CharacterEditorManager extends ManagerPackage {
      * built and is colored, made as one of the race's genders at a time in
      * the model that gender requires. Races are ARPG entries owned by
      * InfoManager: selecting one there opens it here, as does selecting an
-     * entity, which opens the race it is made of; every edit goes back
+     * entity, which opens the race it is made of, or an item pattern, whose
+     * parts are listed to be worked one at a time; every edit goes back
      * through it, and every change to an open race, made here or in the
      * Info Panel, rebuilds its preview live. The Mesh, Sculpt and Weights
      * modes edit the rigged mesh of the part picked — the body or a default
@@ -140,10 +145,12 @@ public class CharacterEditorManager extends ManagerPackage {
     private CharacterFurBranch characterFurBranch;
     private CharacterStateBranch characterStateBranch;
     private StampManager stampManager;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private Object2ObjectOpenHashMap<String, CharacterDocumentInstance> raceName2CharacterDocument;
     private Object2ObjectOpenHashMap<String, CharacterDocumentInstance> modelName2CharacterDocument;
+    private Object2ObjectOpenHashMap<String, CharacterDocumentInstance> itemPatternName2CharacterDocument;
 
     // Active
     private CharacterDocumentInstance activeCharacterDocumentInstance;
@@ -262,12 +269,14 @@ public class CharacterEditorManager extends ManagerPackage {
         create(CharacterHairBranch.class);
         this.characterPlacementBranch = create(CharacterPlacementBranch.class);
         this.characterGraftBranch = create(CharacterGraftBranch.class);
+        create(CharacterStampBranch.class);
         this.characterFurBranch = create(CharacterFurBranch.class);
         this.characterStateBranch = create(CharacterStateBranch.class);
 
         // Palette
         this.raceName2CharacterDocument = new Object2ObjectOpenHashMap<>();
         this.modelName2CharacterDocument = new Object2ObjectOpenHashMap<>();
+        this.itemPatternName2CharacterDocument = new Object2ObjectOpenHashMap<>();
 
         // Active
         this.mode = CharacterEditorMode.APPEARANCE;
@@ -322,6 +331,7 @@ public class CharacterEditorManager extends ManagerPackage {
         this.meshManager = get(MeshManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.stampManager = get(StampManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -335,6 +345,9 @@ public class CharacterEditorManager extends ManagerPackage {
         infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_RACES, this::closeEntry);
         infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ENTITIES, this::openEntityRace);
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ENTITIES, this::openEntityRace);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ITEM_PATTERNS, this::openItemPattern);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ITEM_PATTERNS, this::refreshItemPattern);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ITEM_PATTERNS, this::closeItemPattern);
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_RIGS, characterRigBranch::refreshEntry);
         infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, characterControlBranch::refreshEntry);
     }
@@ -425,6 +438,93 @@ public class CharacterEditorManager extends ManagerPackage {
 
         if (characterDocumentInstance != null && characterDocumentInstance == activeCharacterDocumentInstance)
             activate(null);
+    }
+
+    // Item Patterns \\
+
+    public void showItemPattern(String itemPatternName) {
+
+        InfoEntryStruct itemPatternInfoEntryStruct =
+                infoManager.findEntry(InfoSetting.INFO_SCHEMA_ITEM_PATTERNS, itemPatternName, itemPatternName);
+
+        if (itemPatternInfoEntryStruct != null)
+            openItemPattern(itemPatternInfoEntryStruct);
+    }
+
+    private void openItemPattern(InfoEntryStruct itemPatternInfoEntryStruct) {
+
+        String itemPatternName = itemPatternInfoEntryStruct.getEntryName();
+        CharacterDocumentInstance characterDocumentInstance = itemPatternName2CharacterDocument.get(itemPatternName);
+
+        if (characterDocumentInstance == null) {
+
+            characterDocumentInstance = characterWorkspaceBranch.openItemPattern(
+                    itemPatternName, collectPartMeshNames(itemPatternInfoEntryStruct.getArpg()));
+
+            if (characterDocumentInstance == null)
+                return;
+
+            itemPatternName2CharacterDocument.put(itemPatternName, characterDocumentInstance);
+            rebuildModelPreview(characterDocumentInstance);
+        }
+
+        if (characterDocumentInstance != activeCharacterDocumentInstance)
+            activate(characterDocumentInstance);
+    }
+
+    private void selectItemPart(String partMeshName) {
+
+        if (!characterWorkspaceBranch.showItemPart(activeCharacterDocumentInstance, partMeshName)) {
+            setStatusMessage(characterWorkspaceBranch.getRefusal());
+            return;
+        }
+
+        rebuildModelPreview(activeCharacterDocumentInstance);
+        activate(activeCharacterDocumentInstance);
+    }
+
+    private void refreshItemPattern(InfoEntryStruct itemPatternInfoEntryStruct) {
+
+        CharacterDocumentInstance characterDocumentInstance =
+                itemPatternName2CharacterDocument.get(itemPatternInfoEntryStruct.getEntryName());
+
+        if (characterDocumentInstance == null)
+            return;
+
+        characterDocumentInstance.setPartMeshNames(collectPartMeshNames(itemPatternInfoEntryStruct.getArpg()));
+        notifyChanged();
+    }
+
+    private void closeItemPattern(InfoEntryStruct itemPatternInfoEntryStruct) {
+
+        CharacterDocumentInstance characterDocumentInstance =
+                itemPatternName2CharacterDocument.remove(itemPatternInfoEntryStruct.getEntryName());
+
+        if (characterDocumentInstance != null && characterDocumentInstance == activeCharacterDocumentInstance)
+            activate(null);
+    }
+
+    private ObjectArrayList<String> collectPartMeshNames(ArpgObjectStruct itemPatternArpg) {
+
+        ObjectArrayList<String> partMeshNames = new ObjectArrayList<>();
+        ArpgArrayStruct partArray = itemPatternArpg.getAsArray(ItemSetting.ITEM_PATTERN_KEY_PARTS);
+
+        for (int part = 0; part < partArray.size(); part++) {
+
+            ArpgArrayStruct optionArray =
+                    partArray.get(part).getAsObject().getAsArray(ItemSetting.ITEM_PATTERN_KEY_OPTIONS);
+
+            for (int option = 0; option < optionArray.size(); option++) {
+
+                String meshName = ArpgUtility.getString(
+                        optionArray.get(option).getAsObject(), ItemSetting.ITEM_PATTERN_KEY_MESH, "");
+
+                if (characterMeshBranch.hasMeshFile(meshName) && !partMeshNames.contains(meshName))
+                    partMeshNames.add(meshName);
+            }
+        }
+
+        return partMeshNames;
     }
 
     // Models \\
@@ -593,7 +693,7 @@ public class CharacterEditorManager extends ManagerPackage {
     public boolean canImportModel() {
 
         if (activeCharacterDocumentInstance != null && activeCharacterDocumentInstance.isModel()
-                && !activeCharacterDocumentInstance.isBlank())
+                && !activeCharacterDocumentInstance.isBlank() && !activeCharacterDocumentInstance.isItemPattern())
             return true;
 
         setStatusMessage(CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_IMPORT_MODEL);
@@ -740,7 +840,7 @@ public class CharacterEditorManager extends ManagerPackage {
     private void moveModelToNewRig(boolean follow) {
 
         if (activeCharacterDocumentInstance == null || !activeCharacterDocumentInstance.isModel()
-                || activeCharacterDocumentInstance.isBlank()) {
+                || activeCharacterDocumentInstance.isBlank() || activeCharacterDocumentInstance.isItemPattern()) {
             setStatusMessage(CharacterEditorSetting.CHARACTER_RIG_MESSAGE_NEW_MODEL_ONLY);
             return;
         }
@@ -1041,6 +1141,11 @@ public class CharacterEditorManager extends ManagerPackage {
 
         characterSculptBranch.cancelTransform();
         characterMeshBranch.endShapeEdits();
+
+        if (activeCharacterDocumentInstance.isItemPattern()) {
+            selectItemPart(partKey);
+            return;
+        }
 
         this.activePartKey = partKey;
         this.requestedTransform = null;
@@ -1720,30 +1825,33 @@ public class CharacterEditorManager extends ManagerPackage {
         return true;
     }
 
-    public void paint(CharacterPaintStampStruct characterPaintStampStruct) {
+    public void paint(CharacterPaintStampStruct characterPaintStampStruct, EditorTool tool) {
 
         CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
 
         if (characterMeshDocumentInstance != null)
             characterPaintBranch.stamp(
-                    characterMeshDocumentInstance, characterPaintStampStruct, getPaintTool(), getBrushStrength());
+                    characterMeshDocumentInstance, characterPaintStampStruct, tool, getBrushStrength());
     }
 
     public void endPaint() {
         characterPaintBranch.endStroke();
     }
 
-    public void clickPaint(int faceIndex, float u, float v) {
+    public void fillPaint(int faceIndex) {
 
         CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
 
-        if (!mode.paintsMaps() || characterMeshDocumentInstance == null || faceIndex == EngineSetting.INDEX_NOT_FOUND)
-            return;
-
-        if (getPaintTool() == EditorTool.PICK)
-            characterPaintBranch.pick(characterMeshDocumentInstance, faceIndex, u, v);
-        else
+        if (mode.paintsMaps() && characterMeshDocumentInstance != null)
             characterPaintBranch.fill(characterMeshDocumentInstance, faceIndex, getBrushStrength());
+    }
+
+    public void pickPaint(int faceIndex, float u, float v) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        if (mode.paintsMaps() && characterMeshDocumentInstance != null)
+            characterPaintBranch.pick(characterMeshDocumentInstance, faceIndex, u, v);
     }
 
     public EditorTool getPaintTool() {
@@ -1806,16 +1914,45 @@ public class CharacterEditorManager extends ManagerPackage {
             characterUVBranch.box(characterMeshDocumentInstance, minU, minV, maxU, maxV, mode);
     }
 
-    public boolean beginUVTransform(float u, float v) {
+    public void clearUVSelection() {
 
         CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
 
-        return characterMeshDocumentInstance != null && !characterUVBranch.isTransforming()
-                && characterUVBranch.beginTransform(characterMeshDocumentInstance, getUVTool(), u, v);
+        if (characterMeshDocumentInstance != null && !characterUVBranch.isTransforming())
+            characterUVBranch.clearSelection(characterMeshDocumentInstance);
     }
 
-    public void updateUVTransform(float u, float v) {
-        characterUVBranch.updateTransform(u, v);
+    public boolean resolveUVBounds(Vector4 out) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        return characterMeshDocumentInstance != null
+                && characterUVBranch.resolveSelectionBounds(characterMeshDocumentInstance, out);
+    }
+
+    public boolean beginUVTransform(CharacterEditorTransform transform, float u, float v) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        if (characterMeshDocumentInstance == null || characterUVBranch.isTransforming())
+            return false;
+
+        if (characterUVBranch.beginTransform(characterMeshDocumentInstance, transform, u, v))
+            return true;
+
+        setStatusMessage(CharacterEditorSetting.UV_MESSAGE_NO_CORNERS);
+
+        return false;
+    }
+
+    public void updateUVTransform(
+            float u,
+            float v,
+            int axis,
+            boolean snap,
+            TypedNumberStruct typedNumberStruct) {
+        characterUVBranch.updateTransform(u, v, axis, snap, typedNumberStruct);
+        setStatusMessage(transformText);
     }
 
     public void endUVTransform() {
@@ -1984,13 +2121,16 @@ public class CharacterEditorManager extends ManagerPackage {
     }
 
     public boolean armsStamp() {
-        return mode.placesParts() && toolManager.getTool(mode.getToolCanvas()) == EditorTool.BRUSH
-                && getActiveStamp() != null;
+        return mode.placesParts() && getActiveStamp() != null;
     }
 
     public boolean placesStamp() {
         return armsStamp() && activePartKey.equals(CharacterEditorSetting.CHARACTER_EDITOR_PART_BODY)
                 && !isPosePlaying();
+    }
+
+    public EditorTool getModeTool() {
+        return toolManager.getTool(mode.getToolCanvas());
     }
 
     public void disarmStamp() {
@@ -2100,7 +2240,7 @@ public class CharacterEditorManager extends ManagerPackage {
             characterFurBranch.lay(
                     characterMeshDocumentInstance, characterPartPlacementStruct, twinCharacterPartPlacementStruct);
         else
-            characterGraftBranch.graft(
+            characterGraftBranch.place(
                     characterMeshDocumentInstance, characterPartPlacementStruct, twinCharacterPartPlacementStruct);
 
         disarmStamp();
@@ -2191,18 +2331,14 @@ public class CharacterEditorManager extends ManagerPackage {
         return characterGroomBranch.getRevision();
     }
 
-    public boolean hasGroom() {
-        return characterGroomBranch.hasGroom();
-    }
-
     public EditorTool getHairTool() {
         return toolManager.getTool(ToolCanvas.CHARACTER_HAIR);
     }
 
     public void beginHairDraw(Vector3 point, Vector3 normal, int faceIndex) {
 
-        if (!refuseNoGroom())
-            characterGroomBranch.beginDraw(point, normal, resolveRootBone(faceIndex), getHairWidth());
+        startHair();
+        characterGroomBranch.beginDraw(point, normal, resolveRootBone(faceIndex), getHairWidth());
     }
 
     public void extendHairDraw(Vector3 point, Matrix4[] skinningMatrices) {
@@ -2219,15 +2355,26 @@ public class CharacterEditorManager extends ManagerPackage {
 
     public void placeHairStrand(Vector3 point, Vector3 normal, int faceIndex) {
 
-        if (!refuseNoGroom())
-            characterGroomBranch.place(
-                    point,
-                    normal,
-                    resolveRootBone(faceIndex),
-                    toolManager.getOption(ToolCanvas.CHARACTER_HAIR, ToolOption.LENGTH)
-                            * CharacterEditorSetting.CHARACTER_HAIR_LENGTH_UNIT,
-                    getHairWidth(),
-                    isMirror());
+        startHair();
+        characterGroomBranch.place(
+                point,
+                normal,
+                resolveRootBone(faceIndex),
+                toolManager.getOption(ToolCanvas.CHARACTER_HAIR, ToolOption.LENGTH)
+                        * CharacterEditorSetting.CHARACTER_HAIR_LENGTH_UNIT,
+                getHairWidth(),
+                isMirror());
+    }
+
+    private void startHair() {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = getActiveMeshDocument();
+
+        if (characterGroomBranch.hasGroom() || characterMeshDocumentInstance == null)
+            return;
+
+        characterGroomBranch.start(characterMeshDocumentInstance.getMesh().getRigHandle().getRigName());
+        setStatusMessage(CharacterEditorSetting.CHARACTER_HAIR_MESSAGE_MADE + characterGroomBranch.getGroomName());
     }
 
     public void pickHairMaterial(int strandIndex) {
@@ -2733,6 +2880,7 @@ public class CharacterEditorManager extends ManagerPackage {
     void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

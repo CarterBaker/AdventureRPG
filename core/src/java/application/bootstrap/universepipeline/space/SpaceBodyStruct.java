@@ -9,7 +9,7 @@ public class SpaceBodyStruct extends StructPackage {
 
     /*
      * One planet as it stands in its star system this frame: its place in
-     * metres from the star, its radius, the turn of its equator and the turn
+     * metres from the star, the path it keeps round it, its radius, the turn of its equator and the turn
      * of its ground, how far it has spun, and how high above its ground its
      * sky ends and space begins. SpaceManager moves every body of the system
      * round its star each frame.
@@ -25,6 +25,7 @@ public class SpaceBodyStruct extends StructPackage {
 
     // Orbit
     private final Vector3Double place;
+    private final Vector3Double path;
     private double starDistance;
 
     // Turn
@@ -46,6 +47,7 @@ public class SpaceBodyStruct extends StructPackage {
 
         // Orbit
         this.place = new Vector3Double();
+        this.path = new Vector3Double();
 
         // Turn
         this.equator = new Matrix3Double();
@@ -82,6 +84,10 @@ public class SpaceBodyStruct extends StructPackage {
 
     public Vector3Double getPlace() {
         return place;
+    }
+
+    public Vector3Double getPath() {
+        return path;
     }
 
     public double getStarDistance() {

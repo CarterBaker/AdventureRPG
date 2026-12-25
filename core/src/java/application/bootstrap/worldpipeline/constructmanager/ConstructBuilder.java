@@ -27,6 +27,7 @@ import application.bootstrap.worldpipeline.construct.ConstructFixedPlacementStru
 import application.bootstrap.worldpipeline.construct.ConstructFrequencyStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructPaletteEntryStruct;
+import application.bootstrap.worldpipeline.construct.ConstructPartStruct;
 import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
 import application.bootstrap.worldpipeline.construct.ConstructRulesStruct;
 import application.bootstrap.worldpipeline.construct.ConstructSpawnStruct;
@@ -86,12 +87,17 @@ class ConstructBuilder extends BuilderPackage {
      * here, so a malformed construct fails at boot. Its optional "parts", as an
      * editor stacks its layers, each lay "layers", "blocks", "furnishings" and
      * "spawns" of their own over the construct's, the first listed lowest and a
-     * later part winning a cell an earlier one lays; the palette is shared. Its
+     * later part winning a cell an earlier one lays; the palette is shared. A
+     * part with a "chance" below 1 is laid over the rest only by that share of
+     * the construct's placements, so one piece varies from place to place. Its
      * "type" (simple unless named) says how it is placed, its "tags" the roles a
-     * layout may draw it for and its "weight" how often among the constructs
-     * sharing one. A road construct lays no blocks and holds its "road" instead:
-     * the width, weighted surface, shoulder, base, clearance, grade, bridge and
-     * tunnel, each block optionally in a block slot. Its "connectors" are the
+     * layout may draw it for, its "architectures" the building styles it occurs
+     * in, every one when it names none, and its "weight" how often it is drawn
+     * among the constructs sharing a tag. Its "foundation_block" carries it down
+     * to uneven ground, laid in its "foundation_slot" if it names one. A road
+     * construct lays no blocks and holds its "road" instead: the width, weighted
+     * surface, shoulder, base, clearance, grade, bridge and tunnel, each block
+     * optionally in a block slot. Its "connectors" are the
      * doorways a partial construct is joined to others through, each named once,
      * an entrance or an exit, cut for a "socket", its block an "offset" from the
      * origin and opening out of its "facing". Its "drawing", when it was drawn at
@@ -129,6 +135,8 @@ class ConstructBuilder extends BuilderPackage {
     private ObjectArrayList<DynamicGeometryType> blockGeometry;
     private ShortArrayList blockSlotIDs;
     private Long2IntOpenHashMap position2BlockIndex;
+    private Long2IntOpenHashMap partPosition2BlockIndex;
+    private Long2IntOpenHashMap layingPosition2BlockIndex;
 
     // Floor Accumulation
     private IntArrayList floorCellX;
@@ -161,6 +169,8 @@ class ConstructBuilder extends BuilderPackage {
         this.blockSlotIDs = new ShortArrayList();
         this.position2BlockIndex = new Long2IntOpenHashMap();
         this.position2BlockIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+        this.partPosition2BlockIndex = new Long2IntOpenHashMap();
+        this.partPosition2BlockIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
 
         // Floor Accumulation
         this.floorCellX = new IntArrayList();
@@ -205,6 +215,7 @@ class ConstructBuilder extends BuilderPackage {
 
         ConstructType type = ConstructType.read(arpg);
         String[] tags = parseTags(arpg);
+        ShortOpenHashSet architectureIDs = parseArchitectures(arpg);
         float weight = ArpgUtility.getFloat(arpg, WorldSetting.CONSTRUCT_KEY_WEIGHT,
                 WorldSetting.DEFAULT_CONSTRUCT_WEIGHT);
 
@@ -221,6 +232,10 @@ class ConstructBuilder extends BuilderPackage {
         parseBlocks(arpg, constructName, origin);
         parseParts(arpg, constructName, origin);
         layDrawing(arpg, constructName, origin);
+
+        int certainBlockCount = blockIDs.size();
+        ObjectArrayList<ArpgObjectStruct> chancedPartsArpg = collectChancedParts(arpg, constructName);
+        int[] partEndBlocks = layChancedParts(chancedPartsArpg, constructName, origin);
 
         if (blockIDs.isEmpty() != (type == ConstructType.ROAD))
             throwException("Construct \"" + constructName + "\" is " + type.name().toLowerCase()
@@ -243,7 +258,7 @@ class ConstructBuilder extends BuilderPackage {
         int[] footprintSideColors = new int[width * depth];
 
         buildFootprint(
-                minOffsetX, minOffsetZ, width,
+                certainBlockCount, minOffsetX, minOffsetZ, width,
                 footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors);
 
         int yOffsetBlocks = ArpgUtility.getInt(
@@ -253,9 +268,13 @@ class ConstructBuilder extends BuilderPackage {
         short foundationBlockID = foundation
                 ? parseFoundationBlockID(arpg, constructName)
                 : EngineSetting.REGISTRY_RESERVED_ID;
+        short foundationSlotID = foundation && arpg.has(WorldSetting.CONSTRUCT_KEY_FOUNDATION_SLOT)
+                ? architectureManager.registerBlockSlotName(
+                        arpg.get(WorldSetting.CONSTRUCT_KEY_FOUNDATION_SLOT).getAsString(), constructName)
+                : EngineSetting.REGISTRY_RESERVED_ID;
         boolean clearTerrain = ArpgUtility.getBoolean(arpg, WorldSetting.CONSTRUCT_KEY_CLEAR_TERRAIN, false);
         int[] openTopOffsetY = ArpgUtility.getBoolean(arpg, WorldSetting.CONSTRUCT_KEY_OPEN_TO_SKY, false)
-                ? buildOpenTops(minOffsetX, minOffsetZ, width, depth)
+                ? buildOpenTops(certainBlockCount, minOffsetX, minOffsetZ, width, depth)
                 : null;
 
         Direction3Vector front = parseFront(arpg, constructName);
@@ -268,12 +287,12 @@ class ConstructBuilder extends BuilderPackage {
                     origin, furnishings);
 
         if (ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_PARTS))
-            for (ArpgElementStruct part : arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_PARTS)) {
-                furnishings.addAll(FurnishingArpgUtility.parseSlots(
-                        part.getAsObject(), WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructName, furnishingManager,
-                        lootTableManager));
-                spawns.addAll(parseSpawns(part.getAsObject(), constructName));
-            }
+            for (ArpgElementStruct part : arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_PARTS))
+                if (getPartChance(part.getAsObject(), constructName) == 1f)
+                    parsePartContents(part.getAsObject(), constructName, furnishings, spawns);
+
+        ConstructPartStruct[] parts = buildParts(
+                chancedPartsArpg, certainBlockCount, partEndBlocks, constructName, furnishings, spawns);
 
         String householdNpcName = ArpgUtility.getString(arpg, WorldSetting.CONSTRUCT_KEY_HOUSEHOLD,
                 WorldSetting.CONSTRUCT_HOUSEHOLD_NONE);
@@ -288,7 +307,7 @@ class ConstructBuilder extends BuilderPackage {
             throwException("Construct \"" + constructName + "\" lets " + lodgingRooms
                     + " rooms — \"lodging\" must be 0 or more.");
 
-        buildFloorCells(furnishings);
+        buildFloorCells(certainBlockCount, openTopOffsetY != null, furnishings);
 
         if (lodgingRooms > 0 && floorCellX.isEmpty())
             throwException("Construct \"" + constructName + "\" lets rooms but has no floor cell — an inn needs a "
@@ -316,16 +335,17 @@ class ConstructBuilder extends BuilderPackage {
 
         return new ConstructData(
                 constructName, constructID, RegistryUtility.toNameSeed(constructName),
-                type, tags, weight, constructRoadStruct,
+                type, tags, architectureIDs, weight, constructRoadStruct,
                 offsetX.toIntArray(), offsetY.toIntArray(), offsetZ.toIntArray(),
                 blockIDs.toShortArray(), blockOrientations.toShortArray(), blockMasks.toByteArray(),
                 blockCoverages.toShortArray(),
                 blockContents.toShortArray(),
                 blockGeometry.toArray(new DynamicGeometryType[0]),
                 blockSlotIDs.toShortArray(),
+                certainBlockCount, parts,
                 minOffsetX, maxOffsetX, min(offsetY), max(offsetY), minOffsetZ, maxOffsetZ, horizontalReachBlocks,
                 footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors,
-                yOffsetBlocks, foundationBlockID, foundation, clearTerrain, openTopOffsetY,
+                yOffsetBlocks, foundationBlockID, foundationSlotID, foundation, clearTerrain, openTopOffsetY,
                 front, furnishings, spawns,
                 householdNpcName, householdNpcID, lodgingRooms, commons,
                 floorCellX.toIntArray(), floorCellY.toIntArray(), floorCellZ.toIntArray(),
@@ -348,6 +368,22 @@ class ConstructBuilder extends BuilderPackage {
                 tags.add(element.getAsString());
 
         return tags.toArray(new String[0]);
+    }
+
+    // Architecture Parsing \\
+
+    private ShortOpenHashSet parseArchitectures(ArpgObjectStruct arpg) {
+
+        ShortOpenHashSet architectureIDs = new ShortOpenHashSet();
+
+        if (!ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_ARCHITECTURES))
+            return architectureIDs;
+
+        for (ArpgElementStruct element : arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_ARCHITECTURES))
+            architectureIDs.add(architectureManager.getArchitectureHandleFromArchitectureName(
+                    element.getAsString()).getArchitectureID());
+
+        return architectureIDs;
     }
 
     // Road Parsing \\
@@ -657,9 +693,100 @@ class ConstructBuilder extends BuilderPackage {
             return;
 
         for (ArpgElementStruct part : arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_PARTS)) {
+
+            if (getPartChance(part.getAsObject(), constructName) < 1f)
+                continue;
+
             parseLayers(part.getAsObject(), constructName, origin);
             parseBlocks(part.getAsObject(), constructName, origin);
         }
+    }
+
+    private float getPartChance(ArpgObjectStruct partArpg, String constructName) {
+
+        float chance = ArpgUtility.getFloat(partArpg, WorldSetting.CONSTRUCT_KEY_CHANCE, 1f);
+
+        if (chance <= 0f || chance > 1f)
+            throwException("Construct \"" + constructName + "\" part \"chance\" " + chance
+                    + " — a part is laid at a chance greater than 0 and no more than 1.");
+
+        return chance;
+    }
+
+    private ObjectArrayList<ArpgObjectStruct> collectChancedParts(ArpgObjectStruct arpg, String constructName) {
+
+        ObjectArrayList<ArpgObjectStruct> chancedPartsArpg = new ObjectArrayList<>();
+
+        if (!ArpgUtility.hasArray(arpg, WorldSetting.CONSTRUCT_KEY_PARTS))
+            return chancedPartsArpg;
+
+        for (ArpgElementStruct part : arpg.getAsArray(WorldSetting.CONSTRUCT_KEY_PARTS))
+            if (getPartChance(part.getAsObject(), constructName) < 1f)
+                chancedPartsArpg.add(part.getAsObject());
+
+        if (chancedPartsArpg.size() > Long.SIZE)
+            throwException("Construct \"" + constructName + "\" has " + chancedPartsArpg.size()
+                    + " parts laid by chance — it may have at most " + Long.SIZE + ".");
+
+        return chancedPartsArpg;
+    }
+
+    private int[] layChancedParts(
+            ObjectArrayList<ArpgObjectStruct> chancedPartsArpg,
+            String constructName,
+            int[] origin) {
+
+        int[] partEndBlocks = new int[chancedPartsArpg.size()];
+
+        this.layingPosition2BlockIndex = partPosition2BlockIndex;
+
+        for (int i = 0; i < partEndBlocks.length; i++) {
+
+            partPosition2BlockIndex.clear();
+            parseLayers(chancedPartsArpg.get(i), constructName, origin);
+            parseBlocks(chancedPartsArpg.get(i), constructName, origin);
+            partEndBlocks[i] = blockIDs.size();
+        }
+
+        return partEndBlocks;
+    }
+
+    private ConstructPartStruct[] buildParts(
+            ObjectArrayList<ArpgObjectStruct> chancedPartsArpg,
+            int certainBlockCount,
+            int[] partEndBlocks,
+            String constructName,
+            ObjectArrayList<FurnishingSlotStruct> furnishings,
+            ObjectArrayList<ConstructSpawnStruct> spawns) {
+
+        ConstructPartStruct[] parts = new ConstructPartStruct[partEndBlocks.length];
+
+        for (int i = 0; i < parts.length; i++) {
+
+            int firstFurnishing = furnishings.size();
+            int firstSpawn = spawns.size();
+
+            parsePartContents(chancedPartsArpg.get(i), constructName, furnishings, spawns);
+
+            parts[i] = new ConstructPartStruct(
+                    getPartChance(chancedPartsArpg.get(i), constructName),
+                    i == 0 ? certainBlockCount : partEndBlocks[i - 1], partEndBlocks[i],
+                    firstFurnishing, furnishings.size(),
+                    firstSpawn, spawns.size());
+        }
+
+        return parts;
+    }
+
+    private void parsePartContents(
+            ArpgObjectStruct partArpg,
+            String constructName,
+            ObjectArrayList<FurnishingSlotStruct> furnishings,
+            ObjectArrayList<ConstructSpawnStruct> spawns) {
+
+        furnishings.addAll(FurnishingArpgUtility.parseSlots(
+                partArpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructName, furnishingManager, lootTableManager));
+        spawns.addAll(parseSpawns(partArpg, constructName));
     }
 
     // Drawing Parsing \\
@@ -784,6 +911,7 @@ class ConstructBuilder extends BuilderPackage {
         blockGeometry.clear();
         blockSlotIDs.clear();
         position2BlockIndex.clear();
+        this.layingPosition2BlockIndex = position2BlockIndex;
     }
 
     private void parseBlocks(ArpgObjectStruct arpg, String constructName, int[] origin) {
@@ -863,7 +991,7 @@ class ConstructBuilder extends BuilderPackage {
 
         BlockHandle blockHandle = constructPaletteEntryStruct.getBlockHandle();
         long position = Coordinate3Long.pack(x, y, z);
-        int index = position2BlockIndex.get(position);
+        int index = layingPosition2BlockIndex.get(position);
 
         if (index != EngineSetting.INDEX_NOT_FOUND) {
             blockIDs.set(index, blockHandle.getBlockID());
@@ -880,7 +1008,7 @@ class ConstructBuilder extends BuilderPackage {
             throwException("Construct \"" + constructName + "\" declares more than "
                     + WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT + " blocks.");
 
-        position2BlockIndex.put(position, blockIDs.size());
+        layingPosition2BlockIndex.put(position, blockIDs.size());
 
         offsetX.add(x);
         offsetY.add(y);
@@ -1017,14 +1145,14 @@ class ConstructBuilder extends BuilderPackage {
 
     // Footprint \\
 
-    private int[] buildOpenTops(int minOffsetX, int minOffsetZ, int width, int depth) {
+    private int[] buildOpenTops(int certainBlockCount, int minOffsetX, int minOffsetZ, int width, int depth) {
 
         int[] topOffsetY = new int[width * depth];
         boolean[] topOpen = new boolean[width * depth];
 
         Arrays.fill(topOffsetY, Integer.MIN_VALUE);
 
-        for (int i = 0; i < blockIDs.size(); i++) {
+        for (int i = 0; i < certainBlockCount; i++) {
 
             int column = (offsetZ.getInt(i) - minOffsetZ) * width + offsetX.getInt(i) - minOffsetX;
             int y = offsetY.getInt(i);
@@ -1044,6 +1172,7 @@ class ConstructBuilder extends BuilderPackage {
     }
 
     private void buildFootprint(
+            int certainBlockCount,
             int minOffsetX,
             int minOffsetZ,
             int width,
@@ -1058,7 +1187,7 @@ class ConstructBuilder extends BuilderPackage {
 
         Arrays.fill(lowOffsetY, Integer.MAX_VALUE);
 
-        for (int i = 0; i < blockIDs.size(); i++) {
+        for (int i = 0; i < certainBlockCount; i++) {
 
             int column = (offsetZ.getInt(i) - minOffsetZ) * width + offsetX.getInt(i) - minOffsetX;
 
@@ -1264,7 +1393,10 @@ class ConstructBuilder extends BuilderPackage {
 
     // Floor \\
 
-    private void buildFloorCells(ObjectArrayList<FurnishingSlotStruct> furnishings) {
+    private void buildFloorCells(
+            int certainBlockCount,
+            boolean openToSky,
+            ObjectArrayList<FurnishingSlotStruct> furnishings) {
 
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
         int maxOffsetY = max(offsetY);
@@ -1283,7 +1415,11 @@ class ConstructBuilder extends BuilderPackage {
                     Math.floorDiv(furnishingSlotStruct.getCornerZ(), resolution)));
         }
 
-        for (int i = 0; i < blockIDs.size(); i++) {
+        for (int i = certainBlockCount; i < blockIDs.size(); i++)
+            if (blockGeometry.get(i) != DynamicGeometryType.NONE)
+                furnishedCells.add(Coordinate3Long.pack(offsetX.getInt(i), offsetY.getInt(i), offsetZ.getInt(i)));
+
+        for (int i = 0; i < certainBlockCount; i++) {
 
             int x = offsetX.getInt(i);
             int y = offsetY.getInt(i) + 1;
@@ -1298,6 +1434,33 @@ class ConstructBuilder extends BuilderPackage {
             floorCellY.add(y);
             floorCellZ.add(z);
         }
+
+        if (openToSky)
+            keepLowestFloor();
+    }
+
+    private void keepLowestFloor() {
+
+        int lowestY = Integer.MAX_VALUE;
+        int kept = 0;
+
+        for (int i = 0; i < floorCellY.size(); i++)
+            lowestY = Math.min(lowestY, floorCellY.getInt(i));
+
+        for (int i = 0; i < floorCellY.size(); i++) {
+
+            if (floorCellY.getInt(i) != lowestY)
+                continue;
+
+            floorCellX.set(kept, floorCellX.getInt(i));
+            floorCellY.set(kept, lowestY);
+            floorCellZ.set(kept, floorCellZ.getInt(i));
+            kept++;
+        }
+
+        floorCellX.size(kept);
+        floorCellY.size(kept);
+        floorCellZ.size(kept);
     }
 
     private boolean isOpen(int x, int y, int z) {

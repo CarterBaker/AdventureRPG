@@ -143,15 +143,15 @@ public class FontInstance extends InstancePackage {
 
         fittedWidth = maxWidth;
 
-        if (textWidth <= maxWidth)
+        if (textWidth <= maxWidth + MenuSetting.FONT_FIT_SLACK || glyphCount <= MenuSetting.FONT_ELLIPSIS.length())
             return;
 
         float letterSpacing = letterSpacing();
         float ellipsisWidth = measureText(MenuSetting.FONT_ELLIPSIS, letterSpacing);
         int kept = glyphCount;
-        float cursorX = 0f;
+        float cursorX;
 
-        while (kept > 0) {
+        while (true) {
 
             int base = (kept - 1) * MenuSetting.FONT_FLOATS_PER_INSTANCE;
 
@@ -159,11 +159,10 @@ public class FontInstance extends InstancePackage {
                     glyphLayout[base + MenuSetting.FONT_GLYPH_X] + glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH]
                     + letterSpacing;
 
-            if (cursorX + ellipsisWidth <= maxWidth)
+            if (kept == 1 || cursorX + ellipsisWidth <= maxWidth)
                 break;
 
             kept--;
-            cursorX = 0f;
         }
 
         glyphCount = kept;

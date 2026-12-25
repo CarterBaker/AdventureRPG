@@ -38,6 +38,7 @@ public class CharacterPartPlacementStruct extends StructPackage {
     private String side;
     private boolean onLoop;
     private boolean root;
+    private boolean bound;
     private int attachPoint;
 
     // Transform
@@ -92,6 +93,7 @@ public class CharacterPartPlacementStruct extends StructPackage {
         this.refusal = null;
         this.onLoop = false;
         this.root = false;
+        this.bound = false;
         this.mirrored = false;
         this.hostBoneName = null;
         this.side = "";
@@ -118,6 +120,7 @@ public class CharacterPartPlacementStruct extends StructPackage {
         this.side = otherCharacterPartPlacementStruct.side;
         this.onLoop = otherCharacterPartPlacementStruct.onLoop;
         this.root = otherCharacterPartPlacementStruct.root;
+        this.bound = otherCharacterPartPlacementStruct.bound;
         this.attachPoint = otherCharacterPartPlacementStruct.attachPoint;
         this.transform.set(otherCharacterPartPlacementStruct.transform);
         this.rotation.set(otherCharacterPartPlacementStruct.rotation);
@@ -145,6 +148,10 @@ public class CharacterPartPlacementStruct extends StructPackage {
 
     public void setRoot(boolean root) {
         this.root = root;
+    }
+
+    public void setBound(boolean bound) {
+        this.bound = bound;
     }
 
     public void setMirrored(boolean mirrored) {
@@ -231,6 +238,10 @@ public class CharacterPartPlacementStruct extends StructPackage {
         return root;
     }
 
+    public boolean isBound() {
+        return bound;
+    }
+
     public int getAttachPoint() {
         return attachPoint;
     }
@@ -268,6 +279,6 @@ public class CharacterPartPlacementStruct extends StructPackage {
     }
 
     public boolean joinsAtOnce() {
-        return root || stampHandle != null && stampHandle.hasFur();
+        return root || bound || stampHandle != null && stampHandle.hasFur();
     }
 }

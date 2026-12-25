@@ -53,6 +53,7 @@ import editor.bootstrap.recorderpipeline.recording.RecordingTransitionStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingViewStruct;
 import editor.bootstrap.recorderpipeline.recording.VideoFormat;
 import editor.bootstrap.recorderpipeline.util.RecordingCurveUtility;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
@@ -219,6 +220,7 @@ public class RecorderManager extends ManagerPackage {
     private RecordingFilterBranch recordingFilterBranch;
     private InstrumentManager instrumentManager;
     private InfoManager infoManager;
+    private EditorMessageManager editorMessageManager;
 
     // Directory
     private File mediaDirectory;
@@ -468,6 +470,7 @@ public class RecorderManager extends ManagerPackage {
         this.transitionManager = get(TransitionManager.class);
         this.instrumentManager = get(InstrumentManager.class);
         this.infoManager = get(InfoManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -5469,6 +5472,7 @@ public class RecorderManager extends ManagerPackage {
     private void setStatus(String statusText) {
 
         this.statusText = statusText;
+        editorMessageManager.report(statusText);
         revision++;
     }
 

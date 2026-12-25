@@ -132,7 +132,9 @@ class SettlementWorksBranch extends BranchPackage {
                 int localZ = GlobeUtility.turnCellZ(cellX, cellZ, -turns, EngineSetting.CHUNK_SIZE);
                 int topY = worldGenerationManager.getColumnGroundHeight(chunkCoordinate, localX, localZ);
 
-                ChunkWriteUtility.clearColumn(subChunks, localX, Math.max(1, topY - depth + 1), topY, localZ);
+                ChunkWriteUtility.clearColumn(
+                        subChunks, localX, Math.max(1, topY - depth + 1),
+                        worldGenerationManager.getColumnSurfaceTopY(chunkCoordinate, localX, localZ), localZ);
             }
     }
 

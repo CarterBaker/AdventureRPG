@@ -18,7 +18,8 @@ public class CharacterEditorModeSystem extends SystemPackage {
      * race's rig for a tab that takes them, the Body holding every region nested under it, and the paint layers of the
      * map painted, top first, for the Paint tab. While the window is the active window, and whenever a layer is picked
      * for it, its region and mode are handed to the editor, so the Properties tab follows the window worked in last.
-     * The window draws its preview in its own mode whatever the editor's is.
+     * The window draws its preview in its own mode whatever the editor's is, and isWorkedIn() tells whether the two
+     * are the same, so of several tabs open only the one worked in takes a transform asked for.
      */
 
     // Internal
@@ -124,6 +125,10 @@ public class CharacterEditorModeSystem extends SystemPackage {
     }
 
     // Accessible \\
+
+    public boolean isWorkedIn() {
+        return characterEditorManager.getMode() == mode;
+    }
 
     public CharacterEditorMode getMode() {
         return mode;

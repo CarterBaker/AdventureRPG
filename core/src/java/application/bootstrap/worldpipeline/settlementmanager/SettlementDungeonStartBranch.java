@@ -38,7 +38,8 @@ class SettlementDungeonStartBranch extends BranchPackage implements SettlementSt
     public void run(SettlementPlanAsyncContainer scratch, LayoutStepStruct layoutStepStruct) {
 
         ConstructHandle constructHandle = constructManager.drawConstruct(
-                ConstructType.PARTIAL, layoutStepStruct.getRole(), scratch.layoutRandomStruct.next());
+                ConstructType.PARTIAL, layoutStepStruct.getRole(),
+                scratch.layoutDraftStruct.getArchitectureHandle(), scratch.layoutRandomStruct.next());
 
         if (constructHandle == null)
             return;

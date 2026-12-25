@@ -5,6 +5,7 @@ import java.util.Arrays;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.stat.StatHandle;
@@ -21,7 +22,8 @@ class GearBranch extends BranchPackage {
     /*
      * Gear for ProgressionManager. forge() gives a new piece of gear its
      * level, rolls its tier and draws its bonuses — distinct stats picked by
-     * their bonus weights, each worth part to all of its stat's bonus value —
+     * their bonus weights, each worth part to all of its stat's bonus value, and the look
+     * of an item made to a pattern —
      * every draw salted from the seed given, so the same seed always forges
      * the same piece. A gear stat is its definition's value plus its bonuses,
      * times its tier's multiplier and its condition's factor; a scaled stat is
@@ -69,6 +71,9 @@ class GearBranch extends BranchPackage {
         int bonusCount = tierManager.getTierHandleFromTierID(tierID).getBonusCount();
         short[] bonusStatIDs = new short[bonusCount];
         float[] bonusValues = new float[bonusCount];
+        long look = itemInstance.getItemDefinitionHandle().hasItemPattern()
+                ? itemInstance.getItemDefinitionHandle().getItemPatternHandle().rollLook(seed, tierID)
+                : ItemSetting.ITEM_LOOK_DEFAULT;
         int rolled = 0;
 
         prepareBonusWeights();
@@ -92,11 +97,11 @@ class GearBranch extends BranchPackage {
 
         if (rolled == 0)
             itemInstance.forge(
-                    Math.max(ProgressionSetting.LEVEL_START, level), tierID,
+                    Math.max(ProgressionSetting.LEVEL_START, level), tierID, look,
                     ProgressionSetting.GEAR_BONUS_IDS_NONE, ProgressionSetting.GEAR_BONUS_VALUES_NONE);
         else
             itemInstance.forge(
-                    Math.max(ProgressionSetting.LEVEL_START, level), tierID,
+                    Math.max(ProgressionSetting.LEVEL_START, level), tierID, look,
                     Arrays.copyOf(bonusStatIDs, rolled), Arrays.copyOf(bonusValues, rolled));
     }
 

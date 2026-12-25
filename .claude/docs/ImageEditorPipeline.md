@@ -1,20 +1,22 @@
 # ImageEditorPipeline
 
-Where the Image Editor and the Palette tab's maps live, which method owns each operation, and the traps. Read it before touching
-the Image Editor, the Palette tab's maps, map generation, layered images or the New Image dialog. `.claude/CLAUDE.md` still
-applies in full.
+Where the Image Editor and the Palette tab's maps live, which method owns each operation, and the traps. Read it before
+touching the Image Editor, the Palette tab's maps, map generation, layered images or the New Image dialog.
+`.claude/CLAUDE.md` still applies in full.
 
 ---
 
 ## What it is
 
-The Image Editor (Textures menu) paints layered images the way Krita and Photoshop do: File, New names an image and
-sets its size and background; its layers are listed in the Layers tab (the New, Move Up, Move Down, Rename and Delete
-icons at its foot); the Tools tab's tools (Brush, Erase, Smooth, Swirl, Scatter, Fill, Pick),
-the Brushes tab's brush and the Palette's colour paint the layer picked; the Palette tab lists every map the image may
-carry, and Generate and Clear under the picked map's settings make and erase it. An image is one `.arpg` file in
-the workspace, `Documents/My Games/AdventureRPG/bin/Assets/Images/`: New names it, sets its size and writes it at once,
-and File, Open picks one there in the system's file dialog.
+The Image Editor (Textures menu) paints layered images the way Krita and Photoshop do: File, New names an image and sets
+its size and background; its layers are listed in the Layers tab (the New, Move Up, Move Down, Rename and Delete icons
+at its foot); the Tools tab's tools (Brush, Erase, Smooth, Swirl, Scatter, Fill, Pick), the Brushes tab's brush and the
+Palette's colour paint the layer picked; the Palette tab lists every map the image may carry, and Generate and Clear
+under the picked map's settings make and erase it. An image is one `.arpg` file in the workspace, `Documents/My
+Games/AdventureRPG/bin/Assets/Images/`: New names it, sets its size and writes it at once, and File, Open picks one
+there in the system's file dialog. A press on the canvas with no image open asks for a new one the same way. Ctrl makes
+a stroke of the Brush erase, Shift lays a straight line from where the last stroke ended, and Alt picks the colour under
+the pointer whatever the tool (`ImageEditorToolSystem`).
 
 ## One model for every painted image
 
@@ -48,11 +50,11 @@ and File, Open picks one there in the system's file dialog.
 - **Fixed palettes.** `ImageColorUtility.quantize` gives the entry of an RGB palette nearest a colour and
   `toPaletteColor` its opaque RGBA; `fromARGB` / `toARGB` cross to Java's images. Ship designs are held to
   `SHIP_DESIGN_PALETTE` through them (see `.claude/docs/Vehicle.md`, Designs).
-- **The maps in the Palette tab** (`propertiespipeline/propertiesmanager/ImagePaletteSystem`, under the colour wheel) follow the
-  window worked in last that has a palette, tracked by `PropertiesManager.getPalette` as the Properties tab's provider
-  is; every `PaletteRowSource` offering `PaletteContent.IMAGE` lists its maps there (`buildPaletteRows`): the Image
-  Editor, the UV Editor and the character Paint and UV tabs. Rows come from `MapRowUtility` for both, so the layout is one: map entries (generated ones
-  marked), the picked map's settings, Generate, Clear.
+- **The maps in the Palette tab** (`propertiespipeline/propertiesmanager/ImagePaletteSystem`, under the colour wheel)
+  follow the window worked in last that has a palette, tracked by `PropertiesManager.getPalette` as the Properties tab's
+  provider is; every `PaletteRowSource` offering `PaletteContent.IMAGE` lists its maps there (`buildPaletteRows`): the
+  Image Editor, the UV Editor and the character Paint and UV tabs. Rows come from `MapRowUtility` for both, so the
+  layout is one: map entries (generated ones marked), the picked map's settings, Generate, Clear.
 
 ## Code
 
@@ -63,10 +65,10 @@ and File, Open picks one there in the system's file dialog.
   under their labels below them. `ImageProjectInstance` is one image: its stack, composite document, map documents
   (null until generated), per-map settings, the map shown, and its undo and redo documents in order.
 - `editor.runtime.imageeditor.ImageEditorContext` (tool canvas `IMAGE_EDITOR`, layers, properties, maps, File menu
-  `FILE_MENU_IMAGE_EDITOR`) creates and forwards; in `imageeditormanager/`, `ImageEditorToolSystem` (pointer to pixels, rows top first), `ImageEditorRenderSystem`
-  (`ImageEditorShader` over the UV Editor's quad and vertex shader). The view is `UVEditorViewSystem`, the image's
-  longer side spanning its unit square; its constants are `CharacterEditorSetting.FLAT_VIEW_*`, its
-  uniform `EditorSetting.FLAT_VIEW_UNIFORM_UV_TO_CLIP`.
+  `FILE_MENU_IMAGE_EDITOR`) creates and forwards; in `imageeditormanager/`, `ImageEditorToolSystem` (pointer to pixels,
+  rows top first), `ImageEditorRenderSystem` (`ImageEditorShader` over the UV Editor's quad and vertex shader). The view
+  is `UVEditorViewSystem`, the image's longer side spanning its unit square; its constants are
+  `CharacterEditorSetting.FLAT_VIEW_*`, its uniform `EditorSetting.FLAT_VIEW_UNIFORM_UV_TO_CLIP`.
 - Menus: `ImageEditorBranch` (File and Edit actions, rows), `NewImageDialogBranch` (`menus/editor/NewImageDialog`:
   name, width, height, background), row templates in `menus/editor/ImageEditor` (`IMAGE_EDITOR_ROW_TEMPLATES`).
 - Character side: `CharacterMapBranch` (per-texture map settings, Generate, Clear through `writeMap`),

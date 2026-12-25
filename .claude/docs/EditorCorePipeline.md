@@ -44,6 +44,11 @@ The design these follow is `Editor.md`; the Image Editor has its own guide, `Ima
 - `TabDragManager` owns press and drag: a press released before the threshold is a click; past it the tab leaves the
   tree, floats, and each frame resolves a `DropTargetStruct` (window, leaf, `DropZone`); `TabDragLayoutStruct` is the
   zone rect maths.
+- `TabGroup` says what a tab is (window, panel, strip), given with its title in `registerTitle`; a new tab opens beside
+  the tabs of its own group.
+- `EditorMessageManager` (`editormessagemanager/`) holds the last thing any tool said. A manager's `setMessage` hands
+  its message on, and `EditorHintBarSystem` shows it whole for a few seconds before the keys return.
+- `EditorToolbarSystem` lays the menus out as every strip is, each as wide as its name.
 - `ActiveWindowManager` is the one owner of the active window, taken the moment `WindowManager` hands focus so the
   press that focused it acts the same frame. Windows are kept most recently active first.
 - `LayoutManager` writes the session layout at most once a frame after a change and restores it at start; named
@@ -62,6 +67,7 @@ The design these follow is `Editor.md`; the Image Editor has its own guide, `Ima
   keys and brush size keys all act on the target canvas. Only a value that moves counts as a change.
   `ToolStateBranch` writes the tools and the brush in use to a user file in the editor's bin directory, once either
   moves; numbers keep the panel's step precision. A missing or broken file starts from defaults.
+- `ToolsMenuSystem` folds each action group under its title; a value that moves is set on its row in place.
 - The Tools tab's labels and action keys for every editor (`ToolCanvas`) are `ToolSetting`'s; an action key the
   window's own code also reads is its tool pipeline's (`CharacterEditorSetting.CHARACTER_EDITOR_KEY_*`,
   `LayoutPlannerSetting.LAYOUT_PLANNER_KEY_*`, `RecorderSetting.RECORDER_KEY_*`), and `ToolCanvas` names that class.
@@ -73,10 +79,10 @@ The design these follow is `Editor.md`; the Image Editor has its own guide, `Ima
 ## Shortcuts (`shortcutpipeline`)
 
 Design and file format: `Shortcut.md`. Code: `ShortcutLoader` scans, `ShortcutBuilder` reads one tool's file
-(`SHORTCUT_KEY_*`), `ShortcutManager` dispatches. Each frame the active window's tool context is looked up, falling
-back to the nearest context it extends that names shortcuts, so a base class's file keys every tab built on it. The
-first shortcut pressed with exactly its modifiers runs. A modal gesture keeps every key; a dialog taking text keeps
-every key. A rebind replaces the Data in place under the same ID. `ShortcutUtility` is the one way a chord is written out.
+(`SHORTCUT_KEY_*`), `ShortcutManager` dispatches. Each frame the active window's tool context is looked up, falling back
+to the nearest context it extends that names shortcuts, so a base class's file keys every tab built on it. The first
+shortcut pressed with exactly its modifiers runs. A modal gesture keeps every key; a dialog taking text keeps every key.
+A rebind replaces the Data in place under the same ID. `ShortcutUtility` is the one way a chord is written out.
 
 ## File menu, Layers, Properties
 
@@ -85,9 +91,11 @@ every key. A rebind replaces the Data in place under the same ID. `ShortcutUtili
   leaves out is muted. `WorkspaceUtility` owns the workspace folders beside the saves and the system file picker.
 - `LayersManager` resolves the Layers tab target; `LayerNodeStruct` is one layer or group; `LayerEdit` lists the
   edits the tab's foot offers.
-- `PropertiesManager` resolves the Properties and Palette target. `PaletteRowUtility` is the one way a tool lists
-  schema entries as Palette rows; `PlannerFieldUtility` and `PlannerParameter` are the one path every planner's
-  numbers and choices are read, stepped, set and shown, straight in the content file.
+- `PropertiesManager` resolves the Properties and Palette target. A window whose rows are plain values returns a
+  `PropertyRowSource` (`PropertyRowProvider`), listed on the shared templates of `menus/editor/PropertyRows.arpg` and
+  answered by `PropertyRowBranch`; it needs no templates and no menu branch of its own. `PaletteRowUtility` is the one
+  way a tool lists schema entries as Palette rows; `PlannerFieldUtility` and `PlannerParameter` are the one path every
+  planner's numbers and choices are read, stepped, set and shown, straight in the content file.
 
 ## Info (`infopipeline`)
 
@@ -122,7 +130,8 @@ has not crashed, or on one when dropped there, or on the character tabs for a co
 
 ## Libraries
 
-- **Stamps.** `StampManager` owns every stamp (a body part with its own bones and join loops) and the one in use;
+- **Stamps.** `StampManager` owns every stamp (a body part with its own bones, neighbours, IK handles, springs,
+  colliders, animations and join loops) and the one in use;
   `StampBuilder` reads a stamp, its vectors keyed by `EngineSetting.AXIS_KEYS`; `StampRigUtility` lays the stamp's
   rig (host placeholder `STAMP_HOST_BONE` first); `StampThumbnailBranch` draws emblems; `StampImageBranch` lists the
   Image Editor's picture stamps.
@@ -196,6 +205,10 @@ order.
   panel is worked in.
 - A tab's close goes through its content's close guard; a window closed without asking (the OS closing it) skips it.
 - Layout restore must validate first: closing tabs before the file is known good loses the user's arrangement.
+- `NameDialogBranch` is the one text dialog. A text dialog's given text is selected at first; its mark element
+  (`name_dialog_mark` in `EditorWindow.arpg`) shows the selection or the caret.
+- A press a menu element took is not a press on the canvas beneath: `EditorInputSystem.isPointerOver` asks
+  `ElementHitSystem.isClickTaken`, since a dialog that closes on its click is gone by the time the tool reads it.
 - Before removing a branch method that looks unused, search the menus as text
   (`grep -r --binary-files=text <method> assets/menus assets/shortcuts`): menu callbacks are named only in assets.
 - `ImageLayerStackInstance` (image pipeline) is the one layered image model: `CharacterPaintCanvasInstance` extends

@@ -43,7 +43,6 @@ flat out vec4 vSnowEdge;
 #include "includes/WorldCurvature.glsl"
 #include "includes/SettingsData.glsl"
 #include "includes/PlayerPositionData.glsl"
-#include "includes/BlockOrientationMapData.glsl"
 #include "surface/includes/TiledSampling.glsl"
 #include "surface/includes/SurfaceTessellationTier.glsl"
 #include "surface/includes/NearTerrainNoise.glsl"

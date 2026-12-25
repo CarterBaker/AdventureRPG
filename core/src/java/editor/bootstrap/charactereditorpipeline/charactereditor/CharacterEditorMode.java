@@ -210,7 +210,7 @@ public enum CharacterEditorMode {
     }
 
     public boolean placesParts() {
-        return toolCanvas == ToolCanvas.CHARACTER_SCULPT;
+        return toolCanvas == ToolCanvas.CHARACTER_SCULPT || toolCanvas == ToolCanvas.CHARACTER_MESH;
     }
 
     public boolean editsVertices() {

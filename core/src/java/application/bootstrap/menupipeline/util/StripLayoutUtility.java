@@ -134,10 +134,6 @@ public class StripLayoutUtility extends EngineUtility {
         return Math.max(0f, Math.min(preferredWidth, shared));
     }
 
-    public static int resolveRowCount(int cellCount, int perRow) {
-        return Math.max(1, (cellCount + perRow - 1) / perRow);
-    }
-
     public static float resolveStripHeight(int rowCount, float rowHeight, float spacing) {
         return rowCount * rowHeight + (rowCount - 1) * spacing;
     }

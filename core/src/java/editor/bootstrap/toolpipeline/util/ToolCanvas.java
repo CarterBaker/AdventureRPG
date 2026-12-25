@@ -1,11 +1,14 @@
 package editor.bootstrap.toolpipeline.util;
 
+import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
+import editor.bootstrap.cameraplannerpipeline.CameraPlannerSetting;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.constructeditorpipeline.ConstructEditorSetting;
 import editor.bootstrap.itemeditorpipeline.ItemEditorSetting;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
+import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionGroupStruct;
 import editor.bootstrap.toolpipeline.tool.ToolActionStruct;
@@ -85,17 +88,20 @@ public enum ToolCanvas {
     SETTLEMENTS(
             ToolSetting.TOOL_CANVAS_SETTLEMENTS,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT, EditorTool.PLACE, EditorTool.ERASE },
+            new ToolActionGroupStruct[] { settlementPlacement() },
             false),
     CAMERAS(
             ToolSetting.TOOL_CANVAS_CAMERAS,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT, EditorTool.PLACE, EditorTool.ERASE },
+            new ToolActionGroupStruct[] { cameraPlacement() },
             false),
     CHARACTER_MESH(
             ToolSetting.TOOL_CANVAS_CHARACTER_MESH,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE,
                     EditorTool.LOOP_CUT, EditorTool.PICK, EditorTool.POSE },
-            new ToolActionGroupStruct[] { meshTransform(), meshGeometry(), meshSelection(), meshPose() },
+            new ToolActionGroupStruct[] {
+                    meshTransform(), meshGeometry(), meshSelection(), bodyParts(), meshPose() },
             false,
             screenSize(),
             element(),
@@ -136,7 +142,7 @@ public enum ToolCanvas {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.CLAY, EditorTool.GRAB, EditorTool.SMOOTH,
                     EditorTool.RELAX, EditorTool.INFLATE, EditorTool.PINCH, EditorTool.CREASE, EditorTool.FLATTEN,
                     EditorTool.NUDGE, EditorTool.MASK },
-            new ToolActionGroupStruct[] { sculptMask() },
+            new ToolActionGroupStruct[] { sculptMask(), bodyParts() },
             true,
             screenSize(),
             strength(ToolSetting.TOOL_SCULPT_STRENGTH_DEFAULT),
@@ -191,7 +197,7 @@ public enum ToolCanvas {
             ToolSetting.TOOL_CANVAS_UV_EDITOR,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE },
-            new ToolActionGroupStruct[] { uvUnwrap(), uvIslands(), uvSelection() },
+            new ToolActionGroupStruct[] { uvTransform(), uvUnwrap(), uvIslands(), uvSelection() },
             false),
     IMAGE_EDITOR(
             ToolSetting.TOOL_CANVAS_IMAGE_EDITOR,
@@ -220,7 +226,11 @@ public enum ToolCanvas {
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.ROTATE, EditorTool.SELECT, EditorTool.MOVE, EditorTool.SCALE,
                     EditorTool.IK },
-            false),
+            new ToolActionGroupStruct[] { poseTransform(), poseKeys(), poseWhole() },
+            false,
+            gizmo(),
+            ghosts(),
+            motionPath()),
     ITEM(
             ToolSetting.TOOL_CANVAS_ITEM,
             new EditorTool[] { EditorTool.HAND, EditorTool.BRUSH, EditorTool.WALL, EditorTool.FILL, EditorTool.PICK },
@@ -287,6 +297,39 @@ public enum ToolCanvas {
     }
 
     // Actions \\
+
+    private static ToolActionGroupStruct settlementPlacement() {
+        return new ToolActionGroupStruct(
+                ToolSetting.SETTLEMENT_PLANNER_HEADER_PLACEMENT,
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_PREVIOUS,
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_PREVIOUS),
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_NEXT, SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_NEXT),
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_RANDOM_LAYOUT,
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_RANDOM_LAYOUT),
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_TURN, SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_TURN),
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_EDIT_TYPE,
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_EDIT_TYPE),
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_DESELECT,
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_DESELECT),
+                action(
+                ToolSetting.SETTLEMENT_PLANNER_LABEL_REMOVE,
+                SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_REMOVE));
+    }
+
+    private static ToolActionGroupStruct cameraPlacement() {
+        return new ToolActionGroupStruct(
+                ToolSetting.CAMERA_PLANNER_HEADER_CAMERA,
+                action(ToolSetting.CAMERA_PLANNER_LABEL_PLACE, CameraPlannerSetting.CAMERA_PLANNER_ACTION_PLACE),
+                action(ToolSetting.CAMERA_PLANNER_LABEL_PREVIEW, CameraPlannerSetting.CAMERA_PLANNER_ACTION_PREVIEW),
+                action(ToolSetting.CAMERA_PLANNER_LABEL_DESELECT, CameraPlannerSetting.CAMERA_PLANNER_ACTION_DESELECT),
+                action(ToolSetting.CAMERA_PLANNER_LABEL_REMOVE, CameraPlannerSetting.CAMERA_PLANNER_ACTION_REMOVE));
+    }
 
     private static ToolActionGroupStruct meshTransform() {
         return new ToolActionGroupStruct(
@@ -370,6 +413,9 @@ public enum ToolCanvas {
                 ToolSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
                 action(
                 ToolSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
+                action(
+                        ToolSetting.CHARACTER_HAIR_LABEL_SELECT_INVERT,
+                        CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_INVERT),
                 action(ToolSetting.CHARACTER_HAIR_LABEL_DELETE, CharacterEditorSetting.CHARACTER_HAIR_KEY_DELETE));
     }
 
@@ -441,6 +487,20 @@ public enum ToolCanvas {
                         ToolSetting.CHARACTER_EDITOR_LABEL_HIDE_UNSELECTED,
                         CharacterEditorSetting.CHARACTER_EDITOR_KEY_HIDE_UNSELECTED),
                 action(ToolSetting.CHARACTER_EDITOR_LABEL_REVEAL, CharacterEditorSetting.CHARACTER_EDITOR_KEY_REVEAL));
+    }
+
+    private static ToolActionGroupStruct bodyParts() {
+        return new ToolActionGroupStruct(
+                ToolSetting.CHARACTER_EDITOR_HEADER_PARTS,
+                action(
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_PART,
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_PART),
+                action(
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SAVE_PARTS,
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_SAVE_PARTS),
+                action(
+                        ToolSetting.CHARACTER_EDITOR_LABEL_UPDATE_PARTS,
+                        CharacterEditorSetting.CHARACTER_EDITOR_KEY_UPDATE_PARTS));
     }
 
     private static ToolActionGroupStruct sculptMask() {
@@ -531,6 +591,14 @@ public enum ToolCanvas {
                 action(ToolSetting.UV_LABEL_SEAMS_FROM_ISLANDS, CharacterEditorSetting.UV_KEY_SEAMS_FROM_ISLANDS));
     }
 
+    private static ToolActionGroupStruct uvTransform() {
+        return new ToolActionGroupStruct(
+                ToolSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, CharacterEditorSetting.UV_KEY_GRAB),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, CharacterEditorSetting.UV_KEY_ROTATE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, CharacterEditorSetting.UV_KEY_SCALE));
+    }
+
     private static ToolActionGroupStruct uvUnwrap() {
         return new ToolActionGroupStruct(
                 ToolSetting.UV_HEADER_UNWRAP,
@@ -553,6 +621,8 @@ public enum ToolCanvas {
         return new ToolActionGroupStruct(
                 ToolSetting.UV_HEADER_SELECTION,
                 action(ToolSetting.UV_LABEL_SELECT_ALL, CharacterEditorSetting.UV_KEY_SELECT_ALL),
+                action(ToolSetting.UV_LABEL_DESELECT_ALL, CharacterEditorSetting.UV_KEY_DESELECT_ALL),
+                action(ToolSetting.UV_LABEL_INVERT, CharacterEditorSetting.UV_KEY_INVERT),
                 action(ToolSetting.UV_LABEL_SELECT_LINKED, CharacterEditorSetting.UV_KEY_SELECT_LINKED));
     }
 
@@ -652,6 +722,61 @@ public enum ToolCanvas {
                         RecorderSetting.RECORDER_KEY_TRANSITION_REPLACE),
                 action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_REMOVE,
                         RecorderSetting.RECORDER_KEY_TRANSITION_REMOVE));
+    }
+
+    private static ToolActionGroupStruct poseTransform() {
+        return new ToolActionGroupStruct(
+                ToolSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, AnimationEditorSetting.ANIMATION_EDITOR_KEY_GRAB),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, AnimationEditorSetting.ANIMATION_EDITOR_KEY_ROTATE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, AnimationEditorSetting.ANIMATION_EDITOR_KEY_SCALE),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_CLEAR_ROTATION,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_CLEAR_ROTATION),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_CLEAR_POSITION,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_CLEAR_POSITION),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_CLEAR_SCALE,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_CLEAR_SCALE));
+    }
+
+    private static ToolActionGroupStruct poseKeys() {
+        return new ToolActionGroupStruct(
+                ToolSetting.ANIMATION_POSE_HEADER_KEYS,
+                action(ToolSetting.ANIMATION_POSE_LABEL_RECORD, AnimationEditorSetting.ANIMATION_EDITOR_KEY_RECORD),
+                action(ToolSetting.ANIMATION_POSE_LABEL_ADD_KEY, AnimationEditorSetting.ANIMATION_EDITOR_KEY_ADD_KEY),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_DELETE_KEY,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_DELETE_KEY),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_PREVIOUS_KEY,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_PREVIOUS_KEY),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_NEXT_KEY,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_NEXT_KEY),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_KEY_EARLIER,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_EARLIER),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_KEY_LATER,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_LATER));
+    }
+
+    private static ToolActionGroupStruct poseWhole() {
+        return new ToolActionGroupStruct(
+                ToolSetting.ANIMATION_POSE_HEADER_POSE,
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_KEY_POSE,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_KEY_POSE),
+                action(ToolSetting.ANIMATION_POSE_LABEL_COPY, AnimationEditorSetting.ANIMATION_EDITOR_KEY_COPY_POSE),
+                action(ToolSetting.ANIMATION_POSE_LABEL_PASTE, AnimationEditorSetting.ANIMATION_EDITOR_KEY_PASTE_POSE),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_PASTE_MIRRORED,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_PASTE_MIRRORED),
+                action(
+                        ToolSetting.ANIMATION_POSE_LABEL_MIRROR,
+                        AnimationEditorSetting.ANIMATION_EDITOR_KEY_MIRROR_POSE));
     }
 
     private static ToolActionGroupStruct recorderNode() {
@@ -754,6 +879,15 @@ public enum ToolCanvas {
 
     private static ToolOptionStruct gizmo() {
         return toggle(ToolOption.GIZMO, ToolSetting.TOOL_OPTION_SWITCH_ON);
+    }
+
+    private static ToolOptionStruct ghosts() {
+        return new ToolOptionStruct(
+                ToolOption.GHOSTS, 0f, ToolSetting.TOOL_GHOSTS_MAX, 1f, ToolSetting.TOOL_GHOSTS_DEFAULT);
+    }
+
+    private static ToolOptionStruct motionPath() {
+        return toggle(ToolOption.MOTION_PATH, ToolSetting.TOOL_OPTION_SWITCH_OFF);
     }
 
     private static ToolOptionStruct detail() {

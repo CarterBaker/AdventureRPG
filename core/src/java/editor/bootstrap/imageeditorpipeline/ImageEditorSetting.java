@@ -117,6 +117,9 @@ public class ImageEditorSetting {
 
     // Pointer
     public static final int BUTTON_PAINT = Buttons.LEFT;
+    public static final String SHORTCUT_ERASE_STROKE = "ImageEditor/EraseStroke";
+    public static final String SHORTCUT_LINE_STROKE = "ImageEditor/LineStroke";
+    public static final String SHORTCUT_PICK_COLOR = "ImageEditor/PickColor";
 
     // Image Editor Context
     public static final FileMenuTableStruct FILE_MENU_IMAGE_EDITOR = new FileMenuTableStruct(

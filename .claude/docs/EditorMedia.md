@@ -62,10 +62,16 @@ Shared editor rules are in `Editor.md`; animation data in `AnimationPipeline.md`
   (`AnimationEditorManager.buildPickRows`) and Properties the open clip's entity, rig, length and looping. A clip
   opened replaces the media file (saved first); each layer (own tracks and morphs, then every stamped part) is a clip
   on its own lane. The layer pressed lists its bones (nested by the rig) and morphs in Layers, each axis a curve in
-  Keys. Record toggles keying as Blender's button: only while lit does posing key at the playhead. Media tools never
+  Keys. Record (`Ctrl+R`) toggles keying as Blender's button: only while lit does posing key at the playhead, and
+  a pose tried without it says so in the hint bar. Media tools never
   list animations, nor animation tools media. One history covers every edit (a pose drag one step); the bone picked is
   shared with the Animation Editor. Clips are never moved, cut or recorded into; they save, revert and delete as
   content.
+- **Posing** follows Blender's pose mode: `G`, `R` and `S` start a drag from the keyboard, X, Y and Z hold it to the
+  world's axis, again to the bone's own, a typed number sets it. Key Pose keys every bone the clip moves; a pose is
+  copied, pasted, pasted mirrored or mirrored in place. The Tools tab lists every pose action with its key.
+- **Ghosts and the motion path** (`AnimationEditorGhostSystem`, switches in the Tools tab): the skeleton a few frames
+  before (red) and after (green), and the line the picked bone travels with a mark at every key.
 - **Blend Tree and Blend Preview.** The layer picked is a state-machine node graph (`AnimationTreeGraphBranch`): Entry
   (each movement state, action and the default), every node (its clip or blend space, linked to its cross-fades), then
   Output and Bone Mask, with a Transitions card. A card clicked opens in Properties. Layers lists the tree's layers,

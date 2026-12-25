@@ -19,6 +19,7 @@ import editor.bootstrap.infopipeline.infotarget.InfoTargetStruct;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
 import editor.bootstrap.infopipeline.util.InfoIssueSeverity;
 import editor.bootstrap.infopipeline.util.InfoReferenceKind;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -69,6 +70,7 @@ public class InfoManager extends ManagerPackage {
     private InfoIntegrityBranch infoIntegrityBranch;
     private InfoDraftBranch infoDraftBranch;
     private InfoDeleteBranch infoDeleteBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private Object2ObjectOpenHashMap<String, InfoSchemaHandle> schemaName2InfoSchemaHandle;
@@ -150,7 +152,9 @@ public class InfoManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.hierarchyManager = get(HierarchyManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -379,7 +383,7 @@ public class InfoManager extends ManagerPackage {
 
     private void refreshDependents(InfoDocumentInstance infoDocumentInstance) {
 
-        if (infoDocumentInstance.refreshEntryNames())
+        if (infoDocumentInstance.refreshNames())
             notifyNamesChanged();
 
         if (infoDocumentInstance.refreshUniqueSignature())
@@ -1585,6 +1589,7 @@ public class InfoManager extends ManagerPackage {
     private void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         this.statusRefused = false;
         notifyChanged();
     }

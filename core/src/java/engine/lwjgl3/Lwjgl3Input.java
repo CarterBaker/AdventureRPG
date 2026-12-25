@@ -20,7 +20,9 @@ class Lwjgl3Input implements Input {
     /*
      * Collects GLFW events and forwards them to registered listeners. Tracks
      * clicked, held and released keys and buttons and accumulates scroll,
-     * clearing the latches in endFrame(). Sprite cursors are read back once and
+     * clearing the latches in endFrame(). A key let go counts as held until the
+     * frame that saw it ends, so a chord struck within one slow frame still
+     * finds its modifiers down. Sprite cursors are read back once and
      * cached per GPU handle.
      */
 
@@ -33,6 +35,7 @@ class Lwjgl3Input implements Input {
     private final IntOpenHashSet clickedKeys;
     private final IntOpenHashSet releasedKeys;
     private final IntOpenHashSet repeatedKeys;
+    private final IntOpenHashSet endingKeys;
 
     // Mouse State
     private final IntOpenHashSet heldButtons;
@@ -68,6 +71,7 @@ class Lwjgl3Input implements Input {
         this.clickedKeys = new IntOpenHashSet();
         this.releasedKeys = new IntOpenHashSet();
         this.repeatedKeys = new IntOpenHashSet();
+        this.endingKeys = new IntOpenHashSet();
 
         // Mouse State
         this.heldButtons = new IntOpenHashSet();
@@ -96,8 +100,8 @@ class Lwjgl3Input implements Input {
             firstCursor = false;
         }
 
-        deltaX = (float) (x - cursorX);
-        deltaY = (float) (cursorY - yUp);
+        deltaX += (float) (x - cursorX);
+        deltaY += (float) (cursorY - yUp);
         cursorX = x;
         cursorY = yUp;
 
@@ -146,6 +150,7 @@ class Lwjgl3Input implements Input {
 
         if (action == GLFW.GLFW_PRESS) {
             heldKeys.add(key);
+            endingKeys.remove(key);
             clickedKeys.add(key);
             repeatedKeys.add(key);
 
@@ -157,7 +162,7 @@ class Lwjgl3Input implements Input {
             repeatedKeys.add(key);
 
         if (action == GLFW.GLFW_RELEASE) {
-            heldKeys.remove(key);
+            endingKeys.add(key);
             releasedKeys.add(key);
 
             for (int i = 0; i < listeners.size(); i++)
@@ -171,6 +176,11 @@ class Lwjgl3Input implements Input {
     }
 
     void endFrame() {
+
+        if (!endingKeys.isEmpty()) {
+            heldKeys.removeAll(endingKeys);
+            endingKeys.clear();
+        }
 
         deltaX = 0;
         deltaY = 0;

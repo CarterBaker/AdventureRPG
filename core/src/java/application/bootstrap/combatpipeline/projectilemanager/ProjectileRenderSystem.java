@@ -96,6 +96,7 @@ public class ProjectileRenderSystem extends SystemPackage {
 
             pushItem(
                     projectileInstance.getItemInstance().getItemDefinitionHandle(),
+                    projectileInstance.getItemInstance().getLook(),
                     worldHandle,
                     viewerChunkCoordinate,
                     projectileInstance.getWorldPositionStruct().getChunkCoordinate(),
@@ -108,6 +109,7 @@ public class ProjectileRenderSystem extends SystemPackage {
 
     public void pushItem(
             ItemDefinitionHandle itemDefinitionHandle,
+            long look,
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
             long chunkCoordinate,
@@ -120,11 +122,15 @@ public class ProjectileRenderSystem extends SystemPackage {
                 orientation))
             return;
 
-        ModelInstance modelInstance = itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(),
-                equipmentMaterialID);
+        for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++) {
 
-        modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, modelScratch);
-        renderManager.pushRenderCall(modelInstance, fboInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH, windowInstance);
+            ModelInstance modelInstance = itemModelManager.acquireModel(
+                    itemDefinitionHandle, look, mesh, equipmentMaterialID);
+
+            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, modelScratch);
+            renderManager.pushRenderCall(
+                    modelInstance, fboInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH, windowInstance);
+        }
     }
 
     private boolean composeModelMatrix(

@@ -20,12 +20,13 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
      * Async — the lots part: lines every street laid before it with lots, in
      * the order the streets were laid, on both sides, each facing its street
      * across its setback, within the layout's radius of the hub and only
-     * where the street runs on the ground. Its leading roles are queued
-     * first, each as many times as its count draws, and its fill role after
-     * up to its lot limit; a role that finds no ground after many tries is
-     * passed over. A terraced step lets each lot stand on its own ground a
-     * few blocks off its street's level, so houses step up and down a slope
-     * instead of keeping to the street's.
+     * where the street runs on the ground. Each leading role goes down the
+     * streets from the start first, as many times as its count draws, and
+     * its fill role goes down them last, up to its lot limit, so ground too
+     * tight or steep for an inn still takes a smithy or a house; a role that
+     * finds no ground after many tries is passed over. A terraced step lets
+     * each lot stand on its own ground a few blocks off its street's level,
+     * so houses step up and down a slope instead of keeping to the street's.
      */
 
     // Internal
@@ -46,6 +47,26 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
     @Override
     public void run(SettlementPlanAsyncContainer scratch, LayoutStepStruct layoutStepStruct) {
 
+        scratch.roleQueue.clear();
+        queueRoles(scratch, layoutStepStruct, scratch.layoutRandomStruct);
+
+        int leading = scratch.roleQueue.size();
+
+        while (scratch.roleQueue.size() < layoutStepStruct.getMaxLots())
+            scratch.roleQueue.add(layoutStepStruct.getFill());
+
+        for (int role = 0; role < leading; role++)
+            lineStreets(scratch, layoutStepStruct, role, role + 1);
+
+        lineStreets(scratch, layoutStepStruct, leading, scratch.roleQueue.size());
+    }
+
+    private void lineStreets(
+            SettlementPlanAsyncContainer scratch,
+            LayoutStepStruct layoutStepStruct,
+            int firstRole,
+            int endRole) {
+
         LayoutRandomStruct layoutRandomStruct = scratch.layoutRandomStruct;
         int radiusBlocks = scratch.layoutDraftStruct.getLayoutHandle().getRadiusBlocks();
         double frontDistance = settlementTrailBranch.resolveClearance(settlementTrailBranch.resolveStreet(scratch))
@@ -53,19 +74,16 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
         double radiusSq = (double) radiusBlocks * radiusBlocks;
         RoadQueryStruct roadQueryStruct = scratch.roadQueryStruct;
 
-        scratch.roleQueue.clear();
-        queueRoles(scratch, layoutStepStruct, layoutRandomStruct);
-
-        int queued = 0;
+        int queued = firstRole;
         int attempts = 0;
 
-        for (int s = 0; s < scratch.streets.size() && queued < scratch.roleQueue.size(); s++) {
+        for (int s = 0; s < scratch.streets.size() && queued < endRole; s++) {
 
             RoadPathStruct roadPathStruct = scratch.streets.get(s);
             float end = roadPathStruct.getLength() - WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS;
 
             for (float along = WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS; along < end
-                    && queued < scratch.roleQueue.size(); along += WorldSetting.SETTLEMENT_LOT_STEP_BLOCKS) {
+                    && queued < endRole; along += WorldSetting.SETTLEMENT_LOT_STEP_BLOCKS) {
 
                 RoadPathUtility.sampleAlong(roadPathStruct, along, roadQueryStruct);
 
@@ -75,7 +93,7 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
                 if (roadQueryStruct.getSpan() != RoadSpanType.GROUND || deltaX * deltaX + deltaZ * deltaZ > radiusSq)
                     continue;
 
-                for (int side = -1; side <= 1 && queued < scratch.roleQueue.size(); side += EngineSetting.SIGN_STEP) {
+                for (int side = -1; side <= 1 && queued < endRole; side += EngineSetting.SIGN_STEP) {
 
                     ConstructHandle constructHandle = settlementTrailBranch.drawRole(scratch.roleQueue.get(queued),
                             scratch.layoutDraftStruct.getArchitectureHandle(), layoutRandomStruct);
@@ -111,8 +129,5 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
             for (int j = 0; j < count; j++)
                 scratch.roleQueue.add(layoutRoleStruct.getRole());
         }
-
-        while (scratch.roleQueue.size() < layoutStepStruct.getMaxLots())
-            scratch.roleQueue.add(layoutStepStruct.getFill());
     }
 }

@@ -49,7 +49,6 @@ public class CharacterEditorGroomSystem extends SystemPackage {
     private ShortcutManager shortcutManager;
 
     // Shortcuts
-    private int addSelectionShortcutID;
     private int subtractSelectionShortcutID;
 
     // Gesture
@@ -115,9 +114,6 @@ public class CharacterEditorGroomSystem extends SystemPackage {
 
     @Override
     protected void start() {
-
-        this.addSelectionShortcutID = shortcutManager.getShortcutIDFromShortcutName(
-                CharacterEditorSetting.SHORTCUT_ADD_SELECTION);
         this.subtractSelectionShortcutID = shortcutManager.getShortcutIDFromShortcutName(
                 CharacterEditorSetting.SHORTCUT_SUBTRACT_SELECTION);
     }
@@ -161,6 +157,14 @@ public class CharacterEditorGroomSystem extends SystemPackage {
 
         this.drawing = false;
         this.stroking = false;
+    }
+
+    // Shortcuts \\
+
+    public void act(String key) {
+        if (characterEditorManager.getMode().groomsHair() && !drawing && !stroking
+                && editorInputSystem.isPointerActive() && !viewCameraSystem.isDragging())
+            characterEditorManager.act(key);
     }
 
     // Press \\
@@ -284,11 +288,8 @@ public class CharacterEditorGroomSystem extends SystemPackage {
 
         if (strands.isEmpty()) {
 
-            if (tool == EditorTool.SELECT && selection == CharacterEditorSelection.REPLACE
-                    && characterEditorManager.hasGroom()) {
-                characterEditorManager.beginHairStroke(selection);
-                characterEditorManager.endHairStroke();
-            }
+            if (tool == EditorTool.SELECT && selection == CharacterEditorSelection.ADD)
+                characterEditorManager.act(CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE);
 
             return;
         }
@@ -330,13 +331,9 @@ public class CharacterEditorGroomSystem extends SystemPackage {
     }
 
     private CharacterEditorSelection resolveSelection() {
-
-        if (shortcutManager.isHeld(subtractSelectionShortcutID, context.getWindow()))
-            return CharacterEditorSelection.SUBTRACT;
-
-        return shortcutManager.isHeld(addSelectionShortcutID, context.getWindow())
-                ? CharacterEditorSelection.ADD
-                : CharacterEditorSelection.REPLACE;
+        return shortcutManager.isHeld(subtractSelectionShortcutID, context.getWindow())
+                ? CharacterEditorSelection.SUBTRACT
+                : CharacterEditorSelection.ADD;
     }
 
     private void collectUnderBrush(float mouseX, float mouseY) {

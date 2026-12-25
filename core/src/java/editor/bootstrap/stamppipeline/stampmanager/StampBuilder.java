@@ -1,5 +1,6 @@
 package editor.bootstrap.stamppipeline.stampmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -13,6 +14,7 @@ import editor.bootstrap.stamppipeline.util.StampRigUtility;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
+import engine.util.arpg.ArpgBufferStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector3;
@@ -24,9 +26,16 @@ class StampBuilder extends BuilderPackage {
      * or from the Info Panel's live copy while it is edited. "bones" are the
      * part's own, each a rig bone entry; a bone naming no "parent" hangs from
      * the host bone it joins, and every parent must be listed before its
-     * child. They are built into a rig of their own under the host
-     * placeholder, and "mesh", a rigged mesh in the compact layout, is read
+     * child. "part" is the name the body knows the part by ("Hand"), which
+     * its rig record, its timeline lane and every swap go by, the display
+     * name when it names none. "neighbours" are the bones of the body around
+     * the cut that the part's skin and handles lean on, never brought along
+     * but found again by name where the part goes back in its place. They are
+     * built into a rig of their own under the host
+     * placeholder with its "ik", "springs" and "colliders", and "mesh", a rigged mesh in the compact layout, is read
      * against it, weights the part leaves to its host on the placeholder.
+     * "other_uvs" are its corners' UVs for the body's other side, where the
+     * part on that side lies elsewhere on the texture.
      * "parts" are the rig layers it brings, and "animations" the motion it
      * brings to its host's clips: each clip by name, its "tracks" keyed on
      * the stamp's own bones for either side, and its "left" and "right" for
@@ -59,10 +68,6 @@ class StampBuilder extends BuilderPackage {
 
     StampData build(String stampName, ArpgObjectStruct stampArpg) {
 
-        ArpgArrayStruct bonesArpg = ArpgUtility.validateArray(stampArpg, StampSetting.STAMP_FIELD_BONES);
-        ArpgArrayStruct partsArpg = ArpgUtility.hasArray(stampArpg, StampSetting.STAMP_FIELD_PARTS)
-                ? stampArpg.getAsArray(StampSetting.STAMP_FIELD_PARTS).deepCopy()
-                : new ArpgArrayStruct();
         boolean plugged = ArpgUtility.hasObject(stampArpg, StampSetting.STAMP_FIELD_PLUG);
         boolean fur = ArpgUtility.hasObject(stampArpg, StampSetting.STAMP_FIELD_FUR);
 
@@ -71,24 +76,55 @@ class StampBuilder extends BuilderPackage {
                     + stampName);
 
         RigHandle rigHandle = rigManager.buildDetachedRig(
-                StampSetting.STAMP_RIG_PREFIX + stampName, StampRigUtility.toRigArpg(bonesArpg, stampName));
+                StampSetting.STAMP_RIG_PREFIX + stampName, StampRigUtility.toRigArpg(stampArpg, stampName));
         RiggedMeshStruct riggedMeshStruct = meshManager.parseRiggedMesh(stampArpg, rigHandle, stampName);
-        String displayName = ArpgUtility.getString(stampArpg, StampSetting.STAMP_FIELD_DISPLAY_NAME, "");
+        String displayName = ArpgUtility.getString(stampArpg, StampSetting.STAMP_FIELD_DISPLAY_NAME, stampName);
 
         return new StampData(
                 stampName,
                 stampManager.registerStampName(stampName),
-                displayName.isEmpty() ? stampName : displayName,
+                displayName,
+                ArpgUtility.getString(stampArpg, StampSetting.STAMP_FIELD_PART, displayName),
                 ArpgUtility.getEnum(stampArpg, StampSetting.STAMP_FIELD_CATEGORY, StampCategory.class,
                         StampCategory.OTHER),
                 rigHandle,
-                bonesArpg.deepCopy(),
-                partsArpg,
+                copyArray(stampArpg, StampSetting.STAMP_FIELD_BONES),
+                copyArray(stampArpg, StampSetting.STAMP_FIELD_NEIGHBOURS),
+                copyArray(stampArpg, StampSetting.STAMP_FIELD_PARTS),
+                copyArray(stampArpg, StampSetting.STAMP_FIELD_IK),
+                copyArray(stampArpg, StampSetting.STAMP_FIELD_SPRINGS),
+                copyArray(stampArpg, StampSetting.STAMP_FIELD_COLLIDERS),
                 parseAnimations(stampArpg, rigHandle, stampName),
                 riggedMeshStruct,
+                parseOtherUVs(stampArpg, riggedMeshStruct, stampName),
                 plugged ? parsePlug(stampArpg, rigHandle, stampName) : null,
                 parseSockets(stampArpg, rigHandle, stampName),
                 fur ? parseFur(stampArpg.getAsObject(StampSetting.STAMP_FIELD_FUR), stampName) : null);
+    }
+
+    private ArpgArrayStruct copyArray(ArpgObjectStruct stampArpg, String key) {
+        return ArpgUtility.hasArray(stampArpg, key) ? stampArpg.getAsArray(key).deepCopy() : new ArpgArrayStruct();
+    }
+
+    private float[] parseOtherUVs(ArpgObjectStruct stampArpg, RiggedMeshStruct riggedMeshStruct, String stampName) {
+
+        ArpgBufferStruct uvs = ArpgUtility.getBuffer(stampArpg, StampSetting.STAMP_FIELD_OTHER_UVS);
+
+        if (uvs == null)
+            return null;
+
+        int length = riggedMeshStruct.getFaceCount() * GeometrySetting.MESH_QUAD_UV_FLOATS;
+
+        if (uvs.size() != length)
+            throwException("Stamp \"other_uvs\" holds " + uvs.size() + " numbers where its faces need " + length
+                    + ". Source: " + stampName);
+
+        float[] otherUVs = new float[length];
+
+        for (int i = 0; i < length; i++)
+            otherUVs[i] = uvs.getFloat(i);
+
+        return otherUVs;
     }
 
     private ArpgObjectStruct parseAnimations(ArpgObjectStruct stampArpg, RigHandle rigHandle, String stampName) {
@@ -122,7 +158,20 @@ class StampBuilder extends BuilderPackage {
     }
 
     private StampSocketStruct parsePlug(ArpgObjectStruct stampArpg, RigHandle rigHandle, String stampName) {
-        return parseSocket(stampArpg.getAsObject(StampSetting.STAMP_FIELD_PLUG), rigHandle, false, stampName);
+
+        ArpgArrayStruct bonesArpg = stampArpg.getAsArray(StampSetting.STAMP_FIELD_BONES);
+        int host = 0;
+
+        for (int i = 0; i < bonesArpg.size() && host == 0; i++)
+            if (StampRigUtility.isTopBone(bonesArpg, i))
+                host = Math.max(
+                        0,
+                        rigHandle.getBone(
+                                rigHandle.getBoneIndex(StampRigUtility.getBoneName(bonesArpg, i))).getParentIndex());
+
+        return parseSocket(
+                stampArpg.getAsObject(StampSetting.STAMP_FIELD_PLUG), rigHandle, StampSetting.STAMP_FIELD_PLUG,
+                rigHandle.getBone(host).getName(), stampName);
     }
 
     private StampSocketStruct[] parseSockets(ArpgObjectStruct stampArpg, RigHandle rigHandle, String stampName) {
@@ -134,7 +183,11 @@ class StampBuilder extends BuilderPackage {
         StampSocketStruct[] sockets = new StampSocketStruct[socketsArpg.size()];
 
         for (int i = 0; i < sockets.length; i++)
-            sockets[i] = parseSocket(socketsArpg.get(i).getAsObject(), rigHandle, true, stampName);
+            sockets[i] = parseSocket(
+                    socketsArpg.get(i).getAsObject(), rigHandle,
+                    ArpgUtility.validateString(socketsArpg.get(i).getAsObject(), StampSetting.STAMP_FIELD_NAME),
+                    ArpgUtility.validateString(socketsArpg.get(i).getAsObject(), StampSetting.STAMP_FIELD_BONE),
+                    stampName);
 
         return sockets;
     }
@@ -142,15 +195,9 @@ class StampBuilder extends BuilderPackage {
     private StampSocketStruct parseSocket(
             ArpgObjectStruct socketArpg,
             RigHandle rigHandle,
-            boolean socket,
+            String socketName,
+            String boneName,
             String stampName) {
-
-        String socketName = socket
-                ? ArpgUtility.validateString(socketArpg, StampSetting.STAMP_FIELD_NAME)
-                : StampSetting.STAMP_HOST_BONE;
-        String boneName = socket
-                ? ArpgUtility.validateString(socketArpg, StampSetting.STAMP_FIELD_BONE)
-                : StampSetting.STAMP_HOST_BONE;
 
         if (!rigHandle.hasBone(boneName))
             throwException("Stamp socket \"" + socketName + "\" rides \"" + boneName

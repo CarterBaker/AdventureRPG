@@ -4,12 +4,16 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.mappipeline.map.MapMarkerStruct;
 import application.bootstrap.mappipeline.map.MapViewStruct;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
+import application.bootstrap.universepipeline.space.SpaceBodyStruct;
+import application.bootstrap.universepipeline.space.SpaceFrameStruct;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
+import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
-import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
+import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
@@ -23,16 +27,21 @@ import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubject {
 
     /*
-     * Where the world map looks and what it follows. The map shows the
-     * active world and only it, never a world of the editor's own such as
-     * the biome planner's, north up, and tracks the character of the first
-     * streaming grid standing in it, its position and facing every frame
-     * through the engine's map markers. The
+     * Where the world map looks and what it follows. While the game is being
+     * played the map shows the planet the player stands on and follows them,
+     * their position and facing read every frame through the engine's map
+     * markers, whichever planet is picked in the hierarchy; picking another
+     * planet there shows that one instead and lets go of the player, and so
+     * does dragging the map, which stays on the ground it shows. With no game
+     * it shows the planet last picked, and Follow Player in the Properties
+     * tab snaps it back. A followed player who flies off into space is shown
+     * among the planets on StarMapSystem's map of the star system, which
+     * zooming out past the globe opens too; a click on a planet there shows
+     * its globe. The
      * shared overlays, day and night and weather, and the character's arrow
      * show as the map's layers say. Scrolling zooms about the pointer, from a few pixels per block
      * out to the whole world, and dragging pans; panning lets go of the
@@ -49,7 +58,8 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
      * world is shown on its globe instead, a ball of unit
      * radius the shared view camera orbits and closes on from its surface,
      * anchored as the World Editor's globe is, so it stays in the middle of
-     * the view and either button turns it, the two tabs sharing one view;
+     * the view and either button turns it, the two tabs sharing one view
+     * unless this one is following or showing the star system;
      * following turns the view to look straight down on the character,
      * orbiting lets go of it, a press is read where its pick ray strikes the
      * ball, at the world's own position there, and the view's centre is the
@@ -58,13 +68,18 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
     // Internal
     private EditorInputSystem editorInputSystem;
-    private WorldStreamManager worldStreamManager;
+    private WorldManager worldManager;
+    private VehicleManager vehicleManager;
     private MapManager mapManager;
     private WorldEditorManager worldEditorManager;
     private PlayerManager playerManager;
 
     // World
+    private WorldHandle pickedWorldHandle;
+    private WorldHandle playedWorldHandle;
+    private WorldHandle shownWorldHandle;
     private GridInstance gridInstance;
+    private SpaceFrameStruct voyageSpaceFrameStruct;
     private WorldHandle worldHandle;
 
     // View
@@ -81,6 +96,9 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
     // Layers
     private WorldMapLayerSystem worldMapLayerSystem;
+
+    // Star Map
+    private StarMapSystem starMapSystem;
 
     // Pan
     private boolean panning;
@@ -130,11 +148,13 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
         this.editorInputSystem = get(EditorInputSystem.class);
         this.worldMapLayerSystem = get(WorldMapLayerSystem.class);
-        this.worldStreamManager = get(WorldStreamManager.class);
+        this.worldManager = get(WorldManager.class);
+        this.vehicleManager = get(VehicleManager.class);
         this.mapManager = get(MapManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.playerManager = get(PlayerManager.class);
         this.viewCameraSystem = get(ViewCameraSystem.class);
+        this.starMapSystem = get(StarMapSystem.class);
     }
 
     // Update \\
@@ -143,13 +163,21 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
     protected void update() {
 
         resolveGrid();
+
+        if (isShown())
+            starMapSystem.follow(worldHandle, voyageSpaceFrameStruct, following);
+
         resolvePlayer();
 
         if (worldHandle == null)
             return;
 
         if (isShown()) {
-            updateGlobe();
+            if (starMapSystem.isShown())
+                updateStarMap();
+            else
+                updateGlobe();
+
             return;
         }
 
@@ -263,24 +291,16 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
         float mouseX = rawInputHandle.getMouseX();
         float mouseY = rawInputHandle.getMouseY();
 
-        if (editorInputSystem.isClicked(WorldEditorSetting.WORLD_MAP_BUTTON_PAN)) {
+        notePress();
 
-            pressMouseX = mouseX;
-            pressMouseY = mouseY;
-
-            if (isOverGlobeMarker(mouseX, mouseY)) {
-                editorInputSystem.claim(WorldEditorSetting.WORLD_MAP_BUTTON_PAN);
-                draggingMarker = true;
-            } else
-                globePressed = true;
+        if (editorInputSystem.isClicked(WorldEditorSetting.WORLD_MAP_BUTTON_PAN)
+                && isOverGlobeMarker(mouseX, mouseY)) {
+            editorInputSystem.claim(WorldEditorSetting.WORLD_MAP_BUTTON_PAN);
+            draggingMarker = true;
+            globePressed = false;
         }
 
-        if (!globePressed || rawInputHandle.isButtonHeld(WorldEditorSetting.WORLD_MAP_BUTTON_PAN))
-            return;
-
-        globePressed = false;
-
-        if (isClick(mouseX, mouseY) && strikeWorld(mouseX, mouseY, dragPosition))
+        if (releasesClick() && strikeWorld(mouseX, mouseY, dragPosition))
             worldEditorManager.selectBiomeAt(worldHandle, dragPosition.x, dragPosition.z);
     }
 
@@ -396,7 +416,9 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
 
     @Override
     public float getSurfaceRadius() {
-        return WorldEditorSetting.WORLD_MAP_GLOBE_RADIUS;
+        return starMapSystem.isShown()
+                ? WorldEditorSetting.STAR_MAP_SURFACE_RADIUS
+                : WorldEditorSetting.WORLD_MAP_GLOBE_RADIUS;
     }
 
     @Override
@@ -404,35 +426,95 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
         return true;
     }
 
+    @Override
+    public boolean isAimed() {
+        return starMapSystem.isShown() || following && hasPlayer;
+    }
+
     // World \\
 
     private void resolveGrid() {
 
-        ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
-        Object[] elements = grids.elements();
-        int size = grids.size();
+        GridInstance playingGridInstance = worldEditorManager.findPlayingGrid();
+        WorldHandle lastPickedWorldHandle = pickedWorldHandle;
 
-        worldHandle = worldEditorManager.getOpenWorldHandle();
-        gridInstance = null;
+        this.pickedWorldHandle = worldEditorManager.getWorldHandle();
+        this.playedWorldHandle = playingGridInstance != null ? playingGridInstance.getWorldHandle() : null;
 
-        for (int i = 0; i < size; i++) {
+        if (pickedWorldHandle != lastPickedWorldHandle)
+            showPlanet(pickedWorldHandle);
 
-            GridInstance candidateGridInstance = (GridInstance) elements[i];
+        if (following && playedWorldHandle != null)
+            this.shownWorldHandle = playedWorldHandle;
 
-            if (candidateGridInstance.getFocalEntity() != null
-                    && candidateGridInstance.getWorldHandle() == worldHandle) {
-                gridInstance = candidateGridInstance;
-                break;
-            }
-        }
+        this.worldHandle = shownWorldHandle != null && worldManager.requestMap(shownWorldHandle)
+                ? shownWorldHandle
+                : null;
+        this.gridInstance = playedWorldHandle != null && playedWorldHandle == worldHandle ? playingGridInstance : null;
+        this.voyageSpaceFrameStruct = gridInstance != null
+                ? vehicleManager.findVoyageFrame(gridInstance.getFocalEntity())
+                : null;
+    }
+
+    private void showPlanet(WorldHandle planetWorldHandle) {
+
+        this.shownWorldHandle = planetWorldHandle;
+        this.following = following && (playedWorldHandle == null || playedWorldHandle == planetWorldHandle);
+        starMapSystem.close();
     }
 
     private void resolvePlayer() {
 
-        hasPlayer = gridInstance != null;
+        hasPlayer = gridInstance != null && (voyageSpaceFrameStruct == null || starMapSystem.isShown());
 
         if (hasPlayer)
             mapManager.resolveMarker(gridInstance, mapMarkerStruct);
+    }
+
+    // Star Map \\
+
+    private void updateStarMap() {
+
+        GlobeViewStruct globeViewStruct = mapViewStruct.getGlobeView();
+
+        this.draggingMarker = false;
+        globeViewStruct.resolveCamera(context.getWindow().getActiveCamera());
+        starMapSystem.place(globeViewStruct);
+        notePress();
+
+        if (!releasesClick())
+            return;
+
+        SpaceBodyStruct pointedSpaceBodyStruct = starMapSystem.findPointed(globeViewStruct);
+
+        if (pointedSpaceBodyStruct == null)
+            return;
+
+        this.following = false;
+        showPlanet(pointedSpaceBodyStruct.getWorldHandle());
+        worldEditorManager.selectPlanet(pointedSpaceBodyStruct.getWorldHandle());
+    }
+
+    private void notePress() {
+
+        if (!editorInputSystem.isClicked(WorldEditorSetting.WORLD_MAP_BUTTON_PAN))
+            return;
+
+        this.globePressed = true;
+        this.pressMouseX = editorInputSystem.getRawInputHandle().getMouseX();
+        this.pressMouseY = editorInputSystem.getRawInputHandle().getMouseY();
+    }
+
+    private boolean releasesClick() {
+
+        RawInputHandle rawInputHandle = editorInputSystem.getRawInputHandle();
+
+        if (!globePressed || rawInputHandle.isButtonHeld(WorldEditorSetting.WORLD_MAP_BUTTON_PAN))
+            return false;
+
+        this.globePressed = false;
+
+        return isClick(rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
     }
 
     // Input \\

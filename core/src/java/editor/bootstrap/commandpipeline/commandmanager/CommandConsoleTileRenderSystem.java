@@ -145,7 +145,9 @@ public class CommandConsoleTileRenderSystem extends SystemPackage {
                     itemDefinitionHandle.getShape(),
                     transform);
 
-            pushMesh(itemDefinitionHandle.getMeshHandle().getMeshData(), itemMaterialID, windowInstance);
+            for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++)
+                pushMesh(itemModelManager.getMeshHandle(itemDefinitionHandle, ItemSetting.ITEM_LOOK_DEFAULT, mesh)
+                        .getMeshData(), itemMaterialID, windowInstance);
         }
     }
 

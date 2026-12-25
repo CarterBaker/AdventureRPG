@@ -39,6 +39,7 @@ public class MenuSetting {
     // Element Instance
     public static final float FONT_FIT_PADDING_X_PIXELS = 6f;
     public static final float FONT_FIT_PADDED_SIDES = 2f;
+    public static final float FONT_FIT_SLACK = 0.01f;
 
     // Menu Color Struct
     public static final float MENU_THEME_ALPHA_DEFAULT = 1.0f;
@@ -155,6 +156,7 @@ public class MenuSetting {
     public static final int HIERARCHY_ENTRY_ROWS = 1;
     public static final float HIERARCHY_TAB_BAR_PADDING_PIXELS = 4f;
     public static final float HIERARCHY_TAB_SPACING_PIXELS = 2f;
+    public static final float HIERARCHY_TAB_BAR_SHARE_MAX = 0.4f;
     public static final float HIERARCHY_TAB_ROW_HEIGHT_PIXELS = 26f;
     public static final String HIERARCHY_ELEMENT_TAB_LABEL = "hierarchy_tab_label";
     public static final String HIERARCHY_TAB_ROW_TEMPLATE = "util/Hierarchy/hierarchy_tab_row";
@@ -188,6 +190,9 @@ public class MenuSetting {
     // Dimension Vector2 Struct
     public static final String DIMENSION_VECTOR2_KEY_X = "x";
     public static final String DIMENSION_VECTOR2_KEY_Y = "y";
+
+    // Position Steps Struct
+    public static final int POSITION_STEPS = 1000;
 
     // Stack Direction
     public static final String STACK_DIRECTION_KEY_VERTICAL = "vertical";

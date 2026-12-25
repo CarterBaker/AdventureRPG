@@ -35,7 +35,8 @@ class ProficiencyBranch extends BranchPackage {
      * beginner at a new skill of it. settle() catches every trade and skill of
      * a being up with the clock, slowed by its retention stat, and only when a
      * whole step moves do its stats or profession requirements need another
-     * look.
+     * look. restoreTrade() and restoreSkill() put one back as a save kept it,
+     * times and all, so what was neglected while away is settled next.
      */
 
     // Internal
@@ -192,6 +193,51 @@ class ProficiencyBranch extends BranchPackage {
         proficiencyStruct.setPeak(Math.max(proficiencyStruct.getPeak(), seeded));
         proficiencyStruct.setLastUsedTime(time);
         proficiencyStruct.setSettledTime(time);
+        markChanged(entityInstance);
+    }
+
+    // Restore \\
+
+    void restoreTrade(
+            EntityInstance entityInstance,
+            short tradeID,
+            float value,
+            float peak,
+            double lastUsedTime,
+            double settledTime) {
+
+        TradeHandle tradeHandle = tradeManager.getTradeHandleFromTradeID(tradeID);
+
+        restore(entityInstance, entityInstance.getProficiencyHandle().getTrade(tradeID),
+                Math.clamp(value, tradeHandle.getMin(), tradeHandle.getMax()), peak, lastUsedTime, settledTime);
+    }
+
+    void restoreSkill(
+            EntityInstance entityInstance,
+            short skillID,
+            float value,
+            float peak,
+            double lastUsedTime,
+            double settledTime) {
+
+        SkillHandle skillHandle = skillManager.getSkillHandleFromSkillID(skillID);
+
+        restore(entityInstance, entityInstance.getProficiencyHandle().getSkill(skillID),
+                Math.clamp(value, skillHandle.getMin(), skillHandle.getMax()), peak, lastUsedTime, settledTime);
+    }
+
+    private void restore(
+            EntityInstance entityInstance,
+            ProficiencyStruct proficiencyStruct,
+            float value,
+            float peak,
+            double lastUsedTime,
+            double settledTime) {
+
+        proficiencyStruct.setValue(value);
+        proficiencyStruct.setPeak(Math.max(value, peak));
+        proficiencyStruct.setLastUsedTime(lastUsedTime);
+        proficiencyStruct.setSettledTime(settledTime);
         markChanged(entityInstance);
     }
 

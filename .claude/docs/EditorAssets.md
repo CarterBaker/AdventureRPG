@@ -9,11 +9,11 @@ editor rules are in `Editor.md`; the character tabs in full in `CharacterEditorP
 ## Item Editor
 
 - **Sub-voxel items, worked as a voxel modeller's.** Every part is one material and one layer. Tools
-  (`ToolCanvas.ITEM`): Hand (only looks), Brush, Wall, Fill, Pick. Brush stamps the Brushes tab's tip on the face struck,
-  building, or digging with Ctrl (`ItemEditor/InvertStroke`); Size in sub-voxels (none is one); each column as deep as
-  coverage times Strength of the Depth, so soft tips thin at the edge; the stamp previews as the sub-voxels it changes.
-  A stroke keeps to its layer (`ItemBrushBranch`); a press drags only past `TOOL_ITEM_DRAG_THRESHOLD` sub-voxels and
-  stamps the Spacing apart. `SubVoxelManager` greedily merges the mesh as it changes.
+  (`ToolCanvas.ITEM`): Hand (only looks), Brush, Wall, Fill, Pick. Brush stamps the Brushes tab's tip on the face
+  struck, building, or digging with Ctrl (`ItemEditor/InvertStroke`); Size in sub-voxels (none is one); each column as
+  deep as coverage times Strength of the Depth, so soft tips thin at the edge; the stamp previews as the sub-voxels it
+  changes. A stroke keeps to its layer (`ItemBrushBranch`); a press drags only past `TOOL_ITEM_DRAG_THRESHOLD`
+  sub-voxels and stamps the Spacing apart. `SubVoxelManager` greedily merges the mesh as it changes.
 - **Workspace items.** New, Open, Save, Revert, Delete work on `Assets/Items/<Name>.arpg`; Import writes
   `assets/mesh/items/<Name>.arpg` and makes an item naming it unless content already does. A game item opens when
   picked in any Hierarchy tab (itself, an item an entry names, or the item naming the entry) and saves in place.
@@ -30,6 +30,12 @@ editor rules are in `Editor.md`; the character tabs in full in `CharacterEditorP
   shape, grip and contents; `PaintedMeshBranch` builds the painted layout (`PaintedItemVAO`: position, normal, UV,
   tile) and `ItemModelManager.resolveMaterial` draws the painted twin of the material asked for
   (`ITEM_PAINTED_MATERIAL_TWINS`; a viewer of its own registers its twin, as the Ship Viewer does).
+- **Items built from a pattern** (`ItemPipeline.md`: swords, axes, tools, staffs, shields). Which parts and finishes
+  there are, how often each comes up and from which tier is edited in the Hierarchy's Item Patterns tab; New there
+  makes another pattern, and an item takes it by its `pattern` field. Picking a pattern opens it in the mesh tabs,
+  every part listed in the Palette, each worked on in place and written by Save; the Paint tab paints the textures
+  the parts share. An item with a pattern is never baked or imported over: the mesh tabs and Paint Item show its
+  pattern instead. A saved part is seen on items at the next start.
 - **Rigs.** Baked items stand on the shared `ItemRig`, whose bones cannot change (`CharacterRigBranch.refuseShared`).
   The Rig tab's New Rig For The Model gives a workspace model its own rig (a copy named after it, with a rest clip and
   an animation tree), reopening the model on it; Add Child Bone and Remove Bone (or Place and Erase) shape it.
@@ -39,10 +45,15 @@ editor rules are in `Editor.md`; the character tabs in full in `CharacterEditorP
 - A race's character is made across Appearance, Equipment, Hair, Mesh, Topology, Sculpt, Weights, Paint, Rig and UV,
   sharing the region, bone and vertices selected. Appearance's Properties rows hold every slider; the Rig tab marks
   which bone channels are sliders; Hair grooms strands in the Materials tab's material.
+- **A body is made of parts, and parts are stamps.** Body Parts in the Tools tab of Mesh and Sculpt selects a whole
+  part, saves the parts selected (or all of them) as stamps, and updates the body from its stamps. A stamp picked in the
+  Stamps tab swaps the part it is aimed at, fills the gap where it is missing, or joins anywhere it fits, bringing its
+  bones, layers, IK, springs, colliders and its share of every clip (`CharacterEditorPipeline.md`, Stamps).
 - Every bone the Palette lists (Mesh, Weights, Rig) has an eye (`CharacterViewRowKind.EYE_ITEM`,
   `CharacterEditorManager.toggleRowEye`): shut, it hides the bone, its children and the vertices they carry most, the
   children keeping their own eyes.
-- The UV Editor lays out the UVs of the faces the UV tab selects. The Palette's colour wheel holds the one paint colour
-  every painting window shares; its sliders are in Properties while the Palette was worked in last.
+- The UV Editor lays out the UVs of the faces the UV tab selects, or of the whole part when it selects none. The
+  Palette's colour wheel holds the one paint colour every painting window shares; its sliders are in Properties while
+  the Palette was worked in last.
 - Content (entities, races) is picked in the Hierarchy and edited in Properties.
 - The Designs tab is the game's painter's easel, painting ship designs into the `designs` pack with its own tools.

@@ -19,7 +19,6 @@ import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
@@ -107,9 +106,7 @@ public class UVEditorContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return CharacterEditorSetting.CHARACTER_PROPERTIES_TITLE
-                + CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
-                + TabSetting.TAB_TITLE_UV_EDITOR;
+        return CharacterEditorSetting.CHARACTER_PROPERTIES_TITLE;
     }
 
     @Override

@@ -38,6 +38,9 @@ curve solver's and slerp's tuning, read by the math library, are `EngineSetting`
   a one-shot's ease into their holds; an axis with no curve holds its channel's default.
 - **Edit:** `updateClip` rebuilds a registered clip in place; `buildPreviewClip` builds an unregistered clip an editor
   is changing. Cross-fades belong to the animation tree nodes that play a clip, never the clip.
+- **Hand clips** (`animations/humanoid/hands/`): one still clip a hand for rest, hold and fist, blended by the grip
+  parameters. A clip that plays the body leaves the fingers alone; Hold also turns the forearm and wrist, read only by
+  the tree's carry layers. Move an anchor in the race and the Hold clip together, or the handle leaves the palm.
 - **Poses:** a clip under a `poses` folder is a still pose; `collectPoseClips` lists those made for one rig.
 
 ## Setting notes

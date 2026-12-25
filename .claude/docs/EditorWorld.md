@@ -9,15 +9,23 @@ table and the builder's bench is in `World.md`.
 ## World Editor and World Map
 
 - **A planet first.** The World Editor, World Map and planners show nothing until a planet is picked under Planets in
-  the Hierarchy; no planet is shown by default. The tab says what it is waiting for: a planet, its map being read, or
+  the Hierarchy or a game is played on one, which opens in both by itself (`WorldPlanetBranch.adoptPlayed`,
+  `findPlayingGrid`). The World Editor keeps the planet it has while the player travels. The tab says what it is waiting for: a planet, its map being read, or
   what the planet's file lacks. A new planet with no images gets blank ones, all its first biome. Only the part of a
   map in view is on the GPU, at the detail it is seen at, so a 32768 map paints like a small one.
 - **World Editor.** The Biomes layer paints biomes and places settlements and cameras; the Heights layer shapes ground
   with Brush (Ctrl lowers, `WorldEditor/InvertStroke`), Smooth, Flatten, Swirl, Scatter, Erase, each stamping the
   Brushes tab's tip. The Hand only looks. The Palette lists the biomes the world's `biomes` field names (on the Biomes
   layer), the chosen one selected in the Hierarchy so Properties holds its fields. The Biome Planner only plans.
+- **Placing by hand.** Place stands the planner's design where it is clicked, Select picks, boxes and drags what stands
+  (the box is a rectangle on the window, on flat maps and globes alike), Delete takes away what is selected or, with
+  nothing selected, the one being edited. Undo and Redo step placements while the layer places and the image's strokes
+  otherwise; a drag or a run of quick turns is one step, and what comes back is edited again. A typed position off the
+  world is refused. Keys: `R` turns, `L` takes a random layout, `Ctrl+E` opens the kind, `N` deselects, `,` and `.` step
+  through what may be placed.
 - **Globe worlds** (`shape: globe`) show on a globe: `WorldEditorViewSystem` is the shared camera's subject, framed
-  from its surface so the wheel closes down to one pixel, drawn by one ray-cast pass
+  from its surface so the wheel closes down to one pixel. A drag takes hold of the ground under the pointer and turns
+  the globe with it, and the wheel closes on what the pointer is over, at any height. It is drawn by one ray-cast pass
   (`editor/worldeditor/WorldEditorGlobeShader`). Its images are cube faces side by side
   (`ImageDocumentInstance.setCubeFaces`), so brushes and fills run across seams and poles (`ImageEditBranch`). The Cube
   layer (globe only, on top) shows the block grid's cube: Select picks the world's entry, Rotate turns it as a
@@ -26,18 +34,29 @@ table and the builder's bench is in `World.md`.
 - **A globe in space.** On a globe the World Editor and World Map list Stars, Sun and Moons under the world and
   Atmosphere over it (eyes only), drawn to scale by the one `GlobeSpaceRenderSystem` (`editor.runtime.globespace`,
   `editor/globespace/GlobeSpaceShader`) with the globe's rays: the game's stars (`sky/util/StarField.glsl`), the sun at
-  its true direction and size, every moon at the planet's `distance` and `radius`, tidally locked, phased and eclipsed, its rings,
-  and single-scattered air (Rayleigh and Mie, from the planet's own atmosphere). Places come
-  from the game clock through `CelestialUtility.resolveGlobeDirection`. A new body draws through it, never a renderer
-  of its own.
-- **World Map.** The active world from above, tiles generated on the fly (`MapManager`). On a globe it shares the World
-  Editor's anchored view: the tile pyramid stands on the cube's faces, refined by size and culled at the horizon
-  (`MapManager.resolveGlobeView`), each tile a ray-cast quad (`editor/worldmap/WorldMapGlobeTileShader`). Layers:
-  Player over Weather over Day And Night, eyes only (`WorldMapLayerSystem`); overlays a whole number of texels per face
-  (`MapOverlayBranch`). Every globe view casts and projects through one `GlobeViewStruct`.
+  its true direction and size, every moon at the planet's `distance` and `radius`, tidally locked, phased and eclipsed,
+  its rings, and single-scattered air (Rayleigh and Mie, from the planet's own atmosphere). Places come from the game
+  clock through `CelestialUtility.resolveGlobeDirection`. A new body draws through it, never a renderer of its own.
+- **World Map.** A view out over where the player is. In a game it shows the planet being played on and follows the
+  player to any other; dragging it, or picking another planet, lets go of them, and Follow Player in Properties goes
+  back. Out of a game it shows the planet picked. Tiles are generated on the fly (`MapManager`). On a globe it shares
+  the World Editor's anchored view unless it is following or showing the star system: the tile pyramid stands on the cube's faces, refined by size and culled at the horizon
+  (`MapManager.resolveGlobeView`), each tile a ray-cast quad (`editor/worldmap/WorldMapGlobeTileShader`). Layers: Player over Weather over Day
+  And Night, eyes only (`WorldMapLayerSystem`); overlays a whole number of texels per face (`MapOverlayBranch`). Every
+  globe view casts and projects through one `GlobeViewStruct`.
+
+- **The star system** (`StarMapSystem`, `StarMapRenderSystem`, `StarMapLabelSystem`). The wheel zoomed out past the
+  farthest globe opens it, zoomed in again closes it, and a followed player out in space is always shown on it, in the
+  middle. Distances are true; a planet or star too small to see is held at a few pixels, larger for a larger one. Paths
+  are the true ellipses (`SpaceBodyStruct.getPath`), the planet in the middle has the bright one, crowded names hide,
+  and a click on a planet shows its globe and picks it in the Hierarchy. The Stars, Sun and Player eyes work on it.
 
 ## Planners
 
+- **Settlement and Camera Planner.** The tab is the list to choose from; the values of what is edited, or of the next
+  one to be placed, are rows in Properties (`SettlementPlannerRowBranch`, `CameraPlannerRowBranch`). Its keys (`,` `.`
+  entry, `-` `=` architecture, `[` `]` layout, `L` random layout, `R` turn, `N` deselect, `Ctrl+E` open the kind,
+  Delete) work in the planner and, where they do not clash with a tool's, in the World Editor.
 - **One planner path.** Every planner's numbers and choices are a field enum implementing `PlannerParameter`, read,
   stepped, set and shown through `PlannerFieldUtility` in the content's entry, so edits rebuild live.
 - **Node graphs** are all drawn by `NodeGraphSystem` (`editor.runtime.nodegraph`, `menus/editor/NodeGraph.arpg`): the
@@ -72,8 +91,8 @@ table and the builder's bench is in `World.md`.
 ## Construct and voxel tabs
 
 - **Voxel previews.** The Architecture Builder, Construct Editor, Connections and Layout Planner lay what they show into
-  their window's `VoxelPreviewSystem` (`constructeditorpipeline/constructeditormanager/`), the camera's subject, drawn by
-  `VoxelPreviewRenderSystem`; tiles from `VoxelPreviewUtility.resolveBlockTile` (`resolveLaidTile`). Overlays
+  their window's `VoxelPreviewSystem` (`constructeditorpipeline/constructeditormanager/`), the camera's subject, drawn
+  by `VoxelPreviewRenderSystem`; tiles from `VoxelPreviewUtility.resolveBlockTile` (`resolveLaidTile`). Overlays
   (`VOXEL_PREVIEW_OVERLAY_*`: highlight, entrance, exit) draw see-through over it. Palette content rows go through
   `PaletteRowUtility.addEntryRows`. A tab editing what it shows holds the frame (`setFrameHeld`) so the camera never
   reframes. A new voxel tab reuses these.
@@ -81,13 +100,13 @@ table and the builder's bench is in `World.md`.
   (`siding/wall`; road slots `street/surface`, `road/bridge_deck`) and furnishing tables (`beds/Parents`) with its own
   pieces, so every construct and road takes its look (`ConstructStampBranch`, `RoadStampBranch`,
   `ConstructPlacementUtility.resolveBlockID`, carried on `LayoutPlanStruct`, `RoadPathStruct`). It names no constructs
-  or roles: every construct builds in every architecture. Slots are layers (Blocks over Furniture, grouped); the slot
+  or roles: a construct names the `architectures` it occurs in, and any may be built in any by hand. Slots are layers (Blocks over Furniture, grouped); the slot
   picked shows in the viewport; the Palette lists architectures then what the slot takes (As Built first), filled
   through `InfoManager.editEntry` (`ArchitectureBuilderManager`). Only a whole bare block takes a slot.
 - **Construct Editor** (`editor.bootstrap.constructeditorpipeline`). A voxel modeller over the sub-voxel grid mesher.
   Layers are the construct's `parts` (lowest first, higher wins, palette shared), added, moved, renamed and deleted by
-  the Layers tab; eyes hide in the editor only. Each layer has five fixed jobs: Blocks, Coverage, Contents, Furniture,
-  Entities, each with Hand, Brush (Size in blocks, Strength a covering's level), Place, Fill, Pick; Ctrl takes away
+  the Layers tab; eyes hide in the editor only. A layer's `chance` in Properties is how often a placement lays
+  it. Each layer has five fixed jobs: Blocks, Coverage, Contents, Furniture, Entities, each with Hand, Brush (Size in blocks, Strength a covering's level), Place, Fill, Pick; Ctrl takes away
   (`ConstructEditor/InvertStroke`); no Erase tool.
   - Brush paints freely; Place follows the game's rules (`SubBlockUtility.resolvePlacedMask`, furniture only where its
     turned shape fits, Ctrl takes only what a blow breaks; `ConstructRuleBranch`) and shows the game's placement

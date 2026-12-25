@@ -1,16 +1,24 @@
 package application.bootstrap.entitypipeline.entitymanager;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.behavior.BehaviorHandle;
 import application.bootstrap.entitypipeline.behaviormanager.BehaviorManager;
 import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
+import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
@@ -32,13 +40,15 @@ public class EntityManager extends ManagerPackage {
      * given, each one entering combat and progression as it spawns, starting
      * at the first level, and despawnEntity(), its mirror, which takes the
      * entity out of both and off every vehicle. rerollEntity() rolls an
-     * existing instance again in place — a new random chunk, size, weight,
-     * progression started over, an empty inventory, and its template's race
-     * in its default gender and appearance — for anything that holds the
-     * instance by reference and cannot swap in a new one. createPuppet() makes an entity
-     * that is only ever drawn — a recording's actor — and never enters combat
-     * or progression. Owns EntityRenderSystem, the one way characters are
-     * drawn, so rendering itself never reaches into entities or items.
+     * existing instance again in place — a new random chunk where people
+     * could live and the sun is up, size, weight, progression started over,
+     * nothing carried but its template's outfit, its template's race in its
+     * default gender and appearance — for anything that holds the instance by
+     * reference and cannot swap in a new one. dressEntity() puts on whatever
+     * its loot tables draw. createPuppet() makes an entity that is only ever
+     * drawn — a recording's actor — and never enters combat or progression.
+     * Owns EntityRenderSystem, the one way characters are drawn, so rendering
+     * itself never reaches into entities or items.
      */
 
     // Internal
@@ -47,10 +57,17 @@ public class EntityManager extends ManagerPackage {
     private VehicleManager vehicleManager;
     private ProgressionManager progressionManager;
     private TextureManager textureManager;
+    private LootTableManager lootTableManager;
+    private StatManager statManager;
+    private ClockManager clockManager;
+    private BiomeManager biomeManager;
 
     // Palette
     private Object2IntOpenHashMap<String> templateName2TemplateID;
     private ObjectArrayList<EntityHandle> templateID2EntityHandle;
+
+    // Scratch
+    private ObjectArrayList<ItemInstance> itemScratch;
 
     // Internal \\
 
@@ -60,6 +77,10 @@ public class EntityManager extends ManagerPackage {
         // Palette
         this.templateName2TemplateID = RegistryUtility.createNameIndex();
         this.templateID2EntityHandle = RegistryUtility.createPalette();
+
+        // Scratch
+        this.itemScratch = new ObjectArrayList<>();
+
         create(EntityLoader.class);
         create(EntityRenderSystem.class);
     }
@@ -73,6 +94,10 @@ public class EntityManager extends ManagerPackage {
         this.vehicleManager = get(VehicleManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.textureManager = get(TextureManager.class);
+        this.lootTableManager = get(LootTableManager.class);
+        this.statManager = get(StatManager.class);
+        this.clockManager = get(ClockManager.class);
+        this.biomeManager = get(BiomeManager.class);
     }
 
     // Management \\
@@ -221,7 +246,7 @@ public class EntityManager extends ManagerPackage {
     public void rerollEntity(EntityInstance entityInstance) {
 
         EntityData entityData = entityInstance.getEntityData();
-        long randomChunk = WorldPositionUtility.getRandomChunk(entityInstance.getWorldHandle());
+        long randomChunk = resolveStartChunk(entityInstance.getWorldHandle());
 
         entityInstance.setLocation(new Vector3(), randomChunk);
         entityInstance.setRaceData(entityData.getRaceData());
@@ -235,5 +260,43 @@ public class EntityManager extends ManagerPackage {
 
         if (entityInstance.hasAppearance())
             entityInstance.getAppearanceHandle().resetToDefaults();
+
+        dressEntity(entityInstance, entityData.getOutfitTableIDs(), randomChunk);
+    }
+
+    private long resolveStartChunk(WorldHandle worldHandle) {
+
+        long chunkCoordinate = WorldPositionUtility.getRandomChunk(worldHandle);
+
+        for (int i = 0; i < EntitySetting.NEW_CHARACTER_PLACE_TRIES && !isWelcoming(worldHandle, chunkCoordinate); i++)
+            chunkCoordinate = WorldPositionUtility.getRandomChunk(worldHandle);
+
+        return chunkCoordinate;
+    }
+
+    private boolean isWelcoming(WorldHandle worldHandle, long chunkCoordinate) {
+        return CelestialUtility.resolveSolarElevation(clockManager.computeVisualTimeOfDay(
+                worldHandle, chunkCoordinate)) > EntitySetting.NEW_CHARACTER_SUN_ELEVATION
+                && biomeManager.getBiome(worldHandle, chunkCoordinate).getHabitability()
+                >= EntitySetting.NEW_CHARACTER_HABITABILITY;
+    }
+
+    public void dressEntity(EntityInstance entityInstance, short[] lootTableIDs, long seed) {
+
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
+        float luck = entityInstance.getStat(statManager.getLuckStatID());
+
+        for (int i = 0; i < lootTableIDs.length; i++) {
+
+            itemScratch.clear();
+            lootTableManager.drawLoot(
+                    lootTableIDs[i], seed ^ (EntitySetting.GEAR_SALT + i), entityInstance.getLevel(), luck,
+                    itemScratch);
+
+            for (int j = 0; j < itemScratch.size(); j++)
+                inventoryHandle.wear(itemScratch.get(j));
+        }
+
+        itemScratch.clear();
     }
 }

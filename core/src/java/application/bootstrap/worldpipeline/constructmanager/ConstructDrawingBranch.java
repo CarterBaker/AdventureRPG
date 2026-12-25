@@ -32,7 +32,8 @@ class ConstructDrawingBranch extends BranchPackage {
      * storeys, each CONSTRUCT_DRAWING_STOREY_OCTANTS octants high, whose cells are
      * packed octants across and along: floors laid a whole block thick at the
      * storey's foot, so every floor's top is a block's and a home finds cells to
-     * stand on, full and half walls and railings raised on it, windows glazed into
+     * stand on, full and half walls and railings raised on it, a wall with no
+     * floor under it reaching down to the storey's foot, windows glazed into
      * walls, doorways cut through them, stairs climbing one storey the way they
      * turn with the floor above opened over their run, roofs raised over the
      * storey from its top in their shape and pitch, their raised edges walled down
@@ -44,8 +45,9 @@ class ConstructDrawingBranch extends BranchPackage {
      * that role's outside faces: a wall faces the open ground its storey's floors
      * and walls do not enclose, a wall with no open ground beside it is laid as a
      * partition, a roof faces down its slope to its nearest eave and a gable out
-     * past its roof's edge, so two-sided materials show their finish outside and
-     * their lining within; wear is drawn from the construct's name seed, so a
+     * past its roof's edge, a ridge block both slopes share lying along the ridge,
+     * so two-sided materials show their finish outside and their lining within;
+     * wear is drawn from the construct's name seed, so a
      * construct crumbles the same way every time it is built. Its furniture stands
      * on the floor of its storey. Bootstrap-only.
      */
@@ -189,7 +191,9 @@ class ConstructDrawingBranch extends BranchPackage {
                     ? ConstructDrawingRole.PARTITION.getCode()
                     : ConstructDrawingRole.WALL.getCode();
 
-            for (int y = baseY + WorldSetting.CONSTRUCT_DRAWING_FLOOR_OCTANTS; y <= baseY + toOctant; y++) {
+            int fromOctant = floorCells.contains(toCell(u, v)) ? WorldSetting.CONSTRUCT_DRAWING_FLOOR_OCTANTS : 0;
+
+            for (int y = baseY + fromOctant; y <= baseY + toOctant; y++) {
                 setOctant(u, y, v, code);
                 setFacing(u, y, v, code, facing);
             }
@@ -242,11 +246,13 @@ class ConstructDrawingBranch extends BranchPackage {
         for (int i = 0; i < openQueue.size(); i++) {
 
             int cell = openQueue.getInt(i);
+            int u = toOpenU(cell);
+            int v = toOpenV(cell);
 
             for (int turn = 0; turn < WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT; turn++)
                 openFrom(
-                        toU(cell) + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
-                        toV(cell) + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn],
+                        u + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
+                        v + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn],
                         minU, minV, maxU, maxV);
         }
     }
@@ -304,6 +310,14 @@ class ConstructDrawingBranch extends BranchPackage {
     private int toOpenCell(int u, int v) {
         return (u + WorldSetting.CONSTRUCT_DRAWING_OPEN_BORDER)
                 | ((v + WorldSetting.CONSTRUCT_DRAWING_OPEN_BORDER) << WorldSetting.CONSTRUCT_DRAWING_OPEN_BITS);
+    }
+
+    private int toOpenU(int cell) {
+        return (cell & WorldSetting.CONSTRUCT_DRAWING_OPEN_MASK) - WorldSetting.CONSTRUCT_DRAWING_OPEN_BORDER;
+    }
+
+    private int toOpenV(int cell) {
+        return (cell >>> WorldSetting.CONSTRUCT_DRAWING_OPEN_BITS) - WorldSetting.CONSTRUCT_DRAWING_OPEN_BORDER;
     }
 
     // Stairs \\
@@ -390,7 +404,7 @@ class ConstructDrawingBranch extends BranchPackage {
 
         for (int y = Math.max(baseY, top - fill); y <= top; y++) {
             setOctant(u, y, v, roofCode);
-            setFacing(u, y, v, roofCode, roofFacing);
+            setFacing(u, y, v, roofCode, resolveRidgeFacing(u, y, v, roofCode));
         }
 
         int edgeFacing = resolveRoofEdgeFacing(u, v);
@@ -429,6 +443,18 @@ class ConstructDrawingBranch extends BranchPackage {
         }
 
         return distance;
+    }
+
+    private int resolveRidgeFacing(int u, int y, int v, int roofCode) {
+
+        int laidFacing = getFacing(Coordinate3Long.pack(u >> 1, y >> 1, v >> 1), roofCode);
+
+        if (laidFacing == WorldSetting.CONSTRUCT_DRAWING_FACING_NONE)
+            return roofFacing;
+
+        return Math.abs(laidFacing - roofFacing) == EngineSetting.HALF_TURN_QUARTERS
+                ? laidFacing % WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT + 1
+                : laidFacing;
     }
 
     private int resolveRoofEdgeFacing(int u, int v) {

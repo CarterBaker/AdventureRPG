@@ -64,7 +64,7 @@ public class AnimationTreeEditorSetting {
     public static final String ANIMATION_TREE_EDITOR_FIELD_DELAY = "delay";
     public static final float ANIMATION_TREE_EDITOR_LOOK_PITCH_LIMIT = 90f;
     public static final float ANIMATION_TREE_EDITOR_LOOK_YAW_LIMIT = 180f;
-    public static final float[] ANIMATION_TREE_EDITOR_PARAMETER_STEPS = { 0.5f, 0.5f, 30f, 10f, 15f };
+    public static final float[] ANIMATION_TREE_EDITOR_PARAMETER_STEPS = { 0.5f, 0.5f, 30f, 10f, 15f, 0.5f, 0.5f };
     public static final float ANIMATION_TREE_EDITOR_WEIGHT_STEP = 0.05f;
     public static final float ANIMATION_TREE_EDITOR_RATE_STEP = 0.05f;
     public static final float ANIMATION_TREE_EDITOR_BLEND_STEP = 0.02f;

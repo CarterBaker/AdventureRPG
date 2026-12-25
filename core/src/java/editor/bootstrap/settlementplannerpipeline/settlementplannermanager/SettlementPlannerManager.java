@@ -12,8 +12,11 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.settlementplannerpipeline.SettlementPlannerSetting;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerArchitectureStruct;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerEntryStruct;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
+import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
+import editor.runtime.hierarchy.HierarchyContext;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -45,6 +48,9 @@ public class SettlementPlannerManager extends ManagerPackage {
     private SettlementCatalogueBranch settlementCatalogueBranch;
     private SettlementPreviewBranch settlementPreviewBranch;
     private SettlementLiveBranch settlementLiveBranch;
+    private SettlementPlannerRowBranch settlementPlannerRowBranch;
+    private EditorMessageManager editorMessageManager;
+    private TabManager tabManager;
 
     // Design
     private int entryIndex;
@@ -87,6 +93,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         this.settlementCatalogueBranch = create(SettlementCatalogueBranch.class);
         this.settlementPreviewBranch = create(SettlementPreviewBranch.class);
         this.settlementLiveBranch = create(SettlementLiveBranch.class);
+        this.settlementPlannerRowBranch = create(SettlementPlannerRowBranch.class);
 
         // Design
         this.layout = SettlementPlannerSetting.SETTLEMENT_PLANNER_LAYOUT_DEFAULT;
@@ -106,6 +113,8 @@ public class SettlementPlannerManager extends ManagerPackage {
 
         this.worldManager = get(WorldManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
+        this.tabManager = get(TabManager.class);
     }
 
     // Update \\
@@ -157,6 +166,21 @@ public class SettlementPlannerManager extends ManagerPackage {
                 return true;
 
         return false;
+    }
+
+    // Actions \\
+
+    public void runAction(String actionKey, WindowInstance windowInstance) {
+        switch (actionKey) {
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_PREVIOUS -> cycleEntry(-1);
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_NEXT -> cycleEntry(1);
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_RANDOM_LAYOUT -> randomLayout();
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_TURN -> turn(1);
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_EDIT_TYPE -> editType(windowInstance);
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_DESELECT -> detach();
+            case SettlementPlannerSetting.SETTLEMENT_PLANNER_ACTION_REMOVE -> removeEditedPlacement();
+            default -> throwException("The settlement planner has no action \"" + actionKey + "\"");
+        }
     }
 
     // Catalogue \\
@@ -243,9 +267,27 @@ public class SettlementPlannerManager extends ManagerPackage {
             return;
         }
 
-        this.layout = Math.max(
-                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
-                Math.min(WorldSetting.WORLD_PLACEMENT_LAYOUT_MAX, layout + step));
+        applyLayout(layout + step);
+    }
+
+    boolean isLayoutValid(String text) {
+        try {
+            Integer.parseInt(text.trim());
+            return isDesigningSettlement();
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    void setLayout(String text) {
+        if (isLayoutValid(text))
+            applyLayout(Integer.parseInt(text.trim()));
+    }
+
+    private void applyLayout(int layout) {
+
+        this.layout = Math.clamp(
+                layout, WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL, WorldSetting.WORLD_PLACEMENT_LAYOUT_MAX);
         applyDesign();
     }
 
@@ -261,7 +303,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         applyDesign();
     }
 
-    public void turn() {
+    public void turn(int steps) {
 
         SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
@@ -270,11 +312,11 @@ public class SettlementPlannerManager extends ManagerPackage {
             return;
         }
 
-        this.quarterTurns = (quarterTurns + 1) % WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT;
+        this.quarterTurns = Math.floorMod(quarterTurns + steps, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT);
         applyDesign();
     }
 
-    public void editType() {
+    public void editType(WindowInstance windowInstance) {
 
         SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
@@ -286,6 +328,7 @@ public class SettlementPlannerManager extends ManagerPackage {
                         ? InfoSetting.INFO_SCHEMA_LAYOUTS
                         : InfoSetting.INFO_SCHEMA_CONSTRUCTS,
                 settlementPlannerEntryStruct.getName());
+        tabManager.showTab(HierarchyContext.class, windowInstance.getGLWindow());
     }
 
     // Selection \\
@@ -372,7 +415,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         return applyDesignAt(worldX, worldZ);
     }
 
-    public boolean isCoordinateValid(String text) {
+    boolean isCoordinateValid(String text) {
 
         if (editedWorldPlacementStruct == null)
             return false;
@@ -385,25 +428,32 @@ public class SettlementPlannerManager extends ManagerPackage {
         }
     }
 
-    public void setEditedX(String text) {
+    void setEditedX(String text) {
         if (isCoordinateValid(text))
             reportMove(moveEditedPlacement(Long.parseLong(text.trim()), editedWorldPlacementStruct.getWorldZ()));
     }
 
-    public void setEditedZ(String text) {
+    void setEditedZ(String text) {
         if (isCoordinateValid(text))
             reportMove(moveEditedPlacement(editedWorldPlacementStruct.getWorldX(), Long.parseLong(text.trim())));
+    }
+
+    void stepEdited(int stepsX, int stepsZ) {
+        if (editedWorldPlacementStruct != null)
+            reportMove(moveEditedPlacement(
+                    editedWorldPlacementStruct.getWorldX() + stepsX,
+                    editedWorldPlacementStruct.getWorldZ() + stepsZ));
     }
 
     private void reportMove(String refusal) {
         setStatusMessage(refusal != null ? refusal : SettlementPlannerSetting.SETTLEMENT_PLANNER_MESSAGE_MOVED);
     }
 
-    public String formatEditedX() {
+    String formatEditedX() {
         return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldX()) : "";
     }
 
-    public String formatEditedZ() {
+    String formatEditedZ() {
         return editedWorldPlacementStruct != null ? Long.toString(editedWorldPlacementStruct.getWorldZ()) : "";
     }
 
@@ -426,7 +476,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         requestSummary();
     }
 
-    public boolean requireEditedPlacement() {
+    private boolean requireEditedPlacement() {
 
         if (editedWorldPlacementStruct != null)
             return true;
@@ -567,6 +617,7 @@ public class SettlementPlannerManager extends ManagerPackage {
     void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 
@@ -593,7 +644,7 @@ public class SettlementPlannerManager extends ManagerPackage {
                 + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR + describeValues();
     }
 
-    public String describeValues() {
+    private String describeValues() {
 
         SettlementPlannerEntryStruct settlementPlannerEntryStruct = getSelectedEntry();
 
@@ -603,11 +654,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         if (!settlementPlannerEntryStruct.isSettlement())
             return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_TURNS + quarterTurns;
 
-        ObjectArrayList<SettlementPlannerArchitectureStruct> architectures = settlementCatalogueBranch
-                .getArchitectures();
-        StringBuilder valuesStringBuilder = new StringBuilder(architectureIndex < architectures.size()
-                ? architectures.get(architectureIndex).getDisplayName()
-                : SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NO_ARCHITECTURE)
+        StringBuilder valuesStringBuilder = new StringBuilder(describeArchitecture())
                 .append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
 
         return layout == WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL
@@ -616,17 +663,14 @@ public class SettlementPlannerManager extends ManagerPackage {
                         SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_LAYOUT).append(layout).toString();
     }
 
-    public String describeEdited() {
+    String describeArchitecture() {
 
-        if (editedWorldPlacementStruct == null)
-            return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NOTHING_EDITED;
+        ObjectArrayList<SettlementPlannerArchitectureStruct> architectures =
+                settlementCatalogueBranch.getArchitectures();
 
-        StringBuilder descriptionStringBuilder = new StringBuilder(describePlacement(editedWorldPlacementStruct))
-                .append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
-
-        appendSummary(descriptionStringBuilder);
-
-        return descriptionStringBuilder.toString();
+        return architectureIndex < architectures.size()
+                ? architectures.get(architectureIndex).getDisplayName()
+                : SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_NO_ARCHITECTURE;
     }
 
     public String describePlacement(WorldPlacementStruct worldPlacementStruct) {
@@ -641,23 +685,38 @@ public class SettlementPlannerManager extends ManagerPackage {
                 + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_Z + worldPlacementStruct.getWorldZ();
     }
 
-    private void appendSummary(StringBuilder statusStringBuilder) {
+    String describePlan() {
 
-        if (settlementPreviewBranch.isPlanning() || !settlementPreviewBranch.isSummarized()) {
-            statusStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_PLANNING);
-            return;
-        }
+        if (settlementPreviewBranch.isPlanning() || !settlementPreviewBranch.isSummarized())
+            return SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_PLANNING;
 
-        statusStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_BUILDINGS)
-                .append(settlementPreviewBranch.getLotCount())
-                .append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_ROADS)
-                .append(settlementPreviewBranch.getPathCount());
+        String plan = SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_BUILDINGS
+                + settlementPreviewBranch.getLotCount()
+                + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_ROADS
+                + settlementPreviewBranch.getPathCount();
 
-        if (settlementPreviewBranch.isWalled())
-            statusStringBuilder.append(SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_WALLED);
+        return settlementPreviewBranch.isWalled()
+                ? plan + SettlementPlannerSetting.SETTLEMENT_PLANNER_STATUS_WALLED
+                : plan;
     }
 
     // Accessible \\
+
+    public SettlementPlannerRowBranch getRows() {
+        return settlementPlannerRowBranch;
+    }
+
+    public boolean isEditing() {
+        return editedWorldPlacementStruct != null;
+    }
+
+    int getLayout() {
+        return layout;
+    }
+
+    int getQuarterTurns() {
+        return quarterTurns;
+    }
 
     public ObjectArrayList<SettlementPlannerEntryStruct> getEntries() {
         return settlementCatalogueBranch.getEntries();

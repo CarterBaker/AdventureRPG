@@ -1,6 +1,7 @@
 package editor.runtime.animationeditor;
 
 import editor.bootstrap.animationeditorpipeline.AnimationEditorSetting;
+import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorGhostSystem;
 import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorManager;
 import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorMenuSystem;
 import editor.bootstrap.animationeditorpipeline.animationeditormanager.AnimationEditorPoseSystem;
@@ -20,6 +21,7 @@ import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.tool.ViewCameraProvider;
 import editor.bootstrap.toolpipeline.tool.ViewCameraStateStruct;
@@ -34,8 +36,8 @@ import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class AnimationEditorContext extends ContextPackage
-        implements ToolCanvasProvider, ViewCameraProvider, PropertiesProvider, PaletteRowSource, CharacterViewRowSource,
-        FileMenuProvider {
+        implements ToolCanvasProvider, ToolActionProvider, ViewCameraProvider, PropertiesProvider, PaletteRowSource,
+        CharacterViewRowSource, FileMenuProvider {
 
     /*
      * Editor tab for keyframing animation clips on a character: the
@@ -65,6 +67,7 @@ public class AnimationEditorContext extends ContextPackage
         create(EditorInputSystem.class);
         this.characterViewPoseSystem = create(CharacterViewPoseSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);
+        create(AnimationEditorGhostSystem.class);
         create(AnimationEditorPreviewSystem.class);
         create(CharacterGizmoSystem.class);
         create(AnimationEditorPoseSystem.class);
@@ -93,6 +96,11 @@ public class AnimationEditorContext extends ContextPackage
     @Override
     public ToolCanvas getToolCanvas() {
         return animationEditorManager.getToolCanvas();
+    }
+
+    @Override
+    public void runToolAction(String actionKey) {
+        animationEditorManager.act(actionKey);
     }
 
     // Properties \\

@@ -25,35 +25,25 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class RecorderTimelineSystem extends SystemPackage {
 
     /*
-     * Shows the Timeline tab: when the recorder's revision moves it redraws
-     * the status line, the title naming the recording open and the ones it
-     * was opened inside, and the stretch of the timeline in view —
-     * its ruler's ticks, its export range, and its clips on their lanes,
-     * highest on top, each with what the player does along it — the
-     * movement it is in along its lower row and every gesture of its hands
-     * along its upper row — and a mark across each transition laid on it,
-     * named after the transition; every clip selected is drawn selected, a
-     * clip that is only heard — a sound laid from the sound library, a song,
-     * a notes clip — is drawn in a shade of its own, and each is named after
-     * its source, a nested recording's name in the form its kind gives it.
-     * The transport, the Keys and the Keys Graph are their own tabs beside
-     * it, and the media files themselves are listed in
-     * the Palette tab. Only what lies in view is drawn,
-     * cut at the view's edges, and the view's zooming and scrolling redraws
-     * the timeline alone. Both playheads follow the playhead every frame from
-     * positions built once, hidden while it is out of view, and what is being
-     * dragged shows where it would land — a span on the lane it would really
-     * take, or a line at the moment an edge, a cut, a node or a transition's
-     * far side would move to, or at the clip edge a transition would be laid
-     * on — from positions built the first time each is needed, so neither
-     * playback nor a drag allocates; the Cut tool shows the same line where
-     * it would cut under the pointer. A timeline still growing under a take
-     * and a resized timeline refresh a few times a second. It shows
-     * the lanes the media file shows, a few at first and one more each time
-     * the highest takes a clip, each with its strip beside it — its number
-     * and name, the lane selected marked,
-     its ... renaming it — and its ruler counts bars and beats while the file is music, seconds
-     * once it shows a picture.
+     * Shows the Timeline tab: when the recorder's revision moves it redraws the status line, the title naming the
+     * recording open and the ones it was opened inside, and the stretch of the timeline in view — its ruler's ticks,
+     * its export range, and its clips on their lanes, highest on top, each with what the player does along it — the
+     * movement it is in along its lower row and every gesture of its hands along its upper row — and a mark across
+     * each transition laid on it, named after the transition; every clip selected is drawn selected, a clip that is
+     * only heard — a sound laid from the sound library, a song, a notes clip — is drawn in a shade of its own, and
+     * each is named after its source, a nested recording's name in the form its kind gives it. The transport, the
+     * Keys and the Keys Graph are their own tabs beside it, and the media files themselves are listed in the Palette
+     * tab. Only what lies in view is drawn, cut at the view's edges, and the view's zooming and scrolling redraws
+     * the timeline alone. Both playheads follow the playhead every frame from positions built once, hidden while it
+     * is out of view, and what is being dragged shows where it would land — a span on the lane it would really take,
+     * or a line at the moment an edge, a cut, a node or a transition's far side would move to, or at the clip edge a
+     * transition would be laid on — from positions built the first time each is needed, so neither playback nor a
+     * drag allocates; the Cut tool shows the same line where it would cut under the pointer. A timeline still
+     * growing under a take and a resized timeline refresh a few times a second. It shows the lanes the media file
+     * shows, a few at first and one more each time the highest takes a clip, scrolled to the first when a file opens
+     * and by the wheel over their names, each with its strip beside it — its number and name, the lane selected
+     * marked, ts ... renaming it — and its ruler counts bars and beats while the file is music, seconds once it
+     * shows a picture.
      */
 
     // Internal
@@ -74,12 +64,15 @@ public class RecorderTimelineSystem extends SystemPackage {
     private ElementInstance timelineTrackElementInstance;
     private ElementInstance clipLanesElementInstance;
     private ElementInstance mixerRowsElementInstance;
+    private ElementInstance laneScrollElementInstance;
+    private ElementInstance laneBodyElementInstance;
 
     // Layout
     private DimensionVector2Struct[] rowPositions;
     private String[] laneKeys;
     private StringBuilder stringBuilder;
     private int shownLaneCount;
+    private RecordingInstance shownRecordingInstance;
 
     // Timeline
     private DimensionVector2Struct[] timelinePositions;
@@ -194,6 +187,8 @@ public class RecorderTimelineSystem extends SystemPackage {
         this.timelineTrackElementInstance = recorderRowSystem.requireEntryPoint(RecorderSetting.ENTRY_TIMELINE_TRACK);
         this.mixerRowsElementInstance = recorderRowSystem.requireEntryPoint(RecorderSetting.ENTRY_MIXER_ROWS);
         this.clipLanesElementInstance = recorderRowSystem.requireEntryPoint(RecorderSetting.ENTRY_LANE_AREA);
+        this.laneScrollElementInstance = recorderRowSystem.requireEntryPoint(RecorderSetting.ENTRY_LANE_SCROLL);
+        this.laneBodyElementInstance = recorderRowSystem.requireEntryPoint(RecorderSetting.ENTRY_LANE_BODY);
 
         recorderRowSystem.requireEntryPoint(RecorderSetting.ENTRY_LANE_STRIPES);
 
@@ -215,8 +210,7 @@ public class RecorderTimelineSystem extends SystemPackage {
                         -EngineSetting.RADIUS_SIDES * RecorderSetting.TIMELINE_INSET_PIXELS - mixer),
                 DimensionValueStruct.ofAbsolute(RecorderSetting.TRACK_HEIGHT_PIXELS)));
         clipLanesElementInstance.setPositionOverride(new DimensionVector2Struct(
-                DimensionValueStruct.ofAbsolute(RecorderSetting.TIMELINE_INSET_PIXELS + mixer),
-                DimensionValueStruct.ofAbsolute(RecorderSetting.LANES_TOP_PIXELS)));
+                DimensionValueStruct.ofAbsolute(mixer), DimensionValueStruct.ofAbsolute(0f)));
         applyLaneCount(RecorderSetting.RECORDER_SHOWN_LANES);
     }
 
@@ -230,8 +224,10 @@ public class RecorderTimelineSystem extends SystemPackage {
 
         this.shownLaneCount = laneCount;
         clipLanesElementInstance.setSizeOverride(new DimensionVector2Struct(
-                DimensionValueStruct.ofPercentWithOffset(RecorderSetting.TIMELINE_PERCENT,
-                        -EngineSetting.RADIUS_SIDES * RecorderSetting.TIMELINE_INSET_PIXELS - mixer),
+                DimensionValueStruct.ofPercentWithOffset(RecorderSetting.TIMELINE_PERCENT, -mixer),
+                DimensionValueStruct.ofAbsolute(height)));
+        laneBodyElementInstance.setSizeOverride(new DimensionVector2Struct(
+                DimensionValueStruct.ofPercent(RecorderSetting.TIMELINE_PERCENT),
                 DimensionValueStruct.ofAbsolute(height)));
         mixerRowsElementInstance.setSizeOverride(new DimensionVector2Struct(
                 DimensionValueStruct.ofAbsolute(mixer - RecorderSetting.MIXER_GAP_PIXELS),
@@ -260,6 +256,18 @@ public class RecorderTimelineSystem extends SystemPackage {
 
         movePlayhead();
         moveGhost();
+        showFirstLanes();
+    }
+
+    private void showFirstLanes() {
+
+        if (recorderManager.getRecording() == shownRecordingInstance
+                || recorderManager.getLaneCount() != shownLaneCount
+                || laneScrollElementInstance.getContentH() != shownLaneCount * RecorderSetting.RECORDER_LANE_PIXELS)
+            return;
+
+        this.shownRecordingInstance = recorderManager.getRecording();
+        laneScrollElementInstance.setScrollY(laneScrollElementInstance.getMaxScrollY());
     }
 
     private void refreshAll() {

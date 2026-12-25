@@ -13,9 +13,9 @@ public enum ConstructDrawingRole {
      * plus one, zero standing for none.
      */
 
+    WINDOW("window"),
     WALL("wall"),
     PARTITION("partition"),
-    WINDOW("window"),
     BEAM("beam"),
     STAIR("stair"),
     ROOF("roof"),

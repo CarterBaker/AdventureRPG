@@ -15,29 +15,22 @@ import engine.util.mathematics.vectors.Vector3;
 public class AnimationSpringStruct extends StructPackage {
 
     /*
-     * The live simulation of every spring chain one posed body carries. Each
-     * joint after a chain's first is a point kept in the body's frame — the
-     * world's axes about where the body stands, turned and sized with it —
-     * so it keeps its own momentum as the body turns, runs and stops. Each
-     * substep a joint is pulled toward where the pose holds it from the
-     * joint before it, its swing against that joint damped, drawn down by
-     * gravity and held back by the drag of the air, which moves with the
-     * wind, so a cape or a lock is blown downwind as far as its drag lets
-     * the air carry it against its stiffness, then kept its bone's length
-     * from the joint before it and within a cone about the way the pose
-     * holds its bone, so no jolt flips a lock over, then pushed out of every
-     * collider the chain names — the bone between it and the joint before
-     * it a capsule of the chain's radius, each collider placed where the
-     * pose just composed carries its bone, its last place moved with it so
-     * the push gives it no speed and a lock lying on the body rests there
-     * rather than bouncing off it — and held its length again; the
-     * bones are then turned about their joints onto the simulated points. A
-     * chain
-     * starts afresh at the pose when it is first stepped, switched back on,
-     * or its body is moved farther than a step could carry it; an update
-     * longer than the springs simulate carries them rigidly with the pose for
-     * the time past, so a hitch never flings them. Every array is sized once
-     * for the rig, so stepping never allocates.
+     * The live simulation of every spring chain one posed body carries. Each joint after a chain's first is a point
+     * kept in the body's frame — the world's axes about where the body stands, turned and sized with it — so it
+     * keeps its own momentum as the body turns, runs and stops. Each substep a joint is pulled toward where the pose
+     * holds it from the joint before it, its swing against that joint damped, drawn down by gravity less the pull
+     * its modelled shape already hangs under, turned with the pose, so a lock hangs as it was modelled while the
+     * body stands and falls true once it leans or lies, and held back by the drag of the air, which moves with the
+     * wind, so a cape or a lock is blown downwind as far as its drag lets the air carry it against its stiffness,
+     * then kept its bone's length from the joint before it and within a cone about the way the pose holds its bone,
+     * so no jolt flips a lock over, then pushed out of every collider the chain names — the bone between it and the
+     * joint before it a capsule of the chain's radius, each collider placed where the pose just composed carries its
+     * bone, its last place moved with it so the push gives it no speed and a lock lying on the body rests there
+     * rather than bouncing off it — and held its length again; the bones are then turned about their joints onto the
+     * simulated points. A chain starts afresh at the pose when it is first stepped, switched back on, or its body is
+     * moved farther than a step could carry it; an update longer than the springs simulate carries them rigidly with
+     * the pose for the time past, so a hitch never flings them. Every array is sized once for the rig, so stepping
+     * never allocates.
      */
 
     // Rig
@@ -52,6 +45,9 @@ public class AnimationSpringStruct extends StructPackage {
     private final float[][] previous;
     private final float[][] posed;
     private final float[][] lastPosed;
+
+    // Gravity
+    private final float[][] pulls;
 
     // Colliders
     private final float[] colliderEnds;
@@ -92,6 +88,9 @@ public class AnimationSpringStruct extends StructPackage {
         this.previous = new float[chainCount][];
         this.posed = new float[chainCount][];
         this.lastPosed = new float[chainCount][];
+
+        // Gravity
+        this.pulls = new float[chainCount][GeometrySetting.RIGGED_MESH_POSITION_FLOATS];
 
         for (int c = 0; c < chainCount; c++) {
 
@@ -198,7 +197,28 @@ public class AnimationSpringStruct extends StructPackage {
             for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++)
                 writeFramed(worldMatrices[rigSpringChainStruct.getBone(j)], posed[c], j
                         * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+
+            capturePull(rigSpringChainStruct, worldMatrices, pulls[c]);
         }
+    }
+
+    private void capturePull(RigSpringChainStruct rigSpringChainStruct, Matrix4[] worldMatrices, float[] pull) {
+
+        int rootBone = rigSpringChainStruct.getBone(0);
+
+        matrixScratch
+                .set(frame)
+                .multiply(worldMatrices[rootBone])
+                .multiply(rigHandle.getBindWorldInverseMatrix(rootBone));
+
+        float x = matrixScratch.getM01();
+        float y = matrixScratch.getM11();
+        float z = matrixScratch.getM21();
+        float strength = rigSpringChainStruct.getGravity() / (float) Math.sqrt(x * x + y * y + z * z);
+
+        pull[EngineSetting.AXIS_X] = x * strength;
+        pull[EngineSetting.AXIS_Y] = y * strength - rigSpringChainStruct.getGravity();
+        pull[EngineSetting.AXIS_Z] = z * strength;
     }
 
     private void writeFramed(Matrix4 world, float[] out, int i) {
@@ -295,7 +315,7 @@ public class AnimationSpringStruct extends StructPackage {
         float keep = (float) Math.exp(-rigSpringChainStruct.getDamping() * substep);
         float hold = (float) Math.exp(-rigSpringChainStruct.getDrag() * substep);
         float pull = rigSpringChainStruct.getStiffness() * substep * substep;
-        float fall = rigSpringChainStruct.getGravity() * substep * substep;
+        float fall = substep * substep;
         float share = 1f / substeps;
 
         for (int axis = 0; axis < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; axis++)
@@ -313,7 +333,7 @@ public class AnimationSpringStruct extends StructPackage {
             for (int i = GeometrySetting.RIGGED_MESH_POSITION_FLOATS; i < p.length;
                     i += GeometrySetting.RIGGED_MESH_POSITION_FLOATS) {
 
-                stepJoint(p, q, now, then, i, t, keep, hold, pull, fall);
+                stepJoint(p, q, now, then, pulls[chainIndex], i, t, keep, hold, pull, fall);
 
                 if (collide(rigSpringChainStruct, p, q, i))
                     holdLength(p, now, i, i - GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
@@ -326,6 +346,7 @@ public class AnimationSpringStruct extends StructPackage {
             float[] q,
             float[] now,
             float[] then,
+            float[] weight,
             int i,
             float t,
             float keep,
@@ -347,10 +368,9 @@ public class AnimationSpringStruct extends StructPackage {
             float moved = p[k] + velocity;
 
             q[k] = p[k];
-            p[k] = moved + (target - moved) * pull;
+            p[k] = moved + (target - moved) * pull + weight[axis] * fall;
         }
 
-        p[i + EngineSetting.AXIS_Y] -= fall;
         holdLength(p, now, i, parent);
     }
 

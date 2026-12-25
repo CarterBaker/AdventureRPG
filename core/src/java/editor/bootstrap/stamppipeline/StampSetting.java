@@ -21,9 +21,17 @@ public class StampSetting {
     public static final String STAMP_PATH = "stamps";
 
     // Stamp Builder
+    public static final String STAMP_FIELD_PART = "part";
     public static final String STAMP_FIELD_BONES = "bones";
+    public static final String STAMP_FIELD_NEIGHBOURS = "neighbours";
+    public static final String STAMP_FIELD_IK = "ik";
+    public static final String STAMP_FIELD_SPRINGS = "springs";
+    public static final String STAMP_FIELD_COLLIDERS = "colliders";
+    public static final String[] STAMP_RIG_FIELDS = {
+            STAMP_FIELD_IK, STAMP_FIELD_SPRINGS, STAMP_FIELD_COLLIDERS };
     public static final String STAMP_FIELD_BONE = "bone";
     public static final String STAMP_FIELD_PARTS = "parts";
+    public static final String STAMP_FIELD_OTHER_UVS = "other_uvs";
     public static final String STAMP_FIELD_PLUG = "plug";
     public static final String STAMP_FIELD_FUR = "fur";
     public static final String STAMP_RIG_PREFIX = "stamp:";

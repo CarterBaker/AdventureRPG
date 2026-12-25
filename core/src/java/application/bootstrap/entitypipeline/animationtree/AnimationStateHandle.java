@@ -313,6 +313,15 @@ public class AnimationStateHandle extends HandlePackage {
         parameters[parameter.ordinal()] = value;
     }
 
+    public void approachParameter(AnimationParameter parameter, float value, float step) {
+
+        float current = parameters[parameter.ordinal()];
+
+        parameters[parameter.ordinal()] = current < value
+                ? Math.min(value, current + step)
+                : Math.max(value, current - step);
+    }
+
     // Proportions \\
 
     public void setBoneProportion(int boneIndex, float x, float y, float z) {

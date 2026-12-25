@@ -7,13 +7,15 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorSelection;
+import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.charactereditor.CharacterViewRowStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterUnwrapUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
-import editor.bootstrap.toolpipeline.util.EditorTool;
+import editor.bootstrap.toolpipeline.tool.TypedNumberStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.vectors.Vector4;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrays;
@@ -23,19 +25,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class CharacterUVBranch extends BranchPackage {
 
     /*
-     * Every UV edit of the part open, as Blender's UV Editing workspace
-     * makes them. The faces the UV Editor shows are those whose four
-     * vertices are selected; its own selection is of face corners, a pick
-     * taking every corner of the same vertex at the same place. Seams are
-     * marked on the edges between selected vertices, or found from the UV
-     * islands already laid. Unwrap lays each island of the faces shown, cut
-     * apart by the seams, flat by least squares conformal mapping, then
-     * evens their scale and packs them into the tile. Pack, Average Scale,
-     * Stitch (an island carried onto its neighbour across the seam and its
-     * corners welded there), Pin, Unpin and the flips work on the islands
-     * or corners selected; the Move, Rotate and Scale tools drag the
-     * selected corners about their centre. Every change to the mesh is one
-     * undo step of the part's history; selecting is not.
+     * Every UV edit of the part open, as Blender's UV Editing workspace makes them. The faces the UV Editor shows are
+     * those whose four vertices are selected, or the whole part's when none is; its own selection is of face corners, a
+     * pick taking every corner of the same vertex at the same place. Seams are marked on the edges between selected
+     * vertices, or found from the UV islands already laid. Unwrap lays each island of the faces shown, cut apart by the
+     * seams, flat by least squares conformal mapping, then evens their scale and packs them into the tile. Pack,
+     * Average Scale, Stitch (an island carried onto its neighbour across the seam and its corners welded there), Pin,
+     * Unpin and the flips work on the islands or corners selected; the Move, Rotate and Scale tools drag the selected
+     * corners about their centre. Every change to the mesh is one undo step of the part's history; selecting is not.
      */
 
     // Internal
@@ -57,7 +54,7 @@ class CharacterUVBranch extends BranchPackage {
     private float transformPivotV;
     private float grabU;
     private float grabV;
-    private EditorTool transformTool;
+    private CharacterEditorTransform transform;
 
     // Internal \\
 
@@ -97,6 +94,8 @@ class CharacterUVBranch extends BranchPackage {
                     CharacterEditorSetting.UV_KEY_FLIP_U,
                     CharacterEditorSetting.UV_KEY_FLIP_V,
                     CharacterEditorSetting.UV_KEY_SELECT_ALL,
+                    CharacterEditorSetting.UV_KEY_DESELECT_ALL,
+                    CharacterEditorSetting.UV_KEY_INVERT,
                     CharacterEditorSetting.UV_KEY_SELECT_LINKED,
                     CharacterEditorSetting.UV_KEY_CENTER -> true;
             default -> false;
@@ -122,7 +121,9 @@ class CharacterUVBranch extends BranchPackage {
             case CharacterEditorSetting.UV_KEY_UNPIN -> pin(characterMeshDocumentInstance, false);
             case CharacterEditorSetting.UV_KEY_FLIP_U -> flip(characterMeshDocumentInstance, 0);
             case CharacterEditorSetting.UV_KEY_FLIP_V -> flip(characterMeshDocumentInstance, 1);
-            case CharacterEditorSetting.UV_KEY_SELECT_ALL -> toggleAll(characterMeshDocumentInstance);
+            case CharacterEditorSetting.UV_KEY_SELECT_ALL -> selectAll(characterMeshDocumentInstance, false);
+            case CharacterEditorSetting.UV_KEY_DESELECT_ALL -> clearSelection(characterMeshDocumentInstance);
+            case CharacterEditorSetting.UV_KEY_INVERT -> selectAll(characterMeshDocumentInstance, true);
             case CharacterEditorSetting.UV_KEY_SELECT_LINKED -> selectLinked(characterMeshDocumentInstance);
             default -> {
             }
@@ -234,15 +235,50 @@ class CharacterUVBranch extends BranchPackage {
     void collectShownFaces(CharacterMeshDocumentInstance characterMeshDocumentInstance, IntArrayList faces) {
 
         RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+        boolean whole = !hasMeshSelection(characterMeshDocumentInstance);
 
         faces.clear();
 
         for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
-            if (isShown(characterMeshDocumentInstance, f))
+            if (isShown(characterMeshDocumentInstance, f, whole))
                 faces.add(f);
     }
 
-    boolean isShown(CharacterMeshDocumentInstance characterMeshDocumentInstance, int faceIndex) {
+    private void collectWorkedFaces(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            IntArrayList faces) {
+
+        collectShownFaces(characterMeshDocumentInstance, faces);
+
+        if (hasMeshSelection(characterMeshDocumentInstance))
+            return;
+
+        int worked = 0;
+
+        for (int i = 0; i < faces.size(); i++)
+            if (isAnyCornerSelected(characterMeshDocumentInstance, faces.getInt(i)))
+                faces.set(worked++, faces.getInt(i));
+
+        faces.size(worked);
+    }
+
+    private boolean isAnyCornerSelected(CharacterMeshDocumentInstance characterMeshDocumentInstance, int faceIndex) {
+
+        for (int c = 0; c < characterMeshDocumentInstance.getMesh().getFaceCornerCount(faceIndex); c++)
+            if (characterMeshDocumentInstance.isCornerSelected(faceIndex, c))
+                return true;
+
+        return false;
+    }
+
+    private boolean hasMeshSelection(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+        return characterMeshDocumentInstance.getSelection().contains(true);
+    }
+
+    private boolean isShown(
+            CharacterMeshDocumentInstance characterMeshDocumentInstance,
+            int faceIndex,
+            boolean whole) {
 
         RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
@@ -250,7 +286,7 @@ class CharacterUVBranch extends BranchPackage {
 
             int vertexIndex = riggedMeshStruct.getFaceVertex(faceIndex, c);
 
-            if (!characterMeshDocumentInstance.isSelected(vertexIndex)
+            if (!whole && !characterMeshDocumentInstance.isSelected(vertexIndex)
                     || characterMeshDocumentInstance.isHidden(vertexIndex))
                 return false;
         }
@@ -338,7 +374,7 @@ class CharacterUVBranch extends BranchPackage {
 
         RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
 
-        collectShownFaces(characterMeshDocumentInstance, faceScratch);
+        collectWorkedFaces(characterMeshDocumentInstance, faceScratch);
 
         if (faceScratch.isEmpty()) {
             characterEditorManager.setStatusMessage(CharacterEditorSetting.UV_MESSAGE_NO_FACES);
@@ -1053,21 +1089,41 @@ class CharacterUVBranch extends BranchPackage {
         });
     }
 
-    private void toggleAll(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+    private void selectAll(CharacterMeshDocumentInstance characterMeshDocumentInstance, boolean inverted) {
 
-        collectSelectedCorners(characterMeshDocumentInstance, cornerScratch);
+        collectShownFaces(characterMeshDocumentInstance, faceScratch);
 
-        boolean select = cornerScratch.isEmpty();
-
-        characterMeshDocumentInstance.clearCornerSelection();
-
-        if (select)
-            for (int i = 0; i < faceScratch.size(); i++)
-                for (int c = 0; c < characterMeshDocumentInstance.getMesh().getFaceCornerCount(
-                        faceScratch.getInt(i)); c++)
-                    characterMeshDocumentInstance.setCornerSelected(faceScratch.getInt(i), c, true);
+        for (int i = 0; i < faceScratch.size(); i++)
+            for (int c = 0; c < characterMeshDocumentInstance.getMesh().getFaceCornerCount(faceScratch.getInt(i)); c++)
+                apply(
+                        characterMeshDocumentInstance, faceScratch.getInt(i), c,
+                        inverted ? CharacterEditorSelection.TOGGLE : CharacterEditorSelection.ADD);
 
         selectionChanged(characterMeshDocumentInstance);
+    }
+
+    void clearSelection(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+
+        characterMeshDocumentInstance.clearCornerSelection();
+        selectionChanged(characterMeshDocumentInstance);
+    }
+
+    boolean resolveSelectionBounds(CharacterMeshDocumentInstance characterMeshDocumentInstance, Vector4 out) {
+
+        RiggedMeshStruct riggedMeshStruct = characterMeshDocumentInstance.getMesh();
+
+        collectSelectedCorners(characterMeshDocumentInstance, cornerScratch);
+        out.set(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+
+        for (int i = 0; i < cornerScratch.size(); i++) {
+
+            float u = getU(riggedMeshStruct, cornerScratch.getInt(i));
+            float v = getV(riggedMeshStruct, cornerScratch.getInt(i));
+
+            out.set(Math.min(out.x, u), Math.min(out.y, v), Math.max(out.z, u), Math.max(out.w, v));
+        }
+
+        return !cornerScratch.isEmpty();
     }
 
     private void selectLinked(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
@@ -1096,7 +1152,7 @@ class CharacterUVBranch extends BranchPackage {
 
     boolean beginTransform(
             CharacterMeshDocumentInstance characterMeshDocumentInstance,
-            EditorTool tool,
+            CharacterEditorTransform requested,
             float u,
             float v) {
 
@@ -1126,47 +1182,94 @@ class CharacterUVBranch extends BranchPackage {
         this.transformPivotV /= transformCorners.size();
         this.grabU = u;
         this.grabV = v;
-        this.transformTool = tool;
+        this.transform = requested;
         this.transformCharacterMeshDocumentInstance = characterMeshDocumentInstance;
         characterHistoryBranch.begin(characterMeshDocumentInstance);
 
         return true;
     }
 
-    void updateTransform(float u, float v) {
+    void updateTransform(float u, float v, int axis, boolean snap, TypedNumberStruct typedNumberStruct) {
 
         if (!isTransforming())
             return;
 
-        RiggedMeshStruct riggedMeshStruct = transformCharacterMeshDocumentInstance.getMesh();
-        double startAngle = Math.atan2(grabV - transformPivotV, grabU - transformPivotU);
-        double angle = Math.atan2(v - transformPivotV, u - transformPivotU) - startAngle;
-        double startDistance = Math.hypot(grabU - transformPivotU, grabV - transformPivotV);
-        float scale = startDistance > CharacterEditorSetting.UV_UNWRAP_EPSILON
-                ? (float) (Math.hypot(u - transformPivotU, v - transformPivotV) / startDistance)
-                : 1f;
-        float cos = (float) Math.cos(angle);
-        float sin = (float) Math.sin(angle);
-
-        for (int i = 0; i < transformCorners.size(); i++) {
-
-            float startU = transformStart.getFloat(i * EngineSetting.VECTOR2_COMPONENT_COUNT);
-            float startV = transformStart.getFloat(i * EngineSetting.VECTOR2_COMPONENT_COUNT + 1);
-            float du = startU - transformPivotU;
-            float dv = startV - transformPivotV;
-
-            switch (transformTool) {
-                case ROTATE ->
-                        setUV(
-                                riggedMeshStruct, transformCorners.getInt(i), transformPivotU + du * cos - dv * sin,
-                                transformPivotV + du * sin + dv * cos);
-                case SCALE -> setUV(riggedMeshStruct, transformCorners.getInt(i), transformPivotU + du * scale,
-                        transformPivotV + dv * scale);
-                default -> setUV(riggedMeshStruct, transformCorners.getInt(i), startU + u - grabU, startV + v - grabV);
-            }
+        switch (transform) {
+            case ROTATE -> updateRotate(u, v, snap, typedNumberStruct);
+            case SCALE -> updateScale(u, v, axis, snap, typedNumberStruct);
+            default -> updateGrab(u, v, axis, snap, typedNumberStruct);
         }
 
         characterMeshBranch.preview(transformCharacterMeshDocumentInstance);
+    }
+
+    private void updateGrab(float u, float v, int axis, boolean snap, TypedNumberStruct typedNumberStruct) {
+
+        float moveU = axis == 1 ? 0f : snapValue(u - grabU, CharacterEditorSetting.UV_SNAP_MOVE, snap);
+        float moveV = axis == 0 ? 0f : snapValue(v - grabV, CharacterEditorSetting.UV_SNAP_MOVE, snap);
+
+        if (typedNumberStruct.hasValue()) {
+            moveU = axis == 1 ? 0f : typedNumberStruct.getValue();
+            moveV = axis == 1 ? typedNumberStruct.getValue() : 0f;
+        }
+
+        characterEditorManager.showTransformAmount(
+                transform, axis, axis == 0 ? moveU : axis == 1 ? moveV : (float) Math.hypot(moveU, moveV),
+                CharacterEditorSetting.UV_UNIT_TILES);
+        placeCorners(1f, 0f, 1f, 1f, moveU, moveV);
+    }
+
+    private void updateRotate(float u, float v, boolean snap, TypedNumberStruct typedNumberStruct) {
+
+        double degrees = Math.toDegrees(
+                Math.atan2(v - transformPivotV, u - transformPivotU)
+                        - Math.atan2(grabV - transformPivotV, grabU - transformPivotU));
+        float turned = typedNumberStruct.hasValue()
+                ? typedNumberStruct.getValue()
+                : snapValue(
+                        (float) Math.IEEEremainder(degrees, EngineSetting.DEGREES_PER_FULL_ROTATION),
+                        CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES, snap);
+        double angle = Math.toRadians(turned);
+
+        characterEditorManager.showTransformAmount(
+                transform, EngineSetting.INDEX_NOT_FOUND, turned, CharacterEditorSetting.CHARACTER_VIEW_UNIT_DEGREES);
+        placeCorners((float) Math.cos(angle), (float) Math.sin(angle), 1f, 1f, 0f, 0f);
+    }
+
+    private void updateScale(float u, float v, int axis, boolean snap, TypedNumberStruct typedNumberStruct) {
+
+        double start = Math.hypot(grabU - transformPivotU, grabV - transformPivotV);
+        float factor = start > CharacterEditorSetting.UV_UNWRAP_EPSILON
+                ? (float) (Math.hypot(u - transformPivotU, v - transformPivotV) / start)
+                : 1f;
+
+        factor = typedNumberStruct.hasValue()
+                ? typedNumberStruct.getValue()
+                : snapValue(factor, CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE, snap);
+
+        characterEditorManager.showTransformAmount(
+                transform, axis, factor, CharacterEditorSetting.CHARACTER_VIEW_UNIT_TIMES);
+        placeCorners(1f, 0f, axis == 1 ? 1f : factor, axis == 0 ? 1f : factor, 0f, 0f);
+    }
+
+    private float snapValue(float value, float step, boolean snap) {
+        return snap ? Math.round(value / step) * step : value;
+    }
+
+    private void placeCorners(float cos, float sin, float scaleU, float scaleV, float moveU, float moveV) {
+
+        RiggedMeshStruct riggedMeshStruct = transformCharacterMeshDocumentInstance.getMesh();
+
+        for (int i = 0; i < transformCorners.size(); i++) {
+
+            float du = (transformStart.getFloat(i * EngineSetting.VECTOR2_COMPONENT_COUNT) - transformPivotU) * scaleU;
+            float dv = (transformStart.getFloat(i * EngineSetting.VECTOR2_COMPONENT_COUNT + 1) - transformPivotV)
+                    * scaleV;
+
+            setUV(
+                    riggedMeshStruct, transformCorners.getInt(i), transformPivotU + du * cos - dv * sin + moveU,
+                    transformPivotV + du * sin + dv * cos + moveV);
+        }
     }
 
     void endTransform() {

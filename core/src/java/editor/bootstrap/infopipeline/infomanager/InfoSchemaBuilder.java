@@ -5,6 +5,7 @@ import java.io.File;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoLocalStepStruct;
+import editor.bootstrap.infopipeline.infoschema.InfoPairStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoRecordStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoReferenceStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoRuleStruct;
@@ -66,6 +67,9 @@ class InfoSchemaBuilder extends BuilderPackage {
         ObjectArrayList<String> requiredNames = parseStrings(
                 arpg, InfoSetting.INFO_SCHEMA_KEY_REQUIRED_NAMES, describeSchema(schemaName));
         boolean fixedEntries = ArpgUtility.getBoolean(arpg, InfoSetting.INFO_SCHEMA_KEY_FIXED_ENTRIES, false);
+        InfoPairStruct infoPairStruct = arpg.has(InfoSetting.INFO_SCHEMA_KEY_PAIRS)
+                ? parsePairs(ArpgUtility.validateObject(arpg, InfoSetting.INFO_SCHEMA_KEY_PAIRS))
+                : null;
 
         InfoFieldStruct rootInfoFieldStruct = new InfoFieldStruct(
                 null,
@@ -110,6 +114,7 @@ class InfoSchemaBuilder extends BuilderPackage {
                 referencedByName,
                 requiredNames,
                 fixedEntries,
+                infoPairStruct,
                 rootInfoFieldStruct,
                 collectUniqueKeys(rootInfoFieldStruct),
                 referencedSchemaNames,
@@ -141,6 +146,14 @@ class InfoSchemaBuilder extends BuilderPackage {
                     + InfoSetting.INFO_REFERENCE_FORM_NAME + "'.");
 
         return referencedByName;
+    }
+
+    private InfoPairStruct parsePairs(ArpgObjectStruct pairsArpg) {
+        return new InfoPairStruct(
+                ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_FIRST),
+                ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_SECOND),
+                ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_NAME_JOIN),
+                ArpgUtility.validateString(pairsArpg, InfoSetting.INFO_SCHEMA_KEY_SECOND_JOIN));
     }
 
     // Parse \\

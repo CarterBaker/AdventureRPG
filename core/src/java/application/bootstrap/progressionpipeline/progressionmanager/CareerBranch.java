@@ -30,7 +30,8 @@ class CareerBranch extends BranchPackage {
      * compares, so the character page shows the same progress the check uses,
      * and describeRequirement() the one wording of what it asks. meetsAny()
      * answers requirements that unlock something other than a profession,
-     * such as a recipe.
+     * such as a recipe. restore() unlocks what a save kept, and takes up the
+     * one that was active, seeding nothing.
      */
 
     // Internal
@@ -223,6 +224,16 @@ class CareerBranch extends BranchPackage {
         activate(careerHandle, professionID);
 
         return true;
+    }
+
+    void restore(EntityInstance entityInstance, short professionID, boolean active) {
+
+        CareerHandle careerHandle = entityInstance.getCareerHandle();
+
+        careerHandle.setUnlocked(professionID, true);
+
+        if (active)
+            activate(careerHandle, professionID);
     }
 
     private void activate(CareerHandle careerHandle, short professionID) {

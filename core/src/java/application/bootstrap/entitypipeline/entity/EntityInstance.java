@@ -6,6 +6,8 @@ import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.animationtree.AnimationStateHandle;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.behavior.BehaviorHandle;
+import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
+import application.bootstrap.entitypipeline.inventory.EquipmentBoxStruct;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.entitypipeline.progression.ConductHandle;
@@ -278,6 +280,7 @@ public class EntityInstance extends InstancePackage {
         animationStateHandle.setParameter(AnimationParameter.TURN_RATE, entityStateHandle.getBodyYawRate());
         animationStateHandle.setParameter(AnimationParameter.LOOK_PITCH, entityStateHandle.getLookPitch());
         animationStateHandle.setParameter(AnimationParameter.LOOK_YAW, entityStateHandle.getLookYaw());
+        closeHands(action, deltaTime);
         moveSprings();
 
         if (appearanceHandle != null) {
@@ -295,6 +298,30 @@ public class EntityInstance extends InstancePackage {
 
         if (appearanceHandle != null)
             appearanceHandle.followPose(deltaTime);
+    }
+
+    private void closeHands(EntityAction action, float deltaTime) {
+
+        boolean fighting = action == EntityAction.ATTACK || action == EntityAction.BLOCK
+                || action == EntityAction.RECOIL || action == EntityAction.STAGGER;
+        float empty = fighting ? EntitySetting.HAND_GRIP_FIST : EntitySetting.HAND_GRIP_OPEN;
+        float step = EntitySetting.HAND_GRIP_PER_SECOND * deltaTime;
+        EquipmentBoxStruct[] equipmentBoxes = inventoryHandle.getEquipmentBoxes();
+
+        for (int i = 0; i < equipmentBoxes.length; i++) {
+
+            EquipmentAnchorStruct[] anchors = equipmentBoxes[i].getAnchors();
+
+            for (int j = 0; j < anchors.length; j++) {
+
+                if (!anchors[j].hasGrip())
+                    continue;
+
+                float grip = inventoryHandle.isShown(equipmentBoxes[i]) ? EntitySetting.HAND_GRIP_HOLD : empty;
+
+                animationStateHandle.approachParameter(anchors[j].getGripParameter(), grip, step);
+            }
+        }
     }
 
     private void moveSprings() {

@@ -58,9 +58,9 @@ public class WorldEditorRenderSystem extends SystemPackage {
      * globe world is drawn instead as one quad over the window whose shader
      * casts the view camera's rays at the ball and reads both layers there,
      * from the pages of the map WorldMapPageBranch keeps for the view, drawing
-     * the brush, the footprint, the box and, while the Cube layer is shown,
-     * the block grid's cube in the same pass; markers stand where the ball
-     * shows their place and hide behind it. Marker quads are pooled with their
+     * the brush, the footprint and, while the Cube layer is shown, the block
+     * grid's cube in the same pass; the box is drawn over it, and markers
+     * stand where the ball shows their place and hide behind it. Marker quads are pooled with their
      * own materials.
      */
 
@@ -108,7 +108,6 @@ public class WorldEditorRenderSystem extends SystemPackage {
     // Globe
     private Vector2 brushCenter;
     private Vector2 footprintCenter;
-    private Vector4 boxRect;
     private Vector3 cubeAxisX;
     private Vector3 cubeAxisY;
     private Vector3 cubeAxisZ;
@@ -122,7 +121,6 @@ public class WorldEditorRenderSystem extends SystemPackage {
         // Globe
         this.brushCenter = new Vector2();
         this.footprintCenter = new Vector2();
-        this.boxRect = new Vector4();
         this.cubeAxisX = new Vector3();
         this.cubeAxisY = new Vector3();
         this.cubeAxisZ = new Vector3();
@@ -198,6 +196,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
 
             if (worldEditorViewSystem.isShown()) {
                 renderGlobe(windowInstance, worldEditorManager.getWorldImage());
+                renderBox(windowInstance);
                 renderMarkers(windowInstance);
             } else if (worldEditorManager.isMapOpen())
                 renderPlane(windowInstance, worldEditorManager.getWorldImage());
@@ -271,7 +270,6 @@ public class WorldEditorRenderSystem extends SystemPackage {
 
         aimGlobeBrush(materialInstance, imageDocumentInstance.getHeight());
         aimGlobeFootprint(materialInstance, imageDocumentInstance.getHeight());
-        aimGlobeBox(materialInstance);
         aimGlobeCube(materialInstance);
 
         renderManager.pushRenderCall(globeModelInstance, fboInstance, WorldEditorSetting.DEPTH_IMAGE, windowInstance);
@@ -332,24 +330,6 @@ public class WorldEditorRenderSystem extends SystemPackage {
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_FOOTPRINT_CENTER, footprintCenter);
         materialInstance.setUniform(WorldEditorSetting.UNIFORM_FOOTPRINT_RADIUS,
                 shown ? (float) (radiusBlocks / worldEditorManager.getWorldHandle().getBlocksPerPixel()) : 0f);
-    }
-
-    private void aimGlobeBox(MaterialInstance materialInstance) {
-
-        boolean boxing = worldEditorToolSystem.isBoxing();
-        double pressX = worldEditorToolSystem.getPressImageX();
-        double pressY = worldEditorToolSystem.getPressImageY();
-        double hoveredX = worldEditorToolSystem.getHoveredImageX();
-        double hoveredY = worldEditorToolSystem.getHoveredImageY();
-
-        boxRect.set(
-                (float) Math.min(pressX, hoveredX),
-                (float) Math.min(pressY, hoveredY),
-                (float) Math.max(pressX, hoveredX),
-                (float) Math.max(pressY, hoveredY));
-
-        materialInstance.setUniform(WorldEditorSetting.UNIFORM_SHOW_BOX, toSwitch(boxing));
-        materialInstance.setUniform(WorldEditorSetting.UNIFORM_BOX_RECT, boxRect);
     }
 
     private void aimGlobeCube(MaterialInstance materialInstance) {
@@ -437,17 +417,11 @@ public class WorldEditorRenderSystem extends SystemPackage {
         if (!worldEditorToolSystem.isBoxing())
             return;
 
-        double pressX = worldEditorToolSystem.getPressImageX();
-        double pressY = worldEditorToolSystem.getPressImageY();
-        double hoveredX = worldEditorToolSystem.getHoveredImageX();
-        double hoveredY = worldEditorToolSystem.getHoveredImageY();
-
-        setViewRect(
-                windowInstance,
-                Math.min(pressX, hoveredX),
-                Math.min(pressY, hoveredY),
-                Math.max(pressX, hoveredX),
-                Math.max(pressY, hoveredY));
+        viewRect.set(
+                toClip(worldEditorToolSystem.getBoxLeft(), windowInstance.getWidth()),
+                toClip(worldEditorToolSystem.getBoxBottom(), windowInstance.getHeight()),
+                toClip(worldEditorToolSystem.getBoxRight(), windowInstance.getWidth()),
+                toClip(worldEditorToolSystem.getBoxTop(), windowInstance.getHeight()));
         boxModelInstance.getMaterial().setUniform(WorldEditorSetting.UNIFORM_VIEW_RECT, viewRect);
 
         renderManager.pushRenderCall(boxModelInstance, fboInstance, WorldEditorSetting.DEPTH_BRUSH, windowInstance);
@@ -566,9 +540,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
             return false;
 
         markerScale.set(size / width * EngineSetting.CLIP_SPACE_SPAN, size / height * EngineSetting.CLIP_SPACE_SPAN);
-        markerCenter.set(
-                screenX / width * EngineSetting.CLIP_SPACE_SPAN - 1f,
-                screenY / height * EngineSetting.CLIP_SPACE_SPAN - 1f);
+        markerCenter.set(toClip(screenX, width), toClip(screenY, height));
         markerDirection.set(headingX, -headingZ);
 
         ModelInstance modelInstance = acquireMarkerModel(index);
@@ -604,9 +576,13 @@ public class WorldEditorRenderSystem extends SystemPackage {
         float height = windowInstance.getHeight();
 
         viewRect.set(
-                worldEditorViewSystem.imageToScreenX(left) / width * EngineSetting.CLIP_SPACE_SPAN - 1f,
-                worldEditorViewSystem.imageToScreenY(bottom) / height * EngineSetting.CLIP_SPACE_SPAN - 1f,
-                worldEditorViewSystem.imageToScreenX(right) / width * EngineSetting.CLIP_SPACE_SPAN - 1f,
-                worldEditorViewSystem.imageToScreenY(top) / height * EngineSetting.CLIP_SPACE_SPAN - 1f);
+                toClip(worldEditorViewSystem.imageToScreenX(left), width),
+                toClip(worldEditorViewSystem.imageToScreenY(bottom), height),
+                toClip(worldEditorViewSystem.imageToScreenX(right), width),
+                toClip(worldEditorViewSystem.imageToScreenY(top), height));
+    }
+
+    private static float toClip(float screen, float size) {
+        return screen / size * EngineSetting.CLIP_SPACE_SPAN - 1f;
     }
 }

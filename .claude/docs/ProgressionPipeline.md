@@ -43,7 +43,7 @@ says where things live, which method owns each operation, and the traps. `.claud
 | `CareerBranch` | Choose, switch, grant, unlock checks, requirement values, NPC attribute weights |
 | `DiscoveryBranch` | Discoveries by path, counts under each path, site names, discovery wording |
 | `VitalityBranch` | Wounds, bleeding, regeneration, restore |
-| `GearBranch` | Forging (level, tier, bonuses), item stats, condition, wield check, wear |
+| `GearBranch` | Forging (level, tier, bonuses, the look of an item built from a pattern), item stats, condition, wield check, wear |
 
 Per-being state lives in `entitypipeline/progression/`:
 
@@ -76,6 +76,7 @@ handle's fields from outside.
 | Experience | kills only, through `recordKill` (from `DamageBranch`) |
 | Spend points | `stageAttribute` / `stageCreationAttribute` → `confirmAttributes` / `clearStagedAttributes` |
 | Use an item's skill | `practiceHeldSkill` (or `practiceSkill` for a named one) |
+| Take on what a save kept | `restoreLevel`, `restoreAttribute`, `restoreTrade`, `restoreSkill`, `restoreMorality`, `restoreDeed`, `restoreProfession` (from `ProgressionArpgBranch`) |
 | Profession | `chooseProfession` (creation), `switchProfession` |
 | Something found | `discover(entity, path)`; a lot walked into `discoverSite`; a save restored `clearDiscoveries` |
 | Damage to health | `wound(entity, share, bleeding)`, only from `DamageBranch`; full heal `restore` |
@@ -159,7 +160,7 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   health (falls, drowning, smothering) live in `physicspipeline/movementmanager/HazardBranch`, which passes
   `share × health` as the amount with no source, so the share lands unchanged.
 - **New per-being state.** Add it to the matching handle in `entitypipeline/progression/`, give the handle a name
-  based accessor for saving, and reset it in that handle's `reset`.
+  based accessor for saving, reset it in that handle's `reset`, and keep it in `ProgressionArpgBranch`.
 
 ---
 

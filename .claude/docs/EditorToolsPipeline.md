@@ -12,8 +12,9 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
 
 - **One pipeline, one manager.** `<Tool>Pipeline` creates `<Tool>Manager`, which owns the tool's state, its revision
   counters and its status line, and creates its branches (one route each: reading the document, editing, the Properties
-  rows, the preview). Its systems (menus, views, renders, tools) live in `<tool>manager/` beside the manager; the window's
-  runtime context under `editor/runtime/<tool>/` only creates them, wires them to the manager and forwards input.
+  rows, the preview). Its systems (menus, views, renders, tools) live in `<tool>manager/` beside the manager; the
+  window's runtime context under `editor/runtime/<tool>/` only creates them, wires them to the manager and forwards
+  input.
 - **Revisions, not polling.** Every manager bumps `revision` (status and view) and, where it has a list, `rowRevision`
   (palette and Properties rows). Runtime menu systems keep the revision they last showed and rebuild text and rows only
   when it moves, so a still window does no string work. Each manager's status line is built in one scratch
@@ -23,11 +24,11 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
   `ConstructEditorPartInstance`. The live ARPG tree of every document is `InfoManager`'s (Save, Revert, dirty marks,
   change listeners); a tool reads and writes through it and never holds a second copy.
 - **Settings.** Each pipeline's constants are in `<Tool>Setting` beside its pipeline file, one label per class in
-  creation order, and then its window's under their own labels (Menus, Rows, Layers, Text, ...): no runtime context keeps a
-  Setting of its own. What several editor windows read stays in `EditorSetting`; the character view's shared row,
-  status and palette text (`CHARACTER_VIEW_*`) is `CharacterEditorSetting`'s. File keys are the
-  owning game pipeline's: construct, architecture and layout keys are `WorldSetting.CONSTRUCT_KEY_*`,
-  `ARCHITECTURE_KEY_*` and `LAYOUT_KEY_*`, furnishing keys `FurnishingSetting.FURNISHING_KEY_*`.
+  creation order, and then its window's under their own labels (Menus, Rows, Layers, Text, ...): no runtime context
+  keeps a Setting of its own. What several editor windows read stays in `EditorSetting`; the character view's shared
+  row, status and palette text (`CHARACTER_VIEW_*`) is `CharacterEditorSetting`'s. File keys are the owning game
+  pipeline's: construct, architecture and layout keys are `WorldSetting.CONSTRUCT_KEY_*`, `ARCHITECTURE_KEY_*` and
+  `LAYOUT_KEY_*`, furnishing keys `FurnishingSetting.FURNISHING_KEY_*`.
 
 ## World Editor (`worldeditorpipeline`)
 
@@ -37,7 +38,12 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
 | `WorldBiomeBranch` | The biome palette from the world's entry; replacing a deleted biome repaints its colour on the image |
 | `WorldHeightBranch`, `WorldTreeBranch` | Height brush values and live tree edits |
 | `WorldPlacementBranch`, `WorldSelectionBranch` | Hand placements (settlements, constructs, cameras) on the image; picking, box select, moving |
-| `WorldPlanetBranch` | The planet the world tools work on, picked in the Hierarchy; none until one is |
+| `WorldPlacementHistoryBranch`, `worldeditor/WorldPlacementEditStruct` | Undo and redo of hand placements; one placement as it stood before and after |
+| `WorldMapRowSystem` | The World Map's own rows in Properties (following the player) |
+| `WorldMapViewSystem` | What the World Map shows and follows: the played planet, a picked one, the star system |
+| `StarMapSystem` | The star system in view units: when it opens and closes, where every body and the player stand, what the pointer is on |
+| `StarMapRenderSystem`, `StarMapLabelSystem` | Its one quad (`editor/starmap/StarMapShader`), and a name menu (`WorldMap/BodyName`) to a body |
+| `WorldPlanetBranch` | The planet the world tools work on: picked in the Hierarchy, or the one played on while none is; finds the grid a game is played in |
 | `WorldMapPageBranch` | The part of that planet's map in view, kept on the GPU in one fixed atlas of pages at the detail it is seen at |
 | `WorldCubeBranch` | A globe's block cube, turned like a trackball and written as `cube_rotation` degrees |
 | `worldeditor/WorldEditorLayer`, `WorldEditorMode` | The layers and placing modes, each carrying its flags |
@@ -54,8 +60,16 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
 - **Modes.** `WorldEditorManager.show(WorldEditorMode)` is the one place a mode changes: it ends the stroke under way,
   and a selection belongs to the mode it was made in. Placing settlements and constructs is asked for by the Hierarchy
   and the Settlement Planner, placing cameras by the Camera Planner; a placement handed to a planner is edited there.
-- **History.** The cube layer steps through its turns (three floats a turn); every other layer through its image's
-  strokes (`ImagePipeline.md`).
+- **History.** `WorldEditorManager.undo` and `redo` route by what the layer does: the cube layer through its turns
+  (three floats a turn), a placing mode through `WorldPlacementHistoryBranch`, every other layer through its image's
+  strokes (`ImagePipeline.md`). Every hand placement added, swapped or removed goes through `WorldPlacementBranch`,
+  which records it; edits of one frame are one step, and edits of the same placement within
+  `WORLD_PLACEMENT_HISTORY_REST_SECONDS` join it.
+- **The selection box** is a rectangle on the window: `WorldEditorToolSystem.collectBoxed` projects every placement
+  through the view, flat or globe, and `WorldEditorRenderSystem.renderBox` draws it over either. Never a rectangle of
+  image pixels.
+- **Off the world.** `WorldPlacementBranch.findRefusal` refuses a column `WorldWrapUtility.holdsBlock` says the world
+  does not have; without it a typed coordinate reached the map's faces and crashed.
 
 ## Planners
 
@@ -70,6 +84,8 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
   the element being the step picked (`PlannerFieldUtility`'s element argument), and show only where the step's
   `LayoutPart` reads their key. `LayoutPlannerLayer` maps each part to what the preview can hide. They describe the
   layout format's fields, not kinds of content; a new field in the format is a new row.
+- The Settlement and Camera Planners' values are Properties rows (`SettlementPlannerRowBranch`,
+  `CameraPlannerRowBranch`, each a `PropertyRowSource`); their tabs keep only the list.
 - **Camera Planner** and **Biome Planner**: a design (name, height, yaw, pitch) placed through the World Editor's camera
   mode; the biome planner edits a world's biome list beside the World Editor's palette.
 
@@ -124,7 +140,10 @@ and the editor core (tabs, tools, Layers, Properties, info content) in `EditorCo
   `AnimationPreviewBranch` rebuilds the preview clip after each edit, `AnimationPropertyBranch` and `AnimationRowBranch`
   are the Properties rows, `animationeditor/AnimationEditorChannel` the keyable channels with their steps. Keys stay
   with the joined part; spring bones are simulated, never keyed; an IK chain poses `ANIMATION_EDITOR_CHAIN_POSED_LINKS`
-  bones (root and middle). Recording is the Recorder's (`EditorMedia.md`).
+  bones (root and middle). Recording is the Recorder's (`EditorMedia.md`). `AnimationEditorPoseSystem` owns every pose
+  gesture, by a drag or by a key, and `AnimationEditorGhostSystem` strikes the viewport's own pose at the moments around
+  the playhead before the tab poses it, worked out again only when the clip, playhead, bone or character changed. The
+  whole-pose actions (key, copy, paste, mirror) are `AnimationPropertyBranch`'s, one history step each.
 - **Animation Tree Editor** (`animationtreeeditorpipeline`): `AnimationTreeEditorManager` owns the open trees, the
   selected layer and node and the simulated state and action; `AnimationTreeEditBranch` renames nodes (every state,
   action, default and transition reference follows) and edits layers, masks and blend spaces; `AnimationTreeGraphBranch`

@@ -97,42 +97,52 @@ public class MapGenerationBranch extends BranchPackage {
             double tileBlocks) {
 
         double spacing = resolveSpacing(tileBlocks);
-        double latticeX = mapTileInstance.getTileX() * tileBlocks - spacing;
-        double latticeZ = mapTileInstance.getTileZ() * tileBlocks - spacing;
-        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = scratch.terrainSurfaceSampleStruct;
+        double latticeX = mapTileInstance.getMinBlockX() - spacing;
+        double latticeZ = mapTileInstance.getMinBlockZ() - spacing;
+        double lastX = mapTileInstance.getEndBlockX() + spacing;
+        double lastZ = mapTileInstance.getEndBlockZ() + spacing;
 
         scratch.samplesPerSide = (int) Math.round(tileBlocks / spacing) + MapSetting.MAP_TILE_EXTRA_SAMPLES;
 
-        gatherLayouts(scratch, worldHandle, latticeX, latticeZ, spacing);
+        gatherLayouts(scratch, worldHandle, latticeX, latticeZ, lastX, lastZ, spacing);
 
-        for (int z = 0; z < scratch.samplesPerSide; z++) {
-            for (int x = 0; x < scratch.samplesPerSide; x++) {
+        for (int z = 0; z < scratch.samplesPerSide; z++)
+            for (int x = 0; x < scratch.samplesPerSide; x++)
+                samplePoint(
+                        scratch, worldHandle, z * scratch.samplesPerSide + x,
+                        Math.min(lastX, latticeX + x * spacing), Math.min(lastZ, latticeZ + z * spacing), spacing);
+    }
 
-                int index = z * scratch.samplesPerSide + x;
+    private void samplePoint(
+            MapTileAsyncContainer scratch,
+            WorldHandle worldHandle,
+            int index,
+            double x,
+            double z,
+            double spacing) {
 
-                worldGenerationManager.sampleSurface(
-                        worldHandle,
-                        WorldWrapUtility.wrapBlockX(worldHandle, latticeX + x * spacing),
-                        WorldWrapUtility.wrapBlockZ(worldHandle, latticeZ + z * spacing),
-                        spacing,
-                        terrainSurfaceSampleStruct);
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = scratch.terrainSurfaceSampleStruct;
 
-                scratch.sampleHeights[index] = terrainSurfaceSampleStruct.getGroundHeightBlocks();
-                scratch.sampleWater[index] = terrainSurfaceSampleStruct.isOpenWater()
-                        || terrainSurfaceSampleStruct.isLakeWater() ? 1f : 0f;
-                scratch.sampleWaterSurfaces[index] = terrainSurfaceSampleStruct.getWaterSurfaceBlocks();
-                scratch.sampleTopColors[index] = terrainSurfaceSampleStruct.getTopColor();
-                scratch.sampleSideColors[index] = terrainSurfaceSampleStruct.getSideColor();
+        worldGenerationManager.sampleSurface(
+                worldHandle,
+                WorldWrapUtility.wrapBlockX(worldHandle, x),
+                WorldWrapUtility.wrapBlockZ(worldHandle, z),
+                spacing,
+                terrainSurfaceSampleStruct);
 
-                double northHeading = resolveNorthHeading(
-                        scratch, worldHandle, latticeX + x * spacing, latticeZ + z * spacing);
+        scratch.sampleHeights[index] = terrainSurfaceSampleStruct.getGroundHeightBlocks();
+        scratch.sampleWater[index] = terrainSurfaceSampleStruct.isOpenWater()
+                || terrainSurfaceSampleStruct.isLakeWater() ? 1f : 0f;
+        scratch.sampleWaterSurfaces[index] = terrainSurfaceSampleStruct.getWaterSurfaceBlocks();
+        scratch.sampleTopColors[index] = terrainSurfaceSampleStruct.getTopColor();
+        scratch.sampleSideColors[index] = terrainSurfaceSampleStruct.getSideColor();
 
-                scratch.sampleLightX[index] = MapShadeUtility.resolveLightX(northHeading);
-                scratch.sampleLightZ[index] = MapShadeUtility.resolveLightZ(northHeading);
+        double northHeading = resolveNorthHeading(scratch, worldHandle, x, z);
 
-                overlayLayouts(scratch, worldHandle, index, latticeX + x * spacing, latticeZ + z * spacing, spacing);
-            }
-        }
+        scratch.sampleLightX[index] = MapShadeUtility.resolveLightX(northHeading);
+        scratch.sampleLightZ[index] = MapShadeUtility.resolveLightZ(northHeading);
+
+        overlayLayouts(scratch, worldHandle, index, x, z, spacing);
     }
 
     private double resolveNorthHeading(MapTileAsyncContainer scratch, WorldHandle worldHandle, double x, double z) {
@@ -150,6 +160,8 @@ public class MapGenerationBranch extends BranchPackage {
             WorldHandle worldHandle,
             double latticeX,
             double latticeZ,
+            double lastX,
+            double lastZ,
             double spacing) {
 
         scratch.layouts.clear();
@@ -161,7 +173,8 @@ public class MapGenerationBranch extends BranchPackage {
 
         settlementManager.collectLayouts(
                 worldHandle, latticeX - spacing, latticeZ - spacing,
-                latticeX + span + spacing, latticeZ + span + spacing, scratch.layouts);
+                Math.min(lastX, latticeX + span) + spacing, Math.min(lastZ, latticeZ + span) + spacing,
+                scratch.layouts);
 
         LayoutPlanStruct previewLayoutPlanStruct = mapManager.getPreviewLayout(worldHandle);
 

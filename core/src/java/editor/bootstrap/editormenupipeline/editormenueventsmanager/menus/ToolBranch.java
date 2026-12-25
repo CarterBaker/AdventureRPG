@@ -59,6 +59,10 @@ public class ToolBranch extends BranchPackage {
         toolManager.runAction(actionKey);
     }
 
+    public void toggleActionGroup(String title) {
+        toolManager.toggleActionGroup(title);
+    }
+
     // Options \\
 
     public void lowerOption(String optionName) {

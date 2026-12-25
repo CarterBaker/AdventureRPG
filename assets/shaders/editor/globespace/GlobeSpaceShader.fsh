@@ -11,14 +11,12 @@
  * while its layer's eye is open.
  */
 
-#include "sky/util/StarField.glsl"
 #include "includes/Angles.glsl"
 #include "includes/PlanetRing.glsl"
 #include "editor/includes/GlobeView.glsl"
+#include "editor/includes/StarBackdrop.glsl"
 
 in vec2 vQuadUV;
-
-uniform float u_pixelAngle;
 
 uniform float u_showStars;
 uniform float u_showSun;
@@ -48,7 +46,6 @@ uniform float u_exposure;
 uniform vec3  u_sunColor;
 uniform float u_sunGlow;
 uniform float u_sunGlowSpread;
-uniform float u_starGain;
 uniform float u_moonPictureFill;
 uniform float u_moonBrightness;
 uniform vec3  u_moonEarthshine;
@@ -59,11 +56,7 @@ out vec4 FragColor;
 const int   PRIMARY_STEPS       = 16;
 const int   LIGHT_STEPS         = 6;
 const float RAYLEIGH_PHASE      = 0.05968310;
-const float STAR_FIELD_RADIUS   = 0.0008;
-const float STAR_BRIGHT_RADIUS  = 0.0016;
-const float STAR_FIELD_FALLOFF  = 4.0;
 const float NO_HIT              = 1e30;
-const float STAR_PIXEL_SHARE    = 0.6;
 const float SUN_LIMB_DARKENING  = 0.4;
 const float MOON_FACING_BIAS    = 1e-4;
 const float RING_MIN_SLOPE      = 1e-5;
@@ -95,28 +88,6 @@ vec3 toStarSphere(vec3 direction) {
     float s = sin(u_siderealTurn);
 
     return vec3(direction.z * c - direction.x * s, direction.x * c + direction.z * s, direction.y);
-}
-
-vec3 starLight(vec3 sphereDir, float cells, float density, float salt, float radius) {
-    float seed;
-    vec4  star = dealStar(resolveStarCubeFace(sphereDir), cells, density, salt, seed);
-
-    if (star.w <= 0.0)
-        return vec3(0.0);
-
-    float spread = max(radius, u_pixelAngle * STAR_PIXEL_SHARE);
-    float energy = radius / spread;
-    float offset = length(sphereDir - star.xyz) / spread;
-
-    return resolveStarColor(seed) * pow(star.w, STAR_FIELD_FALLOFF) * energy * energy * exp(-offset * offset);
-}
-
-vec3 drawStars(vec3 ray) {
-    vec3 sphereDir = toStarSphere(ray);
-
-    return (starLight(sphereDir, SKY_STAR_FIELD_CELLS, SKY_STAR_FIELD_DENSITY, SKY_STAR_FIELD_SALT, STAR_FIELD_RADIUS)
-        + starLight(sphereDir, SKY_STAR_BRIGHT_CELLS, SKY_STAR_BRIGHT_DENSITY, SKY_STAR_BRIGHT_SALT,
-        STAR_BRIGHT_RADIUS)) * u_starGain;
 }
 
 vec3 drawSun(vec3 ray) {
@@ -280,7 +251,7 @@ void main() {
     vec3 space = vec3(0.0);
 
     if (u_showStars > 0.5)
-        space += drawStars(ray);
+        space += drawStarBackdrop(toStarSphere(ray));
 
     if (u_showSun > 0.5)
         space += drawSun(ray);

@@ -250,8 +250,8 @@ public class InputManager extends ManagerPackage {
                 buttonsClicked, buttonsHeld, buttonsReleased,
                 localX(windowInstance, raw.getMouseX()),
                 localY(windowInstance, raw.getMouseY()),
-                raw.getDeltaX() * internal.settings.mouseSensitivity,
-                raw.getDeltaY() * internal.settings.mouseSensitivity,
+                raw.getDeltaX(),
+                raw.getDeltaY(),
                 raw.getScrollX(),
                 raw.getScrollY());
     }

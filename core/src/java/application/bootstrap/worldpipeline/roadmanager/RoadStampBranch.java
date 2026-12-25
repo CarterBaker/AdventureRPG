@@ -128,6 +128,7 @@ class RoadStampBranch extends BranchPackage {
                     case GROUND -> layGround(
                             subChunks, roadPathStruct, roadQueryStruct, distance, halfWidth, localX, localZ,
                             groundHeight,
+                            worldGenerationManager.getColumnSurfaceTopY(chunkCoordinate, localX, localZ),
                             surfaceBlockID);
                     case BRIDGE -> layBridge(
                             subChunks, roadPathStruct, roadQueryStruct, distance, halfWidth, localX, localZ,
@@ -151,6 +152,7 @@ class RoadStampBranch extends BranchPackage {
             int localX,
             int localZ,
             int groundHeight,
+            int groundTopY,
             short surfaceBlockID) {
 
         ConstructRoadStruct constructRoadStruct = roadPathStruct.getRoad();
@@ -158,7 +160,8 @@ class RoadStampBranch extends BranchPackage {
         int surfaceTop = (int) Math.floor(surfaceY);
 
         if (distance > halfWidth) {
-            layShoulder(subChunks, roadPathStruct, distance, halfWidth, localX, localZ, groundHeight, surfaceTop);
+            layShoulder(subChunks, roadPathStruct, distance, halfWidth, localX, localZ, groundHeight, groundTopY,
+                    surfaceTop);
             return;
         }
 
@@ -181,7 +184,7 @@ class RoadStampBranch extends BranchPackage {
 
         ChunkWriteUtility.clearColumn(
                 subChunks, localX, clearFrom,
-                Math.max(groundHeight, surfaceTop + constructRoadStruct.getClearanceBlocks() - 1),
+                Math.max(groundTopY, surfaceTop + constructRoadStruct.getClearanceBlocks() - 1),
                 localZ);
     }
 
@@ -193,6 +196,7 @@ class RoadStampBranch extends BranchPackage {
             int localX,
             int localZ,
             int groundHeight,
+            int groundTopY,
             int surfaceTop) {
 
         ConstructRoadStruct constructRoadStruct = roadPathStruct.getRoad();
@@ -207,7 +211,7 @@ class RoadStampBranch extends BranchPackage {
                 subChunks, localX, surfaceTop, localZ,
                 resolveBlockID(roadPathStruct, constructRoadStruct.getShoulderSlotID(),
                 constructRoadStruct.getShoulderBlockID()));
-        ChunkWriteUtility.clearColumn(subChunks, localX, surfaceTop + 1, groundHeight, localZ);
+        ChunkWriteUtility.clearColumn(subChunks, localX, surfaceTop + 1, groundTopY, localZ);
     }
 
     // Bridge \\

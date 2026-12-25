@@ -11,6 +11,7 @@ import application.bootstrap.imagepipeline.util.ImageStroke;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.rivermanager.RiverManager;
 import application.bootstrap.worldpipeline.util.WorldElevationUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -18,8 +19,11 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
+import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.cameraplannerpipeline.cameraplannermanager.CameraPlannerManager;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowSource;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -63,6 +67,7 @@ public class WorldEditorManager extends ManagerPackage {
      * tiles it reaches, and to WorldStreamManager, which restreams only the
      * preview and Dev terrain it reaches once the edits settle; the palette
      * follows every live biome rebuild. History undoes each layer on its own,
+     * and what is placed through WorldPlacementHistoryBranch while placing,
      * while saving and reloading take both layers together. Biome edits from
      * the Info Panel reach the engine, and biome selection stays in step with
      * the hierarchy, through WorldBiomeBranch, and tree species edits reach it
@@ -87,10 +92,12 @@ public class WorldEditorManager extends ManagerPackage {
     private WorldBiomeBranch worldBiomeBranch;
     private WorldHeightBranch worldHeightBranch;
     private WorldPlacementBranch worldPlacementBranch;
+    private WorldPlacementHistoryBranch worldPlacementHistoryBranch;
     private WorldSelectionBranch worldSelectionBranch;
     private WorldCubeBranch worldCubeBranch;
     private WorldPlanetBranch worldPlanetBranch;
     private WorldMapPageBranch worldMapPageBranch;
+    private EditorMessageManager editorMessageManager;
 
     // World
     private ImageDocumentInstance worldImageDocumentInstance;
@@ -132,6 +139,7 @@ public class WorldEditorManager extends ManagerPackage {
         this.worldHeightBranch = create(WorldHeightBranch.class);
         create(WorldTreeBranch.class);
         this.worldPlacementBranch = create(WorldPlacementBranch.class);
+        this.worldPlacementHistoryBranch = create(WorldPlacementHistoryBranch.class);
         this.worldSelectionBranch = create(WorldSelectionBranch.class);
         this.worldCubeBranch = create(WorldCubeBranch.class);
         this.worldPlanetBranch = create(WorldPlanetBranch.class);
@@ -185,6 +193,7 @@ public class WorldEditorManager extends ManagerPackage {
         this.cameraPlannerManager = get(CameraPlannerManager.class);
         this.toolManager = get(ToolManager.class);
         this.brushManager = get(BrushManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     // Update \\
@@ -392,6 +401,20 @@ public class WorldEditorManager extends ManagerPackage {
         worldBiomeBranch.selectBiomeAt(biomeWorldHandle, worldX, worldZ);
     }
 
+    // Play \\
+
+    public void adoptPlayedPlanet() {
+        worldPlanetBranch.adoptPlayed();
+    }
+
+    public GridInstance findPlayingGrid() {
+        return worldPlanetBranch.findPlayingGrid();
+    }
+
+    public void selectPlanet(WorldHandle planetWorldHandle) {
+        worldPlanetBranch.select(planetWorldHandle);
+    }
+
     // Modes \\
 
     public void showPlacements() {
@@ -566,7 +589,7 @@ public class WorldEditorManager extends ManagerPackage {
             settlementPlannerManager.editPlacement(worldPlacementStruct);
     }
 
-    void detachPlacement() {
+    public void detachPlacement() {
         if (activeMode == WorldEditorMode.CAMERAS)
             cameraPlannerManager.detach();
         else
@@ -627,23 +650,38 @@ public class WorldEditorManager extends ManagerPackage {
         worldSelectionBranch.click(worldPlacementStruct, add, subtract);
     }
 
-    public void boxSelection(
-            double minImageX,
-            double minImageY,
-            double maxImageX,
-            double maxImageY,
-            boolean add,
-            boolean subtract) {
-        worldSelectionBranch.box(getWorldHandle(), minImageX, minImageY, maxImageX, maxImageY, add, subtract);
+    public void boxSelection(ObjectArrayList<WorldPlacementStruct> boxed, boolean add, boolean subtract) {
+        worldSelectionBranch.box(boxed, add, subtract);
     }
 
     public void moveSelection(double deltaImageX, double deltaImageY) {
         worldSelectionBranch.move(getWorldHandle(), deltaImageX, deltaImageY);
     }
 
+    public void runPlacementAction(String actionKey, WindowInstance windowInstance) {
+        if (activeMode == WorldEditorMode.CAMERAS)
+            cameraPlannerManager.runAction(actionKey, windowInstance);
+        else
+            settlementPlannerManager.runAction(actionKey, windowInstance);
+    }
+
+    public PropertyRowSource getPlacementRows() {
+        return activeMode == WorldEditorMode.CAMERAS
+                ? cameraPlannerManager.getRows()
+                : settlementPlannerManager.getRows();
+    }
+
     public void deleteSelection() {
-        if (activeMode.isPlacing())
+
+        if (!activeMode.isPlacing())
+            return;
+
+        if (worldSelectionBranch.hasSelection())
             worldSelectionBranch.delete(getWorldHandle());
+        else if (activeMode == WorldEditorMode.CAMERAS)
+            cameraPlannerManager.removeEditedPlacement();
+        else
+            settlementPlannerManager.removeEditedPlacement();
     }
 
     public boolean isPlacementSelected(WorldPlacementStruct worldPlacementStruct) {
@@ -659,7 +697,9 @@ public class WorldEditorManager extends ManagerPackage {
 
         boolean undone = layer.isCube()
                 ? worldCubeBranch.undo(getWorldHandle())
-                : imageManager.undo(getImage(layer));
+                : activeMode.isPlacing()
+                        ? worldPlacementHistoryBranch.undo(getWorldHandle())
+                        : imageManager.undo(getImage(layer));
 
         if (!undone)
             setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_TO_UNDO);
@@ -672,7 +712,9 @@ public class WorldEditorManager extends ManagerPackage {
 
         boolean redone = layer.isCube()
                 ? worldCubeBranch.redo(getWorldHandle())
-                : imageManager.redo(getImage(layer));
+                : activeMode.isPlacing()
+                        ? worldPlacementHistoryBranch.redo(getWorldHandle())
+                        : imageManager.redo(getImage(layer));
 
         if (!redone)
             setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_TO_REDO);
@@ -770,6 +812,7 @@ public class WorldEditorManager extends ManagerPackage {
     void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

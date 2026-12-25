@@ -4,6 +4,7 @@ import editor.bootstrap.toolpipeline.ToolSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
+import engine.util.mathematics.vectors.Vector3Double;
 
 public class ViewCameraStateStruct extends StructPackage {
 
@@ -53,8 +54,29 @@ public class ViewCameraStateStruct extends StructPackage {
     public void turn(float yawDegrees, float pitchDegrees) {
 
         double limit = Math.toRadians(EngineSetting.CAMERA_MAX_PITCH_DEGREES);
-        double yaw = Math.atan2(direction.x, direction.z) - Math.toRadians(yawDegrees);
-        double pitch = Math.clamp(Math.asin(-direction.y) + Math.toRadians(pitchDegrees), -limit, limit);
+
+        face(
+                Math.atan2(direction.x, direction.z) - Math.toRadians(yawDegrees),
+                Math.clamp(Math.asin(-direction.y) + Math.toRadians(pitchDegrees), -limit, limit));
+    }
+
+    public void carry(Vector3Double from, Vector3Double to) {
+
+        double axisX = from.y * to.z - from.z * to.y;
+        double axisY = from.z * to.x - from.x * to.z;
+        double axisZ = from.x * to.y - from.y * to.x;
+        double cosine = from.x * to.x + from.y * to.y + from.z * to.z;
+        double along = (axisX * direction.x + axisY * direction.y + axisZ * direction.z) / (1.0 + cosine);
+        double x = direction.x * cosine + axisY * direction.z - axisZ * direction.y + axisX * along;
+        double y = direction.y * cosine + axisZ * direction.x - axisX * direction.z + axisY * along;
+        double z = direction.z * cosine + axisX * direction.y - axisY * direction.x + axisZ * along;
+        double limit = Math.toRadians(EngineSetting.CAMERA_MAX_PITCH_DEGREES);
+
+        face(Math.atan2(x, z), Math.clamp(Math.asin(Math.clamp(-y, -1.0, 1.0)), -limit, limit));
+    }
+
+    private void face(double yaw, double pitch) {
+
         double level = Math.cos(pitch);
 
         direction.set(

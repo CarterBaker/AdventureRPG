@@ -47,31 +47,32 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class AppearanceBuilder extends BuilderPackage {
 
     /*
-     * Parses a race's "appearance" block into an AppearanceData, resolved against the race's rig and the body mesh each
-     * of its genders wears. "colors" names every color the race is painted in, each an object of its "default" [r, g,
-     * b] and the "label" it is shown by, "palettes" the tones the creator offers for any of them, and "details" every
-     * amount, each an object of its "default", its "min" and "max" and its "label"; every one is the race's own, none
-     * known by name to the engine. "layers" lists the painted layers in the order they are laid on, up to
+     * Parses a race's "appearance" block into an AppearanceData, resolved against the race's rig and the body mesh
+     * each of its genders wears. "colors" names every color the race is painted in, each an object of its "default"
+     * [r, g, b] and the "label" it is shown by, "palettes" the tones the creator offers for any of them, and "details"
+     * every amount, each an object of its "default", its "min" and "max" and its "label"; every one is the race's own,
+     * none known by name to the engine. "layers" lists the painted layers in the order they are laid on, up to
      * SKINNED_LAYER_MAX: each its "name", the "color" and "detail" (amount) it is painted in, its "source" (image, the
-     * default, or spots), its "blend" (paint, the default, or tint), the "mask" channel of the body's mask texture that
-     * limits it (none when left out), and for spots their "cells", "density" and "strength"; each gender's "overlays"
-     * places the image layers. "shading" binds each shading model's inputs (SkinnedInput) to one of the race's colors
-     * or amounts by name, an input left unbound reading neutral. The sliders come from the character itself: a bone
-     * slider for each channel the rig's bones offer, a control for each of the rig's controls (BoneControlManager) and
-     * a shape key for each morph of the bodies that no expression plays; "sliders" gives any of them, by name, its
-     * "group", "min", "max", "default" and whether the "player" is offered it, and lists them in the order a creator
-     * shows them. "expressions" names the clip each of the face's expressions plays, made for the race's rig, its bones
-     * the face bones it moves and its morph curves the morphs it weighs, the one named blink played by itself. The
-     * race's "genders" give each gender its starting "shapes", by name, and "features", on the body it wears; a feature
-     * named "" wears nothing in its slot, so a gender can go bald under a race whose default gives hair. Every body
-     * must carry every morph the sliders and expressions name. Every default feature must sit in the slot it is
-     * declared under and fit the rig. A palette left out holds only its color's default, and the build curve defaults
-     * to a flat 1.0. "player" flags each color, detail, layer and feature the player is offered, every one offered
-     * unless it says otherwise, and "creator" lays out the game's creator: its tabs, each with its sections, each
-     * listing options by "kind" and "name"; an offered option or slider group the layout leaves out gains a section of
-     * its kind in the last tab, so nothing the player is offered is lost, and a race without "creator" is shown a Body
-     * tab (race, gender, build, head shape) and a Look tab holding the rest. Bootstrap-only, apart from an editor's
-     * preview builds.
+     * default, or spots), its "blend" (paint, the default, or tint), the "mask" channel of the body's mask texture
+     * that limits it (none when left out), for spots their "cells", "density" and "strength", and whether it is
+     * "adult", never shown or offered unless EntitySetting.APPEARANCE_ADULT_LAYERS_SHOWN is on, nor any color only
+     * such layers read; each gender's "overlays" places the image layers. "shading" binds each shading model's inputs
+     * (SkinnedInput) to one of the race's colors or amounts by name, an input left unbound reading neutral. The
+     * sliders come from the character itself: a bone slider for each channel the rig's bones offer, a control for each
+     * of the rig's controls (BoneControlManager) and a shape key for each morph of the bodies that no expression
+     * plays; "sliders" gives any of them, by name, its "group", "min", "max", "default" and whether the "player" is
+     * offered it, and lists them in the order a creator shows them. "expressions" names the clip each of the face's
+     * expressions plays, made for the race's rig, its bones the face bones it moves and its morph curves the morphs it
+     * weighs, the one named blink played by itself. The race's "genders" give each gender its starting "shapes", by
+     * name, and "features", on the body it wears; a feature named "" wears nothing in its slot, so a gender can go
+     * bald under a race whose default gives hair. Every body must carry every morph the sliders and expressions name.
+     * Every default feature must sit in the slot it is declared under and fit the rig. A palette left out holds only
+     * its color's default, and the build curve defaults to a flat 1.0. "player" flags each color, detail, layer and
+     * feature the player is offered, every one offered unless it says otherwise, and "creator" lays out the game's
+     * creator: its tabs, each with its sections, each listing options by "kind" and "name"; an offered option or
+     * slider group the layout leaves out gains a section of its kind in the last tab, so nothing the player is offered
+     * is lost, and a race without "creator" is shown a Body tab (race, gender, build, head shape) and a Look tab
+     * holding the rest. Bootstrap-only, apart from an editor's preview builds.
      */
 
     // Internal
@@ -313,7 +314,9 @@ class AppearanceBuilder extends BuilderPackage {
                         maskChannel,
                         ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_CELLS, 0f),
                         ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_DENSITY, 0f),
-                        ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_STRENGTH, 0f)));
+                        ArpgUtility.getFloat(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_STRENGTH, 0f)),
+                !EntitySetting.APPEARANCE_ADULT_LAYERS_SHOWN
+                        && ArpgUtility.getBoolean(layerArpg, EntitySetting.APPEARANCE_KEY_LAYER_ADULT, false));
     }
 
     private int requireName(String[] names, String name, String blockName, String ownerName, String sourceName) {
@@ -1015,7 +1018,35 @@ class AppearanceBuilder extends BuilderPackage {
                 offered[kind.ordinal()][i] = ArpgUtility.getBoolean(blockArpg, kindMembers[i], true);
         }
 
+        hideAdultMembers(offered, layers);
+
         return offered;
+    }
+
+    private void hideAdultMembers(boolean[][] offered, AppearanceLayerStruct[] layers) {
+
+        boolean[] offeredColors = offered[AppearanceOptionKind.COLOR.ordinal()];
+        boolean[] offeredLayers = offered[AppearanceOptionKind.OVERLAY.ordinal()];
+
+        for (int i = 0; i < layers.length; i++) {
+
+            if (!layers[i].isHidden())
+                continue;
+
+            offeredLayers[i] = false;
+
+            if (!paintsShownLayer(layers, layers[i].getColorIndex()))
+                offeredColors[layers[i].getColorIndex()] = false;
+        }
+    }
+
+    private boolean paintsShownLayer(AppearanceLayerStruct[] layers, int colorIndex) {
+
+        for (int i = 0; i < layers.length; i++)
+            if (!layers[i].isHidden() && layers[i].getColorIndex() == colorIndex)
+                return true;
+
+        return false;
     }
 
     private void validateFreeDetails(

@@ -10,6 +10,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.propertiespipeline.util.PlannerFieldUtility;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.toolpipeline.tool.NodeGraphStruct;
 import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePlannerNode;
@@ -37,6 +38,7 @@ public class TreeViewerManager extends ManagerPackage {
     private InfoManager infoManager;
     private TreeManager treeManager;
     private TreePreviewBranch treePreviewBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Selection
     private String treeName;
@@ -82,6 +84,7 @@ public class TreeViewerManager extends ManagerPackage {
 
         this.infoManager = get(InfoManager.class);
         this.treeManager = get(TreeManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -350,6 +353,7 @@ public class TreeViewerManager extends ManagerPackage {
     private void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

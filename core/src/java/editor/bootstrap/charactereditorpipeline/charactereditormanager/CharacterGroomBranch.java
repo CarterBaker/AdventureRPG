@@ -208,6 +208,10 @@ class CharacterGroomBranch extends BranchPackage {
         return true;
     }
 
+    void start(String rigName) {
+        adopt(createGroom(rigName, ""), resolveFreeName(CharacterEditorSetting.CHARACTER_HAIR_NAME_NEW));
+    }
+
     private CharacterGroomInstance createGroom(String rigName, String sourceFeature) {
 
         CharacterGroomInstance createdCharacterGroomInstance = create(CharacterGroomInstance.class);
@@ -576,9 +580,6 @@ class CharacterGroomBranch extends BranchPackage {
         beginStep();
         resolveTwins(mirror);
         this.strokeSelection = selection;
-
-        if (selection == CharacterEditorSelection.REPLACE)
-            selectAll(false);
     }
 
     void endStroke() {
@@ -903,6 +904,17 @@ class CharacterGroomBranch extends BranchPackage {
 
         for (int i = 0; i < characterGroomInstance.getStrandCount(); i++)
             characterGroomInstance.getStrand(i).setSelected(selected);
+
+        changed();
+    }
+
+    private void invertSelection() {
+
+        if (characterGroomInstance == null)
+            return;
+
+        for (int i = 0; i < characterGroomInstance.getStrandCount(); i++)
+            characterGroomInstance.getStrand(i).setSelected(!characterGroomInstance.getStrand(i).isSelected());
 
         changed();
     }
@@ -1491,6 +1503,7 @@ class CharacterGroomBranch extends BranchPackage {
             case CharacterEditorSetting.CHARACTER_HAIR_KEY_FROM_WORN -> characterEditorManager.takeHairFromWorn();
             case CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL -> selectAll(true);
             case CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE -> selectAll(false);
+            case CharacterEditorSetting.CHARACTER_HAIR_KEY_SELECT_INVERT -> invertSelection();
             case CharacterEditorSetting.CHARACTER_HAIR_KEY_DELETE -> deleteSelected();
             default -> {
             }

@@ -9,7 +9,9 @@ public class AppearanceLayerStruct extends StructPackage {
      * One painted layer of a race, as its "layers" list declares it: the name
      * the creator, saves and each gender's placement name it by, the race's
      * color it is painted in and the race's amount it shows as far as, both
-     * by index, and how it is drawn (SkinnedLayerStruct). Part of
+     * by index, how it is drawn (SkinnedLayerStruct), and whether it is
+     * hidden: a layer the race marks as adult is, unless
+     * EntitySetting.APPEARANCE_ADULT_LAYERS_SHOWN says otherwise. Part of
      * AppearanceData.
      */
 
@@ -22,6 +24,7 @@ public class AppearanceLayerStruct extends StructPackage {
 
     // Drawing
     private final SkinnedLayerStruct skinnedLayerStruct;
+    private final boolean hidden;
 
     // Constructor \\
 
@@ -29,7 +32,8 @@ public class AppearanceLayerStruct extends StructPackage {
             String layerName,
             int colorIndex,
             int detailIndex,
-            SkinnedLayerStruct skinnedLayerStruct) {
+            SkinnedLayerStruct skinnedLayerStruct,
+            boolean hidden) {
 
         // Identity
         this.layerName = layerName;
@@ -40,6 +44,7 @@ public class AppearanceLayerStruct extends StructPackage {
 
         // Drawing
         this.skinnedLayerStruct = skinnedLayerStruct;
+        this.hidden = hidden;
     }
 
     // Accessible \\
@@ -58,5 +63,9 @@ public class AppearanceLayerStruct extends StructPackage {
 
     public SkinnedLayerStruct getSkinnedLayerStruct() {
         return skinnedLayerStruct;
+    }
+
+    public boolean isHidden() {
+        return hidden;
     }
 }

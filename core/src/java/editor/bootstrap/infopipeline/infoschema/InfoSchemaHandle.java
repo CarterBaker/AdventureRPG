@@ -63,6 +63,10 @@ public class InfoSchemaHandle extends HandlePackage {
         return infoSchemaData.hasFixedEntries();
     }
 
+    public InfoPairStruct getPairs() {
+        return infoSchemaData.getPairs();
+    }
+
     public InfoFieldStruct getRootField() {
         return infoSchemaData.getRootField();
     }

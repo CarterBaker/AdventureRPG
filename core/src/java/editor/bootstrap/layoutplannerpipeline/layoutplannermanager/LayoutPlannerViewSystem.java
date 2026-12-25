@@ -214,7 +214,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         long baseX = (long) Math.floor(layoutLotStruct.getPlanX() - originX);
         long baseZ = (long) Math.floor(layoutLotStruct.getPlanZ() - originZ);
 
-        for (int i = 0; i < blockIDs.length; i++) {
+        for (int i = 0; i < constructHandle.getCertainBlockCount(); i++) {
 
             short blockID = architectureHandle != null && blockSlotIDs[i] != EngineSetting.REGISTRY_RESERVED_ID
                     ? architectureHandle.resolveBlockID(blockSlotIDs[i], blockIDs[i])

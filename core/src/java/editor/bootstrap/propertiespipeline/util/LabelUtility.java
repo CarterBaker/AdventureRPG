@@ -1,6 +1,7 @@
 package editor.bootstrap.propertiespipeline.util;
 
 import editor.bootstrap.infopipeline.InfoSetting;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
 public class LabelUtility extends EngineUtility {
@@ -13,6 +14,21 @@ public class LabelUtility extends EngineUtility {
      */
 
     // Words \\
+
+    public static String splitWords(String name) {
+
+        StringBuilder stringBuilder = new StringBuilder(name.length() * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR);
+
+        for (int i = 0; i < name.length(); i++) {
+
+            if (i > 0 && Character.isUpperCase(name.charAt(i)) && !Character.isUpperCase(name.charAt(i - 1)))
+                stringBuilder.append(InfoSetting.INFO_LABEL_WORD_SEPARATOR);
+
+            stringBuilder.append(name.charAt(i));
+        }
+
+        return stringBuilder.toString();
+    }
 
     public static String toWords(String key) {
 

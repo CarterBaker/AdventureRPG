@@ -2,6 +2,7 @@ package editor.bootstrap.infopipeline.infodocument;
 
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoissue.InfoIssueStruct;
+import editor.bootstrap.infopipeline.infoschema.InfoPairStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -19,8 +20,9 @@ public class InfoDocumentInstance extends InstancePackage {
      * in memory until saved; dirty marks changes not yet written and onDisk
      * whether the file exists at all. In an array layout the named entries
      * are the objects of the schema's entries array, found by their name field.
-     * The entry names the file holds on disk are kept beside the live ones, so
-     * a save can tell which names it would take away, and every edit moves the
+     * The names the game makes of its entries, one or, where the schema pairs
+     * lists, many to an entry, are kept as they stand and as they lie on disk,
+     * so a save can tell which names it would take away, and every edit moves the
      * edit revision its cached problems were found at. The values it holds
      * under its schema's unique keys are kept as one signature, so only an
      * edit that moves one of them makes every file of the schema look again.
@@ -39,8 +41,8 @@ public class InfoDocumentInstance extends InstancePackage {
     private int editRevision;
 
     // Names
-    private ObjectArrayList<String> liveEntryNames;
-    private ObjectOpenHashSet<String> savedEntryNames;
+    private ObjectArrayList<String> liveNames;
+    private ObjectOpenHashSet<String> savedNames;
 
     // Unique
     private String uniqueSignature;
@@ -71,8 +73,8 @@ public class InfoDocumentInstance extends InstancePackage {
         this.onDisk = onDisk;
 
         // Names
-        this.liveEntryNames = collectEntryNames();
-        this.savedEntryNames = onDisk ? new ObjectOpenHashSet<>(liveEntryNames) : new ObjectOpenHashSet<>();
+        this.liveNames = collectNames();
+        this.savedNames = onDisk ? new ObjectOpenHashSet<>(liveNames) : new ObjectOpenHashSet<>();
 
         // Unique
         this.uniqueSignature = collectUniqueSignature();
@@ -95,7 +97,7 @@ public class InfoDocumentInstance extends InstancePackage {
 
         this.dirty = false;
         this.onDisk = true;
-        this.savedEntryNames = new ObjectOpenHashSet<>(collectEntryNames());
+        this.savedNames = new ObjectOpenHashSet<>(collectNames());
     }
 
     public void replaceRoot(ArpgObjectStruct root) {
@@ -103,7 +105,7 @@ public class InfoDocumentInstance extends InstancePackage {
         this.root = root;
         this.dirty = false;
         this.editRevision++;
-        this.savedEntryNames = new ObjectOpenHashSet<>(collectEntryNames());
+        this.savedNames = new ObjectOpenHashSet<>(collectNames());
     }
 
     public void restoreRoot(ArpgObjectStruct root, boolean dirty) {
@@ -113,14 +115,14 @@ public class InfoDocumentInstance extends InstancePackage {
         this.editRevision++;
     }
 
-    public boolean refreshEntryNames() {
+    public boolean refreshNames() {
 
-        ObjectArrayList<String> entryNames = collectEntryNames();
+        ObjectArrayList<String> names = collectNames();
 
-        if (entryNames.equals(liveEntryNames))
+        if (names.equals(liveNames))
             return false;
 
-        this.liveEntryNames = entryNames;
+        this.liveNames = names;
 
         return true;
     }
@@ -228,10 +230,6 @@ public class InfoDocumentInstance extends InstancePackage {
     }
 
     public ObjectArrayList<String> getEntryNames() {
-        return collectEntryNames();
-    }
-
-    private ObjectArrayList<String> collectEntryNames() {
 
         if (!infoSchemaHandle.isArrayLayout())
             return new ObjectArrayList<>();
@@ -248,6 +246,32 @@ public class InfoDocumentInstance extends InstancePackage {
         }
 
         return entryNames;
+    }
+
+    public ObjectArrayList<String> collectNames() {
+
+        ObjectArrayList<String> entryNames = getEntryNames();
+
+        if (infoSchemaHandle.getPairs() == null)
+            return entryNames;
+
+        ObjectArrayList<String> names = new ObjectArrayList<>(entryNames.size());
+
+        for (int i = 0; i < entryNames.size(); i++)
+            addEntryNames(entryNames.get(i), names);
+
+        return names;
+    }
+
+    public void addEntryNames(String entryName, ObjectArrayList<String> names) {
+
+        InfoPairStruct infoPairStruct = infoSchemaHandle.getPairs();
+        ArpgObjectStruct entryArpg = infoPairStruct != null ? findEntry(entryName) : null;
+
+        if (entryArpg != null && infoPairStruct.isPaired(entryArpg))
+            infoPairStruct.addNames(entryArpg, entryName, names);
+        else
+            names.add(entryName);
     }
 
     public String getEntryName(ArpgElementStruct entry) {
@@ -300,8 +324,8 @@ public class InfoDocumentInstance extends InstancePackage {
         return editRevision;
     }
 
-    public ObjectOpenHashSet<String> getSavedEntryNames() {
-        return savedEntryNames;
+    public ObjectOpenHashSet<String> getSavedNames() {
+        return savedNames;
     }
 
     public ObjectArrayList<InfoIssueStruct> getIssues() {

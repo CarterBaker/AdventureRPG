@@ -148,7 +148,7 @@ public class CharacterEditorRigSystem extends SystemPackage implements Character
 
         RawInputHandle rawInputHandle = editorInputSystem.getRawInputHandle();
 
-        if (characterEditorManager.getMode() != CharacterEditorMode.RIG
+        if (!characterEditorModeSystem.isWorkedIn() || characterEditorManager.getMode() != CharacterEditorMode.RIG
                 || characterEditorManager.getRigBoneCount() == 0) {
             abandon();
             return;

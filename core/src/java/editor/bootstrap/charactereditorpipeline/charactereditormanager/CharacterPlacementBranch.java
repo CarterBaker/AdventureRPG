@@ -15,6 +15,7 @@ import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterViewUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stamp.StampSocketStruct;
+import editor.bootstrap.stamppipeline.util.StampRigUtility;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
@@ -44,7 +45,10 @@ class CharacterPlacementBranch extends BranchPackage {
      * and scaled by the tool's Scale; a part standing on the other side of
      * the body from the side its bones were cut on is mirrored, so a left arm
      * joins the right shoulder still facing forward, its bones named for the
-     * side it joins. A root part, which has no plug, starts the body over at
+     * side it joins. A part whose own bones the rig already holds goes back in
+     * its own place instead: aimed at the same part on the body, or near
+     * where it joins, it swaps it, and aimed near where that part is missing
+     * it fills the gap, stood on those bones. A root part, which has no plug, starts the body over at
      * the rig's root. Fur is laid over a patch about the point aimed at,
      * anywhere on the body, its cards found by CharacterFurBranch. A
      * placement's twin is the same part mirrored across the body. The body's open loops are found once per edit.
@@ -87,6 +91,7 @@ class CharacterPlacementBranch extends BranchPackage {
     private Vector3 jointScratch;
     private Vector3 plugNormal;
     private Vector3 target;
+    private Vector3 aimScratch;
     private Vector3 axis;
     private Matrix4 align;
     private Matrix4 twist;
@@ -120,6 +125,7 @@ class CharacterPlacementBranch extends BranchPackage {
         this.jointScratch = new Vector3();
         this.plugNormal = new Vector3();
         this.target = new Vector3();
+        this.aimScratch = new Vector3();
         this.axis = new Vector3();
         this.align = new Matrix4();
         this.twist = new Matrix4();
@@ -336,6 +342,15 @@ class CharacterPlacementBranch extends BranchPackage {
             return;
         }
 
+        if (resolveBound(
+                characterMeshDocumentInstance.getMesh(), attachPoint, faceIndex, point,
+                outCharacterPartPlacementStruct)) {
+            resolvePosed(
+                    Math.max(0, characterRigBranch.findBoneIndex(outCharacterPartPlacementStruct.getHostBoneName())),
+                    skinningMatrices, outCharacterPartPlacementStruct);
+            return;
+        }
+
         if (!stampHandle.hasPlug()) {
             resolveRoot(stampHandle, outCharacterPartPlacementStruct);
             resolvePosed(0, skinningMatrices, outCharacterPartPlacementStruct);
@@ -404,7 +419,155 @@ class CharacterPlacementBranch extends BranchPackage {
 
         outCharacterPartPlacementStruct.begin(
                 stampHandle, toolManager.getOption(ToolCanvas.CHARACTER_SCULPT, ToolOption.SCALE));
-        resolveRoot(stampHandle, outCharacterPartPlacementStruct);
+
+        if (canBind(stampHandle, ""))
+            bind(stampHandle, "", outCharacterPartPlacementStruct);
+        else
+            resolveRoot(stampHandle, outCharacterPartPlacementStruct);
+    }
+
+    void resolvePart(
+            RiggedMeshStruct riggedMeshStruct,
+            StampHandle stampHandle,
+            String side,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
+
+        outCharacterPartPlacementStruct.begin(stampHandle, 1f);
+
+        if (!canBind(stampHandle, side)) {
+            outCharacterPartPlacementStruct.refuse(CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_FAR);
+            return;
+        }
+
+        bind(stampHandle, side, outCharacterPartPlacementStruct);
+        refuseOverLimit(
+                riggedMeshStruct.getFaceCount() - countHeldFaces(riggedMeshStruct, stampHandle, side)
+                        + stampHandle.getMesh().getFaceCount(),
+                outCharacterPartPlacementStruct);
+    }
+
+    private int countHeldFaces(RiggedMeshStruct riggedMeshStruct, StampHandle stampHandle, String side) {
+        return CharacterMeshUtility.countStampFaces(
+                riggedMeshStruct,
+                riggedMeshStruct.findStamp(stampHandle.getPartName(), CharacterMeshUtility.toStampSide(side)));
+    }
+
+    private boolean resolveBound(
+            RiggedMeshStruct riggedMeshStruct,
+            int attachPoint,
+            int faceIndex,
+            Vector3 point,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
+
+        StampHandle stampHandle = outCharacterPartPlacementStruct.getStampHandle();
+
+        if (attachPoint != EngineSetting.INDEX_NOT_FOUND && isLoopPoint(attachPoint))
+            getAttachPoint(attachPoint, aimScratch);
+        else
+            aimScratch.set(point);
+
+        boolean sided = !resolveStampSide(stampHandle).isEmpty();
+        String side = sided ? resolveSide(aimScratch.x) : "";
+
+        if (sided && side.isEmpty() || !canBind(stampHandle, side))
+            return false;
+
+        int stampIndex = riggedMeshStruct.findStamp(
+                stampHandle.getPartName(), CharacterMeshUtility.toStampSide(side));
+        int heldFaces = countHeldFaces(riggedMeshStruct, stampHandle, side);
+        boolean held = heldFaces > 0;
+        boolean aimed = held && faceIndex != EngineSetting.INDEX_NOT_FOUND
+                && riggedMeshStruct.getFaceStamp(faceIndex) == stampIndex;
+
+        if (held && !aimed && !stampHandle.hasPlug()) {
+            outCharacterPartPlacementStruct.refuse(CharacterEditorSetting.CHARACTER_STAMP_MESSAGE_ROOT_AIM);
+            bind(stampHandle, side, outCharacterPartPlacementStruct);
+            return true;
+        }
+
+        if (!held && !stampHandle.hasPlug())
+            return false;
+
+        bind(stampHandle, side, outCharacterPartPlacementStruct);
+        refuseOverLimit(
+                riggedMeshStruct.getFaceCount() - heldFaces + stampHandle.getMesh().getFaceCount(),
+                outCharacterPartPlacementStruct);
+
+        float reach = rigHeight * CharacterEditorSetting.CHARACTER_STAMP_BIND_REACH_SHARE;
+
+        if (aimed || CharacterMeshUtility.distanceSquared(
+                aimScratch, outCharacterPartPlacementStruct.getPoint()) <= reach * reach)
+            return true;
+
+        outCharacterPartPlacementStruct.begin(stampHandle, outCharacterPartPlacementStruct.getScale());
+
+        return false;
+    }
+
+    private boolean canBind(StampHandle stampHandle, String side) {
+
+        ArpgArrayStruct bones = stampHandle.getBonesArpg();
+
+        for (int i = 0; i < bones.size(); i++)
+            if (StampRigUtility.isTopBone(bones, i)
+                    && characterRigBranch.findBoneIndex(toBoundName(bones, i, side)) == EngineSetting.INDEX_NOT_FOUND)
+                return false;
+
+        return bones.size() > 0;
+    }
+
+    private String toBoundName(ArpgArrayStruct bones, int index, String side) {
+
+        String boneName = ArpgUtility.getString(
+                bones.get(index).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, "");
+
+        return side.isEmpty() ? boneName : CharacterMeshUtility.toSidedBoneName(boneName, side);
+    }
+
+    private void bind(
+            StampHandle stampHandle,
+            String side,
+            CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
+
+        ArpgArrayStruct bones = stampHandle.getBonesArpg();
+        int top = 0;
+
+        while (top < bones.size() - 1 && !StampRigUtility.isTopBone(bones, top))
+            top++;
+
+        int bone = characterRigBranch.findBoneIndex(toBoundName(bones, top, side));
+        int parent = characterRigBranch.getParent(bone);
+        String stampSide = resolveStampSide(stampHandle);
+        Matrix4 transform = outCharacterPartPlacementStruct.getTransform();
+
+        outCharacterPartPlacementStruct.setBound(true);
+        outCharacterPartPlacementStruct.setMirrored(!stampSide.isEmpty() && !stampSide.equals(side));
+        CharacterPoseUtility.resolveBindMove(
+                stampHandle.getRigHandle().getBindWorldMatrix(
+                        stampHandle.getRigHandle().getBoneIndex(toBoundName(bones, top, ""))),
+                characterRigBranch.getWorldMatrix(bone), outCharacterPartPlacementStruct.isMirrored(), transform,
+                blendScratch);
+        CharacterPoseUtility.extractRotation(transform, outCharacterPartPlacementStruct.getRotation());
+
+        if (stampHandle.hasPlug()) {
+
+            Vector3 plug = stampHandle.getPlug().getPosition();
+            Vector3 plugFacing = stampHandle.getPlug().getNormal();
+
+            TransformUtility.transformPoint(transform, plug.x, plug.y, plug.z, target);
+            TransformUtility.transformDirection(
+                    transform, -plugFacing.x, -plugFacing.y, -plugFacing.z, plugNormal);
+            outCharacterPartPlacementStruct.setTarget(
+                    target.x, target.y, target.z, plugNormal.x, plugNormal.y, plugNormal.z,
+                    stampHandle.getPlug().getRadius(), false);
+        } else {
+            TransformUtility.getTranslation(characterRigBranch.getWorldMatrix(bone), target);
+            outCharacterPartPlacementStruct.setTarget(target.x, target.y, target.z, 0f, 1f, 0f, 0f, false);
+        }
+
+        outCharacterPartPlacementStruct.setHost(
+                characterRigBranch.getBoneName(parent != EngineSetting.INDEX_NOT_FOUND ? parent : bone), side,
+                EngineSetting.INDEX_NOT_FOUND);
     }
 
     private void resolveRoot(StampHandle stampHandle, CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
@@ -452,6 +615,18 @@ class CharacterPlacementBranch extends BranchPackage {
             CharacterPartPlacementStruct outCharacterPartPlacementStruct) {
 
         sync(characterMeshDocumentInstance);
+
+        if (characterPartPlacementStruct.isBound()) {
+            resolvePart(
+                    characterMeshDocumentInstance.getMesh(), characterPartPlacementStruct.getStampHandle(),
+                    CharacterMeshUtility.toMirrorBoneName(characterPartPlacementStruct.getSide()),
+                    outCharacterPartPlacementStruct);
+            resolvePosed(
+                    Math.max(0, characterRigBranch.findBoneIndex(outCharacterPartPlacementStruct.getHostBoneName())),
+                    skinningMatrices, outCharacterPartPlacementStruct);
+            return;
+        }
+
         outCharacterPartPlacementStruct.set(characterPartPlacementStruct);
 
         Vector3 point = characterPartPlacementStruct.getPoint();
@@ -490,9 +665,16 @@ class CharacterPlacementBranch extends BranchPackage {
             return;
         }
 
+        int heldFaces = characterPartPlacementStruct.isBound()
+                ? countHeldFaces(
+                        riggedMeshStruct, characterPartPlacementStruct.getStampHandle(),
+                        characterPartPlacementStruct.getSide())
+                : 0;
+
         refuseOverLimit(
-                riggedMeshStruct.getFaceCount() + characterPartPlacementStruct.getStampHandle().getMesh().getFaceCount()
-                        * CharacterEditorSetting.CHARACTER_PLACEMENT_MIRROR_COPIES,
+                riggedMeshStruct.getFaceCount()
+                        + (characterPartPlacementStruct.getStampHandle().getMesh().getFaceCount() - heldFaces)
+                                * CharacterEditorSetting.CHARACTER_PLACEMENT_MIRROR_COPIES,
                 outCharacterPartPlacementStruct);
         resolvePosed(
                 riggedMeshStruct.getRigHandle().getBoneIndex(outCharacterPartPlacementStruct.getHostBoneName()),
@@ -579,10 +761,18 @@ class CharacterPlacementBranch extends BranchPackage {
             m[base + EngineSetting.AXIS_W] = 0f;
         }
 
-        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X] = point.x;
-        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y] = point.y;
-        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z] = point.z;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X] = 0f;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y] = 0f;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z] = 0f;
         m[EngineSetting.MATRIX4_HOMOGENEOUS_OFFSET] = 1f;
+
+        Vector3 plug = plugStampSocketStruct.getPosition();
+
+        TransformUtility.transformPoint(
+                outCharacterPartPlacementStruct.getTransform(), plug.x, plug.y, plug.z, plugNormal);
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_X] = point.x - plugNormal.x;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Y] = point.y - plugNormal.y;
+        m[EngineSetting.MATRIX4_TRANSLATION_OFFSET + EngineSetting.AXIS_Z] = point.z - plugNormal.z;
     }
 
     // Posed \\
@@ -654,12 +844,11 @@ class CharacterPlacementBranch extends BranchPackage {
 
         for (int i = 0; i < bones.size(); i++) {
 
-            ArpgObjectStruct boneArpg = bones.get(i).getAsObject();
             String side = CharacterMeshUtility.toSideSuffix(
-                    ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
+                    ArpgUtility.getString(
+                            bones.get(i).getAsObject(), CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""));
 
-            if (!side.isEmpty()
-                    && ArpgUtility.getString(boneArpg, CharacterEditorSetting.CHARACTER_RIG_FIELD_PARENT, "").isEmpty())
+            if (!side.isEmpty() && StampRigUtility.isTopBone(bones, i))
                 return side;
         }
 

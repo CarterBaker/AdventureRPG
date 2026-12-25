@@ -20,6 +20,7 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
@@ -974,6 +975,7 @@ public class DevRecorderSystem extends SystemPackage {
         for (int i = 0; i < shownItems.size(); i++)
             projectileRenderSystem.pushItem(
                     shownItems.get(i),
+                    ItemSetting.ITEM_LOOK_DEFAULT,
                     entityInstance.getWorldHandle(),
                     viewerChunk,
                     shownItemPlaces.get(i).getChunkCoordinate(),

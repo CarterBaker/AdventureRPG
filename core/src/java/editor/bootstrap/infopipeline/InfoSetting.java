@@ -162,6 +162,11 @@ public class InfoSetting {
     public static final String INFO_SCHEMA_KEY_DEFAULT_FILE = "default_file";
     public static final String INFO_SCHEMA_KEY_REQUIRED_NAMES = "required_names";
     public static final String INFO_SCHEMA_KEY_FIXED_ENTRIES = "fixed_entries";
+    public static final String INFO_SCHEMA_KEY_PAIRS = "pairs";
+    public static final String INFO_SCHEMA_KEY_FIRST = "first";
+    public static final String INFO_SCHEMA_KEY_SECOND = "second";
+    public static final String INFO_SCHEMA_KEY_NAME_JOIN = "name_join";
+    public static final String INFO_SCHEMA_KEY_SECOND_JOIN = "second_join";
     public static final String INFO_SCHEMA_KEY_FIELDS = "fields";
     public static final String INFO_SCHEMA_KEY_REFERENCE_FORM = "reference_form";
     public static final String INFO_SCHEMA_KEY_KEY = "key";
@@ -205,6 +210,7 @@ public class InfoSetting {
     // Schemas
     public static final String INFO_SCHEMA_BIOMES = "Biomes";
     public static final String INFO_SCHEMA_ITEMS = "Items";
+    public static final String INFO_SCHEMA_ITEM_PATTERNS = "ItemPatterns";
     public static final String INFO_SCHEMA_TREES = "Trees";
     public static final String INFO_SCHEMA_ENTITIES = "Entities";
     public static final String INFO_SCHEMA_RACES = "Races";

@@ -35,7 +35,9 @@ class CharacterClipBranch extends BranchPackage {
      * on its bones as they were renamed: the side's own tracks where the part
      * brings them for the side it joins, otherwise its tracks for either
      * side, mirrored across the body when the part was. The clip plays it as
-     * one with the rest and the Animation Editor edits it apart. A joined
+     * one with the rest and the Animation Editor edits it apart; a clip that
+     * already moves the part's bones, as for a part put back in its place,
+     * keeps its own motion. A joined
      * clip is built again live at once, and again whenever the rig's bones
      * change, so a part taken back by Undo stops playing; it is written and
      * reverted with the character.
@@ -96,13 +98,19 @@ class CharacterClipBranch extends BranchPackage {
                                     infoEntryStruct.getArpg(), AnimationEditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
                 continue;
 
+            if (movesPart(infoEntryStruct.getArpg(), stampHandle, rename))
+                continue;
+
+            ArpgObjectStruct tracksArpg = resolveTracks(
+                    animationsArpg.getAsObject(clipName), sideGroup, characterPartPlacementStruct.isMirrored(),
+                    rename);
+
+            if (tracksArpg.size() == 0)
+                continue;
+
             ArpgObjectStruct partArpg = new ArpgObjectStruct();
 
-            partArpg.add(
-                    AnimationEditorSetting.ANIMATION_EDITOR_FIELD_TRACKS,
-                    resolveTracks(
-                            animationsArpg.getAsObject(clipName), sideGroup, characterPartPlacementStruct.isMirrored(),
-                            rename));
+            partArpg.add(AnimationEditorSetting.ANIMATION_EDITOR_FIELD_TRACKS, tracksArpg);
             infoManager.editEntry(
                     InfoSetting.INFO_SCHEMA_ANIMATIONS,
                     clipName,
@@ -117,6 +125,44 @@ class CharacterClipBranch extends BranchPackage {
         }
 
         return joined;
+    }
+
+    private static boolean movesPart(
+            ArpgObjectStruct clipArpg,
+            StampHandle stampHandle,
+            UnaryOperator<String> rename) {
+
+        ArpgObjectStruct partsArpg =
+                CharacterViewUtility.findObject(clipArpg, AnimationEditorSetting.ANIMATION_EDITOR_FIELD_PARTS);
+
+        if (holdsTracks(clipArpg, stampHandle, rename))
+            return true;
+
+        if (partsArpg != null)
+            for (String partName : partsArpg.keySet())
+                if (holdsTracks(partsArpg.getAsObject(partName), stampHandle, rename))
+                    return true;
+
+        return false;
+    }
+
+    private static boolean holdsTracks(
+            ArpgObjectStruct layerArpg,
+            StampHandle stampHandle,
+            UnaryOperator<String> rename) {
+
+        ArpgObjectStruct tracksArpg =
+                CharacterViewUtility.findObject(layerArpg, AnimationEditorSetting.ANIMATION_EDITOR_FIELD_TRACKS);
+
+        for (int i = 0; i < stampHandle.getBonesArpg().size() && tracksArpg != null; i++)
+            if (tracksArpg.has(
+                    rename.apply(
+                            ArpgUtility.getString(
+                                    stampHandle.getBonesArpg().get(i).getAsObject(),
+                                    CharacterEditorSetting.CHARACTER_RIG_FIELD_NAME, ""))))
+                return true;
+
+        return false;
     }
 
     private static String resolveSideGroup(String side) {

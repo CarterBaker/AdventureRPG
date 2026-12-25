@@ -19,6 +19,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStr
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedInput;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
+import application.bootstrap.itempipeline.itemdefinition.ItemFeatureSwapStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.graphics.color.Color;
@@ -50,7 +51,12 @@ public class AppearanceHandle extends HandlePackage {
      * and resetToDefaults() returns everything to the race and the
      * gender's preset. wear() takes on the gear an inventory shows, each body
      * slot's item as the model it is worn as on this rig and gender, the body
-     * bones those models cover gathered into one mask cut from the body.
+     * bones those models cover gathered into one mask cut from the body, and
+     * each feature shown as the one the gear turns it into, as hair lies flat
+     * beneath a helmet, while the feature chosen for the character stays what
+     * it is and returns when the gear comes off. The first piece in the
+     * body's box order that turns a feature has its way, so a hat worn over a
+     * hairband decides the hair.
      * resolveSprings() runs each of the rig's spring chains only while the
      * body, a feature or a worn model weighs onto it, so long hair and a cape
      * swing and a bald, bare body simulates nothing. A feature or worn model
@@ -102,7 +108,7 @@ public class AppearanceHandle extends HandlePackage {
     private ItemWornModelStruct[] wornModels;
     private SkinnedBoneMaskStruct skinnedBoneMaskStruct;
     private boolean bodyCovered;
-    private boolean[] coveredFeatures;
+    private FeatureHandle[] shownFeatures;
     private int wornRevision;
     private short wornGenderID;
 
@@ -167,7 +173,7 @@ public class AppearanceHandle extends HandlePackage {
         // Worn
         this.wornModels = new ItemWornModelStruct[equipmentBoxCount];
         this.skinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
-        this.coveredFeatures = new boolean[FeatureSlot.VALUES.length];
+        this.shownFeatures = new FeatureHandle[FeatureSlot.VALUES.length];
         this.wornRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Followers
@@ -503,17 +509,10 @@ public class AppearanceHandle extends HandlePackage {
         this.bodyCovered = false;
         skinnedBoneMaskStruct.clear();
         skinnedBoneMaskStruct.setMode(SkinnedMaskMode.HIDE);
-        Arrays.fill(coveredFeatures, false);
 
         for (ItemWornModelStruct wornModel : wornModels) {
 
-            if (wornModel == null)
-                continue;
-
-            for (FeatureSlot featureSlot : FeatureSlot.VALUES)
-                coveredFeatures[featureSlot.ordinal()] |= wornModel.coversFeature(featureSlot);
-
-            if (!wornModel.covers())
+            if (wornModel == null || !wornModel.covers())
                 continue;
 
             skinnedBoneMaskStruct.addBones(wornModel.getCoveredBones());
@@ -539,22 +538,56 @@ public class AppearanceHandle extends HandlePackage {
         return skinnedBoneMaskStruct;
     }
 
-    public boolean isFeatureCovered(FeatureSlot featureSlot) {
-        return coveredFeatures[featureSlot.ordinal()];
+    // Shown Features \\
+
+    private void resolveShownFeatures() {
+
+        System.arraycopy(features, 0, shownFeatures, 0, features.length);
+
+        for (ItemWornModelStruct wornModel : wornModels)
+            if (wornModel != null)
+                for (ItemFeatureSwapStruct itemFeatureSwapStruct : wornModel.getFeatureSwaps())
+                    swapShownFeature(itemFeatureSwapStruct);
+    }
+
+    private void swapShownFeature(ItemFeatureSwapStruct itemFeatureSwapStruct) {
+
+        int slotIndex = itemFeatureSwapStruct.getFeatureSlot().ordinal();
+
+        if (features[slotIndex] == null || shownFeatures[slotIndex] != features[slotIndex])
+            return;
+
+        FeatureHandle featureHandle = itemFeatureSwapStruct.getShownFeature(features[slotIndex]);
+
+        shownFeatures[slotIndex] = featureHandle != null && appearanceData.isCompatible(featureHandle)
+                ? featureHandle
+                : null;
+    }
+
+    public FeatureHandle getShownFeature(FeatureSlot featureSlot) {
+        return shownFeatures[featureSlot.ordinal()];
+    }
+
+    public int getShownFeatureVariant(FeatureSlot featureSlot) {
+        return shownFeatures[featureSlot.ordinal()] == features[featureSlot.ordinal()]
+                ? featureVariants[featureSlot.ordinal()]
+                : EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Springs \\
 
     public void resolveSprings() {
 
+        resolveShownFeatures();
+
         RigHandle rigHandle = appearanceData.getRigHandle();
 
         for (int c = 0; c < rigHandle.getSpringChainCount(); c++)
             animationStateHandle.setSpringActive(c, isWorn(rigHandle.getSpringChain(c)));
 
-        for (int i = 0; i < features.length; i++)
+        for (int i = 0; i < shownFeatures.length; i++)
             featureFollowers[i] = resolveFollower(featureFollowers[i],
-                    features[i] != null ? features[i].getMeshHandle() : null);
+                    shownFeatures[i] != null ? shownFeatures[i].getMeshHandle() : null);
 
         for (int i = 0; i < wornModels.length; i++)
             wornFollowers[i] = resolveFollower(wornFollowers[i],
@@ -578,9 +611,9 @@ public class AppearanceHandle extends HandlePackage {
         RigHandle rigHandle = appearanceData.getRigHandle();
 
         for (FeatureSlot featureSlot : FeatureSlot.VALUES)
-            if (features[featureSlot.ordinal()] != null && !coveredFeatures[featureSlot.ordinal()]
-                    && features[featureSlot.ordinal()].getMeshHandle().getRigHandle() == rigHandle
-                    && features[featureSlot.ordinal()].getMeshHandle().weighsOnto(boneIndex))
+            if (shownFeatures[featureSlot.ordinal()] != null
+                    && shownFeatures[featureSlot.ordinal()].getMeshHandle().getRigHandle() == rigHandle
+                    && shownFeatures[featureSlot.ordinal()].getMeshHandle().weighsOnto(boneIndex))
                 return true;
 
         for (ItemWornModelStruct wornModel : wornModels)
@@ -628,7 +661,7 @@ public class AppearanceHandle extends HandlePackage {
             resolveSprings();
 
         for (int i = 0; i < featureFollowers.length; i++)
-            if (featureFollowers[i] != null && !coveredFeatures[i])
+            if (featureFollowers[i] != null)
                 featureFollowers[i].follow(animationStateHandle, deltaTime);
 
         for (int i = 0; i < wornFollowers.length; i++)
@@ -728,7 +761,7 @@ public class AppearanceHandle extends HandlePackage {
                     raceGenderStruct.getOverlay(i),
                     overlayStyles[i],
                     colors[appearanceLayerStruct.getColorIndex()],
-                    details[appearanceLayerStruct.getDetailIndex()]);
+                    appearanceLayerStruct.isHidden() ? 0f : details[appearanceLayerStruct.getDetailIndex()]);
         }
 
         skinnedAppearanceStruct.setMorphWeights(getBodyMesh(), morphWeights);

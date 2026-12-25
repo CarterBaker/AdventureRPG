@@ -5,6 +5,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import engine.root.HandlePackage;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
 public class ConstructHandle extends HandlePackage {
 
@@ -42,6 +43,14 @@ public class ConstructHandle extends HandlePackage {
 
     public String[] getTags() {
         return constructData.getTags();
+    }
+
+    public ShortOpenHashSet getArchitectureIDs() {
+        return constructData.getArchitectureIDs();
+    }
+
+    public boolean occursIn(short architectureID) {
+        return constructData.occursIn(architectureID);
     }
 
     public float getWeight() {
@@ -96,6 +105,14 @@ public class ConstructHandle extends HandlePackage {
         return constructData.getBlockSlotIDs();
     }
 
+    public int getCertainBlockCount() {
+        return constructData.getCertainBlockCount();
+    }
+
+    public ConstructPartStruct[] getParts() {
+        return constructData.getParts();
+    }
+
     public int getMinOffsetX() {
         return constructData.getMinOffsetX();
     }
@@ -146,6 +163,10 @@ public class ConstructHandle extends HandlePackage {
 
     public short getFoundationBlockID() {
         return constructData.getFoundationBlockID();
+    }
+
+    public short getFoundationSlotID() {
+        return constructData.getFoundationSlotID();
     }
 
     public boolean hasFoundation() {

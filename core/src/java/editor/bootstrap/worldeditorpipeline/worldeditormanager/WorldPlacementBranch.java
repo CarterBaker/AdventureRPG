@@ -2,6 +2,7 @@ package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
+import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
@@ -29,7 +30,8 @@ class WorldPlacementBranch extends BranchPackage {
      * refused. Every change goes to WorldManager at once and restreams the
      * map and the preview terrain it can reach, since a settlement's roads
      * run out to its neighbours; a camera stands nothing up, so changing one
-     * restreams nothing. Placements are saved into and reloaded from
+     * restreams nothing. Each is handed to WorldPlacementHistoryBranch, which
+     * swaps it back here on undo. Placements are saved into and reloaded from
      * the world's companion file alongside the world image, through the
      * world's content in InfoManager, so they are checked as every other save
      * is and the Info Panel shows them.
@@ -40,6 +42,7 @@ class WorldPlacementBranch extends BranchPackage {
     private WorldManager worldManager;
     private SettlementManager settlementManager;
     private WorldEditorManager worldEditorManager;
+    private WorldPlacementHistoryBranch worldPlacementHistoryBranch;
 
     // Point
     private WorldImagePointStruct worldImagePointStruct;
@@ -60,6 +63,7 @@ class WorldPlacementBranch extends BranchPackage {
         this.worldManager = get(WorldManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
+        this.worldPlacementHistoryBranch = get(WorldPlacementHistoryBranch.class);
     }
 
     // Placement \\
@@ -83,8 +87,8 @@ class WorldPlacementBranch extends BranchPackage {
             return;
         }
 
-        worldManager.addPlacement(worldHandle, worldPlacementStruct);
-        restream(worldHandle, worldPlacementStruct);
+        swap(worldHandle, null, worldPlacementStruct);
+        worldPlacementHistoryBranch.record(worldHandle, null, worldPlacementStruct);
         worldEditorManager.editPlacement(worldPlacementStruct);
         worldEditorManager.setStatusMessage(
                 WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACED + worldPlacementStruct.getName());
@@ -106,10 +110,10 @@ class WorldPlacementBranch extends BranchPackage {
 
     String remove(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
 
-        if (!worldManager.removePlacement(worldHandle, worldPlacementStruct))
+        if (!swap(worldHandle, worldPlacementStruct, null))
             return WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENT_GONE;
 
-        restream(worldHandle, worldPlacementStruct);
+        worldPlacementHistoryBranch.record(worldHandle, worldPlacementStruct, null);
         worldEditorManager.setStatusMessage(
                 WorldEditorSetting.WORLD_EDITOR_MESSAGE_CLEARED + worldPlacementStruct.getName());
 
@@ -126,22 +130,53 @@ class WorldPlacementBranch extends BranchPackage {
         if (refusal != null)
             return refusal;
 
-        if (!worldManager.replacePlacement(worldHandle, previousWorldPlacementStruct, replacementWorldPlacementStruct))
+        if (!swap(worldHandle, previousWorldPlacementStruct, replacementWorldPlacementStruct))
             return WorldEditorSetting.WORLD_EDITOR_MESSAGE_PLACEMENT_GONE;
 
-        restream(worldHandle, previousWorldPlacementStruct);
-
-        if (previousWorldPlacementStruct.getWorldX() != replacementWorldPlacementStruct.getWorldX()
-                || previousWorldPlacementStruct.getWorldZ() != replacementWorldPlacementStruct.getWorldZ())
-            restream(worldHandle, replacementWorldPlacementStruct);
+        worldPlacementHistoryBranch.record(worldHandle, previousWorldPlacementStruct, replacementWorldPlacementStruct);
 
         return null;
+    }
+
+    boolean swap(
+            WorldHandle worldHandle,
+            WorldPlacementStruct removedWorldPlacementStruct,
+            WorldPlacementStruct addedWorldPlacementStruct) {
+
+        if (removedWorldPlacementStruct == null)
+            worldManager.addPlacement(worldHandle, addedWorldPlacementStruct);
+        else if (addedWorldPlacementStruct == null) {
+            if (!worldManager.removePlacement(worldHandle, removedWorldPlacementStruct))
+                return false;
+        } else if (!worldManager.replacePlacement(worldHandle, removedWorldPlacementStruct, addedWorldPlacementStruct))
+            return false;
+
+        if (removedWorldPlacementStruct != null)
+            restream(worldHandle, removedWorldPlacementStruct);
+
+        if (addedWorldPlacementStruct != null
+                && !standsOnSameColumn(removedWorldPlacementStruct, addedWorldPlacementStruct))
+            restream(worldHandle, addedWorldPlacementStruct);
+
+        return true;
+    }
+
+    private boolean standsOnSameColumn(
+            WorldPlacementStruct firstWorldPlacementStruct,
+            WorldPlacementStruct secondWorldPlacementStruct) {
+        return firstWorldPlacementStruct != null
+                && firstWorldPlacementStruct.getWorldX() == secondWorldPlacementStruct.getWorldX()
+                && firstWorldPlacementStruct.getWorldZ() == secondWorldPlacementStruct.getWorldZ();
     }
 
     private String findRefusal(
             WorldHandle worldHandle,
             WorldPlacementStruct worldPlacementStruct,
             WorldPlacementStruct ignoredWorldPlacementStruct) {
+
+        if (!WorldWrapUtility.holdsBlock(
+                worldHandle, worldPlacementStruct.getWorldX(), worldPlacementStruct.getWorldZ()))
+            return WorldEditorSetting.WORLD_EDITOR_MESSAGE_OFF_WORLD;
 
         if (worldPlacementStruct.getKind() != WorldPlacementKind.SETTLEMENT)
             return null;
@@ -243,6 +278,7 @@ class WorldPlacementBranch extends BranchPackage {
         if (!worldManager.reloadPlacements(worldHandle))
             return false;
 
+        worldPlacementHistoryBranch.clear();
         worldEditorManager.restreamWorld(worldHandle);
 
         return true;

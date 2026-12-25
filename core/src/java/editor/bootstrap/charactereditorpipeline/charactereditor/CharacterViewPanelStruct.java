@@ -66,6 +66,13 @@ public class CharacterViewPanelStruct extends StructPackage {
         return !openedHeaders.contains(headerLabel);
     }
 
+    public boolean holdsRowsUnder(CharacterViewRowStruct characterViewRowStruct) {
+
+        int next = listed.indexOf(characterViewRowStruct) + 1;
+
+        return next < listed.size() && listed.get(next).getKind() != CharacterViewRowKind.HEADER;
+    }
+
     public void toggleFolded(String headerLabel) {
         if (!openedHeaders.remove(headerLabel))
             openedHeaders.add(headerLabel);

@@ -10,7 +10,8 @@ public class WorldItemInstance extends InstancePackage {
     /*
      * One placed world item at runtime: its definition, chunk, block and packed
      * sub-voxel position, the rough box around every cell its turned shape
-     * claims, and its slot in the item type's composite buffer. The
+     * claims, the look it is drawn with, and, for each mesh it is drawn as,
+     * the composite buffer it lies in and its slot there. The
      * WorldItemStruct it was built from keeps the real item, and the loot
      * table it is filled from when it is first needed, across palette
      * rebuilds.
@@ -26,8 +27,11 @@ public class WorldItemInstance extends InstancePackage {
     private long packedPosition;
     private int packedItem;
 
-    // Render Slot
-    private int instanceSlot;
+    // Render Slots
+    private long look;
+    private WorldItemCompositeInstance[] composites;
+    private int[] slots;
+    private boolean drawn;
 
     // Bounds
     private int minX;
@@ -48,7 +52,9 @@ public class WorldItemInstance extends InstancePackage {
             long chunkCoordinate,
             int packedBlockCoordinate,
             long packedPosition,
-            int packedItem) {
+            int packedItem,
+            long look,
+            int meshCount) {
 
         this.worldItemStruct = worldItemStruct;
         this.itemDefinitionHandle = itemDefinitionHandle;
@@ -56,7 +62,10 @@ public class WorldItemInstance extends InstancePackage {
         this.packedBlockCoordinate = packedBlockCoordinate;
         this.packedPosition = packedPosition;
         this.packedItem = packedItem;
-        this.instanceSlot = -1;
+        this.look = look;
+        this.composites = new WorldItemCompositeInstance[meshCount];
+        this.slots = new int[meshCount];
+        this.drawn = false;
     }
 
     // Accessible \\
@@ -113,16 +122,36 @@ public class WorldItemInstance extends InstancePackage {
         return packedItem;
     }
 
-    public int getInstanceSlot() {
-        return instanceSlot;
+    public long getLook() {
+        return look;
     }
 
-    public void setInstanceSlot(int slot) {
-        this.instanceSlot = slot;
+    public int getMeshCount() {
+        return slots.length;
     }
 
-    public void clearInstanceSlot() {
-        this.instanceSlot = -1;
+    public WorldItemCompositeInstance getComposite(int meshIndex) {
+        return composites[meshIndex];
+    }
+
+    public void setComposite(int meshIndex, WorldItemCompositeInstance worldItemCompositeInstance) {
+        composites[meshIndex] = worldItemCompositeInstance;
+    }
+
+    public int getSlot(int meshIndex) {
+        return slots[meshIndex];
+    }
+
+    public void setSlot(int meshIndex, int slot) {
+        slots[meshIndex] = slot;
+    }
+
+    public boolean isDrawn() {
+        return drawn;
+    }
+
+    public void setDrawn(boolean drawn) {
+        this.drawn = drawn;
     }
 
     public void setBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {

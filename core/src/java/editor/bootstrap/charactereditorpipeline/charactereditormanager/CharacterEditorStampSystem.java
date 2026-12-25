@@ -10,6 +10,7 @@ import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.util.EditorTool;
 import engine.assets.camera.CameraInstance;
 import engine.input.Keys;
 import engine.root.EngineSetting;
@@ -21,23 +22,18 @@ import engine.util.mathematics.vectors.Vector3;
 public class CharacterEditorStampSystem extends SystemPackage {
 
     /*
-     * Turns the Sculpt Brush into a placing tool while a part is chosen in
-     * the Stamps tab: the part follows the pointer over the body as the view
-     * poses it, the point aimed carried back to the bind pose it joins in,
-     * snapping to an open loop whose centre lies near the pointer,
-     * green where it can join and red where it cannot, its twin across the
-     * body shown with it while mirroring. A click where it is green sets it
-     * down; moving the pointer then turns it about the point it joins at,
-     * left and right about the view's up and up and down about its side, a
-     * second click joins it to the body, and a right click or Escape lifts
-     * it again. A root part stands at the rig's root and joins at the first
-     * click; fur follows the pointer anywhere on the body, never snapping,
-     * and is laid at the first click. On a blank model, with no body to aim
-     * at, a click starts the body from the root part armed. Once joined the
-     * part is put down, and
-     * Escape puts it down unplaced, so the Brush strokes again. The placement
-     * is worked out again only when the pointer, the view, the part, the
-     * tool's options, the editor's state (the pose among it) or the body
+     * Turns the pointer into a placing tool on the Mesh and Sculpt tabs while a part is chosen in the Stamps tab,
+     * whatever tool is in use: the part follows the pointer over the body as the view poses it, the point aimed
+     * carried back to the bind pose it joins in, snapping to an open loop whose centre lies near the pointer, green
+     * where it can join and red where it cannot, its twin across the body shown with it while mirroring. A click
+     * where it is green sets it down; moving the pointer then turns it about the point it joins at, left and right
+     * about the view's up and up and down about its side, a second click joins it to the body, and a right click or
+     * Escape lifts it again. A root part stands at the rig's root and joins at the first click; fur follows the
+     * pointer anywhere on the body, never snapping, and is laid at the first click; and a part aimed at the same
+     * part of a body it was cut to fit takes its place at the first click. On a blank model, with no body to aim at,
+     * a click starts the body from the root part armed. Once joined the part is put down, and Escape or picking
+     * another tool puts it down unplaced, so the tool in use works again. The placement is worked out again only
+     * when the pointer, the view, the part, the tool's options, the editor's state (the pose among it) or the body
      * have moved.
      */
 
@@ -61,6 +57,9 @@ public class CharacterEditorStampSystem extends SystemPackage {
     private int aimFace;
     private Vector3 aimPoint;
     private Vector3 aimNormal;
+
+    // Armed
+    private EditorTool armedEditorTool;
 
     // Set Down
     private boolean setDown;
@@ -140,8 +139,12 @@ public class CharacterEditorStampSystem extends SystemPackage {
                 || !characterEditorMeshViewSystem.hasActiveDocument()) {
             lift();
             hide();
+            this.armedEditorTool = null;
             return;
         }
+
+        if (armedEditorTool == null)
+            this.armedEditorTool = characterEditorManager.getModeTool();
 
         RawInputHandle rawInputHandle = editorInputSystem.getRawInputHandle();
 
@@ -150,7 +153,8 @@ public class CharacterEditorStampSystem extends SystemPackage {
             return;
         }
 
-        if (editorInputSystem.isPointerActive() && rawInputHandle.isKeyClicked(Keys.ESCAPE)) {
+        if (armedEditorTool != characterEditorManager.getModeTool()
+                || editorInputSystem.isPointerActive() && rawInputHandle.isKeyClicked(Keys.ESCAPE)) {
             hide();
             characterEditorManager.showPlacementMessage(null);
             characterEditorManager.disarmStamp();

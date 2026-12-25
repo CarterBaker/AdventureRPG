@@ -9,6 +9,7 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -282,18 +283,21 @@ public class VehicleRenderSystem extends SystemPackage {
             if (itemVehicleCargoInstance.isOpen())
                 continue;
 
-            ItemDefinitionHandle itemDefinitionHandle =
-                    itemVehicleCargoInstance.getItemInstance().getItemDefinitionHandle();
+            ItemInstance itemInstance = itemVehicleCargoInstance.getItemInstance();
+            ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
 
             drawMatrix.set(vehicleMatrix).multiply(vehicleCargoSystem.composeCargoMatrix(itemVehicleCargoInstance,
                     partMatrix));
 
-            ModelInstance modelInstance = itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(),
-                    equipmentMaterialID);
+            for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++) {
 
-            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, drawMatrix);
-            renderManager.pushRenderCall(modelInstance, targetFboFBOInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
-                    windowInstance);
+                ModelInstance modelInstance = itemModelManager.acquireModel(
+                        itemDefinitionHandle, itemInstance.getLook(), mesh, equipmentMaterialID);
+
+                modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, drawMatrix);
+                renderManager.pushRenderCall(modelInstance, targetFboFBOInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
+                        windowInstance);
+            }
         }
     }
 

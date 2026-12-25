@@ -31,6 +31,7 @@ public class HierarchyInstance extends InstancePackage {
     private boolean layoutDirty;
     private int layoutRevision;
     private float layoutBarWidth;
+    private float layoutPanelHeight;
     private FloatArrayList tabWidths;
     private FloatArrayList tabNarrowest;
     private IntArrayList tabRowEnds;
@@ -97,11 +98,13 @@ public class HierarchyInstance extends InstancePackage {
     }
 
     public boolean needsTabResize(float barWidth) {
-        return layoutBarWidth != barWidth;
+        return layoutBarWidth != barWidth || layoutPanelHeight != menuMenuInstance.getWindow().getHeight();
     }
 
     public void markTabsResized(float barWidth) {
+
         this.layoutBarWidth = barWidth;
+        this.layoutPanelHeight = menuMenuInstance.getWindow().getHeight();
     }
 
     public FloatArrayList getTabWidths() {

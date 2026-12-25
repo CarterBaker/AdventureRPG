@@ -108,6 +108,18 @@ public class TierManager extends ManagerPackage {
 
     // Accessible \\
 
+    public boolean hasTier(String tierName) {
+        return RegistryUtility.getHandle(tierName2TierID, tierID2TierHandle, tierName) != null;
+    }
+
+    public short getTierIDFromTierName(String tierName) {
+
+        if (!hasTier(tierName))
+            ((TierLoader) internalLoader).request(tierName);
+
+        return (short) tierName2TierID.getInt(tierName);
+    }
+
     public TierHandle getTierHandleFromTierID(short tierID) {
 
         TierHandle tierHandle = RegistryUtility.getHandle(tierID2TierHandle, tierID);

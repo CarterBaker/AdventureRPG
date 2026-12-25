@@ -70,12 +70,16 @@ public class WorldEditorSetting {
     public static final String WORLD_EDITOR_MESSAGE_NOTHING_NEAR = "No placement near the pointer";
     public static final String WORLD_EDITOR_MESSAGE_PLACEMENT_GONE = "The edited placement no longer stands";
     public static final String WORLD_EDITOR_MESSAGE_CLEARED = "Cleared ";
+    public static final String WORLD_EDITOR_MESSAGE_OFF_WORLD = "Those coordinates lie off this world";
     public static final String WORLD_EDITOR_MESSAGE_CELL_HELD = "This settlement cell already holds ";
     public static final int WORLD_EDITOR_PLACEMENT_REACH_PIXELS = 5;
 
+    // World Placement History Branch
+    public static final float WORLD_PLACEMENT_HISTORY_REST_SECONDS = 0.5f;
+    public static final int WORLD_PLACEMENT_HISTORY_MAX_STEPS = 64;
+
     // World Selection Branch
     public static final String WORLD_EDITOR_MESSAGE_MOVED = "Moved the selection";
-    public static final String WORLD_EDITOR_MESSAGE_NOTHING_SELECTED = "Nothing selected";
     public static final String WORLD_EDITOR_MESSAGE_DELETED = "Deleted ";
     public static final String WORLD_EDITOR_MESSAGE_SELECTED = " selected";
 
@@ -135,8 +139,6 @@ public class WorldEditorSetting {
     public static final String UNIFORM_FOOTPRINT_FACE = "u_footprintFace";
     public static final String UNIFORM_FOOTPRINT_CENTER = "u_footprintCenter";
     public static final String UNIFORM_FOOTPRINT_RADIUS = "u_footprintRadius";
-    public static final String UNIFORM_SHOW_BOX = "u_showBox";
-    public static final String UNIFORM_BOX_RECT = "u_boxRect";
     public static final String UNIFORM_SHOW_CUBE = "u_showCube";
     public static final String UNIFORM_CUBE_AXIS_X = "u_cubeAxisX";
     public static final String UNIFORM_CUBE_AXIS_Y = "u_cubeAxisY";
@@ -200,11 +202,40 @@ public class WorldEditorSetting {
     public static final String WORLD_MAP_STATUS_LATITUDE = "Latitude ";
     public static final String WORLD_MAP_STATUS_LONGITUDE = "   Longitude ";
     public static final String WORLD_MAP_STATUS_DEGREES_FORMAT = "%.2f°";
-    public static final String WORLD_MAP_FOLLOW_ON = "Following";
-    public static final String WORLD_MAP_FOLLOW_OFF = "Follow";
     public static final String WORLD_MAP_MENU_STATUS = "editor/WorldMap/Status";
     public static final int WORLD_MAP_ENTRY_STATUS = 0;
-    public static final int WORLD_MAP_ENTRY_FOLLOW_LABEL = 1;
+    public static final String STAR_MAP_STATUS_KILOMETERS_FORMAT = "%,d km";
+    public static final String STAR_MAP_STATUS_FROM = " from the ";
+    public static final String STAR_MAP_STATUS_FROM_PLAYER = " from you";
+    public static final int STAR_MAP_STATUS_DIGITS = 3;
+
+    // Star Map Label System
+    public static final float STAR_MAP_LABEL_GAP_PIXELS = 4f;
+    public static final float STAR_MAP_LABEL_FLOOR_PIXELS = 46f;
+    public static final float STAR_MAP_LABEL_WIDTH_PIXELS = 84f;
+    public static final float STAR_MAP_LABEL_HEIGHT_PIXELS = 18f;
+    public static final int STAR_MAP_ENTRY_LABEL_ACROSS = 0;
+    public static final int STAR_MAP_ENTRY_LABEL_UP = 1;
+    public static final int STAR_MAP_ENTRY_LABEL_NAME = 2;
+    public static final String STAR_MAP_MENU_LABEL = "editor/WorldMap/BodyName";
+
+    // World Map Row System
+    public static final String WORLD_MAP_ROWS_TITLE = "View";
+    public static final String WORLD_MAP_KEY_FOLLOW = "follow";
+    public static final String WORLD_MAP_LABEL_FOLLOW = "Follow Player";
+    public static final String WORLD_MAP_FOLLOW_ON = "On";
+    public static final String WORLD_MAP_FOLLOW_OFF = "Off";
+
+    // Star Map System
+    public static final float STAR_MAP_NEAR_DISTANCE = 0.15f;
+    public static final float STAR_MAP_TILT_SLOPE = 0.7f;
+    public static final float STAR_MAP_VOYAGE_DISTANCE = 1.2f;
+    public static final double STAR_MAP_REACH_UNITS = 3.0;
+    public static final double STAR_MAP_LEAST_BODY_PIXELS = 5.0;
+    public static final double STAR_MAP_BODY_PIXELS_SPAN = 7.0;
+    public static final double STAR_MAP_LEAST_STAR_PIXELS = 10.0;
+    public static final double STAR_MAP_HEADING_SHARE = 0.01;
+    public static final float STAR_MAP_GRAB_PIXELS = 8f;
 
     // Placement Icon System
     public static final String PLACEMENT_ICON_MESH = "editor/EditorViewportQuad";
@@ -259,6 +290,18 @@ public class WorldEditorSetting {
     public static final float GLOBE_SPACE_MIE_HEIGHT_SHARE = 0.15f;
     public static final float GLOBE_SPACE_ATMOSPHERE_SCALE_HEIGHTS = 12.5f;
 
+    // Star Map Render System
+    public static final String STAR_MAP_MATERIAL = "editor/StarMapMaterial";
+    public static final String STAR_MAP_UNIFORM_STAR_BODY = "u_starBody";
+    public static final String STAR_MAP_UNIFORM_BODY_COUNT = "u_bodyCount";
+    public static final String STAR_MAP_UNIFORM_MIDDLE_BODY = "u_middleBody";
+    public static final String STAR_MAP_UNIFORM_BODIES = "u_bodies";
+    public static final String STAR_MAP_UNIFORM_TURNS = "u_bodyTurns";
+    public static final String STAR_MAP_UNIFORM_PATHS = "u_bodyPaths";
+    public static final String STAR_MAP_UNIFORM_RING_SPANS = "u_bodyRingSpans";
+    public static final String STAR_MAP_UNIFORM_RING_COLORS = "u_bodyRingColors";
+    public static final String STAR_MAP_UNIFORM_GLOBES = "u_spaceGlobes";
+
     // World Map Render System
     public static final String WORLD_MAP_MESH_QUAD = "editor/EditorViewportQuad";
     public static final String WORLD_MAP_MATERIAL_TILE = "editor/WorldMapTileMaterial";
@@ -297,6 +340,7 @@ public class WorldEditorSetting {
     public static final double WORLD_MAP_MIN_BLOCKS_PER_PIXEL = 0.125;
     public static final double WORLD_MAP_ZOOM_STEP = 1.25;
     public static final float WORLD_MAP_GLOBE_RADIUS = 1f;
+    public static final float STAR_MAP_SURFACE_RADIUS = 1.0e-6f;
     public static final float WORLD_MAP_MARKER_GRAB_RADIUS_PIXELS = 14f;
     public static final int WORLD_MAP_BUTTON_PAN = Buttons.LEFT;
     public static final float WORLD_MAP_CLICK_SLOP_PIXELS = 4f;

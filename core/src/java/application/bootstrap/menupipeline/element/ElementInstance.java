@@ -447,6 +447,10 @@ public class ElementInstance extends InstancePackage {
         this.contentH = h;
     }
 
+    public float getContentH() {
+        return contentH;
+    }
+
     // Click-State Content Size \\
 
     public void setClickStateContentH(float h) {

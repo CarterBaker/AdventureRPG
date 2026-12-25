@@ -276,11 +276,13 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_MODEL_MESSAGE_NO_RACE =
             "Neither a race nor an animation tree stands on the rig to preview the model with: ";
     public static final String CHARACTER_MODEL_FIELD_GENDERS = "genders";
+    public static final String CHARACTER_MODEL_FIELD_SPECIES = "species";
     public static final String CHARACTER_MODEL_FIELD_EQUIPMENT = "equipment";
     public static final String CHARACTER_MODEL_FIELD_APPEARANCE = "appearance";
     public static final String[] CHARACTER_MODEL_LOOK_FIELDS = { "head_bone", "colors", "palettes", "details" };
     public static final String CHARACTER_MODEL_FIELD_MATERIAL = "material";
     public static final String CHARACTER_MODEL_STANDALONE_MATERIAL = "characters/StandardCharacterMaterial";
+    public static final String CHARACTER_MODEL_STANDALONE_SPECIES = "Human";
     public static final String CHARACTER_MODEL_FIELD_ANIMATION_TREE = "animation_tree";
     public static final String CHARACTER_MODEL_FIELD_MESH = "mesh";
     public static final String[] CHARACTER_MODEL_GENDER_FIELDS = { "rig", "material", "animation_tree" };
@@ -487,8 +489,8 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_HAIR_DEFAULT_FEATURE_FOLDER = "humanoid/hair/";
     public static final String CHARACTER_HAIR_MESSAGE_NOT_EXPORT = "Import takes a hair exported to Exports/Hair";
     public static final String CHARACTER_HAIR_RIG_FOLDER = "hair/";
-    public static final String CHARACTER_HAIR_HEADER_NO_GROOM =
-            "No hair open: File, New makes one, File, Open opens one, Strands From Worn Hair takes the hair worn";
+    public static final String CHARACTER_HAIR_NAME_NEW = "NewHair";
+    public static final String CHARACTER_HAIR_HEADER_NO_GROOM = "Draw or Place starts a hair";
     public static final String CHARACTER_HAIR_LABEL_STRANDS = " strands";
     public static final String CHARACTER_HAIR_LABEL_SELECTED = " selected";
     public static final String CHARACTER_HAIR_KEY_MATERIAL = "hair_material";
@@ -504,6 +506,7 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_HAIR_KEY_FROM_WORN = "hair_from_worn";
     public static final String CHARACTER_HAIR_KEY_SELECT_ALL = "hair_select_all";
     public static final String CHARACTER_HAIR_KEY_SELECT_NONE = "hair_select_none";
+    public static final String CHARACTER_HAIR_KEY_SELECT_INVERT = "hair_select_invert";
     public static final String CHARACTER_HAIR_KEY_DELETE = "hair_delete";
     public static final String CHARACTER_HAIR_DEFAULT_TEXTURE = "characters/standard/Hair";
 
@@ -680,6 +683,8 @@ public class CharacterEditorSetting {
     public static final String UV_KEY_FLIP_U = "uv_flip_u";
     public static final String UV_KEY_FLIP_V = "uv_flip_v";
     public static final String UV_KEY_SELECT_ALL = "uv_select_all";
+    public static final String UV_KEY_DESELECT_ALL = "uv_deselect_all";
+    public static final String UV_KEY_INVERT = "uv_invert";
     public static final String UV_KEY_SELECT_LINKED = "uv_select_linked";
     public static final String UV_KEY_CENTER = "uv_center";
     public static final String UV_MESSAGE_NO_CORNERS = "Select UVs in the UV Editor first";
@@ -706,6 +711,8 @@ public class CharacterEditorSetting {
     public static final String UV_MESSAGE_STITCHED = "Islands stitched: ";
     public static final String UV_MESSAGE_PINNED = "UVs pinned: ";
     public static final String UV_MESSAGE_UNPINNED = "UVs unpinned: ";
+    public static final float UV_SNAP_MOVE = 0.0625f;
+    public static final String UV_UNIT_TILES = " of the tile";
 
     // Character Control Branch
     public static final String CHARACTER_CONTROL_FIELD_CONTROLS = "controls";
@@ -876,6 +883,10 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_KEY_DELETE_FACES = "delete_faces";
     public static final String CHARACTER_EDITOR_KEY_MAKE_FACE = "make_face";
     public static final String CHARACTER_EDITOR_KEY_BRIDGE = "bridge";
+    public static final String CHARACTER_EDITOR_KEY_PART_NAME = "part_name";
+    public static final String CHARACTER_EDITOR_KEY_SELECT_PART = "select_part";
+    public static final String CHARACTER_EDITOR_KEY_SAVE_PARTS = "save_parts";
+    public static final String CHARACTER_EDITOR_KEY_UPDATE_PARTS = "update_parts";
     public static final String CHARACTER_EDITOR_KEY_MERGE = "merge";
     public static final String CHARACTER_EDITOR_KEY_SUBDIVIDE = "subdivide";
     public static final String CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE = "merge_distance";
@@ -925,6 +936,7 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_LABEL_RADIUS = "Radius";
     public static final String CHARACTER_EDITOR_LABEL_SNAP = "Snap (Ctrl)";
     public static final String CHARACTER_EDITOR_HEADER_SELECTION = "Selection";
+    public static final String CHARACTER_EDITOR_LABEL_BODY_PART = "Body Part";
     public static final String CHARACTER_EDITOR_LABEL_CENTER = "Center";
     public static final String CHARACTER_EDITOR_LABEL_TURN = "Turn";
     public static final String CHARACTER_EDITOR_HEADER_FACES = "Selected Faces";
@@ -985,10 +997,24 @@ public class CharacterEditorSetting {
     public static final float CHARACTER_VIEW_RAY_EPSILON = 0.00001f;
     public static final float CHARACTER_STAMP_PARALLEL_COSINE = 0.9999f;
     public static final float CHARACTER_STAMP_CENTRE_SHARE = 0.02f;
+    public static final float CHARACTER_STAMP_POSITION_SCALE = 100000f;
+    public static final float CHARACTER_STAMP_BIND_REACH_SHARE = 0.12f;
+    public static final String CHARACTER_STAMP_MESSAGE_ROOT_AIM =
+            "This body has that part already: aim at it to swap it";
 
     // Character Graft Branch
+    public static final String CHARACTER_STAMP_MESSAGE_SWAPPED = "Swapped in the part ";
     public static final String CHARACTER_STAMP_MESSAGE_ANIMATED = "; its animations joined clips: ";
     public static final int CHARACTER_STAMP_FIRST_NUMBER = 2;
+    public static final String CHARACTER_PART_MIXED = "Several";
+    public static final String CHARACTER_PART_MESSAGE_NONE =
+            "No part there yet: select faces and name their Body Part in Properties";
+    public static final String CHARACTER_PART_MESSAGE_NO_BONES = "The rig has no bones listed for the part ";
+    public static final String CHARACTER_PART_MESSAGE_SAVED = " parts saved as stamps";
+    public static final String CHARACTER_PART_MESSAGE_NO_STAMP = "None of these parts has a saved stamp";
+    public static final String CHARACTER_PART_MESSAGE_UPDATED = " parts updated from their stamps";
+    public static final String[] CHARACTER_STAMP_COLLIDER_POINTS = {
+            CHARACTER_RIG_FIELD_OFFSET, CHARACTER_RIG_FIELD_START, CHARACTER_RIG_FIELD_END };
     public static final String CHARACTER_STAMP_NUMBER_SEPARATOR = "_";
     public static final String CHARACTER_STAMP_MESSAGE_NO_HOLE = "No faces to open a hole in there";
     public static final String CHARACTER_STAMP_MESSAGE_NO_LOOP = "The part's plug loop is not open in its mesh";
@@ -1063,7 +1089,8 @@ public class CharacterEditorSetting {
     public static final String CHARACTER_EDITOR_MODE_MESH = "Mesh";
     public static final String CHARACTER_EDITOR_STATUS_MESH_HINT =
             "Select brushes over vertices, a soft brush selecting"
-            + " part way, Shift adds, Ctrl removes; Move, Rotate and Scale follow it; drag off the mesh to orbit";
+            + " part way, each click adds, Ctrl removes, Shift turns one on or off;"
+            + " Move, Rotate and Scale follow it; drag off the mesh to orbit";
     public static final String CHARACTER_EDITOR_MODE_TOPOLOGY = "Topology";
     public static final String CHARACTER_EDITOR_STATUS_TOPOLOGY_HINT = "Flip Edge turns the edge clicked (Ctrl the"
             + " other way), Loop Cut cuts a loop across it, Dissolve Loop takes its loop away; Topology brushes faces"
@@ -1244,13 +1271,16 @@ public class CharacterEditorSetting {
     public static final float HELD_ANCHOR_MARKER_SIZE = 0.06f;
 
     // Input
-    public static final String SHORTCUT_ADD_SELECTION = "CharacterEditor/AddSelection";
+    public static final String SHORTCUT_TOGGLE_SELECTION = "CharacterEditor/ToggleSelection";
     public static final String SHORTCUT_SUBTRACT_SELECTION = "CharacterEditor/SubtractSelection";
     public static final String SHORTCUT_LOOP_SELECTION = "CharacterEditor/LoopSelection";
     public static final String SHORTCUT_SNAP = "CharacterEditor/Snap";
     public static final String SHORTCUT_ERASE_COLLIDER = "CharacterEditor/EraseCollider";
     public static final String SHORTCUT_INVERT_STROKE = "CharacterEditor/InvertStroke";
     public static final String SHORTCUT_SMOOTH_STROKE = "CharacterEditor/SmoothStroke";
+    public static final String SHORTCUT_ERASE_STROKE = "CharacterEditor/EraseStroke";
+    public static final String SHORTCUT_LINE_STROKE = "CharacterEditor/LineStroke";
+    public static final String SHORTCUT_PICK_COLOR = "CharacterEditor/PickColor";
 
     // Mesh Input
     public static final float DRAG_PIXELS = 4f;
@@ -1389,6 +1419,7 @@ public class CharacterEditorSetting {
     public static final float FLAT_VIEW_ZOOM_STEP = 1.15f;
     public static final float FLAT_VIEW_MIN_PIXELS_PER_UNIT = 32f;
     public static final float FLAT_VIEW_MAX_PIXELS_PER_UNIT = 65536f;
+    public static final double FLAT_VIEW_FRAME_SPAN_MIN = 0.01;
     public static final int FLAT_VIEW_BUTTON_PAN = Buttons.RIGHT;
     public static final int FLAT_VIEW_BUTTON_HAND = Buttons.LEFT;
 
@@ -1405,7 +1436,7 @@ public class CharacterEditorSetting {
     public static final float[] TRANSFORM_GIZMO_HOVER_COLOR = { 1f, 0.85f, 0.2f, 1f };
 
     // Character View Pose System
-    public static final float CHARACTER_VIEW_FRAME_HEIGHT_SHARE = 0.55f;
+    public static final float CHARACTER_VIEW_FRAME_SIZE_SHARE = 0.55f;
 
     // Character View Panel System
     public static final int CHARACTER_VIEW_SLIDER_STEPS = 40;
@@ -1515,9 +1546,10 @@ public class CharacterEditorSetting {
     public static final float U_V_EDITOR_CORNER_SELECTED_HALF_PIXELS = 3.5f;
     public static final float U_V_EDITOR_EDGE_HALF_PIXELS = 0.75f;
     public static final float U_V_EDITOR_SEAM_HALF_PIXELS = 1.5f;
+    public static final int U_V_EDITOR_CORNER_FACES_MAX = 1024;
     public static final int U_V_EDITOR_MARKS_PER_CORNER = 2;
     public static final float U_V_EDITOR_BOX_HALF_PIXELS = 1f;
-    public static final float[] U_V_EDITOR_COLOR_EDGE = { 0.85f, 0.85f, 0.9f, 0.9f };
+    public static final float[] U_V_EDITOR_COLOR_EDGE = { 0.2f, 0.45f, 0.9f, 0.9f };
     public static final float[] U_V_EDITOR_COLOR_SEAM = { 0.95f, 0.15f, 0.15f, 1f };
     public static final float[] U_V_EDITOR_COLOR_CORNER = { 0.05f, 0.05f, 0.08f, 1f };
     public static final float[] U_V_EDITOR_COLOR_SELECTED = { 1f, 0.55f, 0.1f, 1f };
@@ -1529,6 +1561,12 @@ public class CharacterEditorSetting {
     public static final float U_V_EDITOR_BOX_THRESHOLD_PIXELS = 4f;
     public static final int U_V_EDITOR_BUTTON_SELECT = Buttons.LEFT;
     public static final int U_V_EDITOR_BUTTON_CANCEL = Buttons.RIGHT;
-    public static final String U_V_EDITOR_SHORTCUT_ADD_SELECTION = "UVEditor/AddSelection";
     public static final String U_V_EDITOR_SHORTCUT_SUBTRACT_SELECTION = "UVEditor/SubtractSelection";
+    public static final String U_V_EDITOR_SHORTCUT_TOGGLE_SELECTION = "UVEditor/ToggleSelection";
+    public static final String U_V_EDITOR_SHORTCUT_SNAP = "UVEditor/Snap";
+    public static final String UV_KEY_GRAB = "uv_grab";
+    public static final String UV_KEY_ROTATE = "uv_rotate";
+    public static final String UV_KEY_SCALE = "uv_scale";
+    public static final String UV_KEY_FRAME_ALL = "uv_frame_all";
+    public static final String UV_KEY_FRAME_SELECTED = "uv_frame_selected";
 }

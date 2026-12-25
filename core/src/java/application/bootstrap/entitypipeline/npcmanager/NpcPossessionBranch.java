@@ -868,6 +868,8 @@ class NpcPossessionBranch extends BranchPackage {
 
         ItemInstance itemInstance = itemManager.createItem(worldItemInstance.getItemDefinitionHandle());
 
+        itemInstance.setLook(worldItemInstance.getLook());
+
         if (!inventoryHandle.canEquip(inventoryHandle.getMainHandBox(), itemInstance))
             return false;
 

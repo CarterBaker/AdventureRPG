@@ -24,8 +24,8 @@ class HierarchyLayoutBranch extends BranchPackage {
      * Lays a hierarchy panel out into its menu: ejects the old tabs and rows, then injects one tab per provider and one
      * indented row per visible node, each carrying its node key as the click argument. Each tab is as wide as its whole
      * name, the widest shrinking first as the panel narrows, then the tabs wrap onto as many rows as its width needs
-     * (StripLayoutUtility), so every tab stays visible; the tab bar grows to hold them and the node list shrinks
-     * beneath it. A tab or node holding a problem has its label drawn in the danger color.
+     * (StripLayoutUtility). The tab bar grows to hold them up to a share of the panel and scrolls past it, so the node
+     * list beneath always keeps its room. A tab or node holding a problem has its label drawn in the danger color.
      */
 
     // Internal
@@ -62,7 +62,6 @@ class HierarchyLayoutBranch extends BranchPackage {
         ejectAll(menuInstance, MenuSetting.HIERARCHY_ENTRY_ROWS, hierarchyInstance.getRowElements());
 
         injectTabs(hierarchyInstance, providers, barWidth);
-        resizeTabBar(menuInstance, Math.max(1, hierarchyInstance.getTabElements().size()));
 
         if (activeProvider == null)
             return;
@@ -97,6 +96,8 @@ class HierarchyLayoutBranch extends BranchPackage {
     }
 
     void resizeTabs(HierarchyInstance hierarchyInstance, float barWidth) {
+
+        resizeTabBar(hierarchyInstance.getMenu(), Math.max(1, hierarchyInstance.getTabElements().size()));
 
         FloatArrayList tabWidths = hierarchyInstance.getTabWidths();
         FloatArrayList tabNarrowest = hierarchyInstance.getTabNarrowest();
@@ -218,10 +219,11 @@ class HierarchyLayoutBranch extends BranchPackage {
 
     private void resizeTabBar(MenuInstance menuInstance, int rowCount) {
 
-        float stripHeight = StripLayoutUtility.resolveStripHeight(
+        float roomHeight = menuInstance.getWindow().getHeight() * MenuSetting.HIERARCHY_TAB_BAR_SHARE_MAX;
+        float stripHeight = Math.min(roomHeight, StripLayoutUtility.resolveStripHeight(
                 rowCount,
                 MenuSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS,
-                MenuSetting.HIERARCHY_TAB_SPACING_PIXELS);
+                MenuSetting.HIERARCHY_TAB_SPACING_PIXELS));
         float barHeight = stripHeight + MenuSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS;
 
         resizeEntry(menuInstance, MenuSetting.HIERARCHY_ENTRY_TAB_BAR, new DimensionVector2Struct(

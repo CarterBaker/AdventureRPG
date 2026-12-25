@@ -22,6 +22,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -65,6 +66,7 @@ public class ImageEditorManager extends ManagerPackage {
     private ImageEditorLayerBranch imageEditorLayerBranch;
     private ImageEditorRowBranch imageEditorRowBranch;
     private ImageExchangeBranch imageExchangeBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Images
     private Object2ObjectOpenHashMap<String, ImageProjectInstance> imageName2Project;
@@ -130,6 +132,7 @@ public class ImageEditorManager extends ManagerPackage {
         this.toolManager = get(ToolManager.class);
         this.stampManager = get(StampManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     // Images \\
@@ -430,7 +433,7 @@ public class ImageEditorManager extends ManagerPackage {
 
     // Strokes \\
 
-    public void beginStroke(int pixelX, int pixelY) {
+    public void beginStroke(int pixelX, int pixelY, boolean erasing) {
 
         ImageDocumentInstance targetImageDocumentInstance = resolveTarget();
 
@@ -455,8 +458,14 @@ public class ImageEditorManager extends ManagerPackage {
 
             case PICK -> pickColor(pixelX, pixelY);
 
-            default -> beginBrush(targetImageDocumentInstance, tool, pixelX, pixelY);
+            default -> beginBrush(
+                    targetImageDocumentInstance, erasing && tool == EditorTool.BRUSH ? EditorTool.ERASE : tool,
+                    pixelX, pixelY);
         }
+    }
+
+    public boolean isBrushTool() {
+        return tool2Stroke[toolManager.getTool(ToolCanvas.IMAGE_EDITOR).ordinal()] != null && !armsStamp();
     }
 
     public boolean armsStamp() {
@@ -544,7 +553,7 @@ public class ImageEditorManager extends ManagerPackage {
         imageManager.beginStroke(targetImageDocumentInstance, pixelX, pixelY, imageBrushStruct);
     }
 
-    private void pickColor(int pixelX, int pixelY) {
+    public void pickColor(int pixelX, int pixelY) {
 
         Pixmap shown = resolveShownPixmap();
         int picked = shown.getPixel(
@@ -727,6 +736,7 @@ public class ImageEditorManager extends ManagerPackage {
     public void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

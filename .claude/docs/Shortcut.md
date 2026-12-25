@@ -30,19 +30,21 @@ modifier in any editor tool. `.claude/CLAUDE.md` still applies in full.
 - **Exact chords.** A pressed shortcut fires when its key goes down with exactly its modifiers held, so Ctrl+S never
   also runs S. Two pressed shortcuts of one tool on the same chord fail at load.
 - **Shared tool keys.** `assets/shortcuts/Tools.arpg` names `ToolsContext` and is marked `"shared": true`: its keys
-  choose the editor's generic tools (`V` Select, `B` Brush, `E` Erase, `S` Smooth, `Q` Swirl, `J` Scatter, `F` Fill, `I`
-  Pick, `P` Place, `W` Wall, `T` Move, `Shift+T` Rotate, `Ctrl+T` Scale, `C` Cut, `Y` Pose, `O` Inflate, `K` Pinch,
-  `Shift+C` Crease, `Shift+S` Relax, `Shift+F` Flatten, `N` Nudge, `R` Raise, `L` Lower, `D` Topology,
-  `G` Light, `H` Hand, `Shift+E` Flip Edge, `Shift+R` Loop Cut, `Shift+L` Dissolve Loop, `Shift+B` Draw, `Shift+I` IK,
-  `Shift+P` Collider; every tool has one, so each is rebound on the Settings dialog), resize the
-  brush, or scale the part on a canvas that places parts (`[` and `]`, `ToolManager.stepSize`), and step through the
-  brushes (`-` and `=`). Besides the Tools tab, they work in every window `ToolManager` counts as a tool window — each
-  canvas (World Editor, Item Editor, the character tool tabs, Animation Editor, Timeline), the Brushes tab, the
-  Properties and Layers tabs and the character, face and animation docker windows (Timeline), each opened
-  there by its `ToolCanvasSystem` — after that window's own keys, so a window's own shortcut wins where both use a key
-  (the character Mesh tab's `E` extrudes and `S` scales; the Timeline's `B` keeps its own action). A tool a canvas does
-  not take is ignored there. Rebinding one on the Settings dialog's Shortcuts page rebinds it in every editor at once.
-  The Sculpt Brush's own `,` and `.` turn the part armed from the Stamps tab, and `/` flips its fur's comb.
+  choose the editor's generic tools (`V` Select, `B` Brush, `E` Erase, `S` Smooth, `Q` Swirl, `J` Scatter, `G` Fill, `I`
+  Pick, `P` Place, `W` Wall, `T` Move, `Shift+T` Rotate, `Ctrl+T` Scale, `C` Cut, `Y` Pose; in sculpt `C` Clay, `G`
+  Grab, `M` Mask, `I` Inflate and `P` Pinch; `Shift+C` Crease, `Shift+S` Relax, `Shift+T` Flatten, `N` Nudge, `R` Raise,
+  `L` Lower, `D` Topology, `G` Light, `H` Hand, `Shift+E` Flip Edge, `Shift+R` or `Ctrl+R` Loop Cut, `Shift+L` Dissolve
+  Loop, `Shift+B` Draw, `Shift+I` IK, `Shift+P` Collider; every tool has one, so each is rebound on the Settings
+  dialog), resize the brush, or scale the part on a canvas that places parts (`[` and `]`, `ToolManager.stepSize`), step
+  through the brushes (`-` and `=`), pull the brush's size (`F`) and strength (`Shift+F`), and look round a 3D view (the
+  numpad, Decimal and Home, `Editor.md`, Viewports). A tool whose key another canvas needs carries `canvases`, so one
+  key may name a different tool on each canvas. Besides the Tools tab, they work in every window `ToolManager` counts as
+  a tool window — each canvas (World Editor, Item Editor, the character tool tabs, Animation Editor, Timeline), the
+  Brushes tab, the Properties and Layers tabs and the character, face and animation docker windows (Timeline), each
+  opened there by its `ToolCanvasSystem` — after that window's own keys, so a window's own shortcut wins where both use
+  a key (the character Mesh tab's `E` extrudes and `S` scales; the Timeline's `B` keeps its own action). A tool a canvas
+  does not take is ignored there. Rebinding one on the Settings dialog's Shortcuts page rebinds it in every editor at
+  once. The Sculpt Brush's own `,` and `.` turn the part armed from the Stamps tab, and `/` flips its fur's comb.
 
 ---
 
@@ -71,15 +73,17 @@ modifier in any editor tool. `.claude/CLAUDE.md` still applies in full.
 - A pressed shortcut's method may take a `String` (the `arg`) and a `WindowInstance` (the tool's window). It gets no
   menu or element. A bad class or method fails at boot, naming the shortcut.
 - A held shortcut has no action and needs a key or at least one modifier.
-- `hint` is the words the hint bar shows beside the shortcut's keys (`"Ctrl: Invert stroke"`); a shortcut without one
-  is not listed. `canvases` (`ToolCanvas` names, `character_sculpt`) and `tools` (`EditorTool` names, `brush`) keep
-  the hint to the canvases and tools it applies to; each left out means every one. Pressed and held shortcuts both
-  take them, so a gesture's modifiers are listed like its keys.
+- `hint` is the words the hint bar shows beside the shortcut's keys (`"Ctrl: Invert stroke"`); a shortcut without one is
+  not listed. `canvases` (`ToolCanvas` names, `character_sculpt`) and `tools` (`EditorTool` names, `brush`) keep the
+  shortcut and its hint to the canvases and tools it applies to; each left out means every one. Pressed and held
+  shortcuts both take them, so a gesture's modifiers are listed like its keys.
 - `"repeat": true` makes a pressed shortcut run again at the operating system's key repeat while its key stays held
   (`Input.isKeyRepeated`), as the brush size keys `[` and `]` do; every other pressed shortcut runs once per press.
 - `"shared": true` makes a file's pressed shortcuts also work in every window `ToolManager` opens, after that
   window's own. Only the tools' own file should be shared.
 - A shortcut's registered name is the file's name, a `/`, then its own: `Timeline/ExtendSelection`.
+- **Held modifiers survive a slow frame.** A key let go counts as held until the frame that saw it ends
+  (`Lwjgl3Input`), so a chord struck within one frame still finds its modifiers.
 - A tool reads a held key's press with `ShortcutManager.isPressed(id, window)` and its release with `isHeld` going
   false.
 
@@ -110,6 +114,8 @@ Every tool that selects many things follows one gesture set, each modifier a hel
 - **Shift** adds: a click toggles the thing in or out, a drag on nothing draws a box whose contents join.
 - **Ctrl** removes: a click takes the thing out, a drag on nothing draws a box whose contents leave.
 - Dragging anything selected moves everything selected together.
+- **A held key means one thing on every painting canvas:** Ctrl erases or inverts, Shift smooths or lays a straight line
+  from the last stroke, Alt picks the colour.
 - A plain drag on nothing belongs to the view camera in a 3D viewport: left turns the view, right pans it.
 - **Delete** removes everything selected as one edit.
 - Where the canvas takes a brush, **Select strokes it**: a drag selects what the brush covers, replacing the selection,
@@ -120,11 +126,31 @@ settlements and constructs) follow it. The character tabs that select vertices (
 `CharacterEditorSculptSystem`) follow Blender's circle select instead, at the owner's request: every gesture (a Select
 stroke, a box, a click, an Alt loop) adds to the selection and Ctrl takes away; Shift toggles a clicked vertex; a click
 picks the nearest vertex within Blender's select distance (`CHARACTER_VIEW_CLICK_PICK_RADIUS_PIXELS`), and a click on
-nothing with no modifier clears the selection (as does `Alt+A`). The character Mesh, Topology and UV tabs add
-Blender's own keys: `A` selects all, `Alt+A` none, `Ctrl+I` inverts, `Ctrl+Numpad +` and `Ctrl+Numpad -` grow and
-shrink the selection a ring of faces, `L` takes what is linked, and a click with `Alt` held takes the edge loop
-through the edge under the pointer (`CharacterEditor/LoopSelection`, `CharacterSelectionBranch.selectLoop`). The Mesh
-tab's `O` turns proportional editing on and off (`CharacterEditorSculptSystem.cycleMesh`), and while a transform is
-held with it on, the wheel and `Page Up` / `Page Down` resize its radius as Blender's do (wheel toward you and Page Up
-grow it, by `CHARACTER_EDITOR_MESH_RADIUS_WHEEL_FACTOR` a step), the wheel claimed from the camera
-(`EditorInputSystem.claimWheel`) and the radius drawn as a circle about the pivot.
+nothing with no modifier clears the selection (as does `Alt+A`). The UV Editor and the Hair tab select the same way. The
+character Mesh, Topology and UV tabs add Blender's own keys: `A` selects all, `Alt+A` none, `Ctrl+I` inverts,
+`Ctrl+Numpad +` and `Ctrl+Numpad -` grow and shrink the selection a ring of faces, `L` takes what is linked, and a click
+with `Alt` held takes the edge loop through the edge under the pointer (`CharacterEditor/LoopSelection`,
+`CharacterSelectionBranch.selectLoop`). The Mesh tab's `O` turns proportional editing on and off
+(`CharacterEditorSculptSystem.cycleMesh`), and while a transform is held with it on, the wheel and `Page Up` / `Page
+Down` resize its radius as Blender's do (wheel toward you and Page Up grow it, by
+`CHARACTER_EDITOR_MESH_RADIUS_WHEEL_FACTOR` a step), the wheel claimed from the camera (`EditorInputSystem.claimWheel`)
+and the radius drawn as a circle about the pivot.
+
+---
+
+## 5. The keys of each tool
+
+The files hold the truth; this is the pattern to keep when adding one. Every transform is `G`, `R`, `S` wherever a thing
+is moved, turned or sized (Mesh, Rig, UV Editor, Animation Editor): the pointer drags it with no button held, X, Y, Z
+hold an axis, a typed number sets it, Ctrl snaps, a click or Enter keeps it and a right click or Escape puts it back.
+
+- **Mesh:** `1` `2` `3` vertices, edges, faces; `E` extrude, `I` inset, `Ctrl+B` bevel, `Ctrl+R` loop cut, `G` twice
+  edge slide, `Ctrl+E` bridge, `Shift+D` duplicate, `X` delete, `O` proportional. **Topology:** `F` make face, `M`
+  merge, `Ctrl+T` triangulate, `Alt+J` triangles to quads.
+- **Rig:** `G` `R` `S`, `E` extrude a bone, `X` delete. **Hair:** `A`, `Alt+A`, `Ctrl+I`, `X`.
+- **UV tab and UV Editor:** `U` unwrap, `Ctrl+E` mark and `Alt+E` clear a seam; in the editor `G` `R` `S`, `Ctrl+P`
+  pack, `Ctrl+A` average scale, `Alt+V` stitch, `P` and `Alt+P` pin, Home frame all, `.` frame the selection.
+- **Animation Editor:** `Ctrl+R` record; `G` `R` `S` pose, `Alt` with each clears it; `I` key, `Alt+I` delete it, `K`
+  key the whole pose; Up and Down step between keys, Alt with Left and Right move one, Left and Right step frames;
+  `Ctrl+C`, `Ctrl+V` copy and paste the pose, `Ctrl+Shift+V` paste it mirrored, `Ctrl+M` mirror it.
+- **World Editor and planners:** `EditorWorld.md`.

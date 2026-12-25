@@ -159,12 +159,15 @@ public class ShipViewerRenderSystem extends SystemPackage {
                     furnishingSlotStruct.getOrientation(),
                     itemMatrix);
 
-            ModelInstance modelInstance =
-                    itemModelManager.acquireModel(itemDefinitionHandle.getMeshHandle(), shipMaterialID);
+            for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++) {
 
-            modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, itemMatrix);
-            modelInstance.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, itemCutaway);
-            renderManager.pushRenderCall(modelInstance, fboInstance, ShipViewerSetting.DEPTH_SHIP, windowInstance);
+                ModelInstance modelInstance = itemModelManager.acquireModel(
+                        itemDefinitionHandle, ItemSetting.ITEM_LOOK_DEFAULT, mesh, shipMaterialID);
+
+                modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, itemMatrix);
+                modelInstance.getMaterial().setUniform(EditorSetting.ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT, itemCutaway);
+                renderManager.pushRenderCall(modelInstance, fboInstance, ShipViewerSetting.DEPTH_SHIP, windowInstance);
+            }
         }
     }
 }

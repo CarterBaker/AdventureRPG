@@ -138,13 +138,17 @@ public class SpaceManager extends ManagerPackage {
     }
 
     private void addBody(WorldHandle worldHandle) {
-        spaceBodyStructs.add(new SpaceBodyStruct(
+
+        SpaceBodyStruct spaceBodyStruct = new SpaceBodyStruct(
                 worldHandle,
                 spaceBodyStructs.size(),
                 GlobeUtility.resolvePlanetRadiusBlocks(worldHandle),
                 Math.max(
                         UniverseSetting.SPACE_MIN_CEILING_METERS,
-                        worldHandle.getAtmosphere().getScaleHeight() * UniverseSetting.SPACE_CEILING_SCALE_HEIGHTS)));
+                        worldHandle.getAtmosphere().getScaleHeight() * UniverseSetting.SPACE_CEILING_SCALE_HEIGHTS));
+
+        SpaceFrameUtility.resolvePath(worldHandle.getOrbit(), astronomicalUnit, spaceBodyStruct.getPath());
+        spaceBodyStructs.add(spaceBodyStruct);
     }
 
     private void advanceBody(SpaceBodyStruct spaceBodyStruct) {
@@ -397,6 +401,14 @@ public class SpaceManager extends ManagerPackage {
                 return spaceBodyStructs.get(i);
 
         return null;
+    }
+
+    public ObjectArrayList<SpaceBodyStruct> getBodies() {
+        return spaceBodyStructs;
+    }
+
+    public StarSystemStruct getStarSystem() {
+        return starSystemStruct;
     }
 
     public double getAstronomicalUnit() {

@@ -28,6 +28,7 @@ import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NameDia
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NewImageDialogBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.NoteLibraryBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ProfilerBranch;
+import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.PropertyRowBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.RecorderBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.SceneAssetsBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.SettlementPlannerBranch;
@@ -42,7 +43,6 @@ import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.Transit
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.TreeViewerBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.ViewCameraBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.WorldEditorBranch;
-import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.WorldMapBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.search.EditorSearchBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.settings.EditorSettingsBranch;
 import editor.bootstrap.editormenupipeline.editormenueventsmanager.menus.settings.EditorSettingsColorBranch;
@@ -68,6 +68,7 @@ public class EditorMenuEventsManager extends ManagerPackage {
         create(EditorSettingsShortcutBranch.class);
         create(EditorSettingsColorBranch.class);
         create(NameDialogBranch.class);
+        create(PropertyRowBranch.class);
         create(ExportDialogBranch.class);
         create(NewImageDialogBranch.class);
         create(InfoDialogBranch.class);
@@ -84,7 +85,6 @@ public class EditorMenuEventsManager extends ManagerPackage {
         create(ConsoleBranch.class);
         create(CommandConsoleBranch.class);
         create(ProfilerBranch.class);
-        create(WorldMapBranch.class);
         create(ToolBranch.class);
         create(StampBranch.class);
         create(WorldEditorBranch.class);

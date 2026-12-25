@@ -38,6 +38,10 @@ public class FeatureHandle extends HandlePackage {
         return featureData.getFeatureSlot();
     }
 
+    public boolean isOffered() {
+        return featureData.isOffered();
+    }
+
     public MeshHandle getMeshHandle() {
         return featureData.getMeshHandle();
     }

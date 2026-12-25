@@ -21,6 +21,8 @@ class ExperienceBranch extends BranchPackage {
      * and its profession requirements to be checked again, and a gained level
      * also grants its attribute points, heals in full and counts a level-up
      * for anything showing one.
+     * restore() stands a being back at the level, progress and unspent points
+     * a save kept.
      */
 
     // Internal
@@ -118,6 +120,15 @@ class ExperienceBranch extends BranchPackage {
     }
 
     // Level \\
+
+    void restore(EntityInstance entityInstance, int level, double progress, int unspentPoints) {
+
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
+
+        setLevel(entityInstance, level);
+        progressionHandle.setProgress(Math.clamp(progress, 0.0, Math.nextDown(1.0)));
+        progressionHandle.setUnspentPoints(Math.max(0, unspentPoints));
+    }
 
     void setLevel(EntityInstance entityInstance, int level) {
 

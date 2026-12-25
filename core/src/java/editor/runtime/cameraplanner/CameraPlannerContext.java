@@ -1,12 +1,19 @@
 package editor.runtime.cameraplanner;
 
+import editor.bootstrap.cameraplannerpipeline.cameraplannermanager.CameraPlannerManager;
 import editor.bootstrap.cameraplannerpipeline.cameraplannermanager.CameraPlannerMenuSystem;
-import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowSource;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
+import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import engine.root.ContextPackage;
 
-public class CameraPlannerContext extends ContextPackage implements PropertiesProvider {
+public class CameraPlannerContext extends ContextPackage
+        implements ToolCanvasProvider, ToolActionProvider, PropertyRowProvider {
 
     /*
      * Editor tab for the cameras the main menu looks out from: every camera
@@ -19,13 +26,22 @@ public class CameraPlannerContext extends ContextPackage implements PropertiesPr
      * edits live in the editor.
      */
 
+    // Internal
+    private CameraPlannerManager cameraPlannerManager;
+
     // Internal \\
 
     @Override
     protected void create() {
 
         create(CameraPlannerMenuSystem.class);
+        create(ToolCanvasSystem.class);
         create(PropertiesSourceSystem.class);
+    }
+
+    @Override
+    protected void get() {
+        this.cameraPlannerManager = get(CameraPlannerManager.class);
     }
 
     @Override
@@ -33,10 +49,27 @@ public class CameraPlannerContext extends ContextPackage implements PropertiesPr
         getWindow().setCaptureEligible(false);
     }
 
+    // Tools \\
+
+    @Override
+    public ToolCanvas getToolCanvas() {
+        return ToolCanvas.CAMERAS;
+    }
+
+    @Override
+    public void runToolAction(String actionKey) {
+        cameraPlannerManager.runAction(actionKey, getWindow());
+    }
+
     // Properties \\
 
     @Override
     public PropertiesContent getPropertiesContent() {
-        return PropertiesContent.INFO;
+        return PropertiesContent.ROWS;
+    }
+
+    @Override
+    public PropertyRowSource getPropertyRows() {
+        return cameraPlannerManager.getRows();
     }
 }

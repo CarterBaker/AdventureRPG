@@ -113,8 +113,6 @@ public class SettlementPlannerMenuSystem extends SystemPackage {
         shownRevision = settlementPlannerManager.getRevision();
 
         setEntryText(SettlementPlannerSetting.ENTRY_STATUS, settlementPlannerManager.getStatusText());
-        setEntryText(SettlementPlannerSetting.ENTRY_DESIGN, settlementPlannerManager.describeValues());
-        setEntryText(SettlementPlannerSetting.ENTRY_EDITED, settlementPlannerManager.describeEdited());
     }
 
     private void setEntryText(int entry, String text) {

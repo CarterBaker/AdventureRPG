@@ -42,6 +42,10 @@ public class StampHandle extends HandlePackage {
         return stampData.getDisplayName();
     }
 
+    public String getPartName() {
+        return stampData.getPartName();
+    }
+
     public StampCategory getCategory() {
         return stampData.getCategory();
     }
@@ -54,8 +58,24 @@ public class StampHandle extends HandlePackage {
         return stampData.getBonesArpg();
     }
 
+    public ArpgArrayStruct getNeighboursArpg() {
+        return stampData.getNeighboursArpg();
+    }
+
     public ArpgArrayStruct getPartsArpg() {
         return stampData.getPartsArpg();
+    }
+
+    public ArpgArrayStruct getIkArpg() {
+        return stampData.getIkArpg();
+    }
+
+    public ArpgArrayStruct getSpringsArpg() {
+        return stampData.getSpringsArpg();
+    }
+
+    public ArpgArrayStruct getCollidersArpg() {
+        return stampData.getCollidersArpg();
     }
 
     public ArpgObjectStruct getAnimationsArpg() {
@@ -64,6 +84,10 @@ public class StampHandle extends HandlePackage {
 
     public RiggedMeshStruct getMesh() {
         return stampData.getMesh();
+    }
+
+    public float[] getOtherUVs() {
+        return stampData.getOtherUVs();
     }
 
     public Vector3 getBoundsMin() {

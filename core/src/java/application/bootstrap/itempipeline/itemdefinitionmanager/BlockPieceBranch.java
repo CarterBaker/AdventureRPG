@@ -112,6 +112,7 @@ class BlockPieceBranch extends BranchPackage {
                 meshHandle,
                 null,
                 null,
+                null,
                 materialID,
                 ItemSetting.TOOL_NONE,
                 ItemSetting.DEFAULT_TOOL_TIER,

@@ -14,7 +14,9 @@ public interface ViewCameraSubject {
      * close on the ground as near as a single pixel of it. An anchored
      * subject is always kept in the middle of the view: the pan button turns
      * it as the orbit button does, so the window's tools keep the left button
-     * while the right one still turns what they work on. A subject that
+     * while the right one still turns what they work on. An aimed subject
+     * turns the view itself, as a map following the player does, so zooming
+     * leaves the way it faces alone. A subject that
      * takes an orthographic view says so, and one with something picked
      * gives its middle and the radius holding it, so the view can frame it.
      */
@@ -30,6 +32,10 @@ public interface ViewCameraSubject {
     }
 
     default boolean isAnchored() {
+        return false;
+    }
+
+    default boolean isAimed() {
         return false;
     }
 

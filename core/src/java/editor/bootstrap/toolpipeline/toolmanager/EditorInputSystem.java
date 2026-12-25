@@ -21,23 +21,18 @@ import engine.root.SystemPackage;
 public class EditorInputSystem extends SystemPackage {
 
     /*
-     * Raw input for an editor tool context, written first each frame. The
-     * pointer is over the view while it is over this window and none of the
-     * window's own menu elements are under it, which is all the wheel needs,
-     * so an inactive view still zooms; it is active, and clicks count, only
-     * while the window is also the active one. The press that activates a
-     * tab makes it active that same frame, so it acts inside it. A tool that acts on a click
-     * claims its button for that frame, so the view camera, which reads input
-     * late, leaves that press to the tool, and a tool that takes the wheel
-     * (a transform resizing its proportional radius) claims it the same
-     * way, so the view does not zoom; claims clear every frame. While
-     * the window's tool is the Hand, which only moves the view, no tool sees a
-     * click: every press is the view's, read through isViewClicked(). An
-     * option pulled by its key (a brush's size or strength, as Blender's F
-     * pulls them) follows the pointer from side to side here: the tools see
-     * the pointer at rest where the pull began, so the brush grows and
-     * shrinks in place, until a click or Enter keeps the value or a right
-     * click or Escape puts it back.
+     * Raw input for an editor tool context, written first each frame. The pointer is over the view while it is over
+     * this window and none of the window's own menu elements are under it, which is all the wheel needs, so an
+     * inactive view still zooms; it is active, and clicks count, only while the window is also the active one, and
+     * never the click a menu element took. The press that activates a tab makes it active that same frame, so it
+     * acts inside it. A tool that acts on a click claims its button for that frame, so the view camera, which reads
+     * input late, leaves that press to the tool, and a tool that takes the wheel (a transform resizing its
+     * proportional radius) claims it the same way, so the view does not zoom; claims clear every frame. While the
+     * window's tool is the Hand, which only moves the view, no tool sees a click: every press is the view's, read
+     * through isViewClicked(). An option pulled by its key (a brush's size or strength, as Blender's F pulls them)
+     * follows the pointer from side to side here: the tools see the pointer at rest where the pull began, so the
+     * brush grows and shrinks in place, until a click or Enter keeps the value or a right click or Escape puts it
+     * back.
      */
 
     // Internal
@@ -180,7 +175,7 @@ public class EditorInputSystem extends SystemPackage {
 
         WindowInstance windowInstance = context.getWindow();
 
-        if (windowManager.getHoveredWindow() != windowInstance)
+        if (windowManager.getHoveredWindow() != windowInstance || elementHitSystem.isClickTaken())
             return false;
 
         MenuInstance menuInstance = elementHitSystem.getHoveredMenu();

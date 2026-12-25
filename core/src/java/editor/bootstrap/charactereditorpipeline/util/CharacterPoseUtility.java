@@ -119,6 +119,22 @@ public class CharacterPoseUtility extends EngineUtility {
 
     // Rotation \\
 
+    public static void resolveBindMove(
+            Matrix4 sourceWorld,
+            Matrix4 targetWorld,
+            boolean mirrored,
+            Matrix4 out,
+            Matrix4 scratch) {
+
+        out.set(targetWorld);
+
+        if (mirrored)
+            for (int row = 0; row < EngineSetting.AXIS_COUNT; row++)
+                out.val[row] = -out.val[row];
+
+        out.multiply(scratch.set(sourceWorld).inverse());
+    }
+
     public static void toRotation(Vector3 degrees, Matrix4 out) {
 
         double x = Math.toRadians(degrees.x);

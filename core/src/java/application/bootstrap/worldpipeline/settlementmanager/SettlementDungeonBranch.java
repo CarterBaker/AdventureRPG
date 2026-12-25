@@ -108,7 +108,7 @@ class SettlementDungeonBranch extends BranchPackage {
         for (int attempt = 0; attempt < WorldSetting.DUNGEON_PIECE_ATTEMPTS; attempt++) {
 
             ConstructHandle constructHandle = constructManager.drawConstruct(ConstructType.PARTIAL, role,
-                    scratch.layoutRandomStruct.next());
+                    scratch.layoutDraftStruct.getArchitectureHandle(), scratch.layoutRandomStruct.next());
 
             if (constructHandle == null)
                 return null;

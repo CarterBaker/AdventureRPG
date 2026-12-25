@@ -50,7 +50,9 @@ public class WorldMapRenderSystem extends SystemPackage {
      * view's rays at the ball and keeps only what lands on the tile's square
      * of its block face, reading the overlays at that place's share of the
      * world's image; icons and the arrow stand where the ball shows
-     * their place, hidden on its far side.
+     * their place, hidden on its far side. Zoomed out to the star system,
+     * StarMapRenderSystem draws it in place of the world and the arrow stands
+     * where the player is among the planets, or over the one they are on.
      */
 
     // Internal
@@ -66,6 +68,8 @@ public class WorldMapRenderSystem extends SystemPackage {
     private PlacementIconSystem placementIconSystem;
     private WorldMapLayerSystem worldMapLayerSystem;
     private GlobeSpaceRenderSystem globeSpaceRenderSystem;
+    private StarMapSystem starMapSystem;
+    private StarMapRenderSystem starMapRenderSystem;
 
     // Render Target
     private FBOInstance fboInstance;
@@ -145,6 +149,8 @@ public class WorldMapRenderSystem extends SystemPackage {
         this.placementIconSystem = get(PlacementIconSystem.class);
         this.worldMapLayerSystem = get(WorldMapLayerSystem.class);
         this.globeSpaceRenderSystem = get(GlobeSpaceRenderSystem.class);
+        this.starMapSystem = get(StarMapSystem.class);
+        this.starMapRenderSystem = get(StarMapRenderSystem.class);
     }
 
     @Override
@@ -169,18 +175,37 @@ public class WorldMapRenderSystem extends SystemPackage {
 
         if (worldMapViewSystem.hasWorld() && windowInstance.getWidth() > 0 && windowInstance.getHeight() > 0) {
 
-            resolveOverlays();
-
-            if (worldMapViewSystem.isShown())
-                renderGlobeTiles(windowInstance);
+            if (starMapSystem.isShown())
+                renderStarMap(windowInstance);
             else
-                renderTiles(windowInstance);
+                renderWorld(windowInstance);
 
-            renderPlacementIcons(windowInstance);
             renderMarker(windowInstance);
         }
 
         fboRenderSystem.pushFbo(fboInstance, RenderSetting.LAYER_WORLD, windowInstance);
+    }
+
+    private void renderStarMap(WindowInstance windowInstance) {
+        starMapRenderSystem.render(
+                windowInstance,
+                fboInstance,
+                WorldEditorSetting.WORLD_MAP_DEPTH_TILES,
+                worldMapViewSystem.getMapView().getGlobeView(),
+                worldMapLayerSystem.isShown(WorldMapLayer.STARS),
+                worldMapLayerSystem.isShown(WorldMapLayer.SUN));
+    }
+
+    private void renderWorld(WindowInstance windowInstance) {
+
+        resolveOverlays();
+
+        if (worldMapViewSystem.isShown())
+            renderGlobeTiles(windowInstance);
+        else
+            renderTiles(windowInstance);
+
+        renderPlacementIcons(windowInstance);
     }
 
     // Tiles \\
@@ -373,7 +398,42 @@ public class WorldMapRenderSystem extends SystemPackage {
 
     // Marker \\
 
+    private boolean placeStarMapMarker() {
+
+        GlobeViewStruct globeViewStruct = worldMapViewSystem.getMapView().getGlobeView();
+
+        if (!starMapSystem.isPlayerInSpace()) {
+
+            if (!starMapSystem.project(starMapSystem.getPlayer(), globeViewStruct))
+                return false;
+
+            markerCenter.set(
+                    globeViewStruct.getProjectedX(),
+                    globeViewStruct.getProjectedY() + WorldEditorSetting.WORLD_MAP_MARKER_SIZE_PIXELS
+                            + starMapSystem.resolvePixels(starMapSystem.getPlayer(), globeViewStruct));
+            markerDirection.set(0f, -1f);
+            return true;
+        }
+
+        if (!starMapSystem.project(starMapSystem.getPlayerAhead(), globeViewStruct))
+            return false;
+
+        float aheadX = globeViewStruct.getProjectedX();
+        float aheadY = globeViewStruct.getProjectedY();
+
+        if (!starMapSystem.project(starMapSystem.getPlayer(), globeViewStruct))
+            return false;
+
+        markerCenter.set(globeViewStruct.getProjectedX(), globeViewStruct.getProjectedY());
+        markerDirection.set(aheadX - markerCenter.x, aheadY - markerCenter.y).normalize();
+
+        return true;
+    }
+
     private boolean placeMarker(WindowInstance windowInstance) {
+
+        if (starMapSystem.isShown())
+            return placeStarMapMarker();
 
         WorldHandle worldHandle = worldMapViewSystem.getWorldHandle();
         double markerX = worldMapViewSystem.getMarkerX();

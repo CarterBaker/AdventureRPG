@@ -10,6 +10,7 @@ import engine.root.EngineUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -134,6 +135,10 @@ public class CharacterLoopUtility extends EngineUtility {
         }
 
         return nearest;
+    }
+
+    public static void reverse(IntArrayList loop) {
+        IntArrays.reverse(loop.elements(), 0, loop.size());
     }
 
     // Measure \\

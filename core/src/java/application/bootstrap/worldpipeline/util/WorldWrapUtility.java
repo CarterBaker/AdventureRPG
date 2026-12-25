@@ -168,6 +168,22 @@ public class WorldWrapUtility extends EngineUtility {
 
     // Span \\
 
+    public static boolean holdsBlock(WorldHandle worldHandle, long blockX, long blockZ) {
+
+        long spanZ = worldHandle.getWorldScale().y;
+
+        if (blockZ < 0 || blockZ >= spanZ || blockX < 0)
+            return false;
+
+        if (!worldHandle.isGlobe())
+            return blockX < worldHandle.getWorldScale().x;
+
+        int face = GlobeUtility.faceOf(blockX, (int) spanZ);
+        long faceX = blockX - GlobeUtility.faceOriginX(face, (int) spanZ);
+
+        return face < WorldSetting.GLOBE_FACE_COUNT && faceX >= 0 && faceX < spanZ;
+    }
+
     public static int spanX(WorldHandle worldHandle) {
         return worldHandle.isGlobe() ? 0 : worldHandle.getWorldScale().x;
     }

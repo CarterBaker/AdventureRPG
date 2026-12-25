@@ -114,8 +114,8 @@ public class MapChunkBranch extends BranchPackage {
 
     int refreshTile(MapTileInstance mapTileInstance, WorldHandle worldHandle, int budget) {
 
-        int originChunkX = mapTileInstance.getTileX() * chunksPerTile;
-        int originChunkZ = mapTileInstance.getTileZ() * chunksPerTile;
+        int originChunkX = (int) (mapTileInstance.getMinBlockX() / chunkSize);
+        int originChunkZ = (int) (mapTileInstance.getMinBlockZ() / chunkSize);
         GridInstance gridInstance = worldHandle.isGlobe() ? findGrid(worldHandle) : null;
 
         if (worldHandle.isGlobe() && gridInstance == null)

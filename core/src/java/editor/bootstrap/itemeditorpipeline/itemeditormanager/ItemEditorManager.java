@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -21,6 +22,7 @@ import editor.bootstrap.itemeditorpipeline.itementry.ItemEntryStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -79,6 +81,7 @@ public class ItemEditorManager extends ManagerPackage {
     private ItemEditBranch itemEditBranch;
     private ItemBrushBranch itemBrushBranch;
     private ItemBakeBranch itemBakeBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private Object2ObjectOpenHashMap<String, ItemDocumentInstance> meshName2ItemDocument;
@@ -130,6 +133,7 @@ public class ItemEditorManager extends ManagerPackage {
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.tabManager = get(TabManager.class);
         this.activeWindowManager = get(ActiveWindowManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -453,13 +457,34 @@ public class ItemEditorManager extends ManagerPackage {
 
     private void showActiveItemInMeshTabs() {
 
-        if (activeItemDocumentInstance == null || activeItemDocumentInstance.getModel().isEmpty())
+        if (activeItemDocumentInstance == null || activeItemDocumentInstance.getModel().isEmpty()
+                || showActiveItemPattern())
             return;
 
         String stem = FileUtility.getFileName(activeItemDocumentInstance.getLocalName());
 
         if (!characterEditorManager.showWorkspaceModel(ItemEditorSetting.ITEM_BAKE_MODEL_FOLDER + stem))
             exportActiveItem();
+    }
+
+    private boolean showActiveItemPattern() {
+
+        ItemEntryStruct itemEntryStruct = activeItemDocumentInstance.getEntry();
+
+        if (activeItemDocumentInstance.isWorkspace() || !hasItemDefinition(itemEntryStruct))
+            return false;
+
+        InfoEntryStruct itemInfoEntryStruct = infoManager.findEntry(
+                InfoSetting.INFO_SCHEMA_ITEMS, itemEntryStruct.getDefinitionName(), itemEntryStruct.getLocalName());
+        String itemPatternName =
+                ArpgUtility.getString(itemInfoEntryStruct.getArpg(), ItemSetting.ITEM_DEFINITION_KEY_PATTERN, "");
+
+        if (itemPatternName.isEmpty())
+            return false;
+
+        characterEditorManager.showItemPattern(itemPatternName);
+
+        return true;
     }
 
     // File \\
@@ -694,7 +719,7 @@ public class ItemEditorManager extends ManagerPackage {
 
     private void paintActiveItem(WindowInstance osWindowInstance) {
 
-        if (!exportActiveItem())
+        if (activeItemDocumentInstance == null || !showActiveItemPattern() && !exportActiveItem())
             return;
 
         tabManager.showCharacterPaint(osWindowInstance);
@@ -794,6 +819,7 @@ public class ItemEditorManager extends ManagerPackage {
     void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

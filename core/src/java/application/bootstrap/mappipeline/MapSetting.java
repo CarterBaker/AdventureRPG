@@ -26,7 +26,8 @@ public class MapSetting {
 
     // Map
     public static final int MAP_MAX_LEVELS = 24;
-    public static final int MAP_TILE_KEY_LEVEL_SHIFT = 48;
+    public static final int MAP_TILE_KEY_LEVEL_SHIFT = 51;
+    public static final int MAP_TILE_KEY_SPAN_SHIFT = 48;
     public static final long MAP_TILE_KEY_AXIS_MASK = 0xFFFFFFL;
     public static final int MAP_TILE_KEY_X_SHIFT = 24;
     public static final double MAP_GLOBE_TILE_REACH = 0.8;

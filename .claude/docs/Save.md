@@ -13,8 +13,8 @@ saved. `.claude/CLAUDE.md` still applies in full.
 - **Every save goes through the save pipeline.** `SaveManager` (`application.bootstrap.savepipeline`) owns what is
   written to and read from `Saves/`, a branch to each kind (`PlayerSaveBranch`, `ChunkEditBranch`,
   `PlacementSaveBranch`, `LibrarySaveBranch`, `WorldMemoryBranch`, `WorldItemBranch`); other systems call it, never a
-  file of their own under `Saves/`. A real item is kept and made again only through `ItemArpgBranch` (by name, its stack
-  and what it holds), for a character's equipment and the world's items alike. The libraries a player keeps
+  file of their own under `Saves/`. A real item is kept and made again only through `ItemArpgBranch` (by name, its stack,
+  its gear and what it holds), for a character's equipment and the world's items alike. The libraries a player keeps
   (`SaveLibrary`: ships, structures, designs) are listed, read, written and deleted through `SaveManager.listLibrary`
   and its `*LibraryEntry` methods; files of other kinds a library keeps beside its entries (a design's picture and bake)
   go into the folder `resolveLibraryDirectory` names. Cells changed after generation are recorded through

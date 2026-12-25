@@ -14,21 +14,21 @@ struct FaceUV {
     vec2 dy;
 };
 
-FaceUV buildFaceUV(vec3 localPos, vec3 smoothPos, ivec2 faceLayout) {
-    vec2 planar = resolveFacePlanar(localPos, faceLayout.x);
-    vec2 smoothPlanar = resolveFacePlanar(smoothPos, faceLayout.x);
+FaceUV buildFaceUV(vec3 localPos, vec3 smoothPos, vec3 normal, int spin) {
+    vec2 planar = resolveFacePlanar(localPos, normal);
+    vec2 smoothPlanar = resolveFacePlanar(smoothPos, normal);
 
     FaceUV face;
-    face.uv = spinTileVector(planar - 0.5, faceLayout.y) + 0.5;
-    face.dx = spinTileVector(dFdx(smoothPlanar), faceLayout.y);
-    face.dy = spinTileVector(dFdy(smoothPlanar), faceLayout.y);
+    face.uv = spinTileVector(planar - 0.5, spin) + 0.5;
+    face.dx = spinTileVector(dFdx(smoothPlanar), spin);
+    face.dy = spinTileVector(dFdy(smoothPlanar), spin);
     return face;
 }
 
 FaceUV resolveFaceUV(vec3 localPos, vec3 smoothPos, vec3 normal, float encodedFace) {
-    return buildFaceUV(localPos, smoothPos, resolveFaceLayout(localPos, normal, encodedFace));
+    return buildFaceUV(localPos, smoothPos, normal, resolveFaceSpin(localPos, normal, encodedFace));
 }
 
 FaceUV resolveNaturalFaceUV(vec3 localPos, vec3 smoothPos, vec3 normal, int faceOrdinal) {
-    return buildFaceUV(localPos, smoothPos, ivec2(0, resolveNaturalSpin(localPos, normal, faceOrdinal)));
+    return buildFaceUV(localPos, smoothPos, normal, resolveNaturalSpin(localPos, normal, faceOrdinal));
 }

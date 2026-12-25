@@ -10,7 +10,9 @@ public class FeatureData extends DataPackage {
     /*
      * Immutable definition of one selectable modelled part: the slot it is
      * worn in, the rigged mesh drawn for it and the material it is drawn
-     * with, null to take the body's. Owned by FeatureHandle in
+     * with, null to take the body's. One not offered is never listed as a
+     * choice: a hair style flattened to fit beneath a hat, which only the hat
+     * shows. Owned by FeatureHandle in
      * FeatureManager's palette for the engine lifetime.
      */
 
@@ -18,6 +20,7 @@ public class FeatureData extends DataPackage {
     private final String featureName;
     private final short featureID;
     private final FeatureSlot featureSlot;
+    private final boolean offered;
 
     // Content
     private final MeshHandle meshHandle;
@@ -30,6 +33,7 @@ public class FeatureData extends DataPackage {
             String featureName,
             short featureID,
             FeatureSlot featureSlot,
+            boolean offered,
             MeshHandle meshHandle,
             MaterialInstance materialInstance,
             SkinnedVariantStruct variantsSkinnedVariantStruct) {
@@ -38,6 +42,7 @@ public class FeatureData extends DataPackage {
         this.featureName = featureName;
         this.featureID = featureID;
         this.featureSlot = featureSlot;
+        this.offered = offered;
 
         // Content
         this.meshHandle = meshHandle;
@@ -57,6 +62,10 @@ public class FeatureData extends DataPackage {
 
     public FeatureSlot getFeatureSlot() {
         return featureSlot;
+    }
+
+    public boolean isOffered() {
+        return offered;
     }
 
     public MeshHandle getMeshHandle() {

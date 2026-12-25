@@ -21,7 +21,8 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 | `WorldItemBranch` | Every world item a player changed, per world |
 | `WorldMemoryBranch` | The world's memory file: read the first time the world is asked about, held, written with the saves |
 | `UniverseSaveBranch` | The universe's file: the moment its one clock counts from |
-| `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, contents) |
+| `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, gear's level, tier, condition and bonuses, look, contents); whatever is as on a new item is left out |
+| `ProgressionArpgBranch` | What a character has become, in its save's `progression` block: level, progress, points, attributes, morality, trades, skills, deeds, professions, by name |
 | `LibrarySaveBranch` | The libraries a player keeps: ships, structures, designs |
 
 - **Data folders:** `chunkedit/` (`ChunkEditRegionStruct`, `ChunkEditStruct`), `worlditemrecord/`
@@ -33,8 +34,8 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 
 `SaveSetting` beside `SavePipeline`, in the shader token list, one label per class in creation order; every key of a
 character save, a region file, the world items file and the world's memory is a `PLAYER_SAVE_KEY_*`,
-`WORLD_MEMORY_KEY_*`, `ITEM_ARPG_KEY_*` or `<CLASS>_KEY_*` setting (`PlayerSaveBranch` and `PlayerRestoreBranch` share
-one set). `SAVE_PATH` and the other file paths stay in `EngineSetting`.
+`WORLD_MEMORY_KEY_*`, `ITEM_ARPG_KEY_*`, `PROGRESSION_ARPG_KEY_*` or `<CLASS>_KEY_*` setting (`PlayerSaveBranch` and
+`PlayerRestoreBranch` share one set). `SAVE_PATH` and the other file paths stay in `EngineSetting`.
 
 - **Chunk edits.** Every cell changed after generation, kept per world in region files of square chunks
   (`CHUNK_EDIT_REGION_CHUNKS`): its block, sub-block mask, orientation (turned to the chunk's canonical axes like the
@@ -59,5 +60,8 @@ session). The rest stay Structs because the chain cannot hold them: `ChunkEditRe
 - **IDs are never saved.** Items, blocks and beings are kept by name or identity; IDs are resolved again on read.
 - **The world's memory is shared across threads only for the material tallies.** Mending on any thread adds to them
   under the map's lock; everything else changes on the main thread.
+- **Loading never throws worn gear away for its level.** `PlayerRestoreBranch` takes on the progression before the
+  inventory, and puts worn items back with `InventoryHandle.restore`, which asks only for the fit; `canEquip` would
+  refuse, and so lose, whatever stands above the wield level.
 - **A stale save changes nothing.** `PlayerRestoreBranch` validates the whole save before it touches the player; keep
   new fields inside that validation.

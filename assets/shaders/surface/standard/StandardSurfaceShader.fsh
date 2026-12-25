@@ -26,7 +26,6 @@ flat in vec4  vSnowEdge;
 #include "includes/SettingsData.glsl"
 #include "includes/SunLightData.glsl"
 #include "includes/TileTextures.glsl"
-#include "includes/BlockOrientationMapData.glsl"
 #include "surface/includes/FaceGradient.glsl"
 #include "surface/includes/Normal.glsl"
 #include "surface/includes/SurfaceTessellationTier.glsl"

@@ -15,15 +15,19 @@ import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
+import editor.bootstrap.toolpipeline.util.ToolOption;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -57,6 +61,7 @@ public class AnimationEditorManager extends ManagerPackage {
     private AnimationPreviewBranch animationPreviewBranch;
     private AnimationPropertyBranch animationPropertyBranch;
     private AnimationRowBranch animationRowBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private Object2ObjectOpenHashMap<String, AnimationDocumentInstance> clipName2AnimationDocument;
@@ -74,6 +79,8 @@ public class AnimationEditorManager extends ManagerPackage {
     private float[] poseStart;
     private float[][] chainPoseStarts;
     private boolean posing;
+    private EditorTool requestedEditorTool;
+    private String poseAmountText;
     private ObjectArrayList<String> poseBoneNames;
     private ObjectArrayList<float[]> posePoses;
 
@@ -123,6 +130,7 @@ public class AnimationEditorManager extends ManagerPackage {
         this.toolManager = get(ToolManager.class);
         this.recorderManager = get(RecorderManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -555,6 +563,37 @@ public class AnimationEditorManager extends ManagerPackage {
 
     // Pose \\
 
+    void requestPose(EditorTool editorTool) {
+        this.requestedEditorTool = editorTool;
+    }
+
+    public EditorTool takePoseRequest() {
+
+        EditorTool editorTool = requestedEditorTool;
+
+        this.requestedEditorTool = null;
+
+        return editorTool;
+    }
+
+    public void showPoseAmount(EditorTool editorTool, int axis, boolean own, float amount, String unit) {
+
+        String text = editorTool.getLabel()
+                + (axis != EngineSetting.INDEX_NOT_FOUND
+                        ? CharacterEditorSetting.CHARACTER_VIEW_AMOUNT_GAP
+                                + CharacterEditorSetting.CHARACTER_VIEW_AXIS_LABELS[axis]
+                        : "")
+                + (own ? AnimationEditorSetting.ANIMATION_EDITOR_AXIS_OWN : "")
+                + CharacterEditorSetting.CHARACTER_VIEW_AMOUNT_GAP
+                + CharacterViewUtility.formatNumber(amount) + unit;
+
+        if (text.equals(poseAmountText))
+            return;
+
+        this.poseAmountText = text;
+        notifyChanged();
+    }
+
     public boolean beginPose() {
 
         if (getToolCanvas() == null || posing || !claimTimeline() || !isRecordingKeys())
@@ -624,7 +663,9 @@ public class AnimationEditorManager extends ManagerPackage {
             return;
 
         this.posing = false;
+        this.poseAmountText = null;
         recorderManager.endGesture();
+        notifyChanged();
     }
 
     public void cancelPose() {
@@ -633,7 +674,9 @@ public class AnimationEditorManager extends ManagerPackage {
             return;
 
         this.posing = false;
+        this.poseAmountText = null;
         recorderManager.cancelGesture();
+        notifyChanged();
     }
 
     public float[] getPoseStart() {
@@ -679,6 +722,7 @@ public class AnimationEditorManager extends ManagerPackage {
     void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 
@@ -736,6 +780,27 @@ public class AnimationEditorManager extends ManagerPackage {
         return toolManager.getTool(ToolCanvas.ANIMATION_POSE);
     }
 
+    public boolean isGizmo() {
+        return isSwitchOn(ToolOption.GIZMO);
+    }
+
+    public boolean isMotionPath() {
+        return isSwitchOn(ToolOption.MOTION_PATH);
+    }
+
+    public int getGhostCount() {
+        return Math.round(toolManager.getOption(ToolCanvas.ANIMATION_POSE, ToolOption.GHOSTS));
+    }
+
+    private boolean isSwitchOn(ToolOption toolOption) {
+        return Math.round(toolManager.getOption(ToolCanvas.ANIMATION_POSE, toolOption))
+                == ToolSetting.TOOL_OPTION_SWITCH_ON;
+    }
+
+    public FloatArrayList getSelectedKeyTimes() {
+        return animationPropertyBranch.collectKeyTimes(getBoneName(selectedBoneIndex));
+    }
+
     public int getRevision() {
         return revision;
     }
@@ -783,9 +848,13 @@ public class AnimationEditorManager extends ManagerPackage {
         else if (characterName == null)
             statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                     .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_NO_CHARACTER);
+        else if (poseAmountText != null)
+            statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(poseAmountText);
         else
             statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
-                    .append(AnimationEditorSetting.ANIMATION_EDITOR_STATUS_POSE_HINT);
+                    .append(recorderManager.isAutoKeying()
+                            ? AnimationEditorSetting.ANIMATION_EDITOR_STATUS_POSE_HINT
+                            : AnimationEditorSetting.ANIMATION_EDITOR_STATUS_RECORD_HINT);
 
         if (activeAnimationDocumentInstance.hasPreviewError())
             statusStringBuilder.append(CharacterEditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)

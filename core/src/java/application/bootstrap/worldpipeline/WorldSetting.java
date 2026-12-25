@@ -25,7 +25,6 @@ public class WorldSetting {
     public static final String ARCHITECTURE_KEY_THICKNESS_BLOCKS = "thickness_blocks";
     public static final String ARCHITECTURE_KEY_BLOCKS = "blocks";
     public static final String ARCHITECTURE_KEY_FURNITURE = "furniture";
-    public static final String ARCHITECTURE_KEY_ROLES = "roles";
 
     // Architecture Builder View
     public static final short DEFAULT_BLOCK_ORIENTATION = (short) (ItemSetting.DEFAULT_BLOCK_DIRECTION * 4);
@@ -354,11 +353,6 @@ public class WorldSetting {
     // Block Buffer
     public static final int ENCODED_FACE_SPIN_COUNT = 4;
     public static final int ENCODED_ORIENTATION_COUNT = GeometrySetting.SUB_VOXEL_FACE_COUNT * ENCODED_FACE_SPIN_COUNT;
-    public static final int BLOCK_FACE_AXIS_MODE_HORIZONTAL = 0;
-    public static final int BLOCK_FACE_AXIS_MODE_EAST_WEST = 1;
-    public static final int BLOCK_FACE_AXIS_MODE_NORTH_SOUTH = 2;
-    public static final String BLOCK_ORIENTATION_MAP_DATA_UBO = "BlockOrientationMapData";
-    public static final String UNIFORM_FACE_ORIENTATIONS = "u_faceOrientations";
 
     // Block Palette
     public static final int BLOCK_PALETTE_WORD_BITS = Long.SIZE;
@@ -654,6 +648,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_WEIGHT = "weight";
     public static final String CONSTRUCT_KEY_Y_OFFSET_BLOCKS = "y_offset_blocks";
     public static final String CONSTRUCT_KEY_FOUNDATION_BLOCK = "foundation_block";
+    public static final String CONSTRUCT_KEY_FOUNDATION_SLOT = "foundation_slot";
     public static final String CONSTRUCT_KEY_CLEAR_TERRAIN = "clear_terrain";
     public static final String CONSTRUCT_KEY_OPEN_TO_SKY = "open_to_sky";
     public static final String CONSTRUCT_KEY_FURNISHINGS = "furnishings";
@@ -662,6 +657,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_LODGING = "lodging";
     public static final String CONSTRUCT_KEY_COMMONS = "commons";
     public static final String CONSTRUCT_KEY_TAGS = "tags";
+    public static final String CONSTRUCT_KEY_ARCHITECTURES = "architectures";
     public static final String CONSTRUCT_KEY_ROAD = "road";
     public static final String CONSTRUCT_KEY_WIDTH_BLOCKS = "width_blocks";
     public static final String CONSTRUCT_KEY_SURFACE = "surface";
@@ -794,8 +790,8 @@ public class WorldSetting {
     public static final int CONSTRUCT_DRAWING_FLOOR_OCTANTS = 2;
     public static final int CONSTRUCT_DRAWING_HALF_WALL_OCTANTS = 3;
     public static final int CONSTRUCT_DRAWING_RAILING_OCTANTS = 2;
-    public static final int CONSTRUCT_DRAWING_WINDOW_SILL_OCTANTS = 1;
-    public static final int CONSTRUCT_DRAWING_WINDOW_HEIGHT_OCTANTS = 4;
+    public static final int CONSTRUCT_DRAWING_WINDOW_SILL_OCTANTS = 2;
+    public static final int CONSTRUCT_DRAWING_WINDOW_HEIGHT_OCTANTS = 2;
     public static final int CONSTRUCT_DRAWING_DOORWAY_OCTANTS = 5;
     public static final int[] CONSTRUCT_DRAWING_TURN_STEP_X = { 1, 0, -1, 0 };
     public static final int[] CONSTRUCT_DRAWING_TURN_STEP_Z = { 0, 1, 0, -1 };
@@ -831,6 +827,7 @@ public class WorldSetting {
     public static final int[] CONSTRUCT_DRAWING_TURN_FACINGS = { 2, 1, 4, 3 };
     public static final int CONSTRUCT_DRAWING_OPEN_BORDER = 1;
     public static final int CONSTRUCT_DRAWING_OPEN_BITS = CONSTRUCT_DRAWING_CELL_BITS + 1;
+    public static final int CONSTRUCT_DRAWING_OPEN_MASK = (1 << CONSTRUCT_DRAWING_OPEN_BITS) - 1;
     public static final int CONSTRUCT_DRAWING_FACING_BITS = 3;
     public static final int CONSTRUCT_DRAWING_FACING_MASK = (1 << CONSTRUCT_DRAWING_FACING_BITS) - 1;
     public static final int CONSTRUCT_DRAWING_FACING_STATES = 5;
@@ -840,6 +837,7 @@ public class WorldSetting {
     public static final long CONSTRUCT_OFFSET_X_SALT = 0x5C1F8B2A7E94D063L;
     public static final long CONSTRUCT_OFFSET_Z_SALT = 0x8D47E0B3169AC52FL;
     public static final long CONSTRUCT_ROTATION_SALT = 0xA60C9E4F2D7B1853L;
+    public static final long CONSTRUCT_PART_SALT = 0x1D84F6A2C97E305BL;
     public static final long CONSTRUCT_SITE_UNWEATHERED = Long.MIN_VALUE;
     public static final long CONSTRUCT_PLACEMENT_SEED = 0x1B7F3D95C28E46A0L;
     public static final long CONSTRUCT_NAME_SEED_MULTIPLIER = 0xD6E8FEB86659FD93L;
@@ -1057,6 +1055,7 @@ public class WorldSetting {
     // Layout Lot
     public static final double LAYOUT_LOT_GAP_BLOCKS = 2.0;
     public static final double LAYOUT_LOT_SAMPLE_STEP_BLOCKS = 2.0;
+    public static final double LAYOUT_LOT_WATER_STEP_BLOCKS = 8.0;
     public static final int LAYOUT_LOT_MAX_SLOPE_BLOCKS = 4;
     public static final int LAYOUT_LOT_GROUND_SAMPLES = 5;
     public static final int LAYOUT_GROUND_FLOODED = Integer.MIN_VALUE;
@@ -1477,7 +1476,7 @@ public class WorldSetting {
     public static final float SETTLEMENT_OVERPASS_START_FRACTION = 0.25f;
     public static final int SETTLEMENT_LOT_EDGE_BLOCKS = 4;
     public static final int SETTLEMENT_LOT_STEP_BLOCKS = 3;
-    public static final int SETTLEMENT_ROLE_ATTEMPTS = 40;
+    public static final int SETTLEMENT_ROLE_ATTEMPTS = 120;
     public static final double SETTLEMENT_TRAIL_MAX_TURN_RADIANS = 0.8;
 
     // Settlement Planner

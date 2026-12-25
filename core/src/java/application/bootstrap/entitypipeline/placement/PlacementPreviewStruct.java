@@ -29,6 +29,7 @@ public class PlacementPreviewStruct extends StructPackage {
 
     // Item
     private ItemDefinitionHandle itemDefinitionHandle;
+    private long look;
     private long packedPosition;
 
     // Constructor \\
@@ -67,12 +68,14 @@ public class PlacementPreviewStruct extends StructPackage {
     public void setItem(
             boolean valid,
             ItemDefinitionHandle itemDefinitionHandle,
+            long look,
             long chunkCoordinate,
             long packedPosition) {
 
         this.kind = PlacementPreviewKind.ITEM;
         this.valid = valid;
         this.itemDefinitionHandle = itemDefinitionHandle;
+        this.look = look;
         this.chunkCoordinate = chunkCoordinate;
         this.packedPosition = packedPosition;
     }
@@ -113,6 +116,10 @@ public class PlacementPreviewStruct extends StructPackage {
 
     public ItemDefinitionHandle getItem() {
         return itemDefinitionHandle;
+    }
+
+    public long getLook() {
+        return look;
     }
 
     public long getPackedPosition() {

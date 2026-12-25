@@ -1028,8 +1028,44 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-25: Editor tools. Added the tool icons `Clay`, `Grab` and `Mask` in `sprites/menus/tools/`, drawn in the
   set's own flat white style; rewrote `shortcuts/CharacterEditor.arpg`, `shortcuts/Tools.arpg`,
   `CharacterMeshOverlayShader.vsh`, `CharacterViewGridMaterial.arpg` and `ItemEditorGridMaterial.arpg`.
+- 2026-12-25: Real models for tools and weapons. Added the item patterns `Sword`, `Dagger`, `Hatchet`, `BattleAxe`,
+  `Pickaxe`, `Shovel`, `Staff` and `Shield` in `itempatterns/`, the 84 part meshes under `mesh/items/parts/`, the 27
+  textures under `textures/items/parts/` with their baked files, the includes `PaintedNormal.glsl` and
+  `PaintedFacing.glsl` and the schema `ItemPatterns`; laid the shapes `Axe`, `Pickaxe`, `Shovel`, `BattleAxe`,
+  `OakShield` and `OakStaff` out again to fit their models; rewrote `items/weapons/Weapons.arpg`,
+  `items/tools/Tools.arpg`, the painted item shaders, `ShipViewerPaintedShader.fsh` and the schema `Items`.
+- 2026-12-25: Editor tools, second half. Added the twelve `stamps/humanoid/` stamps cut from the new male and female
+  bodies, in place of the six old ones (deleted), `menus/editor/PropertyRows.arpg` and `shortcuts/CameraPlanner.arpg`;
+  rewrote 18 menus under `menus/editor/`, `menus/util/Hierarchy.arpg`, six files under `shortcuts/`, the schemas
+  `Stamps` and `Shortcuts` and `WorldEditorGlobeShader.fsh`.
+- 2026-12-25: Building styles and canyons. Regenerated every construct under `constructs/` but the dungeons (the
+  `architectures` each occurs in, a block slot on every plain block, the `foundation_slot`) and the four
+  `architectures/` (no `roles`, every slot filled), so buildings stand only in their own biomes' styles. Added the
+  desert `Chapel`, `Farm`, `Overpass`, `Smithy`, `Watchtower`, `Well` and `Windmill`. Redrew every piece in
+  `constructs/canyon/` with parts laid by chance and added `Arch`, `Climb`, `Crossing`, `Falls`, `ForkWest`, `Narrows`,
+  `Oasis`, `Steps` and `Winding`; regenerated `layouts/CanyonTrial.arpg` (longer, more forks) and the schemas
+  `Constructs` (`architectures`, `foundation_slot`, a part's `chance`) and `Architectures` (no `roles`). Rewrote
+  `TiledSampling.glsl`, `FaceGradient.glsl` and the standard surface shader's two later stages so a turned block's
+  texture lies flat on its face, and removed `BlockOrientationMapData.glsl` and `.arpg`, which nothing reads now.
+- 2026-12-25: Characters remade. New man and woman (`HumanoidMaleMesh`, `HumanoidFemaleMesh`, `HumanoidEyesMesh`,
+  `HumanoidTeethMesh`, `HumanoidRig`, `CrimsonCloakRig`), their shape begun from MakeHuman's base mesh (released
+  under CC0, no credit owed) and reshaped, relaid and mirrored here. Added 18 hair
+  styles with the 9 flattened and 7 banded ones hats and hairbands turn them into (34 meshes and features, 18 rigs), the
+  strand sheet `HairStrands`, tattoos, freckles, blemishes, face, hand, foot and muscle lines, nails, lipstick, sheen and
+  facial hair as image overlays, `LinenCoif`, `LinenHeadband` and `StrawHat`, the smooth cloth, leather and plate
+  textures worn gear is drawn with, `StartingOutfit.arpg`, the hand clips, five fist guards and five punches; rewrote
+  the other humanoid clips and poses, the humanoid animation tree, `Unarmed.arpg`, `Human.arpg`, `HumanoidEntity.arpg`,
+  `HumanoidEyes.arpg`, `BodySlots.arpg`, `Fits.arpg`, `Armor.arpg`, `Clothing.arpg`, `VillagerOutfit.arpg`,
+  `IronHelm.arpg`, every worn model, the schemas `AnimationTrees`, `Entities`, `Features`, `Items` and `Races`,
+  `HairShading.glsl` and `ToonLighting.glsl`; removed the four old hair styles with their meshes and two rigs, the
+  helmet's male and female models (one fits both), the halo eyeshadow and the woman's arm, chest, leg and stomach hair
+  images, which nothing offers any more.
+- 2026-12-25: World Map star system. Added `shaders/editor/starmap/StarMapShader` (`.arpg`, `.fsh`), the includes
+  `shaders/includes/SpaceGlobes.glsl` and `shaders/editor/includes/StarBackdrop.glsl` (parts of `SkyPlanets` and
+  `GlobeSpaceShader` moved out to be shared) and `materials/editor/StarMapMaterial.arpg`; rewrote `SkyPlanets.glsl`,
+  `GlobeSpaceShader.fsh`, `menus/editor/WorldMap.arpg` (planet names) and `schemas/Blocks.arpg` (paired blocks).
 
-## Textures and Sprites (2761 files)
+## Textures and Sprites (2942 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -1311,53 +1347,100 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/textures/characters/standard/`
 
+- `BackTattooGreatWings`: A
+- `BackTattooMoons`: A
+- `BackTattooSpineRunes`: A
+- `BackTattooWorldTree`: A
+- `EyeAnime`: A, tint
 - `EyeCat`: A, n, tint
 - `EyeRealistic`: A, n, tint
 - `EyeRinged`: A, n, tint
-- `FemaleArmHairFull`: A
-- `FemaleArmHairLight`: A
+- `FaceTattooBlades`: A
+- `FaceTattooChinMarks`: A
+- `FaceTattooDots`: A
+- `FaceTattooStripes`: A
+- `FaceTattooTears`: A
+- `FaceTattooWarPaint`: A
+- `FemaleBlemishesAcne`: A
+- `FemaleBlemishesBeautyMark`: A
+- `FemaleBlemishesFew`: A
+- `FemaleBlemishesMoles`: A
+- `FemaleBlemishesRedness`: A
 - `FemaleBlushApples`: A
 - `FemaleBlushSculpted`: A
 - `FemaleBlushSunkissed`: A
-- `FemaleBody`: A, ao, n
+- `FemaleBody`: A, ao, n, tint
+- `FemaleBrowsAngled`: A
 - `FemaleBrowsArched`: A
 - `FemaleBrowsStraight`: A
 - `FemaleBrowsThick`: A
 - `FemaleBrowsThin`: A
-- `FemaleChestHairCenter`: A
-- `FemaleChestHairFull`: A
-- `FemaleChestHairLight`: A
+- `FemaleChestTattooCollar`: A
+- `FemaleChestTattooSun`: A
+- `FemaleChestTattooTribal`: A
+- `FemaleChestTattooWings`: A
 - `FemaleEyelinerBold`: A
 - `FemaleEyelinerSmudged`: A
 - `FemaleEyelinerThin`: A
 - `FemaleEyelinerWinged`: A
-- `FemaleEyeshadowHalo`: A
+- `FemaleEyeshadowBlock`: A
 - `FemaleEyeshadowSmoky`: A
 - `FemaleEyeshadowSoft`: A
-- `FemaleLegHairFull`: A
-- `FemaleLegHairLight`: A
+- `FemaleEyeshadowWinged`: A
+- `FemaleFaceLinesAged`: A
+- `FemaleFaceLinesRugged`: A
+- `FemaleFaceLinesSmooth`: A
+- `FemaleFootLinesNatural`: A
+- `FemaleFrecklesDense`: A
+- `FemaleFrecklesLight`: A
+- `FemaleFrecklesNose`: A
+- `FemaleFrecklesSunSpots`: A
+- `FemaleHandLinesNatural`: A
 - `FemaleLipsDefined`: A
 - `FemaleLipsFull`: A
 - `FemaleLipsNatural`: A
 - `FemaleLipsOmbre`: A
 - `FemaleLipsThin`: A
+- `FemaleMuscleLinesDefined`: A
+- `FemaleMuscleLinesSoft`: A
+- `FemaleNailsNatural`: A
 - `FemaleNipplesLarge`: A, h, n
 - `FemaleNipplesMedium`: A, h, n
 - `FemaleNipplesSmall`: A, h, n
+- `FemalePalmsNatural`: A
 - `FemalePubicHairFull`: A
 - `FemalePubicHairNatural`: A
 - `FemalePubicHairTrimmed`: A
-- `FemaleStomachHairFull`: A
-- `FemaleStomachHairTrail`: A
+- `FemaleSheenSoft`: A
+- `FemaleToenailsNatural`: A
 - `FemaleUnderarmHairFull`: A
 - `FemaleUnderarmHairLight`: A
 - `Hair`: A
+- `HairStrands`: A
+- `LeftArmTattooBands`: A
+- `LeftArmTattooFeathers`: A
+- `LeftArmTattooRunes`: A
+- `LeftArmTattooSerpent`: A
+- `LeftArmTattooThorns`: A
+- `LeftArmTattooTribal`: A
+- `LeftLegTattooBands`: A
+- `LeftLegTattooFeathers`: A
+- `LeftLegTattooRunes`: A
+- `LeftLegTattooSerpent`: A
+- `LeftLegTattooThorns`: A
+- `LeftLegTattooTribal`: A
 - `MaleArmHairFull`: A
 - `MaleArmHairLight`: A
+- `MaleBlemishesAcne`: A
+- `MaleBlemishesBeautyMark`: A
+- `MaleBlemishesFew`: A
+- `MaleBlemishesMoles`: A
+- `MaleBlemishesRedness`: A
 - `MaleBlushApples`: A
 - `MaleBlushSculpted`: A
 - `MaleBlushSunkissed`: A
-- `MaleBody`: A, ao, n
+- `MaleBody`: A, ao, n, tint
+- `MaleBrowsAngled`: A
 - `MaleBrowsArched`: A
 - `MaleBrowsStraight`: A
 - `MaleBrowsThick`: A
@@ -1365,13 +1448,33 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `MaleChestHairCenter`: A
 - `MaleChestHairFull`: A
 - `MaleChestHairLight`: A
+- `MaleChestTattooCollar`: A
+- `MaleChestTattooSun`: A
+- `MaleChestTattooTribal`: A
+- `MaleChestTattooWings`: A
 - `MaleEyelinerBold`: A
 - `MaleEyelinerSmudged`: A
 - `MaleEyelinerThin`: A
 - `MaleEyelinerWinged`: A
-- `MaleEyeshadowHalo`: A
+- `MaleEyeshadowBlock`: A
 - `MaleEyeshadowSmoky`: A
 - `MaleEyeshadowSoft`: A
+- `MaleEyeshadowWinged`: A
+- `MaleFaceLinesAged`: A
+- `MaleFaceLinesRugged`: A
+- `MaleFaceLinesSmooth`: A
+- `MaleFacialHairChinBeard`: A
+- `MaleFacialHairChinStrap`: A
+- `MaleFacialHairFullBeard`: A
+- `MaleFacialHairGoatee`: A
+- `MaleFacialHairMoustache`: A
+- `MaleFacialHairStubble`: A
+- `MaleFootLinesNatural`: A
+- `MaleFrecklesDense`: A
+- `MaleFrecklesLight`: A
+- `MaleFrecklesNose`: A
+- `MaleFrecklesSunSpots`: A
+- `MaleHandLinesNatural`: A
 - `MaleLegHairFull`: A
 - `MaleLegHairLight`: A
 - `MaleLipsDefined`: A
@@ -1379,16 +1482,34 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `MaleLipsNatural`: A
 - `MaleLipsOmbre`: A
 - `MaleLipsThin`: A
+- `MaleMuscleLinesDefined`: A
+- `MaleMuscleLinesSoft`: A
+- `MaleNailsNatural`: A
 - `MaleNipplesLarge`: A, h, n
 - `MaleNipplesMedium`: A, h, n
 - `MaleNipplesSmall`: A, h, n
+- `MalePalmsNatural`: A
 - `MalePubicHairFull`: A
 - `MalePubicHairNatural`: A
 - `MalePubicHairTrimmed`: A
+- `MaleSheenSoft`: A
 - `MaleStomachHairFull`: A
 - `MaleStomachHairTrail`: A
+- `MaleToenailsNatural`: A
 - `MaleUnderarmHairFull`: A
 - `MaleUnderarmHairLight`: A
+- `RightArmTattooBands`: A
+- `RightArmTattooFeathers`: A
+- `RightArmTattooRunes`: A
+- `RightArmTattooSerpent`: A
+- `RightArmTattooThorns`: A
+- `RightArmTattooTribal`: A
+- `RightLegTattooBands`: A
+- `RightLegTattooFeathers`: A
+- `RightLegTattooRunes`: A
+- `RightLegTattooSerpent`: A
+- `RightLegTattooThorns`: A
+- `RightLegTattooTribal`: A
 - `Skin`: A
 - `TeethBraces`: A, h, m, n, rough, tint
 - `TeethFangs`: A, h, m, n, rough, tint
@@ -1408,6 +1529,36 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Saltire`: A
 - `Stripes`: A
 - `Sunburst`: A
+
+### `assets/textures/items/parts/`
+
+- `AshHaft`: A, m, rough
+- `Blacksteel`: A, m, rough
+- `Bloodsteel`: A, m, rough
+- `Bluesteel`: A, m, rough
+- `Brass`: A, m, rough
+- `Bronze`: A, m, rough
+- `CherryHaft`: A, m, rough
+- `EbonyHaft`: A, m, rough
+- `FieldChevron`: A, m, rough
+- `FieldIron`: A, m, rough
+- `FieldLeaf`: A, m, rough
+- `FieldMoon`: A, m, rough
+- `FieldOak`: A, m, rough
+- `FieldSun`: A, m, rough
+- `Gems`: A, e, m, rough
+- `Gold`: A, m, rough
+- `Iron`: A, m, rough
+- `LeatherBlack`: A, m, rough
+- `LeatherBlue`: A, m, rough
+- `LeatherBrown`: A, m, rough
+- `LeatherRed`: A, m, rough
+- `LeatherTan`: A, m, rough
+- `OakHaft`: A, m, rough
+- `Runesteel`: A, e, m, rough
+- `Silver`: A, m, rough
+- `Starsteel`: A, e, m, rough
+- `Steel`: A, m, rough
 
 ### `assets/textures/items/standard/`
 
@@ -1521,6 +1672,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `CrackedClay`: A
 - `CrackedEarth`: A
 - `Crimson`: A
+- `CrimsonCloth`: A
 - `CryoliteOre`: A
 - `CypressBark`: A
 - `CypressHeartwood`: A
@@ -1637,6 +1789,11 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `LimestoneScree`: A
 - `LimoniteOre`: A
 - `Linen`: A
+- `LinenCloth`: A
+- `LinenPantsFemale`: A
+- `LinenPantsMale`: A
+- `LinenShirtFemale`: A
+- `LinenShirtMale`: A
 - `Loam`: A
 - `Loess`: A
 - `LoranditeOre`: A
@@ -1703,6 +1860,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `PinkGranite`: A
 - `PinkMarble`: A
 - `PinkSand`: A
+- `PlateGold`: A
+- `PlateIron`: A
 - `PlatinumOre`: A
 - `PlayaCrust`: A
 - `Podzol`: A
@@ -1782,6 +1941,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Slate`: A
 - `SlateScree`: A
 - `SmokyQuartzOre`: A
+- `SmoothLeather`: A
 - `Snow`: A
 - `Soapstone`: A
 - `SodaliteOre`: A
@@ -2214,7 +2374,7 @@ One folder a planet, `Jupiter`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `Saturn`,
 each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Saturn` also `Height_1` to `Height_6`.
 `TerraArcana`'s are the former `assets/worlds/TerraArcana` and `TerraArcana_Height` cut into their six faces.
 
-## Shaders (259 files)
+## Shaders (263 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2246,7 +2406,8 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 
 ### `assets/shaders/editor/includes/`
 
-`BrushTip.glsl`, `CanvasBackdrop.glsl`, `GlobeView.glsl`, `MarkerShape.glsl`, `OverlayLine.glsl`, `ViewerLight.glsl`,
+`BrushTip.glsl`, `CanvasBackdrop.glsl`, `GlobeView.glsl`, `MarkerShape.glsl`, `OverlayLine.glsl`,
+`StarBackdrop.glsl`, `ViewerLight.glsl`,
 `WorldMapOverlay.glsl`
 
 ### `assets/shaders/editor/itemeditor/`
@@ -2295,6 +2456,10 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 
 `GlobeSpaceShader.fsh`
 
+### `assets/shaders/editor/starmap/`
+
+`StarMapShader.fsh`
+
 ### `assets/shaders/editor/worldmap/`
 
 `WorldMapGlobeTileShader.fsh`, `WorldMapMarkerShader.fsh`, `WorldMapMarkerShader.vsh`, `WorldMapTileShader.fsh`
@@ -2305,7 +2470,7 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 
 ### `assets/shaders/includes/`
 
-`Angles.glsl`, `BlockOrientationMapData.glsl`, `CameraData.glsl`, `CelestialData.glsl`, `ContentData.glsl`,
+`Angles.glsl`, `CameraData.glsl`, `CelestialData.glsl`, `ContentData.glsl`,
 `CoveringData.glsl`, `FaceDirection.glsl`, `GBufferData.glsl`, `GBufferNormal.glsl`, `GBufferSurface.glsl`,
 `GlobeFace.glsl`, `GridCoordinateData.glsl`, `ItemRotationData.glsl`, `Luma.glsl`, `MacroCoverageData.glsl`,
 `MacroCoverageUtility.glsl`, `MacroWaterData.glsl`, `MaterialSpecular.glsl`, `MoonLightData.glsl`,
@@ -2313,7 +2478,7 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 `PackedColor.glsl`, `PlanetRing.glsl`, `PlayerPositionData.glsl`, `PostProcessData.glsl`, `PrecipitationData.glsl`,
 `QuadRecord.glsl`, `RotatedGrid.glsl`, `ScreenPass.glsl`, `SettingsData.glsl`, `SkyColorData.glsl`, `SliceData.glsl`,
 `SnowData.glsl`, `SnowDust.glsl`, `SnowLook.glsl`, `SnowPack.glsl`, `SpaceData.glsl`, `SpaceFade.glsl`,
-`SunLightData.glsl`, `TileTextures.glsl`, `TimeData.glsl`, `WeatherMapData.glsl`, `WeatherMapUtility.glsl`,
+`SpaceGlobes.glsl`, `SunLightData.glsl`, `TileTextures.glsl`, `TimeData.glsl`, `WeatherMapData.glsl`, `WeatherMapUtility.glsl`,
 `WindData.glsl`, `WorldCurvature.glsl`, `WorldShapeData.glsl`
 
 ### `assets/shaders/items/equipment/`
@@ -2322,7 +2487,8 @@ each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Satur
 
 ### `assets/shaders/items/includes/`
 
-`BlockAlbedo.glsl`, `BlockRepeat.glsl`, `ItemSurface.glsl`, `PaintedAlbedo.glsl`
+`BlockAlbedo.glsl`, `BlockRepeat.glsl`, `ItemSurface.glsl`, `PaintedAlbedo.glsl`, `PaintedFacing.glsl`,
+`PaintedNormal.glsl`
 
 ### `assets/shaders/items/inventory/`
 
@@ -2618,7 +2784,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (4214 files)
+## Data Files (4898 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -2632,8 +2798,9 @@ Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the 
 
 ### `assets/bakedtextures/`
 
-Every file below `tiles/`, `tier128/`, `tier256/` and `tier512/` (1932 files: one definition per tile and one file
-per tier it fills, 889 tiles across `characters/standard/`, `designs/`, `items/standard/` and `surface/standard/`),
+Every file below `tiles/`, `tier128/`, `tier256/` and `tier512/` (2396 files: one definition per tile and one file
+per tier it fills, 1008 tiles across `characters/standard/`, `designs/`, `items/parts/`, `items/standard/` and
+`surface/standard/`),
 generated by the texture bake from the images under `assets/textures/`. Each baked tile follows its source images:
 once the owner's images replace a tile's and it is baked again, its baked files are the owner's too.
 
@@ -2651,11 +2818,14 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `HumanoidAim.arpg`, `HumanoidAttackOverhead.arpg`, `HumanoidAttackRising.arpg`, `HumanoidAttackSlashLeft.arpg`,
 `HumanoidAttackSlashRight.arpg`, `HumanoidAttackThrust.arpg`, `HumanoidBlock.arpg`, `HumanoidChop.arpg`,
-`HumanoidClamber.arpg`, `HumanoidDive.arpg`, `HumanoidFall.arpg`, `HumanoidGuardHigh.arpg`, `HumanoidGuardLeft.arpg`,
-`HumanoidGuardLow.arpg`, `HumanoidGuardMiddle.arpg`, `HumanoidGuardRight.arpg`, `HumanoidIdle.arpg`,
-`HumanoidJog.arpg`, `HumanoidJump.arpg`, `HumanoidLeanLeft.arpg`, `HumanoidLeanRight.arpg`, `HumanoidLookDown.arpg`,
-`HumanoidLookForward.arpg`, `HumanoidLookLeft.arpg`, `HumanoidLookRight.arpg`, `HumanoidLookUp.arpg`,
-`HumanoidMantle.arpg`, `HumanoidPickUp.arpg`, `HumanoidPlace.arpg`, `HumanoidRecoil.arpg`, `HumanoidRun.arpg`,
+`HumanoidClamber.arpg`, `HumanoidDive.arpg`, `HumanoidFall.arpg`, `HumanoidFistGuardHigh.arpg`,
+`HumanoidFistGuardLeft.arpg`, `HumanoidFistGuardLow.arpg`, `HumanoidFistGuardMiddle.arpg`,
+`HumanoidFistGuardRight.arpg`, `HumanoidGuardHigh.arpg`, `HumanoidGuardLeft.arpg`, `HumanoidGuardLow.arpg`,
+`HumanoidGuardMiddle.arpg`, `HumanoidGuardRight.arpg`, `HumanoidIdle.arpg`, `HumanoidJog.arpg`, `HumanoidJump.arpg`,
+`HumanoidLeanLeft.arpg`, `HumanoidLeanRight.arpg`, `HumanoidLookDown.arpg`, `HumanoidLookForward.arpg`,
+`HumanoidLookLeft.arpg`, `HumanoidLookRight.arpg`, `HumanoidLookUp.arpg`, `HumanoidMantle.arpg`, `HumanoidPickUp.arpg`,
+`HumanoidPlace.arpg`, `HumanoidPunchHammer.arpg`, `HumanoidPunchHookLeft.arpg`, `HumanoidPunchHookRight.arpg`,
+`HumanoidPunchStraight.arpg`, `HumanoidPunchUppercut.arpg`, `HumanoidRecoil.arpg`, `HumanoidRun.arpg`,
 `HumanoidShallowWadeIdle.arpg`, `HumanoidShallowWadeRun.arpg`, `HumanoidStagger.arpg`, `HumanoidSurfacing.arpg`,
 `HumanoidSwim.arpg`, `HumanoidSwing.arpg`, `HumanoidThrow.arpg`, `HumanoidTread.arpg`, `HumanoidUnderwaterSwim.arpg`,
 `HumanoidUnderwaterTread.arpg`, `HumanoidWade.arpg`, `HumanoidWadeIdle.arpg`, `HumanoidWadeRun.arpg`,
@@ -2679,6 +2849,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `HumanoidFiddleHold.arpg`, `HumanoidFiddlePlay.arpg`, `HumanoidFluteHold.arpg`, `HumanoidFlutePlay.arpg`,
 `HumanoidHarpHold.arpg`, `HumanoidHarpPlay.arpg`, `HumanoidLuteHold.arpg`, `HumanoidLutePlay.arpg`,
 `HumanoidPipeHold.arpg`, `HumanoidPipePlay.arpg`
+
+### `assets/animations/humanoid/hands/`
+
+`HumanoidLeftHandFist.arpg`, `HumanoidLeftHandHold.arpg`, `HumanoidLeftHandRest.arpg`, `HumanoidRightHandFist.arpg`,
+`HumanoidRightHandHold.arpg`, `HumanoidRightHandRest.arpg`
 
 ### `assets/animationtrees/humanoid/`
 
@@ -3276,8 +3451,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/constructs/canyon/`
 
-`Arena.arpg`, `Basin.arpg`, `BendEast.arpg`, `BendWest.arpg`, `Cave.arpg`, `Dwellings.arpg`, `Entrance.arpg`,
-`Fork.arpg`, `Rockfall.arpg`, `Straight.arpg`
+`Arch.arpg`, `Arena.arpg`, `Basin.arpg`, `BendEast.arpg`, `BendWest.arpg`, `Cave.arpg`, `Climb.arpg`, `Crossing.arpg`,
+`Dwellings.arpg`, `Entrance.arpg`, `Falls.arpg`, `Fork.arpg`, `ForkWest.arpg`, `Narrows.arpg`, `Oasis.arpg`,
+`Rockfall.arpg`, `Steps.arpg`, `Straight.arpg`, `Winding.arpg`
 
 ### `assets/constructs/caves/`
 
@@ -3289,7 +3465,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/constructs/desert/`
 
-`CourtyardHouse.arpg`, `House.arpg`, `Tavern.arpg`
+`Chapel.arpg`, `CourtyardHouse.arpg`, `Farm.arpg`, `House.arpg`, `Overpass.arpg`, `Smithy.arpg`, `Tavern.arpg`,
+`Watchtower.arpg`, `Well.arpg`, `Windmill.arpg`
 
 ### `assets/constructs/fachwerk/`
 
@@ -3375,7 +3552,13 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/features/humanoid/hair/`
 
-`FemaleLongHair.arpg`, `FemaleMediumHair.arpg`, `MaleMediumHair.arpg`, `MaleShortHair.arpg`
+`AfroHair.arpg`, `AfroUnderHair.arpg`, `BobBandedHair.arpg`, `BobHair.arpg`, `BobUnderHair.arpg`, `BraidHair.arpg`,
+`BraidUnderHair.arpg`, `BunHair.arpg`, `BuzzCutHair.arpg`, `CropBandedHair.arpg`, `CropHair.arpg`, `CropUnderHair.arpg`,
+`LocsBandedHair.arpg`, `LocsHair.arpg`, `LocsUnderHair.arpg`, `LongStraightBandedHair.arpg`, `LongStraightHair.arpg`,
+`LongStraightUnderHair.arpg`, `LongWavyBandedHair.arpg`, `LongWavyHair.arpg`, `LongWavyUnderHair.arpg`,
+`LowPonytailHair.arpg`, `LowPonytailUnderHair.arpg`, `MohawkHair.arpg`, `PixieBandedHair.arpg`, `PixieHair.arpg`,
+`PonytailHair.arpg`, `SidePartBandedHair.arpg`, `SidePartHair.arpg`, `SidePartUnderHair.arpg`, `SpikyHair.arpg`,
+`SweptBackHair.arpg`, `TwinTailsHair.arpg`, `UndercutHair.arpg`
 
 ### `assets/features/humanoid/teeth/`
 
@@ -3447,6 +3630,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/itemcategories/`
 
 `ItemCategories.arpg`
+
+### `assets/itempatterns/`
+
+`BattleAxe.arpg`, `Dagger.arpg`, `Hatchet.arpg`, `Pickaxe.arpg`, `Shield.arpg`, `Shovel.arpg`, `Staff.arpg`,
+`Sword.arpg`
 
 ### `assets/items/armor/`
 
@@ -3524,7 +3712,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/loottables/gear/`
 
 `GuardArms.arpg`, `GuardOutfit.arpg`, `GuardShield.arpg`, `MinerOutfit.arpg`, `SmugglerOutfit.arpg`,
-`VillagerOutfit.arpg`
+`StartingOutfit.arpg`, `VillagerOutfit.arpg`
 
 ### `assets/loottables/npcs/`
 
@@ -3541,7 +3729,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/materials/editor/`
 
 `CharacterMeshOverlayMaterial.arpg`, `CharacterViewCharacterMaterial.arpg`, `CharacterViewGridMaterial.arpg`,
-`GlobeSpaceMaterial.arpg`,
+`GlobeSpaceMaterial.arpg`, `StarMapMaterial.arpg`,
 `CharacterViewMarkerMaterial.arpg`, `CharacterViewMarkerSelectedMaterial.arpg`, `ItemEditorCursorEraseMaterial.arpg`,
 `ItemEditorCursorPaintMaterial.arpg`, `ItemEditorCursorPlaceMaterial.arpg`, `ItemEditorGridMaterial.arpg`,
 `ItemEditorModelMaterial.arpg`, `ItemEditorStampBuildMaterial.arpg`, `ItemEditorStampDigMaterial.arpg`,
@@ -3632,8 +3820,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterEditor.arpg`,
 `CommandConsole.arpg`, `Console.arpg`, `DevInfo.arpg`, `DialogueTrainer.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
 `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
-`NewImageDialog.arpg`, `NoteLibrary.arpg`, `Palette.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
-`SceneAssets.arpg`, `SettlementPlanner.arpg`, `ShipViewer.arpg`, `ShipwrightPalette.arpg`, `SoundLibrary.arpg`,
+`NewImageDialog.arpg`, `NoteLibrary.arpg`, `Palette.arpg`, `Profiler.arpg`, `Properties.arpg`, `PropertyRows.arpg`,
+`Recorder.arpg`, `SceneAssets.arpg`, `SettlementPlanner.arpg`, `ShipViewer.arpg`, `ShipwrightPalette.arpg`, `SoundLibrary.arpg`,
 `Stamps.arpg`, `StyleBuilder.arpg`,
 `TabFrame.arpg`,
 `Timeline.arpg`, `Tools.arpg`, `Transitions.arpg`, `TreePlanner.arpg`, `TreeViewer.arpg`, `ViewGizmo.arpg`,
@@ -3649,7 +3837,14 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/characters/humanoid/hair/`
 
-`FemaleLongHairMesh.arpg`, `FemaleMediumHairMesh.arpg`, `MaleMediumHairMesh.arpg`, `MaleShortHairMesh.arpg`
+`AfroHairMesh.arpg`, `AfroUnderHairMesh.arpg`, `BobBandedHairMesh.arpg`, `BobHairMesh.arpg`, `BobUnderHairMesh.arpg`,
+`BraidHairMesh.arpg`, `BraidUnderHairMesh.arpg`, `BunHairMesh.arpg`, `BuzzCutHairMesh.arpg`, `CropBandedHairMesh.arpg`,
+`CropHairMesh.arpg`, `CropUnderHairMesh.arpg`, `LocsBandedHairMesh.arpg`, `LocsHairMesh.arpg`, `LocsUnderHairMesh.arpg`,
+`LongStraightBandedHairMesh.arpg`, `LongStraightHairMesh.arpg`, `LongStraightUnderHairMesh.arpg`,
+`LongWavyBandedHairMesh.arpg`, `LongWavyHairMesh.arpg`, `LongWavyUnderHairMesh.arpg`, `LowPonytailHairMesh.arpg`,
+`LowPonytailUnderHairMesh.arpg`, `MohawkHairMesh.arpg`, `PixieBandedHairMesh.arpg`, `PixieHairMesh.arpg`,
+`PonytailHairMesh.arpg`, `SidePartBandedHairMesh.arpg`, `SidePartHairMesh.arpg`, `SidePartUnderHairMesh.arpg`,
+`SpikyHairMesh.arpg`, `SweptBackHairMesh.arpg`, `TwinTailsHairMesh.arpg`, `UndercutHairMesh.arpg`
 
 ### `assets/mesh/editor/`
 
@@ -3668,7 +3863,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/mesh/items/clothing/`
 
-`CrimsonCloak.arpg`, `LinenPants.arpg`, `LinenShirt.arpg`
+`CrimsonCloak.arpg`, `LinenCoif.arpg`, `LinenHeadband.arpg`, `LinenPants.arpg`, `LinenShirt.arpg`, `StrawHat.arpg`
 
 ### `assets/mesh/items/consumables/`
 
@@ -3721,6 +3916,50 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `DryIceSnowball.arpg`, `GoldCoin.arpg`, `Lockpick.arpg`, `NitrogenSnowball.arpg`, `OldKey.arpg`, `RolledMap.arpg`,
 `SilverCoin.arpg`, `Snowball.arpg`, `Torch.arpg`
 
+### `assets/mesh/items/parts/battleaxes/`
+
+`CarvedGreatHaft.arpg`, `ChainedHaft.arpg`, `CrescentHead.arpg`, `OathHaft.arpg`, `ReaverHead.arpg`, `RuneHead.arpg`,
+`TwinHead.arpg`
+
+### `assets/mesh/items/parts/daggers/`
+
+`DaggerBallPommel.arpg`, `DaggerBandedGrip.arpg`, `DaggerCrossGuard.arpg`, `DaggerDiscGuard.arpg`,
+`DaggerHornGuard.arpg`, `DaggerJewelPommel.arpg`, `DaggerRibbedGrip.arpg`, `DaggerScentPommel.arpg`,
+`DaggerWheelPommel.arpg`, `DaggerWingGuard.arpg`, `DaggerWrappedGrip.arpg`, `KrisBlade.arpg`, `LeafDagger.arpg`,
+`RondelBlade.arpg`, `RuneDagger.arpg`, `TalonBlade.arpg`
+
+### `assets/mesh/items/parts/hatchets/`
+
+`BeardedHead.arpg`, `BoundHaft.arpg`, `CarvedHaft.arpg`, `FellingHead.arpg`, `MoonHead.arpg`, `TrailHead.arpg`,
+`WrappedHaft.arpg`
+
+### `assets/mesh/items/parts/picks/`
+
+`BoundMinerHaft.arpg`, `CrescentPick.arpg`, `MattockHead.arpg`, `MinerHaft.arpg`, `MinerHead.arpg`, `QuarryHead.arpg`,
+`WrappedMinerHaft.arpg`
+
+### `assets/mesh/items/parts/shields/`
+
+`BucklerShield.arpg`, `DomeBoss.arpg`, `HeaterShield.arpg`, `JewelBoss.arpg`, `KiteShield.arpg`, `RoundShield.arpg`,
+`SpikeBoss.arpg`, `StarBoss.arpg`, `TowerShield.arpg`
+
+### `assets/mesh/items/parts/shovels/`
+
+`CrossHaft.arpg`, `HeartBlade.arpg`, `LoopHaft.arpg`, `SpadeBlade.arpg`, `SquareBlade.arpg`, `TrenchBlade.arpg`,
+`WrappedSpadeHaft.arpg`
+
+### `assets/mesh/items/parts/staffs/`
+
+`BandedShaft.arpg`, `CapHead.arpg`, `CrookHead.arpg`, `CrystalHead.arpg`, `GnarledShaft.arpg`, `KnobFoot.arpg`,
+`MoonStaffHead.arpg`, `PlainShaft.arpg`, `ShodFoot.arpg`, `SpikeFoot.arpg`, `SpiralShaft.arpg`, `TalonHead.arpg`
+
+### `assets/mesh/items/parts/swords/`
+
+`ArmingBlade.arpg`, `BallPommel.arpg`, `BandedGrip.arpg`, `CrossGuard.arpg`, `DiscGuard.arpg`, `FalchionBlade.arpg`,
+`FlameBlade.arpg`, `HornGuard.arpg`, `JewelPommel.arpg`, `KnightBlade.arpg`, `KnuckleGuard.arpg`, `LeafBlade.arpg`,
+`RibbedGrip.arpg`, `RuneBlade.arpg`, `SabreBlade.arpg`, `ScentPommel.arpg`, `WheelPommel.arpg`, `WingGuard.arpg`,
+`WrappedGrip.arpg`
+
 ### `assets/mesh/items/timber/`
 
 `AcaciaGreatLog.arpg`, `AcaciaLargeLog.arpg`, `AcaciaLog.arpg`, `AcaciaSmallLog.arpg`, `AzurewoodGreatLog.arpg`,
@@ -3770,12 +4009,12 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/mesh/worn/armor/`
 
 `IronBreastplate` (`Female`, `Male`), `IronGauntlet`, `IronGreave` and `IronPauldron` (`LeftFemale`, `LeftMale`,
-`RightFemale`, `RightMale`), `IronHelm` (`Female`, `Male`), `LeatherBelt` (`Female`, `Male`), `LeatherBoot` and
+`RightFemale`, `RightMale`), `IronHelm`, `LeatherBelt` (`Female`, `Male`), `LeatherBoot` and
 `LeatherBracer` (`LeftFemale`, `LeftMale`, `RightFemale`, `RightMale`), all `.arpg`
 
 ### `assets/mesh/worn/clothing/`
 
-`CrimsonCloak`, `LinenPants` and `LinenShirt` (`Female`, `Male`), all `.arpg`
+`CrimsonCloak`, `LinenPants` and `LinenShirt` (`Female`, `Male`), `LinenCoif`, `LinenHeadband`, `StrawHat`, all `.arpg`
 
 ### `assets/moods/`
 
@@ -3849,7 +4088,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/rigs/hair/`
 
-`FemaleLongHairRig.arpg`, `FemaleMediumHairRig.arpg`
+`BobBandedHairRig.arpg`, `BobHairRig.arpg`, `BobUnderHairRig.arpg`, `BraidHairRig.arpg`, `BraidUnderHairRig.arpg`,
+`LocsBandedHairRig.arpg`, `LocsHairRig.arpg`, `LocsUnderHairRig.arpg`, `LongStraightBandedHairRig.arpg`,
+`LongStraightHairRig.arpg`, `LongStraightUnderHairRig.arpg`, `LongWavyBandedHairRig.arpg`, `LongWavyHairRig.arpg`,
+`LongWavyUnderHairRig.arpg`, `LowPonytailHairRig.arpg`, `LowPonytailUnderHairRig.arpg`, `PonytailHairRig.arpg`,
+`TwinTailsHairRig.arpg`
 
 ### `assets/schedules/`
 
@@ -3865,15 +4108,15 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `AwayLives.arpg`, `Behaviors.arpg`, `Biomes.arpg`, `Blocks.arpg`, `BodySlots.arpg`, `BoneControls.arpg`, `Brushes.arpg`,
 `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
 `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Fits.arpg`, `Furnishings.arpg`,
-`Genders.arpg`, `Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `Items.arpg`, `Layouts.arpg`, `Livings.arpg`,
-`LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`,
-`PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`,
-`Races.arpg`, `Recipes.arpg`, `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`,
-`Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `Songs.arpg`,
-`SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `TextureAliases.arpg`,
-`Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`,
-`Trees.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`,
-`Words.arpg`
+`Genders.arpg`, `Instruments.arpg`, `Intents.arpg`, `ItemCategories.arpg`, `ItemPatterns.arpg`, `Items.arpg`,
+`Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`, `Npcs.arpg`,
+`Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`, `Possessions.arpg`,
+`Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Recipes.arpg`, `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`,
+`Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`, `Shortcuts.arpg`, `Skills.arpg`,
+`Snows.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`,
+`Stats.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
+`Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`,
+`Weapons.arpg`, `Weathers.arpg`, `Words.arpg`
 
 ### `assets/seasons/`
 
@@ -3941,6 +4184,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/shaders/editor/globespace/`
 
 `GlobeSpaceShader.arpg`
+
+### `assets/shaders/editor/starmap/`
+
+`StarMapShader.arpg`
 
 ### `assets/shaders/editor/worldmap/`
 
@@ -4073,7 +4320,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shortcuts/`
 
-`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
+`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CameraPlanner.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
 `RecorderKeyGraph.arpg`,
 `RecorderKeys.arpg`, `SettlementPlanner.arpg`, `ConstructEditor.arpg`, `Timeline.arpg`, `Tools.arpg`, `UVEditor.arpg`,
 `WorldEditor.arpg`
@@ -4384,8 +4631,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/stamps/humanoid/`
 
-`HumanoidArm.arpg`, `HumanoidFoot.arpg`, `HumanoidHand.arpg`, `HumanoidHead.arpg`, `HumanoidLeg.arpg`,
-`HumanoidTorso.arpg` (cut from `HumanoidMaleMesh` by Save Selection As Stamp's own code)
+`HumanoidFemaleArm.arpg`, `HumanoidFemaleFoot.arpg`, `HumanoidFemaleHand.arpg`, `HumanoidFemaleHead.arpg`,
+`HumanoidFemaleLeg.arpg`, `HumanoidFemaleTorso.arpg`, `HumanoidMaleArm.arpg`, `HumanoidMaleFoot.arpg`,
+`HumanoidMaleHand.arpg`, `HumanoidMaleHead.arpg`, `HumanoidMaleLeg.arpg`, `HumanoidMaleTorso.arpg` (cut from
+`HumanoidMaleMesh` and `HumanoidFemaleMesh` by the Mesh tab's Save Parts as Stamps)
 
 ### `assets/stats/`
 
@@ -4452,7 +4701,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/ubos/`
 
-`BlockOrientationMapData.arpg`, `CameraData.arpg`, `CelestialData.arpg`, `ContentData.arpg`, `CoveringData.arpg`,
+`CameraData.arpg`, `CelestialData.arpg`, `ContentData.arpg`, `CoveringData.arpg`,
 `GridCoordinateData.arpg`, `ItemRotationData.arpg`, `MacroCoverageData.arpg`, `MoonLightData.arpg`,
 `NaturalNoiseData.arpg`, `OceanData.arpg`, `OrthoData.arpg`, `PlayerPositionData.arpg`, `PostProcessData.arpg`,
 `PrecipitationData.arpg`, `SSAOData.arpg`, `SettingsData.arpg`, `SkyColorData.arpg`, `SliceData.arpg`, `SnowData.arpg`,

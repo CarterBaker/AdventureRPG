@@ -12,8 +12,8 @@ public class AnimationEditorSetting {
      */
 
     // Animation Editor Manager
-    public static final String ANIMATION_EDITOR_STATUS_NOT_RECORDING = "Record is off: press Record on the"
-            + " Recorder, then pose; every bone you move is keyed at the playhead";
+    public static final String ANIMATION_EDITOR_STATUS_NOT_RECORDING = "Record is off: press Ctrl+R, then"
+            + " pose; every bone you move is keyed at the playhead";
     public static final String ANIMATION_EDITOR_FIELD_RIG = "rig";
     public static final String ANIMATION_EDITOR_DEFAULT_RIG = "HumanoidRig";
     public static final String ANIMATION_EDITOR_FIELD_LOOP = "loop";
@@ -25,16 +25,18 @@ public class AnimationEditorSetting {
     public static final float ANIMATION_EDITOR_FRAME_RATE = 30f;
     public static final String ANIMATION_EDITOR_KEY_CLIP = "clip";
     public static final float ANIMATION_EDITOR_TIMELINE_MIN_SPAN = 1f;
-    public static final String ANIMATION_EDITOR_STATUS_NO_CLIP = "No clip open."
-            + " Pick an animation in the Hierarchy or press New.";
+    public static final String ANIMATION_EDITOR_STATUS_NO_CLIP = "No clip open: pick an animation"
+            + " in the Palette, or File, New";
     public static final String ANIMATION_EDITOR_TIME_SEPARATOR = " / ";
     public static final String ANIMATION_EDITOR_TIME_SUFFIX = "s";
     public static final String ANIMATION_EDITOR_STATUS_PLAYING = "Playing";
     public static final String ANIMATION_EDITOR_STATUS_PAUSED = "Paused";
     public static final String ANIMATION_EDITOR_STATUS_NO_RIG = "This clip names no rig the engine knows";
     public static final String ANIMATION_EDITOR_STATUS_NO_CHARACTER = "No character is built on this clip's rig";
-    public static final String ANIMATION_EDITOR_STATUS_POSE_HINT = "Press Record, then drag a joint to pose its"
-            + " bone, keyed at the playhead; X Y Z hold a turn to an axis, Ctrl snaps; drag off the joints to orbit";
+    public static final String ANIMATION_EDITOR_STATUS_POSE_HINT = "Drag a joint, or G R S for the bone picked;"
+            + " X Y Z hold an axis, twice for the bone's own";
+    public static final String ANIMATION_EDITOR_STATUS_RECORD_HINT = "Record is off (Ctrl+R)";
+    public static final String ANIMATION_EDITOR_AXIS_OWN = " own";
     public static final int ANIMATION_EDITOR_CHAIN_POSED_LINKS = 2;
 
     // Animation Edit Branch
@@ -57,7 +59,16 @@ public class AnimationEditorSetting {
     public static final String ANIMATION_EDITOR_KEY_COPY_POSE = "copy_pose";
     public static final String ANIMATION_EDITOR_KEY_PASTE_POSE = "paste_pose";
     public static final String ANIMATION_EDITOR_KEY_MIRROR_POSE = "mirror_pose";
+    public static final String ANIMATION_EDITOR_KEY_PASTE_MIRRORED = "paste_mirrored";
+    public static final String ANIMATION_EDITOR_KEY_RECORD = "record";
+    public static final String ANIMATION_EDITOR_KEY_GRAB = "pose_grab";
+    public static final String ANIMATION_EDITOR_KEY_ROTATE = "pose_rotate";
+    public static final String ANIMATION_EDITOR_KEY_SCALE = "pose_scale";
+    public static final String ANIMATION_EDITOR_KEY_CLEAR_ROTATION = "clear_rotation";
+    public static final String ANIMATION_EDITOR_KEY_CLEAR_POSITION = "clear_position";
+    public static final String ANIMATION_EDITOR_KEY_CLEAR_SCALE = "clear_scale";
     public static final String ANIMATION_EDITOR_MESSAGE_POSE_COPIED = "Pose copied";
+    public static final String ANIMATION_EDITOR_MESSAGE_NOTHING_COPIED = "No pose copied on this rig yet";
     public static final String ANIMATION_EDITOR_LEFT_SUFFIX = "_l";
     public static final String ANIMATION_EDITOR_RIGHT_SUFFIX = "_r";
 
@@ -75,19 +86,8 @@ public class AnimationEditorSetting {
             "No animations on this entity's rig yet: File, New";
     public static final String ANIMATION_EDITOR_HEADER_ROOT_FOLDER = "Animations";
     public static final String ANIMATION_EDITOR_HEADER_NO_KEY = "No key at ";
-    public static final String ANIMATION_EDITOR_LABEL_ADD_KEY = "Add Key";
     public static final String ANIMATION_EDITOR_HEADER_KEY = "Key ";
     public static final String ANIMATION_EDITOR_KEY_AT = " at ";
-    public static final String ANIMATION_EDITOR_LABEL_DELETE_KEY = "Delete Key";
-    public static final String ANIMATION_EDITOR_LABEL_KEY_EARLIER = "Key a Frame Earlier";
-    public static final String ANIMATION_EDITOR_LABEL_KEY_LATER = "Key a Frame Later";
-    public static final String ANIMATION_EDITOR_LABEL_PREVIOUS_KEY = "Previous Key";
-    public static final String ANIMATION_EDITOR_LABEL_NEXT_KEY = "Next Key";
-    public static final String ANIMATION_EDITOR_HEADER_POSE = "Whole Pose";
-    public static final String ANIMATION_EDITOR_LABEL_KEY_POSE = "Key Pose";
-    public static final String ANIMATION_EDITOR_LABEL_COPY_POSE = "Copy Pose";
-    public static final String ANIMATION_EDITOR_LABEL_PASTE_POSE = "Paste Pose";
-    public static final String ANIMATION_EDITOR_LABEL_MIRROR_POSE = "Mirror Pose";
 
     // Animation Editor Channel
     public static final String ANIMATION_EDITOR_LABEL_ROTATION = "Rotation";
@@ -133,6 +133,18 @@ public class AnimationEditorSetting {
             null,
             null,
             null);
+
+    // Animation Editor Ghost System
+    public static final int ANIMATION_EDITOR_GHOST_FRAMES = 3;
+    public static final float ANIMATION_EDITOR_GHOST_WIDTH = 0.012f;
+    public static final float[] ANIMATION_EDITOR_GHOST_BEFORE_COLOR = { 0.95f, 0.38f, 0.3f, 0.7f };
+    public static final float[] ANIMATION_EDITOR_GHOST_AFTER_COLOR = { 0.36f, 0.85f, 0.42f, 0.7f };
+    public static final int ANIMATION_EDITOR_PATH_SAMPLES = 120;
+    public static final float ANIMATION_EDITOR_PATH_WIDTH = 0.004f;
+    public static final float ANIMATION_EDITOR_PATH_KEY_SIZE = 0.012f;
+    public static final float ANIMATION_EDITOR_PATH_PLAYHEAD_SIZE = 0.02f;
+    public static final float[] ANIMATION_EDITOR_PATH_KEY_COLOR = { 1f, 0.8f, 0.2f, 1f };
+    public static final float[] ANIMATION_EDITOR_PATH_PLAYHEAD_COLOR = { 1f, 1f, 1f, 1f };
 
     // Animation Editor Pose System
     public static final float ANIMATION_EDITOR_IK_REACH_MARGIN = 0.0005f;

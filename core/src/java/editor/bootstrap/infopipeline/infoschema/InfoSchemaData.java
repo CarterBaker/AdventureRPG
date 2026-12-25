@@ -14,7 +14,8 @@ public class InfoSchemaData extends DataPackage {
      * layout are referenced by their file and name, or by their name alone
      * when the game registers them so, and required names are the entries the
      * game cannot start without. Fixed entries are the game's own: they are
-     * edited and deleted, but no new one is made or copied. Unique keys name the top-level fields
+     * edited and deleted, but no new one is made or copied. Pairs tell which
+     * entries stand for many names the game makes of them. Unique keys name the top-level fields
      * no two entries may share, and the schemas and resource directories its
      * fields reference are what its entries depend on.
      */
@@ -32,6 +33,7 @@ public class InfoSchemaData extends DataPackage {
     private final boolean referencedByName;
     private final ObjectArrayList<String> requiredNames;
     private final boolean fixedEntries;
+    private final InfoPairStruct infoPairStruct;
 
     // Fields
     private final InfoFieldStruct rootInfoFieldStruct;
@@ -54,6 +56,7 @@ public class InfoSchemaData extends DataPackage {
             boolean referencedByName,
             ObjectArrayList<String> requiredNames,
             boolean fixedEntries,
+            InfoPairStruct infoPairStruct,
             InfoFieldStruct rootInfoFieldStruct,
             ObjectArrayList<String> uniqueKeys,
             ObjectArrayList<String> referencedSchemaNames,
@@ -72,6 +75,7 @@ public class InfoSchemaData extends DataPackage {
         this.referencedByName = referencedByName;
         this.requiredNames = requiredNames;
         this.fixedEntries = fixedEntries;
+        this.infoPairStruct = infoPairStruct;
 
         // Fields
         this.rootInfoFieldStruct = rootInfoFieldStruct;
@@ -122,6 +126,10 @@ public class InfoSchemaData extends DataPackage {
 
     public boolean hasFixedEntries() {
         return fixedEntries;
+    }
+
+    public InfoPairStruct getPairs() {
+        return infoPairStruct;
     }
 
     public InfoFieldStruct getRootField() {

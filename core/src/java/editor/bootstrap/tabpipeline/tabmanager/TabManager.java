@@ -12,6 +12,7 @@ import editor.bootstrap.tabpipeline.tab.TabContext;
 import editor.bootstrap.tabpipeline.tab.TabData;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
 import editor.bootstrap.tabpipeline.util.DropZone;
+import editor.bootstrap.tabpipeline.util.TabGroup;
 import editor.runtime.EditorSecondaryWindowContext;
 import editor.runtime.animationeditor.AnimationEditorContext;
 import editor.runtime.animationtreeeditor.AnimationTreeEditorContext;
@@ -89,7 +90,9 @@ public class TabManager extends ManagerPackage {
      * closes instead of taking the editor down. pushRects() and
      * notifyLayoutChanged() are the single call sites for rect propagation and
      * layout saving and no-op while a batch is open. Tab IDs are assigned in
-     * registration order and never reused. A tab's content may set a close
+     * registration order and never reused. A tab opened by the owner joins the
+     * stack holding tabs of its own group, the one being worked in first, and a
+     * window tab takes the focus so the shared panels follow it. A tab's content may set a close
      * guard: closing it from its chrome asks the guard first, so content
      * holding unsaved work can ask before it goes and close itself after.
      */
@@ -117,6 +120,7 @@ public class TabManager extends ManagerPackage {
 
     // Titles
     private Object2ObjectOpenHashMap<Class<? extends ContextPackage>, String> contentClass2BaseTitle;
+    private Object2ObjectOpenHashMap<Class<? extends ContextPackage>, TabGroup> contentClass2TabGroup;
 
     // Guards
     private Object2ObjectOpenHashMap<WindowInstance, TabCloseGuard> contentWindow2CloseGuard;
@@ -141,67 +145,73 @@ public class TabManager extends ManagerPackage {
         osWindow2DockRect = new Object2ObjectOpenHashMap<>();
         contentWindow2CloseGuard = new Object2ObjectOpenHashMap<>();
         contentClass2BaseTitle = new Object2ObjectOpenHashMap<>();
-        registerTitle(DevContext.class, TabSetting.TAB_TITLE_PREVIEW);
-        registerTitle(HierarchyContext.class, TabSetting.TAB_TITLE_HIERARCHY);
-        registerTitle(PropertiesContext.class, TabSetting.TAB_TITLE_PROPERTIES);
-        registerTitle(LayersContext.class, TabSetting.TAB_TITLE_LAYERS);
-        registerTitle(PaletteContext.class, TabSetting.TAB_TITLE_PALETTE);
-        registerTitle(ImageEditorContext.class, TabSetting.TAB_TITLE_IMAGE_EDITOR);
-        registerTitle(ItemEditorContext.class, TabSetting.TAB_TITLE_ITEM_EDITOR);
-        registerTitle(CharacterAppearanceContext.class, TabSetting.TAB_TITLE_CHARACTER_APPEARANCE);
-        registerTitle(CharacterEquipmentContext.class, TabSetting.TAB_TITLE_CHARACTER_EQUIPMENT);
-        registerTitle(CharacterMeshContext.class, TabSetting.TAB_TITLE_CHARACTER_MESH);
-        registerTitle(CharacterTopologyContext.class, TabSetting.TAB_TITLE_CHARACTER_TOPOLOGY);
-        registerTitle(CharacterSculptContext.class, TabSetting.TAB_TITLE_CHARACTER_SCULPT);
-        registerTitle(CharacterWeightsContext.class, TabSetting.TAB_TITLE_CHARACTER_WEIGHTS);
-        registerTitle(CharacterPaintContext.class, TabSetting.TAB_TITLE_CHARACTER_PAINT);
-        registerTitle(CharacterRigContext.class, TabSetting.TAB_TITLE_CHARACTER_RIG);
-        registerTitle(CharacterUVContext.class, TabSetting.TAB_TITLE_CHARACTER_UV);
-        registerTitle(CharacterHairContext.class, TabSetting.TAB_TITLE_CHARACTER_HAIR);
-        registerTitle(MaterialsContext.class, TabSetting.TAB_TITLE_MATERIALS);
-        registerTitle(MaterialViewerContext.class, TabSetting.TAB_TITLE_MATERIAL_VIEWER);
-        registerTitle(UVEditorContext.class, TabSetting.TAB_TITLE_UV_EDITOR);
-        registerTitle(AnimationEditorContext.class, TabSetting.TAB_TITLE_ANIMATION_EDITOR);
-        registerTitle(AnimationTreeGraphContext.class, TabSetting.TAB_TITLE_ANIMATION_TREE_GRAPH);
-        registerTitle(AnimationTreeEditorContext.class, TabSetting.TAB_TITLE_ANIMATION_TREE_EDITOR);
-        registerTitle(ShipwrightContext.class, TabSetting.TAB_TITLE_SHIPWRIGHT);
-        registerTitle(ShipDesignContext.class, TabSetting.TAB_TITLE_SHIP_DESIGNS);
-        registerTitle(StyleBuilderContext.class, TabSetting.TAB_TITLE_STYLE_BUILDER);
-        registerTitle(ShipViewerContext.class, TabSetting.TAB_TITLE_SHIP_VIEWER);
-        registerTitle(WorldMapContext.class, TabSetting.TAB_TITLE_WORLD_MAP);
-        registerTitle(WorldEditorContext.class, TabSetting.TAB_TITLE_WORLD_EDITOR);
-        registerTitle(SettlementPlannerContext.class, TabSetting.TAB_TITLE_SETTLEMENT_PLANNER);
-        registerTitle(CameraPlannerContext.class, TabSetting.TAB_TITLE_CAMERA_PLANNER);
-        registerTitle(ToolsContext.class, TabSetting.TAB_TITLE_TOOLS);
-        registerTitle(BrushesContext.class, TabSetting.TAB_TITLE_BRUSHES);
-        registerTitle(StampsContext.class, TabSetting.TAB_TITLE_STAMPS);
-        registerTitle(BiomePlannerContext.class, TabSetting.TAB_TITLE_BIOME_PLANNER);
-        registerTitle(BiomeViewerContext.class, TabSetting.TAB_TITLE_BIOME_VIEWER);
-        registerTitle(TreePlannerContext.class, TabSetting.TAB_TITLE_TREE_PLANNER);
-        registerTitle(ArchitectureBuilderContext.class, TabSetting.TAB_TITLE_ARCHITECTURE_BUILDER);
-        registerTitle(ConstructEditorContext.class, TabSetting.TAB_TITLE_CONSTRUCT_EDITOR);
-        registerTitle(ConnectionsContext.class, TabSetting.TAB_TITLE_CONNECTIONS);
-        registerTitle(StructureTableContext.class, TabSetting.TAB_TITLE_STRUCTURE_TABLE);
-        registerTitle(LayoutPlannerContext.class, TabSetting.TAB_TITLE_LAYOUT_PLANNER);
-        registerTitle(TreeViewerContext.class, TabSetting.TAB_TITLE_TREE_VIEWER);
-        registerTitle(ConsoleContext.class, TabSetting.TAB_TITLE_CONSOLE);
-        registerTitle(CommandConsoleContext.class, TabSetting.TAB_TITLE_COMMAND_CONSOLE);
-        registerTitle(ProfilerContext.class, TabSetting.TAB_TITLE_PROFILER);
-        registerTitle(ArpgViewerContext.class, TabSetting.TAB_TITLE_ARPG_VIEWER);
-        registerTitle(RecorderContext.class, TabSetting.TAB_TITLE_RECORDER);
-        registerTitle(TimelineContext.class, TabSetting.TAB_TITLE_TIMELINE);
-        registerTitle(RecorderKeysContext.class, TabSetting.TAB_TITLE_RECORDER_KEYS);
-        registerTitle(RecorderKeyGraphContext.class, TabSetting.TAB_TITLE_RECORDER_KEY_GRAPH);
-        registerTitle(SoundLibraryContext.class, TabSetting.TAB_TITLE_SOUND_LIBRARY);
-        registerTitle(SceneAssetsContext.class, TabSetting.TAB_TITLE_SCENE_ASSETS);
-        registerTitle(DialogueTrainerContext.class, TabSetting.TAB_TITLE_DIALOGUE_TRAINER);
-        registerTitle(NoteLibraryContext.class, TabSetting.TAB_TITLE_NOTE_LIBRARY);
-        registerTitle(TransitionsContext.class, TabSetting.TAB_TITLE_TRANSITIONS);
-        registerTitle(FiltersContext.class, TabSetting.TAB_TITLE_FILTERS);
+        contentClass2TabGroup = new Object2ObjectOpenHashMap<>();
+        registerTitle(DevContext.class, TabSetting.TAB_TITLE_PREVIEW, TabGroup.WINDOW);
+        registerTitle(HierarchyContext.class, TabSetting.TAB_TITLE_HIERARCHY, TabGroup.PANEL);
+        registerTitle(PropertiesContext.class, TabSetting.TAB_TITLE_PROPERTIES, TabGroup.PANEL);
+        registerTitle(LayersContext.class, TabSetting.TAB_TITLE_LAYERS, TabGroup.PANEL);
+        registerTitle(PaletteContext.class, TabSetting.TAB_TITLE_PALETTE, TabGroup.PANEL);
+        registerTitle(ImageEditorContext.class, TabSetting.TAB_TITLE_IMAGE_EDITOR, TabGroup.WINDOW);
+        registerTitle(ItemEditorContext.class, TabSetting.TAB_TITLE_ITEM_EDITOR, TabGroup.WINDOW);
+        registerTitle(CharacterAppearanceContext.class, TabSetting.TAB_TITLE_CHARACTER_APPEARANCE, TabGroup.WINDOW);
+        registerTitle(CharacterEquipmentContext.class, TabSetting.TAB_TITLE_CHARACTER_EQUIPMENT, TabGroup.WINDOW);
+        registerTitle(CharacterMeshContext.class, TabSetting.TAB_TITLE_CHARACTER_MESH, TabGroup.WINDOW);
+        registerTitle(CharacterTopologyContext.class, TabSetting.TAB_TITLE_CHARACTER_TOPOLOGY, TabGroup.WINDOW);
+        registerTitle(CharacterSculptContext.class, TabSetting.TAB_TITLE_CHARACTER_SCULPT, TabGroup.WINDOW);
+        registerTitle(CharacterWeightsContext.class, TabSetting.TAB_TITLE_CHARACTER_WEIGHTS, TabGroup.WINDOW);
+        registerTitle(CharacterPaintContext.class, TabSetting.TAB_TITLE_CHARACTER_PAINT, TabGroup.WINDOW);
+        registerTitle(CharacterRigContext.class, TabSetting.TAB_TITLE_CHARACTER_RIG, TabGroup.WINDOW);
+        registerTitle(CharacterUVContext.class, TabSetting.TAB_TITLE_CHARACTER_UV, TabGroup.WINDOW);
+        registerTitle(CharacterHairContext.class, TabSetting.TAB_TITLE_CHARACTER_HAIR, TabGroup.WINDOW);
+        registerTitle(MaterialsContext.class, TabSetting.TAB_TITLE_MATERIALS, TabGroup.PANEL);
+        registerTitle(MaterialViewerContext.class, TabSetting.TAB_TITLE_MATERIAL_VIEWER, TabGroup.WINDOW);
+        registerTitle(UVEditorContext.class, TabSetting.TAB_TITLE_UV_EDITOR, TabGroup.WINDOW);
+        registerTitle(AnimationEditorContext.class, TabSetting.TAB_TITLE_ANIMATION_EDITOR, TabGroup.WINDOW);
+        registerTitle(AnimationTreeGraphContext.class, TabSetting.TAB_TITLE_ANIMATION_TREE_GRAPH, TabGroup.WINDOW);
+        registerTitle(AnimationTreeEditorContext.class, TabSetting.TAB_TITLE_ANIMATION_TREE_EDITOR, TabGroup.WINDOW);
+        registerTitle(ShipwrightContext.class, TabSetting.TAB_TITLE_SHIPWRIGHT, TabGroup.WINDOW);
+        registerTitle(ShipDesignContext.class, TabSetting.TAB_TITLE_SHIP_DESIGNS, TabGroup.PANEL);
+        registerTitle(StyleBuilderContext.class, TabSetting.TAB_TITLE_STYLE_BUILDER, TabGroup.WINDOW);
+        registerTitle(ShipViewerContext.class, TabSetting.TAB_TITLE_SHIP_VIEWER, TabGroup.WINDOW);
+        registerTitle(WorldMapContext.class, TabSetting.TAB_TITLE_WORLD_MAP, TabGroup.WINDOW);
+        registerTitle(WorldEditorContext.class, TabSetting.TAB_TITLE_WORLD_EDITOR, TabGroup.WINDOW);
+        registerTitle(SettlementPlannerContext.class, TabSetting.TAB_TITLE_SETTLEMENT_PLANNER, TabGroup.WINDOW);
+        registerTitle(CameraPlannerContext.class, TabSetting.TAB_TITLE_CAMERA_PLANNER, TabGroup.WINDOW);
+        registerTitle(ToolsContext.class, TabSetting.TAB_TITLE_TOOLS, TabGroup.PANEL);
+        registerTitle(BrushesContext.class, TabSetting.TAB_TITLE_BRUSHES, TabGroup.PANEL);
+        registerTitle(StampsContext.class, TabSetting.TAB_TITLE_STAMPS, TabGroup.PANEL);
+        registerTitle(BiomePlannerContext.class, TabSetting.TAB_TITLE_BIOME_PLANNER, TabGroup.WINDOW);
+        registerTitle(BiomeViewerContext.class, TabSetting.TAB_TITLE_BIOME_VIEWER, TabGroup.WINDOW);
+        registerTitle(TreePlannerContext.class, TabSetting.TAB_TITLE_TREE_PLANNER, TabGroup.WINDOW);
+        registerTitle(ArchitectureBuilderContext.class, TabSetting.TAB_TITLE_ARCHITECTURE_BUILDER, TabGroup.WINDOW);
+        registerTitle(ConstructEditorContext.class, TabSetting.TAB_TITLE_CONSTRUCT_EDITOR, TabGroup.WINDOW);
+        registerTitle(ConnectionsContext.class, TabSetting.TAB_TITLE_CONNECTIONS, TabGroup.WINDOW);
+        registerTitle(StructureTableContext.class, TabSetting.TAB_TITLE_STRUCTURE_TABLE, TabGroup.WINDOW);
+        registerTitle(LayoutPlannerContext.class, TabSetting.TAB_TITLE_LAYOUT_PLANNER, TabGroup.WINDOW);
+        registerTitle(TreeViewerContext.class, TabSetting.TAB_TITLE_TREE_VIEWER, TabGroup.WINDOW);
+        registerTitle(ConsoleContext.class, TabSetting.TAB_TITLE_CONSOLE, TabGroup.STRIP);
+        registerTitle(CommandConsoleContext.class, TabSetting.TAB_TITLE_COMMAND_CONSOLE, TabGroup.STRIP);
+        registerTitle(ProfilerContext.class, TabSetting.TAB_TITLE_PROFILER, TabGroup.STRIP);
+        registerTitle(ArpgViewerContext.class, TabSetting.TAB_TITLE_ARPG_VIEWER, TabGroup.STRIP);
+        registerTitle(RecorderContext.class, TabSetting.TAB_TITLE_RECORDER, TabGroup.WINDOW);
+        registerTitle(TimelineContext.class, TabSetting.TAB_TITLE_TIMELINE, TabGroup.STRIP);
+        registerTitle(RecorderKeysContext.class, TabSetting.TAB_TITLE_RECORDER_KEYS, TabGroup.STRIP);
+        registerTitle(RecorderKeyGraphContext.class, TabSetting.TAB_TITLE_RECORDER_KEY_GRAPH, TabGroup.STRIP);
+        registerTitle(SoundLibraryContext.class, TabSetting.TAB_TITLE_SOUND_LIBRARY, TabGroup.PANEL);
+        registerTitle(SceneAssetsContext.class, TabSetting.TAB_TITLE_SCENE_ASSETS, TabGroup.PANEL);
+        registerTitle(DialogueTrainerContext.class, TabSetting.TAB_TITLE_DIALOGUE_TRAINER, TabGroup.WINDOW);
+        registerTitle(NoteLibraryContext.class, TabSetting.TAB_TITLE_NOTE_LIBRARY, TabGroup.PANEL);
+        registerTitle(TransitionsContext.class, TabSetting.TAB_TITLE_TRANSITIONS, TabGroup.PANEL);
+        registerTitle(FiltersContext.class, TabSetting.TAB_TITLE_FILTERS, TabGroup.PANEL);
     }
 
-    private void registerTitle(Class<? extends ContextPackage> contentClass, String baseTitle) {
+    private void registerTitle(
+            Class<? extends ContextPackage> contentClass,
+            String baseTitle,
+            TabGroup tabGroup) {
+
         contentClass2BaseTitle.put(contentClass, baseTitle);
+        contentClass2TabGroup.put(contentClass, tabGroup);
     }
 
     @Override
@@ -533,11 +543,53 @@ public class TabManager extends ManagerPackage {
         tabID2TabHandle.set(tabID, tabHandle);
         openTabs.add(tabHandle);
         activeWindowManager.openWindow(contentWindowInstance);
-        dockLayoutSystem.addTab(osWindowInstance, tabHandle);
+        placeNewTab(osWindowInstance, tabHandle);
         pushRects();
         notifyLayoutChanged();
 
         return tabHandle;
+    }
+
+    private void placeNewTab(WindowInstance osWindowInstance, TabHandle tabHandle) {
+
+        DockNodeStruct leafDockNodeStruct = batching ? null : findGroupLeaf(osWindowInstance, tabHandle);
+
+        if (leafDockNodeStruct == null)
+            dockLayoutSystem.addTab(osWindowInstance, tabHandle);
+        else
+            dockLayoutSystem.stackTab(leafDockNodeStruct, tabHandle);
+
+        if (!batching && contentClass2TabGroup.get(tabHandle.getContentContextClass()) == TabGroup.WINDOW)
+            windowManager.setFocusedWindow(tabHandle.getWindow());
+    }
+
+    private DockNodeStruct findGroupLeaf(WindowInstance osWindowInstance, TabHandle newTabHandle) {
+
+        TabGroup tabGroup = contentClass2TabGroup.get(newTabHandle.getContentContextClass());
+        DockNodeStruct largestDockNodeStruct = null;
+
+        for (int i = 0; i < openTabs.size(); i++) {
+
+            TabHandle tabHandle = openTabs.get(i);
+
+            if (tabHandle == newTabHandle || contentClass2TabGroup.get(tabHandle.getContentContextClass()) != tabGroup)
+                continue;
+
+            DockNodeStruct leafDockNodeStruct = dockLayoutSystem.findLeaf(osWindowInstance, tabHandle);
+
+            if (leafDockNodeStruct == null)
+                continue;
+
+            if (activeWindowManager.isActive(tabHandle.getWindow()))
+                return leafDockNodeStruct;
+
+            if (largestDockNodeStruct == null
+                    || leafDockNodeStruct.getW() * leafDockNodeStruct.getH()
+                    > largestDockNodeStruct.getW() * largestDockNodeStruct.getH())
+                largestDockNodeStruct = leafDockNodeStruct;
+        }
+
+        return largestDockNodeStruct;
     }
 
     public boolean isTabClass(Class<? extends ContextPackage> contentClass) {

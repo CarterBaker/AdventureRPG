@@ -1,12 +1,19 @@
 package editor.runtime.settlementplanner;
 
-import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowSource;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesSourceSystem;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerMenuSystem;
+import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
+import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
+import editor.bootstrap.toolpipeline.toolmanager.ToolCanvasSystem;
+import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import engine.root.ContextPackage;
 
-public class SettlementPlannerContext extends ContextPackage implements PropertiesProvider {
+public class SettlementPlannerContext extends ContextPackage
+        implements ToolCanvasProvider, ToolActionProvider, PropertyRowProvider {
 
     /*
      * Editor tab for choosing what the World Editor places, the way a brush
@@ -19,13 +26,22 @@ public class SettlementPlannerContext extends ContextPackage implements Properti
      * live in the editor.
      */
 
+    // Internal
+    private SettlementPlannerManager settlementPlannerManager;
+
     // Internal \\
 
     @Override
     protected void create() {
 
         create(SettlementPlannerMenuSystem.class);
+        create(ToolCanvasSystem.class);
         create(PropertiesSourceSystem.class);
+    }
+
+    @Override
+    protected void get() {
+        this.settlementPlannerManager = get(SettlementPlannerManager.class);
     }
 
     @Override
@@ -33,10 +49,27 @@ public class SettlementPlannerContext extends ContextPackage implements Properti
         getWindow().setCaptureEligible(false);
     }
 
+    // Tools \\
+
+    @Override
+    public ToolCanvas getToolCanvas() {
+        return ToolCanvas.SETTLEMENTS;
+    }
+
+    @Override
+    public void runToolAction(String actionKey) {
+        settlementPlannerManager.runAction(actionKey, getWindow());
+    }
+
     // Properties \\
 
     @Override
     public PropertiesContent getPropertiesContent() {
-        return PropertiesContent.INFO;
+        return PropertiesContent.ROWS;
+    }
+
+    @Override
+    public PropertyRowSource getPropertyRows() {
+        return settlementPlannerManager.getRows();
     }
 }

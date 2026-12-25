@@ -38,6 +38,7 @@ class PlayerSaveBranch extends BranchPackage {
      * The character records the race it was made as and its gender, by name, its
      * body size, its weight and, when it has one, its appearance — skin and hair
      * color, head proportion, and the feature worn in every filled slot. The
+     * progression records all it has become (ProgressionArpgBranch). The
      * location records the world, the chunk coordinate, and the chunk-local
      * position the player stands at, on a globe as the face cell its grid's chart
      * lays it on, so a save never depends on the path the chart followed. The
@@ -55,6 +56,7 @@ class PlayerSaveBranch extends BranchPackage {
     private GenderManager genderManager;
     private WorldStreamManager worldStreamManager;
     private ItemArpgBranch itemArpgBranch;
+    private ProgressionArpgBranch progressionArpgBranch;
 
     // Location
     private WorldPositionStruct canonicalScratchWorldPositionStruct;
@@ -76,6 +78,7 @@ class PlayerSaveBranch extends BranchPackage {
         this.genderManager = get(GenderManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
+        this.progressionArpgBranch = get(ProgressionArpgBranch.class);
     }
 
     // Management \\
@@ -85,6 +88,7 @@ class PlayerSaveBranch extends BranchPackage {
         ArpgObjectStruct playerArpg = new ArpgObjectStruct();
 
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_CHARACTER, buildCharacter(playerEntityInstance));
+        playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_PROGRESSION, progressionArpgBranch.build(playerEntityInstance));
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_LOCATION, buildLocation(playerEntityInstance));
         playerArpg
                 .add(SaveSetting.PLAYER_SAVE_KEY_INVENTORY, buildInventory(playerEntityInstance.getInventoryHandle()));

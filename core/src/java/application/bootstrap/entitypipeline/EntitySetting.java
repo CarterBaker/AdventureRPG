@@ -15,6 +15,8 @@ public class EntitySetting {
 
     // Feature Builder
     public static final String FEATURE_KEY_SLOT = "slot";
+    public static final String FEATURE_KEY_OFFERED = "offered";
+    public static final boolean DEFAULT_FEATURE_OFFERED = true;
     public static final String FEATURE_KEY_MESH = "mesh";
     public static final String FEATURE_KEY_VARIANTS = "variants";
     public static final String FEATURE_KEY_MATERIAL = "material";
@@ -45,6 +47,12 @@ public class EntitySetting {
     // Animation State
     public static final float ANIMATION_RATE_SCALE_MIN = 0.35f;
     public static final float ANIMATION_RATE_SCALE_MAX = 1.5f;
+
+    // Hand Grip
+    public static final float HAND_GRIP_OPEN = 0f;
+    public static final float HAND_GRIP_HOLD = 1f;
+    public static final float HAND_GRIP_FIST = 2f;
+    public static final float HAND_GRIP_PER_SECOND = 12f;
 
     // Rig Springs
     public static final float RIG_SPRING_STEP = 1f / 120f;
@@ -138,6 +146,7 @@ public class EntitySetting {
     public static final String RACE_KEY_ROTATION = "rotation";
     public static final String RACE_KEY_SIZE = "size";
     public static final String RACE_KEY_HOLD = "hold";
+    public static final String RACE_KEY_GRIP = "grip";
     public static final int RACE_REGION_FLOATS = 4;
     public static final int RACE_REGION_MIN_U = 0;
     public static final int RACE_REGION_MIN_V = 1;
@@ -158,6 +167,8 @@ public class EntitySetting {
     public static final String APPEARANCE_KEY_LAYER_CELLS = "cells";
     public static final String APPEARANCE_KEY_LAYER_DENSITY = "density";
     public static final String APPEARANCE_KEY_LAYER_STRENGTH = "strength";
+    public static final String APPEARANCE_KEY_LAYER_ADULT = "adult";
+    public static final boolean APPEARANCE_ADULT_LAYERS_SHOWN = false;
     public static final String APPEARANCE_KEY_SHADING = "shading";
     public static final String APPEARANCE_KEY_LABEL = "label";
     public static final float APPEARANCE_DETAIL_MIN = 0f;
@@ -237,6 +248,11 @@ public class EntitySetting {
     public static final String ENTITY_KEY_WEIGHT_MAX = "weight_max";
     public static final String ENTITY_KEY_EYE_LEVEL = "eye_level";
     public static final String ENTITY_KEY_BEHAVIOR = "behavior";
+    public static final String ENTITY_KEY_OUTFIT = "outfit";
+    public static final int NEW_CHARACTER_PLACE_TRIES = 96;
+    public static final double NEW_CHARACTER_SUN_ELEVATION = 0.35;
+    public static final float NEW_CHARACTER_HABITABILITY = 0.6f;
+    public static final long GEAR_SALT = 0x72BE5D74F27B896FL;
 
     // Entity Rig And Player
     public static final float BLOCK_PLACEMENT_INTERVAL = 0.1f;
@@ -537,7 +553,6 @@ public class EntitySetting {
     public static final String NPC_DEFAULT_PROFESSION = "villager";
     public static final long NPC_GENDER_SALT = 0x5BE0CD19137E2179L;
     public static final long NPC_LEVEL_SALT = 0x428A2F98D728AE22L;
-    public static final long NPC_GEAR_SALT = 0x72BE5D74F27B896FL;
     public static final long NPC_LOOT_SALT = 0x80DEB1FE3B1696B1L;
     public static final long NPC_BOND_SALT = 0x9BDC06A725C71235L;
     public static final float NPC_ARRIVE_DISTANCE_BLOCKS = 0.5f;
@@ -710,7 +725,6 @@ public class EntitySetting {
     public static final int ENTRY_SPEECH_BUBBLE_LINE = 2;
     public static final int SPEECH_BUBBLE_LINES = 2;
     public static final int SPEECH_BUBBLE_LINE_LENGTH = 30;
-    public static final int SPEECH_BUBBLE_POSITION_STEPS = 1000;
     public static final float SPEECH_BUBBLE_RANGE_BLOCKS = 24f;
     public static final float SPEECH_BUBBLE_HEAD_LIFT_BLOCKS = 0.3f;
 }

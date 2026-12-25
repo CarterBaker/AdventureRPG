@@ -205,8 +205,7 @@ class InfoIntegrityBranch extends BranchPackage {
         ObjectOpenHashSet<String> names = new ObjectOpenHashSet<>();
 
         if (entryName != null) {
-            names.add(infoReferenceBranch.toReferenceName(
-                    infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName(), entryName));
+            infoReferenceBranch.addEntryNames(infoDocumentInstance, entryName, names);
         } else {
             infoReferenceBranch.addLiveNames(infoDocumentInstance, names);
             infoReferenceBranch.addSavedNames(infoDocumentInstance, names);

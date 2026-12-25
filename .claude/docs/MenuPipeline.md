@@ -17,14 +17,16 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
 - **`menumanager/`:** `MenuManager` (the menu palette and every open and close), `MenuLoader` and `MenuBuilder` (menu
   files into `MenuHandle`s and master `ElementHandle`s, with `MenuFileParserUtility` for state blocks, callbacks,
   colours and animations), `ElementSystem` (the master registry and every element instance built), `ElementHitSystem`
-  (hover, click, drag and scroll across the hovered windows; callbacks resolved once by reflection), `MenuRenderSystem`
-  (each visible element tree drawn every frame: state, sprite, colour, text fit, pose, masks).
+  (hover, click, drag and scroll across the hovered windows; callbacks resolved once by reflection; a click an element
+  took stays taken for the frame, `isClickTaken`), `MenuRenderSystem` (each visible element tree drawn every frame:
+  state, sprite, colour, text fit, pose, masks).
 - **`hierarchymanager/`:** `HierarchyManager` (providers become tabs on every panel; `openHierarchy` and
   `closeHierarchy`), `HierarchyLayoutBranch` (tabs and rows injected into the panel's menu), `HierarchyBranch` (click
   handlers).
 - **Data folders:** `font/` (`FontHandle`, `FontInstance`, `FontTileData`, `GlyphMetricStruct`), `menu/`
   (`MenuData`, `MenuHandle`, `MenuInstance`, `MenuNodeStruct`), `element/` (`ElementData`, `ElementHandle`,
-  `ElementInstance`, the layout, colour, state and animation records, and the enums `ElementType`, `StackDirection`,
+  `ElementInstance`, the layout, colour, state and animation records, `PositionStepsStruct` (every place an element
+  that follows something through a window can take, made once), and the enums `ElementType`, `StackDirection`,
   `TextAlign`, `ThemeColor`, `MenuEase`), `menulist/` (`MenuListHandle`, a window's open menus), `canvas/`
   (`CanvasInstance`), `hierarchy/` (`HierarchyInstance`, `HierarchyNodeStruct`, `HierarchyTabProvider`).
 - **`util/`:** `StripLayoutUtility` (every tab bar's widths), `NameInputUtility` (typed names), `SpeechLineUtility`
@@ -33,10 +35,11 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   per window by `RuntimeContext`, with `menueventsmanager/MenuEventsManager`, whose branches answer the game menus'
   callbacks: `menus/` (main, load, pause, photo mode, HUD, defeat), `menus/settings/`, `menus/charactercreator/`,
   `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open window), `menus/dialogue/`,
-  `menus/music/`, `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with
-  the shared buttons and progression text in `menus/` and the name input and speech lines in the pipeline's `util/`. Menu files name these classes by package
-  (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites every menu that names one. Their
-  constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's own.
+  `menus/music/`, `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
+  shared buttons and progression text in `menus/` and the name input and speech lines in the pipeline's `util/`. Menu
+  files name these classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites
+  every menu that names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's
+  own.
 
 ## Settings
 
@@ -71,5 +74,8 @@ All stay Structs because the chain cannot hold them: the parsed records a menu f
   renamed in code must be renamed in every menu file.
 - **Themed colours are read live** from the user settings on every resolve, so a palette change shows at once; never
   cache a themed colour's RGBA.
+- **A released label's buffers live until the next frame.** Text is queued as menus render and drawn after them, so
+  `FontRenderSystem` retires the buffers of a label released mid-frame and disposes them in its own `update`; disposing
+  at once made a refreshed panel's text blink.
 - **Text is laid out only when it changes.** `FontInstance.setText` and `fitWidth` return early on the same input;
   keep any new text path behind the same checks.

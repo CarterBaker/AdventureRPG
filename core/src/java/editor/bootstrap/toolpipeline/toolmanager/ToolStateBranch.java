@@ -9,6 +9,7 @@ import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -18,7 +19,7 @@ class ToolStateBranch extends BranchPackage {
      * Keeps the tools as they were left between sessions, in a user file in
      * the editor's bin directory beside its layouts: the brush in use, and
      * for every canvas the tool chosen and the value of every option it
-     * honours, numbers kept to the precision the Tools panel steps them by.
+     * honours, and the groups of actions folded away, numbers kept to the precision the Tools panel steps them by.
      * A file that is missing or unreadable leaves every default as it is, and
      * anything in it that no longer exists — a brush, a canvas, a tool a
      * canvas no longer takes, an option it no longer honours — is passed
@@ -64,6 +65,8 @@ class ToolStateBranch extends BranchPackage {
         if (brushManager.hasBrush(brushName))
             brushManager.selectBrush(brushName);
 
+        restoreFolds(stateArpg);
+
         if (!ArpgUtility.hasObject(stateArpg, ToolSetting.TOOL_STATE_KEY_CANVASES))
             return;
 
@@ -76,6 +79,17 @@ class ToolStateBranch extends BranchPackage {
             if (ArpgUtility.hasObject(canvasesArpg, canvasName))
                 restoreCanvas(ToolCanvas.VALUES[i], canvasesArpg.getAsObject(canvasName));
         }
+    }
+
+    private void restoreFolds(ArpgObjectStruct stateArpg) {
+
+        if (!ArpgUtility.hasArray(stateArpg, ToolSetting.TOOL_STATE_KEY_FOLDED))
+            return;
+
+        ArpgArrayStruct foldedArpg = stateArpg.getAsArray(ToolSetting.TOOL_STATE_KEY_FOLDED);
+
+        for (int i = 0; i < foldedArpg.size(); i++)
+            toolManager.foldActionGroup(foldedArpg.get(i).getAsString());
     }
 
     private void restoreCanvas(ToolCanvas canvas, ArpgObjectStruct canvasArpg) {
@@ -119,11 +133,23 @@ class ToolStateBranch extends BranchPackage {
 
         stateArpg.addProperty(ToolSetting.TOOL_STATE_KEY_BRUSH, brushManager.getActiveBrush().getBrushName());
 
+        stateArpg.add(ToolSetting.TOOL_STATE_KEY_FOLDED, buildFolds());
+
         for (int i = 0; i < ToolCanvas.VALUES.length; i++)
             canvasesArpg.add(ArpgUtility.toEnumName(ToolCanvas.VALUES[i]), buildCanvas(ToolCanvas.VALUES[i]));
 
         stateArpg.add(ToolSetting.TOOL_STATE_KEY_CANVASES, canvasesArpg);
         ArpgUtility.tryWriteObject(stateFile, stateArpg);
+    }
+
+    private ArpgArrayStruct buildFolds() {
+
+        ArpgArrayStruct foldedArpg = new ArpgArrayStruct();
+
+        for (String title : toolManager.getFoldedGroups())
+            foldedArpg.add(title);
+
+        return foldedArpg;
     }
 
     private ArpgObjectStruct buildCanvas(ToolCanvas canvas) {

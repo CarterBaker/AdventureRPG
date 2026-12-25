@@ -106,6 +106,11 @@ public class CharacterMeshUtility extends EngineUtility {
         return dx * dx + dy * dy + dz * dz;
     }
 
+    public static float settle(float value) {
+        return Math.round(value * CharacterEditorSetting.CHARACTER_STAMP_POSITION_SCALE)
+                / CharacterEditorSetting.CHARACTER_STAMP_POSITION_SCALE;
+    }
+
     public static void setRoundedPosition(
             RiggedMeshStruct riggedMeshStruct,
             int vertexIndex,
@@ -259,6 +264,25 @@ public class CharacterMeshUtility extends EngineUtility {
 
     public static String toBoneSide(String stampSide) {
         return stampSide.isEmpty() ? "" : CharacterEditorSetting.CHARACTER_RIG_DIGIT_SEPARATOR + stampSide;
+    }
+
+    public static String toSidedBoneName(String boneName, String side) {
+        return boneName.substring(0, boneName.length() - toSideSuffix(boneName).length()) + side;
+    }
+
+    public static boolean hasStampFaces(RiggedMeshStruct riggedMeshStruct, int stampIndex) {
+        return countStampFaces(riggedMeshStruct, stampIndex) > 0;
+    }
+
+    public static int countStampFaces(RiggedMeshStruct riggedMeshStruct, int stampIndex) {
+
+        int count = 0;
+
+        for (int f = 0; f < riggedMeshStruct.getFaceCount() && stampIndex != EngineSetting.INDEX_NOT_FOUND; f++)
+            if (riggedMeshStruct.getFaceStamp(f) == stampIndex)
+                count++;
+
+        return count;
     }
 
     public static int resolveTwinStamp(RiggedMeshStruct riggedMeshStruct, int stampIndex) {

@@ -127,7 +127,11 @@ public class EditorMenuSetting {
     public static final String MENU_EDITOR_NAME_DIALOG = "editor/EditorWindow/NameDialog";
     public static final int ENTRY_NAME_DIALOG_LABEL = 0;
     public static final int ENTRY_NAME_DIALOG_TITLE = 1;
+    public static final int ENTRY_NAME_DIALOG_MARK = 2;
     public static final int TEXT_INPUT_MAX_LENGTH = 256;
+    public static final float TEXT_INPUT_MARK_LEFT_PIXELS = 12f;
+    public static final float TEXT_INPUT_MARK_HEIGHT_PIXELS = 20f;
+    public static final float TEXT_INPUT_CARET_PIXELS = 2f;
 
     // Export Dialog Branch
     public static final String MENU_EDITOR_EXPORT_DIALOG = "editor/EditorWindow/ExportDialog";
@@ -291,12 +295,6 @@ public class EditorMenuSetting {
     public static final String DIALOG_TITLE_DUPLICATE_KEY = "Duplicate As";
 
     // Camera Planner Branch
-    public static final String DIALOG_TITLE_PLACEMENT_X = "Placement X";
-    public static final String DIALOG_TITLE_PLACEMENT_Z = "Placement Z";
-    public static final String DIALOG_TITLE_CAMERA_NAME = "Camera Name";
-    public static final String DIALOG_TITLE_CAMERA_HEIGHT = "Camera Height";
-    public static final String DIALOG_TITLE_CAMERA_YAW = "Camera Yaw";
-    public static final String DIALOG_TITLE_CAMERA_PITCH = "Camera Pitch";
 
     // Layout Planner Branch
     public static final int LAYOUT_PLANNER_STEP_DOWN = -1;

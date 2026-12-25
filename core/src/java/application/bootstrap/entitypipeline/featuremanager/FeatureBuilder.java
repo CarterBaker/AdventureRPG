@@ -54,6 +54,7 @@ class FeatureBuilder extends BuilderPackage {
                 featureName,
                 featureID,
                 featureSlot,
+                ArpgUtility.getBoolean(arpg, EntitySetting.FEATURE_KEY_OFFERED, EntitySetting.DEFAULT_FEATURE_OFFERED),
                 parseMesh(arpg, file),
                 parseMaterial(arpg),
                 parseVariants(arpg, featureName, file));

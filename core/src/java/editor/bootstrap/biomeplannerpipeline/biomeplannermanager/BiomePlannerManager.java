@@ -8,6 +8,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import editor.bootstrap.biomeplannerpipeline.BiomePlannerSetting;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
@@ -37,6 +38,7 @@ public class BiomePlannerManager extends ManagerPackage {
     private WorldEditorManager worldEditorManager;
     private BiomeManager biomeManager;
     private BiomeWorldBranch biomeWorldBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private ObjectArrayList<WorldBiomeEntryStruct> palette;
@@ -86,6 +88,7 @@ public class BiomePlannerManager extends ManagerPackage {
         this.infoManager = get(InfoManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.biomeManager = get(BiomeManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -246,6 +249,7 @@ public class BiomePlannerManager extends ManagerPackage {
     private void setStatusMessage(String statusMessage) {
 
         this.statusMessage = statusMessage;
+        editorMessageManager.report(statusMessage);
         notifyChanged();
     }
 

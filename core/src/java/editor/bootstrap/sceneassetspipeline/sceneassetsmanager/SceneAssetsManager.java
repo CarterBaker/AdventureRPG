@@ -9,6 +9,7 @@ import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetKind;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetRowStruct;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetSectionStruct;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -38,6 +39,7 @@ public class SceneAssetsManager extends ManagerPackage {
     private WorldStreamManager worldStreamManager;
     private InfoManager infoManager;
     private SceneAssetsRowBranch sceneAssetsRowBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Watch
     private float watchSeconds;
@@ -103,6 +105,7 @@ public class SceneAssetsManager extends ManagerPackage {
         this.biomeManager = get(BiomeManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.infoManager = get(InfoManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     // Update \\
@@ -269,6 +272,7 @@ public class SceneAssetsManager extends ManagerPackage {
             return;
 
         this.statusText = statusText;
+        editorMessageManager.report(statusText);
         revision++;
     }
 

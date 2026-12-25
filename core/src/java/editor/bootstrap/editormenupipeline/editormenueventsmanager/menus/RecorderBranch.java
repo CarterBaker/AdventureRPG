@@ -84,6 +84,8 @@ public class RecorderBranch extends BranchPackage {
 
     // Scroll
     private ElementInstance elementInstance;
+    private ElementInstance laneScrollElementInstance;
+    private float pressScroll;
 
     // Internal \\
 
@@ -205,6 +207,15 @@ public class RecorderBranch extends BranchPackage {
             return;
         }
 
+        if (isUnderCursor(windowInstance, findEntry(menuInstance, RecorderSetting.ENTRY_MIXER_ROWS))) {
+
+            ElementInstance laneScrollElementInstance = findEntry(menuInstance, RecorderSetting.ENTRY_LANE_SCROLL);
+
+            laneScrollElementInstance.setScrollY(
+                    laneScrollElementInstance.getScrollY() - wheel * MenuSetting.MENU_SCROLL_PIXELS);
+            return;
+        }
+
         ElementInstance hoveredElementInstance = isUnderCursor(windowInstance, elementInstance) ? elementInstance
                 : isUnderCursor(windowInstance, rulerElementInstance) ? rulerElementInstance
                         : overGraph ? graphElementInstance
@@ -237,7 +248,13 @@ public class RecorderBranch extends BranchPackage {
 
             WindowInstance windowInstance = recordingDragStruct.getWindow();
 
-            if (recordingDragStruct.getKind() == RecorderDragKind.SCROLL)
+            if (recordingDragStruct.getKind() == RecorderDragKind.SCROLL) {
+
+                if (laneScrollElementInstance != null)
+                    laneScrollElementInstance.setScrollY(
+                            pressScroll + inputManager.getHoverMouseY(windowInstance)
+                                    - recordingDragStruct.getPressY());
+
                 recorderManager.dragTo(
                         inputManager.getHoverMouseX(windowInstance),
                         inputManager.getHoverMouseY(windowInstance),
@@ -246,7 +263,8 @@ public class RecorderBranch extends BranchPackage {
                         0,
                         resolveSecondsPerPixel(elementInstance),
                         false);
-            else if (recordingDragStruct.getKind() == RecorderDragKind.GRAPH_PAN && elementInstance.getComputedH() > 0f)
+            } else if (recordingDragStruct.getKind() == RecorderDragKind.GRAPH_PAN
+                    && elementInstance.getComputedH() > 0f)
                 recorderManager.dragKeysTo(
                         inputManager.getHoverMouseX(windowInstance),
                         inputManager.getHoverMouseY(windowInstance),
@@ -284,6 +302,8 @@ public class RecorderBranch extends BranchPackage {
             return;
 
         this.elementInstance = stripElementInstance;
+        this.laneScrollElementInstance = findEntry(menuInstance, RecorderSetting.ENTRY_LANE_SCROLL);
+        this.pressScroll = laneScrollElementInstance != null ? laneScrollElementInstance.getScrollY() : 0f;
 
         if (stripElementInstance == graphElementInstance)
             recorderManager.pressGraphPan(

@@ -48,7 +48,6 @@ public class BlockManager extends ManagerPackage {
         // Storage
         this.blockStoragePoolStruct = new BlockStoragePoolStruct();
 
-        create(BlockBufferSystem.class);
         create(BlockPlacementSystem.class);
 
         create(BlockLoader.class);

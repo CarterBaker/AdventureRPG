@@ -14,10 +14,54 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- Main read 232 when delivery 233 (`PlanetsSnowTools`) was built on it. It replaces the earlier 233 that held only the
-  planets: if both zips are at hand, run this one. It holds four pieces of work: the planets, snow and temperature, the
-  first half of the editor tools, and three village fixes.
-- The next delivery is 234, BASE 233: the rest of the editor tools, and the characters.
+- 233 (`PlanetsSnowTools`) is applied: main read 233 when delivery 234 (`CharactersToolsBuildings`) was built on it.
+- 234 joins five pieces of work, each with its section below: the characters, the models of tools and weapons, the
+  second half of the editor tools with the planets in the editor, and the building styles and canyons.
+- The next delivery is 235, BASE 234. Shops, quests and the law are being built for it.
+
+## Recent work (234, building styles and canyons)
+
+- **Architecture gating** (owner's model, `docs/World.md`): a construct lists the `architectures` it occurs in and a
+  site draws only those listing its own (or none). Cottage, Longhouse, Townhouse, Tavern and the tudor Overpass are
+  Tudor and Highland; Chapel, Farm, Smithy, Watchtower, Well and Windmill are Tudor, Fachwerk and Highland; the
+  fachwerk buildings Fachwerk; the desert ones Desert; forts, roads and dungeons list none. The `roles` map and the
+  `desert_*` tags are gone. Made without the owner's word, and told: the seven desert versions (Chapel, Farm, Overpass,
+  Smithy, Watchtower, Well, Windmill).
+- **Slots:** every plain block lies in one and all four architectures fill all 41. Left bare on purpose: air, water,
+  lava, ores, and blocks wearing grass or moss.
+- **Canyons:** 19 pieces with parts laid by chance (a part's `chance`, any construct may use it, editable in the
+  Construct Editor's Properties), steps down, climbs out, forks, a slot canyon, an arch, a waterfall pool, an oasis.
+  Drawn by an offline generator in the scratchpad (not in the repo).
+- **Found on the walk and fixed:** villages without their inn or smithy (leading roles are now fitted before houses);
+  canyon walls standing up out of the ground and canyons cut through lakes; half blocks of ground left hanging over
+  canyons, cleared footprints, road shoulders and quarry pits; the texture of every two-sided wall and roof facing east
+  or west smeared into lines (`TiledSampling.glsl` read the wrong plane; `BlockBufferSystem` and its UBO are gone);
+  walls built inside out beside stairwells and in the chapel, and an open strip around the chapel between its storeys
+  (`ConstructDrawingBranch`); 66 drawn windows that never showed, being drawn across two blocks.
+- **Benchmark base** unchanged (`ec323de7f4e1d7e5`, `eec6086b2a62cf91`): its corpus holds no buildings or canyons, so
+  it does not cover them. Places with either generate differently, on purpose.
+- **Seen in the game:** villages in all four styles, a desert bridge, a river, a canyon from end to end. **Not seen:**
+  the canyon's Cave piece up close, and rooms laid by chance.
+- **Known limit:** a waterfall in a canyon stands still until water beside it is disturbed, then it runs out.
+
+## Recent work (234, characters)
+
+- **New man and woman** on one rig with every finger jointed, mirrored to the last digit; average people by default,
+  heroic by the sliders (92 of them, 14 for the nose alone). The body is modelled smooth, without anatomy: the owner
+  wants none in the release. The few adult overlay images of earlier deliveries are unchanged and sit behind
+  `EntitySetting.APPEARANCE_ADULT_LAYERS_SHOWN`, off.
+- **Look:** flat colors, two light tones, drawn eyes. Tattoos, freckles, blemishes, blush, makeup, face, hand and
+  muscle lines and beards are images laid over any skin tone.
+- **Hair:** 18 styles of strand cards for either body; the long ones hang and swing on springs, resting on the
+  shoulders. Gravity acts on a spring only by how far the body leans from the way its hair was modelled.
+- **Hats decide the hair** (`feature_swaps`, `docs/CharacterEditorPipeline.md`): each hat names what each style becomes
+  beneath it. Hairbands have a slot of their own, which helms take too.
+- **Clothes from the start:** a new character wears its template's `outfit`, starts in daylight and somewhere people
+  could live, and the creator shows it dressed.
+- **Hands close** round what they hold and make fists to fight; five punches and five fist guards. Every humanoid clip
+  was redone on the new body.
+- **Known, small:** the back of Spiky reads like petals and the Mohawk is large behind; the braid kinks under a coif;
+  Pixie shows a gap at one side; a staff is held in one hand.
 
 ## Recent work (233, snow and temperature)
 
@@ -39,14 +83,69 @@ this file before every delivery and send it with the zip.
 - **Technique:** depth on terrain is raised in the tessellation stages and prints sink it, as Rise of the Tomb Raider's
   deformable snow does; working the depth out from a climate instead of saving it is this engine's own choice.
 
+## Recent work (234, tools and weapons)
+
+- **Swords, daggers, hatchets, battle axes, pickaxes, shovels, staffs and shields are built from parts** with smooth
+  models and real metals, leathers and woods; the owner approved the designs ("Beautiful. Think we are calling that
+  good."). Each one found has its own mix, and rarer tiers open finer parts. Code and format: `docs/ItemPipeline.md`;
+  editing: `docs/EditorAssets.md`. New kinds and parts are data (`assets/itempatterns/`, `assets/mesh/items/parts/`).
+- **Hands:** the pattern's `grip` meets the race's hand anchor with +Z along the handle and an edge toward −X. The off
+  hand's anchor must be the main hand's turned half way about the handle, or a one-sided edge points up the arm.
+- **Seen in the game:** every kind in both hands, on the ground, one of several lifted, in a pack and in the inventory;
+  a look through a save and back; patterns, parts and paint open in the editor. **Not seen:** a being's own weapons in
+  a village, a weapon laid on a ship. Weapons and tools have no placement ghost, as before.
+- **Saves keep what a character has become:** gear's level, tier, condition and bonuses, and the character's level,
+  points, attributes, trades, skills, morality, deeds and professions (`ProgressionArpgBranch`). Checked through a real
+  save and load; a character saved before this is refused. Professions granted by the
+  world have a flag nothing sets yet: when something does, keep it there too.
+- **Reshaping a part:** a blade widened in the Mesh tab, saved, and seen on the sword in the game. With two character
+  tabs open the wrong one took Grab, Rotate and Scale and got stuck; `CharacterEditorModeSystem.isWorkedIn` stops it.
+- **Repaired on the way:** the mesh tabs refused every model on the item rig since races gained a `species`.
+
 ## Recent work (233, editor tools, first half)
 
 - View controls, sculpt brushes (Clay, Grab, Mask), weight heat colors, element picking, Loop Cut, Inset, Bevel, Edge
   Slide, Bridge, typed transforms, and keyboard bone editing with Mirror. Keys are data in
   `shortcuts/CharacterEditor.arpg` and `shortcuts/Tools.arpg`. Meshes can hold hand-set normals (`authored_normals`)
   and name the part each face belongs to (`stamps`, `quad_stamps`); nothing writes parts yet.
-- **Next half:** body parts as stamps (cut, swap, update), animation posing keys, UV and painting, panels. The code
-  guides and the owner's guide for all of it come with that half.
+- The code guides and the owner's guide (`docs/EditorControls.docx`) for both halves came with the second half.
+
+## Recent work (234, editor tools, second half)
+
+- **A body is made of stamps.** Every face names its part; Body Parts (Tools tab of Mesh and Sculpt) cuts parts into
+  stamps and puts stamps back. Aim a stamp at the same part to swap it, or where it is missing to fill the gap. The
+  twelve
+  Humanoid stamps are cut from the new bodies: save the parts again whenever a body, its rig or its clips change.
+- **Animation:** `G` `R` `S` posing with axes and typed numbers, whole-pose key, copy, paste and mirror, ghosts and the
+  motion path, stepping between keys.
+- **Painting and images:** Ctrl erases, Shift lays a line, Alt picks a colour. **UV Editor:** the whole part shows when
+  nothing is selected; `G` `R` `S`. **Hair:** drawing with nothing open starts a groom.
+- **World:** placements undo and redo, the selection box works on the globe, Follow and the planners' values are in
+  Properties, a position off the world is refused (it crashed).
+- **Everywhere:** the last thing a tool said shows whole in the hint bar, typed values replace the old one, a click that
+  closes a dialog stays out of the canvas, mouse movement no longer gets lost on a slow frame, panel text no longer
+  blinks when a panel refreshes.
+- **Seen working in the running editor:** head, arm and torso swaps with undo, saving all parts and updating the body
+  from
+  them (nothing changes), posing and keying, painting, UV and hair gestures, a new image, placing, turning, deleting and
+  undoing in the world. **Not tried by hand:** Shift and Ctrl with the middle button, picking in the flat view, bridging
+  loops of different counts, Alt clearing a bone's position or scale, laying a missing part on a cut body.
+- **Known and small:** a crowded hint bar runs past its end; the Stamps panel shows one row in a very small dock; the
+  Biome Planner's and Ship Viewer's few buttons are still inside their windows; a stamp's mesh reads as raw data in
+  Properties; image layers have no blend modes.
+
+## Recent work (234, planets in the editor)
+
+- **Picking a planet no longer crashes.** The map asked for thousands of pictures at once for every planet but
+  TerraArcana and ran out of memory (`docs/MapPipeline.md`, Traps). All nine open, in the menu and in a game.
+- **No more false red marks** in the Hierarchy: the checker did not know the blocks the game builds from two-sided
+  kinds, such as "White Plaster Wall Lined Oak Planks" (`pairs` in a schema, `docs/ARPG.md`). It also refused to save
+  the buildings using them.
+- **World Map:** opens the planet being played on by itself, follows the player from planet to planet, and zooms out to
+  the star system with names, paths and the player; a click on a planet there opens it (`docs/EditorWorld.md`).
+- **Globes turn by the ground:** a drag keeps the point pressed under the pointer, the wheel closes on the pointer.
+- **Seen in the running editor:** all of it, on TerraArcana, Mars, Jupiter, Saturn and Neptune. A player out in space
+  was tried with a stand-in place, not a ship flown there by hand.
 
 ## Recent work (233, village fixes)
 
@@ -71,7 +170,8 @@ this file before every delivery and send it with the zip.
   landed, and back. The change of ground took 4 ms on the last crossing, because out in space the old planet's chunks
   and far hills are already let go a few a frame.
 - **Benchmark base** moved, for the planets alone, to generation `0828887542e70e93`, meshing `8063acd09669ad1c`: new
-  blocks and biomes shift the ids the checksum hashes. Hashed by block and biome name, the corpus is identical to 232's, at the same speed.
+  blocks and biomes shift the ids the checksum hashes. Hashed by block and biome name, the corpus is identical to
+  232's, at the same speed.
 - **Not yet seen on screen:** the comets and meteor showers, and most planets by daylight. Mars and Jupiter were
   walked. Colors of the others may want the owner's eye.
 - **Offered to the owner, not decided:** native rocks and soils for the rocky planets (only Metallic Hydrogen and
@@ -94,37 +194,16 @@ this file before every delivery and send it with the zip.
   longhouse, townhouse, tavern, watchtower, farm, smithy, chapel, Fachwerk house, burgher's house and inn, cabin, and
   the desert house, courtyard house and tavern. Highland and Desert architectures. Canyon trial pieces in
   `constructs/canyon/` (`open_to_sky`), joined at random like any dungeon.
-- **Not yet seen in a world:** nothing from 231 or 232 has been looked at on screen. Walking a village, a desert, a
-  highland, a road, a river and a canyon is the first check worth making.
 
 ## Next
 
-1. **Architecture gating (owner's model, decided).** An architecture is what dresses a structure: every structure
-   lays its blocks through slots, so one structure is built in any style without stored copies. Each biome lists
-   the architectures it allows; each structure lists the architectures it occurs in naturally; a site draws only
-   structures listing its architecture, so desert houses never stand in a forest and tudor houses never in a
-   desert. The drafting table may place any. To do:
-   - A structure `architectures` list, and tag pools filtered by the site's architecture
-     (`ConstructManager.drawConstruct`; pools are per tag today).
-   - Remove delivery 232's architecture `roles` map (`ArchitectureData.resolveTag`, `ARCHITECTURE_KEY_ROLES`, the
-     schema field) and the `desert_house` and `desert_tavern` tags: the desert buildings become `house` and `tavern`
-     listing Desert; tudor and fachwerk buildings list their own and Highland as the owner wants.
-   - Slot the unslotted blocks: away Camp, GardenPlot, LeanTo, SnowShelter, Woodshed; caves MinersCamp,
-     SmugglersCove; tudor Well.
-   - Every architecture fills every slot a structure uses: `dungeon/*` (none fill it), `canyon/*` (Desert only),
-     `path/*`, `road/*`, `street/*` (patchy). Redo the audit by decoding every construct and architecture and
-     comparing slots.
-   - Desert versions of the shared buildings (chapel, smithy, farm, watchtower, windmill and the rest), listing
-     Desert, if the owner wants them.
-2. **Progression's missing systems (owner's call, decided).** Deeds other than kills, professions granted by the
+1. **Progression's missing systems (owner's call, decided).** Deeds other than kills, professions granted by the
    world, and trade practice outside skills have no system to start them (their entry points were removed as having
    no caller: `awardExperience`, `practiceTrade`, `performDeed`, `grantProfession`; the branch logic stays). Shops
    and trade, theft and the law, quests, titles and recruitment were never built; 12 of 21 professions are
    unreachable until then. Also: a shopkeeper reacting to items dropped in their shop, blueprint unlocks for the
    drafting table (a design copied into the player's table library), and the flight benchmark's start moving to a
    settlement. Design each system with the owner, then build.
-3. **Canyon variety (offered, not decided):** small random changes inside each piece, pieces that step deeper,
-   side exits that climb back to the surface, more piece kinds (slot canyon, natural arch, waterfall pool).
 
 ## Standing decisions
 

@@ -23,7 +23,7 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 | Folder | Holds |
 |---|---|
 | `worldmanager/`, `world/` | `WorldManager` (world palette, active world, live hand placements and player structures, virtual worlds), `WorldLoader`, `WorldBuilder` (world PNG, height layer, companion file), `WorldShapeBufferSystem` (world shape UBO); `WorldData`, `WorldHandle`, `WorldShape`, `WorldPlacementKind`, `WorldPlacementStruct`, `WorldEditRegionStruct`, the globe Structs (`GlobeCapStruct`, `GlobeChartStruct`, `GlobeFrameStruct`, `GlobeTexelStruct`), and the shared scratch and position records the utilities use (`WorldPositionStruct`, `SurfacePointStruct`, `TerrainFeatureStruct`, `LatticePointStruct`, `PlacementLatticeStruct`, `ScatterLatticeStruct`, `FrameTransformStruct`, `GlobeViewStruct`, `WorldImagePointStruct`, `TickQuadrant`) |
-| `blockmanager/`, `block/` | `BlockManager` (block palette, geometry type table, storage pool), `BlockLoader`, `BlockBuilder`, `BlockBufferSystem` (face tile and axis mode UBO), `BlockPlacementSystem` (the one entry for block edits); `BlockData`, `BlockHandle`, `BlockRotationType`, `BlockSide` (a two-sided block's outside or inside), `SubBlockShape`, the subchunk palettes (`BlockPaletteHandle`, `BlockTypePaletteHandle`, `SubBlockPaletteHandle`, `LiquidBlockPaletteHandle`), `BlockStoragePoolStruct` |
+| `blockmanager/`, `block/` | `BlockManager` (block palette, geometry type table, storage pool), `BlockLoader`, `BlockBuilder`, `BlockPlacementSystem` (the one entry for block edits); `BlockData`, `BlockHandle`, `BlockRotationType`, `BlockSide` (a two-sided block's outside or inside), `SubBlockShape`, the subchunk palettes (`BlockPaletteHandle`, `BlockTypePaletteHandle`, `SubBlockPaletteHandle`, `LiquidBlockPaletteHandle`), `BlockStoragePoolStruct` |
 | `coveringmanager/`, `covering/` | `CoveringManager` (covering palette, all loaded in `awake()`), `CoveringLoader`, `CoveringBuilder`, `CoveringBufferSystem` (covering tile table UBO); `CoveringData`, `CoveringHandle` |
 | `liquidmanager/` | `LiquidManager` (flow ticks, wakes, chunk claims), `LiquidFlowBranch`, `LiquidBasinBranch` (still bodies and permanence), `LiquidTideBranch` (re-levels the sea), `LiquidCellStruct`, `LiquidVisitedStruct` |
 | `gridmanager/`, `grid/`, `gridslot/` | `GridManager` (grid factory, slot rebuilds, render settings push), `GridBuildSystem`; `GridInstance` (one per window: slots, active chunk, ranges, chart), `GridRangeStruct`, `WaterTargetStruct`; `GridSlotHandle`, `GridSlotDetailLevel` |
@@ -127,12 +127,20 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   entries of their own and fade over `TREE_FADE_SECONDS` when redrawn.
 
 - **Constructs:** `ConstructManager` resolves every construct in `awake()` and publishes an immutable name-sorted
-  snapshot with one pool per type and tag, so workers walk them lock-free. `ConstructBuilder` is the one parse for a
+  snapshot with one pool per type, tag and architecture (`ConstructTagStruct`, `ConstructPoolStruct`), so workers walk
+  them lock-free. `ConstructBuilder` is the one parse for a
   file, a live edit and a player's kept structure; a drawn construct builds through `ConstructDrawingBranch`, which
   lays floors a whole block thick, and also keeps per block and role the way its outside faces (walls out to open ground, partitions where rooms lie both
   sides, roofs down their slope, gables out past the roof), turning two-sided materials to suit. A construct
   `open_to_sky` keeps `openTopOffsetY`, the top of every column it tops with air, and `ConstructStampBranch.openToSky()`
-  clears from there up through the ground. Roles are drawn through `ArchitectureHandle.resolveTag()`. A chunk's
+  clears from there up through the ground, laying no solid block above it where the cell is empty. Clearing goes to
+  `WorldGenerationManager.getColumnSurfaceTopY()`, never the ground height: a smooth surface carries a half block cap
+  one above it, which would hang in the air. Parts laid by chance follow the certain blocks (`getCertainBlockCount()`,
+  `getParts()`); whoever walks a construct's blocks walks the certain ones, then each part
+  `ConstructPlacementUtility.isPartLaid()` says is laid. Footprint, open tops and floor cells read certain blocks only.
+  Residents and their belongings stand on floor cells; a construct `open_to_sky` keeps only its lowest floor's, so
+  nobody stands on a canyon's ledges.
+  Roles are drawn by `ConstructManager.drawConstruct()` for the site's architecture, never by tag alone. A chunk's
   share goes through `ConstructManager` only: self-placed by frequency, by hand (`ConstructPlacementBranch`) or on a
   layout's lot, each stamped by `ConstructStampBranch` (blocks in their architecture's slots, furnishing, spawns, storm
   damage). A live edit throws a catchable `InternalException` and leaves the old data in place.
@@ -142,7 +150,9 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   step whose odds fall short; all plan state (hub, anchor, ring, streets, exits, gates, dungeon exits) lives in
   `SettlementPlanAsyncContainer`. The planner grows a `LayoutDraftStruct`, fitting every lot through `LayoutManager`
   (a terraced lot stands on its own ground within `LAYOUT_LOT_TERRACE_BLOCKS` of its street), and seals it into an
-  immutable `LayoutPlanStruct`; laying, distant surface and claims then go through `LayoutManager` alone. Free sites
+  immutable `LayoutPlanStruct`. `SettlementLotsBranch` fits every leading role from the first street on before the fill
+  role takes what is left, so an inn or a smithy is never crowded out by houses. A lot `open_to_sky` owns all the height
+  above it and stands only on dry ground; laying, distant surface and claims then go through `LayoutManager` alone. Free sites
   grow only `FREE` layouts. `SettlementManager` settles a cell's site, plan and roads on first request (`SettlementCacheBranch`) and
   raises its revision on any layout edit; a hand placement is planned afresh and never cached.
 - **Roads:** `RoadManager.routePath()` routes a road over the land (`RoadRouteBranch`, sampling bare land only, never
@@ -203,8 +213,9 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
 - `MegaStreamManager.resolveMegaForChunk` touches a shared, unlocked registry: main thread only.
 - Never save a block or covering ID; IDs differ between runs.
 - `ChunkData` and `MegaData` link their required and next stages in a static block after every constant exists.
-- The block face axis modes are `ENGINE_` tokens read by `TiledSampling.glsl`; keep them in step with
-  `BlockBufferSystem`.
+- A face's texture lies on the plane of its world normal (`TiledSampling.glsl`), never the texture face's: a turned
+  block shows its north texture on an east face, and the wrong plane smears it. The encoded face gives only the spin.
+- `ConstructDrawingBranch` packs open cells a border wider than drawn ones; read them back with `toOpenU`, `toOpenV`.
 - Biomes, cave biomes and trees must all be loaded before the first chunk generates: the streaming threads only read.
 - Anything derived from the biome field checks `BiomeManager.getRevision()`; a cache keyed without it goes stale.
 - A `TreeImpostorStruct`'s atlases are gone once uploaded: write the impostor file before `applyImpostor()`, never

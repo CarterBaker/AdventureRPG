@@ -224,11 +224,21 @@ public class CharacterViewPanelSystem extends SystemPackage {
 
             if (header)
                 setText(
-                element, CharacterEditorSetting.CHARACTER_VIEW_FOLD_ELEMENT,
-                characterViewPanelStruct.isFolded(characterViewRowStruct.getLabel())
-                        ? MenuSetting.HIERARCHY_COLLAPSED_MARKER
-                        : MenuSetting.HIERARCHY_EXPANDED_MARKER);
+                        element, CharacterEditorSetting.CHARACTER_VIEW_FOLD_ELEMENT,
+                        resolveFoldMarker(characterViewPanelStruct, characterViewRowStruct));
         });
+    }
+
+    private String resolveFoldMarker(
+            CharacterViewPanelStruct characterViewPanelStruct,
+            CharacterViewRowStruct characterViewRowStruct) {
+
+        if (!characterViewPanelStruct.holdsRowsUnder(characterViewRowStruct))
+            return "";
+
+        return characterViewPanelStruct.isFolded(characterViewRowStruct.getLabel())
+                ? MenuSetting.HIERARCHY_COLLAPSED_MARKER
+                : MenuSetting.HIERARCHY_EXPANDED_MARKER;
     }
 
     private void refreshValues(

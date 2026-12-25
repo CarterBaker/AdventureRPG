@@ -82,6 +82,10 @@ public class ConductHandle extends HandlePackage {
         deedCounts[deedID]++;
     }
 
+    public void setDeedCount(short deedID, int count) {
+        deedCounts[deedID] = count;
+    }
+
     // Accessible \\
 
     public long getIdentity() {

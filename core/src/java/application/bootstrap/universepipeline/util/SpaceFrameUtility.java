@@ -1,5 +1,6 @@
 package application.bootstrap.universepipeline.util;
 
+import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.matrices.Matrix3Double;
@@ -10,7 +11,8 @@ public final class SpaceFrameUtility extends EngineUtility {
     /*
      * The turns between the frames of a star system: a planet's equator
      * against the plane the planets circle in, its spinning ground against its
-     * equator, and any frame against another, with the small rotations a
+     * equator, the path it keeps round its star (which way it leans to its
+     * nearest pass and how far, and its width beside the star), and any frame against another, with the small rotations a
      * ship's deck makes to stay level over a planet or to follow its bow. A
      * frame is a matrix whose columns are its own axes seen from the system.
      */
@@ -39,6 +41,18 @@ public final class SpaceFrameUtility extends EngineUtility {
                 -sinSpin, 0.0, cosSpin,
                 cosSpin, 0.0, sinSpin,
                 0.0, 1.0, 0.0);
+    }
+
+    public static void resolvePath(PlanetOrbitStruct planetOrbitStruct, double astronomicalUnit, Vector3Double out) {
+
+        double eccentricity = planetOrbitStruct.getEccentricity();
+        double heading = (planetOrbitStruct.getPerihelion() - planetOrbitStruct.getEquinox())
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE + planetOrbitStruct.getLongitude();
+
+        out.set(
+                -Math.cos(heading) * eccentricity,
+                -Math.sin(heading) * eccentricity,
+                planetOrbitStruct.getDistance() * astronomicalUnit * (1.0 - eccentricity * eccentricity));
     }
 
     // Turn \\

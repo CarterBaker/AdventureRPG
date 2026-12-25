@@ -1,12 +1,15 @@
 package application.bootstrap.worldpipeline.worlditemmanager;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
+import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -51,6 +54,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     // Internal
     private ItemDefinitionManager itemDefinitionManager;
     private ItemManager itemManager;
+    private ItemModelManager itemModelManager;
     private LootTableManager lootTableManager;
     private ItemRotationBufferSystem itemRotationBufferSystem;
     private WorldItemRenderSystem worldItemRenderSystem;
@@ -75,6 +79,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemManager = get(ItemManager.class);
+        this.itemModelManager = get(ItemModelManager.class);
         this.lootTableManager = get(LootTableManager.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
         this.worldItemRenderSystem = get(WorldItemRenderSystem.class);
@@ -299,10 +304,12 @@ public class WorldItemPlacementSystem extends SystemPackage {
         if (itemInstance == null) {
 
             itemInstance = itemManager.createItem(worldItemInstance.getItemDefinitionHandle());
+            itemInstance.setLook(worldItemInstance.getLook());
 
             if (worldItemInstance.getLootTableID() != LootSetting.LOOT_TABLE_NONE)
                 lootTableManager.fillContainer(itemInstance, worldItemInstance.getLootTableID(),
-                        resolveLootSeed(worldItemInstance));
+                        resolvePlaceSeed(worldItemInstance.getChunkCoordinate(),
+                                worldItemInstance.getPackedPosition()));
         }
 
         worldItemInstance.setItemInstance(itemInstance);
@@ -311,10 +318,8 @@ public class WorldItemPlacementSystem extends SystemPackage {
         return itemInstance;
     }
 
-    private long resolveLootSeed(WorldItemInstance worldItemInstance) {
+    private long resolvePlaceSeed(long chunkCoordinate, long packedPosition) {
 
-        long chunkCoordinate = worldItemInstance.getChunkCoordinate();
-        long packedPosition = worldItemInstance.getPackedPosition();
         long chunkSeed = BiomeFieldUtility.hashCell(
                 worldStreamManager.getActiveWorldHandle().getSeed() ^ LootSetting.LOOT_CONTAINER_SALT,
                 Coordinate2Long.unpackX(chunkCoordinate),
@@ -355,10 +360,30 @@ public class WorldItemPlacementSystem extends SystemPackage {
         WorldItemInstance worldItemInstance = create(WorldItemInstance.class);
 
         worldItemInstance.constructor(worldItemStruct, itemDefinitionHandle, chunkCoordinate, packedBlockCoordinate,
-                worldItemStruct.packedPosition, worldItemStruct.packedItem);
+                worldItemStruct.packedPosition, worldItemStruct.packedItem,
+                resolveLook(worldItemStruct, itemDefinitionHandle, chunkCoordinate),
+                itemModelManager.getMeshCount(itemDefinitionHandle));
         worldItemSpaceSystem.resolveBounds(worldItemInstance);
 
         return worldItemInstance;
+    }
+
+    private long resolveLook(
+            WorldItemStruct worldItemStruct,
+            ItemDefinitionHandle itemDefinitionHandle,
+            long chunkCoordinate) {
+
+        if (!itemDefinitionHandle.hasItemPattern())
+            return ItemSetting.ITEM_LOOK_DEFAULT;
+
+        if (worldItemStruct.itemInstance != null)
+            return worldItemStruct.itemInstance.getLook();
+
+        return worldItemStruct.kept != null
+                ? saveManager.restoreLook(worldItemStruct.kept, itemDefinitionHandle)
+                : itemDefinitionHandle.getItemPatternHandle().rollLook(
+                        resolvePlaceSeed(chunkCoordinate, worldItemStruct.packedPosition),
+                        ProgressionSetting.TIER_NONE);
     }
 
     // Utility \\

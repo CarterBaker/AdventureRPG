@@ -813,12 +813,13 @@ public class RecorderSetting {
     public static final int ENTRY_TIMELINE_TRACK = 12;
     public static final int ENTRY_MIXER_ROWS = 11;
     public static final int ENTRY_LANE_AREA = 13;
+    public static final int ENTRY_LANE_SCROLL = 14;
+    public static final int ENTRY_LANE_BODY = 15;
     public static final int ENTRY_LANE_STRIPES = 10;
     public static final float MIXER_PIXELS = 110f;
     public static final float TIMELINE_INSET_PIXELS = 12f;
     public static final float TRACK_TOP_PIXELS = -30f;
     public static final float TRACK_HEIGHT_PIXELS = 20f;
-    public static final float LANES_TOP_PIXELS = -56f;
     public static final float MIXER_GAP_PIXELS = 6f;
     public static final String FORMAT_TIMELINE_TITLE = "Timeline: %s";
     public static final String TEXT_TIMELINE_TITLE = "Timeline";

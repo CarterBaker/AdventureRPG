@@ -26,7 +26,8 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
   (`registerTitle`). Shown to the owner it says Entity, never Character (class names stay).
 - **Toolbar** (`menus/editor/EditorWindow.arpg`): File, Edit and Settings as square icons (`menus/FileIcon`,
   `menus/EditIcon`, `menus/GearIcon`), a divider, the menus, a divider, the search box centred, a divider, Layouts.
-  Menus lay out as equal cells (`StripLayoutUtility`, `EditorToolbarSystem`), shrinking then wrapping. Dropdown height
+  Menus are each as wide as their name (`StripLayoutUtility`, `EditorToolbarSystem`), shrinking together then
+  wrapping. Dropdown height
   is `"fit"` (`MenuBuilder`); a dropdown filled on opening is sized in the same call (`EditorBranch.fitLayoutList`).
   The sword (`menus/Sword`, `EditorSetting.WINDOW_ICON`) is every window's OS icon, set by `EditorFrameSystem`.
 - **Menus, in order** (`EditorSetting.MENU_BAR_MENU_ELEMENTS`): Tools (Data: Hierarchy, Properties, Layers; Canvas:
@@ -43,8 +44,9 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 - **Everything folded starts folded**; only what the owner opens is remembered. Every header row of a tool's rows
   folds (`toggleHeader`, marker `row_fold_label`) and folds hold while a panel lists other windows' rows.
 - **Text stays readable:** it shrinks no smaller than the Minimum Text Size setting, then ellipsizes. Docked panels
-  never split below `TabSetting.DOCK_PANEL_MIN_SIZE`. Tab strips go through `StripLayoutUtility`: full titles while
-  there is room, widest shrinking first (`resolveRowCap`), then wrapping (`resolveRowEnd`); never a second routine.
+  never split below `TabSetting.DOCK_PANEL_MIN_SIZE`. A new tab opens beside the tabs of its own `TabGroup` (window,
+  panel or strip). Tab strips go through `StripLayoutUtility`: full titles while there is room, widest shrinking first
+  (`resolveRowCap`), then wrapping (`resolveRowEnd`); never a second routine.
 
 ## The active window
 
@@ -56,20 +58,27 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 - A shared tab or menu acting on another window names it after its text in parentheses through
   `ActiveWindowManager.nameContext` ("Properties (Sculpt)", "Save (World Editor)"); never by hand.
 - The hint bar lists the active window's shortcuts for its canvas and tool from the `hint`s in its shortcut file,
-  rebuilt only when those change.
+  rebuilt only when those change. What a tool last did or refused takes the bar whole for a few seconds
+  (`EditorMessageManager`): a tool says it there, never only in a narrow status line.
 
 ## Viewports
 
 - Every 3D viewport creates `ViewCameraSystem` and its context implements `ViewCameraProvider` (its
   `ViewCameraSubject`, `getViewCameraShare`, `getViewCameraState`). Left drag orbits, right drag pans, wheel zooms. A
   tool takes a click only when it claims it (`EditorInputSystem.claim`/`takeClick`); the camera reads input in
-  `lateUpdate`. Anchored subjects (a globe) stay centred and both buttons turn them.
+  `lateUpdate`. Anchored subjects (a globe) stay centred and both buttons turn them. A subject with a surface is held
+  by the ground: the point pressed stays under the pointer as it drags, and the wheel closes on the point under it
+  (`ViewCameraSystem`, Surface). One that aims the view itself (`isAimed`) only zooms.
 - **Stacked tabs looking at the same kind of thing share one view** (`VIEW_CAMERA_SHARE_*`: Character for modelling,
   Item, Pose and Blend Preview; World; Voxel; one each for Ship, Tree and Material viewers; `NONE` only where nothing
   looks alike). The tab shown hands its view to those behind it (`ViewCameraSystem.shareStack`). Flat views share
-  through the same struct's plane (`setPlane`, `isPlaneMovedFrom`). A new kind of view adds a kind, never a camera.
+  through the same struct's plane (`setPlane`, `isPlaneMovedFrom`). A new kind of view adds a kind, never a camera. The
+  share is read every frame, so a view can keep itself for a while (the World Map while it follows the player).
 - Every such viewport also creates `ViewGizmoSystem` (`menus/editor/ViewGizmo.arpg`) after its menu system: the axis
   gizmo snaps and centres the view.
+- **The view answers any tool.** The middle button always turns the view, Shift with it slides, Ctrl with it zooms;
+  the numpad looks along the axes (1, 3, 7, Ctrl the other side), steps round (4, 6, 8, 2, 9), turns the flat view on
+  and off (5) and frames what is picked (Decimal) or all of it (Home), as Blender's does. The keys are `Tools.arpg`'s.
 - **Selections carry the transform gizmo** while Move, Rotate or Scale is the tool: red, green and blue handles at a
   fixed screen size, a press on one dragging along its axis. Character viewports create `CharacterGizmoSystem` before
   the systems that drag, each a `CharacterGizmoSource`; drawn through `CharacterViewRenderSystem.addGizmoSegment` and
@@ -91,6 +100,11 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 
 - **Every tool lives in the Tools tab** as an `EditorTool` on the window's `ToolCanvas`; one-off operations are
   `ToolActionStruct`s run through `ToolActionProvider` with the same key as their shortcut. Never a panel button.
+- **F pulls the brush's size and Shift+F its strength** in every window that strokes one, and a held Ctrl, Shift or Alt
+  means the same on every painting canvas: Ctrl erases or inverts, Shift smooths (sculpt, weights) or lays a straight
+  line from the last stroke (paint, images), Alt picks the colour under the pointer.
+- Groups of actions in the Tools tab fold under their title. A tool's keys that would clash (`G` Grab in sculpt, Fill
+  where a canvas fills) are kept apart by `canvases` in the shortcut file.
 - Every tool has a 16-pixel white emblem under `menus/tools/` named after it (`EditorTool.getIcon`).
 - Tool order on every canvas: Hand (the default, `ToolCanvas.getDefaultTool`), Brush, the rest. While the Hand is a
   window's tool every press is the view's (`isViewClicked`). Move always moves the selection.
@@ -99,8 +113,9 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 - **Brushes live in the Brushes tab**, never the Tools tab: every stroking tool, and Select where the canvas sizes a
   brush, stamps the one brush chosen. Brushes are Krita-like presets (round, square, diamond, turned, squashed, soft,
   hard, speckled) with stroke thumbnails; a new tip is a new `assets/brushes/` file, not code.
-- **Stamps live in the Stamps tab:** body-part tiles that arm the Sculpt Brush to place instead of stroke, or, for
-  the Image Editor, workspace `Stamps` pictures the Brush presses. It lists only what the last canvas takes.
+- **Stamps live in the Stamps tab:** body-part tiles that arm the Mesh and Sculpt tabs to place a part whatever tool is
+  in hand (Escape or another tool puts it down), or, for the Image Editor, workspace `Stamps` pictures the Brush
+  presses. It lists only what the last canvas takes.
 
 ## Values
 
@@ -108,13 +123,14 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
   live, in place. A switch is one click and filled while on; a choice of named settings is a drop-down. A tool option
   declares its kind in `ToolCanvas` (`ToolOptionKind`), picking its row template (`TEMPLATE_OPTION_ROWS`).
 - One slider path: `propertiespipeline/util/SliderUtility`; typed values go through the name dialog and the same setter.
+  The dialog opens with the old value selected: typing replaces it, Right or End keeps it, Ctrl+A selects it again.
 - Every slider has a range: a declared one, or a fixed count of the tool's own steps centred on the value.
 
 ## The Palette tab
 
-- Where a tool's choices are picked (`PaletteContext`, its systems in `propertiespipeline/propertiesmanager/`). A window implements `PaletteProvider` naming its
-  `PaletteContent`, followed through `PropertiesManager.getPalette`; a list palette implements `PaletteRowSource`
-  (`RowPaletteSystem`).
+- Where a tool's choices are picked (`PaletteContext`, its systems in `propertiespipeline/propertiesmanager/`). A window
+  implements `PaletteProvider` naming its `PaletteContent`, followed through `PropertiesManager.getPalette`; a list
+  palette implements `PaletteRowSource` (`RowPaletteSystem`).
 - Contents: `IMAGE`, the colour wheel (`ColorWheelSystem`) over the window's maps or parts, its sliders in Properties
   while the Palette was worked in last; `ROWS`, the list a tool picks from (gear, parts, bones, animations, entities,
   media and takes); `BIOMES`, a grid of biome swatches for a `BiomePaletteSource`, the chosen one selected in the
@@ -127,7 +143,10 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 
 - One shared tab (`editor.bootstrap.propertiespipeline`): a window implements `PropertiesProvider`, names its
   `PropertiesContent` and creates a `PropertiesSourceSystem`. `ROWS` are a tool window's settings (what is picked, then
-  the window's own); `INFO` is the Hierarchy's selected entry. A new kind is a new `PropertiesContent` and
+  the window's own); `INFO` is the Hierarchy's selected entry. A window with plain values and no row
+  templates of its own returns a `PropertyRowSource` from `PropertyRowProvider`: its rows use the tab's shared templates
+  (`PropertyRows.arpg`) and `PropertyRowBranch` (the World Map, the Camera and Settlement Planners).
+  A window's own settings go there, never on buttons inside it. A new kind is a new `PropertiesContent` and
   `PropertiesView`. Its status line works on the Hierarchy's selection; it takes no file actions of its own.
 - Info rows read as words, plain values before groups. Numbers slide, step and type; booleans, enums and references
   are choices stepped through every allowed value and still typed. A group in a list or map has a Copy button. Rows

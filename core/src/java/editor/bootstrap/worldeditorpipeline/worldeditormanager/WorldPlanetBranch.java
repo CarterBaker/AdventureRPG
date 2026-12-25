@@ -3,11 +3,14 @@ package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 import java.io.File;
 import java.io.IOException;
 
+import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.universepipeline.universemanager.UniverseManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -18,12 +21,14 @@ import engine.root.BranchPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class WorldPlanetBranch extends BranchPackage {
 
     /*
      * Holds the planet the editor's world tools work on: the one last picked
-     * in the Hierarchy, and none until one is picked. Its full map is asked
+     * in the Hierarchy, or, while none is, the one the game is being played
+     * on, found as the grid whose window holds a player out of the menus. Its full map is asked
      * for as long as it is shown. A new planet with no images yet is given
      * blank ones, all its first biome, so it can be painted at once; one that
      * cannot be shown yet says in the status line what it is missing.
@@ -34,6 +39,8 @@ class WorldPlanetBranch extends BranchPackage {
     private WorldManager worldManager;
     private UniverseManager universeManager;
     private BiomeManager biomeManager;
+    private WorldStreamManager worldStreamManager;
+    private PlayerManager playerManager;
     private WorldEditorManager worldEditorManager;
 
     // Planet
@@ -49,6 +56,8 @@ class WorldPlanetBranch extends BranchPackage {
         this.worldManager = get(WorldManager.class);
         this.universeManager = get(UniverseManager.class);
         this.biomeManager = get(BiomeManager.class);
+        this.worldStreamManager = get(WorldStreamManager.class);
+        this.playerManager = get(PlayerManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
     }
 
@@ -94,7 +103,54 @@ class WorldPlanetBranch extends BranchPackage {
         if (!worldManager.hasPlanetImages(planetName) && !paintBlank(planetName, infoEntryStruct.getArpg()))
             return;
 
-        this.worldHandle = worldManager.getWorldHandleFromWorldName(planetName);
+        open(worldManager.getWorldHandleFromWorldName(planetName));
+    }
+
+    void select(WorldHandle selectedWorldHandle) {
+        infoManager.selectEntry(
+                InfoSetting.INFO_SCHEMA_PLANETS, selectedWorldHandle.getWorldName(),
+                selectedWorldHandle.getWorldName());
+    }
+
+    // Play \\
+
+    GridInstance findPlayingGrid() {
+
+        ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
+
+        for (int i = 0; i < grids.size(); i++)
+            if (isPlaying(grids.get(i)))
+                return grids.get(i);
+
+        return null;
+    }
+
+    private boolean isPlaying(GridInstance gridInstance) {
+
+        if (gridInstance.getFocalEntity() == null || gridInstance.getWindowInstance() == null)
+            return false;
+
+        int windowID = gridInstance.getWindowInstance().getWindowID();
+
+        return playerManager.hasPlayerForWindow(windowID)
+                && !playerManager.isMenuViewForWindow(windowID)
+                && !playerManager.isCharacterPreview(windowID);
+    }
+
+    void adoptPlayed() {
+
+        if (worldHandle != null)
+            return;
+
+        GridInstance gridInstance = findPlayingGrid();
+
+        if (gridInstance != null && universeManager.hasPlanet(gridInstance.getWorldHandle().getWorldName()))
+            open(gridInstance.getWorldHandle());
+    }
+
+    private void open(WorldHandle openedWorldHandle) {
+
+        this.worldHandle = openedWorldHandle;
         this.open = worldManager.requestMap(worldHandle);
         worldEditorManager.adoptWorld(worldHandle);
     }

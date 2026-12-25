@@ -480,6 +480,11 @@ public class RiggedMeshStruct extends StructPackage {
         normalSurfaces.set(vertexIndex, packedSurface);
     }
 
+    public void clearNormalSurfaces() {
+        for (int v = 0; v < normalSurfaces.size(); v++)
+            normalSurfaces.set(v, 0);
+    }
+
     private void copyNormal(int fromVertex, int toVertex) {
 
         if (normals.isEmpty())

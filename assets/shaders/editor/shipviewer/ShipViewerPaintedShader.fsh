@@ -10,8 +10,10 @@ in vec2 vUV;
 flat in int vTile;
 in vec3 vModelPosition;
 in vec3 vViewPosition;
+in vec3 vNormalView;
 
 #include "items/includes/PaintedAlbedo.glsl"
+#include "items/includes/PaintedFacing.glsl"
 #include "editor/includes/ViewerLight.glsl"
 #include "includes/OrderedDither.glsl"
 
@@ -28,7 +30,5 @@ void main() {
     if (albedo.a < resolveDitherThreshold())
         discard;
 
-    vec3 normalView = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-
-    FragColor = vec4(albedo.rgb * resolveViewerLight(normalView, 1.0), 1.0);
+    FragColor = vec4(albedo.rgb * resolveViewerLight(faceViewer(vNormalView, vViewPosition), 1.0), 1.0);
 }

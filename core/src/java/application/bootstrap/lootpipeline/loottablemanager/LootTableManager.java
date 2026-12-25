@@ -12,6 +12,7 @@ import application.bootstrap.progressionpipeline.progressionmanager.ProgressionM
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.arpg.ArpgArrayStruct;
 import engine.util.mathematics.extras.WeightedTableUtility;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -227,6 +228,16 @@ public class LootTableManager extends ManagerPackage {
 
     public short getLootTableIDFromLootTableName(String lootTableName) {
         return getLootTableHandleFromLootTableName(lootTableName).getLootTableID();
+    }
+
+    public short[] getLootTableIDsFromLootTableNames(ArpgArrayStruct lootTableNamesArray) {
+
+        short[] lootTableIDs = new short[lootTableNamesArray.size()];
+
+        for (int i = 0; i < lootTableIDs.length; i++)
+            lootTableIDs[i] = getLootTableIDFromLootTableName(lootTableNamesArray.get(i).getAsString());
+
+        return lootTableIDs;
     }
 
     public LootTableHandle getLootTableHandleFromLootTableID(short lootTableID) {

@@ -8,6 +8,7 @@ import application.bootstrap.animationpipeline.animationmanager.AnimationManager
 import application.bootstrap.animationpipeline.util.AnimationCurveArpgUtility;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -60,7 +61,9 @@ class CharacterWorkspaceBranch extends BranchPackage {
      * game's worn meshes and listed in the item's worn models for the gender
      * named or every gender and the side named or either, in place of any it
      * held for the same rig, gender and side. The model's file stays in the workspace to be worked and
-     * imported again.
+     * imported again. The parts of an item pattern open here too, each the
+     * game's own mesh worked where it lies, so an item built from a pattern
+     * takes no import.
      */
 
     // Internal
@@ -184,6 +187,44 @@ class CharacterWorkspaceBranch extends BranchPackage {
         return characterDocumentInstance;
     }
 
+    // Item Patterns \\
+
+    CharacterDocumentInstance openItemPattern(String itemPatternName, ObjectArrayList<String> partMeshNames) {
+
+        for (int i = 0; i < partMeshNames.size(); i++) {
+
+            MeshHandle meshHandle = meshManager.getMeshHandleFromMeshName(partMeshNames.get(i));
+
+            if (!meshHandle.hasRig())
+                continue;
+
+            CharacterDocumentInstance characterDocumentInstance = create(CharacterDocumentInstance.class);
+
+            characterDocumentInstance.constructModel(
+                    toWorkspaceName(itemPatternName), itemPatternName, meshHandle.getRigHandle());
+            characterDocumentInstance.setPartMeshNames(partMeshNames);
+            showItemPart(characterDocumentInstance, meshHandle.getMeshName());
+            return characterDocumentInstance;
+        }
+
+        return null;
+    }
+
+    boolean showItemPart(CharacterDocumentInstance characterDocumentInstance, String partMeshName) {
+
+        MeshHandle meshHandle = meshManager.getMeshHandleFromMeshName(partMeshName);
+
+        if (!meshHandle.hasRig()) {
+            this.refusal = CharacterEditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + partMeshName;
+            return false;
+        }
+
+        characterDocumentInstance.showPart(
+                partMeshName, buildTemplate(meshHandle.getRigHandle().getRigName(), partMeshName));
+
+        return true;
+    }
+
     // Body \\
 
     boolean writeBody(CharacterDocumentInstance characterDocumentInstance, RiggedMeshStruct riggedMeshStruct) {
@@ -251,6 +292,9 @@ class CharacterWorkspaceBranch extends BranchPackage {
         ArpgObjectStruct gendersArpg = new ArpgObjectStruct();
 
         gendersArpg.add(genderName != null ? genderName : foundGenderName, toGender(gender, meshName));
+        raceArpg.addProperty(CharacterEditorSetting.CHARACTER_MODEL_FIELD_SPECIES, foundRaceArpg != null
+                ? foundRaceArpg.get(CharacterEditorSetting.CHARACTER_MODEL_FIELD_SPECIES).getAsString()
+                : CharacterEditorSetting.CHARACTER_MODEL_STANDALONE_SPECIES);
         raceArpg.add(CharacterEditorSetting.CHARACTER_MODEL_FIELD_GENDERS, gendersArpg);
         copyField(foundRaceArpg, raceArpg, CharacterEditorSetting.CHARACTER_MODEL_FIELD_EQUIPMENT);
 
@@ -594,7 +638,11 @@ class CharacterWorkspaceBranch extends BranchPackage {
     }
 
     boolean isImportItem(String itemName) {
-        return findItem(itemName) != null;
+
+        InfoEntryStruct itemInfoEntryStruct = findItem(itemName);
+
+        return itemInfoEntryStruct != null
+                && !ArpgUtility.hasString(itemInfoEntryStruct.getArpg(), ItemSetting.ITEM_DEFINITION_KEY_PATTERN);
     }
 
     String importItem(CharacterDocumentInstance characterDocumentInstance, String itemName) {

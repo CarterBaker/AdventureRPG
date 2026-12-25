@@ -34,6 +34,7 @@ class CharacterMeshPropertyBranch extends BranchPackage {
     private CharacterEdgeBranch characterEdgeBranch;
     private CharacterBridgeBranch characterBridgeBranch;
     private CharacterMaskBranch characterMaskBranch;
+    private CharacterStampBranch characterStampBranch;
 
     // Scratch
     private Vector3 centerScratch;
@@ -65,13 +66,15 @@ class CharacterMeshPropertyBranch extends BranchPackage {
         this.characterEdgeBranch = get(CharacterEdgeBranch.class);
         this.characterBridgeBranch = get(CharacterBridgeBranch.class);
         this.characterMaskBranch = get(CharacterMaskBranch.class);
+        this.characterStampBranch = get(CharacterStampBranch.class);
     }
 
     // Keys \\
 
     boolean handles(String keyName) {
         return isNumberKey(keyName) || isChoiceKey(keyName) || isActionKey(keyName)
-                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_PART);
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_MESH_PART)
+                || keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_NAME);
     }
 
     private boolean isNumberKey(String keyName) {
@@ -126,6 +129,9 @@ class CharacterMeshPropertyBranch extends BranchPackage {
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_BRIDGE,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_PART,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_SAVE_PARTS,
+                    CharacterEditorSetting.CHARACTER_EDITOR_KEY_UPDATE_PARTS,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE,
                     CharacterEditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE,
                     CharacterEditorSetting.CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE,
@@ -171,6 +177,9 @@ class CharacterMeshPropertyBranch extends BranchPackage {
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
+        if (keyName.equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_NAME))
+            return resolveDocument() != null ? characterStampBranch.getPartText(resolveDocument()) : "";
+
         if (isNumberKey(keyName))
             return CharacterViewUtility.formatNumber(getNumber(key));
 
@@ -178,14 +187,26 @@ class CharacterMeshPropertyBranch extends BranchPackage {
     }
 
     boolean isValueValid(String key, String text) {
-        return isNumberKey(CharacterViewUtility.getKeyName(key))
-                && hasTarget(key)
-                && CharacterViewUtility.isNumber(text);
+        return isPartName(key)
+                || isNumberKey(CharacterViewUtility.getKeyName(key))
+                        && hasTarget(key)
+                        && CharacterViewUtility.isNumber(text);
     }
 
     void setValue(String key, String text) {
-        if (isValueValid(key, text))
+
+        if (!isValueValid(key, text))
+            return;
+
+        if (isPartName(key))
+            characterStampBranch.setPart(resolveDocument(), text.trim());
+        else
             writeNumber(key, CharacterViewUtility.parseNumber(text));
+    }
+
+    private boolean isPartName(String key) {
+        return CharacterViewUtility.getKeyName(key).equals(CharacterEditorSetting.CHARACTER_EDITOR_KEY_PART_NAME)
+                && resolveDocument() != null && !characterSculptBranch.isTransforming();
     }
 
     void step(String key, int direction) {
@@ -564,6 +585,12 @@ class CharacterMeshPropertyBranch extends BranchPackage {
                     characterSculptBranch.deleteFaces(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE ->
                     characterSculptBranch.makeFace(characterMeshDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SELECT_PART ->
+                    characterStampBranch.selectParts(characterMeshDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_SAVE_PARTS ->
+                    characterStampBranch.saveParts(characterMeshDocumentInstance);
+            case CharacterEditorSetting.CHARACTER_EDITOR_KEY_UPDATE_PARTS ->
+                    characterStampBranch.updateParts(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_BRIDGE ->
                     characterBridgeBranch.bridge(characterMeshDocumentInstance);
             case CharacterEditorSetting.CHARACTER_EDITOR_KEY_MERGE ->

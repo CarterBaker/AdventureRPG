@@ -917,7 +917,8 @@ public class NpcManager extends ManagerPackage {
                 0f,
                 EngineSetting.CELL_CENTER_OFFSET - size.z * EngineSetting.HALF);
         WorldPositionUtility.settleChunk(entityInstance.getWorldHandle(), entityInstance.getWorldPositionStruct());
-        dress(entityInstance, npcHandle);
+        entityManager.dressEntity(entityInstance, npcHandle.getGearTableIDs(),
+                entityInstance.getConductHandle().getIdentity());
 
         int resident = npcTableStruct.add(
                 npcHandle,
@@ -1046,27 +1047,6 @@ public class NpcManager extends ManagerPackage {
 
     private float drawBody(EntityInstance entityInstance, long salt) {
         return BiomeFieldUtility.hash01(entityInstance.getConductHandle().getIdentity() ^ salt);
-    }
-
-    private void dress(EntityInstance entityInstance, NpcHandle npcHandle) {
-
-        short[] gearTableIDs = npcHandle.getGearTableIDs();
-        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
-        float luck = entityInstance.getStat(statManager.getLuckStatID());
-        long identity = entityInstance.getConductHandle().getIdentity();
-
-        for (int i = 0; i < gearTableIDs.length; i++) {
-
-            itemScratch.clear();
-            lootTableManager.drawLoot(
-                    gearTableIDs[i], identity ^ (EntitySetting.NPC_GEAR_SALT + i), entityInstance.getLevel(), luck,
-                    itemScratch);
-
-            for (int j = 0; j < itemScratch.size(); j++)
-                inventoryHandle.wear(itemScratch.get(j));
-        }
-
-        itemScratch.clear();
     }
 
     private void relateFamily(int resident, int other) {

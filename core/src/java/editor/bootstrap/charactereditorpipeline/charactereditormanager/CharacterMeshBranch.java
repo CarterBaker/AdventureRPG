@@ -389,6 +389,17 @@ class CharacterMeshBranch extends BranchPackage {
 
     // Accessible \\
 
+    boolean hasMeshFile(String meshName) {
+        return getMeshFile(meshName).isFile();
+    }
+
+    boolean isDirty(String meshName) {
+
+        CharacterMeshDocumentInstance characterMeshDocumentInstance = meshName2MeshDocument.get(meshName);
+
+        return characterMeshDocumentInstance != null && characterMeshDocumentInstance.isDirty();
+    }
+
     void collectDirtyDocuments(ObjectArrayList<CharacterMeshDocumentInstance> documents) {
         for (CharacterMeshDocumentInstance characterMeshDocumentInstance : meshName2MeshDocument.values())
             if (characterMeshDocumentInstance.isDirty())

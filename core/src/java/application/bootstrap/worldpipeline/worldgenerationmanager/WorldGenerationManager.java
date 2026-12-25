@@ -2003,6 +2003,16 @@ public class WorldGenerationManager extends ManagerPackage {
         return requireComputedColumn(chunkCoordinate).groundHeightBlocks[localZ * CHUNK_SIZE + localX];
     }
 
+    public int getColumnSurfaceTopY(long chunkCoordinate, int localX, int localZ) {
+
+        TerrainColumnAsyncContainer column = requireComputedColumn(chunkCoordinate);
+        int columnIndex = localZ * CHUNK_SIZE + localX;
+
+        return readMask(column.columnCapMask, columnIndex) == GeometrySetting.SUB_BLOCK_MASK_EMPTY
+                ? column.groundHeightBlocks[columnIndex]
+                : column.groundHeightBlocks[columnIndex] + 1;
+    }
+
     public int getColumnTideSurfaceLevels(long chunkCoordinate) {
         return requireComputedColumn(chunkCoordinate).tideSurfaceLevels;
     }

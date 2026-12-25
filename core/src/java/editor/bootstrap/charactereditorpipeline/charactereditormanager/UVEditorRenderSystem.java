@@ -245,9 +245,13 @@ public class UVEditorRenderSystem extends SystemPackage {
             }
         }
 
+        boolean everyCorner = faces.size() <= CharacterEditorSetting.U_V_EDITOR_CORNER_FACES_MAX;
+
         for (int i = 0; i < faces.size(); i++)
             for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(faces.getInt(i)); c++)
-                appendCorner(characterMeshDocumentInstance, faces.getInt(i), c);
+                if (everyCorner || characterMeshDocumentInstance.isCornerSelected(faces.getInt(i), c)
+                        || riggedMeshStruct.isCornerPinned(faces.getInt(i), c))
+                    appendCorner(characterMeshDocumentInstance, faces.getInt(i), c);
     }
 
     private void appendCorner(CharacterMeshDocumentInstance characterMeshDocumentInstance, int faceIndex, int corner) {

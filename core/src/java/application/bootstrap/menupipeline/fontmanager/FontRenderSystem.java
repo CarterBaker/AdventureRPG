@@ -13,13 +13,15 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class FontRenderSystem extends SystemPackage {
 
     /*
      * Feeds menu text into the shared composite render path. Keeps one composite buffer of glyph instances per window
      * and font, updated by submit() as MenuRenderSystem walks its elements and pushed to RenderManager clipped to the
-     * label's mask.
+     * label's mask. A released font's buffers live until the next frame, since text queued earlier in the frame has yet
+     * to be drawn from them.
      */
 
     // Internal
@@ -31,11 +33,19 @@ public class FontRenderSystem extends SystemPackage {
     // Font State
     private Int2ObjectOpenHashMap<Object2ObjectOpenHashMap<FontInstance, FontCompositeStruct>> windowID2FontState;
 
+    // Retired
+    private ObjectArrayList<CompositeBufferInstance> retiredCompositeBuffers;
+
     // Internal \\
 
     @Override
     protected void create() {
+
+        // Font State
         this.windowID2FontState = new Int2ObjectOpenHashMap<>();
+
+        // Retired
+        this.retiredCompositeBuffers = new ObjectArrayList<>();
     }
 
     @Override
@@ -45,6 +55,15 @@ public class FontRenderSystem extends SystemPackage {
         this.meshManager = get(MeshManager.class);
         this.compositeBufferManager = get(CompositeBufferManager.class);
         this.fontQuadMeshHandle = meshManager.getMeshHandleFromMeshName(MenuSetting.FONT_DEFAULT_MESH);
+    }
+
+    @Override
+    protected void update() {
+
+        for (int i = 0; i < retiredCompositeBuffers.size(); i++)
+            compositeBufferManager.dispose(retiredCompositeBuffers.get(i));
+
+        retiredCompositeBuffers.clear();
     }
 
     // Submit \\
@@ -100,11 +119,6 @@ public class FontRenderSystem extends SystemPackage {
                 stateMaskStruct, fBOInstance, windowInstance);
     }
 
-    // Draw \\
-
-    public void draw(WindowInstance windowInstance) {
-    }
-
     // Release \\
 
     public void release(FontInstance fontInstance) {
@@ -112,7 +126,7 @@ public class FontRenderSystem extends SystemPackage {
             FontCompositeStruct fontCompositeStruct = fontState.remove(fontInstance);
 
             if (fontCompositeStruct != null)
-                compositeBufferManager.dispose(fontCompositeStruct.compositeBufferInstance);
+                retiredCompositeBuffers.add(fontCompositeStruct.compositeBufferInstance);
         }
     }
 

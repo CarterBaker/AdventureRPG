@@ -4,8 +4,7 @@ import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
-import application.bootstrap.menupipeline.element.DimensionValueStruct;
-import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.PositionStepsStruct;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.SpeechLineUtility;
@@ -32,10 +31,8 @@ public class SpeechBubbleSystem extends SystemPackage {
      * so no bubble shows through a wall, floor or hill. Each frame
      * the speaker's head is placed relative to the player's chunk, the frame
      * the camera sees from, and projected through the camera; the bubble is
-     * moved to the nearest of SPEECH_BUBBLE_POSITION_STEPS across and up the
-     * screen, one nested element taking the step across and one the step up,
-     * so every position it can take is made once and placing it allocates
-     * nothing. A bubble's words are rewritten only when its slot's line changes.
+     * moved there through its PositionStepsStruct, one nested element taking
+     * the step across and one the step up, so placing it allocates nothing. A bubble's words are rewritten only when its slot's line changes.
      */
 
     // Internal
@@ -50,8 +47,7 @@ public class SpeechBubbleSystem extends SystemPackage {
     private boolean[] bubbleShown;
 
     // Steps
-    private DimensionVector2Struct[] acrossSteps;
-    private DimensionVector2Struct[] upSteps;
+    private PositionStepsStruct positionStepsStruct;
 
     // Scratch
     private Vector3 headScratch;
@@ -65,21 +61,8 @@ public class SpeechBubbleSystem extends SystemPackage {
     @Override
     protected void create() {
 
-        int steps = EntitySetting.SPEECH_BUBBLE_POSITION_STEPS;
-        DimensionValueStruct noneDimensionValueStruct = DimensionValueStruct.ofAbsolute(0f);
-
         // Steps
-        this.acrossSteps = new DimensionVector2Struct[steps + 1];
-        this.upSteps = new DimensionVector2Struct[steps + 1];
-
-        for (int step = 0; step <= steps; step++) {
-
-            DimensionValueStruct shareDimensionValueStruct =
-                    DimensionValueStruct.ofPercent(step * EngineSetting.PERCENT_MAX / steps);
-
-            acrossSteps[step] = new DimensionVector2Struct(shareDimensionValueStruct, noneDimensionValueStruct);
-            upSteps[step] = new DimensionVector2Struct(noneDimensionValueStruct, shareDimensionValueStruct);
-        }
+        this.positionStepsStruct = new PositionStepsStruct();
 
         // Scratch
         this.headScratch = new Vector3();
@@ -153,10 +136,11 @@ public class SpeechBubbleSystem extends SystemPackage {
         Vector3 screen = TransformUtility.transformProjected(viewProjection, head.x, head.y, head.z, screenScratch);
         MenuInstance menuInstance = bubbles[bubble];
 
-        menuInstance.getEntryPoint(EntitySetting.ENTRY_SPEECH_BUBBLE_ACROSS)
-                .setPositionOverride(acrossSteps[resolveStep(screen.x)]);
-        menuInstance.getEntryPoint(EntitySetting.ENTRY_SPEECH_BUBBLE_UP)
-                .setPositionOverride(upSteps[resolveStep(screen.y)]);
+        positionStepsStruct.place(
+                menuInstance.getEntryPoint(EntitySetting.ENTRY_SPEECH_BUBBLE_ACROSS),
+                menuInstance.getEntryPoint(EntitySetting.ENTRY_SPEECH_BUBBLE_UP),
+                screen.x * EngineSetting.HALF + EngineSetting.HALF,
+                screen.y * EngineSetting.HALF + EngineSetting.HALF);
 
         if (npcSpeechStruct.getRevision() != bubbleRevisions[bubble]) {
             bubbleRevisions[bubble] = npcSpeechStruct.getRevision();
@@ -219,13 +203,6 @@ public class SpeechBubbleSystem extends SystemPackage {
         float z = to.z - from.z;
 
         return x * x + y * y + z * z;
-    }
-
-    private int resolveStep(float ndc) {
-
-        int steps = EntitySetting.SPEECH_BUBBLE_POSITION_STEPS;
-
-        return Math.clamp(Math.round((ndc * EngineSetting.HALF + EngineSetting.HALF) * steps), 0, steps);
     }
 
     private void show(int bubble, boolean shown) {

@@ -205,28 +205,28 @@ public class InventoryRenderSystem extends SystemPackage {
         for (int i = 0; i < slots.size(); i++) {
 
             ContainerSlotStruct containerSlotStruct = slots.get(i);
-            ItemDefinitionHandle itemDefinitionHandle = containerSlotStruct.getItemInstance().getItemDefinitionHandle();
+            ItemInstance itemInstance = containerSlotStruct.getItemInstance();
 
             InventoryViewUtility.composeItemMatrix(
-                    containerMatrix, itemDefinitionHandle.getShape(), containerSlotStruct.getX(),
+                    containerMatrix, itemInstance.getItemDefinitionHandle().getShape(), containerSlotStruct.getX(),
                     containerSlotStruct.getY(), containerSlotStruct.getZ(), containerSlotStruct.getRotation(),
                     transform, transformScratch);
-            pushOverlayMesh(itemDefinitionHandle, viewProjection, ItemSetting.INVENTORY_TINT_NONE, windowInstance);
+            pushOverlayItem(itemInstance, viewProjection, ItemSetting.INVENTORY_TINT_NONE, windowInstance);
         }
 
         if (!inventorySessionInstance.isHolding() || inventorySessionInstance.getDropView() != inventoryViewStruct)
             return;
 
         InventoryHeldStruct inventoryHeldStruct = inventorySessionInstance.getHeld();
-        ItemDefinitionHandle itemDefinitionHandle = inventoryHeldStruct.getItemInstance().getItemDefinitionHandle();
+        ItemInstance itemInstance = inventoryHeldStruct.getItemInstance();
 
         InventoryViewUtility.composeItemMatrix(
-                containerMatrix, itemDefinitionHandle.getShape(), inventorySessionInstance.getDropX(),
+                containerMatrix, itemInstance.getItemDefinitionHandle().getShape(), inventorySessionInstance.getDropX(),
                 inventorySessionInstance.getDropY(), inventorySessionInstance.getDropZ(),
                 inventoryHeldStruct.getRotation(),
                 transform, transformScratch);
-        pushOverlayMesh(
-                itemDefinitionHandle, viewProjection,
+        pushOverlayItem(
+                itemInstance, viewProjection,
                 inventorySessionInstance.isDropValid()
                         ? ItemSetting.INVENTORY_TINT_VALID
                         : ItemSetting.INVENTORY_TINT_INVALID,
@@ -267,20 +267,25 @@ public class InventoryRenderSystem extends SystemPackage {
         for (int i = 0; i < slots.size(); i++) {
 
             ContainerSlotStruct containerSlotStruct = slots.get(i);
-            ItemDefinitionHandle itemDefinitionHandle = containerSlotStruct.getItemInstance().getItemDefinitionHandle();
+            ItemInstance itemInstance = containerSlotStruct.getItemInstance();
 
             InventoryViewUtility.composeItemMatrix(
-                    worldContainer, itemDefinitionHandle.getShape(), containerSlotStruct.getX(),
+                    worldContainer, itemInstance.getItemDefinitionHandle().getShape(), containerSlotStruct.getX(),
                     containerSlotStruct.getY(), containerSlotStruct.getZ(), containerSlotStruct.getRotation(),
                     transform, transformScratch);
-            pushWorldMesh(itemDefinitionHandle, windowInstance);
+            pushWorldItem(itemInstance, windowInstance);
         }
     }
 
-    private void pushWorldMesh(ItemDefinitionHandle itemDefinitionHandle, WindowInstance windowInstance) {
+    private void pushWorldItem(ItemInstance itemInstance, WindowInstance windowInstance) {
 
-        scratchTextureTileSetStruct.addAll(itemDefinitionHandle.getMeshHandle().getTiles());
-        pushWorldMesh(itemDefinitionHandle.getMeshHandle().getMeshData(), windowInstance);
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
+
+        itemModelManager.collectTiles(itemDefinitionHandle, itemInstance.getLook(), scratchTextureTileSetStruct);
+
+        for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++)
+            pushWorldMesh(itemModelManager.getMeshHandle(itemDefinitionHandle, itemInstance.getLook(), mesh)
+                    .getMeshData(), windowInstance);
     }
 
     private void pushWorldMesh(MeshData meshData, WindowInstance windowInstance) {
@@ -381,20 +386,24 @@ public class InventoryRenderSystem extends SystemPackage {
             Vector4 tint,
             WindowInstance windowInstance) {
 
-        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
-
-        InventoryViewUtility.composeIconMatrix(centerX, centerY, size, itemDefinitionHandle.getShape(), transform);
-        pushOverlayMesh(itemDefinitionHandle, iconProjection, tint, windowInstance);
+        InventoryViewUtility.composeIconMatrix(
+                centerX, centerY, size, itemInstance.getItemDefinitionHandle().getShape(), transform);
+        pushOverlayItem(itemInstance, iconProjection, tint, windowInstance);
     }
 
-    private void pushOverlayMesh(
-            ItemDefinitionHandle itemDefinitionHandle,
+    private void pushOverlayItem(
+            ItemInstance itemInstance,
             Matrix4 projection,
             Vector4 tint,
             WindowInstance windowInstance) {
 
-        scratchTextureTileSetStruct.addAll(itemDefinitionHandle.getMeshHandle().getTiles());
-        pushOverlayMesh(itemDefinitionHandle.getMeshHandle().getMeshData(), projection, tint, windowInstance);
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
+
+        itemModelManager.collectTiles(itemDefinitionHandle, itemInstance.getLook(), scratchTextureTileSetStruct);
+
+        for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++)
+            pushOverlayMesh(itemModelManager.getMeshHandle(itemDefinitionHandle, itemInstance.getLook(), mesh)
+                    .getMeshData(), projection, tint, windowInstance);
     }
 
     private void pushOverlayMesh(MeshData meshData, Matrix4 projection, Vector4 tint, WindowInstance windowInstance) {

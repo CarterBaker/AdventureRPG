@@ -255,12 +255,6 @@ class NpcBuilder extends BuilderPackage {
         if (!ArpgUtility.hasArray(arpg, EntitySetting.NPC_KEY_GEAR))
             return new short[0];
 
-        ArpgArrayStruct gearArpg = arpg.getAsArray(EntitySetting.NPC_KEY_GEAR);
-        short[] gearTableIDs = new short[gearArpg.size()];
-
-        for (int i = 0; i < gearTableIDs.length; i++)
-            gearTableIDs[i] = lootTableManager.getLootTableIDFromLootTableName(gearArpg.get(i).getAsString());
-
-        return gearTableIDs;
+        return lootTableManager.getLootTableIDsFromLootTableNames(arpg.getAsArray(EntitySetting.NPC_KEY_GEAR));
     }
 }

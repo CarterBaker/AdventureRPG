@@ -97,7 +97,8 @@ public class CharacterEditorEdgeSystem extends SystemPackage {
             return;
         }
 
-        if (!characterEditorManager.isEdgeTool() || !characterEditorMeshViewSystem.hasActiveDocument()
+        if (!characterEditorManager.isEdgeTool() || characterEditorManager.armsStamp()
+                || !characterEditorMeshViewSystem.hasActiveDocument()
                 || !editorInputSystem.isPointerOver() || viewCameraSystem.isDragging()) {
             this.hoveredFace = EngineSetting.INDEX_NOT_FOUND;
             this.hoveredRevision = EngineSetting.INDEX_NOT_FOUND;

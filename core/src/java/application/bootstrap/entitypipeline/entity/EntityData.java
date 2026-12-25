@@ -9,13 +9,11 @@ import engine.util.mathematics.vectors.Vector3;
 public class EntityData extends DataPackage {
 
     /*
-     * Immutable entity template loaded from ARPG: size, weight and eye level
-     * ranges, behavior, the weapon its own body fights with when its hands
-     * hold nothing it can wield, and the race it is made of, which it
-     * requires. The race holds the genders a being of it may be made as and
-     * the character model each requires — mesh, rig, material and animation
-     * tree — with its appearance, equipment anchors and model height, so
-     * every template of one race shares them.
+     * Immutable entity template loaded from ARPG: size, weight and eye level ranges, behavior, the weapon its own body
+     * fights with when its hands hold nothing it can wield, and the race it is made of, which it requires, and the
+     * loot tables a new being of it starts dressed from. The race holds the genders a being of it may be made as and
+     * the character model each requires — mesh, rig, material and animation tree — with its appearance, equipment
+     * anchors and model height, so every template of one race shares them.
      */
 
     // Size
@@ -36,6 +34,9 @@ public class EntityData extends DataPackage {
     // Race
     private final RaceHandle raceHandle;
 
+    // Outfit
+    private final short[] outfitTableIDs;
+
     // Constructor \\
 
     public EntityData(
@@ -46,7 +47,8 @@ public class EntityData extends DataPackage {
             float eyeLevel,
             String behaviorName,
             short weaponID,
-            RaceHandle raceHandle) {
+            RaceHandle raceHandle,
+            short[] outfitTableIDs) {
 
         // Size
         this.sizeMin = sizeMin;
@@ -65,6 +67,9 @@ public class EntityData extends DataPackage {
 
         // Race
         this.raceHandle = raceHandle;
+
+        // Outfit
+        this.outfitTableIDs = outfitTableIDs;
     }
 
     // Utility \\
@@ -116,6 +121,10 @@ public class EntityData extends DataPackage {
 
     public String getBehaviorName() {
         return behaviorName;
+    }
+
+    public short[] getOutfitTableIDs() {
+        return outfitTableIDs;
     }
 
     public short getWeaponID() {

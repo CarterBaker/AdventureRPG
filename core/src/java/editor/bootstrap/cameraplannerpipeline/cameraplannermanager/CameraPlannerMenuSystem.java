@@ -18,14 +18,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class CameraPlannerMenuSystem extends SystemPackage {
 
     /*
-     * Opens the Camera Planner toolbar and its two columns. The camera
-     * column lists every camera of the active world, one row each with a
-     * swatch in the camera icon's color and its name and coordinates, under
-     * how many the main menu picks from; the view column shows the picked
-     * camera and the design's view above the buttons that step and type it.
-     * The picked row is highlighted and every row carries its index. The
-     * list is rebuilt only when the planner's rows change, and the labels
-     * only when the planner changes.
+     * Opens the Camera Planner's list of every camera of the active world,
+     * one row each with a swatch in the camera icon's color and its name and
+     * coordinates, under how many the main menu picks from. The picked row is
+     * highlighted and every row carries its index. Its view is edited in the
+     * Properties tab. The list is rebuilt only when the planner's rows
+     * change, and the labels only when the planner changes.
      */
 
     // Internal
@@ -104,8 +102,6 @@ public class CameraPlannerMenuSystem extends SystemPackage {
 
         setEntryText(CameraPlannerSetting.ENTRY_STATUS, cameraPlannerManager.getStatusText());
         setEntryText(CameraPlannerSetting.ENTRY_COUNT, cameraPlannerManager.describeCount());
-        setEntryText(CameraPlannerSetting.ENTRY_DESIGN, cameraPlannerManager.describeView());
-        setEntryText(CameraPlannerSetting.ENTRY_EDITED, cameraPlannerManager.describeEdited());
     }
 
     private void setEntryText(int entry, String text) {

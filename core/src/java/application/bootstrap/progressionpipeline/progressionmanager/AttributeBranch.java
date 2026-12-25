@@ -19,7 +19,8 @@ class AttributeBranch extends BranchPackage {
      * creation caps them. spendByWeights() spends every unspent point at once
      * the way an NPC grows: each point to whichever weighted attribute lags
      * furthest behind its share, so the spread follows the weights however
-     * many points there are, or evenly when no weights are given.
+     * many points there are, or evenly when no weights are given. restore()
+     * puts back an attribute as a save kept it.
      */
 
     // Stage \\
@@ -75,6 +76,16 @@ class AttributeBranch extends BranchPackage {
         progressionHandle.markChanged();
 
         return true;
+    }
+
+    // Restore \\
+
+    void restore(EntityInstance entityInstance, short attributeID, int value) {
+
+        ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
+
+        progressionHandle.setAttribute(attributeID, Math.max(ProgressionSetting.ATTRIBUTE_START, value));
+        progressionHandle.markChanged();
     }
 
     // Spend \\

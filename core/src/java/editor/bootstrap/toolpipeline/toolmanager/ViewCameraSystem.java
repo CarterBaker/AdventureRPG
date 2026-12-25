@@ -1,6 +1,7 @@
 package editor.bootstrap.toolpipeline.toolmanager;
 
 import application.kernel.inputpipeline.input.RawInputHandle;
+import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
@@ -14,6 +15,7 @@ import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
+import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ViewCameraSystem extends SystemPackage {
@@ -34,9 +36,12 @@ public class ViewCameraSystem extends SystemPackage {
      * distance so nothing close to the lens is clipped. A subject with a
      * surface is framed from that surface: the distance is the camera's
      * height above it, zooming closes on the ground down to a sliver of a
-     * radius without passing through it, and an orbit turns slower the lower
-     * the camera stands, so the ground under the pointer keeps pace with it,
-     * as globe viewers navigate. An anchored subject (the World Editor's and
+     * radius without passing through it, and a drag takes hold of the ground
+     * under the pointer and turns the globe so that ground stays under it
+     * from the farthest view to the nearest, north kept up, while the wheel
+     * closes on the ground the pointer is over, as globe viewers navigate; a
+     * drag off the globe's edge turns it at an even pace, and a subject that
+     * aims the view itself only zooms. An anchored subject (the World Editor's and
      * World Map's globes) is never slid off the middle: the pan button turns it as the
      * orbit button does, so its tools keep the left button. A drag
      * begins only on a press over the view that no tool of the window claimed
@@ -49,7 +54,8 @@ public class ViewCameraSystem extends SystemPackage {
      * it with the tabs stacked with it that name the same kind, as one
      * camera: the tab shown hands its view to the others behind it every
      * frame, and a tab brought forward or joining a stack first takes the
-     * view the stack holds, so switching tabs keeps the same part in sight;
+     * view the stack holds, so switching tabs keeps the same part in sight,
+     * while a context naming none for now keeps its view to itself;
      * tabs in separate docks look independently. The camera's right and up
      * are kept for panning and for an axis gizmo.
      */
@@ -64,7 +70,7 @@ public class ViewCameraSystem extends SystemPackage {
     private ViewCameraStateStruct viewCameraStateStruct;
 
     // Share
-    private String viewCameraShare;
+    private ViewCameraProvider viewCameraProvider;
     private ObjectArrayList<TabHandle> sharedStack;
 
     // Orbit
@@ -80,6 +86,13 @@ public class ViewCameraSystem extends SystemPackage {
     private int dragButton;
     private int slideShortcutID;
     private int zoomShortcutID;
+
+    // Surface
+    private boolean holding;
+    private Vector3Double heldGround;
+    private Vector3Double struckGround;
+    private Vector3 rayOrigin;
+    private Vector3 rayDirection;
 
     // Internal \\
 
@@ -100,6 +113,12 @@ public class ViewCameraSystem extends SystemPackage {
 
         // Drag
         this.dragButton = EngineSetting.INDEX_NOT_FOUND;
+
+        // Surface
+        this.heldGround = new Vector3Double();
+        this.struckGround = new Vector3Double();
+        this.rayOrigin = new Vector3();
+        this.rayDirection = new Vector3();
     }
 
     @Override
@@ -113,9 +132,7 @@ public class ViewCameraSystem extends SystemPackage {
             throwException("'" + context.getClass().getSimpleName()
                     + "' creates a ViewCameraSystem but does not implement ViewCameraProvider.");
 
-        ViewCameraProvider viewCameraProvider = (ViewCameraProvider) context;
-
-        this.viewCameraShare = viewCameraProvider.getViewCameraShare();
+        this.viewCameraProvider = (ViewCameraProvider) context;
         this.viewCameraSubject = viewCameraProvider.getViewCameraSubject();
     }
 
@@ -140,8 +157,7 @@ public class ViewCameraSystem extends SystemPackage {
 
         RawInputHandle rawInputHandle = editorInputSystem.getRawInputHandle();
 
-        if (!viewCameraShare.isEmpty())
-            shareStack();
+        shareStack();
 
         this.dragButton = resolveDrag(rawInputHandle);
 
@@ -149,16 +165,33 @@ public class ViewCameraSystem extends SystemPackage {
             return;
 
         if (dragButton != EngineSetting.INDEX_NOT_FOUND)
-            drag(rawInputHandle.getDeltaX(), rawInputHandle.getDeltaY());
+            drag(rawInputHandle);
+        else
+            this.holding = false;
 
         if (editorInputSystem.isPointerOver() && !editorInputSystem.isWheelClaimed()
                 && rawInputHandle.getScrollY() != 0f)
-            zoom(rawInputHandle.getScrollY());
+            zoomToPointer(rawInputHandle);
 
         placeCamera();
     }
 
     // Zoom \\
+
+    private void zoomToPointer(RawInputHandle rawInputHandle) {
+
+        float x = rawInputHandle.getMouseX();
+        float y = rawInputHandle.getMouseY();
+        boolean closing = rawInputHandle.getScrollY() > 0f && !viewCameraSubject.isAimed()
+                && strikeSurface(x, y, heldGround);
+
+        zoom(rawInputHandle.getScrollY());
+
+        if (closing) {
+            placeCamera();
+            bringUnder(x, y);
+        }
+    }
 
     private void zoom(float notches) {
 
@@ -195,30 +228,33 @@ public class ViewCameraSystem extends SystemPackage {
 
         this.sharedStack = stack;
 
-        if (stack == null)
+        if (stack == null || viewCameraProvider.getViewCameraShare().isEmpty())
             return;
 
         for (int i = 0; i < stack.size(); i++) {
 
             ContextPackage stacked = stack.get(i).getTabContext().getContentContext();
 
-            if (stacked == context || !(stacked instanceof ViewCameraProvider viewCameraProvider)
-                    || !viewCameraShare.equals(viewCameraProvider.getViewCameraShare()))
+            if (stacked == context || !(stacked instanceof ViewCameraProvider stackedViewCameraProvider)
+                    || !viewCameraProvider.getViewCameraShare()
+                            .equals(stackedViewCameraProvider.getViewCameraShare()))
                 continue;
 
             if (joined) {
-                viewCameraStateStruct.copy(viewCameraProvider.getViewCameraState());
+                viewCameraStateStruct.copy(stackedViewCameraProvider.getViewCameraState());
                 return;
             }
 
-            viewCameraProvider.getViewCameraState().copy(viewCameraStateStruct);
+            stackedViewCameraProvider.getViewCameraState().copy(viewCameraStateStruct);
         }
     }
 
     // Drag \\
 
-    private void drag(float deltaX, float deltaY) {
+    private void drag(RawInputHandle rawInputHandle) {
 
+        float deltaX = rawInputHandle.getDeltaX();
+        float deltaY = rawInputHandle.getDeltaY();
         boolean navigates = dragButton == ToolSetting.VIEW_CAMERA_BUTTON_NAVIGATE;
 
         if (navigates && shortcutManager.isHeld(zoomShortcutID, context.getWindow()))
@@ -226,7 +262,7 @@ public class ViewCameraSystem extends SystemPackage {
         else if (!viewCameraSubject.isAnchored() && (dragButton == ToolSetting.VIEW_CAMERA_BUTTON_PAN
                 || navigates && shortcutManager.isHeld(slideShortcutID, context.getWindow())))
             slide(deltaX, deltaY);
-        else {
+        else if (!holdSurface(rawInputHandle)) {
             float pace = resolveOrbitPace();
 
             viewCameraStateStruct.turn(deltaX * pace, deltaY * pace);
@@ -253,6 +289,66 @@ public class ViewCameraSystem extends SystemPackage {
     private boolean beginsDrag(RawInputHandle rawInputHandle, int button, int otherButton) {
         return editorInputSystem.isViewClicked(button) && !editorInputSystem.isClaimed(button)
                 && !rawInputHandle.isButtonHeld(otherButton);
+    }
+
+    // Surface \\
+
+    private boolean holdSurface(RawInputHandle rawInputHandle) {
+
+        float x = rawInputHandle.getMouseX();
+        float y = rawInputHandle.getMouseY();
+
+        if (!holding)
+            this.holding = strikeSurface(
+                    x - rawInputHandle.getDeltaX(), y - rawInputHandle.getDeltaY(), heldGround);
+
+        if (holding)
+            this.holding = bringUnder(x, y);
+
+        return holding;
+    }
+
+    private boolean bringUnder(float x, float y) {
+
+        for (int step = 0; step < ToolSetting.VIEW_CAMERA_HOLD_STEPS; step++) {
+
+            if (!strikeSurface(x, y, struckGround))
+                return step > 0;
+
+            viewCameraStateStruct.carry(struckGround, heldGround);
+            placeCamera();
+        }
+
+        return true;
+    }
+
+    private boolean strikeSurface(float x, float y, Vector3Double out) {
+
+        double radius = viewCameraSubject.getSurfaceRadius();
+        WindowInstance windowInstance = context.getWindow();
+
+        if (radius <= 0.0 || windowInstance.getWidth() <= 0 || windowInstance.getHeight() <= 0)
+            return false;
+
+        windowInstance.getActiveCamera().getPickRay(
+                x / windowInstance.getWidth() * EngineSetting.CLIP_SPACE_SPAN - 1f,
+                y / windowInstance.getHeight() * EngineSetting.CLIP_SPACE_SPAN - 1f, rayOrigin, rayDirection);
+
+        out.set(
+                rayOrigin.x - viewCameraSubject.getCenter(EngineSetting.AXIS_X),
+                rayOrigin.y - viewCameraSubject.getCenter(EngineSetting.AXIS_Y),
+                rayOrigin.z - viewCameraSubject.getCenter(EngineSetting.AXIS_Z));
+
+        double along = out.x * rayDirection.x + out.y * rayDirection.y + out.z * rayDirection.z;
+        double reach = along * along - out.x * out.x - out.y * out.y - out.z * out.z + radius * radius;
+        double distance = -along - Math.sqrt(Math.max(0.0, reach));
+
+        if (reach < 0.0 || distance < 0.0)
+            return false;
+
+        out.add(rayDirection.x * distance, rayDirection.y * distance, rayDirection.z * distance).normalize();
+
+        return true;
     }
 
     // Orbit \\

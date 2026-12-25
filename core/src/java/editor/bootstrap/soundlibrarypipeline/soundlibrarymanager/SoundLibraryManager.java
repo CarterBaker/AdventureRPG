@@ -7,6 +7,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.soundlibrarypipeline.SoundLibrarySetting;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -34,6 +35,7 @@ public class SoundLibraryManager extends ManagerPackage {
     private SoundManager soundManager;
     private RecorderManager recorderManager;
     private InfoManager infoManager;
+    private EditorMessageManager editorMessageManager;
 
     // Library
     private ObjectArrayList<SoundHandle> sounds;
@@ -80,6 +82,7 @@ public class SoundLibraryManager extends ManagerPackage {
         this.soundManager = get(SoundManager.class);
         this.recorderManager = get(RecorderManager.class);
         this.infoManager = get(InfoManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -280,6 +283,7 @@ public class SoundLibraryManager extends ManagerPackage {
     private void setStatus(String statusText) {
 
         this.statusText = statusText;
+        editorMessageManager.report(statusText);
         revision++;
     }
 

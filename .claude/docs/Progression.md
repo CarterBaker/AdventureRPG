@@ -391,16 +391,18 @@ Things to know when adding content:
 ## 16. Saving
 
 Every per-being value lives on a handle that holds plain values and names, so a save can write and read it
-directly. Nothing is saved yet. A continued character starts its progression fresh. This covers:
+directly. A player's character save keeps all of this but its own affinity entries, which nothing reads for a player:
 
 - level, level progress and unspent points;
 - attributes;
 - each trade and skill's value, peak and last use;
 - morality;
-- affinity entries;
 - deed counts;
 - unlocked and active professions;
 - each item's level, tier, condition and bonuses.
+
+Trades and skills keep the times they were last used and settled, so the time away is neglect like any other. What a
+being of the world feels for a player is the world's memory's (`Save.md`).
 
 ---
 

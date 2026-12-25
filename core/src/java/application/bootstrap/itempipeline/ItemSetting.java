@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
@@ -45,6 +46,36 @@ public class ItemSetting {
     public static final String FIT_KEY_SLOTS = "slots";
     public static final String FIT_KEY_HIDES = "hides";
 
+    // Item Pattern Handle
+    public static final int ITEM_LOOK_CHOICE_BITS = 6;
+    public static final int ITEM_LOOK_CHOICE_MAX = Long.SIZE / ITEM_LOOK_CHOICE_BITS;
+    public static final int ITEM_LOOK_OPTION_MAX = 1 << ITEM_LOOK_CHOICE_BITS;
+    public static final long ITEM_LOOK_OPTION_MASK = ITEM_LOOK_OPTION_MAX - 1;
+    public static final long ITEM_LOOK_MASK_UNREAD = -1L;
+    public static final long ITEM_LOOK_DEFAULT = 0L;
+    public static final long ITEM_LOOK_SALT = 0x3C6EF372FE94F82BL;
+
+    // Item Pattern Builder
+    public static final String ITEM_PATTERN_KEY_PARTS = "parts";
+    public static final String ITEM_PATTERN_KEY_MESH = "mesh";
+    public static final String ITEM_PATTERN_KEY_FINISHES = "finishes";
+    public static final String ITEM_PATTERN_KEY_GRIP = "grip";
+    public static final String ITEM_PATTERN_KEY_X = "x";
+    public static final String ITEM_PATTERN_KEY_Y = "y";
+    public static final String ITEM_PATTERN_KEY_Z = "z";
+    public static final String ITEM_PATTERN_KEY_TURN = "turn";
+    public static final String ITEM_PATTERN_KEY_TEXTURE = "texture";
+    public static final String ITEM_PATTERN_KEY_NAME = "name";
+    public static final String ITEM_PATTERN_KEY_OPTIONS = "options";
+    public static final String ITEM_PATTERN_KEY_WEIGHT = "weight";
+    public static final String ITEM_PATTERN_KEY_TIER = "tier";
+    public static final String ITEM_PATTERN_KEY_LAST_TIER = "last_tier";
+    public static final String ITEM_PATTERN_TIER_ANY = "";
+    public static final float ITEM_PATTERN_WEIGHT_DEFAULT = 1f;
+
+    // Item Pattern Mesh Branch
+    public static final String ITEM_PATTERN_MESH_SEPARATOR = ":";
+
     // Item Definition Builder
     public static final String ITEM_DEFINITION_KEY_ITEMS = "items";
     public static final String ITEM_DEFINITION_KEY_NAME = "name";
@@ -70,6 +101,7 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_INSTRUMENT = "instrument";
     public static final String ITEM_DEFINITION_KEY_STACK = "stack";
     public static final String ITEM_DEFINITION_KEY_MESH = "mesh";
+    public static final String ITEM_DEFINITION_KEY_PATTERN = "pattern";
     public static final String ITEM_DEFINITION_KEY_SPACE = "space";
     public static final String ITEM_DEFINITION_KEY_OFFSET = "offset";
     public static final String ITEM_DEFINITION_KEY_CONTAINER = "container";
@@ -96,10 +128,16 @@ public class ItemSetting {
     // Worn Model Branch
     public static final String WORN_MODEL_KEY_MESH = "mesh";
     public static final String WORN_MODEL_KEY_SIDE = "side";
-    public static final String WORN_MODEL_KEY_HIDES_FEATURES = "hides_features";
     public static final String WORN_MODEL_KEY_GENDER = "gender";
     public static final String WORN_MODEL_KEY_MATERIAL = "material";
     public static final String WORN_MODEL_KEY_HIDES = "hides";
+    public static final String WORN_MODEL_KEY_FEATURE_SWAPS = "feature_swaps";
+    public static final String FEATURE_SWAP_KEY_SLOT = "slot";
+    public static final String FEATURE_SWAP_KEY_SWAPS = "swaps";
+    public static final String FEATURE_SWAP_KEY_FROM = "from";
+    public static final String FEATURE_SWAP_KEY_TO = "to";
+    public static final String FEATURE_SWAP_KEY_OTHERWISE = "otherwise";
+    public static final String FEATURE_SWAP_NONE = "";
 
     // Item Registry Utility
     public static final String ITEM_REGISTRY_PATH_SEPARATOR = "/";
@@ -121,6 +159,7 @@ public class ItemSetting {
     public static final int ITEM_ROTATION_COUNT = 4;
     public static final int DEFAULT_ITEM_STACK_SIZE = 1;
     public static final String ITEM_MESH_NONE = "";
+    public static final String ITEM_PATTERN_NONE = "";
     public static final String INVENTORY_ITEM_MATERIAL = "items/InventoryItemMaterial";
 
     // Painted Items
@@ -132,7 +171,11 @@ public class ItemSetting {
             { DEFAULT_ITEM_MATERIAL, "items/StandardPaintedItemMaterial" },
             { EQUIPMENT_ITEM_MATERIAL, "items/EquipmentPaintedItemMaterial" },
             { VehicleSetting.VEHICLE_ITEM_MATERIAL, "items/VehiclePaintedItemMaterial" },
-            { INVENTORY_ITEM_MATERIAL, "items/InventoryPaintedItemMaterial" } };
+            { INVENTORY_ITEM_MATERIAL, "items/InventoryPaintedItemMaterial" },
+            { EntitySetting.PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL,
+                    EntitySetting.PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL },
+            { EntitySetting.PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL,
+                    EntitySetting.PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL } };
     public static final String ITEM_TOOL_NONE = "";
     public static final int MAX_ITEM_STACK_SIZE = 512;
 

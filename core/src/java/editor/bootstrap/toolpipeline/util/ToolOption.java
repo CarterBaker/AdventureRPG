@@ -17,7 +17,9 @@ public enum ToolOption {
      * every edit to one side of a character to its twin across the body as
      * well, X-Ray picks through the surface as if it were glass, Wireframe
      * draws the edges of the mesh worked over its surface, Gizmo stands the
-     * transform handles on the selection, and Shape which
+     * transform handles on the selection, Ghosts how many poses before and after the
+     * playhead stand about the character, Motion Path whether the line the
+     * bone picked travels is drawn, and Shape which
      * shape a viewer shows a material on, Select By whether a mesh is picked
      * by its vertices, edges or faces, and Piece whether a construct is
      * built of whole blocks or of their sub-block octants. Each canvas declares the range, step and
@@ -40,6 +42,8 @@ public enum ToolOption {
     XRAY(ToolSetting.TOOL_OPTION_XRAY, true),
     WIREFRAME(ToolSetting.TOOL_OPTION_WIREFRAME, true),
     GIZMO(ToolSetting.TOOL_OPTION_GIZMO, true),
+    GHOSTS(ToolSetting.TOOL_OPTION_GHOSTS, true),
+    MOTION_PATH(ToolSetting.TOOL_OPTION_MOTION_PATH, true),
     SHAPE(ToolSetting.TOOL_OPTION_SHAPE, true),
     ELEMENT(ToolSetting.TOOL_OPTION_ELEMENT, true),
     DEPTH(ToolSetting.TOOL_OPTION_DEPTH),

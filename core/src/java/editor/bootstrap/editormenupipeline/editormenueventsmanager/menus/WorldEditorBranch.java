@@ -54,6 +54,10 @@ public class WorldEditorBranch extends BranchPackage {
 
     // Placement \\
 
+    public void deselect() {
+        worldEditorManager.detachPlacement();
+    }
+
     public void deleteSelection() {
         worldEditorManager.deleteSelection();
     }
@@ -67,6 +71,6 @@ public class WorldEditorBranch extends BranchPackage {
     }
 
     public void turnPlacement() {
-        settlementPlannerManager.turn();
+        settlementPlannerManager.turn(1);
     }
 }

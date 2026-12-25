@@ -10,7 +10,9 @@ import engine.root.InstancePackage;
 public class MapTileInstance extends InstancePackage {
 
     /*
-     * One square of the world map at one zoom level, MAP_TILE_TEXELS on a side.
+     * One square of the world map at one zoom level, MAP_TILE_TEXELS on a side,
+     * from its first block to where its ground ends, which on a tile hanging
+     * over the edge of its face comes before its last texel.
      * Pooled by MapManager with the texture it draws from, so a tile
      * reused for another place uploads into the texture it already owns. A
      * worker fills the pixels and then raises the generated flag, which the
@@ -25,8 +27,10 @@ public class MapTileInstance extends InstancePackage {
 
     // Identity
     private int level;
-    private int tileX;
-    private int tileZ;
+    private long minBlockX;
+    private long minBlockZ;
+    private long endBlockX;
+    private long endBlockZ;
     private long key;
 
     // GPU
@@ -60,11 +64,20 @@ public class MapTileInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(int level, int tileX, int tileZ, long key, int texture) {
+    public void constructor(
+            int level,
+            long minBlockX,
+            long minBlockZ,
+            long endBlockX,
+            long endBlockZ,
+            long key,
+            int texture) {
 
         this.level = level;
-        this.tileX = tileX;
-        this.tileZ = tileZ;
+        this.minBlockX = minBlockX;
+        this.minBlockZ = minBlockZ;
+        this.endBlockX = endBlockX;
+        this.endBlockZ = endBlockZ;
         this.key = key;
         this.texture = texture;
         this.uploaded = false;
@@ -142,12 +155,20 @@ public class MapTileInstance extends InstancePackage {
         return level;
     }
 
-    public int getTileX() {
-        return tileX;
+    public long getMinBlockX() {
+        return minBlockX;
     }
 
-    public int getTileZ() {
-        return tileZ;
+    public long getMinBlockZ() {
+        return minBlockZ;
+    }
+
+    public long getEndBlockX() {
+        return endBlockX;
+    }
+
+    public long getEndBlockZ() {
+        return endBlockZ;
     }
 
     public long getKey() {

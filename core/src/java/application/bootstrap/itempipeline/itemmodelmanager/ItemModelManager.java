@@ -5,7 +5,10 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itempatternmanager.ItemPatternManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -15,7 +18,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ItemModelManager extends ManagerPackage {
 
     /*
-     * Hands out item models for one frame's draws. Every item drawn with its
+     * The one door every renderer draws items through: the meshes an item is
+     * drawn as, one, or one to each part of its pattern under its look, the
+     * tiles they are textured with, and the models that draw them for one
+     * frame. Every item drawn with its
      * own transform needs its own model, since a model's uniforms are read
      * when the frame is drawn, not when it is queued. Models are pooled per
      * material and pointed at the item's mesh as they are acquired; the pool
@@ -31,6 +37,7 @@ public class ItemModelManager extends ManagerPackage {
     // Internal
     private ModelManager modelManager;
     private MaterialManager materialManager;
+    private ItemPatternManager itemPatternManager;
 
     // Pool
     private Int2ObjectOpenHashMap<ObjectArrayList<ModelInstance>> materialID2Models;
@@ -59,6 +66,7 @@ public class ItemModelManager extends ManagerPackage {
 
         this.modelManager = get(ModelManager.class);
         this.materialManager = get(MaterialManager.class);
+        this.itemPatternManager = get(ItemPatternManager.class);
     }
 
     @Override
@@ -66,7 +74,35 @@ public class ItemModelManager extends ManagerPackage {
         materialID2Cursor.clear();
     }
 
+    // Meshes \\
+
+    public int getMeshCount(ItemDefinitionHandle itemDefinitionHandle) {
+        return itemDefinitionHandle.hasItemPattern() ? itemDefinitionHandle.getItemPatternHandle().getPartCount() : 1;
+    }
+
+    public MeshHandle getMeshHandle(ItemDefinitionHandle itemDefinitionHandle, long look, int meshIndex) {
+        return itemDefinitionHandle.hasItemPattern()
+                ? itemPatternManager.getMeshHandle(itemDefinitionHandle.getItemPatternHandle(), meshIndex, look)
+                : itemDefinitionHandle.getMeshHandle();
+    }
+
+    public void collectTiles(
+            ItemDefinitionHandle itemDefinitionHandle,
+            long look,
+            TextureTileSetStruct textureTileSetStruct) {
+        for (int i = 0; i < getMeshCount(itemDefinitionHandle); i++)
+            textureTileSetStruct.addAll(getMeshHandle(itemDefinitionHandle, look, i).getTiles());
+    }
+
     // Acquire \\
+
+    public ModelInstance acquireModel(
+            ItemDefinitionHandle itemDefinitionHandle,
+            long look,
+            int meshIndex,
+            int materialID) {
+        return acquireModel(getMeshHandle(itemDefinitionHandle, look, meshIndex).getMeshData(), materialID);
+    }
 
     public ModelInstance acquireModel(MeshHandle meshHandle, int materialID) {
         return acquireModel(meshHandle.getMeshData(), materialID);

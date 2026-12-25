@@ -375,7 +375,10 @@ public class PlayerManager extends ManagerPackage {
 
     public void rerollPlayerForWindow(int windowID) {
 
-        entityManager.rerollEntity(windowID2Player.get(windowID));
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+
+        entityManager.rerollEntity(entityInstance);
+        worldStreamManager.restartChartFor(entityInstance);
         verifyPlayerPositionForWindow(windowID);
     }
 

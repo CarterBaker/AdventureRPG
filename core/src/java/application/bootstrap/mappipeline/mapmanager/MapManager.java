@@ -30,9 +30,12 @@ public class MapManager extends ManagerPackage {
 
     /*
      * Owns the world map: a pyramid of tiles generated on the fly and shared
-     * by every view that shows the world from above. Level zero covers the
-     * world in a few tiles, every level below splits each tile into four, and
-     * the finest shows one block per texel, one macro tile per tile.
+     * by every view that shows the world from above. The finest level shows
+     * one block per texel, one macro tile per tile, every level above joins
+     * four tiles into one, and level zero is the first whose tile covers the
+     * world's shorter side, whatever the world's size: a tile past the edge
+     * hangs over it, and only its part inside is drawn, so a world of any
+     * size stands whole in a few tiles.
      * resolveView() picks the level whose texels best match a view's zoom,
      * asks for the tiles it shows, and stands a coarser tile already drawn in
      * for any tile still generating, so detail sharpens in place as tiles
@@ -189,18 +192,11 @@ public class MapManager extends ManagerPackage {
         this.spanHeightBlocks = globe ? GlobeUtility.getFaceBlocks(nextWorldHandle) : worldHeightBlocks;
         this.radiusBlocks = globe ? GlobeUtility.getRadiusBlocks(nextWorldHandle) : 0.0;
 
-        long finestTileBlocks = WorldSetting.MACRO_TILE_SIZE_BLOCKS;
-
-        if (spanWidthBlocks % finestTileBlocks != 0 || spanHeightBlocks % finestTileBlocks != 0)
-            throwException("World \"" + nextWorldHandle.getWorldName() + "\" spans " + spanWidthBlocks + "x"
-                    + spanHeightBlocks + " blocks " + (globe ? "a face" : "") + ", which the map's finest tile ("
-                    + finestTileBlocks + " blocks) does not divide.");
-
+        long shorterSpanBlocks = Math.min(spanWidthBlocks, spanHeightBlocks);
         int levels = 0;
 
         while (levels + 1 < MapSetting.MAP_MAX_LEVELS
-                && spanWidthBlocks % (finestTileBlocks << (levels + 1)) == 0
-                && spanHeightBlocks % (finestTileBlocks << (levels + 1)) == 0)
+                && (long) WorldSetting.MACRO_TILE_SIZE_BLOCKS << levels < shorterSpanBlocks)
             levels++;
 
         this.maxLevel = levels;
@@ -211,15 +207,15 @@ public class MapManager extends ManagerPackage {
     }
 
     private int getTilesAcrossX(int level) {
-        return (int) (spanWidthBlocks / getTileBlocks(level));
+        return (int) Math.ceilDiv(spanWidthBlocks, getTileBlocks(level));
     }
 
     private int getTilesAcrossZ(int level) {
-        return (int) (spanHeightBlocks / getTileBlocks(level));
+        return (int) Math.ceilDiv(spanHeightBlocks, getTileBlocks(level));
     }
 
-    private int getFaceOriginTile(int face, int level) {
-        return globe ? (int) (GlobeUtility.faceOriginX(face, (int) spanWidthBlocks) / getTileBlocks(level)) : 0;
+    private long getSpanMinBlockX(int span) {
+        return globe ? GlobeUtility.faceOriginX(span, (int) spanWidthBlocks) : 0L;
     }
 
     private int getSpanCount() {
@@ -235,8 +231,9 @@ public class MapManager extends ManagerPackage {
         return maxLevel;
     }
 
-    private long toKey(int level, int tileX, int tileZ) {
+    private long toKey(int span, int level, int tileX, int tileZ) {
         return ((long) level << MapSetting.MAP_TILE_KEY_LEVEL_SHIFT)
+                | ((long) span << MapSetting.MAP_TILE_KEY_SPAN_SHIFT)
                 | (((long) tileX & MapSetting.MAP_TILE_KEY_AXIS_MASK) << MapSetting.MAP_TILE_KEY_X_SHIFT)
                 | ((long) tileZ & MapSetting.MAP_TILE_KEY_AXIS_MASK);
     }
@@ -259,39 +256,80 @@ public class MapManager extends ManagerPackage {
         requestBaseTiles();
         requestOverlays(mapViewStruct);
 
-        long firstX = (long) Math.floor(mapViewStruct.screenToWorldX(0f) / tileBlocks);
-        long lastX = (long) Math.floor(mapViewStruct.screenToWorldX(mapViewStruct.getWidth()) / tileBlocks);
-        long firstZ = (long) Math.floor(mapViewStruct.screenToWorldZ(mapViewStruct.getHeight()) / tileBlocks);
-        long lastZ = (long) Math.floor(mapViewStruct.screenToWorldZ(0f) / tileBlocks);
+        double minX = mapViewStruct.screenToWorldX(0f);
+        double maxX = mapViewStruct.screenToWorldX(mapViewStruct.getWidth());
+        double minZ = mapViewStruct.screenToWorldZ(mapViewStruct.getHeight());
+        double maxZ = mapViewStruct.screenToWorldZ(0f);
 
-        for (long tileZ = firstZ; tileZ <= lastZ; tileZ++)
-            for (long tileX = firstX; tileX <= lastX; tileX++)
-                resolveViewTile(mapViewStruct, level, tileX, tileZ, tileBlocks);
+        for (long copyZ = (long) Math.floor(minZ / spanHeightBlocks); copyZ * spanHeightBlocks <= maxZ; copyZ++)
+            for (long copyX = (long) Math.floor(minX / spanWidthBlocks); copyX * spanWidthBlocks <= maxX; copyX++)
+                resolveViewCopy(
+                        mapViewStruct, level, tileBlocks, copyX * spanWidthBlocks, copyZ * spanHeightBlocks, minX, minZ,
+                        maxX, maxZ);
     }
 
-    private void resolveViewTile(MapViewStruct mapViewStruct, int level, long tileX, long tileZ, long tileBlocks) {
+    private void resolveViewCopy(
+            MapViewStruct mapViewStruct,
+            int level,
+            long tileBlocks,
+            long copyBlockX,
+            long copyBlockZ,
+            double minX,
+            double minZ,
+            double maxX,
+            double maxZ) {
 
-        int wrappedX = (int) Math.floorMod(tileX, (long) getTilesAcrossX(level));
-        int wrappedZ = (int) Math.floorMod(tileZ, (long) getTilesAcrossZ(level));
+        int firstX = (int) Math.max(0.0, Math.floor((minX - copyBlockX) / tileBlocks));
+        int firstZ = (int) Math.max(0.0, Math.floor((minZ - copyBlockZ) / tileBlocks));
+        int lastX = (int) Math.min(getTilesAcrossX(level) - 1, Math.floor((maxX - copyBlockX) / tileBlocks));
+        int lastZ = (int) Math.min(getTilesAcrossZ(level) - 1, Math.floor((maxZ - copyBlockZ) / tileBlocks));
 
-        if (!resolveDrawable(level, wrappedX, wrappedZ))
+        for (int tileZ = firstZ; tileZ <= lastZ; tileZ++)
+            for (int tileX = firstX; tileX <= lastX; tileX++)
+                resolveViewTile(mapViewStruct, level, tileX, tileZ, tileBlocks, copyBlockX, copyBlockZ);
+    }
+
+    private void resolveViewTile(
+            MapViewStruct mapViewStruct,
+            int level,
+            int tileX,
+            int tileZ,
+            long tileBlocks,
+            long copyBlockX,
+            long copyBlockZ) {
+
+        if (!resolveDrawable(0, level, tileX, tileZ))
             return;
 
+        long blocksX = Math.min(tileBlocks, spanWidthBlocks - tileX * tileBlocks);
+        long blocksZ = Math.min(tileBlocks, spanHeightBlocks - tileZ * tileBlocks);
+        double minX = copyBlockX + tileX * tileBlocks;
+        double minZ = copyBlockZ + tileZ * tileBlocks;
         MapDrawStruct mapDrawStruct = mapViewStruct.nextDraw();
 
         mapDrawStruct.set(
                 drawableTexture,
-                mapViewStruct.worldToScreenX((double) tileX * tileBlocks),
-                mapViewStruct.worldToScreenY((double) (tileZ + 1) * tileBlocks),
-                mapViewStruct.worldToScreenX((double) (tileX + 1) * tileBlocks),
-                mapViewStruct.worldToScreenY((double) tileZ * tileBlocks));
-        mapDrawStruct.setRegion(drawableU0, drawableV0, drawableU1, drawableV1);
-        setWorldRegion(mapDrawStruct, tileX, tileZ, tileBlocks);
+                mapViewStruct.worldToScreenX(minX),
+                mapViewStruct.worldToScreenY(minZ + blocksZ),
+                mapViewStruct.worldToScreenX(minX + blocksX),
+                mapViewStruct.worldToScreenY(minZ));
+        setRegion(mapDrawStruct, blocksX / (float) tileBlocks, blocksZ / (float) tileBlocks);
+        mapDrawStruct.setWorldRegion(
+                (float) (minX / worldWidthBlocks),
+                (float) (minZ / worldHeightBlocks),
+                (float) ((minX + blocksX) / worldWidthBlocks),
+                (float) ((minZ + blocksZ) / worldHeightBlocks));
     }
 
-    private boolean resolveDrawable(int level, int tileX, int tileZ) {
+    private void setRegion(MapDrawStruct mapDrawStruct, float shareX, float shareZ) {
+        mapDrawStruct.setRegion(
+                drawableU0, drawableV0, drawableU0 + (drawableU1 - drawableU0) * shareX,
+                drawableV0 + (drawableV1 - drawableV0) * shareZ);
+    }
 
-        MapTileInstance mapTileInstance = acquireTile(level, tileX, tileZ);
+    private boolean resolveDrawable(int span, int level, int tileX, int tileZ) {
+
+        MapTileInstance mapTileInstance = acquireTile(span, level, tileX, tileZ);
 
         if (mapTileInstance.isUploaded()) {
 
@@ -307,18 +345,18 @@ public class MapManager extends ManagerPackage {
 
             int depth = level - ancestorLevel;
             MapTileInstance ancestorMapTileInstance =
-                    key2MapTile.get(toKey(ancestorLevel, tileX >> depth, tileZ >> depth));
+                    key2MapTile.get(toKey(span, ancestorLevel, tileX >> depth, tileZ >> depth));
 
             if (ancestorMapTileInstance == null || !ancestorMapTileInstance.isUploaded())
                 continue;
 
             ancestorMapTileInstance.touch(frame);
 
-            float span = 1 << depth;
-            float u0 = (tileX - ((tileX >> depth) << depth)) / span;
-            float v0 = (tileZ - ((tileZ >> depth) << depth)) / span;
+            float share = 1f / (1 << depth);
+            float u0 = (tileX - ((tileX >> depth) << depth)) * share;
+            float v0 = (tileZ - ((tileZ >> depth) << depth)) * share;
 
-            setDrawable(ancestorMapTileInstance.getTexture(), u0, v0, u0 + 1f / span, v0 + 1f / span);
+            setDrawable(ancestorMapTileInstance.getTexture(), u0, v0, u0 + share, v0 + share);
             return true;
         }
 
@@ -345,21 +383,28 @@ public class MapManager extends ManagerPackage {
         for (int face = 0; face < WorldSetting.GLOBE_FACE_COUNT; face++)
             for (int tileZ = 0; tileZ < getTilesAcrossZ(0); tileZ++)
                 for (int tileX = 0; tileX < getTilesAcrossX(0); tileX++)
-                    refineGlobeTile(mapViewStruct, face, 0, getFaceOriginTile(face, 0) + tileX, tileZ);
+                    refineGlobeTile(mapViewStruct, face, 0, tileX, tileZ);
     }
 
     private void refineGlobeTile(MapViewStruct mapViewStruct, int face, int level, int tileX, int tileZ) {
 
         long tileBlocks = getTileBlocks(level);
+        long blocksX = Math.min(tileBlocks, spanWidthBlocks - tileX * tileBlocks);
+        long blocksZ = Math.min(tileBlocks, spanHeightBlocks - tileZ * tileBlocks);
+
+        if (blocksX <= 0 || blocksZ <= 0)
+            return;
+
         GlobeViewStruct globeViewStruct = mapViewStruct.getGlobeView();
         Vector3 camera = globeViewStruct.getPosition();
         double cameraDistance = globeViewStruct.getCameraDistance();
 
-        GlobeUtility.resolveDirection(worldHandle, (tileX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * tileBlocks,
-                (tileZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * tileBlocks,
-                globeDirection);
+        GlobeUtility.resolveDirection(
+                worldHandle,
+                getSpanMinBlockX(face) + tileX * tileBlocks + blocksX * EngineSetting.CELL_CENTER_OFFSET_DOUBLE,
+                tileZ * tileBlocks + blocksZ * EngineSetting.CELL_CENTER_OFFSET_DOUBLE, globeDirection);
 
-        double reach = tileBlocks * MapSetting.MAP_GLOBE_TILE_REACH / radiusBlocks;
+        double reach = Math.max(blocksX, blocksZ) * MapSetting.MAP_GLOBE_TILE_REACH / radiusBlocks;
         double towardCamera = (globeDirection.x * camera.x + globeDirection.y * camera.y
                 + globeDirection.z * camera.z) / cameraDistance;
         double horizon = Math.acos(Math.min(1.0, 1.0 / cameraDistance));
@@ -386,7 +431,7 @@ public class MapManager extends ManagerPackage {
             return;
         }
 
-        drawGlobeTile(mapViewStruct, face, level, tileX, tileZ, tileBlocks);
+        drawGlobeTile(mapViewStruct, face, level, tileX, tileZ, tileBlocks, blocksX, blocksZ);
     }
 
     private boolean isOffWindow(GlobeViewStruct globeViewStruct, double distance, double reach) {
@@ -414,12 +459,16 @@ public class MapManager extends ManagerPackage {
             int level,
             int tileX,
             int tileZ,
-            long tileBlocks) {
+            long tileBlocks,
+            long blocksX,
+            long blocksZ) {
 
-        if (!resolveDrawable(level, tileX, tileZ))
+        if (!resolveDrawable(face, level, tileX, tileZ))
             return;
 
         GlobeViewStruct globeViewStruct = mapViewStruct.getGlobeView();
+        long minBlockX = tileX * tileBlocks;
+        long minBlockZ = tileZ * tileBlocks;
         float left = Float.MAX_VALUE;
         float bottom = Float.MAX_VALUE;
         float right = -Float.MAX_VALUE;
@@ -432,8 +481,8 @@ public class MapManager extends ManagerPackage {
 
                 GlobeUtility.resolveDirection(
                         worldHandle,
-                        (tileX + stepX / (double) steps) * tileBlocks,
-                        (tileZ + stepZ / (double) steps) * tileBlocks,
+                        getSpanMinBlockX(face) + minBlockX + blocksX * stepX / (double) steps,
+                        minBlockZ + blocksZ * stepZ / (double) steps,
                         globeDirection);
 
                 behind = !globeViewStruct.project(
@@ -457,25 +506,16 @@ public class MapManager extends ManagerPackage {
         if (right <= left || top <= bottom)
             return;
 
-        long faceOrigin = GlobeUtility.faceOriginX(face, (int) spanWidthBlocks);
         MapDrawStruct mapDrawStruct = mapViewStruct.nextDraw();
 
         mapDrawStruct.set(drawableTexture, left, bottom, right, top);
-        mapDrawStruct.setRegion(drawableU0, drawableV0, drawableU1, drawableV1);
+        setRegion(mapDrawStruct, blocksX / (float) tileBlocks, blocksZ / (float) tileBlocks);
         mapDrawStruct.setFace(face);
         mapDrawStruct.setWorldRegion(
-                (float) ((tileX * tileBlocks - faceOrigin) / (double) spanWidthBlocks),
-                (float) (tileZ * tileBlocks / (double) spanHeightBlocks),
-                (float) (((tileX + 1) * tileBlocks - faceOrigin) / (double) spanWidthBlocks),
-                (float) ((tileZ + 1) * tileBlocks / (double) spanHeightBlocks));
-    }
-
-    private void setWorldRegion(MapDrawStruct mapDrawStruct, long tileX, long tileZ, long tileBlocks) {
-        mapDrawStruct.setWorldRegion(
-                (float) ((double) tileX * tileBlocks / worldWidthBlocks),
-                (float) ((double) tileZ * tileBlocks / worldHeightBlocks),
-                (float) ((double) (tileX + 1) * tileBlocks / worldWidthBlocks),
-                (float) ((double) (tileZ + 1) * tileBlocks / worldHeightBlocks));
+                (float) (minBlockX / (double) spanWidthBlocks),
+                (float) (minBlockZ / (double) spanHeightBlocks),
+                (float) ((minBlockX + blocksX) / (double) spanWidthBlocks),
+                (float) ((minBlockZ + blocksZ) / (double) spanHeightBlocks));
     }
 
     // Overlays \\
@@ -529,16 +569,14 @@ public class MapManager extends ManagerPackage {
     private void invalidateWorldBlocks(double minBlockX, double minBlockZ, double maxBlockX, double maxBlockZ) {
         for (MapTileInstance mapTileInstance : key2MapTile.values()) {
 
-            long tileBlocks = getTileBlocks(mapTileInstance.getLevel());
-            double reach = mapGenerationBranch.resolveSpacing(tileBlocks);
-            double tileMinX = (double) mapTileInstance.getTileX() * tileBlocks - reach;
-            double tileMinZ = (double) mapTileInstance.getTileZ() * tileBlocks - reach;
+            double reach = mapGenerationBranch.resolveSpacing(getTileBlocks(mapTileInstance.getLevel()));
 
-            if (overlapsWrapped(tileMinX, tileMinX + tileBlocks + reach * EngineSetting.HALVES_PER_WHOLE, minBlockX,
-                    maxBlockX, worldWidthBlocks)
+            if (overlapsWrapped(
+                    mapTileInstance.getMinBlockX() - reach, mapTileInstance.getEndBlockX() + reach, minBlockX, maxBlockX,
+                    worldWidthBlocks)
                     && overlapsWrapped(
-                            tileMinZ, tileMinZ + tileBlocks
-                            + reach * EngineSetting.HALVES_PER_WHOLE, minBlockZ, maxBlockZ, worldHeightBlocks))
+                            mapTileInstance.getMinBlockZ() - reach, mapTileInstance.getEndBlockZ() + reach, minBlockZ,
+                            maxBlockZ, worldHeightBlocks))
                 mapTileInstance.markStale();
         }
     }
@@ -550,15 +588,16 @@ public class MapManager extends ManagerPackage {
 
         for (MapTileInstance mapTileInstance : key2MapTile.values()) {
 
-            long tileBlocks = getTileBlocks(mapTileInstance.getLevel());
+            long blocksX = mapTileInstance.getEndBlockX() - mapTileInstance.getMinBlockX();
+            long blocksZ = mapTileInstance.getEndBlockZ() - mapTileInstance.getMinBlockZ();
 
             GlobeUtility.resolveDirection(
-                    worldHandle, (mapTileInstance.getTileX() + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
-                    * tileBlocks, (mapTileInstance.getTileZ() + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * tileBlocks,
-                    globeDirection);
+                    worldHandle,
+                    mapTileInstance.getMinBlockX() + blocksX * EngineSetting.CELL_CENTER_OFFSET_DOUBLE,
+                    mapTileInstance.getMinBlockZ() + blocksZ * EngineSetting.CELL_CENTER_OFFSET_DOUBLE, globeDirection);
 
             if (editGlobeCapStruct.reaches(globeDirection.x, globeDirection.y, globeDirection.z,
-                    tileBlocks * MapSetting.MAP_GLOBE_TILE_REACH / radiusBlocks))
+                    Math.max(blocksX, blocksZ) * MapSetting.MAP_GLOBE_TILE_REACH / radiusBlocks))
                 mapTileInstance.markStale();
         }
     }
@@ -633,17 +672,24 @@ public class MapManager extends ManagerPackage {
         for (int span = 0; span < getSpanCount(); span++)
             for (int tileZ = 0; tileZ < getTilesAcrossZ(0); tileZ++)
                 for (int tileX = 0; tileX < getTilesAcrossX(0); tileX++)
-                    acquireTile(0, getFaceOriginTile(span, 0) + tileX, tileZ);
+                    acquireTile(span, 0, tileX, tileZ);
     }
 
-    private MapTileInstance acquireTile(int level, int tileX, int tileZ) {
+    private MapTileInstance acquireTile(int span, int level, int tileX, int tileZ) {
 
-        long key = toKey(level, tileX, tileZ);
+        long key = toKey(span, level, tileX, tileZ);
         MapTileInstance mapTileInstance = key2MapTile.get(key);
 
         if (mapTileInstance == null) {
+
+            long tileBlocks = getTileBlocks(level);
+            long spanMinBlockX = getSpanMinBlockX(span);
+
             mapTileInstance = obtainPooledTile();
-            mapTileInstance.constructor(level, tileX, tileZ, key, mapTileInstance.getTexture());
+            mapTileInstance.constructor(
+                    level, spanMinBlockX + tileX * tileBlocks, tileZ * tileBlocks,
+                    spanMinBlockX + Math.min(spanWidthBlocks, (tileX + 1) * tileBlocks),
+                    Math.min(spanHeightBlocks, (tileZ + 1) * tileBlocks), key, mapTileInstance.getTexture());
             key2MapTile.put(key, mapTileInstance);
         }
 
@@ -667,7 +713,7 @@ public class MapManager extends ManagerPackage {
                 EngineSetting.GL_CLAMP_TO_EDGE,
                 EngineSetting.GL_NEAREST);
 
-        mapTileInstance.constructor(0, 0, 0, 0L, texture);
+        mapTileInstance.constructor(0, 0L, 0L, 0L, 0L, 0L, texture);
 
         return mapTileInstance;
     }

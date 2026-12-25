@@ -260,9 +260,15 @@ public class CharacterViewPoseSystem extends SystemPackage implements ViewCamera
 
     @Override
     public float getCenter(int axis) {
-        return axis == EngineSetting.AXIS_Y
-                ? raceData.getGenderAt(0).getMeshHandle().getBoundsMin().y + getBoundingRadius()
-                : 0f;
+
+        Vector3 boundsMin = raceData.getGenderAt(0).getMeshHandle().getBoundsMin();
+        Vector3 boundsMax = raceData.getGenderAt(0).getMeshHandle().getBoundsMax();
+
+        return switch (axis) {
+            case EngineSetting.AXIS_X -> (boundsMin.x + boundsMax.x) * EngineSetting.HALF;
+            case EngineSetting.AXIS_Y -> (boundsMin.y + boundsMax.y) * EngineSetting.HALF;
+            default -> (boundsMin.z + boundsMax.z) * EngineSetting.HALF;
+        };
     }
 
     @Override
@@ -272,7 +278,13 @@ public class CharacterViewPoseSystem extends SystemPackage implements ViewCamera
 
     @Override
     public float getBoundingRadius() {
-        return raceData.getModelHeight() * CharacterEditorSetting.CHARACTER_VIEW_FRAME_HEIGHT_SHARE;
+
+        Vector3 boundsMin = raceData.getGenderAt(0).getMeshHandle().getBoundsMin();
+        Vector3 boundsMax = raceData.getGenderAt(0).getMeshHandle().getBoundsMax();
+        float longest = Math.max(boundsMax.y - boundsMin.y,
+                Math.max(boundsMax.x - boundsMin.x, boundsMax.z - boundsMin.z));
+
+        return longest * CharacterEditorSetting.CHARACTER_VIEW_FRAME_SIZE_SHARE;
     }
 
     // Accessible \\

@@ -41,7 +41,8 @@ class PlayerRestoreBranch extends BranchPackage {
      * fully validated first, so a stale one changes nothing; the player is
      * carried to the planet it was saved on, the location wrapped into its
      * bounds; inventory restores leniently, logging and skipping items that no
-     * longer exist or fit. The race and gender a save names are taken on
+     * longer exist or fit, and whatever was worn goes back on
+     * even where the being is now too low a level for it. The race and gender a save names are taken on
      * first, so the appearance restores onto their model; a save older than
      * them keeps the being's own. The discoveries a save holds replace the
      * being's, each recorded through ProgressionManager as it was first found;
@@ -61,6 +62,7 @@ class PlayerRestoreBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private ProgressionManager progressionManager;
     private ItemArpgBranch itemArpgBranch;
+    private ProgressionArpgBranch progressionArpgBranch;
 
     // Internal \\
 
@@ -76,6 +78,7 @@ class PlayerRestoreBranch extends BranchPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
+        this.progressionArpgBranch = get(ProgressionArpgBranch.class);
     }
 
     // Management \\
@@ -92,6 +95,7 @@ class PlayerRestoreBranch extends BranchPackage {
                 playerEntityInstance);
         restoreCharacter(ArpgUtility.validateObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
                 playerEntityInstance);
+        progressionArpgBranch.restore(playerArpg, playerEntityInstance);
         restoreInventory(playerArpg, playerEntityInstance.getInventoryHandle());
         restoreDiscoveries(playerArpg, playerEntityInstance);
         restoreAwayLife(playerArpg, playerEntityInstance, awayLifeRecordInstance);
@@ -364,9 +368,7 @@ class PlayerRestoreBranch extends BranchPackage {
             if (itemInstance == null)
                 continue;
 
-            if (inventoryHandle.canEquip(equipmentBoxStruct, itemInstance))
-                inventoryHandle.equip(equipmentBoxStruct, itemInstance);
-            else
+            if (!inventoryHandle.restore(equipmentBoxStruct, itemInstance))
                 errorLog("Saved item '" + itemInstance.getItemDefinitionHandle().getItemName()
                         + "' no longer fits equipment box '" + key + "' and was left out.");
         }
@@ -391,6 +393,7 @@ class PlayerRestoreBranch extends BranchPackage {
         return ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_LOCATION)
                 && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
                 && isLocationValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_LOCATION))
+                && progressionArpgBranch.isValid(playerArpg)
                 && isCharacterValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
                         playerEntityInstance);
     }

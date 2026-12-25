@@ -15,7 +15,8 @@ public final class ConstructPlacementUtility extends EngineUtility {
 
     /*
      * Pure math behind construct placement: which placement cells can reach
-     * a block range on the wrapping world, where a cell's anchor lands, and
+     * a block range on the wrapping world, where a cell's anchor lands, which
+     * of a construct's chanced parts a placement lays, and
      * how offsets, directions, block orientations and sub-block masks carry
      * through clockwise quarter turns, and which turn faces a direction one
      * way, and which column of a turned construct's footprint a point lands
@@ -87,6 +88,16 @@ public final class ConstructPlacementUtility extends EngineUtility {
                 seed ^ WorldSetting.CONSTRUCT_PLACEMENT_SEED ^ salt
                         ^ (nameSeed * WorldSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
                 cellX, cellZ));
+    }
+
+    public static boolean isPartLaid(
+            ConstructHandle constructHandle,
+            int part,
+            long seed,
+            long anchorX,
+            long anchorZ) {
+        return rollCell(seed, constructHandle.getNameSeed(), (int) anchorX, (int) anchorZ,
+                WorldSetting.CONSTRUCT_PART_SALT + part) < constructHandle.getParts()[part].getChance();
     }
 
     public static int rollQuarterTurns(float roll) {

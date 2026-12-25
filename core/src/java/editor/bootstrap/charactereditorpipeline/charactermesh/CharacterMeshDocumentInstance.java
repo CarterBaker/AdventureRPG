@@ -157,7 +157,6 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
         selectionWeights.addAll(stepCharacterMeshHistoryStruct.getSelectionWeights());
         mask.clear();
         mask.addAll(stepCharacterMeshHistoryStruct.getMask());
-        cornerSelection.clear();
         syncSelection();
 
         this.dirty = stepCharacterMeshHistoryStruct.isDirty();

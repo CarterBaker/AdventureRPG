@@ -20,6 +20,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layersmanager.LayersManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.ContextPackage;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -57,6 +58,7 @@ public class ConnectionsManager extends ManagerPackage {
     private ConstructManager constructManager;
     private LayersManager layersManager;
     private WindowManager windowManager;
+    private EditorMessageManager editorMessageManager;
 
     // Assembly
     private ObjectArrayList<ConnectionsPieceStruct> pieces;
@@ -100,6 +102,7 @@ public class ConnectionsManager extends ManagerPackage {
         this.constructManager = get(ConstructManager.class);
         this.layersManager = get(LayersManager.class);
         this.windowManager = get(WindowManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     // Update \\
@@ -762,6 +765,7 @@ public class ConnectionsManager extends ManagerPackage {
     public void setStatusMessage(String message) {
 
         this.statusMessage = message;
+        editorMessageManager.report(message);
         this.revision++;
     }
 

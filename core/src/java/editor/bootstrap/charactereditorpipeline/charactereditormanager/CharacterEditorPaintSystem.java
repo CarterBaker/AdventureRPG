@@ -9,11 +9,15 @@ import application.bootstrap.renderpipeline.RenderSetting;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
+import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
+import editor.bootstrap.toolpipeline.util.EditorTool;
+import engine.assets.camera.CameraInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
+import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -32,8 +36,11 @@ public class CharacterEditorPaintSystem extends SystemPackage {
      * its twin across the body (the face whose corners are its corners'
      * twins), the twin's corners placed where their twins show, so the same
      * coverage lands on the twin's texels, as symmetry painting in object
-     * space does; the stroke stays one undo step. A press beside the part
-     * is left to the view camera. The part's vertices are placed on the
+     * space does; the stroke stays one undo step. Ctrl makes a stroke
+     * of the Brush erase, Alt picks the colour
+     * under the pointer whatever the tool, and Shift paints a straight line
+     * from where the last stroke ended while the view has not moved since. A
+     * press beside the part is left to the view camera. The part's vertices are placed on the
      * window once a frame, whatever the number of stamps.
      */
 
@@ -43,12 +50,24 @@ public class CharacterEditorPaintSystem extends SystemPackage {
     private CharacterEditorManager characterEditorManager;
     private CharacterEditorMeshViewSystem characterEditorMeshViewSystem;
     private BrushManager brushManager;
+    private ShortcutManager shortcutManager;
+
+    // Shortcuts
+    private int eraseStrokeShortcutID;
+    private int lineStrokeShortcutID;
+    private int pickColorShortcutID;
 
     // Stroke
     private boolean stroking;
     private float strokeX;
     private float strokeY;
+    private EditorTool strokeTool;
     private CharacterPaintStampStruct characterPaintStampStruct;
+
+    // Line
+    private boolean lineReady;
+    private Vector3 linePosition;
+    private Vector3 lineDirection;
 
     // Mirror
     private IntArrayList mirrorVertices;
@@ -72,6 +91,10 @@ public class CharacterEditorPaintSystem extends SystemPackage {
         // Stroke
         this.characterPaintStampStruct = new CharacterPaintStampStruct();
 
+        // Line
+        this.linePosition = new Vector3();
+        this.lineDirection = new Vector3();
+
         // Mirror
         this.face2Mirror = new IntArrayList();
         this.corners2Face = new Long2IntOpenHashMap();
@@ -94,6 +117,19 @@ public class CharacterEditorPaintSystem extends SystemPackage {
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterEditorMeshViewSystem = get(CharacterEditorMeshViewSystem.class);
         this.brushManager = get(BrushManager.class);
+        this.shortcutManager = get(ShortcutManager.class);
+    }
+
+    @Override
+    protected void start() {
+
+        // Shortcuts
+        this.eraseStrokeShortcutID = shortcutManager.getShortcutIDFromShortcutName(
+                CharacterEditorSetting.SHORTCUT_ERASE_STROKE);
+        this.lineStrokeShortcutID = shortcutManager.getShortcutIDFromShortcutName(
+                CharacterEditorSetting.SHORTCUT_LINE_STROKE);
+        this.pickColorShortcutID = shortcutManager.getShortcutIDFromShortcutName(
+                CharacterEditorSetting.SHORTCUT_PICK_COLOR);
     }
 
     // Update \\
@@ -128,13 +164,18 @@ public class CharacterEditorPaintSystem extends SystemPackage {
             characterEditorManager.endPaint();
 
         this.stroking = false;
+        this.lineReady = false;
     }
 
     // Press \\
 
     private void press(float mouseX, float mouseY) {
 
-        if (characterEditorManager.isBrushTool()) {
+        EditorTool tool = characterEditorManager.getPaintTool();
+        boolean picking = tool == EditorTool.PICK || isShortcutHeld(pickColorShortcutID);
+
+        if (!picking && characterEditorManager.isBrushTool()) {
+            this.strokeTool = resolveStrokeTool(tool);
             beginStroke(mouseX, mouseY);
             return;
         }
@@ -145,12 +186,26 @@ public class CharacterEditorPaintSystem extends SystemPackage {
             return;
 
         editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
-        characterEditorManager.clickPaint(faceIndex, uvScratch.x, uvScratch.y);
+
+        if (picking)
+            characterEditorManager.pickPaint(faceIndex, uvScratch.x, uvScratch.y);
+        else
+            characterEditorManager.fillPaint(faceIndex);
+    }
+
+    private EditorTool resolveStrokeTool(EditorTool tool) {
+        return tool == EditorTool.BRUSH && isShortcutHeld(eraseStrokeShortcutID) ? EditorTool.ERASE : tool;
+    }
+
+    private boolean isShortcutHeld(int shortcutID) {
+        return shortcutManager.isHeld(shortcutID, context.getWindow());
     }
 
     // Stroke \\
 
     private void beginStroke(float mouseX, float mouseY) {
+
+        boolean line = isShortcutHeld(lineStrokeShortcutID) && isLineReady();
 
         resolveFaceMirrors();
         collectStamp(mouseX, mouseY);
@@ -160,20 +215,42 @@ public class CharacterEditorPaintSystem extends SystemPackage {
 
         editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
         this.stroking = true;
+        characterEditorManager.paint(characterPaintStampStruct, strokeTool);
+
+        if (line)
+            continueStroke(mouseX, mouseY);
+
         this.strokeX = mouseX;
         this.strokeY = mouseY;
-        characterEditorManager.paint(characterPaintStampStruct);
+    }
+
+    private boolean isLineReady() {
+
+        CameraInstance cameraInstance = context.getWindow().getActiveCamera();
+
+        return lineReady && linePosition.equals(cameraInstance.getPosition())
+                && lineDirection.equals(cameraInstance.getDirection());
     }
 
     private void updateStroke(RawInputHandle rawInputHandle) {
 
         if (!rawInputHandle.isButtonHeld(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)) {
-            characterEditorManager.endPaint();
-            this.stroking = false;
+            endStroke();
             return;
         }
 
         continueStroke(rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
+    }
+
+    private void endStroke() {
+
+        CameraInstance cameraInstance = context.getWindow().getActiveCamera();
+
+        characterEditorManager.endPaint();
+        this.stroking = false;
+        this.lineReady = true;
+        linePosition.set(cameraInstance.getPosition());
+        lineDirection.set(cameraInstance.getDirection());
     }
 
     private void continueStroke(float mouseX, float mouseY) {
@@ -190,7 +267,7 @@ public class CharacterEditorPaintSystem extends SystemPackage {
             float t = i * spacing / length;
 
             collectStamp(strokeX + dx * t, strokeY + dy * t);
-            characterEditorManager.paint(characterPaintStampStruct);
+            characterEditorManager.paint(characterPaintStampStruct, strokeTool);
         }
 
         if (stamps == 0)

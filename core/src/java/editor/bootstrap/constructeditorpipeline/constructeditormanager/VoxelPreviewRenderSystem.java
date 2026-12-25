@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.placementmanager.PlacementPreviewRen
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.renderpipeline.RenderSetting;
@@ -119,8 +120,13 @@ public class VoxelPreviewRenderSystem extends SystemPackage {
                     voxelPreviewSystem.getItemCorner(i, EngineSetting.AXIS_Z),
                     voxelPreviewSystem.getItemOrientation(i),
                     itemMatrix);
-            push(itemModelManager.acquireModel(voxelPreviewSystem.getItems().get(i).getMeshHandle(), previewMaterialID),
-                    itemMatrix, windowInstance);
+
+            ItemDefinitionHandle itemDefinitionHandle = voxelPreviewSystem.getItems().get(i);
+
+            for (int mesh = 0; mesh < itemModelManager.getMeshCount(itemDefinitionHandle); mesh++)
+                push(itemModelManager.acquireModel(
+                        itemDefinitionHandle, ItemSetting.ITEM_LOOK_DEFAULT, mesh, previewMaterialID),
+                        itemMatrix, windowInstance);
         }
 
         for (int overlay = 0; overlay < overlayMaterialIDs.length; overlay++) {
@@ -157,7 +163,8 @@ public class VoxelPreviewRenderSystem extends SystemPackage {
                 voxelPreviewPlacementStruct.getCornerZ(), voxelPreviewPlacementStruct.getOrientation(),
                 ghostMatrix);
         placementPreviewRenderSystem.pushGhost(
-                voxelPreviewPlacementStruct.getItem(), ghostMatrix, voxelPreviewPlacementStruct.isValid(), fboInstance,
+                voxelPreviewPlacementStruct.getItem(), ItemSetting.ITEM_LOOK_DEFAULT, ghostMatrix,
+                voxelPreviewPlacementStruct.isValid(), fboInstance,
                 ConstructEditorSetting.VOXEL_PREVIEW_OVERLAY_DEPTH, windowInstance);
     }
 

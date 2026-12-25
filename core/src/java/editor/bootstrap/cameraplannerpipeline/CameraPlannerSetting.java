@@ -20,21 +20,39 @@ public class CameraPlannerSetting {
     public static final String CAMERA_PLANNER_MESSAGE_RELEASED = "No longer editing a camera";
     public static final String CAMERA_PLANNER_MESSAGE_NOTHING_EDITED = "Select a camera first";
     public static final String CAMERA_PLANNER_MESSAGE_REMOVED = "Removed ";
-    public static final float CAMERA_PLANNER_HEIGHT_STEP = 2f;
-    public static final float CAMERA_PLANNER_YAW_STEP = 15f;
-    public static final float CAMERA_PLANNER_PITCH_STEP = 5f;
+    public static final float CAMERA_PLANNER_HEIGHT_STEP = 1f;
+    public static final float CAMERA_PLANNER_YAW_STEP = 1f;
+    public static final float CAMERA_PLANNER_PITCH_STEP = 1f;
     public static final String CAMERA_PLANNER_MESSAGE_MOVED = "Moved";
     public static final String CAMERA_PLANNER_STATUS_SEPARATOR = "  |  ";
     public static final String CAMERA_PLANNER_STATUS_HEIGHT = "Height ";
     public static final String CAMERA_PLANNER_STATUS_YAW = "  Yaw ";
     public static final String CAMERA_PLANNER_STATUS_PITCH = "  Pitch ";
-    public static final String CAMERA_PLANNER_STATUS_NOTHING_EDITED =
-            "Nothing selected: place a camera on the World Editor, or pick one from the list";
     public static final String CAMERA_PLANNER_STATUS_COLUMN_X = "  X ";
     public static final String CAMERA_PLANNER_STATUS_Z = "  Z ";
     public static final String CAMERA_PLANNER_STATUS_NONE = "No cameras: the main menu looks out over its player";
     public static final String CAMERA_PLANNER_STATUS_COUNT = "Cameras the main menu picks from at random: ";
     public static final String CAMERA_PLANNER_VALUE_FORMAT = "%.1f";
+    public static final String CAMERA_PLANNER_ACTION_PLACE = "camera_place";
+    public static final String CAMERA_PLANNER_ACTION_PREVIEW = "camera_preview";
+    public static final String CAMERA_PLANNER_ACTION_DESELECT = "camera_deselect";
+    public static final String CAMERA_PLANNER_ACTION_REMOVE = "camera_remove";
+
+    // Camera Planner Row Branch
+    public static final String CAMERA_PLANNER_ROWS_TITLE = "Camera";
+    public static final String CAMERA_PLANNER_ROWS_TITLE_NEXT = "Next Camera";
+    public static final String CAMERA_PLANNER_KEY_NAME = "name";
+    public static final String CAMERA_PLANNER_LABEL_NAME = "Name";
+    public static final String CAMERA_PLANNER_KEY_HEIGHT = "height";
+    public static final String CAMERA_PLANNER_LABEL_HEIGHT = "Height (m)";
+    public static final String CAMERA_PLANNER_KEY_YAW = "yaw";
+    public static final String CAMERA_PLANNER_LABEL_YAW = "Yaw";
+    public static final String CAMERA_PLANNER_KEY_PITCH = "pitch";
+    public static final String CAMERA_PLANNER_LABEL_PITCH = "Pitch";
+    public static final String CAMERA_PLANNER_KEY_X = "x";
+    public static final String CAMERA_PLANNER_LABEL_X = "X (m)";
+    public static final String CAMERA_PLANNER_KEY_Z = "z";
+    public static final String CAMERA_PLANNER_LABEL_Z = "Z (m)";
 
     // Menus
     public static final String MENU_TOOLBAR = "editor/CameraPlanner/Toolbar";
@@ -44,8 +62,6 @@ public class CameraPlannerSetting {
     public static final int ENTRY_STATUS = 0;
     public static final int ENTRY_CAMERAS = 1;
     public static final int ENTRY_COUNT = 2;
-    public static final int ENTRY_DESIGN = 3;
-    public static final int ENTRY_EDITED = 4;
 
     // Elements
     public static final String ELEMENT_CAMERA_LABEL = "camera_planner_camera_label";

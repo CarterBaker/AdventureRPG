@@ -78,7 +78,8 @@ class ConstructDocumentBranch extends BranchPackage {
 
         ConstructEditorPartInstance constructEditorPartInstance = create(ConstructEditorPartInstance.class);
 
-        constructEditorPartInstance.constructor(name);
+        constructEditorPartInstance.constructor(
+                name, ArpgUtility.getFloat(partArpg, WorldSetting.CONSTRUCT_KEY_CHANCE, 1f));
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = constructEditorPartInstance.getCells();
 
@@ -251,6 +252,10 @@ class ConstructDocumentBranch extends BranchPackage {
         ArpgObjectStruct partArpg = new ArpgObjectStruct();
 
         partArpg.addProperty(WorldSetting.CONSTRUCT_KEY_NAME, constructEditorPartInstance.getName());
+
+        if (constructEditorPartInstance.getChance() < 1f)
+            partArpg.addProperty(WorldSetting.CONSTRUCT_KEY_CHANCE, constructEditorPartInstance.getChance());
+
         partArpg.add(WorldSetting.CONSTRUCT_KEY_LAYERS, writeLayers(constructEditorPartInstance.getCells(), text2Key));
         writeEntries(partArpg, WorldSetting.CONSTRUCT_KEY_FURNISHINGS, constructEditorPartInstance.getFurnishings());
         writeEntries(partArpg, WorldSetting.CONSTRUCT_KEY_SPAWNS, constructEditorPartInstance.getSpawns());

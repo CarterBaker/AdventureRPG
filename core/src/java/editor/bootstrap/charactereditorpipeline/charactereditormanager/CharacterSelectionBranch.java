@@ -467,7 +467,7 @@ class CharacterSelectionBranch extends BranchPackage {
         changed(characterMeshDocumentInstance);
     }
 
-    private void changed(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
+    void changed(CharacterMeshDocumentInstance characterMeshDocumentInstance) {
 
         BooleanArrayList selection = characterMeshDocumentInstance.getSelection();
         boolean whole = characterEditorManager.getRegion().isWhole();

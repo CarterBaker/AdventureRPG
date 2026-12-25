@@ -6,6 +6,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditormanager.Character
 import editor.bootstrap.propertiespipeline.PropertiesSetting;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesView;
+import editor.bootstrap.propertiespipeline.properties.PropertyRowProvider;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -91,6 +92,9 @@ public class RowPropertiesSystem extends SystemPackage implements PropertiesView
     }
 
     private CharacterViewRowSource resolveSource(PropertiesProvider propertiesProvider) {
+
+        if (propertiesProvider instanceof PropertyRowProvider propertyRowProvider)
+            return propertyRowProvider.getPropertyRows();
 
         if (!(propertiesProvider instanceof CharacterViewRowSource))
             throwException("A window that shows value rows in the Properties tab must supply them.");

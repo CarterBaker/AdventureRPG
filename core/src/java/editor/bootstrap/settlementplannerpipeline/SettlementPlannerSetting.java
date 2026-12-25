@@ -27,14 +27,36 @@ public class SettlementPlannerSetting {
     public static final String SETTLEMENT_PLANNER_STATUS_NO_ARCHITECTURE = "No architecture";
     public static final String SETTLEMENT_PLANNER_STATUS_CELL_LAYOUT = "Cell layout";
     public static final String SETTLEMENT_PLANNER_STATUS_LAYOUT = "Layout ";
-    public static final String SETTLEMENT_PLANNER_STATUS_NOTHING_EDITED =
-            "Nothing selected: drag a catalogue row onto the World Editor, or select there";
     public static final String SETTLEMENT_PLANNER_STATUS_COLUMN_X = "  X ";
     public static final String SETTLEMENT_PLANNER_STATUS_Z = "  Z ";
     public static final String SETTLEMENT_PLANNER_STATUS_PLANNING = "Planning...";
     public static final String SETTLEMENT_PLANNER_STATUS_BUILDINGS = "Buildings ";
     public static final String SETTLEMENT_PLANNER_STATUS_ROADS = ", roads ";
     public static final String SETTLEMENT_PLANNER_STATUS_WALLED = ", walled";
+    public static final String SETTLEMENT_PLANNER_ACTION_PREVIOUS = "settlement_previous";
+    public static final String SETTLEMENT_PLANNER_ACTION_NEXT = "settlement_next";
+    public static final String SETTLEMENT_PLANNER_ACTION_RANDOM_LAYOUT = "settlement_random_layout";
+    public static final String SETTLEMENT_PLANNER_ACTION_TURN = "settlement_turn";
+    public static final String SETTLEMENT_PLANNER_ACTION_EDIT_TYPE = "settlement_edit_type";
+    public static final String SETTLEMENT_PLANNER_ACTION_DESELECT = "settlement_deselect";
+    public static final String SETTLEMENT_PLANNER_ACTION_REMOVE = "settlement_remove";
+
+    // Settlement Planner Row Branch
+    public static final String SETTLEMENT_PLANNER_ROWS_TITLE = "Placement";
+    public static final String SETTLEMENT_PLANNER_ROWS_TITLE_NEXT = "Next Placement";
+    public static final String SETTLEMENT_PLANNER_KEY_ENTRY = "entry";
+    public static final String SETTLEMENT_PLANNER_LABEL_ENTRY = "Kind";
+    public static final String SETTLEMENT_PLANNER_KEY_ARCHITECTURE = "architecture";
+    public static final String SETTLEMENT_PLANNER_LABEL_ARCHITECTURE = "Architecture";
+    public static final String SETTLEMENT_PLANNER_KEY_LAYOUT = "layout";
+    public static final String SETTLEMENT_PLANNER_LABEL_LAYOUT = "Layout";
+    public static final String SETTLEMENT_PLANNER_KEY_TURN = "turn";
+    public static final String SETTLEMENT_PLANNER_LABEL_TURN = "Quarter Turns";
+    public static final String SETTLEMENT_PLANNER_KEY_X = "x";
+    public static final String SETTLEMENT_PLANNER_LABEL_X = "X (m)";
+    public static final String SETTLEMENT_PLANNER_KEY_Z = "z";
+    public static final String SETTLEMENT_PLANNER_LABEL_Z = "Z (m)";
+    public static final String SETTLEMENT_PLANNER_KEY_PLAN = "plan";
 
     // Settlement Catalogue Branch
     public static final String SETTLEMENT_PLANNER_ARCHITECTURE_BIOME = "Biome's choice";
@@ -58,9 +80,7 @@ public class SettlementPlannerSetting {
     public static final int ENTRY_STATUS = 0;
     public static final int ENTRY_ENTRIES = 1;
     public static final int ENTRY_ARCHITECTURES = 2;
-    public static final int ENTRY_DESIGN = 3;
-    public static final int ENTRY_PLACED = 4;
-    public static final int ENTRY_EDITED = 5;
+    public static final int ENTRY_PLACED = 3;
 
     // Elements
     public static final String ELEMENT_ENTRY_LABEL = "settlement_planner_entry_label";

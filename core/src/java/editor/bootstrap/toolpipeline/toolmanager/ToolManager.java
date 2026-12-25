@@ -16,6 +16,7 @@ import editor.bootstrap.toolpipeline.util.ToolOption;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 public class ToolManager extends ManagerPackage {
@@ -62,6 +63,9 @@ public class ToolManager extends ManagerPackage {
     private EditorTool[] canvas2Tool;
     private float[][] canvas2OptionValues;
 
+    // Actions
+    private ObjectLinkedOpenHashSet<String> foldedGroups;
+
     // Choices
     private ToolOption openChoice;
 
@@ -103,6 +107,9 @@ public class ToolManager extends ManagerPackage {
                     canvas2OptionValues[i][j] = toolOptionStruct.getDefaultValue();
             }
         }
+
+        // Actions
+        this.foldedGroups = new ObjectLinkedOpenHashSet<>();
     }
 
     @Override
@@ -225,6 +232,18 @@ public class ToolManager extends ManagerPackage {
 
         if (canvas != null && canvas.hasAction(actionKey) && provider instanceof ToolActionProvider actionProvider)
             actionProvider.runToolAction(actionKey);
+    }
+
+    public void toggleActionGroup(String title) {
+
+        if (!foldedGroups.remove(title))
+            foldedGroups.add(title);
+
+        notifyStateChanged();
+    }
+
+    void foldActionGroup(String title) {
+        foldedGroups.add(title);
     }
 
     // Options \\
@@ -367,6 +386,14 @@ public class ToolManager extends ManagerPackage {
         ToolCanvas canvas = getCanvas();
 
         return canvas != null ? canvas.findOption(option) : null;
+    }
+
+    public boolean isActionGroupFolded(String title) {
+        return foldedGroups.contains(title);
+    }
+
+    ObjectLinkedOpenHashSet<String> getFoldedGroups() {
+        return foldedGroups;
     }
 
     public ToolOption getOpenChoice() {

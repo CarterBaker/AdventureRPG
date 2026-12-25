@@ -5,6 +5,9 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
+import application.bootstrap.universepipeline.space.SpaceBodyStruct;
+import application.bootstrap.universepipeline.space.SpaceFrameStruct;
+import application.bootstrap.universepipeline.spacemanager.SpaceManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -15,6 +18,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.worldeditorpipeline.WorldEditorSetting;
 import editor.bootstrap.worldeditorpipeline.worldeditor.WorldEditorLayer;
+import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 public class WorldMapMenuSystem extends SystemPackage {
@@ -22,9 +26,11 @@ public class WorldMapMenuSystem extends SystemPackage {
     /*
      * Opens the status bar over the world map. It names the block under the
      * pointer, or the view's centre while the pointer is elsewhere, with the
-     * biome there, and the follow button shows whether the view is on the
-     * character. The biome is sampled only when the named block changes, and every
-     * label rewrites only on change.
+     * biome there. The biome is sampled only when the named block changes, and
+     * the label rewrites only on change. Over the star system it names the
+     * planet under the pointer, else the one nearest the player in space or
+     * the one in the middle, with how far it lies from its star and from a
+     * player out in space, rounded so it reads steadily.
      */
 
     // Internal
@@ -35,6 +41,8 @@ public class WorldMapMenuSystem extends SystemPackage {
     private EditorInputSystem editorInputSystem;
     private WorldMapViewSystem worldMapViewSystem;
     private WorldEditorManager worldEditorManager;
+    private SpaceManager spaceManager;
+    private StarMapSystem starMapSystem;
 
     // Menus
     private MenuInstance menuInstance;
@@ -46,7 +54,12 @@ public class WorldMapMenuSystem extends SystemPackage {
     private long sampledBlockZ;
     private String biomeName;
     private String shownStatus;
-    private String shownFollow;
+
+    // Star Map
+    private SpaceBodyStruct namedSpaceBodyStruct;
+    private long namedStarKilometers;
+    private long namedPlayerKilometers;
+    private String starMapStatus;
 
     // Internal \\
 
@@ -68,6 +81,8 @@ public class WorldMapMenuSystem extends SystemPackage {
         this.editorInputSystem = get(EditorInputSystem.class);
         this.worldMapViewSystem = get(WorldMapViewSystem.class);
         this.worldEditorManager = get(WorldEditorManager.class);
+        this.spaceManager = get(SpaceManager.class);
+        this.starMapSystem = get(StarMapSystem.class);
     }
 
     @Override
@@ -86,35 +101,71 @@ public class WorldMapMenuSystem extends SystemPackage {
 
         String status = resolveStatus();
 
-        if (!status.equals(shownStatus)) {
-            shownStatus = status;
-            setEntryText(WorldEditorSetting.WORLD_MAP_ENTRY_STATUS, status);
-        }
+        if (status.equals(shownStatus))
+            return;
 
-        String follow = worldMapViewSystem.isFollowing()
-                ? WorldEditorSetting.WORLD_MAP_FOLLOW_ON
-                : WorldEditorSetting.WORLD_MAP_FOLLOW_OFF;
+        this.shownStatus = status;
 
-        if (!follow.equals(shownFollow)) {
-            shownFollow = follow;
-            setEntryText(WorldEditorSetting.WORLD_MAP_ENTRY_FOLLOW_LABEL, follow);
-        }
-    }
-
-    private void setEntryText(int entry, String text) {
-
-        ElementInstance elementInstance = menuInstance.getEntryPoint(entry);
+        ElementInstance elementInstance = menuInstance.getEntryPoint(WorldEditorSetting.WORLD_MAP_ENTRY_STATUS);
 
         if (elementInstance != null)
-            elementInstance.setFontText(text);
+            elementInstance.setFontText(status);
     }
 
     // Status \\
+
+    private String resolveStarMapStatus() {
+
+        SpaceFrameStruct spaceFrameStruct = starMapSystem.getPlayerFrame();
+        SpaceBodyStruct spaceBodyStruct = starMapSystem.findPointed(worldMapViewSystem.getMapView().getGlobeView());
+
+        if (spaceBodyStruct == null)
+            spaceBodyStruct = spaceFrameStruct != null
+                    ? spaceManager.findNearest(spaceFrameStruct)
+                    : starMapSystem.getMiddleBody();
+
+        long starKilometers = roundKilometers(spaceBodyStruct.getStarDistance());
+        long playerKilometers = spaceFrameStruct != null
+                ? roundKilometers(spaceManager.resolveHeight(spaceBodyStruct, spaceFrameStruct))
+                : EngineSetting.INDEX_NOT_FOUND;
+
+        if (spaceBodyStruct == namedSpaceBodyStruct && starKilometers == namedStarKilometers
+                && playerKilometers == namedPlayerKilometers)
+            return starMapStatus;
+
+        this.namedSpaceBodyStruct = spaceBodyStruct;
+        this.namedStarKilometers = starKilometers;
+        this.namedPlayerKilometers = playerKilometers;
+        this.starMapStatus = spaceBodyStruct.getWorldHandle().getWorldName()
+                + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR
+                + String.format(WorldEditorSetting.STAR_MAP_STATUS_KILOMETERS_FORMAT, starKilometers)
+                + WorldEditorSetting.STAR_MAP_STATUS_FROM + spaceManager.getStarSystem().getSystemName();
+
+        if (spaceFrameStruct != null)
+            this.starMapStatus += WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR
+                    + String.format(WorldEditorSetting.STAR_MAP_STATUS_KILOMETERS_FORMAT, playerKilometers)
+                    + WorldEditorSetting.STAR_MAP_STATUS_FROM_PLAYER;
+
+        return starMapStatus;
+    }
+
+    private long roundKilometers(double meters) {
+
+        double kilometers = Math.max(1.0, meters / EngineSetting.METERS_PER_KILOMETER);
+        double step = Math.max(1.0, Math.pow(
+                EngineSetting.DECIMAL_BASE,
+                Math.floor(Math.log10(kilometers)) - WorldEditorSetting.STAR_MAP_STATUS_DIGITS + 1));
+
+        return Math.round(Math.rint(kilometers / step) * step);
+    }
 
     private String resolveStatus() {
 
         if (!worldMapViewSystem.hasWorld())
             return worldEditorManager.getStatusText(WorldEditorLayer.BIOMES, false, 0, 0);
+
+        if (starMapSystem.isShown())
+            return resolveStarMapStatus();
 
         WorldHandle worldHandle = worldMapViewSystem.getWorldHandle();
         double worldX = worldMapViewSystem.getCenterX();
@@ -141,18 +192,17 @@ public class WorldMapMenuSystem extends SystemPackage {
 
         String place = WorldEditorSetting.WORLD_MAP_STATUS_X + blockX
                 + WorldEditorSetting.WORLD_MAP_STATUS_Z + blockZ
-                + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + biomeName
-                + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR;
+                + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + biomeName;
 
         if (!worldMapViewSystem.isShown())
-            return place + WorldEditorSetting.WORLD_MAP_STATUS_SCALE
+            return place + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + WorldEditorSetting.WORLD_MAP_STATUS_SCALE
                     + String.format(
                     WorldEditorSetting.WORLD_MAP_STATUS_SCALE_FORMAT, worldMapViewSystem.getBlocksPerPixel());
 
         if (!pointed)
             return place;
 
-        return place + WorldEditorSetting.WORLD_MAP_STATUS_LATITUDE
+        return place + WorldEditorSetting.WORLD_MAP_STATUS_SEPARATOR + WorldEditorSetting.WORLD_MAP_STATUS_LATITUDE
                 + String.format(
                 WorldEditorSetting.WORLD_MAP_STATUS_DEGREES_FORMAT, worldMapViewSystem.getPointerLatitude())
                 + WorldEditorSetting.WORLD_MAP_STATUS_LONGITUDE

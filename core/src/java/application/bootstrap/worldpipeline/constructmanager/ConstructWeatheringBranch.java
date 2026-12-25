@@ -8,6 +8,7 @@ import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatter
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.construct.ConstructPartStruct;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
@@ -260,10 +261,36 @@ class ConstructWeatheringBranch extends BranchPackage {
             double dayBefore) {
 
         ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
+        ConstructPartStruct[] parts = constructHandle.getParts();
+
+        if (hasChangedRun(worldHandle, layoutPlanStruct, layoutLotStruct, day, dayBefore, 0,
+                constructHandle.getCertainBlockCount()))
+            return true;
+
+        for (int part = 0; part < parts.length; part++)
+            if (ConstructPlacementUtility.isPartLaid(constructHandle, part, worldHandle.getSeed(),
+                    layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ())
+                    && hasChangedRun(worldHandle, layoutPlanStruct, layoutLotStruct, day, dayBefore,
+                            parts[part].getFirstBlock(), parts[part].getEndBlock()))
+                return true;
+
+        return false;
+    }
+
+    private boolean hasChangedRun(
+            WorldHandle worldHandle,
+            LayoutPlanStruct layoutPlanStruct,
+            LayoutLotStruct layoutLotStruct,
+            double day,
+            double dayBefore,
+            int firstBlock,
+            int endBlock) {
+
+        ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
         short[] blockIDs = constructHandle.getBlockIDs();
         short[] slotIDs = constructHandle.getBlockSlotIDs();
 
-        for (int block = 0; block < blockIDs.length; block++) {
+        for (int block = firstBlock; block < endBlock; block++) {
 
             short blockID = ConstructPlacementUtility.resolveBlockID(
                     layoutPlanStruct.getArchitectureHandle(), slotIDs[block], blockIDs[block]);

@@ -3,6 +3,7 @@ package application.bootstrap.entitypipeline.racemanager;
 import java.io.File;
 
 import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.animationtree.AnimationTreeHandle;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
@@ -404,7 +405,8 @@ class RaceBuilder extends BuilderPackage {
                     parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_POSITION, 0f),
                     parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_ROTATION, 0f),
                     parseAnchorVector(anchorArpg, EntitySetting.RACE_KEY_SIZE, EntitySetting.DEFAULT_ENTITY_SIZE),
-                    ArpgUtility.getBoolean(anchorArpg, EntitySetting.RACE_KEY_HOLD, false));
+                    ArpgUtility.getBoolean(anchorArpg, EntitySetting.RACE_KEY_HOLD, false),
+                    ArpgUtility.getEnum(anchorArpg, EntitySetting.RACE_KEY_GRIP, AnimationParameter.class, null));
         }
 
         return anchors;

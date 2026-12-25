@@ -1,6 +1,5 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
-import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
@@ -12,17 +11,13 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 public class ItemWornModelStruct extends StructPackage {
 
     /*
-     * The model an item is worn as on one rig, apart from the sub-voxel model
-     * it lies in the world as: a rigged mesh skinned to the rig's own bones,
-     * so it bends, stretches and swings with the body as the garment would,
-     * fitted to every gender's body or to one gender's alone, to one side of
-     * the body for a piece of a pair or to either side, drawn with its
-     * own material or the body's. The body bones it covers are cut from the
-     * body beneath it, so skin never shows through, and the features it
-     * covers are left off, as a helmet leaves off the hair beneath it. Each of its morphs plays
-     * the body's morph of the same name, so it follows every shape slider the
-     * body carries; which body morph each plays is resolved once per body
-     * mesh and kept.
+     * The model an item is worn as on one rig, apart from the sub-voxel model it lies in the world as: a rigged mesh
+     * skinned to the rig's own bones, so it bends, stretches and swings with the body as the garment would, fitted to
+     * every gender's body or to one gender's alone, to one side of the body for a piece of a pair or to either side,
+     * drawn with its own material or the body's. The body bones it covers are cut from the body beneath it, so skin
+     * never shows through, and the features it swaps are shown as the ones that fit beneath it, as a helmet flattens
+     * the hair. Each of its morphs plays the body's morph of the same name, so it follows every shape slider the body
+     * carries; which body morph each plays is resolved once per body mesh and kept.
      */
 
     // Mesh
@@ -36,7 +31,7 @@ public class ItemWornModelStruct extends StructPackage {
     // Cover
     private final SkinnedBoneMaskStruct coveredBonesSkinnedBoneMaskStruct;
     private final boolean covers;
-    private final boolean[] coveredFeatures;
+    private final ItemFeatureSwapStruct[] featureSwaps;
 
     // Morphs
     private final Reference2ObjectOpenHashMap<MeshHandle, int[]> bodyMesh2MorphSources;
@@ -50,7 +45,7 @@ public class ItemWornModelStruct extends StructPackage {
             EquipmentSide equipmentSide,
             SkinnedBoneMaskStruct coveredBonesSkinnedBoneMaskStruct,
             boolean covers,
-            boolean[] coveredFeatures) {
+            ItemFeatureSwapStruct[] featureSwaps) {
 
         // Mesh
         this.meshHandle = meshHandle;
@@ -63,7 +58,7 @@ public class ItemWornModelStruct extends StructPackage {
         // Cover
         this.coveredBonesSkinnedBoneMaskStruct = coveredBonesSkinnedBoneMaskStruct;
         this.covers = covers;
-        this.coveredFeatures = coveredFeatures;
+        this.featureSwaps = featureSwaps;
 
         // Morphs
         this.bodyMesh2MorphSources = new Reference2ObjectOpenHashMap<>();
@@ -147,7 +142,7 @@ public class ItemWornModelStruct extends StructPackage {
         return coveredBonesSkinnedBoneMaskStruct;
     }
 
-    public boolean coversFeature(FeatureSlot featureSlot) {
-        return coveredFeatures[featureSlot.ordinal()];
+    public ItemFeatureSwapStruct[] getFeatureSwaps() {
+        return featureSwaps;
     }
 }

@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -112,6 +113,7 @@ public class SaveManager extends ManagerPackage {
 
         // Internal
         this.itemArpgBranch = create(ItemArpgBranch.class);
+        create(ProgressionArpgBranch.class);
         this.playerSaveBranch = create(PlayerSaveBranch.class);
         this.playerRestoreBranch = create(PlayerRestoreBranch.class);
         this.chunkEditBranch = create(ChunkEditBranch.class);
@@ -361,6 +363,10 @@ public class SaveManager extends ManagerPackage {
 
     public ItemInstance restoreItem(ArpgObjectStruct itemArpg) {
         return itemArpgBranch.restoreItem(itemArpg);
+    }
+
+    public long restoreLook(ArpgObjectStruct itemArpg, ItemDefinitionHandle itemDefinitionHandle) {
+        return itemArpgBranch.restoreLook(itemArpg, itemDefinitionHandle);
     }
 
     public WorldPlacementStruct[] readStructurePlacements(WorldHandle worldHandle) {

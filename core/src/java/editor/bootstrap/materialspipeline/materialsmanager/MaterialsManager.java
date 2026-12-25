@@ -15,6 +15,7 @@ import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.runtime.EditorSetting;
 import editor.runtime.materials.MaterialsContext;
 import editor.runtime.palette.PaletteContext;
@@ -62,6 +63,7 @@ public class MaterialsManager extends ManagerPackage {
     private MaterialThumbnailBranch materialThumbnailBranch;
     private MaterialRowBranch materialRowBranch;
     private MaterialHistoryBranch materialHistoryBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Palette
     private ObjectArrayList<String> packNames;
@@ -121,6 +123,7 @@ public class MaterialsManager extends ManagerPackage {
         this.windowManager = get(WindowManager.class);
         this.imageEditorManager = get(ImageEditorManager.class);
         this.activeWindowManager = get(ActiveWindowManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -557,6 +560,7 @@ public class MaterialsManager extends ManagerPackage {
     private void setStatusMessage(String message) {
 
         this.statusMessage = message;
+        editorMessageManager.report(message);
         revision++;
     }
 

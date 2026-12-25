@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 
 public class GeometrySetting {
@@ -263,6 +264,7 @@ public class GeometrySetting {
     public static final String MESH_KEY_QUAD_ZONES = "quad_zones";
     public static final String MESH_KEY_QUAD_UV_FLAGS = "quad_uv_flags";
     public static final String MESH_KEY_QUAD_UVS = "quad_uvs";
+    public static final int MESH_QUAD_UV_FLOATS = RenderSetting.QUAD_VERTEX_COUNT * RIGGED_MESH_UV_FLOATS;
     public static final String MESH_KEY_SEAMS = "seams";
     public static final String MESH_KEY_MASKS = "masks";
     public static final String MESH_KEY_MORPHS = "morphs";

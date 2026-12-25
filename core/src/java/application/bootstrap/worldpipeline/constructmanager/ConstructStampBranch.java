@@ -18,6 +18,7 @@ import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.construct.ConstructPartStruct;
 import application.bootstrap.worldpipeline.construct.ConstructSpawnStruct;
 import application.bootstrap.worldpipeline.construct.ConstructSurfaceType;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
@@ -42,10 +43,13 @@ class ConstructStampBranch extends BranchPackage {
      * Async — the one way a construct is laid into a chunk, whether it placed
      * itself, was placed by hand or stands on a settlement's lot. Only the chunk's
      * own columns are written, so every chunk a construct reaches lays its share
-     * independently. A construct that clears terrain first carves the ground
+     * independently. Its certain blocks, furnishings and spawns are laid by every
+     * placement, those of a chanced part only where the placement drew it. A
+     * construct that clears terrain first carves the ground
      * standing inside its footprint down to its lowest block, or underground only
      * the space it fills; one open to the sky clears every column it tops with air
-     * from there up through the ground; its blocks are then laid turned, each
+     * from there up through the ground, and is cut into the ground, so nothing
+     * solid of it stands in the air above it; its blocks are then laid turned, each
      * block slot taking the block of the architecture building it, if that fills
      * the slot, orientation and sub-block mask alike, a foundation is filled from
      * the lowest solid block of every column that reaches its ground layer down to
@@ -140,14 +144,16 @@ class ConstructStampBranch extends BranchPackage {
         if (constructHandle.getOpenTopOffsetY() != null)
             openToSky(chunkCoordinate, subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns);
 
+        long laidParts = drawParts(constructHandle, worldHandle.getSeed(), anchorX, anchorZ);
+
         layBlocks(
                 chunkCoordinate, subChunks, constructHandle, architectureHandle,
-                relativeX, relativeZ, anchorY, quarterTurns);
+                relativeX, relativeZ, anchorY, quarterTurns, laidParts);
 
         if (siteX != WorldSetting.CONSTRUCT_SITE_UNWEATHERED)
             weather(
                     worldHandle, subChunks, constructHandle, architectureHandle,
-                    relativeX, relativeZ, anchorY, quarterTurns, siteX, siteZ);
+                    relativeX, relativeZ, anchorY, quarterTurns, laidParts, siteX, siteZ);
 
         long placementSeed = BiomeFieldUtility.hashCell(
                 worldHandle.getSeed() ^ WorldSetting.CONSTRUCT_FURNISHING_SALT
@@ -156,11 +162,29 @@ class ConstructStampBranch extends BranchPackage {
 
         furnish(
                 subChunks, constructHandle, architectureHandle,
-                relativeX, relativeZ, anchorY, quarterTurns, placementSeed);
-        populate(subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns, placementSeed);
+                relativeX, relativeZ, anchorY, quarterTurns, laidParts, placementSeed);
+        populate(subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns, laidParts, placementSeed);
         house(
                 subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorX, anchorZ, anchorY, quarterTurns);
+    }
+
+    // Parts \\
+
+    private long drawParts(ConstructHandle constructHandle, long seed, long anchorX, long anchorZ) {
+
+        ConstructPartStruct[] parts = constructHandle.getParts();
+        long laidParts = 0L;
+
+        for (int part = 0; part < parts.length; part++)
+            if (ConstructPlacementUtility.isPartLaid(constructHandle, part, seed, anchorX, anchorZ))
+                laidParts |= 1L << part;
+
+        return laidParts;
+    }
+
+    private boolean isLaid(long laidParts, int part) {
+        return (laidParts >>> part & 1L) != 0L;
     }
 
     // Terrain \\
@@ -196,7 +220,7 @@ class ConstructStampBranch extends BranchPackage {
 
             int topY = underground
                     ? anchorY + constructHandle.getMaxOffsetY()
-                    : worldGenerationManager.getColumnGroundHeight(chunkCoordinate, (int) localX, (int) localZ);
+                    : worldGenerationManager.getColumnSurfaceTopY(chunkCoordinate, (int) localX, (int) localZ);
 
             ChunkWriteUtility.clearColumn(subChunks, (int) localX, floorY, topY, (int) localZ);
         }
@@ -230,7 +254,7 @@ class ConstructStampBranch extends BranchPackage {
                 continue;
 
             ChunkWriteUtility.clearColumn(subChunks, (int) localX, anchorY + openTopOffsetY[column] + 1,
-                    worldGenerationManager.getColumnGroundHeight(chunkCoordinate, (int) localX, (int) localZ),
+                    worldGenerationManager.getColumnSurfaceTopY(chunkCoordinate, (int) localX, (int) localZ),
                     (int) localZ);
         }
     }
@@ -245,9 +269,46 @@ class ConstructStampBranch extends BranchPackage {
             long relativeX,
             long relativeZ,
             int anchorY,
-            int quarterTurns) {
+            int quarterTurns,
+            long laidParts) {
 
         ConstructStampAsyncContainer scratch = stampContainer.getInstance();
+        ConstructPartStruct[] parts = constructHandle.getParts();
+
+        if (constructHandle.hasFoundation())
+            Arrays.fill(scratch.columnFloorY, Integer.MAX_VALUE);
+
+        layBlockRun(
+                scratch, chunkCoordinate, subChunks, constructHandle, architectureHandle, relativeX, relativeZ,
+                anchorY, quarterTurns, 0, constructHandle.getCertainBlockCount());
+
+        for (int part = 0; part < parts.length; part++)
+            if (isLaid(laidParts, part))
+                layBlockRun(
+                        scratch, chunkCoordinate, subChunks, constructHandle, architectureHandle, relativeX,
+                        relativeZ, anchorY, quarterTurns, parts[part].getFirstBlock(), parts[part].getEndBlock());
+
+        if (constructHandle.hasFoundation())
+            layFoundation(
+                    scratch, chunkCoordinate, subChunks,
+                    ConstructPlacementUtility.resolveBlockID(
+                            architectureHandle, constructHandle.getFoundationSlotID(),
+                            constructHandle.getFoundationBlockID()),
+                    isUnderground(constructHandle));
+    }
+
+    private void layBlockRun(
+            ConstructStampAsyncContainer scratch,
+            long chunkCoordinate,
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
+            long relativeX,
+            long relativeZ,
+            int anchorY,
+            int quarterTurns,
+            int firstBlock,
+            int endBlock) {
 
         int[] offsetX = constructHandle.getBlockOffsetX();
         int[] offsetY = constructHandle.getBlockOffsetY();
@@ -261,11 +322,9 @@ class ConstructStampBranch extends BranchPackage {
         short[] blockSlotIDs = constructHandle.getBlockSlotIDs();
 
         boolean foundation = constructHandle.hasFoundation();
+        boolean cut = constructHandle.getOpenTopOffsetY() != null;
 
-        if (foundation)
-            Arrays.fill(scratch.columnFloorY, Integer.MAX_VALUE);
-
-        for (int i = 0; i < blockIDs.length; i++) {
+        for (int i = firstBlock; i < endBlock; i++) {
 
             long localX = relativeX + ConstructPlacementUtility.rotateX(offsetX[i], offsetZ[i], quarterTurns);
             long localZ = relativeZ + ConstructPlacementUtility.rotateZ(offsetX[i], offsetZ[i], quarterTurns);
@@ -275,6 +334,12 @@ class ConstructStampBranch extends BranchPackage {
 
             int worldY = anchorY + offsetY[i];
             DynamicGeometryType geometry = blockGeometry[i];
+
+            if (cut && geometry != DynamicGeometryType.NONE
+                    && worldY > worldGenerationManager.getColumnGroundHeight(
+                            chunkCoordinate, (int) localX, (int) localZ)
+                    && readBlock(subChunks, (int) localX, worldY, (int) localZ) == EngineSetting.REGISTRY_RESERVED_ID)
+                continue;
 
             ChunkWriteUtility.writeBlock(
                     subChunks, (int) localX, worldY, (int) localZ,
@@ -294,11 +359,6 @@ class ConstructStampBranch extends BranchPackage {
                 scratch.columnFloorY[columnIndex] = Math.min(scratch.columnFloorY[columnIndex], worldY);
             }
         }
-
-        if (foundation)
-            layFoundation(
-                    scratch, chunkCoordinate, subChunks, constructHandle.getFoundationBlockID(),
-                    isUnderground(constructHandle));
     }
 
     private void layFoundation(
@@ -357,8 +417,36 @@ class ConstructStampBranch extends BranchPackage {
             long relativeZ,
             int anchorY,
             int quarterTurns,
+            long laidParts,
             long siteX,
             long siteZ) {
+
+        ConstructPartStruct[] parts = constructHandle.getParts();
+
+        weatherRun(
+                worldHandle, subChunks, constructHandle, architectureHandle, relativeX, relativeZ, anchorY,
+                quarterTurns, siteX, siteZ, 0, constructHandle.getCertainBlockCount());
+
+        for (int part = 0; part < parts.length; part++)
+            if (isLaid(laidParts, part))
+                weatherRun(
+                        worldHandle, subChunks, constructHandle, architectureHandle, relativeX, relativeZ, anchorY,
+                        quarterTurns, siteX, siteZ, parts[part].getFirstBlock(), parts[part].getEndBlock());
+    }
+
+    private void weatherRun(
+            WorldHandle worldHandle,
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
+            long relativeX,
+            long relativeZ,
+            int anchorY,
+            int quarterTurns,
+            long siteX,
+            long siteZ,
+            int firstBlock,
+            int endBlock) {
 
         int[] offsetX = constructHandle.getBlockOffsetX();
         int[] offsetY = constructHandle.getBlockOffsetY();
@@ -368,7 +456,7 @@ class ConstructStampBranch extends BranchPackage {
         int worldTop = EngineSetting.WORLD_HEIGHT * chunkSize;
         double today = clockManager.getCalendarDay();
 
-        for (int i = 0; i < blockIDs.length; i++) {
+        for (int i = firstBlock; i < endBlock; i++) {
 
             long localX = relativeX + ConstructPlacementUtility.rotateX(offsetX[i], offsetZ[i], quarterTurns);
             long localZ = relativeZ + ConstructPlacementUtility.rotateZ(offsetX[i], offsetZ[i], quarterTurns);
@@ -427,14 +515,41 @@ class ConstructStampBranch extends BranchPackage {
             long relativeZ,
             int anchorY,
             int quarterTurns,
+            long laidParts,
             long placementSeed) {
+
+        ConstructPartStruct[] parts = constructHandle.getParts();
+        int certainEnd = parts.length > 0 ? parts[0].getFirstFurnishing() : constructHandle.getFurnishings().size();
+
+        furnishRun(
+                subChunks, constructHandle, architectureHandle, relativeX, relativeZ, anchorY, quarterTurns,
+                placementSeed, 0, certainEnd);
+
+        for (int part = 0; part < parts.length; part++)
+            if (isLaid(laidParts, part))
+                furnishRun(
+                        subChunks, constructHandle, architectureHandle, relativeX, relativeZ, anchorY, quarterTurns,
+                        placementSeed, parts[part].getFirstFurnishing(), parts[part].getEndFurnishing());
+    }
+
+    private void furnishRun(
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
+            long relativeX,
+            long relativeZ,
+            int anchorY,
+            int quarterTurns,
+            long placementSeed,
+            int firstSlot,
+            int endSlot) {
 
         ObjectArrayList<FurnishingSlotStruct> slots = constructHandle.getFurnishings();
         short[] keptIDs = constructHandle.hasHousehold()
                 ? npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getPossessionIDs()
                 : EntitySetting.NPC_POSSESSIONS_NONE;
 
-        for (int i = 0; i < slots.size(); i++) {
+        for (int i = firstSlot; i < endSlot; i++) {
 
             FurnishingSlotStruct furnishingSlotStruct = slots.get(i);
 
@@ -495,12 +610,37 @@ class ConstructStampBranch extends BranchPackage {
             long relativeZ,
             int anchorY,
             int quarterTurns,
+            long laidParts,
             long placementSeed) {
+
+        ConstructPartStruct[] parts = constructHandle.getParts();
+        int certainEnd = parts.length > 0 ? parts[0].getFirstSpawn() : constructHandle.getSpawns().size();
+
+        populateRun(
+                subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns, placementSeed, 0, certainEnd);
+
+        for (int part = 0; part < parts.length; part++)
+            if (isLaid(laidParts, part))
+                populateRun(
+                        subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns, placementSeed,
+                        parts[part].getFirstSpawn(), parts[part].getEndSpawn());
+    }
+
+    private void populateRun(
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            long relativeX,
+            long relativeZ,
+            int anchorY,
+            int quarterTurns,
+            long placementSeed,
+            int firstSpawn,
+            int endSpawn) {
 
         ObjectArrayList<ConstructSpawnStruct> spawns = constructHandle.getSpawns();
         int worldHeightBlocks = EngineSetting.WORLD_HEIGHT * chunkSize;
 
-        for (int i = 0; i < spawns.size(); i++) {
+        for (int i = firstSpawn; i < endSpawn; i++) {
 
             ConstructSpawnStruct constructSpawnStruct = spawns.get(i);
 

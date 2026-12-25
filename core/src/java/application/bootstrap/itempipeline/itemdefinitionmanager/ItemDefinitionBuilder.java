@@ -23,7 +23,8 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
-import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
+import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
+import application.bootstrap.itempipeline.itempatternmanager.ItemPatternManager;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.musicpipeline.MusicSetting;
@@ -69,7 +70,9 @@ class ItemDefinitionBuilder extends BuilderPackage {
      * the container's 'clearance' lists, or when it lists none the space the
      * lid swings through: the cells over its upper surface, as high as the lid
      * is short across, so a block or an item anywhere in its way keeps it
-     * shut. An item without a display name is titled from its local name split
+     * shut. A "pattern" names the item pattern whose
+     * parts the item is drawn as in place of its model, each real one by its
+     * own look. An item without a display name is titled from its local name split
      * into words. A tool names its tool type, whose model it is drawn with
      * unless it names its own mesh, and the highest break tier it can break. A
      * "weapon" names the weapon the item is wielded with, loaded on demand;
@@ -100,13 +103,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
     private ToolTypeManager toolTypeManager;
     private ItemCategoryManager itemCategoryManager;
     private FitManager fitManager;
+    private ItemPatternManager itemPatternManager;
     private WeaponManager weaponManager;
     private InstrumentManager instrumentManager;
     private CoveringManager coveringManager;
     private StatManager statManager;
     private SkillManager skillManager;
     private SoundCueManager soundCueManager;
-    private ItemModelManager itemModelManager;
     private PaintedMeshBranch paintedMeshBranch;
     private WornModelBranch wornModelBranch;
 
@@ -133,13 +136,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
         this.toolTypeManager = get(ToolTypeManager.class);
         this.itemCategoryManager = get(ItemCategoryManager.class);
         this.fitManager = get(FitManager.class);
+        this.itemPatternManager = get(ItemPatternManager.class);
         this.weaponManager = get(WeaponManager.class);
         this.instrumentManager = get(InstrumentManager.class);
         this.coveringManager = get(CoveringManager.class);
         this.statManager = get(StatManager.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.skillManager = get(SkillManager.class);
-        this.itemModelManager = get(ItemModelManager.class);
         this.paintedMeshBranch = get(PaintedMeshBranch.class);
         this.wornModelBranch = get(WornModelBranch.class);
     }
@@ -230,10 +233,8 @@ class ItemDefinitionBuilder extends BuilderPackage {
             throwException("Item '" + itemName + "' is both a container and a station; activating it could only "
                     + "open one of them.");
 
-        String materialPath = ArpgUtility.getString(
-                itemArpg, ItemSetting.ITEM_DEFINITION_KEY_MATERIAL, ItemSetting.DEFAULT_ITEM_MATERIAL);
-        int materialID = itemModelManager.resolveMaterial(
-                materialManager.getMaterialIDFromMaterialName(materialPath), meshHandle.getMeshData());
+        int materialID = materialManager.getMaterialIDFromMaterialName(ArpgUtility.getString(
+                itemArpg, ItemSetting.ITEM_DEFINITION_KEY_MATERIAL, ItemSetting.DEFAULT_ITEM_MATERIAL));
 
         ItemDefinitionData itemDefinitionData = new ItemDefinitionData(
                 itemName,
@@ -252,6 +253,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 itemShapeStruct,
                 containerSpaceStruct,
                 meshHandle,
+                parsePattern(itemArpg, itemName),
                 openMeshData,
                 pocketMeshData,
                 materialID,
@@ -420,6 +422,22 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 itemArpg, ItemSetting.ITEM_PAINTED_FIELD, ItemSetting.ITEM_MESH_NONE);
 
         return paintedPath.isEmpty() ? meshHandle : paintedMeshBranch.resolve(paintedPath, itemName);
+    }
+
+    private ItemPatternHandle parsePattern(ArpgObjectStruct itemArpg, String itemName) {
+
+        String itemPatternName = ArpgUtility.getString(
+                itemArpg, ItemSetting.ITEM_DEFINITION_KEY_PATTERN, ItemSetting.ITEM_PATTERN_NONE);
+
+        if (itemPatternName.isEmpty())
+            return null;
+
+        if (ArpgUtility.hasString(itemArpg, ItemSetting.ITEM_PAINTED_FIELD)
+                || ArpgUtility.hasObject(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CONTAINER))
+            return throwException("Item '" + itemName + "' names a \"pattern\" beside a \"painted\" mesh or a "
+                    + "\"container\" — a pattern's parts are all an item is drawn as.");
+
+        return itemPatternManager.getItemPatternHandleFromItemPatternName(itemPatternName);
     }
 
     private SubVoxelModelStruct parseModel(String meshPath, String itemName) {

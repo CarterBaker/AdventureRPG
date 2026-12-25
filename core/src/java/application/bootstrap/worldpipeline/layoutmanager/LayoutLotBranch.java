@@ -31,11 +31,12 @@ class LayoutLotBranch extends BranchPackage {
      * enough across its corners, its floor no further from the road it
      * faces than a small step. Its floor is set level with that road, so
      * every door opens onto the street, unless it is terraced, when its floor
-     * stands on its own ground a few blocks above or below the road at most. A piece joined onto another through
-     * their connectors stands exactly where they put it, kept only out of
+     * stands on its own ground a few blocks above or below the road at most.
+     * A piece joined onto another through their connectors stands exactly where they put it, kept only out of
      * every other lot's volume, so a dungeon's pieces may meet face to face
      * and pass over and under one another, and is buried where its top lies
-     * below the ground at its middle.
+     * below the ground at its middle. A piece open to the sky takes all the
+     * height above it as its own and only dry ground.
      */
 
     // Internal
@@ -150,6 +151,10 @@ class LayoutLotBranch extends BranchPackage {
         if (overlapsVolumes(layoutDraftStruct, constructHandle, quarterTurns, planX, originY, planZ))
             return null;
 
+        if (constructHandle.getOpenTopOffsetY() != null
+                && reachesWater(layoutDraftStruct.getWorldHandle(), constructHandle, quarterTurns, planX, planZ))
+            return null;
+
         double middleX = planX + EngineSetting.HALF_DOUBLE
                 * (ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns)
                 + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1);
@@ -241,7 +246,7 @@ class LayoutLotBranch extends BranchPackage {
         double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
         double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
         int minY = originY + constructHandle.getMinOffsetY();
-        int maxY = originY + constructHandle.getMaxOffsetY() + 1;
+        int maxY = resolveTopY(constructHandle, originY);
         ObjectArrayList<LayoutLotStruct> lots = layoutDraftStruct.getLots();
 
         for (int i = 0; i < lots.size(); i++) {
@@ -252,11 +257,38 @@ class LayoutLotBranch extends BranchPackage {
             if (maxX > layoutLotStruct.getMinX() && minX < layoutLotStruct.getMaxX() && maxZ > layoutLotStruct.getMinZ()
                     && minZ < layoutLotStruct.getMaxZ()
                     && maxY > layoutLotStruct.getAnchorY() + otherConstructHandle.getMinOffsetY()
-                    && minY < layoutLotStruct.getAnchorY() + otherConstructHandle.getMaxOffsetY() + 1)
+                    && minY < resolveTopY(otherConstructHandle, layoutLotStruct.getAnchorY()))
                 return true;
         }
 
         return false;
+    }
+
+    private boolean reachesWater(
+            WorldHandle worldHandle,
+            ConstructHandle constructHandle,
+            int quarterTurns,
+            long planX,
+            long planZ) {
+
+        double minX = planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
+        double maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns);
+        double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
+        double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns);
+        double step = WorldSetting.LAYOUT_LOT_WATER_STEP_BLOCKS;
+
+        for (double z = minZ; z <= maxZ; z = nextSample(z, maxZ, step))
+            for (double x = minX; x <= maxX; x = nextSample(x, maxX, step))
+                if (probeGround(worldHandle, x, z) == WorldSetting.LAYOUT_GROUND_FLOODED)
+                    return true;
+
+        return false;
+    }
+
+    private int resolveTopY(ConstructHandle constructHandle, int originY) {
+        return constructHandle.getOpenTopOffsetY() != null
+                ? EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE
+                : originY + constructHandle.getMaxOffsetY() + 1;
     }
 
     private boolean crossesObstacle(

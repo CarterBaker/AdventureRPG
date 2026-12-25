@@ -3,6 +3,7 @@ package application.bootstrap.mappipeline.mapmanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.mappipeline.map.MapMarkerStruct;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
@@ -23,7 +24,8 @@ class MapMarkerBranch extends BranchPackage {
      * Main thread — resolves where the players stand for any map: one marker
      * per streaming grid with a focal entity, at that entity's position and
      * facing its window's camera across the ground. Every preview and Dev
-     * window shares one world, so every map marks every player the same way.
+     * window shares one world, so every map marks every player the same way,
+     * and none who has flown off the world into space.
      * A marker stands at the world's own position, on a globe the face cell
      * the grid's chart lays the entity on, its facing turned into that face's
      * axes.
@@ -32,6 +34,7 @@ class MapMarkerBranch extends BranchPackage {
     // Internal
     private WorldStreamManager worldStreamManager;
     private PlayerManager playerManager;
+    private VehicleManager vehicleManager;
 
     // Scratch
     private WorldPositionStruct canonicalWorldPositionStruct;
@@ -52,6 +55,7 @@ class MapMarkerBranch extends BranchPackage {
 
         this.worldStreamManager = get(WorldStreamManager.class);
         this.playerManager = get(PlayerManager.class);
+        this.vehicleManager = get(VehicleManager.class);
     }
 
     // Markers \\
@@ -65,7 +69,8 @@ class MapMarkerBranch extends BranchPackage {
 
             GridInstance gridInstance = grids.get(i);
 
-            if (gridInstance.getFocalEntity() == null || gridInstance.getWorldHandle() != worldHandle)
+            if (gridInstance.getFocalEntity() == null || gridInstance.getWorldHandle() != worldHandle
+                    || vehicleManager.findVoyageFrame(gridInstance.getFocalEntity()) != null)
                 continue;
 
             if (count == markers.size())

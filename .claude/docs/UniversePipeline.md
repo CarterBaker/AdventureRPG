@@ -40,7 +40,7 @@ the clock, the worlds and the vehicles in `get()`.
 | `particlemanager/`, `particle/` | The particle palette, each summed from its atoms |
 | `universemanager/`, `universe/` | `UniverseManager` (the universe the engine settings name: scale, systems, planet names, which system a planet is in), `StarSystemStruct` (the star: luminosity and color from its radius and temperature, and what it gives at a distance), `CometStruct` |
 | `planet/` | What a planet's `WorldData` carries: `PlanetOrbitStruct`, `PlanetAtmosphereStruct`, `PlanetMoonStruct`, `PlanetRingStruct`, `MeteorShowerStruct` |
-| `space/` | `SpaceBodyStruct` (a planet's place, equator and spin this frame), `SpaceFrameStruct` (a place and a set of axes among the planets) |
+| `space/` | `SpaceBodyStruct` (a planet's place, equator and spin this frame, and the ellipse it keeps round its star), `SpaceFrameStruct` (a place and a set of axes among the planets) |
 | `spacemanager/` | `SpaceManager` (where everything stands, each grid's frame), `SpaceGroundBranch` (the square of ground painted under a ship near a planet), `SpaceBufferSystem` (the globe pictures and the `SpaceData` UBO) |
 | `util/` | `PlanetArpgUtility` (reads a planet's orbit, air, moons and rings), `PlanetUniformUtility` (packs them for shaders), `SpaceFrameUtility` (turns between frames) |
 

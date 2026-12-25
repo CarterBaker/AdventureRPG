@@ -26,7 +26,7 @@ public class AnimationEditorPreviewSystem extends SystemPackage implements Chara
      * has nothing to play or none is open, so the character — the player at
      * first — always stands in view, and every bone is drawn as the
      * Properties tab's Bone Display says, in its kind's colour, the selected
-     * bone highlighted.
+     * bone highlighted, its ghosts and motion path AnimationEditorGhostSystem's.
      */
 
     // Internal
@@ -35,6 +35,7 @@ public class AnimationEditorPreviewSystem extends SystemPackage implements Chara
     private CharacterEditorManager characterEditorManager;
     private CharacterViewPoseSystem characterViewPoseSystem;
     private CharacterViewRenderSystem characterViewRenderSystem;
+    private AnimationEditorGhostSystem animationEditorGhostSystem;
 
     // Bound
     private AnimationDocumentInstance animationDocumentInstance;
@@ -51,6 +52,7 @@ public class AnimationEditorPreviewSystem extends SystemPackage implements Chara
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.characterViewPoseSystem = get(CharacterViewPoseSystem.class);
         this.characterViewRenderSystem = get(CharacterViewRenderSystem.class);
+        this.animationEditorGhostSystem = get(AnimationEditorGhostSystem.class);
     }
 
     // Update \\
@@ -74,10 +76,12 @@ public class AnimationEditorPreviewSystem extends SystemPackage implements Chara
                 || !Objects.equals(characterName, boundCharacterName))
             bind(documentAnimationDocumentInstance, characterName);
 
-        if (documentAnimationDocumentInstance != null && documentAnimationDocumentInstance.hasPreviewClip())
+        if (documentAnimationDocumentInstance != null && documentAnimationDocumentInstance.hasPreviewClip()) {
+            animationEditorGhostSystem.drawAround(
+                    documentAnimationDocumentInstance.getPreviewClip(), animationEditorManager.getTime());
             characterViewPoseSystem.poseClip(
-            documentAnimationDocumentInstance.getPreviewClip(), animationEditorManager.getTime());
-        else
+                    documentAnimationDocumentInstance.getPreviewClip(), animationEditorManager.getTime());
+        } else
             characterViewPoseSystem.poseRest();
 
         pushMarkers();

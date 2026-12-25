@@ -16,6 +16,7 @@ import editor.bootstrap.charactereditorpipeline.charactereditormanager.Character
 import editor.bootstrap.charactereditorpipeline.util.CharacterBonePickUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterPoseUtility;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
+import editor.bootstrap.toolpipeline.tool.TypedNumberStruct;
 import editor.bootstrap.toolpipeline.toolmanager.EditorInputSystem;
 import editor.bootstrap.toolpipeline.toolmanager.ViewCameraSystem;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -33,24 +34,20 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 public class AnimationEditorPoseSystem extends SystemPackage implements CharacterGizmoSource {
 
     /*
-     * Turns this tab's pointer into keys while a clip plays on a character,
-     * by the pose tool in use. A click on a joint picks its bone with every
-     * tool; Rotate, Move and Scale then drag it, keying it at the playhead as
-     * the pointer moves. A press beside every joint is left to the view
-     * camera. A turn
-     * follows the pointer about the joint on screen, about the line of sight
-     * or the world axis X, Y or Z holds it to, and is carried into the bone's
-     * own Euler rotation exactly, the nearest form to the one it replaces (a
-     * press on a handle of the transform gizmo, CharacterGizmoSystem, drags
-     * the selected bone held to that handle's axis from the start); a
-     * move carries the joint across the plane facing the camera, or along a
-     * held axis, into its parent's space; a scale grows the bone by how far
-     * the pointer travels from the joint, on every axis or the one held.
-     * Ctrl snaps. With IK Handle only the ends of the rig's IK handles are
-     * picked: the end follows the pointer across the plane facing the camera
-     * and the root and middle bones turn to reach it, the middle joint bent
-     * toward the handle's pole, both keyed together. A drag is one undo
-     * step: letting go keeps it, a right click or Escape puts the clip back.
+     * Turns this tab's pointer into keys while a clip plays on a character, by the pose tool in use. A click on a joint
+     * picks its bone with every tool; Rotate, Move and Scale then drag it, keying it at the playhead as the pointer
+     * moves. A press beside every joint is left to the view camera. Grab, Rotate and Scale start the same drag on the
+     * bone picked without a press, follow the pointer and end on a click or Enter; Grab on the end of an IK handle
+     * reaches with it. X, Y and Z hold a drag to the world's axis, again to the bone's own, and once more let it go,
+     * and a number typed sets the amount exactly. A turn follows the pointer about the joint on screen, about the line
+     * of sight or the axis held, and is carried into the bone's own Euler rotation exactly, the nearest form to the one
+     * it replaces (a press on a handle of the transform gizmo, CharacterGizmoSystem, drags the selected bone held to
+     * that handle's axis from the start); a move carries the joint across the plane facing the camera, or along a held
+     * axis, into its parent's space; a scale grows the bone by how far the pointer travels from the joint, on every
+     * axis or the one held. Ctrl snaps. With IK Handle only the ends of the rig's IK handles are picked: the end
+     * follows the pointer and the root and middle bones turn to reach it, the middle joint bent toward the handle's
+     * pole, both keyed together. A drag is one undo step: letting go keeps it, a right click or Escape puts the clip
+     * back.
      */
 
     // Internal
@@ -66,7 +63,13 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     // Drag
     private EditorTool dragTool;
+    private boolean dragHeld;
+    private boolean dragStale;
     private int axisLock;
+    private boolean axisOwn;
+    private TypedNumberStruct typedNumberStruct;
+    private float lastTypedValue;
+    private Matrix4 boneRotation;
     private float[] pose;
     private Vector3 joint;
     private Vector2 jointScreen;
@@ -122,6 +125,8 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
         // Drag
         this.axisLock = EngineSetting.INDEX_NOT_FOUND;
+        this.typedNumberStruct = new TypedNumberStruct();
+        this.boneRotation = new Matrix4();
         this.pose = new float[AnimationEditorChannel.getPoseLength()];
         this.joint = new Vector3();
         this.jointScreen = new Vector2();
@@ -198,8 +203,15 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
             return;
         }
 
+        EditorTool requested = animationEditorManager.takePoseRequest();
+
         if (dragTool != null) {
             updateDrag(rawInputHandle);
+            return;
+        }
+
+        if (requested != null) {
+            startRequested(requested, rawInputHandle.getMouseX(), rawInputHandle.getMouseY());
             return;
         }
 
@@ -212,10 +224,29 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     private void abandon() {
 
-        if (dragTool != null)
-            animationEditorManager.endPose();
+        if (dragTool == null)
+            return;
 
-        this.dragTool = null;
+        animationEditorManager.endPose();
+        endDrag();
+    }
+
+    // Actions \\
+
+    public void act(String key) {
+        if (dragTool == null && editorInputSystem.isPointerActive() && !viewCameraSystem.isDragging())
+            animationEditorManager.act(key);
+    }
+
+    private void startRequested(EditorTool tool, float mouseX, float mouseY) {
+
+        int selected = animationEditorManager.getSelectedBoneIndex();
+
+        if (tool == EditorTool.MOVE
+                && characterViewPoseSystem.getAnimationStateHandle().getRigHandle().findIkChainByEnd(selected) != null)
+            startIkDrag(selected, false, mouseX, mouseY);
+        else
+            startDrag(tool, false, mouseX, mouseY);
     }
 
     // Press \\
@@ -228,7 +259,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         if (gizmoAxis != EngineSetting.INDEX_NOT_FOUND && getGizmoTransform() != null) {
 
             editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
-            startDrag(tool, mouseX, mouseY);
+            startDrag(tool, true, mouseX, mouseY);
 
             if (dragTool != null)
                 this.axisLock = gizmoAxis;
@@ -245,9 +276,9 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         animationEditorManager.selectBone(picked);
 
         if (tool == EditorTool.IK)
-            startIkDrag(picked, mouseX, mouseY);
+            startIkDrag(picked, true, mouseX, mouseY);
         else if (tool != EditorTool.SELECT)
-            startDrag(tool, mouseX, mouseY);
+            startDrag(tool, true, mouseX, mouseY);
     }
 
     private int pickJoint(float mouseX, float mouseY, boolean handleEnds) {
@@ -279,7 +310,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     // Drag \\
 
-    private void startDrag(EditorTool tool, float mouseX, float mouseY) {
+    private void startDrag(EditorTool tool, boolean held, float mouseX, float mouseY) {
 
         if (!animationEditorManager.beginPose())
             return;
@@ -290,6 +321,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
         System.arraycopy(animationEditorManager.getPoseStart(), 0, pose, 0, pose.length);
         TransformUtility.getTranslation(animationStateHandle.getWorldMatrix(boneIndex), joint);
+        CharacterPoseUtility.extractRotation(animationStateHandle.getWorldMatrix(boneIndex), boneRotation);
 
         if (!CharacterPoseUtility.project(context.getWindow(), joint.x, joint.y, joint.z, jointScreen))
             jointScreen.set(mouseX, mouseY);
@@ -300,16 +332,33 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         readRotation(pose, startRotation);
         CharacterPoseUtility.composeBindTurn(bindRotation, startRotation, startLocal, matrixScratch);
         resolveHit(mouseX, mouseY, startHit);
+        beginDrag(tool, held, mouseX, mouseY);
 
-        this.dragTool = tool;
-        this.axisLock = EngineSetting.INDEX_NOT_FOUND;
         this.startMouseX = mouseX;
         this.startMouseY = mouseY;
-        this.lastMouseX = mouseX;
-        this.lastMouseY = mouseY;
         this.startDistance = Math.max(
                 CharacterEditorSetting.CHARACTER_VIEW_SCALE_MIN_PIXELS,
                 (float) Math.hypot(mouseX - jointScreen.x, mouseY - jointScreen.y));
+    }
+
+    private void beginDrag(EditorTool tool, boolean held, float mouseX, float mouseY) {
+
+        this.dragTool = tool;
+        this.dragHeld = held;
+        this.dragStale = false;
+        this.axisLock = EngineSetting.INDEX_NOT_FOUND;
+        this.axisOwn = false;
+        this.lastTypedValue = 0f;
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
+        typedNumberStruct.clear();
+        shortcutManager.holdGesture(context.getWindow());
+    }
+
+    private void endDrag() {
+
+        this.dragTool = null;
+        shortcutManager.releaseGesture(context.getWindow());
     }
 
     private void holdParent(AnimationStateHandle animationStateHandle, RigBoneStruct rigBoneStruct) {
@@ -334,24 +383,35 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
                 || rawInputHandle.isButtonClicked(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_CANCEL)) {
             editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_CANCEL);
             animationEditorManager.cancelPose();
-            this.dragTool = null;
+            endDrag();
             return;
         }
 
-        if (!rawInputHandle.isButtonHeld(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)) {
+        if (dragHeld
+                ? !rawInputHandle.isButtonHeld(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)
+                : rawInputHandle.isButtonClicked(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT)
+                || rawInputHandle.isKeyClicked(Keys.ENTER)
+                || rawInputHandle.isKeyClicked(Keys.NUMPAD_ENTER)) {
+            editorInputSystem.claim(CharacterEditorSetting.CHARACTER_VIEW_BUTTON_SELECT);
             animationEditorManager.endPose();
-            this.dragTool = null;
+            endDrag();
             return;
         }
+
+        typedNumberStruct.read(rawInputHandle);
+        lockAxis(rawInputHandle);
 
         float mouseX = rawInputHandle.getMouseX();
         float mouseY = rawInputHandle.getMouseY();
 
-        if (!lockAxis(rawInputHandle) && mouseX == lastMouseX && mouseY == lastMouseY)
+        if (!dragStale && mouseX == lastMouseX && mouseY == lastMouseY
+                && typedNumberStruct.getValue() == lastTypedValue)
             return;
 
+        this.dragStale = false;
         this.lastMouseX = mouseX;
         this.lastMouseY = mouseY;
+        this.lastTypedValue = typedNumberStruct.getValue();
 
         boolean snap = shortcutManager.isHeld(snapShortcutID, context.getWindow());
 
@@ -372,17 +432,21 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         animationEditorManager.writePose(pose);
     }
 
-    private boolean lockAxis(RawInputHandle rawInputHandle) {
-
-        boolean changed = false;
+    private void lockAxis(RawInputHandle rawInputHandle) {
 
         for (int key = 0; key < CharacterEditorSetting.CHARACTER_VIEW_KEY_AXES.length; key++)
             if (rawInputHandle.isKeyClicked(CharacterEditorSetting.CHARACTER_VIEW_KEY_AXES[key])) {
-                this.axisLock = axisLock == key ? EngineSetting.INDEX_NOT_FOUND : key;
-                changed = true;
+
+                boolean own = axisLock == key && !axisOwn && dragTool != EditorTool.SCALE && dragTool != EditorTool.IK;
+
+                this.axisLock = axisLock == key && !own ? EngineSetting.INDEX_NOT_FOUND : key;
+                this.axisOwn = own;
+                this.dragStale = true;
             }
 
-        return changed;
+        if (dragTool != EditorTool.ROTATE && dragTool != EditorTool.SCALE && typedNumberStruct.hasValue()
+                && axisLock == EngineSetting.INDEX_NOT_FOUND)
+            this.axisLock = EngineSetting.AXIS_X;
     }
 
     private void applyRotate(float mouseX, float mouseY, boolean snap) {
@@ -392,9 +456,9 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         Vector3 view = context.getWindow().getActiveCamera().getDirection();
 
         if (axisLock != EngineSetting.INDEX_NOT_FOUND) {
-            setAxis(axisLock);
+            resolveAxis();
 
-            if (axis.x * view.x + axis.y * view.y + axis.z * view.z > 0f)
+            if (!typedNumberStruct.hasValue() && axis.x * view.x + axis.y * view.y + axis.z * view.z > 0f)
                 angle = -angle;
         } else
             axis.set(-view.x, -view.y, -view.z).normalize();
@@ -405,6 +469,10 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
             Math.round(Math.toDegrees(angle) / CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES)
                     * CharacterEditorSetting.CHARACTER_VIEW_SNAP_DEGREES);
 
+        if (typedNumberStruct.hasValue())
+            angle = (float) Math.toRadians(typedNumberStruct.getValue());
+
+        showAmount((float) Math.toDegrees(angle), CharacterEditorSetting.CHARACTER_VIEW_UNIT_DEGREES);
         CharacterPoseUtility.toAxisRotation(axis, angle, turn);
         CharacterPoseUtility.applyWorldTurn(parentRotation, turn, startLocal, rotated, matrixScratch);
         CharacterPoseUtility.toKeyEuler(rotated, bindRotation, startRotation, eulerScratch, matrixScratch, bindScratch);
@@ -413,17 +481,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     private void applyMove(float mouseX, float mouseY, boolean snap) {
 
-        resolveHit(mouseX, mouseY, hitScratch);
-        hitScratch.subtract(startHit);
-
-        if (axisLock != EngineSetting.INDEX_NOT_FOUND) {
-            setAxis(axisLock);
-
-            float along = hitScratch.x * axis.x + hitScratch.y * axis.y + hitScratch.z * axis.z;
-
-            hitScratch.set(axis).multiply(along);
-        }
-
+        resolveTravel(mouseX, mouseY);
         TransformUtility.transformDirection(parentInverse, hitScratch.x, hitScratch.y, hitScratch.z,
                 eulerScratch);
         eulerScratch.divide(parentProportion);
@@ -438,6 +496,21 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         writeChannel(AnimationEditorChannel.POSITION, eulerScratch);
     }
 
+    private void resolveTravel(float mouseX, float mouseY) {
+
+        resolveHit(mouseX, mouseY, hitScratch);
+        hitScratch.subtract(startHit);
+
+        if (axisLock != EngineSetting.INDEX_NOT_FOUND) {
+            resolveAxis();
+            hitScratch.set(axis).multiply(typedNumberStruct.hasValue()
+                    ? typedNumberStruct.getValue()
+                    : hitScratch.x * axis.x + hitScratch.y * axis.y + hitScratch.z * axis.z);
+        }
+
+        showAmount(hitScratch.length(), CharacterEditorSetting.CHARACTER_VIEW_UNIT_METERS);
+    }
+
     private void applyScale(float mouseX, float mouseY, boolean snap) {
 
         float factor = (float) Math.hypot(mouseX - jointScreen.x, mouseY - jointScreen.y) / startDistance;
@@ -446,6 +519,11 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         if (snap)
             factor = Math.round(factor / CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE)
                     * CharacterEditorSetting.CHARACTER_VIEW_SNAP_SCALE;
+
+        if (typedNumberStruct.hasValue())
+            factor = typedNumberStruct.getValue();
+
+        showAmount(factor, CharacterEditorSetting.CHARACTER_VIEW_UNIT_TIMES);
 
         for (int i = 0; i < CharacterEditorSetting.CHARACTER_VIEW_AXIS_NAMES.length; i++) {
 
@@ -459,7 +537,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     // IK \\
 
-    private void startIkDrag(int endBone, float mouseX, float mouseY) {
+    private void startIkDrag(int endBone, boolean held, float mouseX, float mouseY) {
 
         AnimationStateHandle animationStateHandle = characterViewPoseSystem.getAnimationStateHandle();
         RigIkChainStruct chainRigIkChainStruct = animationStateHandle.getRigHandle().findIkChainByEnd(endBone);
@@ -494,16 +572,13 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         resolveHit(mouseX, mouseY, startHit);
 
         this.rigIkChainStruct = chainRigIkChainStruct;
-        this.dragTool = EditorTool.IK;
-        this.axisLock = EngineSetting.INDEX_NOT_FOUND;
-        this.lastMouseX = mouseX;
-        this.lastMouseY = mouseY;
+        beginDrag(EditorTool.IK, held, mouseX, mouseY);
     }
 
     private void applyIk(float mouseX, float mouseY) {
 
-        resolveHit(mouseX, mouseY, hitScratch);
-        hitScratch.subtract(startHit).add(ikEnd);
+        resolveTravel(mouseX, mouseY);
+        hitScratch.add(ikEnd);
 
         float upper = vectorA.set(ikMiddle).subtract(ikRoot).length();
         float lower = vectorB.set(ikEnd).subtract(ikMiddle).length();
@@ -588,7 +663,7 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
 
     @Override
     public CharacterEditorTransform getGizmoTransform() {
-        return dragTool == null && characterViewPoseSystem.hasSubject()
+        return dragTool == null && animationEditorManager.isGizmo() && characterViewPoseSystem.hasSubject()
                 && animationEditorManager.getToolCanvas() != null
                 && animationEditorManager.getSelectedBoneIndex() != EngineSetting.INDEX_NOT_FOUND
                 ? CharacterEditorTransform.forTool(animationEditorManager.getPoseTool())
@@ -615,8 +690,19 @@ public class AnimationEditorPoseSystem extends SystemPackage implements Characte
         pose[channel.toPoseIndex(EngineSetting.AXIS_Z)] = value.z;
     }
 
-    private void setAxis(int axisIndex) {
-        axis.set(axisIndex == 0 ? 1f : 0f, axisIndex == 1 ? 1f : 0f, axisIndex == EngineSetting.AXIS_Z ? 1f : 0f);
+    private void resolveAxis() {
+
+        axis.set(
+                axisLock == EngineSetting.AXIS_X ? 1f : 0f,
+                axisLock == EngineSetting.AXIS_Y ? 1f : 0f,
+                axisLock == EngineSetting.AXIS_Z ? 1f : 0f);
+
+        if (axisOwn)
+            TransformUtility.transformDirection(boneRotation, axis.x, axis.y, axis.z, axis);
+    }
+
+    private void showAmount(float amount, String unit) {
+        animationEditorManager.showPoseAmount(dragTool, axisLock, axisOwn, amount, unit);
     }
 
     private void resolveHit(float mouseX, float mouseY, Vector3 out) {

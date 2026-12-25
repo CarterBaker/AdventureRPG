@@ -10,6 +10,7 @@ import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.notelibrarypipeline.NoteLibrarySetting;
 import editor.bootstrap.recorderpipeline.RecorderSetting;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 
@@ -33,6 +34,7 @@ public class NoteLibraryManager extends ManagerPackage {
     private NoteSetManager noteSetManager;
     private SamplerManager samplerManager;
     private InfoManager infoManager;
+    private EditorMessageManager editorMessageManager;
 
     // Selection
     private short instrumentID;
@@ -69,6 +71,7 @@ public class NoteLibraryManager extends ManagerPackage {
         this.noteSetManager = get(NoteSetManager.class);
         this.samplerManager = get(SamplerManager.class);
         this.infoManager = get(InfoManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -162,6 +165,7 @@ public class NoteLibraryManager extends ManagerPackage {
     private void setStatus(String statusText) {
 
         this.statusText = statusText;
+        editorMessageManager.report(statusText);
         revision++;
     }
 

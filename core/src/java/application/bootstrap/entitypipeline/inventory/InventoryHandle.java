@@ -24,7 +24,8 @@ public class InventoryHandle extends HandlePackage {
      * the matching stacks already carried when they have room for all of it,
      * and anything else goes into the pack if it fits and otherwise a free
      * hand, so a give either takes the whole item or nothing at all. wear()
-     * puts an item on only in a free box its fit suits. Gear above the wield
+     * puts an item on only in a free box its fit suits, and restore() puts
+     * back what a save says was worn, whatever its level. Gear above the wield
      * level, the highest item level its owner's level reaches, is never worn,
      * though the hands still carry it. A piece is shown unless its box is
      * hidden or every slot of the box is covered by another piece's option,
@@ -155,14 +156,13 @@ public class InventoryHandle extends HandlePackage {
     // Equipment \\
 
     public boolean canHold(EquipmentBoxStruct equipmentBoxStruct, ItemInstance itemInstance) {
+        return fits(equipmentBoxStruct, itemInstance)
+                && (equipmentBoxStruct.isHand() || !isAboveWieldLevel(itemInstance));
+    }
 
-        if (equipmentBoxStruct == null)
-            return false;
-
-        if (findOption(equipmentBoxStruct, itemInstance) != null)
-            return equipmentBoxStruct.isHand() || !isAboveWieldLevel(itemInstance);
-
-        return equipmentBoxStruct.isHand();
+    private boolean fits(EquipmentBoxStruct equipmentBoxStruct, ItemInstance itemInstance) {
+        return equipmentBoxStruct != null
+                && (equipmentBoxStruct.isHand() || findOption(equipmentBoxStruct, itemInstance) != null);
     }
 
     public boolean canEquip(EquipmentBoxStruct equipmentBoxStruct, ItemInstance itemInstance) {
@@ -177,6 +177,17 @@ public class InventoryHandle extends HandlePackage {
                     + "' cannot be equipped in box " + equipmentBoxStruct.getBoxName() + ".");
 
         place(equipmentBoxStruct, itemInstance);
+    }
+
+    public boolean restore(EquipmentBoxStruct equipmentBoxStruct, ItemInstance itemInstance) {
+
+        if (!fits(equipmentBoxStruct, itemInstance)
+                || findConflicts(resolveSlotMask(equipmentBoxStruct, itemInstance)) != 0L)
+            return false;
+
+        place(equipmentBoxStruct, itemInstance);
+
+        return true;
     }
 
     public void equipDisplacing(

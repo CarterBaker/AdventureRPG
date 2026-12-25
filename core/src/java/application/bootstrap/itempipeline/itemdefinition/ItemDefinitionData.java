@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.fit.FitHandle;
+import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
@@ -16,7 +17,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ItemDefinitionData extends DataPackage {
 
     /*
-     * Immutable item definition payload loaded from ARPG. Holds identity,
+     * Immutable item definition payload loaded from ARPG. An item with a pattern is drawn as the parts and finishes
+     * its own look takes from it, in place of its one mesh. Holds identity,
      * presentation, physical properties, the fit it is worn by (none when it is
      * only ever carried), the statistics it grants, the sub-voxel shape it takes
      * up in a container and in the world, whether its rough box stops whoever
@@ -69,6 +71,7 @@ public class ItemDefinitionData extends DataPackage {
 
     // Render
     private final MeshHandle meshHandle;
+    private final ItemPatternHandle itemPatternHandle;
     private final MeshData openMeshData;
     private final MeshData pocketMeshData;
     private final int materialID;
@@ -122,6 +125,7 @@ public class ItemDefinitionData extends DataPackage {
             ItemShapeStruct itemShapeStruct,
             ContainerSpaceStruct containerSpaceStruct,
             MeshHandle meshHandle,
+            ItemPatternHandle itemPatternHandle,
             MeshData openMeshData,
             MeshData pocketMeshData,
             int materialID,
@@ -165,6 +169,7 @@ public class ItemDefinitionData extends DataPackage {
 
         // Render
         this.meshHandle = meshHandle;
+        this.itemPatternHandle = itemPatternHandle;
         this.openMeshData = openMeshData;
         this.pocketMeshData = pocketMeshData;
         this.materialID = materialID;
@@ -306,6 +311,14 @@ public class ItemDefinitionData extends DataPackage {
 
     public MeshHandle getMeshHandle() {
         return meshHandle;
+    }
+
+    public ItemPatternHandle getItemPatternHandle() {
+        return itemPatternHandle;
+    }
+
+    public boolean hasItemPattern() {
+        return itemPatternHandle != null;
     }
 
     public boolean hasOpenMesh() {

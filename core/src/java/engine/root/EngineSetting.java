@@ -272,6 +272,8 @@ public class EngineSetting {
     public static final int UNSIGNED_SHORT_MASK = 0xFFFF;
     public static final float DIVISION_EPSILON = 0.001f;
     public static final float PERCENT_MAX = 100f;
+    public static final double METERS_PER_KILOMETER = 1000.0;
+    public static final double DECIMAL_BASE = 10.0;
     public static final float QUARTER_TURN_DEGREES = 90f;
     public static final float HALF_TURN_DEGREES = 180f;
     public static final float HALF = 0.5f;
@@ -440,6 +442,7 @@ public class EngineSetting {
     public static final String INTENT_PATH = "intents";
     public static final String LIVING_PATH = "livings";
     public static final String ITEM_PATH = "items";
+    public static final String ITEM_PATTERN_PATH = "itempatterns";
     public static final String ITEM_CATEGORY_PATH = "itemcategories";
     public static final String LAYOUT_PATH = "layouts";
     public static final String LESSON_PATH = "lessons";

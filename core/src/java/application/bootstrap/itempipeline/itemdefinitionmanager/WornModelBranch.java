@@ -1,6 +1,8 @@
 package application.bootstrap.itempipeline.itemdefinitionmanager;
 
+import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
+import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -9,6 +11,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.fit.FitHandle;
 import application.bootstrap.itempipeline.itemdefinition.EquipmentSide;
+import application.bootstrap.itempipeline.itemdefinition.ItemFeatureSwapStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemWornModelStruct;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -18,25 +21,27 @@ import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 
 class WornModelBranch extends BranchPackage {
 
     /*
-     * Reads the models an item is worn as from its "worn" list, the way outfit
-     * pieces are skinned to the skeleton of the body that wears them: each names a
-     * rigged "mesh" skinned to a rig, the "gender" whose body it is fitted to
-     * (none for every gender on that rig), the "side" it is worn on (none for
-     * either), the "material" it is drawn with (the body's when it names none,
-     * else its own clone), the body bones it "hides" beneath it and the features
-     * it "hides_features", as a helmet hides the hair. Only an item whose fit
-     * bends with the body takes worn models, and no two may fit the same rig,
-     * gender and side, so which one a character wears is never ambiguous.
+     * Reads the models an item is worn as from its "worn" list, the way outfit pieces are skinned to the skeleton of
+     * the body that wears them: each names a rigged "mesh" skinned to a rig, the "gender" whose body it is fitted to
+     * (none for every gender on that rig), the "side" it is worn on (none for either), the "material" it is drawn with
+     * (the body's when it names none, else its own clone) and the body bones it "hides" beneath it. The item's
+     * "feature_swaps" say, once for all its worn models, what each feature becomes while it is worn: for one "slot" a
+     * list of the styles "from" which are shown as the one they turn "to", none leaving the feature off, and the one
+     * every other style is shown as "otherwise", none leaving it as it is. Only an item whose fit bends with the body
+     * takes worn models, and no two may fit the same rig, gender and side, so which one a character wears is never
+     * ambiguous.
      */
 
     // Internal
     private MeshManager meshManager;
     private MaterialManager materialManager;
     private GenderManager genderManager;
+    private FeatureManager featureManager;
 
     // Internal \\
 
@@ -46,6 +51,7 @@ class WornModelBranch extends BranchPackage {
         this.meshManager = get(MeshManager.class);
         this.materialManager = get(MaterialManager.class);
         this.genderManager = get(GenderManager.class);
+        this.featureManager = get(FeatureManager.class);
     }
 
     // Parse \\
@@ -65,10 +71,12 @@ class WornModelBranch extends BranchPackage {
                     + "an item of a worn fit is drawn as a worn model; anything fixed to a point keeps its own model.");
 
         ArpgArrayStruct wornArray = itemArpg.getAsArray(ItemSetting.ITEM_WORN_FIELD);
+        ItemFeatureSwapStruct[] featureSwaps = parseFeatureSwaps(itemArpg, itemName);
 
         for (int i = 0; i < wornArray.size(); i++) {
 
-            ItemWornModelStruct itemWornModelStruct = parseWornModel(wornArray.get(i).getAsObject(), itemName);
+            ItemWornModelStruct itemWornModelStruct = parseWornModel(
+                    wornArray.get(i).getAsObject(), featureSwaps, itemName);
 
             if (findFit(wornModels, itemWornModelStruct) != null)
                 throwException("Item '" + itemName + "' names two worn models for the rig \""
@@ -81,7 +89,88 @@ class WornModelBranch extends BranchPackage {
         return wornModels;
     }
 
-    private ItemWornModelStruct parseWornModel(ArpgObjectStruct wornArpg, String itemName) {
+    private ItemFeatureSwapStruct[] parseFeatureSwaps(ArpgObjectStruct itemArpg, String itemName) {
+
+        if (!ArpgUtility.hasArray(itemArpg, ItemSetting.WORN_MODEL_KEY_FEATURE_SWAPS))
+            return new ItemFeatureSwapStruct[0];
+
+        ArpgArrayStruct slotsArray = itemArpg.getAsArray(ItemSetting.WORN_MODEL_KEY_FEATURE_SWAPS);
+        ItemFeatureSwapStruct[] featureSwaps = new ItemFeatureSwapStruct[slotsArray.size()];
+
+        for (int i = 0; i < featureSwaps.length; i++)
+            featureSwaps[i] = parseFeatureSwap(slotsArray.get(i).getAsObject(), itemName);
+
+        return featureSwaps;
+    }
+
+    private ItemFeatureSwapStruct parseFeatureSwap(ArpgObjectStruct slotArpg, String itemName) {
+
+        FeatureSlot featureSlot = ArpgUtility.toEnum(
+                ArpgUtility.validateString(slotArpg, ItemSetting.FEATURE_SWAP_KEY_SLOT), FeatureSlot.class);
+        Reference2ReferenceOpenHashMap<FeatureHandle, FeatureHandle> featureHandle2ShownFeatureHandle =
+                new Reference2ReferenceOpenHashMap<>();
+
+        if (ArpgUtility.hasArray(slotArpg, ItemSetting.FEATURE_SWAP_KEY_SWAPS))
+            parseSwaps(slotArpg.getAsArray(ItemSetting.FEATURE_SWAP_KEY_SWAPS), featureSlot,
+                    featureHandle2ShownFeatureHandle, itemName);
+
+        return new ItemFeatureSwapStruct(
+                featureSlot,
+                featureHandle2ShownFeatureHandle,
+                resolveFeature(slotArpg, ItemSetting.FEATURE_SWAP_KEY_OTHERWISE, featureSlot, itemName));
+    }
+
+    private void parseSwaps(
+            ArpgArrayStruct swapsArray,
+            FeatureSlot featureSlot,
+            Reference2ReferenceOpenHashMap<FeatureHandle, FeatureHandle> featureHandle2ShownFeatureHandle,
+            String itemName) {
+        for (int i = 0; i < swapsArray.size(); i++) {
+
+            ArpgObjectStruct swapArpg = swapsArray.get(i).getAsObject();
+            ArpgArrayStruct fromArray = swapArpg.getAsArray(ItemSetting.FEATURE_SWAP_KEY_FROM);
+            FeatureHandle shownFeatureHandle = resolveFeature(
+                    swapArpg, ItemSetting.FEATURE_SWAP_KEY_TO, featureSlot, itemName);
+
+            for (int j = 0; j < fromArray.size(); j++) {
+
+                FeatureHandle featureHandle = resolveFeature(fromArray.get(j).getAsString(), featureSlot, itemName);
+
+                if (featureHandle2ShownFeatureHandle.containsKey(featureHandle))
+                    throwException("Item '" + itemName + "' swaps the feature \"" + featureHandle.getFeatureName()
+                            + "\" twice — each style becomes one other while the item is worn.");
+
+                featureHandle2ShownFeatureHandle.put(featureHandle, shownFeatureHandle);
+            }
+        }
+    }
+
+    private FeatureHandle resolveFeature(
+            ArpgObjectStruct arpg,
+            String key,
+            FeatureSlot featureSlot,
+            String itemName) {
+
+        String featureName = ArpgUtility.getString(arpg, key, ItemSetting.FEATURE_SWAP_NONE);
+
+        return featureName.isEmpty() ? null : resolveFeature(featureName, featureSlot, itemName);
+    }
+
+    private FeatureHandle resolveFeature(String featureName, FeatureSlot featureSlot, String itemName) {
+
+        FeatureHandle featureHandle = featureManager.getFeatureHandleFromFeatureName(featureName);
+
+        if (featureHandle.getFeatureSlot() != featureSlot)
+            throwException("Item '" + itemName + "' swaps the feature \"" + featureName + "\" in the slot "
+                    + featureSlot + ", but it is worn in " + featureHandle.getFeatureSlot() + ".");
+
+        return featureHandle;
+    }
+
+    private ItemWornModelStruct parseWornModel(
+            ArpgObjectStruct wornArpg,
+            ItemFeatureSwapStruct[] featureSwaps,
+            String itemName) {
 
         String meshName = ArpgUtility.validateString(wornArpg, ItemSetting.WORN_MODEL_KEY_MESH);
         MeshHandle meshHandle = meshManager.getMeshHandleFromMeshName(meshName);
@@ -103,22 +192,7 @@ class WornModelBranch extends BranchPackage {
                 ArpgUtility.getEnum(wornArpg, ItemSetting.WORN_MODEL_KEY_SIDE, EquipmentSide.class, EquipmentSide.NONE),
                 skinnedBoneMaskStruct,
                 covers,
-                parseCoveredFeatures(wornArpg));
-    }
-
-    private boolean[] parseCoveredFeatures(ArpgObjectStruct wornArpg) {
-
-        boolean[] coveredFeatures = new boolean[FeatureSlot.VALUES.length];
-
-        if (!ArpgUtility.hasArray(wornArpg, ItemSetting.WORN_MODEL_KEY_HIDES_FEATURES))
-            return coveredFeatures;
-
-        ArpgArrayStruct featuresArray = wornArpg.getAsArray(ItemSetting.WORN_MODEL_KEY_HIDES_FEATURES);
-
-        for (int i = 0; i < featuresArray.size(); i++)
-            coveredFeatures[ArpgUtility.toEnum(featuresArray.get(i).getAsString(), FeatureSlot.class).ordinal()] = true;
-
-        return coveredFeatures;
+                featureSwaps);
     }
 
     private short parseGender(ArpgObjectStruct wornArpg) {

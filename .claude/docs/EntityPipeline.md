@@ -59,12 +59,21 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   depth are collision and spacing only (a human is 9/16 by 5/16).
 - **Spawn:** `EntityManager.spawnEntity` and `despawnEntity`; `createPuppet` makes an instance that is only drawn (a
   recording's actor). `rerollEntity` rolls an instance again in place.
+- **Dress:** `EntityManager.dressEntity(entity, lootTableIDs, seed)` draws loot tables and wears what they give: a
+  template's `outfit` when `rerollEntity` makes a new character, a resident's gear when `NpcManager` raises it.
+- **A new character's place:** `EntityManager.resolveStartChunk` draws random chunks until one lies in a biome people
+  could live in with the sun well up, a set number of tries at most.
 - **Draw:** `EntityRenderSystem.pushCharacter` is the one way a character is drawn, for the player, residents, puppets
   and the editors' previews: body, features and gear as skinned and rigid draws through the render queue, placed
   relative to the viewer's chunk across the world's wrap. Characters move, so they stay on the per-frame path, never
   retained calls.
 - **Animate:** `AnimationStateHandle` plays an instance's tree each frame (layers, blends, actions, masks, the face,
   springs), allocating nothing; `TransformUtility` and `CurveUtility.smoothstep` do its math.
+- **Hands:** an anchor marked `hold` names the `grip` parameter of the hand that closes round what it holds
+  (`RIGHT_GRIP`, `LEFT_GRIP`: 0 at ease, 1 round a handle, 2 a fist). `EntityInstance.closeHands` eases each toward
+  holding while its box shows a piece, a fist while it fights empty handed, else rest. The tree's `right_hand` and
+  `left_hand` layers pose the fingers by it, and the additive `right_carry` and `left_carry` turn the forearm and wrist
+  so what is held points ahead, under the action and combat layers, whose clips place the arm themselves.
 - **Appearance:** `AppearanceHandle` holds one character's sliders, colours, details and features and applies them
   to the bones (`applyProportions`); a control's curve is `BoneControlCurveUtility.evaluate` (Fritsch and Carlson
   through the keys, `CurveUtility.hermite` per segment) into a caller's scratch.
@@ -92,6 +101,8 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
 - **Appearance.** The keys of a race's colors, amounts, painted layers and shading bindings, the range an amount
   takes when the race leaves it out, and the range a shape slider takes when its template leaves it out. The colors,
   amounts and layers themselves are the race's (`AppearanceBuilder`).
+- **Hand Grip.** The values of the grip parameters and how fast a hand opens and closes.
+- **New Character.** How many places are tried, and the sun height and habitability one must have.
 - **Appearance Features.** The name a look gives a slot to wear nothing there, so a gender can go bald under a race
   that gives hair.
 - **Appearance Creator.** The blocks of a race's "player" flags, the section a layout gains for each kind of option it

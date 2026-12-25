@@ -147,38 +147,24 @@ class WorldSelectionBranch extends BranchPackage {
         describe();
     }
 
-    void box(
-            WorldHandle worldHandle,
-            double minImageX,
-            double minImageY,
-            double maxImageX,
-            double maxImageY,
-            boolean add,
-            boolean subtract) {
+    void box(ObjectArrayList<WorldPlacementStruct> boxed, boolean add, boolean subtract) {
 
-        WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
         WorldEditorMode mode = worldEditorManager.getMode();
 
         if (!add && !subtract)
             selected.clear();
 
-        for (int i = 0; i < placements.length; i++) {
+        for (int i = 0; i < boxed.size(); i++) {
 
-            if (!mode.holds(placements[i].getKind()))
-                continue;
+            WorldPlacementStruct boxedWorldPlacementStruct = boxed.get(i);
 
-            worldImagePointStruct.locateImage(worldHandle, placements[i].getWorldX(), placements[i].getWorldZ());
-
-            double pixelX = worldImagePointStruct.getImageX();
-            double pixelY = worldImagePointStruct.getImageY();
-
-            if (pixelX < minImageX || pixelX > maxImageX || pixelY < minImageY || pixelY > maxImageY)
+            if (!mode.holds(boxedWorldPlacementStruct.getKind()))
                 continue;
 
             if (subtract)
-                selected.remove(placements[i]);
-            else if (!selected.contains(placements[i]))
-                selected.add(placements[i]);
+                selected.remove(boxedWorldPlacementStruct);
+            else if (!selected.contains(boxedWorldPlacementStruct))
+                selected.add(boxedWorldPlacementStruct);
         }
 
         if (selected.isEmpty())
@@ -244,11 +230,6 @@ class WorldSelectionBranch extends BranchPackage {
 
     void delete(WorldHandle worldHandle) {
 
-        if (selected.isEmpty()) {
-            worldEditorManager.setStatusMessage(WorldEditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_SELECTED);
-            return;
-        }
-
         int count = selected.size();
 
         worldEditorManager.detachPlacement();
@@ -265,6 +246,10 @@ class WorldSelectionBranch extends BranchPackage {
     }
 
     // Accessible \\
+
+    boolean hasSelection() {
+        return !selected.isEmpty();
+    }
 
     boolean isSelected(WorldPlacementStruct worldPlacementStruct) {
         return selected.contains(worldPlacementStruct);

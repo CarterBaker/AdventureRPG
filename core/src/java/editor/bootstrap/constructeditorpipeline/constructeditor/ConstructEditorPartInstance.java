@@ -9,16 +9,19 @@ public class ConstructEditorPartInstance extends InstancePackage {
 
     /*
      * One layer of a construct as the Construct Editor stacks them, a floor,
-     * a roof or any alteration: its name, the cells it lays keyed from the
-     * construct's corner, the places it comes furnished at and the spots its
-     * NPCs live at, each kept as the entry the file holds, and whether the
-     * editor shows it, which is the editor's alone and never written. Entries
-     * are never changed in place, so a copy for the editor's history shares
-     * them.
+     * a roof or any alteration: its name, the chance a placement lays it, the
+     * cells it lays keyed from the construct's corner, the places it comes
+     * furnished at and the spots its NPCs live at, each kept as the entry the
+     * file holds, and whether the editor shows it, which is the editor's alone
+     * and never written. Entries are never changed in place, so a copy for the
+     * editor's history shares them.
      */
 
     // Identity
     private String name;
+
+    // Placement
+    private float chance;
 
     // Contents
     private Long2ObjectOpenHashMap<ArpgObjectStruct> cells;
@@ -41,10 +44,13 @@ public class ConstructEditorPartInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(String name) {
+    public void constructor(String name, float chance) {
 
         // Identity
         this.name = name;
+
+        // Placement
+        this.chance = chance;
 
         // View
         this.shown = true;
@@ -56,7 +62,7 @@ public class ConstructEditorPartInstance extends InstancePackage {
 
         ConstructEditorPartInstance copyConstructEditorPartInstance = create(ConstructEditorPartInstance.class);
 
-        copyConstructEditorPartInstance.constructor(name);
+        copyConstructEditorPartInstance.constructor(name, chance);
         copyConstructEditorPartInstance.cells.putAll(cells);
         copyConstructEditorPartInstance.furnishings.addAll(furnishings);
         copyConstructEditorPartInstance.spawns.addAll(spawns);
@@ -73,6 +79,10 @@ public class ConstructEditorPartInstance extends InstancePackage {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public float getChance() {
+        return chance;
     }
 
     public Long2ObjectOpenHashMap<ArpgObjectStruct> getCells() {

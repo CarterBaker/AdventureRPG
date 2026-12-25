@@ -31,6 +31,7 @@ import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.propertiespipeline.util.LabelUtility;
 import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
+import editor.bootstrap.tabpipeline.editormessagemanager.EditorMessageManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -95,6 +96,7 @@ public class ConstructEditorManager extends ManagerPackage {
     private ConstructPaintBranch constructPaintBranch;
     private ConstructPlaceBranch constructPlaceBranch;
     private ConstructRuleBranch constructRuleBranch;
+    private EditorMessageManager editorMessageManager;
 
     // Document
     private String constructName;
@@ -219,6 +221,7 @@ public class ConstructEditorManager extends ManagerPackage {
         this.furnishingManager = get(FurnishingManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.subVoxelManager = get(SubVoxelManager.class);
+        this.editorMessageManager = get(EditorMessageManager.class);
     }
 
     @Override
@@ -369,7 +372,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         ConstructEditorPartInstance addedConstructEditorPartInstance = create(ConstructEditorPartInstance.class);
 
-        addedConstructEditorPartInstance.constructor(resolveFreeName());
+        addedConstructEditorPartInstance.constructor(resolveFreeName(), 1f);
         beginStep();
         parts.add(partIndex + 1, addedConstructEditorPartInstance);
         this.partIndex++;
@@ -1665,6 +1668,7 @@ public class ConstructEditorManager extends ManagerPackage {
     private void setStatusMessage(String message) {
 
         this.statusMessage = message;
+        editorMessageManager.report(message);
         notifyChanged();
     }
 
