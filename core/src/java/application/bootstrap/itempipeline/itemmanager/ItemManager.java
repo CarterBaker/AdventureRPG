@@ -11,7 +11,8 @@ public class ItemManager extends ManagerPackage {
      * The one place real items are made. createItem() turns an item definition
      * into an ItemInstance, giving a container item its own empty container;
      * createStack() makes a stackable item standing for several, and
-     * splitStack() parts a stack in two, both halves keeping its gear;
+     * splitStack() parts a stack in two, both halves keeping its gear and
+     * owner;
      * toCarried() is the item a placed item is picked up as, which may be
      * another one, as an open door is picked up shut. Every item a player is
      * given, finds, splits off, or restores from a save is created here.
@@ -58,7 +59,11 @@ public class ItemManager extends ManagerPackage {
         if (!itemDefinitionHandle.isPickedUpAsOther())
             return itemInstance;
 
-        return createItem(itemDefinitionHandle.getPickUpAsName());
+        ItemInstance carriedItemInstance = createItem(itemDefinitionHandle.getPickUpAsName());
+
+        carriedItemInstance.copyOwner(itemInstance);
+
+        return carriedItemInstance;
     }
 
     public ItemInstance splitStack(ItemInstance itemInstance, int stackCount) {
@@ -71,6 +76,7 @@ public class ItemManager extends ManagerPackage {
 
         itemInstance.setStackCount(itemInstance.getStackCount() - stackCount);
         splitItemInstance.copyGear(itemInstance);
+        splitItemInstance.copyOwner(itemInstance);
 
         return splitItemInstance;
     }

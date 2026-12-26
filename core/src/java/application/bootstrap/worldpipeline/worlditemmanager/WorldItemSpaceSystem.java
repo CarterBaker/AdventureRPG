@@ -44,7 +44,9 @@ public class WorldItemSpaceSystem extends SystemPackage {
      * it fits, as resolveCornerPlacement() does from a given corner.
      * isRegionClaimed() keeps blocks out of items, isLidClear() decides whether
      * a container may open, collectSolidBoxes() hands movement the rough boxes
-     * near an entity, cast() finds the first claimed cell a ray meets, and
+     * near an entity, collectWalkBoxes() hands pathfinding the same with every
+     * door, whatever a bare hand opens, kept apart from what is in the way,
+     * cast() finds the first claimed cell a ray meets, and
      * findColumnTop() tells precipitation where the highest item over a block
      * column ends. Queries read committed live palettes on the main thread
      * only, visit each candidate once by stamp, and allocate nothing;
@@ -489,6 +491,48 @@ public class WorldItemSpaceSystem extends SystemPackage {
             FloatArrayList out) {
 
         out.clear();
+        collectSolids(worldHandle, frameChunk, minX, minY, minZ, maxX, maxY, maxZ);
+
+        for (int i = 0; i < candidates.size(); i++)
+            if (!candidates.get(i).isAjar())
+                addSolidBox(i, minX, minY, minZ, maxX, maxY, maxZ, out);
+    }
+
+    public void collectWalkBoxes(
+            WorldHandle worldHandle,
+            long frameChunk,
+            float minX,
+            float minY,
+            float minZ,
+            float maxX,
+            float maxY,
+            float maxZ,
+            FloatArrayList out,
+            ObjectArrayList<WorldItemInstance> doors,
+            FloatArrayList doorBoxes) {
+
+        out.clear();
+        doors.clear();
+        doorBoxes.clear();
+        collectSolids(worldHandle, frameChunk, minX, minY, minZ, maxX, maxY, maxZ);
+
+        for (int i = 0; i < candidates.size(); i++)
+            if (candidates.get(i).getItemDefinitionHandle().getHandAction() == null)
+                addSolidBox(i, minX, minY, minZ, maxX, maxY, maxZ, out);
+            else if (addSolidBox(i, minX, minY, minZ, maxX, maxY, maxZ, doorBoxes))
+                doors.add(candidates.get(i));
+    }
+
+    private void collectSolids(
+            WorldHandle worldHandle,
+            long frameChunk,
+            float minX,
+            float minY,
+            float minZ,
+            float maxX,
+            float maxY,
+            float maxZ) {
+
         beginQuery(worldHandle, frameChunk);
         collect(
                 worldHandle,
@@ -499,33 +543,43 @@ public class WorldItemSpaceSystem extends SystemPackage {
                 (int) Math.floor(maxX),
                 (int) Math.floor(maxY),
                 (int) Math.floor(maxZ));
+    }
 
-        for (int i = 0; i < candidates.size(); i++) {
+    private boolean addSolidBox(
+            int candidate,
+            float minX,
+            float minY,
+            float minZ,
+            float maxX,
+            float maxY,
+            float maxZ,
+            FloatArrayList out) {
 
-            WorldItemInstance worldItemInstance = candidates.get(i);
+        WorldItemInstance worldItemInstance = candidates.get(candidate);
 
-            if (!worldItemInstance.getItemDefinitionHandle().isSolid())
-                continue;
+        if (!worldItemInstance.getItemDefinitionHandle().isSolid())
+            return false;
 
-            float boxMinX = (worldItemInstance.getMinX() + candidateOffsetX.getInt(i)) / (float) resolution;
-            float boxMinY = worldItemInstance.getMinY() / (float) resolution;
-            float boxMinZ = (worldItemInstance.getMinZ() + candidateOffsetZ.getInt(i)) / (float) resolution;
-            float boxMaxX = (worldItemInstance.getMaxX() + candidateOffsetX.getInt(i)) / (float) resolution;
-            float boxMaxY = worldItemInstance.getMaxY() / (float) resolution;
-            float boxMaxZ = (worldItemInstance.getMaxZ() + candidateOffsetZ.getInt(i)) / (float) resolution;
+        float boxMinX = (worldItemInstance.getMinX() + candidateOffsetX.getInt(candidate)) / (float) resolution;
+        float boxMinY = worldItemInstance.getMinY() / (float) resolution;
+        float boxMinZ = (worldItemInstance.getMinZ() + candidateOffsetZ.getInt(candidate)) / (float) resolution;
+        float boxMaxX = (worldItemInstance.getMaxX() + candidateOffsetX.getInt(candidate)) / (float) resolution;
+        float boxMaxY = worldItemInstance.getMaxY() / (float) resolution;
+        float boxMaxZ = (worldItemInstance.getMaxZ() + candidateOffsetZ.getInt(candidate)) / (float) resolution;
 
-            if (boxMaxX <= minX || boxMinX >= maxX
-                    || boxMaxY <= minY || boxMinY >= maxY
-                    || boxMaxZ <= minZ || boxMinZ >= maxZ)
-                continue;
+        if (boxMaxX <= minX || boxMinX >= maxX
+                || boxMaxY <= minY || boxMinY >= maxY
+                || boxMaxZ <= minZ || boxMinZ >= maxZ)
+            return false;
 
-            out.add(boxMinX);
-            out.add(boxMinY);
-            out.add(boxMinZ);
-            out.add(boxMaxX);
-            out.add(boxMaxY);
-            out.add(boxMaxZ);
-        }
+        out.add(boxMinX);
+        out.add(boxMinY);
+        out.add(boxMinZ);
+        out.add(boxMaxX);
+        out.add(boxMaxY);
+        out.add(boxMaxZ);
+
+        return true;
     }
 
     // Cast \\

@@ -628,6 +628,10 @@ public class WorldSetting {
     public static final int DEFAULT_ROAD_TUNNEL_HEIGHT_BLOCKS = 5;
     public static final int DEFAULT_ROAD_TUNNEL_MIN_DEPTH_BLOCKS = 8;
     public static final int ROAD_TUNNEL_MIN_HEIGHT_BLOCKS = 3;
+    public static final float DEFAULT_PASSAGE_MAX_GRADE = 0.35f;
+    public static final float DEFAULT_PASSAGE_ROUGH_BLOCKS = 1.5f;
+    public static final int DEFAULT_PASSAGE_COVER_BLOCKS = 5;
+    public static final int PASSAGE_MAX_WIDTH_BLOCKS = 48;
     public static final char CONSTRUCT_LAYER_SKIP_CHARACTER = ' ';
     public static final int CONSTRUCT_DRAWING_ROLE_BITS = 4;
     public static final int CONSTRUCT_DRAWING_ROLE_MASK = (1 << CONSTRUCT_DRAWING_ROLE_BITS) - 1;
@@ -650,10 +654,10 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_FOUNDATION_BLOCK = "foundation_block";
     public static final String CONSTRUCT_KEY_FOUNDATION_SLOT = "foundation_slot";
     public static final String CONSTRUCT_KEY_CLEAR_TERRAIN = "clear_terrain";
-    public static final String CONSTRUCT_KEY_OPEN_TO_SKY = "open_to_sky";
     public static final String CONSTRUCT_KEY_FURNISHINGS = "furnishings";
     public static final String CONSTRUCT_KEY_PARTS = "parts";
     public static final String CONSTRUCT_KEY_HOUSEHOLD = "household";
+    public static final String CONSTRUCT_KEY_SHOPS = "shops";
     public static final String CONSTRUCT_KEY_LODGING = "lodging";
     public static final String CONSTRUCT_KEY_COMMONS = "commons";
     public static final String CONSTRUCT_KEY_TAGS = "tags";
@@ -682,6 +686,35 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_MIN_DEPTH_BLOCKS = "min_depth_blocks";
     public static final String CONSTRUCT_KEY_LINING_BLOCK = "lining_block";
     public static final String CONSTRUCT_KEY_LINING_SLOT = "lining_slot";
+    public static final String CONSTRUCT_KEY_PASSAGE = "passage";
+    public static final String CONSTRUCT_KEY_ROUGH_BLOCKS = "rough_blocks";
+    public static final String CONSTRUCT_KEY_BRANCH_SPACING_BLOCKS = "branch_spacing_blocks";
+    public static final String CONSTRUCT_KEY_CLIFF = "cliff";
+    public static final String CONSTRUCT_KEY_DEPTH_BLOCKS = "depth_blocks";
+    public static final String CONSTRUCT_KEY_LEAN = "lean";
+    public static final String CONSTRUCT_KEY_SHELF_SPACING_BLOCKS = "shelf_spacing_blocks";
+    public static final String CONSTRUCT_KEY_SHELF_BLOCKS = "shelf_blocks";
+    public static final String CONSTRUCT_KEY_ROOF = "roof";
+    public static final String CONSTRUCT_KEY_CHAMBER_RADIUS_BLOCKS = "chamber_radius_blocks";
+    public static final String CONSTRUCT_KEY_CHAMBER_HEIGHT_BLOCKS = "chamber_height_blocks";
+    public static final String CONSTRUCT_KEY_COVER_BLOCKS = "cover_blocks";
+    public static final String CONSTRUCT_KEY_STREAM = "stream";
+    public static final String CONSTRUCT_KEY_POOL_RADIUS_BLOCKS = "pool_radius_blocks";
+    public static final String CONSTRUCT_KEY_SOURCE_REACH_BLOCKS = "source_reach_blocks";
+    public static final String CONSTRUCT_KEY_ARCHES = "arches";
+    public static final String CONSTRUCT_KEY_THICKNESS_BLOCKS = "thickness_blocks";
+    public static final String CONSTRUCT_KEY_LEDGE = "ledge";
+    public static final String CONSTRUCT_KEY_ALCOVE_SPACING_BLOCKS = "alcove_spacing_blocks";
+    public static final String CONSTRUCT_KEY_ALCOVE_LENGTH_BLOCKS = "alcove_length_blocks";
+    public static final String CONSTRUCT_KEY_ALCOVE_DEPTH_BLOCKS = "alcove_depth_blocks";
+    public static final String CONSTRUCT_KEY_ALCOVE_HEIGHT_BLOCKS = "alcove_height_blocks";
+    public static final String CONSTRUCT_KEY_TIMBER = "timber";
+    public static final String CONSTRUCT_KEY_POST_BLOCK = "post_block";
+    public static final String CONSTRUCT_KEY_POST_SLOT = "post_slot";
+    public static final String CONSTRUCT_KEY_BRIDGE_SPACING_BLOCKS = "bridge_spacing_blocks";
+    public static final String CONSTRUCT_KEY_BOARDWALKS = "boardwalks";
+    public static final String[] CONSTRUCT_KEYS_PASSAGE_OPEN = {
+            CONSTRUCT_KEY_STREAM, CONSTRUCT_KEY_ARCHES, CONSTRUCT_KEY_LEDGE, CONSTRUCT_KEY_TIMBER };
     public static final String CONSTRUCT_KEY_ORIGIN = "origin";
     public static final String CONSTRUCT_KEY_PALETTE = "palette";
     public static final String CONSTRUCT_KEY_LAYERS = "layers";
@@ -722,6 +755,7 @@ public class WorldSetting {
     public static final String CONSTRUCT_KEY_NAME = "name";
     public static final String CONSTRUCT_KEY_SOCKET = "socket";
     public static final String CONSTRUCT_KEY_ROLE = "role";
+    public static final int CONSTRUCT_FLOOR_TREAD_SUB_VOXELS = 2;
     public static final int CONSTRUCT_FLOOR_HEADROOM_BLOCKS = 2;
 
     // Construct Draft Edit
@@ -893,6 +927,7 @@ public class WorldSetting {
     public static final double STORM_MEND_MAX_DAYS = 6.0;
     public static final long STORM_SITE_SALT = 0x5D7E9F1A3B4C6D8EL;
     public static final double STORM_WATCH_REACH_BLOCKS = 160.0;
+    public static final int STORM_CELLS_PER_FRAME = 1;
 
     // Coverage Tick
     public static final int COVERAGE_TICK_INTERVAL_FRAMES = 20;
@@ -1051,11 +1086,12 @@ public class WorldSetting {
     public static final String LAYOUT_KEY_SPACING_BLOCKS = "spacing_blocks";
     public static final String LAYOUT_KEY_SPREAD_DEGREES = "spread_degrees";
     public static final String LAYOUT_KEY_TERRACE = "terrace";
+    public static final String LAYOUT_KEY_STAND = "stand";
 
     // Layout Lot
     public static final double LAYOUT_LOT_GAP_BLOCKS = 2.0;
     public static final double LAYOUT_LOT_SAMPLE_STEP_BLOCKS = 2.0;
-    public static final double LAYOUT_LOT_WATER_STEP_BLOCKS = 8.0;
+    public static final int LAYOUT_LOT_COVER_BLOCKS = 3;
     public static final int LAYOUT_LOT_MAX_SLOPE_BLOCKS = 4;
     public static final int LAYOUT_LOT_GROUND_SAMPLES = 5;
     public static final int LAYOUT_GROUND_FLOODED = Integer.MIN_VALUE;
@@ -1395,6 +1431,125 @@ public class WorldSetting {
     public static final double ROAD_TUNNEL_ARCH_DROP_BLOCKS = 2.0;
     public static final int ROAD_HALF_STEP_CLEAR_OFFSET_BLOCKS = 2;
 
+    // Passage Plan
+    public static final double PASSAGE_SURVEY_STEP_BLOCKS = 16.0;
+    public static final int PASSAGE_SITE_ATTEMPTS = 6;
+    public static final int PASSAGE_HEADINGS = 16;
+    public static final int PASSAGE_SITE_SHIFTS = 4;
+    public static final double PASSAGE_SITE_SHIFT_BLOCKS = 45.0;
+    public static final double[] PASSAGE_SITE_LENGTH_SHARES = { 1.0, 0.8, 0.6 };
+    public static final double PASSAGE_SURVEY_SIDE_BLOCKS = 40.0;
+    public static final float PASSAGE_SURVEY_WET_WEIGHT = 10f;
+    public static final float PASSAGE_SURVEY_SPREAD_WEIGHT = 0.05f;
+    public static final float PASSAGE_SURVEY_SOURCE_WEIGHT = 3f;
+    public static final float PASSAGE_SURVEY_SHORT_WEIGHT = 20f;
+    public static final double PASSAGE_EDGE_BLOCKS = 40.0;
+    public static final int PASSAGE_LINE_ATTEMPTS = 4;
+    public static final double PASSAGE_MIN_LENGTH_SHARE = 0.55;
+    public static final double PASSAGE_MIN_WANDER_BLOCKS = 40.0;
+    public static final double PASSAGE_WANDER_WIDTHS = 5.0;
+    public static final double PASSAGE_WANDER_RAMP_BLOCKS = 24.0;
+    public static final double PASSAGE_END_STRAIGHT_BLOCKS = 12.0;
+    public static final double PASSAGE_END_TURN_BLOCKS = 28.0;
+    public static final double PASSAGE_LOOP_TANGENT_SHARE = 1.3;
+    public static final int PASSAGE_LOOP_STEPS_PER_POINT = 4;
+    public static final int PASSAGE_SIDE_SAMPLE_POINTS = 4;
+    public static final double PASSAGE_WET_MARGIN_BLOCKS = 44.0;
+    public static final int PASSAGE_RIM_WINDOW_POINTS = 6;
+    public static final float PASSAGE_FLOOR_FALL = 0.025f;
+    public static final float PASSAGE_MIN_FLOOR_Y = 24f;
+    public static final float PASSAGE_END_FLAT_BLOCKS = 40f;
+    public static final float PASSAGE_START_FLAT_BLOCKS = 8f;
+    public static final float PASSAGE_MIN_DEEP_BLOCKS = 90f;
+    public static final float PASSAGE_SURFACE_RUN_BLOCKS = 10f;
+    public static final float PASSAGE_CLIMB_BLOCKS = 7f;
+    public static final double PASSAGE_CLIMB_WAVELENGTH_BLOCKS = 48.0;
+    public static final double PASSAGE_WIDTH_WAVELENGTH_BLOCKS = 56.0;
+    public static final double PASSAGE_ROOF_WAVELENGTH_BLOCKS = 28.0;
+    public static final double PASSAGE_BOUNDS_MARGIN_BLOCKS = 8.0;
+    public static final long PASSAGE_WANDER_SALT = 0x5D2C8E61F09B43A7L;
+    public static final long PASSAGE_WIDTH_SALT = 0x31F7A9640CE82BD5L;
+    public static final long PASSAGE_CLIMB_SALT = 0x7A9E04D3B1658FC2L;
+    public static final long PASSAGE_STREAM_SALT = 0x4B83D61E97F0AC25L;
+    public static final int PASSAGE_WALL_BELOW_BLOCKS = 8;
+    public static final int PASSAGE_WALL_ABOVE_BLOCKS = 32;
+    public static final int PASSAGE_LEDGE_SHELF_GAP_BLOCKS = 7;
+    public static final int PASSAGE_LEDGE_COVER_BLOCKS = 16;
+    public static final int PASSAGE_LEDGE_LOWEST_BLOCKS = 8;
+    public static final int PASSAGE_LEDGE_NONE = Integer.MIN_VALUE;
+    public static final float PASSAGE_WALL_LEAN_VARIANCE = 0.5f;
+    public static final float PASSAGE_WALL_BAND_BLOCKS = 0.8f;
+
+    // Passage Feature
+    public static final int PASSAGE_LANE_FLOOR = 0;
+    public static final int PASSAGE_LANE_LEDGE = 1;
+    public static final int PASSAGE_LANE_RIM = 2;
+    public static final int PASSAGE_LANES = 3;
+    public static final float PASSAGE_END_KEEP_BLOCKS = 36f;
+    public static final float PASSAGE_FALL_HALF_LENGTH_BLOCKS = 4f;
+    public static final float PASSAGE_FALL_START_BLOCKS = 14f;
+    public static final float PASSAGE_FALL_SPRING_SHARE = 0.72f;
+    public static final float PASSAGE_FALL_WALL_BLOCKS = 3f;
+    public static final int PASSAGE_SOURCE_MAX_SINK_BLOCKS = 16;
+    public static final int PASSAGE_SOURCE_MAX_CUT_BLOCKS = 14;
+    public static final float PASSAGE_SOURCE_BEND = 0.35f;
+    public static final float PASSAGE_SOURCE_LAST_SHARE = 0.6f;
+    public static final int PASSAGE_ARCH_MAX_DROP_BLOCKS = 12;
+    public static final int PASSAGE_ARCH_MAX_RISE_BLOCKS = 16;
+    public static final int PASSAGE_ARCH_MIN_RISE_BLOCKS = 4;
+    public static final int PASSAGE_ARCH_CLEARANCE_BLOCKS = 12;
+    public static final float PASSAGE_BOARDWALK_GRADE = 0.5f;
+    public static final float PASSAGE_BRIDGE_SHIFT_BLOCKS = 4f;
+    public static final int PASSAGE_FEATURE_ATTEMPTS = 12;
+    public static final float PASSAGE_FEATURE_GAP_BLOCKS = 3f;
+    public static final float PASSAGE_STAND_SPACING_BLOCKS = 11f;
+    public static final float PASSAGE_STAND_DEPTH_SHARE = 0.4f;
+    public static final float PASSAGE_FLOOR_STAND_SPACING_BLOCKS = 46f;
+    public static final float PASSAGE_FLOOR_STAND_SHARE = 0.55f;
+    public static final float PASSAGE_EXIT_HALF_LENGTH_BLOCKS = 6f;
+    public static final float PASSAGE_EXIT_INSET_BLOCKS = 3f;
+    public static final int PASSAGE_LEDGE_EXIT_EVERY = 3;
+    public static final double PASSAGE_STREAM_WAVELENGTH_BLOCKS = 46.0;
+    public static final float PASSAGE_STREAM_BANK_BLOCKS = 3f;
+    public static final float PASSAGE_STREAM_BLEND_BLOCKS = 26f;
+    public static final float PASSAGE_POOL_FROM_END_BLOCKS = 24f;
+    public static final float PASSAGE_POOL_BANK_BLOCKS = 4f;
+
+    // Passage Stamp
+    public static final double PASSAGE_WALL_COARSE_WAVELENGTH_BLOCKS = 19.0;
+    public static final double PASSAGE_WALL_FINE_WAVELENGTH_BLOCKS = 6.0;
+    public static final float PASSAGE_WALL_FINE_SHARE = 0.45f;
+    public static final long PASSAGE_WALL_FINE_SALT = 0x19C4E7B52D8AF063L;
+    public static final long PASSAGE_FLOOR_SALT = 0x62A1D9F38E457BC0L;
+    public static final float PASSAGE_WALL_SKIN_BLOCKS = 2.5f;
+    public static final int PASSAGE_FLOOR_SKIN_BLOCKS = 3;
+    public static final float PASSAGE_TALUS_SHARE = 0.45f;
+    public static final float PASSAGE_TALUS_BLOCKS = 2.6f;
+    public static final double PASSAGE_FLOOR_WAVELENGTH_BLOCKS = 9.0;
+    public static final float PASSAGE_FLOOR_ROCK_LEVEL = 0.55f;
+    public static final float PASSAGE_SHELF_SOIL_RUN_BLOCKS = 1f;
+    public static final float PASSAGE_SHELF_SOIL_LEVEL = -0.2f;
+    public static final float PASSAGE_BANK_BLOCKS = 1.8f;
+    public static final int PASSAGE_POOL_EXTRA_DEPTH_BLOCKS = 2;
+    public static final float PASSAGE_FALL_HALF_WIDTH_BLOCKS = 1.6f;
+    public static final int PASSAGE_SPRING_HEIGHT_BLOCKS = 3;
+    public static final float PASSAGE_SPRING_DEPTH_BLOCKS = 5f;
+    public static final int PASSAGE_FALL_WALK_HEIGHT_BLOCKS = 4;
+    public static final float PASSAGE_FALL_WALK_BLOCKS = 4f;
+    public static final double PASSAGE_CHANNEL_HALF_WIDTH_BLOCKS = 1.9;
+    public static final double PASSAGE_CHANNEL_BANK_BLOCKS = 1.6;
+    public static final int PASSAGE_CHANNEL_DEPTH_BLOCKS = 2;
+    public static final float PASSAGE_ARCH_FLARE = 0.7f;
+    public static final float PASSAGE_ARCH_ROUGH_BLOCKS = 1.5f;
+    public static final float PASSAGE_ALCOVE_CEILING_FALL = 0.45f;
+    public static final float PASSAGE_ROOF_ROUGH_SHARE = 0.22f;
+    public static final float PASSAGE_ROOF_FLOOR_RISE_BLOCKS = 1.6f;
+    public static final float PASSAGE_BRIDGE_SAG = 0.06f;
+    public static final float PASSAGE_BRIDGE_MAX_SAG_BLOCKS = 2f;
+    public static final float PASSAGE_POST_SPACING_BLOCKS = 5f;
+    public static final int PASSAGE_POST_HEIGHT_BLOCKS = 2;
+    public static final int PASSAGE_DECK_HEADROOM_BLOCKS = 3;
+
     // Save Library
     public static final String CONSTRUCT_DRAFT_SAVE_DIRECTORY = "Structures";
 
@@ -1448,6 +1603,11 @@ public class WorldSetting {
 
     // Settlement Dungeon
     public static final int DUNGEON_PIECE_ATTEMPTS = 8;
+    public static final int DUNGEON_PASSAGE_ATTEMPTS = 10;
+    public static final double DUNGEON_LOOP_MIN_BLOCKS = 40.0;
+    public static final double DUNGEON_LOOP_GRADE_SHARE = 0.8;
+    public static final double DUNGEON_PASSAGE_CLEAR_BLOCKS = 16.0;
+    public static final int DUNGEON_PASSAGE_HEIGHT_BLOCKS = 5;
 
     // Settlement Link
     public static final int SETTLEMENT_LINK_MAX_TRAILS = 2;
@@ -2398,8 +2558,8 @@ public class WorldSetting {
     public static final String BENCHMARK_ROW_FORMAT = "%-24s %11.3f %10.3f %12d   %016x%n";
 
     // Flight Benchmark System
-    public static final int BENCHMARK_FLIGHT_START_CHUNK_X = 27664;
-    public static final int BENCHMARK_FLIGHT_START_CHUNK_Z = 20496;
+    public static final int BENCHMARK_FLIGHT_START_CHUNK_X = 24717;
+    public static final int BENCHMARK_FLIGHT_START_CHUNK_Z = 19170;
     public static final int BENCHMARK_FLIGHT_START_BLOCK_X = 0;
     public static final int BENCHMARK_FLIGHT_START_BLOCK_Z = 0;
     public static final int BENCHMARK_FLIGHT_SETTLE_FRAMES = 240;

@@ -23,6 +23,7 @@ public class NpcTemperamentStruct extends StructPackage {
     private final float hostility;
     private final float fleeHealth;
     private final boolean defends;
+    private final boolean lawless;
 
     // Fighting
     private final float reactionSeconds;
@@ -39,6 +40,7 @@ public class NpcTemperamentStruct extends StructPackage {
             float hostility,
             float fleeHealth,
             boolean defends,
+            boolean lawless,
             float reactionSeconds,
             float guardChance,
             float aggression,
@@ -53,6 +55,7 @@ public class NpcTemperamentStruct extends StructPackage {
         this.hostility = hostility;
         this.fleeHealth = fleeHealth;
         this.defends = defends;
+        this.lawless = lawless;
 
         // Fighting
         this.reactionSeconds = reactionSeconds;
@@ -82,6 +85,10 @@ public class NpcTemperamentStruct extends StructPackage {
 
     public boolean isDefends() {
         return defends;
+    }
+
+    public boolean isLawless() {
+        return lawless;
     }
 
     public float getReactionSeconds() {

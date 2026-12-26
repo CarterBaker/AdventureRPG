@@ -50,6 +50,7 @@ public class OceanSetting {
     public static final int OCEAN_WAVE_COUNT = 6;
     public static final float OCEAN_WAVE_SHARPNESS = 1.5f;
     public static final float OCEAN_WAVE_AMPLITUDE_EPSILON = 0.001f;
+    public static final double OCEAN_SWELL_DIRECTION_DEGREES = 45.0;
     public static final float[] OCEAN_WAVE_ANGLES_DEGREES = { 0.0f, 18.0f, -30.0f, 25.0f, 55.0f, -65.0f };
     public static final float[] OCEAN_WAVE_WAVELENGTHS_BLOCKS = { 150.0f, 110.0f, 34.0f, 22.0f, 14.0f, 9.0f };
     public static final float OCEAN_WAVE_SPEED_SCALE = 0.8f;

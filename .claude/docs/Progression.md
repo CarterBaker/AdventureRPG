@@ -198,9 +198,13 @@ it neglects.
 
 Code fires a deed by name. The data decides what it is worth.
 
-- **Fired now:** `kill`, `trade_practice`, `trade_advance`, `skill_advance`.
-- **Defined, waiting for their systems:** quests, buying and selling, shops, land, titles, favors, charity, laws,
-  theft, contraband, banishment, raids, recruitment, knighting, ordination, coronation and `king_slain_unseen`.
+- **Fired now:** `kill`, `trade_practice`, `trade_advance`, `skill_advance`, `item_bought`, `item_sold`, `haggled`,
+  `theft`, `law_broken`, `village_raided`, `banished`, `contraband_sold` (goods sold to somebody who asks no questions), `slipped_by`
+  (carrying off a thing with people near and none of them noticing), and by what is said in a talk, `conversed` and
+  `threatened`; by seeing to what somebody asked for, `quest_complete`, and wanting nothing for it, `favor_earned` and
+  `charity`; by buying a shop or land (`shop_bought`, `land_bought`), being raised by somebody (`recruited`, `knighted`,
+  `title_granted`, `ordained`, `crowned`), and killing a king with nobody noticing (`king_slain_unseen`) (`Rank.md`).
+- **Defined, waiting for crafting:** `crafted_item_sold`.
 - **Kills shift morality against the victim's.** Killing the good darkens you, and killing the wicked lightens you.
 
 ---
@@ -398,7 +402,7 @@ directly. A player's character save keeps all of this but its own affinity entri
 - each trade and skill's value, peak and last use;
 - morality;
 - deed counts;
-- unlocked and active professions;
+- unlocked, granted and active professions, and who raised the character to what;
 - each item's level, tier, condition and bonuses.
 
 Trades and skills keep the times they were last used and settled, so the time away is neglect like any other. What a
@@ -408,9 +412,7 @@ being of the world feels for a player is the world's memory's (`Save.md`).
 
 ## 17. Not yet built
 
-Quests, buying and selling, shops and land, crafting and repair, laws,
-banishment, recruitment and titles. Their deeds and professions are defined and waiting. Hard and easy mode,
-marriage and houses come later.
+Crafting and repair; the Blacksmith's profession waits for them. Hard and easy mode, marriage and houses come later.
 
 ---
 

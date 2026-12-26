@@ -26,7 +26,6 @@ public class ClockData extends DataPackage {
     private SeasonCycleStruct seasonCycleStruct;
 
     // Time State
-    private double worldSecondsElapsed;
     private double gameSecondsElapsed;
     private long totalDaysElapsed;
     private long totalDaysWithOffset;
@@ -112,14 +111,6 @@ public class ClockData extends DataPackage {
 
     public void setSeasonCycle(SeasonCycleStruct seasonCycleStruct) {
         this.seasonCycleStruct = seasonCycleStruct;
-    }
-
-    public double getWorldSecondsElapsed() {
-        return worldSecondsElapsed;
-    }
-
-    public void setWorldSecondsElapsed(double worldSecondsElapsed) {
-        this.worldSecondsElapsed = worldSecondsElapsed;
     }
 
     public double getGameSecondsElapsed() {

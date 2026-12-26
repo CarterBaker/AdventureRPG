@@ -2,9 +2,9 @@ package application.bootstrap.savepipeline.savemanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
-import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -24,11 +24,11 @@ class ItemArpgBranch extends BranchPackage {
 
     /*
      * The one way a real item is kept in a save and made again from it, for SaveManager's branches: a character's
-     * equipment and the items the world's saves keep alike. An item is kept by name, with how many its stack holds, the
-     * level, tier, condition and bonuses of a piece of gear, the parts and finishes of its look by theirs, one since
-     * taken out of its pattern falling back to the first, and, for a container, everything packed inside it and where
-     * it lies, so nothing is kept by ID. Whatever is as it is on a new item is left out, and a tier or stat the game no
-     * longer has is dropped.
+     * equipment and the items the world's saves keep alike. An item is kept by name, with how many its stack holds,
+     * whose it still is while it is not paid for, the level, tier, condition and bonuses of a piece of gear, the parts
+     * and finishes of its look by theirs, one since taken out of its pattern falling back to the first, and, for a
+     * container, everything packed inside it and where it lies, so nothing is kept by ID. Whatever is as it is on a new
+     * item is left out, and a tier or stat the game no longer has is dropped.
      */
 
     // Internal
@@ -58,6 +58,12 @@ class ItemArpgBranch extends BranchPackage {
 
         if (itemInstance.getStackCount() > 1)
             itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_COUNT, itemInstance.getStackCount());
+
+        if (itemInstance.isOwned())
+            itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_OWNER, itemInstance.getOwnerIdentity());
+
+        if (itemInstance.isStolen())
+            itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_STOLEN, true);
 
         if (itemInstance.getItemDefinitionHandle().isGear())
             writeGear(itemArpg, itemInstance);
@@ -150,6 +156,11 @@ class ItemArpgBranch extends BranchPackage {
             itemInstance.setStackCount(Math.clamp(
                     itemArpg.get(SaveSetting.ITEM_ARPG_KEY_COUNT).getAsInt(), 1,
                     itemInstance.getItemDefinitionHandle().getStackSize()));
+
+        if (ArpgUtility.hasNumber(itemArpg, SaveSetting.ITEM_ARPG_KEY_OWNER))
+            itemInstance.setOwnerIdentity(itemArpg.get(SaveSetting.ITEM_ARPG_KEY_OWNER).getAsLong());
+
+        itemInstance.setStolen(ArpgUtility.getBoolean(itemArpg, SaveSetting.ITEM_ARPG_KEY_STOLEN, false));
 
         itemInstance.setLook(restoreLook(itemArpg, itemInstance.getItemDefinitionHandle()));
 

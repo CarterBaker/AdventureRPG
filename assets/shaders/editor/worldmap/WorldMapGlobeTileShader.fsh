@@ -3,8 +3,9 @@
 /*
  * One tile of the World Map on a globe world, drawn as a ray-cast quad: each pixel's ray is struck against the
  * globe, turned into the block cube's frame, and kept only where it lands on this tile's face and within its square
- * of that face, read there by the equal-angle mapping the tile pyramid is cut by. The map's overlays are read at
- * the same place in their side-by-side face images, and the globe is shaded toward its limb so its roundness reads.
+ * of that face, read there by the equal-angle mapping the tile pyramid is cut by. The weather is read at the same
+ * place in its side-by-side face images, its clouds about the globe as the flow has turned them, the night falls
+ * where the planet's own sun stands low, and the globe is shaded toward its limb so its roundness reads.
  */
 
 #include "includes/Angles.glsl"
@@ -24,23 +25,25 @@ uniform vec3 u_cubeAxisX;
 uniform vec3 u_cubeAxisY;
 uniform vec3 u_cubeAxisZ;
 
+uniform vec2  u_weatherTurn;
+uniform vec3  u_sunDirection;
 uniform float u_shadeFloor;
 
 out vec4 FragColor;
 
-vec2 toImage(int face, vec2 share, sampler2D overlay) {
-    float inset = 0.5 / float(textureSize(overlay, 0).x);
-    float left  = float(face) / GLOBE_FACE_COUNT;
-    float right = left + 1.0 / GLOBE_FACE_COUNT;
+const float NIGHT_DARK  = ENGINE_MAP_NIGHT_ELEVATION_DARK;
+const float NIGHT_LIGHT = ENGINE_MAP_NIGHT_ELEVATION_LIGHT;
+const float POLE_GUARD  = 0.0001;
 
-    return vec2(clamp(left + share.x / GLOBE_FACE_COUNT, left + inset, right - inset), share.y);
+vec3 turnWithWeather(vec3 direction) {
+    return vec3(direction.x * u_weatherTurn.x - direction.z * u_weatherTurn.y, direction.y,
+        direction.x * u_weatherTurn.y + direction.z * u_weatherTurn.x);
 }
 
-vec2 toEdgeImage(int face, vec2 share, sampler2D overlay) {
-    vec2  size       = vec2(textureSize(overlay, 0));
-    float faceTexels = size.x / GLOBE_FACE_COUNT;
-    vec2  texel      = share * (vec2(faceTexels, size.y) - 1.0) + 0.5;
-    return vec2((float(face) * faceTexels + texel.x) / size.x, texel.y / size.y);
+vec3 lightFromNorthWest(vec3 point) {
+    vec3 east  = normalize(vec3(point.z, 0.0, POLE_GUARD - point.x));
+    vec3 north = cross(point, east);
+    return normalize(north - east);
 }
 
 void main() {
@@ -67,8 +70,15 @@ void main() {
     vec2 local = (share - u_faceRect.xy) / (u_faceRect.zw - u_faceRect.xy);
     vec3 color = texture(u_tileTexture, mix(u_uvRect.xy, u_uvRect.zw, local)).rgb;
 
-    color = applyWorldMapOverlays(color,
-        toImage(face, share, u_weatherTexture), toEdgeImage(face, share, u_daylightTexture));
+    if (u_showWeather > 0.5) {
+        vec3 turned = turnWithWeather(point);
+        vec3 facing = turned * turned * turned * turned;
+        color = applyWorldMapWeather(color, share, face, turned, facing / (facing.x + facing.y + facing.z),
+            turnWithWeather(lightFromNorthWest(point)));
+    }
+
+    if (u_showDayNight > 0.5)
+        color = applyWorldMapNight(color, 1.0 - smoothstep(NIGHT_DARK, NIGHT_LIGHT, dot(point, u_sunDirection)));
 
     FragColor = vec4(color * mix(u_shadeFloor, 1.0, max(dot(point, -ray), 0.0)), 1.0);
 }

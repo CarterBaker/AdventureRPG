@@ -33,7 +33,6 @@ public class WeatherSetting {
     // Season Builder
     public static final String SEASON_KEY_BASE_WIND_SPEED = "baseWindSpeed";
     public static final String SEASON_KEY_WIND_VARIANCE = "windVariance";
-    public static final String SEASON_KEY_PREVAILING_WIND_DIRECTION_DEGREES = "prevailingWindDirectionDegrees";
     public static final String SEASON_KEY_BASE_TEMPERATURE = "baseTemperature";
     public static final String SEASON_KEY_TEMPERATURE_VARIANCE = "temperatureVariance";
     public static final String SEASON_KEY_PRECIPITATION_CHANCE_SCALE = "precipitationChanceScale";
@@ -71,6 +70,100 @@ public class WeatherSetting {
     public static final String WEATHER_KEY_CHANCE = "chance";
     public static final String WEATHER_KEY_DENSITY_MULTIPLIER = "densityMultiplier";
 
+    // Climate
+    public static final int CLIMATE_COLUMNS = 192;
+    public static final int CLIMATE_ROWS = 96;
+    public static final int CLIMATE_CELLS = CLIMATE_COLUMNS * CLIMATE_ROWS;
+    public static final double CLIMATE_REFERENCE_BELTS = 3.0;
+    public static final double CLIMATE_REFERENCE_CIRCUMFERENCE_BLOCKS = 2097152.0;
+    public static final int CLIMATE_BELTS_MAX = 12;
+    public static final double CLIMATE_SHIFT_SHARE = 0.4;
+    public static final double CLIMATE_SHIFT_MAX_RADIANS = Math.toRadians(15.0);
+    public static final double CLIMATE_CROSS_WIND_SHARE = 0.35;
+    public static final double CLIMATE_HEIGHT_REACH_CELLS = 0.75;
+    public static final double CLIMATE_POLE_REACH = 0.3;
+    public static final float CLIMATE_MIX_SHARE = 0.2f;
+    public static final int CLIMATE_CARRY_PASSES = 90;
+    public static final double CLIMATE_CARRY_CELLS = 1.5;
+    public static final float CLIMATE_SEA_GAIN = 0.3f;
+    public static final float CLIMATE_SEA_WARMTH_FLOOR = 0.4f;
+    public static final float CLIMATE_LAND_LOSS = 0.012f;
+    public static final float CLIMATE_CLIMB_FULL_BLOCKS = 160f;
+    public static final float CLIMATE_CLIMB_LOSS = 0.4f;
+    public static final float CLIMATE_CLIMB_WETNESS = 1.6f;
+    public static final float CLIMATE_LIFT_FLOOR = 0.35f;
+    public static final float CLIMATE_LIFT_SHARE = 0.65f;
+    public static final double CLIMATE_SEA_SHARE = 0.1;
+    public static final float CLIMATE_WETNESS_DEVIATIONS = 2.5f;
+    public static final int CLIMATE_MEASURE_DAYS = 24;
+    public static final int CLIMATE_MEASURE_PLACES = 1024;
+    public static final double CLIMATE_MEASURE_SPREAD_DAYS = 37.7;
+    public static final double CLIMATE_MEASURE_TURN_RADIANS = Math.PI * (3.0 - Math.sqrt(5.0));
+    public static final float CLIMATE_READING_SCALE = 65536f;
+    public static final int CLIMATE_LIFT_QUANTILES = 512;
+    public static final int CLIMATE_BREEZE_BINS = 16;
+    public static final int CLIMATE_BREEZE_QUANTILES = 33;
+    public static final double CLIMATE_FIELD_DAYS = 0.001;
+
+    // Storms
+    public static final long STORM_SEED = 0x3C6EF372FE94F82BL;
+    public static final int STORM_HEMISPHERES = 2;
+    public static final int STORM_KIND_TROPIC = 0;
+    public static final int STORM_KIND_WESTERLY = 1;
+    public static final int STORM_KIND_POLAR = 2;
+    public static final int STORM_LANE_MIN = 3;
+    public static final int[] STORM_LANE_SHARES = { 1, 2, 1 };
+    public static final double[] STORM_SPACING_BELTS = { 1.0, 1.7, 1.5 };
+    public static final double[] STORM_DRIFT_TURNS_PER_DAY = { -5.0 / 360.0, 9.0 / 360.0, -3.0 / 360.0 };
+    public static final double[] STORM_LIFE_DAYS = { 9.0, 7.0, 5.0 };
+    public static final double[] STORM_TRACK_BELTS = { 0.4, 0.35, 0.15 };
+    public static final double STORM_SCATTER_BELTS = 0.18;
+    public static final double STORM_SEASON_DECLINATION_RADIANS = Math.toRadians(23.5);
+    public static final float STORM_JITTER = 0.6f;
+    public static final float[] STORM_PRESENCE = { 0.55f, 1f, 0.7f };
+    public static final float STORM_LUCK_SHARE = 0.55f;
+    public static final float[] STORM_RADIUS_BELTS = { 0.24f, 0.42f, 0.28f };
+    public static final float STORM_WETNESS_FLOOR = 0.6f;
+    public static final float[] STORM_WINDING = { 2.4f, 0.75f, 1f };
+    public static final float[] STORM_WINDING_GROWTH = { 0.4f, 1.1f, 0.6f };
+    public static final float STORM_GROWTH_SHARE = 0.35f;
+    public static final float STORM_DECAY_SHARE = 0.4f;
+    public static final int STORM_FRAME_VALUES = 9;
+    public static final int STORM_FRAME_X = 0;
+    public static final int STORM_FRAME_Y = 1;
+    public static final int STORM_FRAME_Z = 2;
+    public static final int STORM_AXIS_UP = 0;
+    public static final int STORM_AXIS_EAST = 3;
+    public static final int STORM_AXIS_NORTH = 6;
+    public static final int STORM_NEIGHBOURS = 6;
+    public static final double STORM_POLE_HEIGHT = 0.9;
+    public static final float STORM_REACH = 2.4f;
+    public static final float STORM_EDGE = 1.1f;
+    public static final float STORM_HIGH_LIFT = 0.9f;
+    public static final float[] STORM_WIND = { 1.7f, 1.1f, 0.9f };
+    public static final float STORM_INFLOW = 0.35f;
+    public static final float STORM_WARMTH = 6f;
+    public static final float STORM_CORE_SOFTNESS = 0.12f;
+    public static final float STORM_CORE_RADIUS = 0.42f;
+    public static final float STORM_EYE_RADIUS = 0.13f;
+    public static final float[] STORM_EYE_DEPTH = { 1.6f, 0f, 0f };
+    public static final float STORM_FRONT_ROUGHNESS = 0.7f;
+    public static final float[] STORM_COLD_ANGLE = { -1.9f, -1.05f, -1.9f };
+    public static final float[] STORM_COLD_AHEAD = { 0.34f, 0.2f, 0.25f };
+    public static final float[] STORM_COLD_BEHIND = { 0.34f, 0.12f, 0.25f };
+    public static final float[] STORM_WARM_ANGLE = { 1.24f, 0.45f, 1.24f };
+    public static final float[] STORM_WARM_AHEAD = { 0.34f, 0.42f, 0.25f };
+    public static final float[] STORM_WARM_BEHIND = { 0.34f, 0.14f, 0.25f };
+    public static final float STORM_WARM_LIFT = 0.8f;
+    public static final float STORM_CLEARING = 0.25f;
+
+    // Air
+    public static final float AIR_BELT_LIFT = 0.12f;
+    public static final float AIR_WETNESS_LIFT = 0.18f;
+    public static final float AIR_LOCAL_LIFT = 0.6f;
+    public static final float AIR_STORM_LIFT = 1.1f;
+    public static final float AIR_BELT_WIND = 0.9f;
+
     // Weather
     public static final float DEFAULT_BIOME_WEATHER_CHANCE = 1.0f;
     public static final float DEFAULT_CLOUD_ENTRY_CHANCE = 1.0f;
@@ -90,11 +183,12 @@ public class WeatherSetting {
     public static final int MAX_CLOUDS_PER_WEATHER = 3;
     public static final int WEATHER_CELL_RESOLVES_PER_FRAME = 32;
     public static final int WEATHER_CELL_SIZE_PERIODS = 2;
-    public static final double WEATHER_FLOW_MEANDER_ANGLE_DEGREES = 18.0;
-    public static final double WEATHER_FLOW_MEANDER_PERIOD_SECONDS = 108000.0;
-    public static final double WEATHER_FLOW_MEANDER_SECONDARY_PERIOD_SECONDS = 39600.0;
-    public static final double WEATHER_FLOW_MEANDER_SECONDARY_PHASE = 1.7;
-    public static final double WEATHER_FLOW_MEANDER_SECONDARY_WEIGHT = 0.35;
+    public static final double SECONDS_PER_REAL_DAY = 86400.0;
+    public static final int WEATHER_TIER_COUNT = 3;
+    public static final int WEATHER_TIER_FAIR = 0;
+    public static final int WEATHER_TIER_DULL = 1;
+    public static final int WEATHER_TIER_FALLING = 2;
+    public static final float WEATHER_DULL_SEVERITY = 0.6f;
     public static final double WEATHER_FLOW_RESYNC_SECONDS = 1.0;
     public static final double WEATHER_FLOW_SPEED_KPH = 40.0;
     public static final double WEATHER_FLOW_SYNC_RATE = 2.0;
@@ -113,14 +207,13 @@ public class WeatherSetting {
     public static final int WEATHER_MAP_SHAPE_PERIOD_MAX_CELLS = 16;
     public static final String WEATHER_MAP_UBO = "WeatherMapData";
     public static final float WEATHER_NOISE_CELL_SIZE = 512.0f;
-    public static final double WEATHER_NOISE_CROSS_STREAM_COMPRESSION = 3.2;
-    public static final double WEATHER_NOISE_DETAIL_FREQUENCY = 3.2;
-    public static final float WEATHER_NOISE_DETAIL_WEIGHT = 0.26f;
-    public static final int WEATHER_NOISE_DISTRIBUTION_SAMPLES_X = 128;
-    public static final int WEATHER_NOISE_DISTRIBUTION_SAMPLES_Z = 64;
+    public static final double WEATHER_NOISE_CROSS_STREAM_COMPRESSION = 1.25;
+    public static final double WEATHER_NOISE_LIFE_DAYS = 2.0;
+    public static final double WEATHER_NOISE_DRIFT_RADIANS_PER_DAY = Math.toRadians(9.0);
     public static final double WEATHER_NOISE_MACRO_FREQUENCY = 0.36;
-    public static final float WEATHER_NOISE_MACRO_WEIGHT = 0.55f;
+    public static final float WEATHER_NOISE_MACRO_WEIGHT = 1.1f;
     public static final double WEATHER_NOISE_MIN_CYCLES_AROUND_WORLD = 4.0;
+    public static final double WEATHER_NOISE_MAX_CYCLES_AROUND_WORLD = 96.0;
     public static final long WEATHER_NOISE_SEED = 0x51A5F00DCAFEBEEFL;
     public static final double WEATHER_REFERENCE_CIRCUMFERENCE_METERS = 40_075_000.0;
     public static final float WEATHER_TRANSITION_DURATION_SECONDS = 20.0f;
@@ -170,7 +263,6 @@ public class WeatherSetting {
     public static final String WIND_DATA_UBO = "WindData";
     public static final float WIND_DIURNAL_PEAK_TIME = 0.65f;
     public static final float WIND_DIURNAL_STRENGTH = 0.25f;
-    public static final float WIND_GLOBAL_DIRECTION_DEGREES = 45.0f;
     public static final float WIND_GLOBAL_SPEED = 1.0f;
     public static final float WIND_GUST_DIRECTION_FREQUENCY = 0.07f;
     public static final float WIND_GUST_DIRECTION_WOBBLE_DEGREES = 8.0f;
@@ -180,6 +272,8 @@ public class WeatherSetting {
     public static final double WIND_GUST_SECONDARY_PHASE = 1.7;
     public static final float WIND_GUST_SPEED_FREQUENCY_SECONDARY = 0.045f;
     public static final float WIND_MIN_SPEED_FLOOR = 0.05f;
+    public static final float WIND_AIR_SCALE_MIN = 0.5f;
+    public static final float WIND_AIR_SCALE_MAX = 1.7f;
 
     // Precipitation
     public static final String PRECIPITATION_DATA_UBO = "PrecipitationData";
@@ -205,7 +299,6 @@ public class WeatherSetting {
     public static final long TEMPERATURE_DAILY_STREAM = 1L;
     public static final float TEMPERATURE_DAILY_VARIANCE_SCALE = 0.6f;
     public static final float TEMPERATURE_DIURNAL_PEAK_TIME = 0.65f;
-    public static final float TEMPERATURE_DRIFT_FREQUENCY = 0.02f;
     public static final float TEMPERATURE_KELVIN_OFFSET = 273.15f;
     public static final float TEMPERATURE_PRECIPITATION_COOLING = 4.0f;
 
@@ -244,6 +337,10 @@ public class WeatherSetting {
     public static final int SNOW_WEATHER_STEPS = SNOW_WEATHER_DAYS * SNOW_STEPS_PER_DAY;
     public static final int SNOW_WEATHER_STRIDE = 2;
     public static final int SNOW_WEATHER_SIDE = SNOW_NODE_SIDE / SNOW_WEATHER_STRIDE;
+    public static final int SNOW_AIR_VALUES = 3;
+    public static final int SNOW_AIR_SEVERITY = 0;
+    public static final int SNOW_AIR_BREEZE = 1;
+    public static final int SNOW_AIR_WARMTH = 2;
     public static final float SNOW_SWING_SHARE = 0.7f;
     public static final int SNOW_LEVEL_BITS = 8;
     public static final int SNOW_LEVEL_MASK = 0xFF;
@@ -310,7 +407,6 @@ public class WeatherSetting {
     // Season
     public static final float DEFAULT_SEASON_BASE_WIND_SPEED = 3.0f;
     public static final float DEFAULT_SEASON_PRECIPITATION_CHANCE_SCALE = 1.0f;
-    public static final float DEFAULT_SEASON_PREVAILING_WIND_DIRECTION_DEGREES = 0.0f;
     public static final float DEFAULT_SEASON_TEMPERATURE_VARIANCE = 5.0f;
     public static final float DEFAULT_SEASON_WIND_VARIANCE = 1.0f;
     public static final float SEASON_BLEND_RECOMPUTE_EPSILON = 0.00001f;

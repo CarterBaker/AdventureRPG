@@ -1,5 +1,6 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
@@ -14,6 +15,7 @@ import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeViewStruct;
@@ -48,8 +50,9 @@ public class WorldMapRenderSystem extends SystemPackage {
      * only to the most tiles a frame has needed. On a globe each tile is a
      * quad over the window rectangle it shows in, whose shader casts the
      * view's rays at the ball and keeps only what lands on the tile's square
-     * of its block face, reading the overlays at that place's share of the
-     * world's image; icons and the arrow stand where the ball shows
+     * of its block face, darkening it by the sun's own direction from that
+     * planet and laying its weather over it, the clouds drifting with the
+     * weather's own flow; icons and the arrow stand where the ball shows
      * their place, hidden on its far side. Zoomed out to the star system,
      * StarMapRenderSystem draws it in place of the world and the arrow stands
      * where the player is among the planets, or over the one they are on.
@@ -63,6 +66,8 @@ public class WorldMapRenderSystem extends SystemPackage {
     private FBOManager fboManager;
     private FBORenderSystem fboRenderSystem;
     private MapManager mapManager;
+    private ClockManager clockManager;
+    private CloudManager cloudManager;
     private WorldManager worldManager;
     private WorldMapViewSystem worldMapViewSystem;
     private PlacementIconSystem placementIconSystem;
@@ -88,7 +93,8 @@ public class WorldMapRenderSystem extends SystemPackage {
     private Vector4 worldRect;
 
     // Overlays
-    private Vector2 weatherOffset;
+    private Vector2 weatherTurn;
+    private Vector3 sunDirection;
     private float showDayNight;
     private float showWeather;
 
@@ -126,7 +132,8 @@ public class WorldMapRenderSystem extends SystemPackage {
         this.worldRect = new Vector4();
 
         // Overlays
-        this.weatherOffset = new Vector2();
+        this.weatherTurn = new Vector2();
+        this.sunDirection = new Vector3();
 
         // Marker
         this.markerCenter = new Vector2();
@@ -144,6 +151,8 @@ public class WorldMapRenderSystem extends SystemPackage {
         this.fboManager = get(FBOManager.class);
         this.fboRenderSystem = get(FBORenderSystem.class);
         this.mapManager = get(MapManager.class);
+        this.clockManager = get(ClockManager.class);
+        this.cloudManager = get(CloudManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldMapViewSystem = get(WorldMapViewSystem.class);
         this.placementIconSystem = get(PlacementIconSystem.class);
@@ -236,6 +245,8 @@ public class WorldMapRenderSystem extends SystemPackage {
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_UV_RECT, uvRect);
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_TILE_TEXTURE, mapDrawStruct.getTexture());
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_WORLD_RECT, worldRect);
+            materialInstance.setUniform(
+                    WorldEditorSetting.WORLD_MAP_UNIFORM_DAYLIGHT_TEXTURE, mapManager.getDaylightTexture());
             applyOverlays(materialInstance);
 
             renderManager.pushRenderCall(
@@ -249,11 +260,14 @@ public class WorldMapRenderSystem extends SystemPackage {
 
         MapViewStruct mapViewStruct = worldMapViewSystem.getMapView();
 
-        this.showDayNight = mapViewStruct.isShowingDayNight() && mapManager.hasDayNightOverlay() ? 1f : 0f;
-        this.showWeather = mapViewStruct.isShowingWeather() && mapManager.hasWeatherOverlay() ? 1f : 0f;
+        this.showDayNight = mapViewStruct.isShowingDayNight() && mapManager.hasDaylight() ? 1f : 0f;
+        this.showWeather = mapViewStruct.isShowingWeather() && mapManager.hasWeather() ? 1f : 0f;
 
         if (showWeather > 0f)
-            weatherOffset.set(mapManager.getWeatherOffsetU(), mapManager.getWeatherOffsetV());
+            mapManager.resolveWeatherTurn(weatherTurn);
+
+        if (showDayNight > 0f && worldMapViewSystem.isShown())
+            clockManager.resolveGlobeSunDirection(worldMapViewSystem.getWorldHandle(), sunDirection);
     }
 
     private void applyOverlays(MaterialInstance materialInstance) {
@@ -261,14 +275,14 @@ public class WorldMapRenderSystem extends SystemPackage {
         materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_SHOW_DAY_NIGHT, showDayNight);
         materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_SHOW_WEATHER, showWeather);
 
-        if (showDayNight > 0f)
-            materialInstance.setUniform(
-            WorldEditorSetting.WORLD_MAP_UNIFORM_DAYLIGHT_TEXTURE, mapManager.getDaylightTexture());
-
         if (showWeather > 0f) {
             materialInstance.setUniform(
                     WorldEditorSetting.WORLD_MAP_UNIFORM_WEATHER_TEXTURE, mapManager.getWeatherTexture());
-            materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_WEATHER_OFFSET, weatherOffset);
+            materialInstance.setUniform(
+                    WorldEditorSetting.WORLD_MAP_UNIFORM_WEATHER_TABLE, mapManager.getWeatherTableTexture());
+            materialInstance.setUniform(
+                    WorldEditorSetting.WORLD_MAP_UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
+            materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_WEATHER_TURN, weatherTurn);
         }
     }
 
@@ -332,6 +346,7 @@ public class WorldMapRenderSystem extends SystemPackage {
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_CUBE_AXIS_X, cubeAxisX);
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_CUBE_AXIS_Y, cubeAxisY);
             materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_CUBE_AXIS_Z, cubeAxisZ);
+            materialInstance.setUniform(WorldEditorSetting.WORLD_MAP_UNIFORM_SUN_DIRECTION, sunDirection);
             applyOverlays(materialInstance);
 
             renderManager.pushRenderCall(

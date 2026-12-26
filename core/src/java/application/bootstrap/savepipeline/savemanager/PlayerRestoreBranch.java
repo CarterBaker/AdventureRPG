@@ -63,6 +63,7 @@ class PlayerRestoreBranch extends BranchPackage {
     private ProgressionManager progressionManager;
     private ItemArpgBranch itemArpgBranch;
     private ProgressionArpgBranch progressionArpgBranch;
+    private NotebookArpgBranch notebookArpgBranch;
 
     // Internal \\
 
@@ -79,6 +80,7 @@ class PlayerRestoreBranch extends BranchPackage {
         this.progressionManager = get(ProgressionManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
         this.progressionArpgBranch = get(ProgressionArpgBranch.class);
+        this.notebookArpgBranch = get(NotebookArpgBranch.class);
     }
 
     // Management \\
@@ -98,6 +100,7 @@ class PlayerRestoreBranch extends BranchPackage {
         progressionArpgBranch.restore(playerArpg, playerEntityInstance);
         restoreInventory(playerArpg, playerEntityInstance.getInventoryHandle());
         restoreDiscoveries(playerArpg, playerEntityInstance);
+        notebookArpgBranch.restore(playerArpg, playerEntityInstance);
         restoreAwayLife(playerArpg, playerEntityInstance, awayLifeRecordInstance);
 
         return true;
@@ -394,6 +397,7 @@ class PlayerRestoreBranch extends BranchPackage {
                 && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
                 && isLocationValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_LOCATION))
                 && progressionArpgBranch.isValid(playerArpg)
+                && ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK)
                 && isCharacterValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
                         playerEntityInstance);
     }

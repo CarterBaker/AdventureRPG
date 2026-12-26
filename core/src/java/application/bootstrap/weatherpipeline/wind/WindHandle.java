@@ -7,7 +7,7 @@ public class WindHandle extends HandlePackage {
 
     /*
      * Runtime handle wrapping the session-wide global wind. Owned by
-     * WindManager and passed to GlobalWindBranch/LocalWindBranch.
+     * WindManager and kept by GlobalWindBranch.
      */
 
     // Internal

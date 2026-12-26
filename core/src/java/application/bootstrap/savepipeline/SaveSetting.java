@@ -11,6 +11,7 @@ public class SaveSetting {
     public static final float WORLD_MEMORY_REGARD_HALF_LIFE_YEARS = 0.5f;
     public static final float WORLD_MEMORY_REGARD_KNOWN_SCALE = 6f;
     public static final float WORLD_MEMORY_NAME_KEPT_YEARS = 2f;
+    public static final float WORLD_MEMORY_GIVEN_KEPT_YEARS = 20f;
 
     // Universe Save Branch
     public static final long EPOCH_NONE = Long.MIN_VALUE;
@@ -19,6 +20,7 @@ public class SaveSetting {
     // World Memory Instance
     public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
     public static final double WORLD_MEMORY_NEVER_TAKEN = Double.POSITIVE_INFINITY;
+    public static final double WORLD_MEMORY_NEVER_GIVEN = Double.NEGATIVE_INFINITY;
 
     // Chunk Edit Branch
     public static final int CHUNK_EDIT_REGION_CHUNKS = 16;
@@ -38,6 +40,8 @@ public class SaveSetting {
     // Item Arpg Branch
     public static final String ITEM_ARPG_KEY_ITEM = "item";
     public static final String ITEM_ARPG_KEY_COUNT = "count";
+    public static final String ITEM_ARPG_KEY_OWNER = "owner";
+    public static final String ITEM_ARPG_KEY_STOLEN = "stolen";
     public static final String ITEM_ARPG_KEY_CONTENTS = "contents";
     public static final String ITEM_ARPG_KEY_LOOK = "look";
     public static final String ITEM_ARPG_KEY_LEVEL = "level";
@@ -56,6 +60,8 @@ public class SaveSetting {
     public static final String PROGRESSION_ARPG_KEY_MORALITY = "morality";
     public static final String PROGRESSION_ARPG_KEY_PROFESSION = "profession";
     public static final String PROGRESSION_ARPG_KEY_PROFESSIONS = "professions";
+    public static final String PROGRESSION_ARPG_KEY_GRANTED = "granted";
+    public static final String PROGRESSION_ARPG_KEY_HONORS = "honors";
     public static final String PROGRESSION_ARPG_KEY_ATTRIBUTES = "attributes";
     public static final String PROGRESSION_ARPG_KEY_TRADES = "trades";
     public static final String PROGRESSION_ARPG_KEY_SKILLS = "skills";
@@ -64,6 +70,26 @@ public class SaveSetting {
     public static final String PROGRESSION_ARPG_KEY_PEAK = "peak";
     public static final String PROGRESSION_ARPG_KEY_USED = "used";
     public static final String PROGRESSION_ARPG_KEY_SETTLED = "settled";
+
+    // Notebook Arpg Branch
+    public static final String NOTEBOOK_ARPG_KEY_NEED = "need";
+    public static final String NOTEBOOK_ARPG_KEY_KEY = "key";
+    public static final String NOTEBOOK_ARPG_KEY_WORLD = "world";
+    public static final String NOTEBOOK_ARPG_KEY_STATE = "state";
+    public static final String NOTEBOOK_ARPG_KEY_ASKER = "asker";
+    public static final String NOTEBOOK_ARPG_KEY_SUBJECT = "subject";
+    public static final String NOTEBOOK_ARPG_KEY_CALLED = "called";
+    public static final String NOTEBOOK_ARPG_KEY_ITEM = "item";
+    public static final String NOTEBOOK_ARPG_KEY_FURNISHING = "furnishing";
+    public static final String NOTEBOOK_ARPG_KEY_PAY = "pay";
+    public static final String NOTEBOOK_ARPG_KEY_SAID = "said";
+    public static final String NOTEBOOK_ARPG_KEY_SAID_DAY = "said_day";
+    public static final String NOTEBOOK_ARPG_KEY_DUE_DAY = "due_day";
+    public static final String NOTEBOOK_ARPG_KEY_IDENTITY = "identity";
+    public static final String NOTEBOOK_ARPG_KEY_HOME = "home";
+    public static final String NOTEBOOK_ARPG_KEY_NAME = "name";
+    public static final String NOTEBOOK_ARPG_KEY_X = "x";
+    public static final String NOTEBOOK_ARPG_KEY_Z = "z";
 
     // Player Restore Branch
     public static final String PLAYER_SAVE_KEY_LOCATION = "location";
@@ -74,6 +100,7 @@ public class SaveSetting {
     public static final String PLAYER_SAVE_KEY_Z = "z";
     public static final String PLAYER_SAVE_KEY_POSITION = "position";
     public static final String PLAYER_SAVE_KEY_DISCOVERIES = "discoveries";
+    public static final String PLAYER_SAVE_KEY_NOTEBOOK = "notebook";
     public static final String PLAYER_SAVE_KEY_AWAY = "away";
     public static final String PLAYER_SAVE_KEY_SEEN_DAY = "seen_day";
     public static final String PLAYER_SAVE_KEY_BEGAN_DAY = "began_day";
@@ -106,7 +133,19 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_BEINGS = "beings";
     public static final String WORLD_MEMORY_KEY_FALLEN = "fallen";
     public static final String WORLD_MEMORY_KEY_TAKEN = "taken";
+    public static final String WORLD_MEMORY_KEY_GIVEN = "given";
     public static final String WORLD_MEMORY_KEY_MATERIALS = "materials";
+    public static final String WORLD_MEMORY_KEY_CRIMES = "crimes";
+    public static final String WORLD_MEMORY_KEY_CRIME = "crime";
+    public static final String WORLD_MEMORY_KEY_X = "x";
+    public static final String WORLD_MEMORY_KEY_Z = "z";
+    public static final String WORLD_MEMORY_KEY_WORTH = "worth";
+    public static final String WORLD_MEMORY_KEY_CERTAIN = "certain";
+    public static final String WORLD_MEMORY_KEY_BANISHED = "banished";
+    public static final String WORLD_MEMORY_KEY_HOLDINGS = "holdings";
+    public static final String WORLD_MEMORY_KEY_LAND = "land";
+    public static final String WORLD_MEMORY_KEY_REACH = "reach";
+    public static final String WORLD_MEMORY_KEY_PRICE = "price";
     public static final String WORLD_MEMORY_KEY_IDENTITY = "identity";
     public static final String WORLD_MEMORY_KEY_DAY = "day";
     public static final String WORLD_MEMORY_KEY_REGARDS = "regards";
@@ -115,5 +154,8 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_REGARD = "regard";
     public static final String WORLD_MEMORY_KEY_NAME = "name";
     public static final String WORLD_MEMORY_KEY_REPLACED = "replaced";
+    public static final String WORLD_MEMORY_KEY_TILLS = "tills";
+    public static final String WORLD_MEMORY_KEY_CHANGE = "change";
+    public static final String WORLD_MEMORY_KEY_UNTIL = "until";
     public static final String WORLD_MEMORY_KEY_SETTLEMENT = "settlement";
 }

@@ -4,72 +4,83 @@ import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.NoiseUtility;
-import engine.util.mathematics.extras.SeamlessAxisNoiseUtility;
+import engine.util.mathematics.extras.RandomUtility;
 
 public final class WeatherNoiseUtility extends EngineUtility {
 
     /*
-     * The static weather image. A pure function of a noise-space position in
-     * chunks, seamless across both world axes: X is embedded on a circle so a
-     * full lap lands on the same value, Z wraps through the shared
-     * SeamlessAxisNoiseUtility. Nothing here moves — the weather pipeline
-     * scrolls this image across the world by offsetting where it is read.
+     * The local weather inside the big systems: showers, gaps and cloud banks
+     * a few thousand metres across, a function of the direction from the
+     * planet's centre so it runs unbroken round the whole planet. Each belt
+     * carries it along with its own wind. Belts slide past one another, which
+     * would draw one image out into threads, so two images take turns: each
+     * is carried for a while, fades out as the other fades in, and comes back
+     * fresh.
      */
 
     // Sample \\
 
     public static float sample(
-            long seed,
-            double noiseChunkX,
-            double noiseChunkZ,
-            double worldWidthChunks,
-            double worldHeightChunks,
-            double wavelengthChunks) {
+            double x,
+            double y,
+            double z,
+            double radiusChunks,
+            double calendarDay,
+            double driftRadiansPerDay) {
 
-        double effectiveWavelength = Math.min(
-                wavelengthChunks,
-                Math.max(
-                        worldWidthChunks / WeatherSetting.WEATHER_NOISE_MIN_CYCLES_AROUND_WORLD,
-                        EngineSetting.DIVISION_EPSILON));
+        double turns = calendarDay / WeatherSetting.WEATHER_NOISE_LIFE_DAYS;
+        float first = resolveWeight(turns);
+        float second = 1f - first;
+        float value = first * sampleImage(x, y, z, radiusChunks, turns, 0L, driftRadiansPerDay)
+                + second * sampleImage(
+                x, y, z, radiusChunks, turns + EngineSetting.HALF_DOUBLE, WeatherSetting.WEATHER_HASH_SALT_SECONDARY,
+                driftRadiansPerDay);
 
-        double angle = (noiseChunkX / worldWidthChunks) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
-        double embeddingRadius = worldWidthChunks / (EngineSetting.FULL_TURN_RADIANS_DOUBLE * effectiveWavelength);
-        double ex = Math.cos(angle) * embeddingRadius;
-        double ey = Math.sin(angle) * embeddingRadius;
+        return value / (float) Math.sqrt(first * first + second * second);
+    }
 
-        double zWavelength = effectiveWavelength / WeatherSetting.WEATHER_NOISE_CROSS_STREAM_COMPRESSION;
+    private static float resolveWeight(double turns) {
+        return 1f - Math.abs(EngineSetting.HALVES_PER_WHOLE_FLOAT * (float) (turns - Math.floor(turns)) - 1f);
+    }
 
-        float raw = SeamlessAxisNoiseUtility.sample(
-                noiseChunkZ, zWavelength, worldHeightChunks, EngineSetting.NOISE_SEAM_BLEND_WAVELENGTHS,
-                seed, ex, ey, WeatherNoiseUtility::layeredNoise);
+    private static float sampleImage(
+            double x,
+            double y,
+            double z,
+            double radiusChunks,
+            double turns,
+            long salt,
+            double driftRadiansPerDay) {
 
-        return clamp01(raw * EngineSetting.HALF + EngineSetting.HALF);
+        double image = Math.floor(turns);
+        double angle = (turns - image - EngineSetting.HALF_DOUBLE) * WeatherSetting.WEATHER_NOISE_LIFE_DAYS
+                * driftRadiansPerDay;
+        double cosAngle = Math.cos(angle);
+        double sinAngle = Math.sin(angle);
+        double cycles = Math.clamp(
+                radiusChunks / WeatherSetting.WEATHER_NOISE_CELL_SIZE,
+                WeatherSetting.WEATHER_NOISE_MIN_CYCLES_AROUND_WORLD / EngineSetting.FULL_TURN_RADIANS_DOUBLE,
+                WeatherSetting.WEATHER_NOISE_MAX_CYCLES_AROUND_WORLD / EngineSetting.FULL_TURN_RADIANS_DOUBLE);
+
+        return layeredNoise(
+                RandomUtility.mix64(WeatherSetting.WEATHER_NOISE_SEED + (long) image) ^ salt,
+                (x * cosAngle - z * sinAngle) * cycles,
+                (x * sinAngle + z * cosAngle) * cycles,
+                y * cycles * WeatherSetting.WEATHER_NOISE_CROSS_STREAM_COMPRESSION);
     }
 
     // Utility \\
 
-    private static float layeredNoise(long seed, double ex, double ey, double ez) {
+    private static float layeredNoise(long seed, double x, double y, double z) {
 
-        float macro = NoiseUtility.noise3_ImproveXY(
+        float broad = NoiseUtility.noise3_ImproveXY(
                 seed ^ WeatherSetting.WEATHER_HASH_SALT_PRIMARY,
-                ex * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY,
-                ey * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY,
-                ez * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY);
-        float base = NoiseUtility.noise3_ImproveXY(seed, ex, ey, ez);
-        float detail = NoiseUtility.noise3_ImproveXY(
-                seed ^ WeatherSetting.WEATHER_HASH_SALT_SECONDARY,
-                ex * WeatherSetting.WEATHER_NOISE_DETAIL_FREQUENCY,
-                ey * WeatherSetting.WEATHER_NOISE_DETAIL_FREQUENCY,
-                ez * WeatherSetting.WEATHER_NOISE_DETAIL_FREQUENCY);
+                x * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY,
+                y * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY,
+                z * WeatherSetting.WEATHER_NOISE_MACRO_FREQUENCY);
+        float fine = NoiseUtility.noise3_ImproveXY(seed, x, y, z);
 
-        float combined = base + macro * WeatherSetting.WEATHER_NOISE_MACRO_WEIGHT
-                + detail * WeatherSetting.WEATHER_NOISE_DETAIL_WEIGHT;
-
-        return combined
-                / (1f + WeatherSetting.WEATHER_NOISE_MACRO_WEIGHT + WeatherSetting.WEATHER_NOISE_DETAIL_WEIGHT);
-    }
-
-    private static float clamp01(float value) {
-        return Math.max(0f, Math.min(1f, value));
+        return (fine + broad * WeatherSetting.WEATHER_NOISE_MACRO_WEIGHT)
+                / (1f + WeatherSetting.WEATHER_NOISE_MACRO_WEIGHT);
     }
 }

@@ -14,8 +14,8 @@ class CurrentTrackerBranch extends BranchPackage {
      * The world's epoch is the real instant its calendar's start date and
      * start time were reached, so the start time is folded into the elapsed
      * value once and totalDaysElapsed, dayProgress, hour, and minute all fall
-     * out of that single number, alongside the elapsed real seconds and the
-     * same span in game seconds, which run daysPerDay times faster. The date
+     * out of that single number, alongside the elapsed
+     * game seconds, which run daysPerDay times faster than real ones. The date
      * rolls over at exactly the instant dayProgress wraps to midnight, and
      * any gap since the epoch resolves in one step. Moving the clock to a day
      * and minute shifts the epoch, so time keeps running from there; the
@@ -82,7 +82,6 @@ class CurrentTrackerBranch extends BranchPackage {
         double dayProgress = millisIntoCurrentGameDay / (double) millisPerGameDay;
         int minuteOfDay = calculateMinuteOfDay(millisIntoCurrentGameDay);
 
-        clockHandle.setWorldSecondsElapsed(elapsedSinceEpoch / EngineSetting.MILLIS_PER_SECOND);
         clockHandle.setGameSecondsElapsed(
                 elapsedSinceEpoch * (double) calendarHandle.getDaysPerDay() / EngineSetting.MILLIS_PER_SECOND);
         clockHandle.setTotalDaysElapsed(totalDaysElapsed);

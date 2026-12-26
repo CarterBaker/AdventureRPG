@@ -6,9 +6,8 @@ import engine.root.HandlePackage;
 public class ProfessionHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded profession definition. Registered and
-     * owned by ProfessionManager. Delegates all accessors through
-     * ProfessionData.
+     * Persistent reference to a loaded profession definition. Registered and owned by ProfessionManager. Delegates all
+     * accessors through ProfessionData.
      */
 
     // Internal
@@ -42,6 +41,10 @@ public class ProfessionHandle extends HandlePackage {
 
     public String getTitle(short genderID) {
         return professionData.getTitle(genderID);
+    }
+
+    public boolean hasTitle(short genderID) {
+        return professionData.hasTitle(genderID);
     }
 
     public boolean isStarting() {

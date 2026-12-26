@@ -17,10 +17,10 @@ class DialogueBuilder extends BuilderPackage {
      * Parses lesson ARPG files into LessonStructs. Each file lists its lessons under a "lessons" array, each one judged
      * turn exactly as LessonStruct.toArpg() writes it: the "talk" it was judged in, its "turn", the "topic" raised and
      * the "being" judged, what was "heard" and the "intent" it meant, the listener's "traits", "moods", "affinity",
-     * "morality", "relation" and "profession", the "reply" given, what was "said", the "lines" and "words" it was built
-     * from, the "verdict" and what it is worth to "understanding", "response" and "wording", and the "better" reply
-     * when one was named. Names are kept as written and resolved only when a lesson is learned, so a lesson naming
-     * content since removed loads all the same. Bootstrap-only.
+     * "morality", "relation", "profession" and "matters", the "reply" given, what was "said", the "lines" and "words"
+     * it was built from, the "verdict" and what it is worth to "understanding", "response" and "wording", and the
+     * "better" reply when one was named. Names are kept as written and resolved only when a lesson is learned, so a
+     * lesson naming content since removed loads all the same. Bootstrap-only.
      */
 
     // Build \\
@@ -70,6 +70,7 @@ class DialogueBuilder extends BuilderPackage {
                 .getString(lessonArpg, DialogueSetting.DIALOGUE_KEY_RELATION, DialogueSetting.DIALOGUE_TEXT_NONE),
                 ArpgUtility
                 .getString(lessonArpg, DialogueSetting.DIALOGUE_KEY_PROFESSION, DialogueSetting.DIALOGUE_TEXT_NONE),
+                DialogueArpgUtility.parseStrings(lessonArpg, DialogueSetting.DIALOGUE_KEY_MATTERS),
                 ArpgUtility
                 .getString(lessonArpg, DialogueSetting.DIALOGUE_KEY_REPLY, DialogueSetting.DIALOGUE_TEXT_NONE),
                 ArpgUtility

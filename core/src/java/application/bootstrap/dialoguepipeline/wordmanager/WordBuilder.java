@@ -69,6 +69,7 @@ class WordBuilder extends BuilderPackage {
         String[] tagNames = DialogueArpgUtility.parseStrings(wordArpg, DialogueSetting.WORD_KEY_TAGS);
         int[] tagIDs = new int[tagNames.length];
         float tone = ArpgUtility.getFloat(wordArpg, DialogueSetting.WORD_KEY_TONE, 0f);
+        int number = ArpgUtility.getInt(wordArpg, DialogueSetting.WORD_KEY_NUMBER, DialogueSetting.WORD_NUMBER_NONE);
 
         if (!DialogueArpgUtility.isWordForm(wordName))
             throwException(owner + " must be named by one lower-case word with no space.");
@@ -91,6 +92,7 @@ class WordBuilder extends BuilderPackage {
                 forms,
                 tagIDs,
                 tone,
+                number,
                 DialogueArpgUtility.parseCondition(wordArpg, dialogueResolverStruct, owner));
 
         WordHandle wordHandle = create(WordHandle.class);

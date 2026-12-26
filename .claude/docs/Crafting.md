@@ -32,6 +32,9 @@ still applies in full.
   `openings`, `stairs`, `furniture`, `styles`, `masts`), then the option's enum name, the helm, capstan or console, a
   drive, a furnishing table's name, a style's name or `mast`. In the game a locked option is refused where it would be
   set down, the ghost says why ("Locked: needs ..."), and a locked style is refused when picked.
+- **Blueprints unlock designs.** A blueprint paper (an item with `"blueprint"`) read by the player copies its design
+  into their library, where the table it belongs to opens it. Papers are bought at a draughtsman's or found
+  (`Shop.md`).
 - **Every drafting table shares one core** (`craftingpipeline/drafting`): `DraftBlueprintStruct` (what a table draws:
   a whole `copy`, `set`, the shown name) and `DraftSessionInstance` (the crafter, blueprint, saved name, history,
   stroke, cursor, placement problem, status, name typed and sheet pixels), which each table's session extends with its

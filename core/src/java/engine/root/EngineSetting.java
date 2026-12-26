@@ -8,9 +8,8 @@ public class EngineSetting {
     /*
      * The engine's own constants: the OpenGL and OpenAL values, sentinels, shared math and units, colours, file paths,
      * the ARPG format, tools, the camera and the math library's tuning, then one section for each kernel pipeline.
-     * Pipelines keep their constants in their own Setting class beside them; sections below the kernel's are
-     * pipelines not yet moved out. Within a section, a short label groups each class's constants in the order it
-     * reads them.
+     * Pipelines keep their constants in their own Setting class beside them; sections below the kernel's are pipelines
+     * not yet moved out. Within a section, a short label groups each class's constants in the order it reads them.
      */
 
     // Internal \\
@@ -468,6 +467,11 @@ public class EngineSetting {
     public static final String SCENARIO_PATH = "scenarios";
     public static final String SEASON_PATH = "seasons";
     public static final String SHADER_PATH = "shaders";
+    public static final String SHOP_PATH = "shops";
+    public static final String CRIME_PATH = "crimes";
+    public static final String NEED_PATH = "needs";
+    public static final String LANDMARK_PATH = "landmarks";
+    public static final String RANK_PATH = "ranks";
     public static final String SKILL_PATH = "skills";
     public static final String SOUND_FILE_EXTENSION = "ogg";
     public static final String SOUND_NOTE_PATH = "notes";

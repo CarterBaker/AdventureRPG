@@ -7,15 +7,8 @@ import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
 import application.bootstrap.entitypipeline.pathfindingmanager.PathfindingManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
-import application.bootstrap.worldpipeline.blockmanager.BlockManager;
-import application.bootstrap.worldpipeline.chunk.ChunkData;
-import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
-import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
-import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
-import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -24,27 +17,21 @@ import engine.util.mathematics.vectors.Vector3;
 class NpcSteerBranch extends BranchPackage {
 
     /*
-     * The legs of an NPC's minds for NpcManager. steer() walks a resident
-     * toward a goal on the ground of a chunk by writing what it wants into its
-     * EntityInputHandle exactly as the player's keys would, never moving it
-     * itself: it follows the path PathfindingManager found it, waypoint by
-     * waypoint, jumping where the next stands a full block or more above its
-     * feet, and goes straight for the goal once the path is walked. It
-     * searches again once the goal has drifted from where the path was found
-     * to lead, once a path that fell short of the goal is walked, or once it
-     * has gone too long without coming nearer where it heads, and never more
-     * often than PATH_REPATH_SECONDS, so a goal it cannot reach is not searched
-     * every frame. Until its first search is granted it heads straight for the
-     * goal. resolveOffset() is the one measure of where a point lies from an
-     * NPC, across the world's wrap, and findGround() the one way a point an
-     * NPC is stood at is set on the ground the world generated there.
+     * The legs of an NPC a player has taken off its day, for NpcManager. steer() walks a resident toward a goal on the
+     * ground of a chunk by writing what it wants into its EntityInputHandle exactly as the player's keys would, never
+     * moving it itself: it follows the path PathfindingManager found it, waypoint by waypoint, having NpcDoorBranch
+     * open a door as it comes to one, jumping where the next stands a full block or more above its feet, and goes
+     * straight for the goal once the path is walked. It searches again once the goal has drifted from where the path
+     * was found to lead, once a path that fell short of the goal is walked, or once it has gone too long without coming
+     * nearer where it heads, and never more often than PATH_REPATH_SECONDS, so a goal it cannot reach is not searched
+     * every frame. Until its first search is granted it heads straight for the goal. resolveOffset() is the one measure
+     * of where a point lies from an NPC, across the world's wrap.
      */
 
     // Internal
     private NpcTableStruct npcTableStruct;
     private PathfindingManager pathfindingManager;
-    private WorldStreamManager worldStreamManager;
-    private BlockManager blockManager;
+    private NpcDoorBranch npcDoorBranch;
 
     // Scratch
     private Vector3 goalScratch;
@@ -66,8 +53,7 @@ class NpcSteerBranch extends BranchPackage {
         // Internal
         this.npcTableStruct = get(NpcManager.class).getResidents();
         this.pathfindingManager = get(PathfindingManager.class);
-        this.worldStreamManager = get(WorldStreamManager.class);
-        this.blockManager = get(BlockManager.class);
+        this.npcDoorBranch = get(NpcDoorBranch.class);
     }
 
     // Steer \\
@@ -151,6 +137,9 @@ class NpcSteerBranch extends BranchPackage {
             float distance = (float) Math.sqrt(waypoint.x * waypoint.x + waypoint.z * waypoint.z);
             int rise = pathStruct.getWaypointLayer() - feetLayer;
 
+            if (pathStruct.getWaypointDoor() != null && distance <= EntitySetting.NPC_DOOR_REACH_BLOCKS)
+                npcDoorBranch.open(entityInstance, pathStruct.getWaypointDoor());
+
             if (distance <= EntitySetting.PATH_WAYPOINT_REACH_BLOCKS && rise < EntitySetting.PATH_JUMP_LAYERS) {
                 pathStruct.advance();
                 continue;
@@ -192,27 +181,6 @@ class NpcSteerBranch extends BranchPackage {
 
         if (distance > EngineSetting.DIVISION_EPSILON)
             entityInstance.getEntityInputHandle().setFacingDirection(offset.x / distance, 0f, offset.z / distance);
-    }
-
-    // Ground \\
-
-    int findGround(WorldHandle worldHandle, long chunkCoordinate, float x, float y, float z) {
-
-        int columnX = Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (int) Math.floor(x);
-        int columnZ = Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (int) Math.floor(z);
-        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(
-                ColumnHeightUtility.resolveColumnChunk(worldHandle, columnX, columnZ));
-
-        if (chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
-            return EngineSetting.INDEX_NOT_FOUND;
-
-        return WorldPositionUtility.findStandingHeight(
-                chunkInstance,
-                blockManager,
-                Math.floorMod(columnX, EngineSetting.CHUNK_SIZE),
-                (int) Math.floor(y),
-                Math.floorMod(columnZ, EngineSetting.CHUNK_SIZE),
-                EntitySetting.NPC_GROUND_REACH_BLOCKS);
     }
 
     // Offset \\

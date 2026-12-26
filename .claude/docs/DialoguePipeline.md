@@ -33,6 +33,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | `DialogueWeightStruct` | One model: a flat table, `score` and `shift` |
 | `DialogueResolverStruct` | The managers names resolve against, for the parsers |
 | `DialogueOfferStruct` | The quick replies offered, best first, their words filled in; `consider` keeps the best |
+| `DialogueMatterStruct`, `DialogueMatter` | The business between the two this turn (a bill, an offer, a shut shop) and the words its values are said with, written before every turn by `NpcManager.brief()` |
 | `DialogueAction`, `DialogueSegment`, `DialogueTopicState`, `DialogueValue` | The enums a reply's action, a line's pieces, a topic's standing and a value in angle brackets are read as |
 
 - **`util/`:**
@@ -137,10 +138,12 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A home's tenure, a being's stay | `NpcHouseholdBranch.resolveTenure` / `resolveDescribedTenure`, `NpcStayBranch.resolveStay` (from the day alone) |
 | The tenure of a line a day falls in | `NpcLifeBranch.resolveTenure` (start `resolveTenureStart`) |
 | Where one from elsewhere was born | `NpcHouseholdBranch.readBackstory` (once, as it is first gathered) |
-| What a resident does now and where | `NpcRoutineBranch.keep` (from `NpcManager.rest`), `arrive` (from `spawnMember`), `resync` (from `NpcManager.resync`), `release` |
+| What a resident's day has it do in any window | `NpcRoutineBranch.resolveStation` (from `NpcJourneyBranch.enter` only) |
+| A calm resident moved along its day | `NpcJourneyBranch.keep` (from `NpcManager.rest`, and `step` before it is placed) |
+| A resident taken off its day by a player's doing | `NpcRoutineBranch.release`; it walks back through `NpcJourneyBranch.keep`, or is stood back by `resync` (from `NpcManager.resync`) |
+| A door an NPC goes through | `NpcDoorBranch.open`, shut by `advance` (from `NpcManager.update`) |
 | Whether a player sees a resident or a point | `NpcPerceptionBranch.isWatched` / `isWatchedAt` (every coming, going and re-sync) |
-| The ground a resident stands on | `NpcSteerBranch.findGround`, through `WorldPositionUtility.findStandingHeight` |
-| A roamer held up past its way | `NpcRoamBranch.isAstray` (from `NpcManager.resync`; it leaves and comes in again) |
+| The ground a resident may stand on about a place | `PathfindingManager.collectGround` (from `NpcJourneyBranch.collect` only) |
 | A draw within a window of game time | `NpcLifeBranch.resolveWindow` and `drawAt` |
 | What a home's household keeps | `NpcPossessionBranch.stand` (from `NpcManager.spawnPlace`, `renewPlace` and `standWaiting`), `leave` (from `despawnResidents`) |
 | The thing an activity uses | `NpcPossessionBranch.findUsed`, `resolveUse`, `takeUp`; set down only through `putDown` (from `NpcRoutineBranch.release` and `NpcManager.leave` / `fall`) |
@@ -150,7 +153,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A being's size, build and growth | `NpcManager.build` and `grow` (drawn by identity, never `getRandomSize`) |
 | A resident passing away | `NpcManager.renew` (a spot's holder through `isSucceeded` and `NpcLifeBranch.resolveHolder`; a household's members through `renewPlace`) |
 | Who roams near a place on a day | `NpcRoamBranch.collect` (from `NpcManager.renewRoamers` only) |
-| Where one who roams stands on a day | `NpcRoamBranch.resolvePosition` (the same way for now, its past and its walk) |
+| Where one who roams stands on a day | `NpcRoamBranch.resolvePosition` (the same way for now and its past), `resolvePost` (the open ground nearest it, for its walk) |
 | What a being still remembers of a player | `SaveManager.recallBeing` (`resolveRemembered`, from the day kept); forgotten records dropped by `forgetFaded` as the world is saved |
 | What a being calls a speaker | `DialogueBeingBranch.read` (`resolveCalledName`, `DialogueWordingBranch.nickname`); asked names `DialogueManager.callBeing` |
 | The being the player faces | `PlayerManager.findFacedEntityForWindow` (through `CombatManager.findTarget`) |
@@ -202,6 +205,11 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
   wanders, when it chats or greets and with what rolls, when it looks about and when it seeks mending are draws by its
   identity and a window of game time (`NpcLifeBranch.resolveWindow`, `drawAt`). `ThreadLocalRandom` is only for
   combat rolls (owner, 215).
+- **On screen a resident does what the formula has (owner, 235, `Population.md`).** Only a player's doing may take it
+  off its leg. Never add a check that makes a calm resident do something because of where it happens to be, who else is
+  loaded or how long it has been in the world; put it in the station (`NpcRoutineBranch`) as a draw by identity and
+  window. A leg depends only on the ground and the furniture, so read neither before they are in: `collectGround` and
+  `findWay` answer whether they were, and a leg that came too soon is asked for again, never guessed.
 - **Nothing is walked from the world's start (owner, 216).** Every answer about a being, a home or a stay is worked
   out from the day asked about: the tenure grid gives the tenure at once, a tenure's facts depend only on its own index
   and the couple of the tenure before (for an heir), and a stay's on the being and its stay's number. Never add a
@@ -301,6 +309,12 @@ model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn 
 - **New context the response model should weigh** (a crime witnessed, the hour). A value on `DialogueProfileStruct`
   (and on `LessonStruct`, by name), a salt in `DialogueSetting`, one `raise` in `DialogueRespondBranch.raiseFeatures`,
   filled in `DialogueBeingBranch.read`.
+- **New matter.** `DialogueMatter`, the `matters` enums of the Phrases, Replies, Topics, QuickReplies and Words
+  schemas, and whoever knows of it adding it in `NpcKeeperBranch.brief` or `NpcWardenBranch.brief` (or its like). A value it is said with goes in
+  `DialogueValue` and is written with `beginWords`. The dialogue pipeline never asks what a matter means.
+- **Number words** carry a `"number"` in `assets/words/`; only money reads it (`ShopPurseBranch.readMoney`).
+- **What saying a thing trains.** An intent's `deed` names the deed performed the first time it is meant in a talk
+  (`DialogueManager.practice`): talking kindly, threatening. Never a deed on a quick reply or a reply.
 - **New action.** `DialogueAction`, the `action` enum of the Replies schema, a case in `NpcManager.act`, and the
   one `NpcManager` (or other manager) method that performs it.
 - **New event** (something a being reacts to aloud). An intent with `event: true` and its replies, its name in

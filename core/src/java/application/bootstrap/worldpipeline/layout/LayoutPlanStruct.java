@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.layout;
 
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.passage.PassagePathStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import engine.root.StructPackage;
 
@@ -8,8 +9,8 @@ public class LayoutPlanStruct extends StructPackage {
 
     /*
      * A planned layout, immutable once sealed: the layout it follows, null
-     * for the roads between settlements, the roads it lays, the walls
-     * it raises and the constructs it stands on its lots, built in its
+     * for the roads between settlements, the roads it lays, the passages it
+     * cuts, the walls it raises and the constructs it stands on its lots, built in its
      * architecture or, where it has none, as authored: a settlement, the
      * roads between settlements, or any other pathed arrangement. Every
      * position is in the layout's own unwrapped blocks, measured around its
@@ -28,6 +29,7 @@ public class LayoutPlanStruct extends StructPackage {
 
     // Contents
     private final RoadPathStruct[] paths;
+    private final PassagePathStruct[] passages;
     private final LayoutWallStruct[] walls;
     private final LayoutLotStruct[] lots;
 
@@ -45,6 +47,7 @@ public class LayoutPlanStruct extends StructPackage {
             LayoutHandle layoutHandle,
             ArchitectureHandle architectureHandle,
             RoadPathStruct[] paths,
+            PassagePathStruct[] passages,
             LayoutWallStruct[] walls,
             LayoutLotStruct[] lots,
             double minX,
@@ -62,6 +65,7 @@ public class LayoutPlanStruct extends StructPackage {
 
         // Contents
         this.paths = paths;
+        this.passages = passages;
         this.walls = walls;
         this.lots = lots;
 
@@ -92,6 +96,10 @@ public class LayoutPlanStruct extends StructPackage {
 
     public RoadPathStruct[] getPaths() {
         return paths;
+    }
+
+    public PassagePathStruct[] getPassages() {
+        return passages;
     }
 
     public LayoutWallStruct[] getWalls() {

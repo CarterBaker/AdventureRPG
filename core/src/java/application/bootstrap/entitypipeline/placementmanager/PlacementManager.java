@@ -3,10 +3,12 @@ package application.bootstrap.entitypipeline.placementmanager;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
+import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
@@ -33,36 +35,27 @@ import engine.util.mathematics.vectors.Vector3;
 public class PlacementManager extends ManagerPackage {
 
     /*
-     * Entity-agnostic placement manager. Owns the raycast result, placement
-     * cooldown, and routes to BlockBranch or ItemBranch based on the action.
-     * Player passes mouse input. Enemies pass AI input. Same code path either
-     * way. A world item in reach and nearer than any block takes the action
-     * first: an action the item carries for the trigger, the held item and the
-     * spot struck is worked through ItemActionBranch before anything else, as
-     * a door is swung or a cannon loaded and fired; otherwise the primary
-     * action picks it up, and the activate action sets the held item against
-     * the face it was hit on, so items stack into piles — containers included,
-     * unless activating the item opens something in the runtime, never here: a
-     * container that can open, or a station such as a drafting table.
-     * Otherwise the primary action is left to CombatManager, where whatever is
-     * held attacks as a weapon from the side the entity's input asks for, and
-     * every blow that meets a block, swung or thrown, lands back here through
-     * strikeBlock(); the activate action places the held item — a block piece
-     * as a sub-block, a seed into the ground as a tree of its species, a sower
-     * or nurturer onto the block as the covering it tends, anything else as a
-     * world item; a planting or tending that takes trains the skill of the
-     * item used up doing it. A vehicle's deck or cargo nearer than anything in
-     * the world takes the action instead, through VehicleCargoSystem, by the
-     * same rules: cargo's own actions come first, then the primary action
-     * picks cargo up, and the activate action sets the held item down aboard,
-     * unless it is a block piece or activating the cargo opens it in the
-     * runtime. findTargetVehicle() is the one place that decides whether a
-     * vehicle stands in front. Nothing happens here while the entity is caught
-     * up in a fight — attacking, reeling, aiming or guarding all belong to
-     * CombatManager. findTargetItem() is the one place that decides which
-     * world item an entity is aiming at, and where on it. previewPlacement()
-     * resolves what the actions would do without doing it, through the very
-     * rules they run, for the green, red and black preview over the world.
+     * Entity-agnostic placement manager. Owns the raycast result, placement cooldown, and routes to BlockBranch or
+     * ItemBranch based on the action. Player passes mouse input. Enemies pass AI input. Same code path either way.
+     * Activating a blueprint in hand first copies its design for the drafting table, once, and sets the paper down like
+     * anything else after that. A world item in reach and nearer than any block takes the action first: an action the
+     * item carries for the trigger, the held item and the spot struck is worked through ItemActionBranch before
+     * anything else, as a door is swung or a cannon loaded and fired; otherwise the primary action picks it up, and the
+     * activate action sets the held item against the face it was hit on, so items stack into piles — containers
+     * included, unless activating the item opens something in the runtime, never here: a container that can open, or a
+     * station such as a drafting table. Otherwise the primary action is left to CombatManager, where whatever is held
+     * attacks as a weapon from the side the entity's input asks for, and every blow that meets a block, swung or
+     * thrown, lands back here through strikeBlock(); the activate action places the held item — a block piece as a
+     * sub-block, a seed into the ground as a tree of its species, a sower or nurturer onto the block as the covering it
+     * tends, anything else as a world item; a planting or tending that takes trains the skill of the item used up doing
+     * it. A vehicle's deck or cargo nearer than anything in the world takes the action instead, through
+     * VehicleCargoSystem, by the same rules: cargo's own actions come first, then the primary action picks cargo up,
+     * and the activate action sets the held item down aboard, unless it is a block piece or activating the cargo opens
+     * it in the runtime. findTargetVehicle() is the one place that decides whether a vehicle stands in front. Nothing
+     * happens here while the entity is caught up in a fight — attacking, reeling, aiming or guarding all belong to
+     * CombatManager. findTargetItem() is the one place that decides which world item an entity is aiming at, and where
+     * on it. previewPlacement() resolves what the actions would do without doing it, through the very rules they run,
+     * for the green, red and black preview over the world.
      */
 
     // Internal
@@ -73,6 +66,8 @@ public class PlacementManager extends ManagerPackage {
     private VehicleCargoSystem vehicleCargoSystem;
     private TreeManager treeManager;
     private ProgressionManager progressionManager;
+    private CraftingManager craftingManager;
+    private NpcManager npcManager;
 
     // Branches
     private BlockBranch blockBranch;
@@ -122,6 +117,8 @@ public class PlacementManager extends ManagerPackage {
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
         this.treeManager = get(TreeManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.craftingManager = get(CraftingManager.class);
+        this.npcManager = get(NpcManager.class);
     }
 
     // Update \\
@@ -140,6 +137,12 @@ public class PlacementManager extends ManagerPackage {
 
         if (timeSinceLastPlacement < placementInterval)
             return;
+
+        if (activateAction && usePaper(entityInstance)) {
+            timeSinceLastPlacement = 0;
+            combatManager.gesture(entityInstance, EntityAction.PLACE);
+            return;
+        }
 
         WorldItemInstance worldItemInstance = findTargetItem(entityInstance, origin, direction);
 
@@ -188,6 +191,20 @@ public class PlacementManager extends ManagerPackage {
             timeSinceLastPlacement = 0;
             combatManager.gesture(entityInstance, EntityAction.PLACE);
         }
+    }
+
+    private boolean usePaper(EntityInstance entityInstance) {
+
+        ItemInstance itemInstance = entityInstance.getInventoryHandle().getMainHand();
+
+        if (itemInstance == null || itemInstance.isUnpaid())
+            return false;
+
+        if (itemInstance.getItemDefinitionHandle().isBlueprint())
+            return craftingManager.copyBlueprint(itemInstance.getItemDefinitionHandle().getBlueprint());
+
+        return itemInstance.getItemDefinitionHandle().isLandDeed()
+                && npcManager.claimLand(entityInstance, itemInstance);
     }
 
     // Strike \\

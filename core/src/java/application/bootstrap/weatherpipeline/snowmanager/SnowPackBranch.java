@@ -2,6 +2,8 @@ package application.bootstrap.weatherpipeline.snowmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
+import application.bootstrap.weatherpipeline.climate.AirStruct;
+import application.bootstrap.weatherpipeline.climatemanager.ClimateManager;
 import application.bootstrap.weatherpipeline.snow.SnowHandle;
 import application.bootstrap.weatherpipeline.snow.SnowInstance;
 import application.bootstrap.weatherpipeline.snow.SnowPackStruct;
@@ -40,6 +42,7 @@ class SnowPackBranch extends BranchPackage {
 
     // Internal
     private ClockManager clockManager;
+    private ClimateManager climateManager;
     private WeatherManager weatherManager;
     private WeatherPatternManager weatherPatternManager;
     private BiomeManager biomeManager;
@@ -51,6 +54,7 @@ class SnowPackBranch extends BranchPackage {
     protected void get() {
 
         this.clockManager = get(ClockManager.class);
+        this.climateManager = get(ClimateManager.class);
         this.weatherManager = get(WeatherManager.class);
         this.weatherPatternManager = get(WeatherPatternManager.class);
         this.biomeManager = get(BiomeManager.class);
@@ -63,6 +67,9 @@ class SnowPackBranch extends BranchPackage {
 
         if (snowInstance.isPending() && snowInstance.getPendingPack().isReady())
             snowInstance.showPending();
+
+        if (!climateManager.hasClimate(gridInstance.getWorldHandle()))
+            return;
 
         double steps = clockManager.getCalendarDay() * WeatherSetting.SNOW_STEPS_PER_DAY;
         long step = (long) Math.floor(steps);
@@ -111,14 +118,14 @@ class SnowPackBranch extends BranchPackage {
         int days = (int) (lastDay - firstDay) + 1;
 
         snowPackStruct.place(gridInstance.getWorldHandle(), snowHandle, originChunkX, originChunkZ, step);
-        snowPackStruct.layClimate(
-                firstDay, days, weatherPatternManager.getMapWorld() == gridInstance.getWorldHandle());
+        snowPackStruct.layClimate(firstDay, days);
 
         for (int i = 0; i < days; i++) {
             weatherPatternManager.sampleClimate(
                     Math.floorMod(firstDay + i, daysPerYear) / (double) daysPerYear, i,
                     snowPackStruct.getBaseTemperatures(), snowPackStruct.getTemperatureVariances());
-            snowPackStruct.getSeasonNames()[i] = clockManager.getSeasonOfDay(firstDay + i);
+            snowPackStruct.getSeasonNames()[i] = clockManager.getSeasonOfDay(
+                    gridInstance.getWorldHandle(), firstDay + i);
         }
 
         snowInstance.beginPending();
@@ -129,25 +136,39 @@ class SnowPackBranch extends BranchPackage {
 
     private void work(GridInstance gridInstance, SnowPackStruct snowPackStruct) {
 
-        BiomeHandle[] biomeHandles = resolveBiomes(gridInstance, snowPackStruct);
+        long[] nodeChunks = resolveNodeChunks(gridInstance, snowPackStruct);
+        BiomeHandle[] biomeHandles = resolveBiomes(snowPackStruct, nodeChunks);
 
-        fillDepths(snowPackStruct, biomeHandles, snowPackStruct.getStep(), snowPackStruct.getStartDepths());
-        fillDepths(snowPackStruct, biomeHandles, snowPackStruct.getStep() + 1, snowPackStruct.getEndDepths());
+        fillDepths(
+                snowPackStruct, nodeChunks, biomeHandles, snowPackStruct.getStep(), snowPackStruct.getStartDepths());
+        fillDepths(
+                snowPackStruct, nodeChunks, biomeHandles, snowPackStruct.getStep() + 1,
+                snowPackStruct.getEndDepths());
     }
 
-    private BiomeHandle[] resolveBiomes(GridInstance gridInstance, SnowPackStruct snowPackStruct) {
+    private long[] resolveNodeChunks(GridInstance gridInstance, SnowPackStruct snowPackStruct) {
 
         WorldHandle worldHandle = snowPackStruct.getWorldHandle();
         GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
-        BiomeHandle[] biomeHandles = new BiomeHandle[WeatherSetting.SNOW_NODE_COUNT];
+        long[] nodeChunks = new long[WeatherSetting.SNOW_NODE_COUNT];
 
-        for (int node = 0; node < biomeHandles.length; node++) {
+        for (int node = 0; node < nodeChunks.length; node++) {
 
             gridInstance.resolveFrame(
                     WorldWrapUtility.wrapAroundWorld(worldHandle, resolveNodeChunk(snowPackStruct, node)),
                     globeFrameStruct);
-            biomeHandles[node] = biomeManager.getBiome(worldHandle, globeFrameStruct.getCanonicalCoordinate());
+            nodeChunks[node] = globeFrameStruct.getCanonicalCoordinate();
         }
+
+        return nodeChunks;
+    }
+
+    private BiomeHandle[] resolveBiomes(SnowPackStruct snowPackStruct, long[] nodeChunks) {
+
+        BiomeHandle[] biomeHandles = new BiomeHandle[nodeChunks.length];
+
+        for (int node = 0; node < nodeChunks.length; node++)
+            biomeHandles[node] = biomeManager.getBiome(snowPackStruct.getWorldHandle(), nodeChunks[node]);
 
         return biomeHandles;
     }
@@ -160,10 +181,15 @@ class SnowPackBranch extends BranchPackage {
                 + node / WeatherSetting.SNOW_NODE_SIDE * WeatherSetting.SNOW_NODE_CHUNKS);
     }
 
-    private void fillDepths(SnowPackStruct snowPackStruct, BiomeHandle[] biomeHandles, long step, float[] depths) {
+    private void fillDepths(
+            SnowPackStruct snowPackStruct,
+            long[] nodeChunks,
+            BiomeHandle[] biomeHandles,
+            long step,
+            float[] depths) {
 
         Short2ObjectOpenHashMap<float[]> biomeID2Depths = new Short2ObjectOpenHashMap<>();
-        float[] percentiles = snowPackStruct.isWeatherKnown() ? samplePercentiles(snowPackStruct, step) : null;
+        float[] airs = sampleAirs(snowPackStruct.getWorldHandle(), nodeChunks, step);
         Vector2 expected = new Vector2();
 
         for (int node = 0; node < biomeHandles.length; node++) {
@@ -178,7 +204,7 @@ class SnowPackBranch extends BranchPackage {
 
             System.arraycopy(
                     yearDepths, 0, depths, node * WeatherSetting.SNOW_BANDS, WeatherSetting.SNOW_BANDS);
-            walkWeather(snowPackStruct, biomeHandle, step, node, percentiles, depths, expected);
+            walkWeather(snowPackStruct, biomeHandle, step, node, airs, depths, expected);
         }
     }
 
@@ -200,7 +226,7 @@ class SnowPackBranch extends BranchPackage {
                 weatherManager.resolveExpectedPrecipitation(biomeHandle, seasonName, expected);
             }
 
-            advanceBands(snowPackStruct, biomeHandle, index, expected.x, expected.y, 1f, depths, 0);
+            advanceBands(snowPackStruct, biomeHandle, index, 0f, expected.x, expected.y, 1f, depths, 0);
         }
 
         return depths;
@@ -213,25 +239,30 @@ class SnowPackBranch extends BranchPackage {
 
     // Weather \\
 
-    private float[] samplePercentiles(SnowPackStruct snowPackStruct, long step) {
+    private float[] sampleAirs(WorldHandle worldHandle, long[] nodeChunks, long step) {
 
         int side = WeatherSetting.SNOW_WEATHER_SIDE;
-        int spacing = WeatherSetting.SNOW_WEATHER_STRIDE * WeatherSetting.SNOW_NODE_CHUNKS * EngineSetting.CHUNK_SIZE;
-        double originX = (double) snowPackStruct.getOriginChunkX() * EngineSetting.CHUNK_SIZE;
-        double originZ = (double) snowPackStruct.getOriginChunkZ() * EngineSetting.CHUNK_SIZE;
-        float[] percentiles = new float[WeatherSetting.SNOW_WEATHER_STEPS * side * side];
+        int places = WeatherSetting.SNOW_WEATHER_STEPS * side * side;
+        float[] airs = new float[places * WeatherSetting.SNOW_AIR_VALUES];
 
-        for (int i = 0; i < percentiles.length; i++) {
+        for (int i = 0; i < places; i++) {
 
             int place = i % (side * side);
-
-            percentiles[i] = weatherPatternManager.samplePercentileAt(
-                    originX + place % side * spacing,
-                    originZ + place / side * spacing,
+            long nodeChunk = nodeChunks[(place / side * WeatherSetting.SNOW_NODE_SIDE + place % side)
+                    * WeatherSetting.SNOW_WEATHER_STRIDE];
+            AirStruct airStruct = climateManager.resolveAirAt(
+                    worldHandle,
+                    (double) Coordinate2Long.unpackX(nodeChunk) * EngineSetting.CHUNK_SIZE,
+                    (double) Coordinate2Long.unpackY(nodeChunk) * EngineSetting.CHUNK_SIZE,
                     (step - i / (side * side)) * (double) WeatherSetting.SNOW_STEP_DAYS);
+            int offset = i * WeatherSetting.SNOW_AIR_VALUES;
+
+            airs[offset + WeatherSetting.SNOW_AIR_SEVERITY] = airStruct.getSeverity();
+            airs[offset + WeatherSetting.SNOW_AIR_BREEZE] = airStruct.getBreeze();
+            airs[offset + WeatherSetting.SNOW_AIR_WARMTH] = airStruct.getWarmth();
         }
 
-        return percentiles;
+        return airs;
     }
 
     private void walkWeather(
@@ -239,7 +270,7 @@ class SnowPackBranch extends BranchPackage {
             BiomeHandle biomeHandle,
             long step,
             int node,
-            float[] percentiles,
+            float[] airs,
             float[] depths,
             Vector2 expected) {
 
@@ -260,20 +291,25 @@ class SnowPackBranch extends BranchPackage {
 
             float intensity = expected.x;
             float wetOffset = expected.y;
-            float certainty = percentiles == null ? 0f : resolveCertainty(age);
+            float certainty = resolveCertainty(age);
+            float warmth = 0f;
 
             if (certainty > 0f) {
-                WeatherHandle weatherHandle = weatherManager.resolveWeatherInSeason(
-                        biomeHandle, percentiles[age * side * side + place], seasonName);
 
+                int offset = (age * side * side + place) * WeatherSetting.SNOW_AIR_VALUES;
+                WeatherHandle weatherHandle = weatherManager.resolveWeatherInSeason(
+                        biomeHandle, airs[offset + WeatherSetting.SNOW_AIR_SEVERITY],
+                        airs[offset + WeatherSetting.SNOW_AIR_BREEZE], seasonName);
+
+                warmth = airs[offset + WeatherSetting.SNOW_AIR_WARMTH] * certainty;
                 intensity += (weatherHandle.getPrecipitationIntensity() - intensity) * certainty;
                 wetOffset += (weatherHandle.getTemperatureModifier() - weatherHandle.getPrecipitationIntensity()
                         * WeatherSetting.TEMPERATURE_PRECIPITATION_COOLING - wetOffset) * certainty;
             }
 
             advanceBands(
-                    snowPackStruct, biomeHandle, index, intensity, wetOffset, WeatherSetting.SNOW_STEP_DAYS, depths,
-                    node * WeatherSetting.SNOW_BANDS);
+                    snowPackStruct, biomeHandle, index, warmth, intensity, wetOffset, WeatherSetting.SNOW_STEP_DAYS,
+                    depths, node * WeatherSetting.SNOW_BANDS);
         }
     }
 
@@ -291,13 +327,15 @@ class SnowPackBranch extends BranchPackage {
             SnowPackStruct snowPackStruct,
             BiomeHandle biomeHandle,
             int dayIndex,
+            float warmth,
             float intensity,
             float wetOffset,
             float days,
             float[] depths,
             int offset) {
 
-        float seaLevelTemperature = snowPackStruct.getBaseTemperatures()[dayIndex] + biomeHandle.getTemperature();
+        float seaLevelTemperature = snowPackStruct.getBaseTemperatures()[dayIndex] + biomeHandle.getTemperature()
+                + warmth;
         float temperatureVariance = snowPackStruct.getTemperatureVariances()[dayIndex];
 
         for (int band = 0; band < WeatherSetting.SNOW_BANDS; band++) {

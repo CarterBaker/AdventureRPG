@@ -14,10 +14,103 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- 233 (`PlanetsSnowTools`) is applied: main read 233 when delivery 234 (`CharactersToolsBuildings`) was built on it.
-- 234 joins five pieces of work, each with its section below: the characters, the models of tools and weapons, the
-  second half of the editor tools with the planets in the editor, and the building styles and canyons.
-- The next delivery is 235, BASE 234. Shops, quests and the law are being built for it.
+- 234 (`CharactersToolsBuildings`) is applied: main read 234 when delivery 235 was built on it.
+- 235 joins several pieces of work, each with its section below. It replaces an earlier 235 (`BlockBevel`) that held
+  only the block bevel and was never applied: if both zips are at hand, run this one.
+- **Saves after 235:** a character saved by 234 or earlier is skipped with a logged error and its file left alone, since
+  saves now keep the notebook, the professions granted and the honors (`PlayerRestoreBranch.isPlayerValid`). What was
+  changed in the world is kept. Recordings made before 235 do not open.
+
+## Recent work (235, block bevel)
+
+- **Blocks have flat faces again.** The owner saw blocks look like cones. Since the bevel was rewritten in mid-September
+  (commits `8b00e73aa` and `a861cb5e3`) it curved over a quarter block from every edge, so a one-block cube had no flat
+  face; the engine cleanup never changed it (the game of delivery 218 draws the same shape). It now rounds 0.15 m, and
+  the row of vertices behind it is slid up to it, so the rest of the face is flat. No vertices were added.
+- **Seen in the game:** single blocks, steps, half blocks, inner corners, brick beside stone, and snow lying on them,
+  each beside the old bevel. Frame time is the same (medians of about 1.13 s against 1.20 s, software rendering).
+- **Left as it was:** the gentle lean and bend of natural blocks is the edge warp (`NATURAL_EDGE_WARP_*` in
+  `EngineSetting`, which physics reads too), not the bevel.
+
+## Recent work (235, weather and day and night on every planet)
+
+- **Weather comes from climate and moving storms** (`docs/Weather.md`, `docs/WeatherPipeline.md`), in place of the
+  noise image: each planet's wind belts, wet and dry lands and rain shadows are worked out once from its spin, tilt,
+  seas and mountains; highs and lows with fronts travel along the belts, worked out from the clock alone; and how
+  unsettled and how windy the air is choose among the weathers a biome already had, each keeping its share. The World
+  Map, snow, storm damage, wind, temperature and recordings read the same answer. Weather files are unchanged.
+- **Season files no longer give a wind direction**; the climate does. The sea's swell comes from one fixed direction
+  (`OceanSetting.OCEAN_SWELL_DIRECTION_DEGREES`), since its waves must not turn under the player.
+- **Recorder files are version 5** (a take's weather track holds the day it plays); older takes do not open.
+- **The World Map's Weather layer** works on every planet and stands where the weather really is, each weather drawn as
+  its own clouds, rain, snow, storm or dust (`MapWeatherBranch`, `docs/MapPipeline.md`).
+- **Day And Night** follows each planet's own sun.
+- **Seen:** TerraArcana, Mars, Jupiter, Venus, Pluto and Neptune on the globe, a new game on TerraArcana and on Mars,
+  and snow over a year at 31 places on each: it lies all year at the poles, on TerraArcana's northern and glacier lands
+  and on both caps of Mars. **Not seen:** a storm passing over a player from start to end, a recording played back.
+
+## Recent work (235, shops and trade)
+
+- **Shops** (`docs/Shop.md`, `docs/ShopPipeline.md`): real goods in real buildings kept by a household, prices from
+  worth, stock, wear and distance, coins as items, a till, haggling as talk, offers for things set down, peddlers, and
+  blueprint papers for the drafting table. Owner's choice: real goods plus a price list.
+- **Every item has a `value`.** Floor cells leave out every cell a furnishing but a rug stands in.
+- **Benchmark base:** generation `ec323de7f4e1d7e5`, meshing `13d59f349b60cf91`. 234 already gave the second: its new
+  textures moved every block's tile number on by 121, and the shapes are identical (every record compared). The flight
+  starts over the walled town at `WorldSetting.BENCHMARK_FLIGHT_START_*`.
+- **Not seen:** the benchmark flight to its end, a desert shop, a peddler, a full till saved.
+
+## Recent work (235, people keep to their schedules)
+
+- **Owner's rule** (`docs/Population.md`): positions and actions are predetermined from seed, time and place, as chunks
+  are; near a player the schedule is filled in, gaps included, and followed on screen; player actions are the one
+  variable that deviates it; drift is corrected once the player is far enough away; no real simulation, super cheap
+  when nearby.
+- **How:** `NpcRoutineBranch` answers what a day has a resident do in any window, `NpcJourneyBranch` carries it along
+  one leg at a time, `NpcDoorBranch` opens the doors on it. `NpcWanderBranch` is gone. Residents and items come in at
+  the new `ITEM_STAND_DATA` stage, further out than they are drawn.
+- **The town no longer empties each game hour:** what a storm broke or was mended is laid in block by block
+  (`ConstructStormWatchBranch`), never by reloading the chunks.
+- **Checked in a tudor town of 233 with a castle:** staying against arriving, from two directions, after a clock jump
+  and after a save and load: nobody does anything else, over 98 in 100 stand in the same spot, the rest within a few
+  metres. Talk, attack and kill move only those concerned; they rejoin. Nobody jumps.
+- **Known, small:** about one leg in 500 finds no way and goes straight through what is between; a group at one
+  workplace may stand at other spots of it from visit to visit; after loading into the middle of a town it takes some
+  seconds until everybody stands in place.
+- **Not seen:** the desert towns, a roamer walking for a whole day, other planets.
+
+## Recent work (235, law and quests)
+
+- **Law** (`docs/Law.md`, `docs/LawPipeline.md`): things have owners, crimes are kept in the world memory with their
+  day and place, who has heard is worked out from day and distance, wardens, fines, banishment, stolen goods.
+- **Quests** (`docs/Quest.md`, `docs/QuestPipeline.md`): needs are a formula of person, place and day, never saved until
+  a player takes one up; landmarks and directions; the notebook, saved with the character.
+- **Seen since:** a paid fine ends every pursuit, and crimes, the notebook and the whole character come through a real
+  save and load unchanged. **Not seen:** a suspicion talked away, stolen goods sold on, an outlaw's fall ending a need.
+
+## Recent work (235, rank and property)
+
+- **Ranks** (`docs/Rank.md`, `docs/RankPipeline.md`): ranks are data; captains, rulers and priests give them in talk;
+  honors and grants are saved with the character. Who rules where is worked out from the castles near a place.
+- **Property:** shops bought from their keepers and land claimed with a deed, kept in the world's memory with the day
+  their takings were last handed over.
+- **The Blacksmith** profession still waits: the owner has yet to decide crafting.
+- **Not seen:** a lord ruling from a keep, the desert chapel's priest, ground nobody rules.
+
+## Recent work (235, the canyon trial redone)
+
+- **Owner's words:** the first canyons stood above the ground in odd colors and were not up to standard; they were to be
+  deeper, with connected caves, wooden villages in the sides, bridges, natural bridges and streams, laid like roads but
+  still a dungeon kept out of world generation. Natural canyons in the terrain come later, as their own feature.
+- **Passages** (`docs/World.md`, Passages; `docs/WorldPipeline.md`): a construct type laid along a line and cut from the
+  ground down, usable by any layout through `dungeon_passage` and `dungeon_lots`. `CanyonTrial` is a gorge, ravines and
+  caves of them with the carved gate, cliff village, camps and dens; `Crypt` gained winding caverns. The 19 old pieces,
+  `open_to_sky` and its code are gone. The assets were drawn by an offline generator (not in the repo).
+- **Desert biomes have a river `wall_block`**, so canyon and river walls are cut in their own sandstone or granite.
+- **Checked:** 110 sites planned, 109 with a full gorge and about a third fed by a real river (the odd one is in Open
+  findings). Seen in the game: three canyons on TerraArcana, with the fall, village, bridges, walkways, a camp, the gate
+  and cave rooms. **Not seen:** the vault behind the gate, a fight in one, `Crypt` with its caverns, other planets.
+- **Benchmark:** generation and meshing checksums are unchanged.
 
 ## Recent work (234, building styles and canyons)
 
@@ -27,22 +120,18 @@ this file before every delivery and send it with the zip.
   fachwerk buildings Fachwerk; the desert ones Desert; forts, roads and dungeons list none. The `roles` map and the
   `desert_*` tags are gone. Made without the owner's word, and told: the seven desert versions (Chapel, Farm, Overpass,
   Smithy, Watchtower, Well, Windmill).
-- **Slots:** every plain block lies in one and all four architectures fill all 41. Left bare on purpose: air, water,
+- **Slots:** every plain block lies in one and all four architectures fill all 44. Left bare on purpose: air, water,
   lava, ores, and blocks wearing grass or moss.
-- **Canyons:** 19 pieces with parts laid by chance (a part's `chance`, any construct may use it, editable in the
-  Construct Editor's Properties), steps down, climbs out, forks, a slot canyon, an arch, a waterfall pool, an oasis.
-  Drawn by an offline generator in the scratchpad (not in the repo).
+- **Parts laid by chance:** a part's `chance`, any construct may use it, editable in the Construct Editor's Properties.
 - **Found on the walk and fixed:** villages without their inn or smithy (leading roles are now fitted before houses);
   canyon walls standing up out of the ground and canyons cut through lakes; half blocks of ground left hanging over
   canyons, cleared footprints, road shoulders and quarry pits; the texture of every two-sided wall and roof facing east
   or west smeared into lines (`TiledSampling.glsl` read the wrong plane; `BlockBufferSystem` and its UBO are gone);
   walls built inside out beside stairwells and in the chapel, and an open strip around the chapel between its storeys
   (`ConstructDrawingBranch`); 66 drawn windows that never showed, being drawn across two blocks.
-- **Benchmark base** unchanged (`ec323de7f4e1d7e5`, `eec6086b2a62cf91`): its corpus holds no buildings or canyons, so
+- **Benchmark:** the shapes are unchanged: its corpus holds no buildings or canyons, so
   it does not cover them. Places with either generate differently, on purpose.
-- **Seen in the game:** villages in all four styles, a desert bridge, a river, a canyon from end to end. **Not seen:**
-  the canyon's Cave piece up close, and rooms laid by chance.
-- **Known limit:** a waterfall in a canyon stands still until water beside it is disturbed, then it runs out.
+- **Seen in the game:** villages in all four styles, a desert bridge, a river.
 
 ## Recent work (234, characters)
 
@@ -77,7 +166,7 @@ this file before every delivery and send it with the zip.
   at midsummer, a Mars pole by day, stress in sun against shade. **Not seen:** the puff where a snowball lands, Pluto's
   snow, a residents' town in deep snow, clothes changing the stress by eye.
 - **Benchmark base** moved to generation `ec323de7f4e1d7e5` (new blocks and biome fields shift the ids it hashes),
-  meshing `eec6086b2a62cf91` (faces open to the sky are marked for snow). Meshing a chunk takes about 17.4 ms
+  meshing `eec6086b2a62cf91` until 234 (faces open to the sky are marked for snow). Meshing a chunk takes about 17.4 ms
   against 16.7 before; a flight's median frame is 683.7 ms against 685.0, with no collections (both on one machine
   under the same load).
 - **Technique:** depth on terrain is raised in the tessellation stages and prints sink it, as Rise of the Tomb Raider's
@@ -192,18 +281,14 @@ this file before every delivery and send it with the zip.
   rivers' meanders grown by `RiverMeanderUtility`; `PathLineUtility` shared by both.
 - **Buildings** redrawn and new, written by an offline generator in the scratchpad (not in the repo): cottage,
   longhouse, townhouse, tavern, watchtower, farm, smithy, chapel, Fachwerk house, burgher's house and inn, cabin, and
-  the desert house, courtyard house and tavern. Highland and Desert architectures. Canyon trial pieces in
-  `constructs/canyon/` (`open_to_sky`), joined at random like any dungeon.
+  the desert house, courtyard house and tavern. Highland and Desert architectures. Canyon trial passages,
+  gate, village, camps and dens in `constructs/canyon/`.
 
 ## Next
 
-1. **Progression's missing systems (owner's call, decided).** Deeds other than kills, professions granted by the
-   world, and trade practice outside skills have no system to start them (their entry points were removed as having
-   no caller: `awardExperience`, `practiceTrade`, `performDeed`, `grantProfession`; the branch logic stays). Shops
-   and trade, theft and the law, quests, titles and recruitment were never built; 12 of 21 professions are
-   unreachable until then. Also: a shopkeeper reacting to items dropped in their shop, blueprint unlocks for the
-   drafting table (a design copied into the player's table library), and the flight benchmark's start moving to a
-   settlement. Design each system with the owner, then build.
+1. **Crafting for the Blacksmith (owner's call).** Progression's missing systems were built in 235 (shops, the law,
+   quests, rank and property, blueprints). Only the Blacksmith profession still cannot be reached: it waits for crafting
+   to be designed with the owner.
 
 ## Standing decisions
 
@@ -230,6 +315,11 @@ files.
 
 - **The follow camera has no collision** and passes through hills, seeing the ground from below. It always has; ask
   the owner before changing it.
+- **Storm-worn buildings may never lose a block:** `ConstructStampBranch.weatherRun` and `layRubble` take a cell for
+  empty when its block is ID 0, but air is a block with its own ID, so the test never passes. Seen while tracing the
+  same mistake in the passages (`ChunkWriteUtility.isFilled` is right). Fixing it changes how every old building looks,
+  so ask the owner first.
+- **A canyon site with no room** (409101, 59784 on TerraArcana, 1 of 110) grows nothing; the map still marks it.
 - **Generation hot spots:** vein richness reads (`WorldGenerationManager.sampleVeinRichness`), probable patch coverage
   (`BiomeFieldUtility.computeScatterCoverage`; a per-thread patch cache is the next step), the cave and vein lattice
   noise (the C kernels' vector noise, a kernel batch of its own), and meshing's sub-cell and vertex colour reads (a

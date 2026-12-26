@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline.weatherpatternmanager;
 
+import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
@@ -19,8 +20,8 @@ class TemperatureSystem extends SystemPackage {
 
     /*
      * Computes each grid's ambient temperature at sea level from the season-
-     * blended base and variance, a diurnal curve, a slow shared drift and a
-     * seeded daily swing, cooled by precipitation and offset by local weather,
+     * blended base and variance, a diurnal curve, the warm or cold air the
+     * storms draw over it and a seeded daily swing, cooled by precipitation and offset by local weather,
      * then scaled by the calendar's star, and eases the grid toward the warmth
      * of the place its focal entity stands in. Driven by the world clock, so
      * it carries on between sessions.
@@ -31,9 +32,6 @@ class TemperatureSystem extends SystemPackage {
     private SeasonManager seasonManager;
     private BiomeManager biomeManager;
     private WorldStreamManager worldStreamManager;
-
-    // Drift
-    private double driftSeconds;
 
     // Daily
     private float dailySwing;
@@ -66,21 +64,18 @@ class TemperatureSystem extends SystemPackage {
 
     void advanceClock() {
 
-        this.driftSeconds = clockManager.getClockHandle().getWorldSecondsElapsed();
         this.dailySwing = clockManager.getDailyRandom(WeatherSetting.TEMPERATURE_DAILY_STREAM);
         this.starTemperatureScale = clockManager.getClockHandle().getStarTemperatureScale();
     }
 
     // Temperature \\
 
-    float computeTemperature(WeatherInstance weatherInstance, double visualTimeOfDay) {
+    float computeTemperature(WeatherInstance weatherInstance, float airWarmth, double visualTimeOfDay) {
 
         float baseTemperature = seasonManager.getBlendedBaseTemperature();
         float temperatureVariance = seasonManager.getBlendedTemperatureVariance();
 
         float diurnalOffset = computeDiurnalOffset(visualTimeOfDay) * temperatureVariance;
-        float driftOffset = (float) Math.sin(driftSeconds * WeatherSetting.TEMPERATURE_DRIFT_FREQUENCY)
-                * EngineSetting.HALF * temperatureVariance;
         float dailyOffset = dailySwing * WeatherSetting.TEMPERATURE_DAILY_VARIANCE_SCALE * temperatureVariance;
 
         float precipitationIntensity = weatherInstance != null ? weatherInstance.getBlendedPrecipitationIntensity()
@@ -89,7 +84,7 @@ class TemperatureSystem extends SystemPackage {
 
         float precipitationCooling = precipitationIntensity * WeatherSetting.TEMPERATURE_PRECIPITATION_COOLING;
 
-        float temperature = baseTemperature + diurnalOffset + driftOffset + dailyOffset
+        float temperature = baseTemperature + diurnalOffset + airWarmth + dailyOffset
                 - precipitationCooling + temperatureModifier;
 
         return applyStar(temperature);
@@ -113,6 +108,16 @@ class TemperatureSystem extends SystemPackage {
         return sampledBaseTemperatures[0];
     }
 
+    float resolveSeaLevelTemperature(WorldHandle worldHandle) {
+
+        ClockHandle clockHandle = clockManager.resolveSkyClock(worldHandle);
+
+        return scaleByStar(
+                seasonManager.resolveBaseTemperature(
+                        clockHandle.getSeasonCycle(), clockHandle.getVisualYearProgress()),
+                clockHandle.getStarTemperatureScale());
+    }
+
     private float computeDiurnalOffset(double visualTimeOfDay) {
 
         double angle = (visualTimeOfDay - WeatherSetting.TEMPERATURE_DIURNAL_PEAK_TIME)
@@ -124,10 +129,12 @@ class TemperatureSystem extends SystemPackage {
     // Star \\
 
     private float applyStar(float temperature) {
+        return scaleByStar(temperature, starTemperatureScale);
+    }
 
-        float kelvin = temperature + WeatherSetting.TEMPERATURE_KELVIN_OFFSET;
-
-        return kelvin * starTemperatureScale - WeatherSetting.TEMPERATURE_KELVIN_OFFSET;
+    private float scaleByStar(float temperature, float temperatureScale) {
+        return (temperature + WeatherSetting.TEMPERATURE_KELVIN_OFFSET) * temperatureScale
+                - WeatherSetting.TEMPERATURE_KELVIN_OFFSET;
     }
 
     // Place \\

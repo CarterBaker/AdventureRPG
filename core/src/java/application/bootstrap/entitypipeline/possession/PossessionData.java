@@ -14,13 +14,15 @@ public class PossessionData extends DataPackage {
      * many one serves, the chance a household gets one each time the need
      * arises and how many days after, how many years one lasts (none for
      * good), the loot table one found is filled from, and how high above its
-     * base a being rests on it (its top when it names none).
+     * base a being rests on it (its top when it names none), and what a member
+     * without one asks for (nothing for what nobody asks others for).
      */
 
     // Identity
     private final String possessionName;
     private final short possessionID;
     private final int nameSeed;
+    private final String called;
 
     // Item
     private final short furnishingID;
@@ -48,6 +50,7 @@ public class PossessionData extends DataPackage {
             String possessionName,
             short possessionID,
             int nameSeed,
+            String called,
             short furnishingID,
             short lootTableID,
             short[] tagIDs,
@@ -67,6 +70,7 @@ public class PossessionData extends DataPackage {
         this.possessionName = possessionName;
         this.possessionID = possessionID;
         this.nameSeed = nameSeed;
+        this.called = called;
 
         // Item
         this.furnishingID = furnishingID;
@@ -101,6 +105,10 @@ public class PossessionData extends DataPackage {
 
     public int getNameSeed() {
         return nameSeed;
+    }
+
+    public String getCalled() {
+        return called;
     }
 
     public short getFurnishingID() {

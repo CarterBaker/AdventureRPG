@@ -17,7 +17,8 @@ public class NpcLedgerStruct extends StructPackage {
      * times that unit was got before, its identity, the day it came and the
      * day it went (worn out, or the home passed to a newcomer).
      * Beside each, while the home is in the world: the world item it stands
-     * as (none while it does not), the resident holding it in its hand
+     * as (none while it does not) and last stood as, so a thing out in
+     * somebody's hand still has a place it belongs, the resident holding it in its hand
      * (none where unheld) and the members it serves by identity — the seats of
      * a bed, say. The derived part is kept while the home is in the same
      * tenure and made again for the next; the rest is let go with the home.
@@ -38,6 +39,7 @@ public class NpcLedgerStruct extends StructPackage {
 
     // Standing
     private WorldItemInstance[] items;
+    private WorldItemInstance[] stoodItems;
     private int[] holders;
 
     // Seats
@@ -64,6 +66,8 @@ public class NpcLedgerStruct extends StructPackage {
         this.fromDays = fromDays == null ? new double[capacity] : Arrays.copyOf(fromDays, capacity);
         this.toDays = toDays == null ? new double[capacity] : Arrays.copyOf(toDays, capacity);
         this.items = items == null ? new WorldItemInstance[capacity] : Arrays.copyOf(items, capacity);
+        this.stoodItems = stoodItems == null
+                ? new WorldItemInstance[capacity] : Arrays.copyOf(stoodItems, capacity);
         this.holders = holders == null ? new int[capacity] : Arrays.copyOf(holders, capacity);
         this.seatStarts = seatStarts == null ? new int[capacity] : Arrays.copyOf(seatStarts, capacity);
         this.seatCounts = seatCounts == null ? new int[capacity] : Arrays.copyOf(seatCounts, capacity);
@@ -74,6 +78,7 @@ public class NpcLedgerStruct extends StructPackage {
     public void begin(int tenure) {
 
         Arrays.fill(items, 0, count, null);
+        Arrays.fill(stoodItems, 0, count, null);
         this.tenure = tenure;
         this.count = 0;
         this.stood = false;
@@ -88,6 +93,7 @@ public class NpcLedgerStruct extends StructPackage {
         int index = count++;
 
         items[index] = null;
+        stoodItems[index] = null;
         holders[index] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
         seatStarts[index] = 0;
         seatCounts[index] = 0;
@@ -103,6 +109,23 @@ public class NpcLedgerStruct extends StructPackage {
         identities[index] = identity;
         fromDays[index] = fromDay;
         toDays[index] = toDay;
+    }
+
+    public void meet(short possessionID, int unit, int serial, long identity, double fromDay, double toDay) {
+
+        for (int entry = count - 1; entry >= 0 && fromDays[entry] > fromDay; entry--)
+            if (identities[entry] == identity)
+                drop(entry);
+
+        add(possessionID, unit, serial, identity, fromDay, toDay);
+    }
+
+    private void drop(int entry) {
+
+        for (int i = entry; i < count - 1; i++)
+            move(i + 1, i);
+
+        count--;
     }
 
     private void move(int from, int to) {
@@ -143,6 +166,10 @@ public class NpcLedgerStruct extends StructPackage {
         return false;
     }
 
+    public long getSeated(int entry, int seat) {
+        return seats.getLong(seatStarts[entry] + seat);
+    }
+
     public int getSeatCount(int entry) {
         return seatCounts[entry];
     }
@@ -150,7 +177,11 @@ public class NpcLedgerStruct extends StructPackage {
     // Standing \\
 
     public void setItem(int entry, WorldItemInstance worldItemInstance) {
+
         items[entry] = worldItemInstance;
+
+        if (worldItemInstance != null)
+            stoodItems[entry] = worldItemInstance;
     }
 
     public void setHolder(int entry, int holder) {
@@ -179,6 +210,10 @@ public class NpcLedgerStruct extends StructPackage {
         return possessionIDs[entry];
     }
 
+    public int getUnit(int entry) {
+        return units[entry];
+    }
+
     public int getSerial(int entry) {
         return serials[entry];
     }
@@ -187,12 +222,24 @@ public class NpcLedgerStruct extends StructPackage {
         return identities[entry];
     }
 
+    public double getFromDay(int entry) {
+        return fromDays[entry];
+    }
+
+    public double getToDay(int entry) {
+        return toDays[entry];
+    }
+
     public boolean isKeptOn(int entry, double day) {
         return fromDays[entry] <= day && day < toDays[entry];
     }
 
     public WorldItemInstance getItem(int entry) {
         return items[entry];
+    }
+
+    public WorldItemInstance getStood(int entry) {
+        return stoodItems[entry];
     }
 
     public int getHolder(int entry) {

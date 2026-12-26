@@ -13,6 +13,7 @@ enum QueueOperation {
     BUILD,
     MERGE,
     ITEM_LOAD,
+    ITEM_STAND,
     ITEM_RENDER,
     TREE_BUILD,
     TREE_RENDER,

@@ -24,6 +24,8 @@ option) and `CraftingManager` (the one standard way a station's options are unlo
 - **Is a recipe unlocked:** only `CraftingManager`, reading requirements through `ProgressionManager` exactly as a
   profession's are.
 - **A station's list:** `RecipeManager`, indexed once after every recipe loads; never searched per call.
+- **Blueprints:** `CraftingManager.copyBlueprint` copies the design a paper names (`ItemBlueprintStruct`) into the
+  player's library, `hasBlueprint` says it is there already. `PlacementManager.copyBlueprint` is the reading of it.
 - **A drafting table's history and name:** `DraftingBranch`; each table builds what changed in its own way.
 
 ## Settings

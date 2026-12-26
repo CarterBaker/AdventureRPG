@@ -1,5 +1,7 @@
 package application.bootstrap.dialoguepipeline.dialogue;
 
+import java.util.Arrays;
+
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -13,16 +15,18 @@ public class DialogueExchangeInstance extends InstancePackage {
      * everything the turn worked out, so the turn can be judged and learned from afterwards: what was understood and
      * how surely, the topic raised and where the being stands on it, the name the speaker gave for itself when what it
      * meant gives one, the profile as it stood when the reply was chosen, the replies that were open and the share each
-     * was given, the reply chosen, what it did, and the lines and dictionary words its wording was built from. Each
-     * exchange draws from its own stream of rolls, so one seeded alike answers alike; the seed also names the talk, and
-     * the turns are counted, so a judged turn knows the talk it belongs to. It keeps how the being stood toward the
-     * speaker before the turn, so a turn turned down can be answered again from the same place, and the replies turned
-     * down on that turn are barred from the next answer. Created through DialogueManager, which sizes it from the
-     * registries.
+     * was given, the reply chosen, what it did, and the lines and dictionary words its wording was built from. The
+     * matters standing between the two are written into it before each turn by whatever knows of them. Each exchange
+     * draws from its own stream of rolls, so one seeded alike answers alike; the seed also names the talk, and the
+     * turns are counted, so a judged turn knows the talk it belongs to. It keeps how the being stood toward the speaker
+     * before the turn, so a turn turned down can be answered again from the same place, and the replies turned down on
+     * that turn are barred from the next answer. What the speaker has meant so far is marked, so a thing said twice in
+     * a talk is practice once. Created through DialogueManager, which sizes it from the registries.
      */
 
     // Talk
     private DialogueProfileStruct dialogueProfileStruct;
+    private DialogueMatterStruct dialogueMatterStruct;
     private StringBuilder heardStringBuilder;
     private StringBuilder saidStringBuilder;
     private long rollState;
@@ -37,6 +41,9 @@ public class DialogueExchangeInstance extends InstancePackage {
     // Barred
     private boolean[] barredReplies;
     private int barredCount;
+
+    // Meant
+    private boolean[] meantIntents;
 
     // Understanding
     private int[] heardFeatures;
@@ -68,10 +75,11 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(int moodIDCount, int replyIDCount) {
+    public void constructor(int moodIDCount, int replyIDCount, int intentIDCount) {
 
         // Talk
         this.dialogueProfileStruct = new DialogueProfileStruct(moodIDCount);
+        this.dialogueMatterStruct = new DialogueMatterStruct();
         this.heardStringBuilder = new StringBuilder();
         this.saidStringBuilder = new StringBuilder();
         this.rollState = DialogueSetting.DIALOGUE_ROLL_SEED;
@@ -81,6 +89,9 @@ public class DialogueExchangeInstance extends InstancePackage {
 
         // Barred
         this.barredReplies = new boolean[replyIDCount];
+
+        // Meant
+        this.meantIntents = new boolean[intentIDCount];
 
         // Understanding
         this.heardFeatures = new int[DialogueSetting.DIALOGUE_HEARD_FEATURE_CAPACITY];
@@ -111,6 +122,7 @@ public class DialogueExchangeInstance extends InstancePackage {
         this.kept = false;
         this.saidHash = 0;
 
+        Arrays.fill(meantIntents, false);
         unbarReplies();
         beginTurn();
     }
@@ -178,7 +190,6 @@ public class DialogueExchangeInstance extends InstancePackage {
         barredCount++;
     }
 
-    // Every reply open again
     public void unbarReplies() {
 
         if (barredCount == 0)
@@ -196,6 +207,17 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     public boolean hasBarred() {
         return barredCount > 0;
+    }
+
+    // Meant \\
+
+    public boolean markMeant() {
+
+        boolean meant = meantIntents[intentID];
+
+        meantIntents[intentID] = true;
+
+        return !meant;
     }
 
     // Understanding \\
@@ -273,6 +295,10 @@ public class DialogueExchangeInstance extends InstancePackage {
 
     public DialogueProfileStruct getProfile() {
         return dialogueProfileStruct;
+    }
+
+    public DialogueMatterStruct getMatters() {
+        return dialogueMatterStruct;
     }
 
     public StringBuilder getHeard() {

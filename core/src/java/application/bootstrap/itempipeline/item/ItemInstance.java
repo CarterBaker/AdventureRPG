@@ -23,7 +23,11 @@ public class ItemInstance extends InstancePackage {
      * finishes of its pattern it is made of, set when it is forged through
      * ProgressionManager; everything else stays at level one, the lowest tier
      * and new. Condition wears from one toward zero, and at zero the gear is
-     * old, never broken.
+     * old, never broken. An item is whoever carries it's unless it still
+     * belongs to another, as a shop's goods do until they are paid for: it
+     * then names its owner by identity, and stacks only with that owner's.
+     * Carried out of that owner's place unpaid it is stolen, and whoever has it may use it as its own, though it names
+     * its owner still.
      */
 
     // Internal
@@ -43,6 +47,10 @@ public class ItemInstance extends InstancePackage {
     private short[] bonusStatIDs;
     private float[] bonusValues;
 
+    // Owner
+    private long ownerIdentity;
+    private boolean stolen;
+
     // Constructor \\
 
     public void constructor(ItemDefinitionHandle itemDefinitionHandle) {
@@ -61,6 +69,9 @@ public class ItemInstance extends InstancePackage {
         this.bonusStatIDs = ProgressionSetting.GEAR_BONUS_IDS_NONE;
         this.bonusValues = ProgressionSetting.GEAR_BONUS_VALUES_NONE;
 
+        // Owner
+        this.ownerIdentity = ProgressionSetting.IDENTITY_NONE;
+
         // Storage
         if (!itemDefinitionHandle.isContainer())
             return;
@@ -75,6 +86,8 @@ public class ItemInstance extends InstancePackage {
         return itemInstance != this
                 && itemDefinitionHandle.isStackable()
                 && itemInstance.getItemDefinitionHandle() == itemDefinitionHandle
+                && itemInstance.ownerIdentity == ownerIdentity
+                && itemInstance.stolen == stolen
                 && isSameGear(itemInstance);
     }
 
@@ -175,6 +188,40 @@ public class ItemInstance extends InstancePackage {
 
     public float getBonusValue(int index) {
         return bonusValues[index];
+    }
+
+    // Owner \\
+
+    public long getOwnerIdentity() {
+        return ownerIdentity;
+    }
+
+    public boolean isOwned() {
+        return ownerIdentity != ProgressionSetting.IDENTITY_NONE;
+    }
+
+    public boolean isStolen() {
+        return stolen;
+    }
+
+    public boolean isUnpaid() {
+        return isOwned() && !stolen;
+    }
+
+    public void setOwnerIdentity(long ownerIdentity) {
+
+        this.ownerIdentity = ownerIdentity;
+        this.stolen = false;
+    }
+
+    public void setStolen(boolean stolen) {
+        this.stolen = stolen;
+    }
+
+    public void copyOwner(ItemInstance itemInstance) {
+
+        this.ownerIdentity = itemInstance.ownerIdentity;
+        this.stolen = itemInstance.stolen;
     }
 
     // Accessible \\

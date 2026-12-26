@@ -36,6 +36,7 @@ public class LessonStruct extends StructPackage {
     private final float morality;
     private final String relationName;
     private final String professionName;
+    private final String[] matterNames;
 
     // Answer
     private final String replyName;
@@ -69,6 +70,7 @@ public class LessonStruct extends StructPackage {
             float morality,
             String relationName,
             String professionName,
+            String[] matterNames,
             String replyName,
             String said,
             int[] lineKeys,
@@ -98,6 +100,7 @@ public class LessonStruct extends StructPackage {
         this.morality = morality;
         this.relationName = relationName;
         this.professionName = professionName;
+        this.matterNames = matterNames;
 
         // Answer
         this.replyName = replyName;
@@ -138,6 +141,7 @@ public class LessonStruct extends StructPackage {
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_MORALITY, morality);
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_RELATION, relationName);
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_PROFESSION, professionName);
+        lessonArpg.add(DialogueSetting.LESSON_KEY_MATTERS, toArray(matterNames));
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_REPLY, replyName);
         lessonArpg.addProperty(DialogueSetting.LESSON_KEY_SAID, said);
         lessonArpg.add(DialogueSetting.LESSON_KEY_LINES, toArray(lineKeys));
@@ -223,6 +227,10 @@ public class LessonStruct extends StructPackage {
 
     public String getProfessionName() {
         return professionName;
+    }
+
+    public String[] getMatterNames() {
+        return matterNames;
     }
 
     public String getReplyName() {

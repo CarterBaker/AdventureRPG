@@ -36,6 +36,7 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     boolean hasComputedColumn;
     WorldHandle computedWorldHandle;
     long computedChunkCoordinate;
+    GenerationCacheStruct generationCacheStruct;
 
     // Macro Grid
     BiomeBlendStruct[] macroBlend;

@@ -78,6 +78,8 @@ batch.
 
 ## Traps
 
+- **Weather plays by its day.** A take's weather track holds the day the weather ran on, the clouds' drift and the
+  gusts; playing it holds all three (`WeatherManager.holdFlow`), and every storm follows from the day.
 - **No old files.** A media file of any version but `RECORDER_FILE_VERSION`, or missing any part (world, tempos,
   lanes, states, actions, key modes, takes, clips), is logged and not opened. There is no upgrade path.
 - **Movement states and actions are saved by name**, so a recording survives either list changing; a name the game no

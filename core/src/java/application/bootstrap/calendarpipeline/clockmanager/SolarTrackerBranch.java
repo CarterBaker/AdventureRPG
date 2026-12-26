@@ -4,8 +4,6 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
-import engine.util.mathematics.extras.PeriodUtility;
 
 class SolarTrackerBranch extends BranchPackage {
 
@@ -27,13 +25,10 @@ class SolarTrackerBranch extends BranchPackage {
     void advanceOrbit(PlanetOrbitStruct planetOrbitStruct, double obliquity, ClockHandle clockHandle) {
 
         double eccentricity = planetOrbitStruct.getEccentricity();
-        double perihelion = planetOrbitStruct.getPerihelion();
-        double meanAnomaly = PeriodUtility.wrapFraction(clockHandle.getVisualYearProgress() - perihelion)
-                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
-        double eccentricAnomaly = CelestialUtility.resolveEccentricAnomaly(meanAnomaly, eccentricity);
-        double longitude = CelestialUtility.resolveTrueAnomaly(eccentricAnomaly, eccentricity)
-                + PeriodUtility.wrapFraction(perihelion - planetOrbitStruct.getEquinox())
-                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+        double eccentricAnomaly = CelestialUtility.resolveEccentricAnomaly(
+                CelestialUtility.resolveMeanAnomaly(planetOrbitStruct, clockHandle.getVisualYearProgress()),
+                eccentricity);
+        double longitude = CelestialUtility.resolveSolarLongitude(planetOrbitStruct, eccentricAnomaly);
 
         clockHandle.setSolarLongitude(longitude);
         clockHandle.setSolarDistance(CelestialUtility.resolveOrbitDistance(eccentricAnomaly, eccentricity));

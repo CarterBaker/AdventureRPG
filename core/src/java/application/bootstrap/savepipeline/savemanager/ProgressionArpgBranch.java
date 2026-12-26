@@ -25,10 +25,10 @@ class ProgressionArpgBranch extends BranchPackage {
     /*
      * The one way what a character has become is kept in its save and taken on again, for PlayerSaveBranch and
      * PlayerRestoreBranch: its level, how far into it it is, the points it has yet to spend, its attributes, morality,
-     * trades, skills, counted deeds and professions, each by name. A trade, skill or deed still at nothing is left out.
-     * A trade and a skill keep their peak and the times they were last used and settled, so the neglect of the time
-     * away is worked out from the clock. A save without its progression is refused, and a name the game no longer has is
-     * dropped.
+     * trades, skills, counted deeds, professions, those handed to it and the honors others gave it, each by name. A
+     * trade, skill or deed still at nothing is left out. A trade and a skill keep their peak and the times they were
+     * last used and settled, so the neglect of the time away is worked out from the clock. A save without its
+     * progression is refused, and a name the game no longer has is dropped.
      */
 
     // Internal
@@ -153,14 +153,26 @@ class ProgressionArpgBranch extends BranchPackage {
     private void writeProfessions(ArpgObjectStruct progressionArpg, CareerHandle careerHandle) {
 
         ArpgArrayStruct professionsArpg = new ArpgArrayStruct();
+        ArpgArrayStruct grantedArpg = new ArpgArrayStruct();
+        ArpgArrayStruct honorsArpg = new ArpgArrayStruct();
 
         for (short professionID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 professionID < careerHandle.getProfessionCount();
-                professionID++)
+                professionID++) {
+
             if (careerHandle.isUnlocked(professionID))
                 professionsArpg.add(resolveProfessionName(professionID));
 
+            if (careerHandle.isGranted(professionID))
+                grantedArpg.add(resolveProfessionName(professionID));
+        }
+
+        for (long honor : careerHandle.getHonors())
+            honorsArpg.add(honor);
+
         progressionArpg.add(SaveSetting.PROGRESSION_ARPG_KEY_PROFESSIONS, professionsArpg);
+        progressionArpg.add(SaveSetting.PROGRESSION_ARPG_KEY_GRANTED, grantedArpg);
+        progressionArpg.add(SaveSetting.PROGRESSION_ARPG_KEY_HONORS, honorsArpg);
 
         if (careerHandle.hasActiveProfession())
             progressionArpg.addProperty(
@@ -189,7 +201,9 @@ class ProgressionArpgBranch extends BranchPackage {
                 && areNumbersValid(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_DEEDS)
                 && areProficienciesValid(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_TRADES)
                 && areProficienciesValid(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_SKILLS)
-                && areProfessionsValid(progressionArpg);
+                && areValuesValid(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_PROFESSIONS)
+                && areValuesValid(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_GRANTED)
+                && areValuesValid(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_HONORS);
     }
 
     private boolean areNumbersValid(ArpgObjectStruct progressionArpg, String key) {
@@ -228,15 +242,15 @@ class ProgressionArpgBranch extends BranchPackage {
                 && ArpgUtility.hasNumber(proficiencyArpg, SaveSetting.PROGRESSION_ARPG_KEY_SETTLED);
     }
 
-    private boolean areProfessionsValid(ArpgObjectStruct progressionArpg) {
+    private boolean areValuesValid(ArpgObjectStruct progressionArpg, String key) {
 
-        if (!ArpgUtility.hasArray(progressionArpg, SaveSetting.PROGRESSION_ARPG_KEY_PROFESSIONS))
+        if (!ArpgUtility.hasArray(progressionArpg, key))
             return false;
 
-        ArpgArrayStruct professionsArpg = progressionArpg.getAsArray(SaveSetting.PROGRESSION_ARPG_KEY_PROFESSIONS);
+        ArpgArrayStruct valuesArpg = progressionArpg.getAsArray(key);
 
-        for (int i = 0; i < professionsArpg.size(); i++)
-            if (!professionsArpg.get(i).isValue())
+        for (int i = 0; i < valuesArpg.size(); i++)
+            if (!valuesArpg.get(i).isValue())
                 return false;
 
         return true;
@@ -332,5 +346,22 @@ class ProgressionArpgBranch extends BranchPackage {
                         professionManager.getProfessionIDFromProfessionName(professionName),
                         activeArpg != null && professionName.equals(activeArpg.getAsString()));
         }
+
+        restoreGranted(progressionArpg.getAsArray(SaveSetting.PROGRESSION_ARPG_KEY_GRANTED), entityInstance);
+        restoreHonors(
+                progressionArpg.getAsArray(SaveSetting.PROGRESSION_ARPG_KEY_HONORS), entityInstance.getCareerHandle());
+    }
+
+    private void restoreGranted(ArpgArrayStruct grantedArpg, EntityInstance entityInstance) {
+        for (int i = 0; i < grantedArpg.size(); i++)
+            if (professionManager.hasProfession(grantedArpg.get(i).getAsString()))
+                progressionManager.grantProfession(
+                        entityInstance,
+                        professionManager.getProfessionIDFromProfessionName(grantedArpg.get(i).getAsString()));
+    }
+
+    private static void restoreHonors(ArpgArrayStruct honorsArpg, CareerHandle careerHandle) {
+        for (int i = 0; i < honorsArpg.size(); i++)
+            careerHandle.addHonor(honorsArpg.get(i).getAsLong());
     }
 }

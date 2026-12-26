@@ -8,16 +8,16 @@ public class DialogueConditionStruct extends StructPackage {
     /*
      * Immutable test of who may use a word, a line, a reply or a topic, written under "when": the traits a being must
      * all have and the ones it must not, the moods its dominant mood must be one of, the professions and relations it
-     * must be one of, the span its affinity for the speaker must lie in, and where the talk must stand on a topic. An
-     * empty list asks nothing. matches() tests a word or a line. permits() tests a reply or a topic, and adds one rule:
-     * a wordless being — a beast — is only ever permitted one whose condition names a wordless trait, so nothing
-     * written for speech is ever put in its mouth.
+     * must be one of, the span its affinity for the speaker must lie in, where the talk must stand on a topic, and the
+     * matters that must and must not stand between the two. An empty list asks nothing. matches() tests a word or a
+     * line. permits() tests a reply or a topic, and adds one rule: a wordless being — a beast — is only ever permitted
+     * one whose condition names a wordless trait, so nothing written for speech is ever put in its mouth.
      */
 
     // Values
     public static final DialogueConditionStruct ALWAYS = new DialogueConditionStruct(
             new short[0], new short[0], new short[0], new short[0], new short[0],
-            -ProgressionSetting.AFFINITY_MAX, ProgressionSetting.AFFINITY_MAX, DialogueTopicState.ANY, false);
+            -ProgressionSetting.AFFINITY_MAX, ProgressionSetting.AFFINITY_MAX, DialogueTopicState.ANY, 0L, 0L, false);
 
     // Traits
     private final short[] traitIDs;
@@ -36,6 +36,10 @@ public class DialogueConditionStruct extends StructPackage {
     // Topic
     private final DialogueTopicState topicState;
 
+    // Matters
+    private final long matters;
+    private final long excludedMatters;
+
     // Constructor \\
 
     public DialogueConditionStruct(
@@ -47,6 +51,8 @@ public class DialogueConditionStruct extends StructPackage {
             float affinityMin,
             float affinityMax,
             DialogueTopicState topicState,
+            long matters,
+            long excludedMatters,
             boolean wordless) {
 
         // Traits
@@ -65,6 +71,10 @@ public class DialogueConditionStruct extends StructPackage {
 
         // Topic
         this.topicState = topicState;
+
+        // Matters
+        this.matters = matters;
+        this.excludedMatters = excludedMatters;
     }
 
     // Match \\
@@ -76,6 +86,10 @@ public class DialogueConditionStruct extends StructPackage {
     public boolean matches(DialogueProfileStruct dialogueProfileStruct, DialogueTopicState talkState) {
 
         if (topicState != DialogueTopicState.ANY && topicState != talkState)
+            return false;
+
+        if ((dialogueProfileStruct.getMatters() & matters) != matters
+                || (dialogueProfileStruct.getMatters() & excludedMatters) != 0)
             return false;
 
         if (dialogueProfileStruct.getAffinity() < affinityMin || dialogueProfileStruct.getAffinity() > affinityMax)

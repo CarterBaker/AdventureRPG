@@ -263,6 +263,14 @@ public class MenuSetting {
     public static final String MENU_HUD_CROSSHAIR = "HUD/Crosshair";
     public static final String MENU_HUD_ACTIVATE = "HUD/Activate";
     public static final int ENTRY_HUD_ACTIVATE_KEY = 0;
+    public static final String MENU_HUD_NOTE = "HUD/Note";
+    public static final int ENTRY_HUD_NOTE = 0;
+    public static final String HUD_PRICE_SEPARATOR = ", ";
+    public static final float HUD_NEWS_SECONDS = 8f;
+    public static final String HUD_WRITTEN_FORMAT = "Written in your notebook (%s)";
+    public static final String HUD_LAND_CLAIMED = "This ground is yours. Whoever rules here keeps your rent.";
+    public static final String HUD_BLUEPRINT_COPIED = "This design is on your drafting table.";
+    public static final String HUD_BLUEPRINT_FORMAT = "%s: copy this design for your drafting table.";
 
     // Dialogue
     public static final String MENU_DIALOGUE = "Dialogue/Talk";
@@ -290,6 +298,35 @@ public class MenuSetting {
     public static final String DIALOGUE_FLIP_TO_REPLIES = "Replies";
     public static final String DIALOGUE_FLIP_TO_TYPING = "Type";
     public static final Color DIALOGUE_REPLY_MARKED_COLOR = new Color(0.463f, 0.086f, 0.071f, 1f);
+
+    // Shop
+    public static final String MENU_SHOP = "ShopMenu/Shop";
+    public static final String MENU_SHOP_GOOD_ROW = "ShopMenu/good_row";
+    public static final String MENU_SHOP_EMPTY_NOTICE = "ShopMenu/shop_list_empty";
+    public static final int ENTRY_SHOP_LIST = 0;
+    public static final int ENTRY_SHOP_TITLE = 1;
+    public static final int ENTRY_SHOP_PURSE = 2;
+    public static final String ELEMENT_SHOP_GOOD_NAME = "good_name";
+    public static final String ELEMENT_SHOP_GOOD_PRICE = "good_price";
+    public static final String SHOP_PURSE_PREFIX = "You carry ";
+    public static final String SHOP_STACK_PREFIX = " x";
+    public static final Color SHOP_DEAR_COLOR = new Color(0.55f, 0.5f, 0.45f, 1f);
+
+    // Notebook
+    public static final String MENU_NOTEBOOK = "NotebookMenu/Notebook";
+    public static final String MENU_NOTEBOOK_EMPTY = "NotebookMenu/notebook_empty";
+    public static final String MENU_NOTEBOOK_ASKER = "NotebookMenu/notebook_asker";
+    public static final String MENU_NOTEBOOK_LINE = "NotebookMenu/notebook_line";
+    public static final String MENU_NOTEBOOK_OUTCOME = "NotebookMenu/notebook_outcome";
+    public static final int ENTRY_NOTEBOOK_LIST = 0;
+    public static final int NOTEBOOK_LINE_LENGTH = 56;
+    public static final String NOTEBOOK_TEXT_MET = "It is done. They have yet to hear of it.";
+    public static final String NOTEBOOK_TEXT_LATE = "Too late. Somebody else saw to it.";
+    public static final String NOTEBOOK_SEPARATOR = ", ";
+    public static final String NOTEBOOK_TEXT_TODAY = "today";
+    public static final String NOTEBOOK_TEXT_YESTERDAY = "yesterday";
+    public static final String NOTEBOOK_TEXT_DAYS_AGO = " days ago";
+    public static final String NOTEBOOK_TEXT_DONE = ". Seen to.";
 
     // Character Creator Menus
     public static final String MENU_CREATOR = "CharacterCreator/Creator";
@@ -549,6 +586,7 @@ public class MenuSetting {
     public static final String SETTINGS_BINDING_ACTIVATE = "Activate / Place";
     public static final String SETTINGS_BINDING_BLOCK = "Block";
     public static final String SETTINGS_BINDING_INVENTORY = "Inventory";
+    public static final String SETTINGS_BINDING_NOTEBOOK = "Notebook";
     public static final String SETTINGS_BINDING_SCREENSHOT = "Screenshot";
     public static final String SETTINGS_BINDING_PHOTO_PANEL = "Photo Mode Panel";
     public static final String SETTINGS_BINDING_ROTATE_ITEM = "Rotate Item";

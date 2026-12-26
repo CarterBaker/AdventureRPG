@@ -1,5 +1,6 @@
 package application.bootstrap.weatherpipeline;
 
+import application.bootstrap.weatherpipeline.climatemanager.ClimateManager;
 import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
 import application.bootstrap.weatherpipeline.precipitationmanager.PrecipitationManager;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
@@ -24,6 +25,7 @@ public class WeatherPipeline extends PipelinePackage {
     protected void create() {
 
         create(CloudManager.class);
+        create(ClimateManager.class);
         create(WeatherManager.class);
         create(SeasonManager.class);
         create(WeatherPatternManager.class);

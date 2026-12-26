@@ -2,11 +2,11 @@
 
 /*
  * Tessellation evaluation stage of the standard surface. Each tessellated vertex is snapped to the quarter-block
- * lattice and, on natural faces within the detail radius, rounded by the bevel, moved by the natural noise and the
- * edge warp and raised by the height map, every offset a pure function of position so neighbouring patches meet
- * exactly. Where snow lies the vertex is raised by it, on ground open to the sky and along the top edge of the faces
- * beneath it. Its normal is found by evaluating the displaced surface a short step along each tangent, and the result
- * is curved toward the horizon and projected.
+ * lattice and, on natural faces, the row nearest a fold is gathered to the bevel's edge; within the detail radius it
+ * is then rounded by the bevel, moved by the natural noise and the edge warp and raised by the height map, every
+ * offset a pure function of position so neighbouring patches meet exactly. Where snow lies the vertex is raised by it,
+ * on ground open to the sky and along the top edge of the faces beneath it. Its normal is found by evaluating the
+ * displaced surface a short step along each tangent, and the result is curved toward the horizon and projected.
  */
 
 layout(quads, equal_spacing, ccw) in;
@@ -50,7 +50,7 @@ flat out vec4 vSnowEdge;
 #include "surface/includes/HeightDisplacement.glsl"
 #include "surface/includes/SnowGround.glsl"
 
-const float HEIGHT_FD_EPSILON_BLOCKS = 0.02;
+const float HEIGHT_FD_EPSILON_BLOCKS = 0.01;
 const float DERIVATIVE_EPSILON       = 1e-6;
 
 vec3 evalDisplacedSurface(
@@ -106,6 +106,11 @@ void main() {
     vec3 baseWorldPos = snapToTessellationLattice(
         mix(mix(teWorldPos[0], teWorldPos[1], u),
         mix(teWorldPos[3], teWorldPos[2], u), v));
+
+    if (teNatural[0] >= 0.5)
+        baseWorldPos = gatherAtFolds(
+            baseWorldPos, origin, tangentA, tangentB,
+            sizeASub, sizeBSub, cellsPerEntry, teEdgeLow[0], teEdgeHigh[0]);
 
     float nearStrength = getDetailStrength(baseWorldPos);
 

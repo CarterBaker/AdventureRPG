@@ -145,7 +145,17 @@ public class LayoutManager extends ManagerPackage {
             long planX,
             long planZ,
             float floorY) {
-        return layoutLotBranch.placeAt(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, floorY);
+        return layoutLotBranch.placeAt(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, floorY, false);
+    }
+
+    public LayoutLotStruct placeLotBuried(
+            LayoutDraftStruct layoutDraftStruct,
+            ConstructHandle constructHandle,
+            int quarterTurns,
+            long planX,
+            long planZ,
+            float floorY) {
+        return layoutLotBranch.placeAt(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, floorY, true);
     }
 
     public LayoutLotStruct placeLotJoined(

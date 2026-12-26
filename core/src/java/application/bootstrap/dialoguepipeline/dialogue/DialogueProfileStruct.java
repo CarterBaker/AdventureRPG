@@ -10,9 +10,10 @@ public class DialogueProfileStruct extends StructPackage {
     /*
      * The one being a talk is held with, as the dialogue models see it: its name, title and profession, the traits it
      * was made with, how strongly it feels each mood right now, what it thinks of whoever is speaking, where its own
-     * morality stands and what the speaker is to it. A resident is copied into one before every turn and what the turn
-     * changed is written back; a trainer scenario is one outright. Mood levels are indexed by mood ID, and the mood it
-     * feels most, once past the threshold, is its dominant mood; none at all leaves it calm.
+     * morality stands, what the speaker is to it and which matters stand between the two. A resident is copied into one
+     * before every turn and what the turn changed is written back; a trainer scenario is one outright. Mood levels are
+     * indexed by mood ID, and the mood it feels most, once past the threshold, is its dominant mood; none at all leaves
+     * it calm.
      */
 
     // Self
@@ -32,6 +33,7 @@ public class DialogueProfileStruct extends StructPackage {
     private float affinity;
     private float morality;
     private short relationID;
+    private long matters;
 
     // Speaker
     private String speakerName;
@@ -75,6 +77,7 @@ public class DialogueProfileStruct extends StructPackage {
         this.affinity = 0f;
         this.morality = 0f;
         this.relationID = EngineSetting.REGISTRY_RESERVED_ID;
+        this.matters = 0L;
 
         // Speaker
         this.speakerName = DialogueSetting.DIALOGUE_TEXT_NONE;
@@ -99,6 +102,7 @@ public class DialogueProfileStruct extends StructPackage {
         this.affinity = otherDialogueProfileStruct.affinity;
         this.morality = otherDialogueProfileStruct.morality;
         this.relationID = otherDialogueProfileStruct.relationID;
+        this.matters = otherDialogueProfileStruct.matters;
 
         // Speaker
         this.speakerName = otherDialogueProfileStruct.speakerName;
@@ -256,6 +260,14 @@ public class DialogueProfileStruct extends StructPackage {
 
     public void setRelationID(short relationID) {
         this.relationID = relationID;
+    }
+
+    public long getMatters() {
+        return matters;
+    }
+
+    public void setMatters(long matters) {
+        this.matters = matters;
     }
 
     public String getSpeakerName() {

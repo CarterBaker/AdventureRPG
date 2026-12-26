@@ -56,6 +56,14 @@ public class ScheduleBlockStruct extends StructPackage {
                 && ageYears >= ageMinYears && ageYears <= ageMaxYears;
     }
 
+    public float getFromHour() {
+        return fromHour;
+    }
+
+    public float getToHour() {
+        return toHour;
+    }
+
     public short[] getActivityIDs() {
         return activityIDs;
     }

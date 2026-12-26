@@ -47,9 +47,7 @@ class ConstructStampBranch extends BranchPackage {
      * placement, those of a chanced part only where the placement drew it. A
      * construct that clears terrain first carves the ground
      * standing inside its footprint down to its lowest block, or underground only
-     * the space it fills; one open to the sky clears every column it tops with air
-     * from there up through the ground, and is cut into the ground, so nothing
-     * solid of it stands in the air above it; its blocks are then laid turned, each
+     * the space it fills; its blocks are then laid turned, each
      * block slot taking the block of the architecture building it, if that fills
      * the slot, orientation and sub-block mask alike, a foundation is filled from
      * the lowest solid block of every column that reaches its ground layer down to
@@ -141,9 +139,6 @@ class ConstructStampBranch extends BranchPackage {
         if (constructHandle.isClearTerrain())
             clearFootprint(chunkCoordinate, subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns);
 
-        if (constructHandle.getOpenTopOffsetY() != null)
-            openToSky(chunkCoordinate, subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns);
-
         long laidParts = drawParts(constructHandle, worldHandle.getSeed(), anchorX, anchorZ);
 
         layBlocks(
@@ -226,39 +221,6 @@ class ConstructStampBranch extends BranchPackage {
         }
     }
 
-    private void openToSky(
-            long chunkCoordinate,
-            SubChunkInstance[] subChunks,
-            ConstructHandle constructHandle,
-            long relativeX,
-            long relativeZ,
-            int anchorY,
-            int quarterTurns) {
-
-        int[] openTopOffsetY = constructHandle.getOpenTopOffsetY();
-        int minOffsetX = constructHandle.getMinOffsetX();
-        int minOffsetZ = constructHandle.getMinOffsetZ();
-        int width = constructHandle.getMaxOffsetX() - minOffsetX + 1;
-
-        for (int column = 0; column < openTopOffsetY.length; column++) {
-
-            if (openTopOffsetY[column] == WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY)
-                continue;
-
-            int offsetX = minOffsetX + column % width;
-            int offsetZ = minOffsetZ + column / width;
-            long localX = relativeX + ConstructPlacementUtility.rotateX(offsetX, offsetZ, quarterTurns);
-            long localZ = relativeZ + ConstructPlacementUtility.rotateZ(offsetX, offsetZ, quarterTurns);
-
-            if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize)
-                continue;
-
-            ChunkWriteUtility.clearColumn(subChunks, (int) localX, anchorY + openTopOffsetY[column] + 1,
-                    worldGenerationManager.getColumnSurfaceTopY(chunkCoordinate, (int) localX, (int) localZ),
-                    (int) localZ);
-        }
-    }
-
     // Blocks \\
 
     private void layBlocks(
@@ -322,7 +284,6 @@ class ConstructStampBranch extends BranchPackage {
         short[] blockSlotIDs = constructHandle.getBlockSlotIDs();
 
         boolean foundation = constructHandle.hasFoundation();
-        boolean cut = constructHandle.getOpenTopOffsetY() != null;
 
         for (int i = firstBlock; i < endBlock; i++) {
 
@@ -334,12 +295,6 @@ class ConstructStampBranch extends BranchPackage {
 
             int worldY = anchorY + offsetY[i];
             DynamicGeometryType geometry = blockGeometry[i];
-
-            if (cut && geometry != DynamicGeometryType.NONE
-                    && worldY > worldGenerationManager.getColumnGroundHeight(
-                            chunkCoordinate, (int) localX, (int) localZ)
-                    && readBlock(subChunks, (int) localX, worldY, (int) localZ) == EngineSetting.REGISTRY_RESERVED_ID)
-                continue;
 
             ChunkWriteUtility.writeBlock(
                     subChunks, (int) localX, worldY, (int) localZ,

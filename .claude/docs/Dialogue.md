@@ -99,6 +99,8 @@ A line is `{"text", "weight", "when"}`. Its text may hold:
 - `<player>`, `<name>`, `<title>`, `<subject>`, `<given>`: what the being calls the speaker (§4, Nicknames), the
   being's name, its profession's title, the word that raised the topic, and the name the speaker gave for itself (the
   speaker's name when it gave none).
+- `<bill>`, `<want>`, `<charge>`, `<way>` and the other values of the business between the two (`DialogueValue`),
+  filled in before the turn (`Shop.md`, `Law.md`, `Quest.md`, `Rank.md`).
 
 A line naming `<subject>` is only said once a topic was raised; one expanding `{topic}` only of a topic the being
 knows. Lines end without a closing stop where a reply adds one; the polish drops a doubled stop.
@@ -107,7 +109,7 @@ knows. Lines end without a closing stop where a reply adds one; the polish drops
 
 `traits` (all held), `not_traits` (none held), `moods` (dominant mood one of; `calm` for none), `professions` (one
 of), `relations` (one of; `stranger` for none), `affinity_min`, `affinity_max`, `topic` (`any`, `none`, `known`,
-`unknown`). Words, lines, replies and topics all take it.
+`unknown`), `matters` (all stand between the two), `not_matters` (none does). Words, lines, replies and topics all take it.
 
 **Wordless beings.** A being with a `wordless` trait (a beast) is only ever given a reply or a topic whose `when`
 names a wordless trait. Beasts therefore answer only in the replies written for them, and know no topics.
@@ -207,9 +209,8 @@ between two replies is strong.
     and the sea empty, and only while it lives (its age drawn within its living's as its span starts). Every
     `NPC_LIFE_CHECK_SECONDS` everyone whose way comes within `NPC_ROAM_SPAWN_BLOCKS` of a player comes in where no
     player sees it, on dry ground of a chunk that has generated, as a roamer (`NpcHouseholdRole.ROAMER`), and walks
-    after its way a little ahead of now; it leaves unseen once its span or life is over, no player is within
-    `NPC_ROAM_LEAVE_BLOCKS`, or it has strayed past `NPC_RESYNC_BLOCKS` from its way (held up while watched), coming in
-    again where its way has it. Where it stood on any earlier day, and so where it came from, is the same way read then;
+    along its way, from the spot of open ground nearest it at each window to the next (`resolvePost`); it leaves unseen
+    once its span or life is over or no player is within `NPC_ROAM_LEAVE_BLOCKS`. Where it stood on any earlier day, and so where it came from, is the same way read then;
     nothing is worked out about its past until something asks. Starter content: the Wanderer (villagers), Peddler,
     Adventurer and Outlaw (bandits, hostile to strangers) livings, the Adventurer, Bandit and Peddler NPCs.
   - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own tenures' people at home, and everyone who
@@ -242,16 +243,26 @@ between two replies is strong.
   sets it back where it stood once done, a held thing's own clip (an instrument's playing on the being's rig) kept with
   when the activity names none. The thing used is the one of the tag that serves the being (for `parents_bed`, one of
   the two who bore it), else one serving no one in particular; `beside` and `hand` are not kept without one. The
-  resident lives its day while loaded as any game's NPC keeps a schedule, never placed by the formula while seen: it
-  walks there on its own feet, never in the activity's stance, takes the activity up only once within reach (settled
-  onto what it rests on once, as it sits or lies down) and walks back whenever it finds itself more than
-  `NPC_ACTIVITY_STRAY_BLOCKS` past its reach. One coming into the world is stood where its day has it now, on the
-  ground the world generated nearest the plan's height (`WorldPositionUtility.findStandingHeight` within
-  `NPC_GROUND_REACH_BLOCKS`, waiting while that ground has not generated); one no player sees that has strayed past
-  `NPC_RESYNC_BLOCKS` from where its day has it (`NpcRoutineBranch.resync`, every `NPC_LIFE_CHECK_SECONDS`) is stood
-  there again the same way, so what was held up while watched meets its formula unseen. Wandering draws a
-  point for every `NPC_WANDER_WINDOW_SECONDS` of game time by the identity. An NPC with no schedule wanders about its
-  spot. The Preview read-out names what the resident faced is doing.
+  day is never run (owner's rule, `Population.md`): `NpcRoutineBranch.resolveStation` answers for any window of it, past
+  or to come, and `NpcJourneyBranch` works out one leg at a time from that.
+  - A day is cut into windows, `NPC_WINDOWS_PER_HOUR` to a calendar hour. A **station** is a stretch of windows kept at
+    one activity. A **leg** is the walk from where the station before left the being to its next post, along the way
+    `PathfindingManager.findWay` finds, which is the same for the same ground whoever looks. It sets out when the
+    station begins and takes as long as the way is long, so where a being is at any second is read off its clock.
+  - Wandering is a leg to every window, to a column drawn by the identity among those the being can reach there, setting
+    out a drawn while into the window. Standing somewhere is one leg. A thing carried in the hand is fetched on the way
+    and set back on the way out.
+  - One coming into the world is stood at its place on the leg it is on, at once, before anybody can see it. While on
+    screen it is only carried along the leg (`MovementManager.carry`): no physics, no steering, no search.
+  - Whatever a player does lets it go (`NpcRoutineBranch.release`). Calm again it walks from where it was left to where
+    its day has it now, or is stood there once nobody can see it (`NpcJourneyBranch.resync`, every
+    `NPC_LIFE_CHECK_SECONDS`). A clock moved by hand stands everybody afresh.
+  - A shut door is part of a way: `NpcDoorBranch` swings it ajar as somebody comes to it and shuts it behind them, and
+    nothing of that is saved. Furniture that leaves no way at all is squeezed past; a wall only when no way exists.
+  - Ground that is not all in the world yet, with everything standing on it, keeps a being out until it is. Beings and
+    furniture therefore come in at the `ITEM_STAND_DATA` stage, well past where they are drawn (`WorldPipeline.md`).
+  - Residents chat with each other as their days bring them together and walk on when their days say so.
+  - An NPC with no schedule wanders about its spot. The Preview read-out names what the resident faced is doing.
 - **Possessions** (`NpcPossessionBranch`, `possessions/`, the Possessions schema). What every home's household keeps is
   a ledger of needs and the things that met them, derived from the home's tenures, the world's seed and the calendar
   like everything else and never saved; nothing about any one kind of thing is code. A home's NPC names the
@@ -335,7 +346,9 @@ All of this is on `DispositionHandle` (per being) and read into a `DialogueProfi
 ## 6. Actions
 
 A reply's `action`: `none`, `leave` (ends the talk), `attack` (the resident turns on the speaker), `flee` (it runs
-from them for as long as they stay its foe) and `rename` (it calls the speaker by the name the speaker gave).
+from them for as long as they stay its foe) and `rename` (it calls the speaker by the name the speaker gave); in trade `pay`,
+`haggle`, `accept`, `refuse` and `browse`; at law `atone`, `dismiss` and `defy`; over what somebody needs `ask`,
+`receive`, `receive_gift` and `miss`; over rank and property `raise`, `sell_shop` and `hand_takings`.
 `DialogueAction` holds them; `NpcManager.act(resident, other, exchange)` is the one place they are carried out, for
 the player's talk, a chat between residents and a resident catching a listener alike. A bark's action (`noticed`, `struck`) is not acted on.
 
@@ -450,6 +463,6 @@ Measured on the direct build, 564 words, 32 intents with 467 examples, 80 replie
 
 ## 11. Not yet built
 
-See the owner's handoff file, kept outside the project: quests, crime, affinity, factions, territories, the economy,
+See the owner's handoff file, kept outside the project: factions, territories,
 and last a full dictionary and its tags. Older items from delivery 77: saving
-dispositions, world knowledge in answers, trade, gifts and romance actions, breeding and more content.
+dispositions, romance actions, breeding and more content.

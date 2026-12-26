@@ -40,6 +40,14 @@ public class FacingBranch extends BranchPackage {
         entityStateHandle.setLook(toPitch(facing), wrapDegrees(facingYaw - nextYaw));
     }
 
+    void turn(EntityInstance entityInstance) {
+
+        Vector3 facing = entityInstance.getEntityInputHandle().getFacingDirection();
+
+        entityInstance.getEntityStateHandle().setBodyYaw(toYaw(facing.x, facing.z), 0f);
+        entityInstance.getEntityStateHandle().setLook(toPitch(facing), 0f);
+    }
+
     private float resolveTargetYaw(
             EntityStateHandle entityStateHandle,
             EntityInputHandle entityInputHandle,

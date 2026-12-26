@@ -10,7 +10,8 @@ public class WeatherHandle extends HandlePackage {
      * WeatherManager. A weather may define no clouds at all (clear skies), in
      * which case getCloudCount() is 0. Cloud entries are read by index against
      * the parallel lists on WeatherData. Severity orders a biome's pool so the
-     * weather image grades from calm to stormy.
+     * weather image grades from calm to stormy, by how much cloud covers the
+     * sky, how much falls and how little can be seen through dust and haze.
      */
 
     // Internal
@@ -91,7 +92,8 @@ public class WeatherHandle extends HandlePackage {
     // Severity \\
 
     public float getSeverity() {
-        return weatherData.getCloudCoverage() + weatherData.getPrecipitationIntensity();
+        return weatherData.getCloudCoverage() + weatherData.getPrecipitationIntensity()
+                + 1f - weatherData.getVisibility();
     }
 
     public WeatherGasStruct getGas() {

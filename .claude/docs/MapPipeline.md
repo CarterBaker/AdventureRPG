@@ -15,7 +15,7 @@ the players' markers. `MapPipeline` creates `MapManager` after the world and oce
 
 | Folder | Holds |
 |---|---|
-| `mapmanager/` | `MapManager` (the pyramid, tile pool, views, stale marks, globe tiles), `MapGenerationBranch` (async tile generation on the WorldMap pool), `MapChunkBranch` (real chunk tops over finest tiles), `MapOverlayBranch` (day and night, weather), `MapMarkerBranch` (player markers), `MapTileAsyncContainer` (per-thread tile scratch) |
+| `mapmanager/` | `MapManager` (the pyramid, tile pool, views, stale marks, globe tiles), `MapGenerationBranch` (async tile generation on the WorldMap pool), `MapChunkBranch` (real chunk tops over finest tiles), `MapDaylightBranch` (a flat world's day and night), `MapWeatherBranch` (the weather image and table), `MapMarkerBranch` (player markers), `MapTileAsyncContainer` (per-thread tile scratch) |
 | `map/` | `MapTileInstance` (one pooled tile and its texture), `MapViewStruct` (a window onto the map, owned by its viewer), `MapDrawStruct` (one quad to draw), `MapMarkerStruct` |
 | `util/` | `MapShadeUtility` (one texel's colour, shared by generated tiles and chunk tops) |
 
@@ -25,6 +25,18 @@ Constants: `MapSetting` beside `MapPipeline`, one label to a class in creation o
 
 ## Who owns each operation
 
+- **Weather over the map:** only `MapWeatherBranch`, for whichever planet a view shows. On the WorldMap pool it reads
+  the game's own weather (`ClimateManager.sampleAir`, the biomes, that planet's season) into an image of
+  `MAP_WEATHER_TEXELS` a face, two bytes a texel: the weather's ID and how much of its fall is snow. Each face's outer
+  texels stand on its edges, so neighbouring faces read the same weather there. All faces go at once the first time a
+  planet is shown, once its climate is known, one at a time after, and only once a hundredth of a day has passed, the
+  season turned or a biome changed; a face is uploaded a frame. A table beside it holds what each weather looks like
+  from above.
+  `WorldMapOverlay.glsl` blends the four weathers about a pixel, a few texels apart and frayed by noise except at a
+  face's edge, and cuts the clouds out of the baked cloud noise, turned with the winds since the pass. A pass takes about two seconds of processor time over the pool (1.6 million
+  texels).
+- **Day and night over the map:** on a globe the shader darkens each pixel by the planet's own sun
+  (`ClockManager.resolveGlobeSunDirection`); a flat world reads `MapDaylightBranch`'s grid.
 - **Views:** `MapManager.resolveView(MapViewStruct)` picks the level whose texels match the zoom, requests the tiles,
   and stands a coarser drawn tile in for any still generating. The view's draw list is reused, so resolving allocates
   nothing once grown.

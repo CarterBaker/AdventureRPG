@@ -33,6 +33,7 @@ public class WorldMapStruct extends StructPackage {
     // State
     private final ObjectArrayList<Future<?>> loadFutures;
     private boolean open;
+    private int revision;
     private boolean asked;
     private float idleSeconds;
 
@@ -69,6 +70,10 @@ public class WorldMapStruct extends StructPackage {
 
     public void setOpen(boolean open) {
         this.open = open;
+    }
+
+    public void advanceRevision() {
+        this.revision++;
     }
 
     public void ask() {
@@ -121,6 +126,10 @@ public class WorldMapStruct extends StructPackage {
 
     public ObjectArrayList<Future<?>> getLoadFutures() {
         return loadFutures;
+    }
+
+    public int getRevision() {
+        return revision;
     }
 
     public boolean isGlobe() {

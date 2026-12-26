@@ -6,8 +6,11 @@ import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
+import application.bootstrap.worldpipeline.passage.PassagePathStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
+import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.PassageProfileUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -35,8 +38,8 @@ class LayoutLotBranch extends BranchPackage {
      * A piece joined onto another through their connectors stands exactly where they put it, kept only out of
      * every other lot's volume, so a dungeon's pieces may meet face to face
      * and pass over and under one another, and is buried where its top lies
-     * below the ground at its middle. A piece open to the sky takes all the
-     * height above it as its own and only dry ground.
+     * below the ground at its middle. Where the layout cuts passages it also
+     * keeps out of every one but the end it joins, and under the land.
      */
 
     // Internal
@@ -130,14 +133,15 @@ class LayoutLotBranch extends BranchPackage {
             int quarterTurns,
             long planX,
             long planZ,
-            float floorY) {
+            float floorY,
+            boolean buried) {
 
         if (overlapsLots(layoutDraftStruct, constructHandle, quarterTurns, planX, planZ))
             return null;
 
         return addLot(
                 layoutDraftStruct, constructHandle, quarterTurns, planX, planZ, resolveAnchorY(constructHandle, floorY),
-                false);
+                buried);
     }
 
     LayoutLotStruct placeJoined(
@@ -151,8 +155,9 @@ class LayoutLotBranch extends BranchPackage {
         if (overlapsVolumes(layoutDraftStruct, constructHandle, quarterTurns, planX, originY, planZ))
             return null;
 
-        if (constructHandle.getOpenTopOffsetY() != null
-                && reachesWater(layoutDraftStruct.getWorldHandle(), constructHandle, quarterTurns, planX, planZ))
+        if (!layoutDraftStruct.getPassages().isEmpty()
+                && (!liesUnderLand(layoutDraftStruct, constructHandle, quarterTurns, planX, originY, planZ)
+                || crossesPassage(layoutDraftStruct, constructHandle, quarterTurns, planX, originY, planZ)))
             return null;
 
         double middleX = planX + EngineSetting.HALF_DOUBLE
@@ -246,7 +251,7 @@ class LayoutLotBranch extends BranchPackage {
         double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
         double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
         int minY = originY + constructHandle.getMinOffsetY();
-        int maxY = resolveTopY(constructHandle, originY);
+        int maxY = originY + constructHandle.getMaxOffsetY() + 1;
         ObjectArrayList<LayoutLotStruct> lots = layoutDraftStruct.getLots();
 
         for (int i = 0; i < lots.size(); i++) {
@@ -257,38 +262,88 @@ class LayoutLotBranch extends BranchPackage {
             if (maxX > layoutLotStruct.getMinX() && minX < layoutLotStruct.getMaxX() && maxZ > layoutLotStruct.getMinZ()
                     && minZ < layoutLotStruct.getMaxZ()
                     && maxY > layoutLotStruct.getAnchorY() + otherConstructHandle.getMinOffsetY()
-                    && minY < resolveTopY(otherConstructHandle, layoutLotStruct.getAnchorY()))
+                    && minY < layoutLotStruct.getAnchorY() + otherConstructHandle.getMaxOffsetY() + 1)
                 return true;
         }
 
         return false;
     }
 
-    private boolean reachesWater(
-            WorldHandle worldHandle,
+    private boolean liesUnderLand(
+            LayoutDraftStruct layoutDraftStruct,
             ConstructHandle constructHandle,
             int quarterTurns,
             long planX,
+            int originY,
             long planZ) {
 
-        double minX = planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
-        double maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns);
-        double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
-        double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns);
-        double step = WorldSetting.LAYOUT_LOT_WATER_STEP_BLOCKS;
+        long minX = planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
+        long maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns);
+        long minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
+        long maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns);
+        int lowest = originY + constructHandle.getMaxOffsetY() + WorldSetting.LAYOUT_LOT_COVER_BLOCKS;
 
-        for (double z = minZ; z <= maxZ; z = nextSample(z, maxZ, step))
-            for (double x = minX; x <= maxX; x = nextSample(x, maxX, step))
-                if (probeGround(worldHandle, x, z) == WorldSetting.LAYOUT_GROUND_FLOODED)
-                    return true;
+        for (int i = 0; i < WorldSetting.LAYOUT_LOT_CENTER_SAMPLE; i++)
+            if (probeGround(layoutDraftStruct.getWorldHandle(),
+                    (i & WorldSetting.LAYOUT_LOT_CORNER_BIT_X) == 0 ? minX : maxX,
+                    (i & WorldSetting.LAYOUT_LOT_CORNER_BIT_Z) == 0 ? minZ : maxZ) < lowest)
+                return false;
+
+        return true;
+    }
+
+    private boolean crossesPassage(
+            LayoutDraftStruct layoutDraftStruct,
+            ConstructHandle constructHandle,
+            int quarterTurns,
+            long planX,
+            int originY,
+            long planZ) {
+
+        RoadQueryStruct roadQueryStruct = lotContainer.<LayoutLotAsyncContainer>getInstance().roadQueryStruct;
+        double minX = planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns);
+        double maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1;
+        double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
+        double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
+        int minY = originY + constructHandle.getMinOffsetY();
+        int maxY = originY + constructHandle.getMaxOffsetY();
+        double step = WorldSetting.LAYOUT_LOT_SAMPLE_STEP_BLOCKS;
+        ObjectArrayList<PassagePathStruct> passages = layoutDraftStruct.getPassages();
+
+        for (int i = 0; i < passages.size(); i++) {
+
+            PassagePathStruct passagePathStruct = passages.get(i);
+
+            if (!passagePathStruct.overlaps(minX, minZ, maxX, maxZ))
+                continue;
+
+            boolean joined = joinsEnd(passagePathStruct, minX, maxX, minZ, maxZ);
+
+            for (double z = minZ; z <= maxZ; z = nextSample(z, maxZ, step))
+                for (double x = minX; x <= maxX; x = nextSample(x, maxX, step))
+                    if (PassageProfileUtility.isHollow(passagePathStruct, x, z, minY, maxY, roadQueryStruct)
+                            && !(joined && roadQueryStruct.getAlong() >= passagePathStruct.getCenterline().getLength()
+                                    - step))
+                        return true;
+        }
 
         return false;
     }
 
-    private int resolveTopY(ConstructHandle constructHandle, int originY) {
-        return constructHandle.getOpenTopOffsetY() != null
-                ? EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE
-                : originY + constructHandle.getMaxOffsetY() + 1;
+    private boolean joinsEnd(
+            PassagePathStruct passagePathStruct,
+            double minX,
+            double maxX,
+            double minZ,
+            double maxZ) {
+
+        RoadPathStruct centerlineRoadPathStruct = passagePathStruct.getCenterline();
+        int last = centerlineRoadPathStruct.getPointCount() - 1;
+        double reach = passagePathStruct.getHalfWidthBlocks()[last] + WorldSetting.LAYOUT_LOT_SAMPLE_STEP_BLOCKS;
+        double endX = centerlineRoadPathStruct.getPointX(last);
+        double endZ = centerlineRoadPathStruct.getPointZ(last);
+
+        return endX >= minX - reach && endX <= maxX + reach && endZ >= minZ - reach && endZ <= maxZ + reach;
     }
 
     private boolean crossesObstacle(
@@ -445,6 +500,16 @@ class LayoutLotBranch extends BranchPackage {
             maxZ = Math.max(maxZ, roadPathStruct.getMaxZ());
         }
 
+        for (int i = 0; i < layoutDraftStruct.getPassages().size(); i++) {
+
+            PassagePathStruct passagePathStruct = layoutDraftStruct.getPassages().get(i);
+
+            minX = Math.min(minX, passagePathStruct.getMinX());
+            maxX = Math.max(maxX, passagePathStruct.getMaxX());
+            minZ = Math.min(minZ, passagePathStruct.getMinZ());
+            maxZ = Math.max(maxZ, passagePathStruct.getMaxZ());
+        }
+
         for (int i = 0; i < layoutDraftStruct.getWalls().size(); i++) {
 
             LayoutWallStruct layoutWallStruct = layoutDraftStruct.getWalls().get(i);
@@ -473,6 +538,7 @@ class LayoutLotBranch extends BranchPackage {
                 layoutDraftStruct.getLayoutHandle(),
                 layoutDraftStruct.getArchitectureHandle(),
                 layoutDraftStruct.getPaths().toArray(new RoadPathStruct[0]),
+                layoutDraftStruct.getPassages().toArray(new PassagePathStruct[0]),
                 layoutDraftStruct.getWalls().toArray(new LayoutWallStruct[0]),
                 layoutDraftStruct.getLots().toArray(new LayoutLotStruct[0]),
                 minX, maxX, minZ, maxZ);

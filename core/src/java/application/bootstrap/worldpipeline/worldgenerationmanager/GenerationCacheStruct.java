@@ -120,6 +120,12 @@ public class GenerationCacheStruct extends StructPackage {
         this.veinSlotMaxY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
     }
 
+    // Management \\
+
+    void setFlow(int columnIndex, byte flow) {
+        this.flow[columnIndex] = flow;
+    }
+
     // Store \\
 
     void store(TerrainColumnAsyncContainer terrainColumnAsyncContainer) {

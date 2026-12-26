@@ -1,14 +1,16 @@
 package application.bootstrap.entitypipeline.npc;
 
+import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.lootpipeline.LootSetting;
+import application.bootstrap.shoppipeline.ShopSetting;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 public class NpcHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded NPC definition. Registered and owned by
-     * NpcManager. Delegates all accessors through NpcData.
+     * Persistent reference to a loaded NPC definition. Registered and owned by NpcManager. Delegates all accessors
+     * through NpcData.
      */
 
     // Internal
@@ -102,6 +104,34 @@ public class NpcHandle extends HandlePackage {
 
     public short[] getPossessionIDs() {
         return npcData.getPossessionIDs();
+    }
+
+    public short getShopID() {
+        return npcData.getShopID();
+    }
+
+    public boolean hasShop() {
+        return npcData.getShopID() != ShopSetting.SHOP_NONE;
+    }
+
+    public short[] getRankIDs() {
+        return npcData.getRankIDs();
+    }
+
+    public boolean isRuler() {
+        return npcData.getRuling() > EntitySetting.NPC_RULING_NONE;
+    }
+
+    public int getRuling() {
+        return npcData.getRuling();
+    }
+
+    public boolean hasSlainUnseenDeed() {
+        return npcData.getSlainUnseenDeedID() != EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    public short getSlainUnseenDeedID() {
+        return npcData.getSlainUnseenDeedID();
     }
 
     public NpcBondStruct[] getBonds() {

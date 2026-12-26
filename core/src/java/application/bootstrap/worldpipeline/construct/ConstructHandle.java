@@ -61,6 +61,10 @@ public class ConstructHandle extends HandlePackage {
         return constructData.getRoad();
     }
 
+    public ConstructPassageStruct getPassage() {
+        return constructData.getPassage();
+    }
+
     public int getBlockCount() {
         return constructData.getBlockCount();
     }
@@ -177,10 +181,6 @@ public class ConstructHandle extends HandlePackage {
         return constructData.isClearTerrain();
     }
 
-    public int[] getOpenTopOffsetY() {
-        return constructData.getOpenTopOffsetY();
-    }
-
     public Direction3Vector getFront() {
         return constructData.getFront();
     }
@@ -199,6 +199,10 @@ public class ConstructHandle extends HandlePackage {
 
     public short getHouseholdNpcID() {
         return constructData.getHouseholdNpcID();
+    }
+
+    public short[] getShopIDs() {
+        return constructData.getShopIDs();
     }
 
     public boolean hasHousehold() {

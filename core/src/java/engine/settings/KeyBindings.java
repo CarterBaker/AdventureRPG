@@ -43,6 +43,7 @@ public final class KeyBindings {
 
     // Inventory
     public static Binding INVENTORY = new Binding(InputCode.key(Keys.I));
+    public static Binding NOTEBOOK = new Binding(InputCode.key(Keys.J));
     public static Binding ROTATE_ITEM = new Binding(InputCode.key(Keys.R));
     public static Binding TURN_LEFT = new Binding(InputCode.key(Keys.COMMA));
     public static Binding TURN_RIGHT = new Binding(InputCode.key(Keys.PERIOD));

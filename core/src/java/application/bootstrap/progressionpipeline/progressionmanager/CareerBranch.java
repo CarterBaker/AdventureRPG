@@ -18,20 +18,15 @@ import engine.root.EngineSetting;
 class CareerBranch extends BranchPackage {
 
     /*
-     * Professions for ProgressionManager. markPending() flags a being whose
-     * requirements may have moved; evaluate() then checks each profession it
-     * has not unlocked, once, and unlocks any whose groups it now meets in
-     * full. A profession once unlocked stays unlocked. choose() is how a being
-     * starts out — the profession is unlocked and taken up, and the trades it
-     * starts newcomers with are seeded. switchTo() takes up any unlocked
-     * profession; grant() records that the world itself handed a profession
-     * over, as a captain recruits a guard, for the requirements that ask for
-     * it. resolveRequirementValue() is the one reading of what a requirement
-     * compares, so the character page shows the same progress the check uses,
-     * and describeRequirement() the one wording of what it asks. meetsAny()
-     * answers requirements that unlock something other than a profession,
-     * such as a recipe. restore() unlocks what a save kept, and takes up the
-     * one that was active, seeding nothing.
+     * Professions for ProgressionManager. markPending() flags a being whose requirements may have moved; evaluate()
+     * then checks each profession it has not unlocked, once, and unlocks any whose groups it now meets in full. A
+     * profession once unlocked stays unlocked. choose() is how a being starts out — the profession is unlocked and
+     * taken up, and the trades it starts newcomers with are seeded. switchTo() takes up any unlocked profession;
+     * grant() records that the world itself handed a profession over, as a captain recruits a guard, for the
+     * requirements that ask for it. resolveRequirementValue() is the one reading of what a requirement compares, so the
+     * character page shows the same progress the check uses, and describeRequirement() the one wording of what it asks.
+     * meetsAny() answers requirements that unlock something other than a profession, such as a recipe. restore()
+     * unlocks what a save kept, and takes up the one that was active, seeding nothing.
      */
 
     // Internal
@@ -234,6 +229,12 @@ class CareerBranch extends BranchPackage {
 
         if (active)
             activate(careerHandle, professionID);
+    }
+
+    void grant(EntityInstance entityInstance, short professionID) {
+
+        entityInstance.getCareerHandle().setGranted(professionID, true);
+        markPending(entityInstance);
     }
 
     private void activate(CareerHandle careerHandle, short professionID) {

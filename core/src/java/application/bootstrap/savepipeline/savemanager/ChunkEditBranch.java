@@ -297,6 +297,21 @@ class ChunkEditBranch extends BranchPackage {
         }
     }
 
+    boolean isEdited(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
+
+        WorldHandle worldHandle = chunkInstance.getWorldHandle();
+        GlobeFrameStruct globeFrameStruct = chunkInstance.getFrame();
+        long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(worldHandle, globeFrameStruct.getCanonicalCoordinate());
+
+        synchronized (world2Regions) {
+
+            ChunkEditStruct chunkEditStruct = resolveRegion(worldHandle, chunkCoordinate).getEdits(chunkCoordinate);
+
+            return chunkEditStruct != null && chunkEditStruct.indexOf(toCanonicalCell(
+                    subChunkY, packedXYZ, globeFrameStruct.getTurns())) != EngineSetting.INDEX_NOT_FOUND;
+        }
+    }
+
     double getEditDay(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
 
         WorldHandle worldHandle = chunkInstance.getWorldHandle();

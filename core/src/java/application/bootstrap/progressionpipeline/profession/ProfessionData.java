@@ -6,15 +6,12 @@ import engine.root.DataPackage;
 public class ProfessionData extends DataPackage {
 
     /*
-     * Immutable profession definition loaded from ARPG. A starting profession
-     * can be chosen when a character is made; any other is unlocked by meeting
-     * every requirement of any one of its groups. While active, it adds its
-     * stat bonuses, multiplies how fast the trades it names are learned, and
-     * gives an NPC holding it the weights its attribute points are spent by. A
-     * being taking it up for the first time starts its trades at least at the
-     * starting values named, or at most where those are below zero. A title
-     * may replace the display name for a gender. Owned by ProfessionHandle for
-     * the engine lifetime.
+     * Immutable profession definition loaded from ARPG. A starting profession can be chosen when a character is made;
+     * any other is unlocked by meeting every requirement of any one of its groups. While active, it adds its stat
+     * bonuses, multiplies how fast the trades it names are learned, and gives an NPC holding it the weights its
+     * attribute points are spent by. A being taking it up for the first time starts its trades at least at the starting
+     * values named, or at most where those are below zero. A title may replace the display name for a gender. Owned by
+     * ProfessionHandle for the engine lifetime.
      */
 
     // Identity
@@ -99,6 +96,15 @@ public class ProfessionData extends DataPackage {
                 return titles[i];
 
         return displayName;
+    }
+
+    public boolean hasTitle(short genderID) {
+
+        for (int i = 0; i < titleGenderIDs.length; i++)
+            if (titleGenderIDs[i] == genderID)
+                return true;
+
+        return false;
     }
 
     public boolean isStarting() {

@@ -352,20 +352,35 @@ class TreeSpaceBranch extends BranchPackage {
             int spill = Math.max(0,
                     treeNodeStruct.getMaxRadius() - resolution / EngineSetting.HALVES_PER_WHOLE + resolution
                     - 1) / resolution;
+            int firstX = (int) Math.floor(minX) - rootBlockX - spill;
+            int firstY = (int) Math.floor(minY) - rootBlockY - spill;
+            int firstZ = (int) Math.floor(minZ) - rootBlockZ - spill;
+            int lastX = (int) Math.floor(maxX) - rootBlockX + spill;
+            int lastY = (int) Math.floor(maxY) - rootBlockY + spill;
+            int lastZ = (int) Math.floor(maxZ) - rootBlockZ + spill;
 
-            for (int blockY = (int) Math.floor(minY) - rootBlockY - spill;
-                    blockY <= (int) Math.floor(maxY) - rootBlockY + spill; blockY++)
-                for (int blockZ = (int) Math.floor(minZ) - rootBlockZ - spill;
-                        blockZ <= (int) Math.floor(maxZ) - rootBlockZ + spill; blockZ++)
-                    for (int blockX = (int) Math.floor(minX) - rootBlockX - spill;
-                            blockX <= (int) Math.floor(maxX) - rootBlockX + spill; blockX++) {
+            if ((long) (lastX - firstX + 1) * (lastY - firstY + 1) * (lastZ - firstZ + 1) > treeNodeStruct.getCount()) {
+
+                for (int node = 0; node < treeNodeStruct.getCount(); node++)
+                    if (treeNodeStruct.getX(node) >= firstX && treeNodeStruct.getX(node) <= lastX
+                            && treeNodeStruct.getY(node) >= firstY && treeNodeStruct.getY(node) <= lastY
+                            && treeNodeStruct.getZ(node) >= firstZ && treeNodeStruct.getZ(node) <= lastZ)
+                        addNodeBoxes(treeNodeStruct, node, rootBlockX + treeNodeStruct.getX(node),
+                                rootBlockY + treeNodeStruct.getY(node), rootBlockZ + treeNodeStruct.getZ(node),
+                                minX, minY, minZ, maxX, maxY, maxZ, out);
+
+                continue;
+            }
+
+            for (int blockY = firstY; blockY <= lastY; blockY++)
+                for (int blockZ = firstZ; blockZ <= lastZ; blockZ++)
+                    for (int blockX = firstX; blockX <= lastX; blockX++) {
 
                         int node = treeNodeStruct.findNode(blockX, blockY, blockZ);
 
                         if (node != EngineSetting.INDEX_NOT_FOUND)
                             addNodeBoxes(treeNodeStruct, node, rootBlockX + blockX, rootBlockY + blockY,
-                                    rootBlockZ + blockZ,
-                                    minX, minY, minZ, maxX, maxY, maxZ, out);
+                                    rootBlockZ + blockZ, minX, minY, minZ, maxX, maxY, maxZ, out);
                     }
         }
     }

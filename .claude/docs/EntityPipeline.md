@@ -31,9 +31,9 @@ names.
 | `entitymanager/`, `entity/` | Templates, `EntityInstance`, its input, state and action handles, `EntityRenderSystem` (the one way characters draw) |
 | `playermanager/`, `player/` | `PlayerManager` (per-window player and camera), `FirstPersonBranch`, `CameraShakeBranch`, `PhotoCameraBranch`, `MenuViewBranch`, `PlayerTravelBranch` (players between planets, each one's map kept in memory), the input and gesture systems, `PlayerBufferSystem`; `PlayerCameraInstance`, `PlayerPhotoInstance`, `MenuViewInstance` (per-window state) |
 | `placementmanager/`, `placement/` | `PlacementManager` (the one route an action reaches the world), `BlockBranch`, `SnowBranch` (digging lying snow and taking snowballs), `ItemBranch`, `ItemActionBranch`, `CoverageBranch`, `PlacementPreviewRenderSystem` |
-| `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops), `PathSearchBranch` (A*), `PathStruct` |
+| `pathfindingmanager/`, `pathfinding/` | `PathfindingManager`, `PathTerrainBranch` (where a body stands, climbs, drops, and the doors it may open), `PathSearchBranch` (A*), `PathStruct` |
 | `livingmanager/`, `possessionmanager/`, `activitymanager/`, `schedulemanager/` (and their data folders) | How a being that left home lives, what a household keeps, what a being keeps to, its hours |
-| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine, wander, steer, perception, combat, speech, chat, repair), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
+| `npcmanager/`, `npc/` | `NpcManager`, its branches (life, household, place, stay, roam, possession, routine: what its day has a resident do in any window, journey: the walk through that day, door, steer, perception, combat, speech, chat, repair, keeper: who keeps a shop and waits on its customers, `ShopPipeline.md`; warden: who charges, fines and drives out a wrongdoer, `LawPipeline.md`; need: what people ask a player for, and way: how they tell the way, `QuestPipeline.md`; seat: who rules where, rank: whom they raise, and holding: shops and land they sell and what they put by for the owner, `RankPipeline.md`), `NpcTableStruct` and the other packed tables, `NpcRenderSystem` |
 | Per window (`RuntimeContext` creates them) | `playermanager/InputSystem`, `PlayerSystem`, `PlayerRenderSystem`, `PlayerDiscoverySystem`; `npcmanager/NpcSystem`, `SpeechBubbleSystem`; `placementmanager/PlacementPreviewSystem` |
 | `inventory/`, `progression/`, `statistics/` | The handles an instance carries (worn and held items, conduct and discovery, health and stats); `EquipmentBoxStruct`, `EquipmentAnchorStruct`, `EquipmentBoard` |
 | `util/` | `BoneControlCurveUtility` (a control's monotone curve) |
@@ -81,7 +81,10 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   in `spawnPlayer` and forgotten in `despawnPlayer`. Only the hovered window's player updates.
 - **Actions:** `PlacementManager` is the one route a player's or a resident's action reaches blocks and items; the
   preview resolves the same way the action would.
-- **Ways:** `PathfindingManager.findPath` is the one place a way is found, a capped number of searches a frame.
+- **Ways:** `PathfindingManager` is the one place a way is found, a capped number of searches a frame: `findPath` for a
+  body chasing or fleeing, `findWay` for a leg of a resident's day (further, the same for the same ground, through shut
+  doors, answering whether all the ground was there to read) and `collectGround` for the columns reachable about a
+  place. Furniture too low or too slight to matter is stepped over or round, so nothing small set down moves a way.
 - **Residents:** `NpcManager.spawnResidents` and `despawnResidents` are the one way residents enter and leave the
   world, as their chunk's items do. Who lives where on a day is worked out from identities and the day
   (`NpcLifeBranch`, `NpcHouseholdBranch`), never stored, so a home brings back the same family.
@@ -126,8 +129,11 @@ pathfinding, roaming, possessions, days, then the residents. Keys are `<CLASS>_K
   bonds are drawn with, how many traits it draws, the bond reach and chance, how far off it overhears, how the packed
   tables grow, and the value each table's empty slot holds.
 - **Resident Sight.** How far out NPCs are drawn, square about a player, how far off where a player looks a being
-  still shows, the height of a being's eye, how far up or down its ground is looked for, and how far a being no player
-  sees may stray from where its formula has it.
+  still shows, the height of a being's eye, and how far off a being could still be seen.
+- **Resident Journeys, Resident Doors.** How many windows an hour of a day is cut into, how much further than the crow
+  flies a way is reckoned, how near its leg a being must stand to go on along it, how soon a leg whose ground was
+  missing is tried again, how much a clock may jump before everybody is stood afresh; how near a being comes before a
+  door opens and how long it stays so.
 - **Resident Speech.** How many lines hang over heads and for how long; greeting checks, reach, chance and cooldowns;
   how many chats run at once, how they open, how near, how long apart their lines and how many, and the chance a
   speaker notices a listener.

@@ -22,7 +22,9 @@ applies in full.
 ## Who owns each operation
 
 - **Moving an entity:** only `MovementManager.move`, in its fixed order: liquid contact and ladders, leaps, horizontal
-  movement, swimming or climbing or gravity, collision against vehicles then the world, correction, water state.
+  movement, swimming or climbing or gravity, collision against vehicles then the world, correction, water state. A
+  resident keeping to its day is the one exception: its way is already known to be clear, so `MovementManager.carry`
+  sets it along with its movement state and `turn` faces it, with no physics at all.
 - **A jump:** only `GravityBranch.jump`, with the height already adjusted by `SwimBranch`.
 - **Collision:** only `BlockCollisionBranch`, one axis at a time with a thin skin; solid world items near the move are
   gathered once per move and clamp the same sweep.

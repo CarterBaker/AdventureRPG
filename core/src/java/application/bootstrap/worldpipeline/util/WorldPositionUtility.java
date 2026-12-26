@@ -22,8 +22,7 @@ public class WorldPositionUtility extends EngineUtility {
 
     /*
      * Spawn helpers: picks a random chunk inside a world and finds the nearest
-     * safe standing height in a column, or with findStandingHeight() the
-     * standing height nearest a height asked for. settleChunk() is the one place a
+     * safe standing height in a column. settleChunk() is the one place a
      * chunk-local position that has moved past its chunk's edge is handed to
      * the chunk it now lies in, wrapped around the world. toCanonical() gives
      * a position a grid holds in its chart as the face cell it stands on, its
@@ -156,49 +155,5 @@ public class WorldPositionUtility extends EngineUtility {
         }
 
         return -1;
-    }
-
-    public static int findStandingHeight(
-            ChunkInstance chunkInstance,
-            BlockManager blockManager,
-            int blockX,
-            int totalY,
-            int blockZ,
-            int reach) {
-
-        for (int step = 0; step <= reach * EngineSetting.RADIUS_SIDES; step++) {
-
-            int y = totalY + ((step & 1) == 0 ? -(step >> 1) : (step + 1) >> 1);
-
-            if (isStandable(chunkInstance, blockManager, blockX, y, blockZ))
-                return y;
-        }
-
-        return EngineSetting.INDEX_NOT_FOUND;
-    }
-
-    private static boolean isStandable(
-            ChunkInstance chunkInstance,
-            BlockManager blockManager,
-            int blockX,
-            int totalY,
-            int blockZ) {
-        return totalY > 0 && totalY + 1 < EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE
-                && !isSolid(chunkInstance, blockManager, blockX, totalY, blockZ)
-                && !isSolid(chunkInstance, blockManager, blockX, totalY + 1, blockZ)
-                && isSolid(chunkInstance, blockManager, blockX, totalY - 1, blockZ);
-    }
-
-    private static boolean isSolid(
-            ChunkInstance chunkInstance,
-            BlockManager blockManager,
-            int blockX,
-            int totalY,
-            int blockZ) {
-
-        short blockID = chunkInstance.getSubChunk(totalY / EngineSetting.CHUNK_SIZE)
-                .getBlock(blockX, totalY % EngineSetting.CHUNK_SIZE, blockZ);
-
-        return blockManager.getBlockHandleFromBlockID(blockID).getGeometry() != DynamicGeometryType.NONE;
     }
 }

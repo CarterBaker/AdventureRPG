@@ -2,6 +2,7 @@ package application.bootstrap.calendarpipeline.util;
 
 import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
+import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
 import application.bootstrap.universepipeline.universe.CometStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -47,6 +48,11 @@ public class CelestialUtility extends EngineUtility {
 
     // Orbit \\
 
+    public static double resolveMeanAnomaly(PlanetOrbitStruct planetOrbitStruct, double yearProgress) {
+        return PeriodUtility.wrapFraction(yearProgress - planetOrbitStruct.getPerihelion())
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
+    }
+
     public static double resolveEccentricAnomaly(double meanAnomaly, double eccentricity) {
 
         double eccentricAnomaly = meanAnomaly
@@ -63,6 +69,12 @@ public class CelestialUtility extends EngineUtility {
         return EngineSetting.HALVES_PER_WHOLE_DOUBLE * Math.atan2(
                 Math.sqrt(1.0 + eccentricity) * Math.sin(eccentricAnomaly * EngineSetting.HALF_DOUBLE),
                 Math.sqrt(1.0 - eccentricity) * Math.cos(eccentricAnomaly * EngineSetting.HALF_DOUBLE));
+    }
+
+    public static double resolveSolarLongitude(PlanetOrbitStruct planetOrbitStruct, double eccentricAnomaly) {
+        return resolveTrueAnomaly(eccentricAnomaly, planetOrbitStruct.getEccentricity())
+                + PeriodUtility.wrapFraction(planetOrbitStruct.getPerihelion() - planetOrbitStruct.getEquinox())
+                * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
     }
 
     public static double resolveOrbitDistance(double eccentricAnomaly, double eccentricity) {

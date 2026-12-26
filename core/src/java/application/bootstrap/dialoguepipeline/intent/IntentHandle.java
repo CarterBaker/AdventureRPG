@@ -59,6 +59,10 @@ public class IntentHandle extends HandlePackage {
         return intentData.getMoodShifts();
     }
 
+    public short getDeedID() {
+        return intentData.getDeedID();
+    }
+
     public short[] getReplyIDs() {
         return intentData.getReplyIDs();
     }

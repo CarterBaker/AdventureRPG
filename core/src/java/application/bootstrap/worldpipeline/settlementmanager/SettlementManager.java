@@ -28,24 +28,17 @@ import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 public class SettlementManager extends ManagerPackage {
 
     /*
-     * World generation's single entry point for settlements, the places a
-     * village layout stands up, the dungeons a world places by hand, and the
-     * roads between them. The world is divided into settlement cells; each
-     * holds at most one settlement, placed by hand or grown where its biome
-     * allows an architecture, and neighbouring settlements are joined by
-     * roads east and south. Sites, plans and roads are settled lazily and
-     * cached, so a chunk lays, distant terrain draws, and trees and
-     * self-placing constructs keep off exactly the same layouts. Each
-     * architecture's weighted table of the village layouts it grows is
-     * published in awake(), before any chunk generates. A layout edited live
-     * is rebuilt through LayoutManager, the tables are rebuilt, and the
-     * revision rises so every cell is settled again. The editor may plan any
-     * hand placement afresh, uncached, to preview it before or after it
-     * stands. On a globe the cells are every cube face's own, a chunk asks
-     * for what reaches the place it truly stands, and each layout is laid
-     * into it through the transform from the chunk's chart into the layout's
-     * frame. The game asks which lot a being stands in, so walking into a
-     * construct discovers it.
+     * World generation's single entry point for settlements, the places a village layout stands up, the dungeons a
+     * world places by hand, and the roads between them. The world is divided into settlement cells; each holds at most
+     * one settlement, placed by hand or grown where its biome allows an architecture, and neighbouring settlements are
+     * joined by roads east and south. Sites, plans and roads are settled lazily and cached, so a chunk lays, distant
+     * terrain draws, and trees and self-placing constructs keep off exactly the same layouts. Each architecture's
+     * weighted table of the village layouts it grows is published in awake(), before any chunk generates. A layout
+     * edited live is rebuilt through LayoutManager, the tables are rebuilt, and the revision rises so every cell is
+     * settled again. The editor may plan any hand placement afresh, uncached, to preview it before or after it stands.
+     * On a globe the cells are every cube face's own, a chunk asks for what reaches the place it truly stands, and each
+     * layout is laid into it through the transform from the chunk's chart into the layout's frame. The game asks which
+     * lot a being stands in, so walking into a construct discovers it.
      */
 
     // Internal
@@ -89,9 +82,11 @@ public class SettlementManager extends ManagerPackage {
         create(SettlementLotsBranch.class);
         create(SettlementDungeonBranch.class);
         create(SettlementDungeonStartBranch.class);
+        create(SettlementDungeonPassageBranch.class);
         create(SettlementDungeonGrowBranch.class);
         create(SettlementDungeonEndBranch.class);
         create(SettlementDungeonCapBranch.class);
+        create(SettlementDungeonLotsBranch.class);
         this.settlementPlanBranch = create(SettlementPlanBranch.class);
         create(SettlementLinkBranch.class);
         create(SettlementCacheBranch.class);
@@ -214,6 +209,10 @@ public class SettlementManager extends ManagerPackage {
 
     public long findMender(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
         return settlementWorksBranch.findMender(worldHandle, worldX, worldY, worldZ);
+    }
+
+    public long findSettlement(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
+        return settlementWorksBranch.findSettlement(worldHandle, worldX, worldY, worldZ);
     }
 
     public boolean isClaimedOrFelled(WorldHandle worldHandle, double worldX, double worldZ, double marginBlocks) {

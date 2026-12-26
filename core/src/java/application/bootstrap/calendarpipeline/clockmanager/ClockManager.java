@@ -7,6 +7,7 @@ import application.bootstrap.calendarpipeline.calendarmanager.CalendarManager;
 import application.bootstrap.calendarpipeline.clock.ClockData;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
+import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.universepipeline.planet.PlanetOrbitStruct;
@@ -20,6 +21,8 @@ import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.mathematics.extras.PeriodUtility;
+import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -177,8 +180,6 @@ public class ClockManager extends ManagerPackage {
 
         saveManager.openWorld(worldHandle);
         wireSky(worldHandle, clockHandle);
-        clockHandle.setSeasonCycle(new SeasonCycleStruct(
-                worldHandle.getWorldName(), worldHandle.getSeasons(), calendarHandle));
 
         dayTrackerBranch.assignData(calendarHandle, clockHandle, worldHandle.getSeed());
 
@@ -217,6 +218,8 @@ public class ClockManager extends ManagerPackage {
                 starSystemStruct.resolveBrightness(planetOrbitStruct.getDistance()),
                 starSystemStruct.getLightColor());
         wiredClockHandle.setMoons(worldHandle.getMoons());
+        wiredClockHandle.setSeasonCycle(new SeasonCycleStruct(
+                worldHandle.getWorldName(), worldHandle.getSeasons(), calendarHandle));
     }
 
     private void advanceSky(WorldHandle worldHandle, ClockHandle advancedClockHandle) {
@@ -225,6 +228,27 @@ public class ClockManager extends ManagerPackage {
 
         solarTrackerBranch.advanceOrbit(worldHandle.getOrbit(), obliquity, advancedClockHandle);
         lunarTrackerBranch.advanceOrbits(obliquity, advancedClockHandle);
+    }
+
+    public void resolveGlobeSunDirection(WorldHandle worldHandle, Vector3 out) {
+
+        ClockHandle skyClockHandle = resolveSkyClock(worldHandle);
+
+        CelestialUtility.resolveGlobeDirection(
+                skyClockHandle.getSolarPlace(),
+                CelestialUtility.resolveReferenceSiderealTime(skyClockHandle, worldHandle.getPlanetaryOffset()), out);
+    }
+
+    public double resolveDeclination(WorldHandle worldHandle, double calendarDay) {
+
+        PlanetOrbitStruct planetOrbitStruct = worldHandle.getOrbit();
+        double yearProgress = PeriodUtility.wrapFraction(calendarDay / getDaysPerYear());
+        double longitude = CelestialUtility.resolveSolarLongitude(
+                planetOrbitStruct, CelestialUtility.resolveEccentricAnomaly(
+                        CelestialUtility.resolveMeanAnomaly(planetOrbitStruct, yearProgress),
+                        planetOrbitStruct.getEccentricity()));
+
+        return Math.asin(Math.sin(longitude) * Math.sin(Math.toRadians(worldHandle.getAxialTilt())));
     }
 
     public ClockHandle resolveSkyClock(WorldHandle worldHandle) {
@@ -384,14 +408,9 @@ public class ClockManager extends ManagerPackage {
         return dayTrackerBranch.getDayOfMonthFromDayOfYear(resolveDayOfYear(calendarDay));
     }
 
-    public String getSeasonOfDay(long calendarDay) {
-        return clockHandle.getSeasonCycle().getSeasonNameForDate(
+    public String getSeasonOfDay(WorldHandle worldHandle, long calendarDay) {
+        return resolveSkyClock(worldHandle).getSeasonCycle().getSeasonNameForDate(
                 getMonthOfDay(calendarDay), getDayOfMonthOfDay(calendarDay));
-    }
-
-    public double resolveGameSecondsAt(double calendarDay) {
-        return clockHandle.getGameSecondsElapsed() + (calendarDay - getCalendarDay())
-                * CalendarSetting.MILLIS_PER_REAL_DAY / EngineSetting.MILLIS_PER_SECOND;
     }
 
     public int getYearOfDay(long calendarDay) {

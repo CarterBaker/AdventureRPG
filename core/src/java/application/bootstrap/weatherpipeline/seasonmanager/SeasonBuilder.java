@@ -39,9 +39,6 @@ class SeasonBuilder extends BuilderPackage {
                 WeatherSetting.DEFAULT_SEASON_BASE_WIND_SPEED);
         float windVariance = parseFloat(arpg, WeatherSetting.SEASON_KEY_WIND_VARIANCE,
                 WeatherSetting.DEFAULT_SEASON_WIND_VARIANCE);
-        float prevailingWindDirectionDegrees = parseFloat(
-                arpg, WeatherSetting.SEASON_KEY_PREVAILING_WIND_DIRECTION_DEGREES,
-                WeatherSetting.DEFAULT_SEASON_PREVAILING_WIND_DIRECTION_DEGREES);
         float baseTemperature = parseFloat(arpg, WeatherSetting.SEASON_KEY_BASE_TEMPERATURE,
                 WeatherSetting.DEFAULT_BASE_TEMPERATURE);
         float temperatureVariance = parseFloat(
@@ -56,7 +53,6 @@ class SeasonBuilder extends BuilderPackage {
                 seasonName,
                 baseWindSpeed,
                 windVariance,
-                prevailingWindDirectionDegrees,
                 baseTemperature,
                 temperatureVariance,
                 precipitationChanceScale,

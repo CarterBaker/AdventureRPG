@@ -78,6 +78,7 @@ class ChunkQueueManager extends ManagerPackage {
     private BuildBranch buildBranch;
     private MergeBranch mergeBranch;
     private ItemLoadBranch itemLoadBranch;
+    private ItemStandBranch itemStandBranch;
     private ItemRenderBranch itemRenderBranch;
     private TreeBuildBranch treeBuildBranch;
     private TreeRenderBranch treeRenderBranch;
@@ -107,6 +108,7 @@ class ChunkQueueManager extends ManagerPackage {
     private int maxChunkUnloadsPerFrame;
 
     // Settings
+    private int itemStandDataIndex;
     private int itemRenderDataIndex;
     private int treeDataIndex;
     private int treeRenderDataIndex;
@@ -131,6 +133,7 @@ class ChunkQueueManager extends ManagerPackage {
         this.buildBranch = create(BuildBranch.class);
         this.mergeBranch = create(MergeBranch.class);
         this.itemLoadBranch = create(ItemLoadBranch.class);
+        this.itemStandBranch = create(ItemStandBranch.class);
         this.itemRenderBranch = create(ItemRenderBranch.class);
         this.treeBuildBranch = create(TreeBuildBranch.class);
         this.treeRenderBranch = create(TreeRenderBranch.class);
@@ -163,6 +166,7 @@ class ChunkQueueManager extends ManagerPackage {
         this.maxChunkUnloadsPerFrame = WorldSetting.MAX_CHUNK_UNLOADS_PER_FRAME;
 
         // Settings
+        this.itemStandDataIndex = ChunkData.ITEM_STAND_DATA.index;
         this.itemRenderDataIndex = ChunkData.ITEM_RENDER_DATA.index;
         this.treeDataIndex = ChunkData.TREE_DATA.index;
         this.treeRenderDataIndex = ChunkData.TREE_RENDER_DATA.index;
@@ -499,6 +503,7 @@ class ChunkQueueManager extends ManagerPackage {
             case BUILD -> buildBranch.buildChunk(chunkInstance);
             case MERGE -> mergeBranch.mergeChunk(chunkInstance);
             case ITEM_LOAD -> itemLoadBranch.loadItems(chunkInstance);
+            case ITEM_STAND -> itemStandBranch.standItems(chunkInstance);
             case ITEM_RENDER -> itemRenderBranch.renderItems(chunkInstance);
             case TREE_BUILD -> treeBuildBranch.buildTrees(chunkInstance);
             case TREE_RENDER -> {
@@ -587,10 +592,13 @@ class ChunkQueueManager extends ManagerPackage {
 
     private void clearChunk(long chunkCoordinate, ChunkInstance chunkInstance) {
 
-        if (chunkInstance.getChunkDataSyncContainer().getData()[itemRenderDataIndex]) {
-            worldItemPlacementSystem.pullChunkFromRenderer(chunkCoordinate);
+        boolean[] data = chunkInstance.getChunkDataSyncContainer().getData();
+
+        if (data[itemStandDataIndex])
             npcManager.despawnResidents(chunkCoordinate);
-        }
+
+        if (data[itemRenderDataIndex])
+            worldItemPlacementSystem.pullChunkFromRenderer(chunkCoordinate);
 
         worldRenderManager.removeChunkInstance(chunkCoordinate);
         worldRenderManager.removeChunkTrees(chunkCoordinate);
@@ -702,6 +710,7 @@ class ChunkQueueManager extends ManagerPackage {
             case RENDER_DATA -> QueueOperation.RENDER;
             case BATCH_DATA -> QueueOperation.BATCH;
             case ITEM_DATA -> QueueOperation.ITEM_LOAD;
+            case ITEM_STAND_DATA -> QueueOperation.ITEM_STAND;
             case ITEM_RENDER_DATA -> QueueOperation.ITEM_RENDER;
             case TREE_DATA -> QueueOperation.TREE_BUILD;
             case TREE_RENDER_DATA -> QueueOperation.TREE_RENDER;

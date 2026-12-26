@@ -5,17 +5,14 @@ import engine.root.DataPackage;
 public class NpcData extends DataPackage {
 
     /*
-     * Immutable NPC definition loaded from ARPG: the entity template it walks
-     * the world as, the loot tables it is dressed and armed from as it comes
-     * into the world, the loot table it drops when it falls, how far from its
-     * spot it wanders, the temper it fights with, the profession it holds and
-     * the range of levels a resident of it is drawn from, the traits every
-     * resident of it has, the pool more are drawn from and how many, and the
-     * bonds it holds residents of other NPCs by, the schedule its residents
-     * keep their days by (the reserved ID for none, wandering about their
-     * spot), the tags of the constructs its residents work at, and the
-     * possessions a household of it keeps. Owned by NpcHandle for the engine
-     * lifetime.
+     * Immutable NPC definition loaded from ARPG: the entity template it walks the world as, the loot tables it is
+     * dressed and armed from as it comes into the world, the loot table it drops when it falls, how far from its spot
+     * it wanders, the temper it fights with, the profession it holds and the range of levels a resident of it is drawn
+     * from, the traits every resident of it has, the pool more are drawn from and how many, and the bonds it holds
+     * residents of other NPCs by, the schedule its residents keep their days by (the reserved ID for none, wandering
+     * about their spot), the tags of the constructs its residents work at, the possessions a household of it keeps, the
+     * ranks it can raise others to, how strongly it rules the land about it (nothing for one who does not), and the
+     * deed that killing it unseen is (the reserved ID for none). Owned by NpcHandle for the engine lifetime.
      */
 
     // Identity
@@ -51,6 +48,14 @@ public class NpcData extends DataPackage {
     // Possessions
     private final short[] possessionIDs;
 
+    // Shop
+    private final short shopID;
+
+    // Standing
+    private final short[] rankIDs;
+    private final int ruling;
+    private final short slainUnseenDeedID;
+
     // Constructor \\
 
     public NpcData(
@@ -70,7 +75,11 @@ public class NpcData extends DataPackage {
             NpcBondStruct[] bonds,
             short scheduleID,
             String[] workTags,
-            short[] possessionIDs) {
+            short[] possessionIDs,
+            short shopID,
+            short[] rankIDs,
+            int ruling,
+            short slainUnseenDeedID) {
 
         // Identity
         this.npcName = npcName;
@@ -104,6 +113,14 @@ public class NpcData extends DataPackage {
 
         // Possessions
         this.possessionIDs = possessionIDs;
+
+        // Shop
+        this.shopID = shopID;
+
+        // Standing
+        this.rankIDs = rankIDs;
+        this.ruling = ruling;
+        this.slainUnseenDeedID = slainUnseenDeedID;
     }
 
     public short getScheduleID() {
@@ -116,6 +133,22 @@ public class NpcData extends DataPackage {
 
     public short[] getPossessionIDs() {
         return possessionIDs;
+    }
+
+    public short getShopID() {
+        return shopID;
+    }
+
+    public short[] getRankIDs() {
+        return rankIDs;
+    }
+
+    public int getRuling() {
+        return ruling;
+    }
+
+    public short getSlainUnseenDeedID() {
+        return slainUnseenDeedID;
     }
 
     // Accessible \\

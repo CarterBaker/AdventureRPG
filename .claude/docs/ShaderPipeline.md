@@ -142,3 +142,9 @@ Every value a shader reads has one clear source and passes through clean; no val
 - **An `ENGINE_` token names a real field.** A token no listed Setting class holds, one two classes hold, or a
   non-finite value throws as the program compiles; rename the field and every token together.
 - **Several descriptors may share one stage file.** Changing a shared stage (`util/`) changes every program naming it.
+- **The block bevel has two radii and they move together** (`surface/includes/Bevel.glsl`). Vertices stand every quarter
+  block, so a bevel has one row of them on its edge and one behind it. `gatherAtFolds` slides that second row to
+  `BEVEL_ROW_DISTANCE`, just past `BEVEL_RADIUS` by more than the step the normal is measured over
+  (`HEIGHT_FD_EPSILON_BLOCKS`): any nearer and the row's normal tips into the curve, and the whole face shades round
+  again. Keep the row over an eighth of a block from the edge, where `SnowGround.glsl` still reads the right column.
+  Anything that moves a vertex must read only the sub-blocks around it, never the patch, or seams open.

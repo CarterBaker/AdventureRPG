@@ -1,36 +1,31 @@
 package application.bootstrap.entitypipeline.pathfindingmanager;
 
 import application.bootstrap.entitypipeline.EntitySetting;
-import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
-import application.bootstrap.worldpipeline.world.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
-import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Coordinate3Long;
 import engine.util.mathematics.extras.Direction2Vector;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 
 class PathSearchBranch extends BranchPackage {
 
     /*
-     * A* over PathTerrainBranch's columns for PathfindingManager. A node is a
-     * column and the layer a body stands on there; from each it steps into
-     * the eight columns around it, onto whatever floor it can climb to or drop
-     * onto, and cuts a corner only on level ground with both sides of the
-     * corner open to it. A step costs its length, more for every layer it
-     * climbs and a little for every layer it drops, and the search leans toward
-     * its goal by PATH_HEURISTIC_WEIGHT, trading a slightly longer way for far
-     * fewer nodes. It opens at most PATH_NODE_LIMIT nodes within
-     * PATH_SEARCH_RADIUS_BLOCKS of the start; a search that runs out first
-     * keeps the way to the node that came nearest the goal, so a far goal is
-     * walked toward a stretch at a time. The way is written into the
-     * PathStruct without the waypoints along a straight level run, leaving
-     * only where it turns, climbs or drops. Every node array, the heap and the
-     * node index are kept and reused, so a search allocates nothing.
+     * A* over PathTerrainBranch's columns for PathfindingManager. A node is a column and the layer a body stands on
+     * there; from each it steps into the eight columns around it, onto whatever floor it can climb to or drop onto, and
+     * cuts a corner only on level ground with both sides of the corner open to it. A step costs its length, more for
+     * every layer it climbs and a little for every layer it drops, and the search leans toward its goal by
+     * PATH_HEURISTIC_WEIGHT, trading a slightly longer way for far fewer nodes. It opens at most PATH_NODE_LIMIT nodes
+     * within PATH_SEARCH_RADIUS_BLOCKS of the start; a search that runs out first keeps the way to the node that came
+     * nearest the goal, so a far goal is walked toward a stretch at a time. The way is written into the PathStruct
+     * without the waypoints along a straight level run, leaving only where it turns, climbs, drops or goes through a
+     * door. collect() spreads over the same steps from one column with no goal at all, nearest first, and lists every
+     * column reached that a body can stand on. Every node array, the heap and the node index are kept and reused, so a
+     * search allocates nothing.
      */
 
     // Internal
@@ -62,10 +57,14 @@ class PathSearchBranch extends BranchPackage {
     private int goalX;
     private int goalLayer;
     private int goalZ;
+    private int goalRadius;
+    private int goalLayers;
 
     // Start
     private int startX;
     private int startZ;
+    private int searchRadius;
+    private int dropLayers;
 
     // Internal \\
 
@@ -105,35 +104,37 @@ class PathSearchBranch extends BranchPackage {
 
     // Search \\
 
-    void search(
-            EntityInstance entityInstance,
-            long goalChunkCoordinate,
+    boolean search(
+            WorldHandle worldHandle,
+            float height,
+            long frameChunkCoordinate,
+            float startPositionX,
+            float startPositionY,
+            float startPositionZ,
             float goalPositionX,
             float goalPositionY,
             float goalPositionZ,
+            int radius,
+            int layers,
+            int nodeLimit,
+            boolean squeezing,
             PathStruct pathStruct) {
 
-        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
-        long frameChunkCoordinate = worldPositionStruct.getChunkCoordinate();
-        long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                entityInstance.getWorldHandle(),
-                frameChunkCoordinate,
-                goalChunkCoordinate);
-        Vector3 position = worldPositionStruct.getPosition();
-        Vector3 size = entityInstance.getSize();
-        float frameGoalX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + goalPositionX;
-        float frameGoalZ = Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + goalPositionZ;
-
-        startX = (int) Math.floor(position.x + size.x * EngineSetting.HALF);
-        startZ = (int) Math.floor(position.z + size.z * EngineSetting.HALF);
-        goalX = (int) Math.floor(frameGoalX);
+        startX = (int) Math.floor(startPositionX);
+        startZ = (int) Math.floor(startPositionZ);
+        searchRadius = squeezing ? EntitySetting.PATH_SQUEEZE_RADIUS_BLOCKS : EntitySetting.PATH_SEARCH_RADIUS_BLOCKS;
+        dropLayers = EntitySetting.PATH_SCRAMBLE_LAYERS;
+        goalX = (int) Math.floor(goalPositionX);
         goalLayer = toLayer(goalPositionY);
-        goalZ = (int) Math.floor(frameGoalZ);
+        goalZ = (int) Math.floor(goalPositionZ);
+        goalRadius = radius;
+        goalLayers = layers;
 
-        int startLayer = toLayer(position.y);
+        int startLayer = toLayer(startPositionY);
 
-        pathStruct.begin(frameChunkCoordinate, frameGoalX, frameGoalZ);
-        pathTerrainBranch.begin(entityInstance, startX, startLayer, startZ);
+        pathStruct.begin(frameChunkCoordinate, goalPositionX, goalPositionZ);
+        pathTerrainBranch.begin(worldHandle, height, frameChunkCoordinate, startX, startLayer, startZ, searchRadius,
+                squeezing);
         reset();
 
         int best = open(startX, startLayer, startZ, EntitySetting.PATH_NODE_NONE, 0f);
@@ -141,7 +142,7 @@ class PathSearchBranch extends BranchPackage {
         int reached = EntitySetting.PATH_NODE_NONE;
         int expanded = 0;
 
-        while (heapSize > 0 && expanded < EntitySetting.PATH_NODE_LIMIT) {
+        while (heapSize > 0 && expanded < nodeLimit) {
 
             int node = pop();
 
@@ -167,6 +168,71 @@ class PathSearchBranch extends BranchPackage {
         boolean written = write(pathStruct, reachedGoal ? reached : best);
 
         pathStruct.finish(reachedGoal && written);
+
+        return pathTerrainBranch.isReady();
+    }
+
+    boolean collect(
+            WorldHandle worldHandle,
+            float height,
+            long frameChunkCoordinate,
+            Vector3 center,
+            int reach,
+            LongArrayList columns) {
+
+        startX = (int) Math.floor(center.x);
+        startZ = (int) Math.floor(center.z);
+        searchRadius = reach;
+        dropLayers = EntitySetting.PATH_CLIMB_LAYERS;
+        goalX = startX;
+        goalLayer = toLayer(center.y);
+        goalZ = startZ;
+
+        pathTerrainBranch.begin(worldHandle, height, frameChunkCoordinate, startX, goalLayer, startZ, searchRadius,
+                false);
+        reset();
+        columns.clear();
+
+        openGround();
+
+        while (heapSize > 0 && nodeCount < EntitySetting.PATH_NODE_LIMIT) {
+
+            int node = pop();
+            int distanceX = nodeX[node] - startX;
+            int distanceZ = nodeZ[node] - startZ;
+
+            nodeClosed[node] = true;
+
+            if (distanceX * distanceX + distanceZ * distanceZ > reach * reach)
+                continue;
+
+            columns.add(Coordinate3Long.pack(nodeX[node], nodeLayer[node], nodeZ[node]));
+            expand(node);
+        }
+
+        return pathTerrainBranch.isReady();
+    }
+
+    private void openGround() {
+
+        int floor = pathTerrainBranch.resolveFloor(startX, startZ, goalLayer);
+
+        if (floor != EntitySetting.PATH_LAYER_NONE) {
+            open(startX, floor, startZ, EntitySetting.PATH_NODE_NONE, 0f);
+            return;
+        }
+
+        for (int i = 0; i < Direction2Vector.LENGTH; i++) {
+
+            Direction2Vector direction = Direction2Vector.VALUES[i];
+
+            floor = pathTerrainBranch.resolveFloor(startX + direction.x, startZ + direction.y, goalLayer);
+
+            if (floor != EntitySetting.PATH_LAYER_NONE) {
+                open(startX + direction.x, floor, startZ + direction.y, EntitySetting.PATH_NODE_NONE, 0f);
+                return;
+            }
+        }
     }
 
     private void reset() {
@@ -223,12 +289,14 @@ class PathSearchBranch extends BranchPackage {
 
         int nextX = x + direction.x;
         int nextZ = z + direction.y;
-        int radius = EntitySetting.PATH_SEARCH_RADIUS_BLOCKS;
 
-        if (Math.abs(nextX - startX) > radius || Math.abs(nextZ - startZ) > radius)
+        if (Math.abs(nextX - startX) > searchRadius || Math.abs(nextZ - startZ) > searchRadius)
             return EntitySetting.PATH_LAYER_NONE;
 
         int floor = pathTerrainBranch.resolveFloor(nextX, nextZ, layer);
+
+        if (layer - floor > dropLayers)
+            return EntitySetting.PATH_LAYER_NONE;
 
         if (floor > layer && !pathTerrainBranch.hasHeadroom(x, z, layer, floor))
             return EntitySetting.PATH_LAYER_NONE;
@@ -305,9 +373,9 @@ class PathSearchBranch extends BranchPackage {
     }
 
     private boolean isGoal(int node) {
-        return Math.abs(nodeX[node] - goalX) <= EntitySetting.PATH_GOAL_RADIUS_BLOCKS
-                && Math.abs(nodeZ[node] - goalZ) <= EntitySetting.PATH_GOAL_RADIUS_BLOCKS
-                && Math.abs(nodeLayer[node] - goalLayer) <= EntitySetting.PATH_GOAL_LAYER_TOLERANCE;
+        return Math.abs(nodeX[node] - goalX) <= goalRadius
+                && Math.abs(nodeZ[node] - goalZ) <= goalRadius
+                && Math.abs(nodeLayer[node] - goalLayer) <= goalLayers;
     }
 
     // Heap \\
@@ -399,11 +467,13 @@ class PathSearchBranch extends BranchPackage {
         for (int i = startIndex - 1; i >= 0; i--) {
 
             int node = chain[i];
+            WorldItemInstance doorWorldItemInstance = pathTerrainBranch.getDoor(
+                    nodeX[node], nodeLayer[node], nodeZ[node]);
 
-            if (i > 0 && isStraight(chain[i + 1], node, chain[i - 1]))
+            if (i > 0 && doorWorldItemInstance == null && isStraight(chain[i + 1], node, chain[i - 1]))
                 continue;
 
-            if (!pathStruct.addWaypoint(nodeX[node], nodeLayer[node], nodeZ[node]))
+            if (!pathStruct.addWaypoint(nodeX[node], nodeLayer[node], nodeZ[node], doorWorldItemInstance))
                 return false;
         }
 

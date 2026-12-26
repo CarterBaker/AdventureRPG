@@ -21,7 +21,7 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 | `WorldItemBranch` | Every world item a player changed, per world |
 | `WorldMemoryBranch` | The world's memory file: read the first time the world is asked about, held, written with the saves |
 | `UniverseSaveBranch` | The universe's file: the moment its one clock counts from |
-| `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, gear's level, tier, condition and bonuses, look, contents); whatever is as on a new item is left out |
+| `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, whose it is, gear's level, tier, condition and bonuses, look, contents); whatever is as on a new item is left out |
 | `ProgressionArpgBranch` | What a character has become, in its save's `progression` block: level, progress, points, attributes, morality, trades, skills, deeds, professions, by name |
 | `LibrarySaveBranch` | The libraries a player keeps: ships, structures, designs |
 
@@ -41,8 +41,10 @@ character save, a region file, the world items file and the world's memory is a 
   (`CHUNK_EDIT_REGION_CHUNKS`): its block, sub-block mask, orientation (turned to the chunk's canonical axes like the
   mask) and coverage, now and as generation stood it. `getEditDay` answers when a cell was last changed, which melting
   counts from. Prints in snow are never saved.
-- **World memory.** What play changes laid over what code derives, kept once per planet: the day a being that never fell falls on, the day a possession never taken was taken
-  on, the years in which a being's regard for a character it barely knew fades by half and how many times longer the
+- **World memory.** What play changes laid over what code derives, kept once per planet: the
+  day a being that never fell falls on, the day a possession never taken was taken on (a shop's sold good is kept as
+  one, by its good's identity), the day a thing a household lacked was brought to it (`getGivenDay`), what a till gained or gave and the day it is filled again (`getTillChange`,
+  `recordTill`), the wrongs known of (`getCrimes`, only the law pipeline reads or changes them), the shops and land players own (`getHoldings`, `RankPipeline.md`), the years in which a being's regard for a character it barely knew fades by half and how many times longer the
   strongest regard lasts, the regard either way below which it is forgotten, and the years a name a being was asked
   to call a character by is kept once it has forgotten the character.
 

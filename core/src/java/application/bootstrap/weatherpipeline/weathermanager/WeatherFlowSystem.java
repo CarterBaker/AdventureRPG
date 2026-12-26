@@ -2,36 +2,36 @@ package application.bootstrap.weatherpipeline.weathermanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
-import application.bootstrap.weatherpipeline.util.WeatherFlowUtility;
-import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.weatherpipeline.util.WeatherScaleUtility;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.SystemPackage;
 
 class WeatherFlowSystem extends SystemPackage {
 
     /*
-     * Scrolls the static weather image across the world. The offset is a
-     * closed-form function of the world's shared time in game seconds, so the
-     * prevailing kph runs on the same clock as the sun and every player reads
-     * the same weather at the same moment. The shared clock only moves when
-     * the system clock ticks, so the flow keeps its own clock, advanced every
-     * frame by the frame's delta in game seconds and steered gently onto the
-     * shared one; a world switch or a stall past the resync limit snaps it
-     * straight back. Where the image stands on the clock is
-     * WeatherFlowUtility's: the prevailing kph through the world's own scale
-     * and rotation, and a two-wave cross-stream meander so storms do not
-     * always arrive from the same bearing. While the game is paused the flow
-     * stands still; while held it stands wherever it was put, so a recording
-     * replays it, and once let go it snaps back onto the shared clock.
+     * Keeps the day the weather runs on and how far the wind has carried the
+     * clouds over the player. The storms follow from the day alone, so they
+     * come round on the same clock as the sun and every player finds the same
+     * weather at the same moment. The shared clock only moves when the system
+     * clock ticks, so the day keeps its own count, advanced every frame and
+     * steered gently onto the shared one; a stall or a leap past the resync
+     * limit snaps it straight there. The clouds are carried by the wind over
+     * the player's grid, as real wind carries them, through the world's own
+     * scale. While the game is paused both stand still; while held they stand
+     * wherever they were put, so a recording replays them, and once let go
+     * the day snaps back onto the shared clock.
      */
 
     // Internal
     private WorldManager worldManager;
     private ClockManager clockManager;
 
+    // Day
+    private boolean daySynced;
+    private double weatherDay;
+    private double deltaDays;
+
     // Flow
-    private boolean flowSynced;
-    private double flowSeconds;
     private double offsetXBlocks;
     private double offsetZBlocks;
 
@@ -56,43 +56,52 @@ class WeatherFlowSystem extends SystemPackage {
     @Override
     protected void update() {
 
-        if (held || clockManager.isPaused())
-            return;
+        this.deltaDays = 0.0;
 
-        WorldHandle worldHandle = worldManager.getActiveWorld();
-
-        advanceFlowSeconds();
-
-        this.offsetXBlocks = WeatherFlowUtility.resolveOffsetXBlocks(worldHandle, flowSeconds);
-        this.offsetZBlocks = WeatherFlowUtility.resolveOffsetZBlocks(worldHandle, flowSeconds);
+        if (!held && !clockManager.isPaused())
+            advanceDay();
     }
 
-    // Flow Clock \\
+    // Day \\
 
-    private void advanceFlowSeconds() {
+    private void advanceDay() {
 
-        double sharedSeconds = clockManager.getClockHandle().getGameSecondsElapsed();
-        double timeScale = clockManager.getCalendarHandle().getDaysPerDay();
+        double sharedDay = clockManager.getCalendarDay();
         double deltaSeconds = internal.getDeltaTime();
+        double daysPerSecond = clockManager.getCalendarHandle().getDaysPerDay() / WeatherSetting.SECONDS_PER_REAL_DAY;
 
-        this.flowSeconds += deltaSeconds * timeScale;
+        this.deltaDays = deltaSeconds * daysPerSecond;
+        this.weatherDay += deltaDays;
 
-        double drift = sharedSeconds - flowSeconds;
+        double drift = sharedDay - weatherDay;
 
-        if (!flowSynced || Math.abs(drift) > WeatherSetting.WEATHER_FLOW_RESYNC_SECONDS * timeScale) {
-            this.flowSeconds = sharedSeconds;
-            this.flowSynced = true;
+        if (!daySynced || Math.abs(drift) > WeatherSetting.WEATHER_FLOW_RESYNC_SECONDS * daysPerSecond) {
+            this.weatherDay = sharedDay;
+            this.daySynced = true;
             return;
         }
 
-        this.flowSeconds += drift * Math.min(1.0, deltaSeconds * WeatherSetting.WEATHER_FLOW_SYNC_RATE);
+        this.weatherDay += drift * Math.min(1.0, deltaSeconds * WeatherSetting.WEATHER_FLOW_SYNC_RATE);
+    }
+
+    // Flow \\
+
+    void carryFlow(float windX, float windZ) {
+
+        double reach = WeatherScaleUtility.kphToBlocksPerSecond(
+                worldManager.getActiveWorld(), WeatherSetting.WEATHER_FLOW_SPEED_KPH)
+                * WeatherSetting.SECONDS_PER_REAL_DAY * deltaDays;
+
+        this.offsetXBlocks += windX * reach;
+        this.offsetZBlocks += windZ * reach;
     }
 
     // Hold \\
 
-    void holdFlow(double offsetXBlocks, double offsetZBlocks) {
+    void holdFlow(double calendarDay, double offsetXBlocks, double offsetZBlocks) {
 
         this.held = true;
+        this.weatherDay = calendarDay;
         this.offsetXBlocks = offsetXBlocks;
         this.offsetZBlocks = offsetZBlocks;
     }
@@ -100,10 +109,14 @@ class WeatherFlowSystem extends SystemPackage {
     void releaseFlow() {
 
         this.held = false;
-        this.flowSynced = false;
+        this.daySynced = false;
     }
 
     // Accessible \\
+
+    double getWeatherDay() {
+        return weatherDay;
+    }
 
     double getOffsetXBlocks() {
         return offsetXBlocks;

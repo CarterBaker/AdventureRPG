@@ -4,8 +4,11 @@ import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.npc.NpcBondStruct;
+import application.bootstrap.entitypipeline.npc.NpcJourneyStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
@@ -14,6 +17,7 @@ import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.progressionpipeline.trademanager.TradeManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -26,40 +30,31 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class NpcPerceptionBranch extends BranchPackage {
 
     /*
-     * The senses and temper of an NPC for NpcManager, settling each frame what
-     * it is minded to do. A foe is a being that provokes it — whatever last
-     * struck it, or struck one it defends and likes no less than whatever
-     * struck it — or one it thinks so little of
-     * that its opinion, through ProgressionManager, has fallen to its
-     * hostility; one still too young to fight always runs from its foe. It
-     * looks about only when its perception comes due, every
-     * NPC_PERCEPTION_SECONDS jittered so residents spread across frames, for
-     * the nearest such being in its world, still standing, within its sight
-     * and seen, a ray from eye to eye meeting no solid block first; a
-     * provoker comes before every other. A foe is kept while it stays hostile
-     * and within NPC_SIGHT_KEEP_SCALE of its sight, and let go the moment it
-     * falls or leaves the world. A resident led further from home than its
-     * leash gives the fight up, forgets its provocation and walks home,
-     * heeding nothing on the way but a fresh blow. With a foe it fights,
-     * unless its health has fallen to its flee share, when it runs instead.
-     * confront() turns a resident on a being its own words set it against,
-     * and frighten() sets it running from one instead, for as long as that
-     * being stays its foe. bond() binds two residents as either's definition
-     * binds the other's kind, through DialogueManager, when their homes stand
-     * within the bond's reach and a draw for the pair, by both identities and
-     * the world's seed, falls within its chance — never by where either has
-     * wandered or which came into the world first, so the same two are bound
-     * alike every time and a new generation makes bonds of its own — and
-     * overhear() moves a resident's regard
-     * for a speaker by what it heard said to one it thinks well of.
-     * findPlayer() finds the nearest player a resident sees within a reach,
-     * whom it greets or catches listening in, isPlayerWithin() whether any
-     * player stands within a reach of it, isWatched() and isWatchedAt()
-     * whether any player could see it, or someone at a point — near enough to
-     * turn to it, or drawn, looked toward and not hidden behind the world's
-     * blocks — so beings come, go and are stood where their formula has them
-     * only out of every player's sight, and collectPlayers() every player
-     * there is, for whatever looks about them.
+     * The senses and temper of an NPC for NpcManager, settling each frame what it is minded to do. A foe is a being
+     * that provokes it — whatever last struck it, or struck one it defends and likes no less than whatever struck it —
+     * or one it thinks so little of that its opinion, through ProgressionManager, has fallen to its hostility; one
+     * still too young to fight always runs from its foe. It looks about only when its perception comes due, every
+     * NPC_PERCEPTION_SECONDS jittered so residents spread across frames, for the nearest such being in its world, still
+     * standing, within its sight and seen, a ray from eye to eye meeting no solid block first; a provoker comes before
+     * every other. A foe is kept while it stays hostile and within NPC_SIGHT_KEEP_SCALE of its sight, and let go the
+     * moment it falls or leaves the world. A resident led further than its leash from where its day has it gives the
+     * fight up, forgets its provocation and walks back, heeding nothing on the way but a fresh blow. With a foe it
+     * fights, unless its health has fallen to its flee share, when it runs instead. confront() turns a resident on a
+     * being its own words set it against, and frighten() sets it running from one instead, for as long as that being
+     * stays its foe. relent() has everybody after a being give it up, once it has paid for what it did. bond() binds
+     * two residents as either's definition binds the other's kind, through DialogueManager, when their homes stand
+     * within the bond's reach and a draw for the pair, by both identities and the world's seed, falls within its chance
+     * — never by where either has wandered or which came into the world first, so the same two are bound alike every
+     * time and a new generation makes bonds of its own — and overhear() moves a resident's regard for a speaker by what
+     * it heard said to one it thinks well of. findPlayer() finds the nearest player a resident sees within a reach,
+     * whom it greets or catches listening in, isPlayerWithin() whether any player stands within a reach of it,
+     * isWatched() and isWatchedAt() whether any player could see it, or someone at a point — near enough to turn to it,
+     * or drawn, looked toward and not hidden behind the world's blocks — so beings come, go and are stood where their
+     * formula has them only out of every player's sight, and collectPlayers() every player there is, for whatever looks
+     * about them. notices() is what a resident makes out unprompted: awake, it sees what lies before it and nothing
+     * hides, nearer for one who walks softly and is good at it, and hears what moves close by behind its back;
+     * findNoticing() finds the nearest who notices a being and isSomeoneAbout() whether anybody awake is near enough to
+     * have.
      */
 
     // Internal
@@ -71,6 +66,11 @@ class NpcPerceptionBranch extends BranchPackage {
     private DialogueManager dialogueManager;
     private PlayerManager playerManager;
     private RelationManager relationManager;
+    private TradeManager tradeManager;
+    private ActivityManager activityManager;
+
+    // Trades
+    private short stealthTradeID;
 
     // Scratch
     private Vector3 offsetScratch;
@@ -104,6 +104,15 @@ class NpcPerceptionBranch extends BranchPackage {
         this.dialogueManager = get(DialogueManager.class);
         this.playerManager = get(PlayerManager.class);
         this.relationManager = get(RelationManager.class);
+        this.tradeManager = get(TradeManager.class);
+        this.activityManager = get(ActivityManager.class);
+    }
+
+    @Override
+    protected void awake() {
+
+        // Trades
+        this.stealthTradeID = tradeManager.getTradeIDFromTradeName(EntitySetting.NPC_STEALTH_TRADE);
     }
 
     // Perceive \\
@@ -152,13 +161,14 @@ class NpcPerceptionBranch extends BranchPackage {
 
             EntityInstance otherEntityInstance = combatants.get(i);
 
-            if (otherEntityInstance == entityInstance
+            boolean provoker = npcTableStruct.isProvokedBy(resident, otherEntityInstance);
+
+            if (otherEntityInstance == entityInstance || (!provoker && !playerManager.isPlayer(otherEntityInstance))
                     || otherEntityInstance.getWorldHandle() != entityInstance.getWorldHandle()
                     || isDefeated(otherEntityInstance))
                 continue;
 
             float distance = resolveDistanceSquared(resident, otherEntityInstance);
-            boolean provoker = npcTableStruct.isProvokedBy(resident, otherEntityInstance);
 
             if (distance > sight * sight || (nearestProvoker && !provoker))
                 continue;
@@ -167,7 +177,7 @@ class NpcPerceptionBranch extends BranchPackage {
                 continue;
 
             if (!isHostile(resident, otherEntityInstance)
-                    || (!provoker && !isSeen(entityInstance, otherEntityInstance)))
+                    || (!provoker && !notices(resident, otherEntityInstance, sight)))
                 continue;
 
             nearestEntityInstance = otherEntityInstance;
@@ -294,7 +304,7 @@ class NpcPerceptionBranch extends BranchPackage {
         return !blockCastStruct.isHit() || blockCastStruct.getDistance() >= distance;
     }
 
-    private boolean isHostile(int resident, EntityInstance entityInstance) {
+    boolean isHostile(int resident, EntityInstance entityInstance) {
         return npcTableStruct.isProvokedBy(resident, entityInstance)
                 || progressionManager.getOpinion(npcTableStruct.getEntityInstance(resident), entityInstance)
                         <= npcTableStruct.getNpcHandle(resident).getTemperament().getHostility();
@@ -328,9 +338,101 @@ class NpcPerceptionBranch extends BranchPackage {
         return !blockCastStruct.isHit() || blockCastStruct.getDistance() >= distance;
     }
 
+    // Notice \\
+
+    boolean notices(int resident, EntityInstance otherEntityInstance, float sight) {
+
+        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+
+        if (otherEntityInstance == entityInstance || !npcTableStruct.isPlaced(resident) || isAsleep(resident)
+                || otherEntityInstance.getWorldHandle() != entityInstance.getWorldHandle())
+            return false;
+
+        float distance = (float) Math.sqrt(resolveDistanceSquared(resident, otherEntityInstance));
+        EntityState entityState = otherEntityInstance.getEntityStateHandle().getMovementState();
+        boolean quiet = entityState == EntityState.WALKING || entityState == EntityState.IDLE;
+        float stealth = 1f - resolveStealth(otherEntityInstance) * EntitySetting.NPC_NOTICE_STEALTH_SHARE;
+        float seen = quiet ? sight * EntitySetting.NPC_NOTICE_QUIET_SCALE * stealth : sight;
+
+        if (distance > seen || (distance > resolveHearing(entityState) * stealth
+                && !isBefore(entityInstance, distance)))
+            return false;
+
+        return isSeen(entityInstance, otherEntityInstance);
+    }
+
+    private boolean isBefore(EntityInstance entityInstance, float distance) {
+
+        Vector3 facing = entityInstance.getEntityInputHandle().getFacingDirection();
+        float span = (float) Math.sqrt(facing.x * facing.x + facing.z * facing.z);
+
+        return offsetScratch.x * facing.x + offsetScratch.z * facing.z
+                >= EntitySetting.NPC_NOTICE_COSINE * span * distance;
+    }
+
+    private static float resolveHearing(EntityState entityState) {
+        return EntitySetting.NPC_HEAR_BLOCKS * switch (entityState) {
+            case IDLE -> EntitySetting.NPC_HEAR_STILL_SCALE;
+            case WALKING -> EntitySetting.NPC_HEAR_QUIET_SCALE;
+            default -> 1f;
+        };
+    }
+
+    private float resolveStealth(EntityInstance entityInstance) {
+        return entityInstance.getProficiencyHandle().getTrade(stealthTradeID).getValue()
+                / tradeManager.getTradeHandleFromTradeID(stealthTradeID).getMax();
+    }
+
+    boolean isAsleep(int resident) {
+
+        short activityID = npcTableStruct.getActivityID(resident);
+
+        return activityID != EngineSetting.REGISTRY_RESERVED_ID && !npcTableStruct.isWalking(resident)
+                && npcTableStruct.getMind(resident) == NpcMind.CALM
+                && activityManager.getActivityHandleFromActivityID(activityID).isAsleep();
+    }
+
+    int findNoticing(EntityInstance entityInstance) {
+
+        int nearest = EntitySetting.NPC_TABLE_SLOT_NONE;
+        float nearestDistance = Float.POSITIVE_INFINITY;
+
+        for (int i = 0; i < npcTableStruct.getCount(); i++) {
+
+            int resident = npcTableStruct.get(i);
+            float distance = resolveDistanceSquared(resident, entityInstance);
+
+            if (distance >= nearestDistance || npcTableStruct.isFallen(resident)
+                    || !notices(resident, entityInstance, EntitySetting.NPC_NOTICE_BLOCKS))
+                continue;
+
+            nearest = resident;
+            nearestDistance = distance;
+        }
+
+        return nearest;
+    }
+
+    boolean isSomeoneAbout(EntityInstance entityInstance) {
+
+        float reach = EntitySetting.NPC_HEAR_BLOCKS;
+
+        for (int i = 0; i < npcTableStruct.getCount(); i++) {
+
+            int resident = npcTableStruct.get(i);
+
+            if (!npcTableStruct.isFallen(resident) && npcTableStruct.isPlaced(resident) && !isAsleep(resident)
+                    && npcTableStruct.getEntityInstance(resident).getWorldHandle() == entityInstance.getWorldHandle()
+                    && resolveDistanceSquared(resident, entityInstance) <= reach * reach)
+                return true;
+        }
+
+        return false;
+    }
+
     // Standing \\
 
-    private boolean isStanding(int resident, EntityInstance entityInstance) {
+    boolean isStanding(int resident, EntityInstance entityInstance) {
         return entityInstance.getWorldHandle() == npcTableStruct.getEntityInstance(resident).getWorldHandle()
                 && combatManager.isCombatant(entityInstance)
                 && !isDefeated(entityInstance);
@@ -345,13 +447,11 @@ class NpcPerceptionBranch extends BranchPackage {
 
     private boolean isBeyondLeash(int resident) {
 
+        NpcJourneyStruct npcJourneyStruct = npcTableStruct.getJourney(resident);
+        Vector3 goal = npcJourneyStruct.getGoal();
         Vector3 offset = npcSteerBranch.resolveOffset(
-                npcTableStruct.getEntityInstance(resident),
-                npcTableStruct.getHomeChunkCoordinate(resident),
-                npcTableStruct.getHomeX(resident),
-                npcTableStruct.getHomeY(resident),
-                npcTableStruct.getHomeZ(resident),
-                offsetScratch);
+                npcTableStruct.getEntityInstance(resident), npcJourneyStruct.getFrameChunkCoordinate(), goal.x, goal.y,
+                goal.z, offsetScratch);
         float leash = npcTableStruct.getNpcHandle(resident).getTemperament().getLeashBlocks();
 
         return offset.x * offset.x + offset.z * offset.z > leash * leash;
@@ -404,6 +504,7 @@ class NpcPerceptionBranch extends BranchPackage {
         EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
 
         if (entityInstance == sourceEntityInstance || entityInstance == victimEntityInstance
+                || !npcTableStruct.isPlaced(resident)
                 || !npcTableStruct.getNpcHandle(resident).getTemperament().isDefends())
             return;
 
@@ -420,6 +521,12 @@ class NpcPerceptionBranch extends BranchPackage {
                 entityInstance, sourceEntityInstance, -share * ProgressionSetting.AFFINITY_PER_WOUND
                 * EntitySetting.NPC_DEFEND_AFFINITY_SHARE);
         take(resident, sourceEntityInstance);
+    }
+
+    void relent(EntityInstance entityInstance) {
+        for (int i = 0; i < npcTableStruct.getCount(); i++)
+            if (npcTableStruct.getFoe(npcTableStruct.get(i)) == entityInstance)
+                giveUp(npcTableStruct.get(i));
     }
 
     // Talk \\
@@ -501,6 +608,7 @@ class NpcPerceptionBranch extends BranchPackage {
         float earshot = EntitySetting.NPC_EARSHOT_BLOCKS;
 
         if (entityInstance == speakerEntityInstance || entityInstance == listenerEntityInstance
+                || !npcTableStruct.isPlaced(resident)
                 || resolveDistanceSquared(resident, listenerEntityInstance) > earshot * earshot)
             return;
 
@@ -543,6 +651,33 @@ class NpcPerceptionBranch extends BranchPackage {
                 offsetScratch);
 
         return offset.x * offset.x + offset.z * offset.z;
+    }
+
+    float resolveAnimationSeconds(int resident, ObjectArrayList<EntityInstance> players) {
+
+        if (npcTableStruct.getMind(resident) != NpcMind.CALM)
+            return 0f;
+
+        float seconds = EntitySetting.NPC_ANIMATION_SECONDS_MAX;
+
+        for (int i = 0; i < players.size(); i++) {
+
+            EntityInstance entityInstance = players.get(i);
+
+            if (entityInstance.getWorldHandle() != npcTableStruct.getEntityInstance(resident).getWorldHandle())
+                continue;
+
+            float distance = (float) Math.sqrt(resolveDistanceSquared(resident, entityInstance));
+            Vector3 look = entityInstance.getEntityInputHandle().getFacingDirection();
+            boolean behind = distance > EntitySetting.NPC_ANIMATION_NEAR_BLOCKS
+                    && -(offsetScratch.x * look.x + offsetScratch.z * look.z) < 0f;
+
+            if (!behind)
+                seconds = Math.min(seconds, Math.max(0f, distance - EntitySetting.NPC_ANIMATION_NEAR_BLOCKS)
+                        * EntitySetting.NPC_ANIMATION_SECONDS_PER_BLOCK);
+        }
+
+        return seconds;
     }
 
     private float resolvePerceptionSeconds(int resident) {

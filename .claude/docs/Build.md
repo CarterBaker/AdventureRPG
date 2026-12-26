@@ -90,7 +90,8 @@ cd assets && xvfb-run -a java -XX:+UseZGC -XX:+ZGenerational -cp "$S/out:$N/nati
 After the kernel variants it flies a camera over the starting world (`FlightBenchmarkEngine`,
 `FlightBenchmarkContext`, `FlightBenchmarkSystem`; the contexts under `application/runtime/benchmark/`, the systems in
 `worldpipeline/worldstreammanager/`, their constants `WorldSetting`'s): the main menu closed, the player set down on
-the start column (`WorldSetting.BENCHMARK_FLIGHT_START_*`), the free camera raised to a fixed
+the start column (`WorldSetting.BENCHMARK_FLIGHT_START_*`, over a walled town, so the flight crosses houses, walls,
+furnishings and people and not empty hills), the free camera raised to a fixed
 height once the player's position is verified, a settle of `BENCHMARK_FLIGHT_SETTLE_FRAMES` frames, then
 `BENCHMARK_FLIGHT_MEASURED_FRAMES` frames moving a fixed step each frame (fixed distance, not fixed time, so every run
 streams the same ground). It prints the whole frame's median, 95th and 99th percentile and longest time in

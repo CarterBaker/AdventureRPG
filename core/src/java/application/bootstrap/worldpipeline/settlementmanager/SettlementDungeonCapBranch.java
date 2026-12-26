@@ -7,8 +7,8 @@ class SettlementDungeonCapBranch extends BranchPackage implements SettlementStep
 
     /*
      * Async — the dungeon cap part: the piece its role draws, a wall or
-     * collapsed passage, joins at every closed exit, so no doorway opens onto
-     * nothing.
+     * collapsed passage, joins at every doorway still closed, so none opens
+     * onto nothing.
      */
 
     // Internal
@@ -28,8 +28,8 @@ class SettlementDungeonCapBranch extends BranchPackage implements SettlementStep
 
         settlementDungeonBranch.closeOpen(scratch);
 
-        for (int i = 0; i < scratch.closedLots.size(); i++)
-            settlementDungeonBranch.join(scratch, scratch.closedLots.get(i), scratch.closedConnectors.getInt(i),
-                    layoutStepStruct.getRole());
+        for (int i = 0; i < scratch.closedExits.size(); i++)
+            if (scratch.closedExits.get(i).isDoorway())
+                settlementDungeonBranch.join(scratch, scratch.closedExits.get(i), layoutStepStruct.getRole());
     }
 }

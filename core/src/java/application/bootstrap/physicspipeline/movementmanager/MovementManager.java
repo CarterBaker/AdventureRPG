@@ -20,7 +20,10 @@ public class MovementManager extends ManagerPackage {
      * stride back may start a ledge climb through LedgeBranch, and a climb under way moves the entity along its own
      * path in place of every stroke, fall and wave until it stands on the ledge. Vehicles are reached through
      * VehicleRiderSystem, which sweeps every move through their decks and keeps whoever rides them. fly() is the
-     * physics-free path for free cameras, and face() turns a body without moving it. writeMovementState() is the one
+     * physics-free path for free cameras, and face() turns a body without moving it, turn() all at once. carry() moves
+     * a body on its feet by a step already known to be clear, as whoever follows a way laid beforehand takes: nothing
+     * is swept, falls or drags, while its stride, its sound and its marks in the snow stay those of any walker.
+     * writeMovementState() is the one
      * place an entity's input decides how it moves on the ground, whoever drives it.
      */
 
@@ -209,6 +212,31 @@ public class MovementManager extends ManagerPackage {
 
     public void face(EntityInstance entityInstance) {
         facingBranch.update(entityInstance);
+    }
+
+    public void turn(EntityInstance entityInstance) {
+        facingBranch.turn(entityInstance);
+    }
+
+    public void carry(EntityInstance entityInstance, Vector3 step) {
+
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        boolean heardAirborne = entityStateHandle.isHeardAirborne();
+        float deltaTime = internal.getDeltaTime();
+
+        movement.set(step);
+        gravityBranch.land(entityInstance);
+        writeMovementState(entityInstance, false, false);
+        snowTreadBranch.sense(entityInstance);
+
+        if (deltaTime > 0f)
+            entityStateHandle.getHorizontalVelocity().set(step.x / deltaTime, step.z / deltaTime);
+
+        applyMovement(entityInstance);
+        naturalGroundOffsetBranch.update(entityInstance, snowTreadBranch.getRise());
+        facingBranch.update(entityInstance);
+        snowTreadBranch.update(
+                entityInstance, movementSoundBranch.update(entityInstance, false, false, false, false), heardAirborne);
     }
 
     public void resolveFlight(EntityInstance entityInstance, Vector3 out) {

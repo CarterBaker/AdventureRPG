@@ -45,7 +45,8 @@ class PlayerSaveBranch extends BranchPackage {
      * inventory records the item in every filled equipment box, how many a stack
      * holds, the boxes left hidden, and — for any container item — everything
      * packed inside it with where it rests, however deeply nested. The discoveries
-     * record every name the player has found, in the order found. The away life
+     * record every name the player has found, in the order found, and the notebook
+     * everything it was asked for (NotebookArpgBranch). The away life
      * records the game day the character was last seen on and the life it has made
      * while away: the day it began, the days lived and stages reached, and every
      * structure it stood. The look is the character and the inventory alone,
@@ -57,6 +58,7 @@ class PlayerSaveBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private ItemArpgBranch itemArpgBranch;
     private ProgressionArpgBranch progressionArpgBranch;
+    private NotebookArpgBranch notebookArpgBranch;
 
     // Location
     private WorldPositionStruct canonicalScratchWorldPositionStruct;
@@ -79,6 +81,7 @@ class PlayerSaveBranch extends BranchPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
         this.progressionArpgBranch = get(ProgressionArpgBranch.class);
+        this.notebookArpgBranch = get(NotebookArpgBranch.class);
     }
 
     // Management \\
@@ -95,6 +98,7 @@ class PlayerSaveBranch extends BranchPackage {
         playerArpg
                 .add(SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES,
                 buildDiscoveries(playerEntityInstance.getDiscoveryHandle()));
+        playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_NOTEBOOK, notebookArpgBranch.build(playerEntityInstance));
         playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_AWAY, buildAwayLife(awayLifeRecordInstance));
 
         ArpgUtility.writeObject(characterFile, playerArpg);

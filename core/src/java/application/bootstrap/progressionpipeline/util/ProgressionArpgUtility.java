@@ -16,17 +16,13 @@ import engine.util.arpg.ArpgUtility;
 public class ProgressionArpgUtility extends EngineUtility {
 
     /*
-     * Shared parsing for the progression data files. parseValueMap() reads an
-     * optional object of names to numbers into a ValueMapStruct, resolving
-     * every name to its registry ID through the owning manager, so an unknown
-     * name fails at load with the file and key that named it. parseNames()
-     * reads an optional array of names the same way. parseRequirementGroups()
-     * reads the "requirements" a profession or a recipe is unlocked by: groups
-     * whose "all" list must hold at once, each requirement naming its "kind",
-     * the "name" it reads when it reads one, and its "min" and "max", a deed's
-     * or a discovery's "count" standing for its min. A discovery's name is a
-     * path kept as written, never resolved, so anything the world may yet
-     * record can be asked for. Bootstrap-only.
+     * Shared parsing for the progression data files. parseValueMap() reads an optional object of names to numbers into
+     * a ValueMapStruct, resolving every name to its registry ID through the owning manager, so an unknown name fails at
+     * load with the file and key that named it. parseNames() reads an optional array of names the same way.
+     * parseRequirementGroups() reads the "requirements" a profession or a recipe is unlocked by: groups whose "all"
+     * list must hold at once, each requirement naming its "kind", the "name" it reads when it reads one, and its "min"
+     * and "max", a deed's or a discovery's "count" standing for its min. A discovery's name is a path kept as written,
+     * never resolved, so anything the world may yet record can be asked for. Bootstrap-only.
      */
 
     // Parse \\
@@ -110,7 +106,7 @@ public class ProgressionArpgUtility extends EngineUtility {
         return groups;
     }
 
-    private static RequirementStruct parseRequirement(
+    public static RequirementStruct parseRequirement(
             ArpgObjectStruct requirementArpg,
             String owner,
             ToIntFunction<String> tradeResolver,

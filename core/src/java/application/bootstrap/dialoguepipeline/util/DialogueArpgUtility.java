@@ -5,6 +5,7 @@ import java.util.function.ToIntFunction;
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueSegment;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
@@ -76,7 +77,19 @@ public class DialogueArpgUtility extends EngineUtility {
                 ArpgUtility
                 .getEnum(whenArpg, DialogueSetting.DIALOGUE_KEY_TOPIC, DialogueTopicState.class,
                 DialogueTopicState.ANY),
+                readMatters(parseStrings(whenArpg, DialogueSetting.DIALOGUE_KEY_MATTERS)),
+                readMatters(parseStrings(whenArpg, DialogueSetting.DIALOGUE_KEY_NOT_MATTERS)),
                 wordless);
+    }
+
+    public static long readMatters(String[] matterNames) {
+
+        long matters = 0L;
+
+        for (int i = 0; i < matterNames.length; i++)
+            matters |= ArpgUtility.toEnum(matterNames[i], DialogueMatter.class).toMask();
+
+        return matters;
     }
 
     // Lines \\

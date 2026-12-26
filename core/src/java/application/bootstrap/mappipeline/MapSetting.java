@@ -40,12 +40,29 @@ public class MapSetting {
     public static final int MAP_TILE_CACHE_MAX = 192;
 
     // Map Overlay
-    public static final int MAP_OVERLAY_WEATHER_TEXELS = 256;
     public static final int MAP_OVERLAY_DAYLIGHT_ROWS = 64;
     public static final int MAP_OVERLAY_DAYLIGHT_COLUMNS = 256;
     public static final float MAP_NIGHT_ELEVATION_DARK = -0.2f;
     public static final float MAP_NIGHT_ELEVATION_LIGHT = 0.1f;
-    public static final int MAP_OVERLAY_WEATHER_SAMPLES_PER_FRAME = 512;
+
+    // Map Weather
+    public static final int MAP_WEATHER_TEXELS = 512;
+    public static final int MAP_WEATHER_TEXELS_PER_PIXEL = 2;
+    public static final int MAP_WEATHER_IMAGE_TEXELS = MAP_WEATHER_TEXELS / MAP_WEATHER_TEXELS_PER_PIXEL;
+    public static final double MAP_WEATHER_PASS_DAYS = 0.01;
+    public static final double MAP_WEATHER_TURNS_PER_DAY = 9.0 / 360.0;
+    public static final int MAP_WEATHER_SEVERITIES = 256;
+    public static final int MAP_WEATHER_BREEZES = 16;
+    public static final int MAP_WEATHER_PASSES_AT_ONCE = 1;
+    public static final int MAP_WEATHER_KINDS = 256;
+    public static final int MAP_WEATHER_ROWS = 3;
+    public static final int MAP_WEATHER_ROW_CLOUD = 0;
+    public static final int MAP_WEATHER_ROW_GAS = 1;
+    public static final int MAP_WEATHER_ROW_FALL = 2;
+    public static final int MAP_WEATHER_SNOW_SHIFT = 8;
+    public static final int MAP_WEATHER_CHANNEL_MAX = 255;
+    public static final float MAP_WEATHER_WIND_MAX = 4f;
+    public static final float MAP_WEATHER_GAS_DEPTH = 0.35f;
 
     // Map Shade
     public static final float MAP_SLOPE_END = 0.75f;

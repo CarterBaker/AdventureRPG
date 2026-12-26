@@ -16,23 +16,17 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 public class NpcTableStruct extends StructPackage {
 
     /*
-     * Every NPC living in the world as packed component arrays, one slot to
-     * each, swept by NpcManager and its branches rather than held as one
-     * object apiece: what it is and the body it walks as, its home (the chunk,
-     * the world spawn it came from and the point it keeps to, and for one of a
-     * household the home's identity and its place in the family, and for one
-     * who roams the living it roams, the stream of it, the point it starts
-     * from and the day its span there ends), how it
-     * wanders and keeps its day and what of its household's it holds in its
-     * hand, the two who bore it and its mate, its mind,
-     * foe and provocation, who it talks with and the chat it shares, when it
-     * may next greet and cry out, the cell it mends, the way it walks and the
-     * fight it is in, and whether it has fallen and to what. A slot stays the
-     * resident's for as long as it lives, so a chat may name its two by slot;
-     * the live slots are kept packed for sweeping, a removed one swapped out
-     * by the last, and freed slots are taken again before the arrays grow,
-     * each slot's path and fight reused by whoever takes it next. Outside the
-     * pipeline a resident is known by its body, found again through find().
+     * Every NPC living in the world as packed component arrays, one slot to each, swept by NpcManager and its branches
+     * rather than held as one object apiece: what it is and the body it walks as, its home (the chunk, the world spawn
+     * it came from and the point it keeps to, and for one of a household the home's identity and its place in the
+     * family, and for one who roams the living it roams, the stream of it, the point it starts from and the day its
+     * span there ends), its journey through its day and which of its household's things it holds in its hand, the two
+     * who bore it and its mate, its mind, foe and provocation, who it talks with and the chat it shares, when it may
+     * next greet and cry out, the cell it mends, the way it walks and the fight it is in, and whether it has fallen and
+     * to what. A slot stays the resident's for as long as it lives, so a chat may name its two by slot; the live slots
+     * are kept packed for sweeping, a removed one swapped out by the last, and freed slots are taken again before the
+     * arrays grow, each slot's path and fight reused by whoever takes it next. Outside the pipeline a resident is known
+     * by its body, found again through find().
      */
 
     // Sentinel
@@ -75,14 +69,9 @@ public class NpcTableStruct extends StructPackage {
     private long[] otherParentIdentities;
     private long[] mateIdentities;
 
-    // Wander
-    private float[] targetX;
-    private float[] targetZ;
-    private boolean[] walking;
-    private float[] walkSeconds;
-    private long[] wanderWindows;
-
     // Day
+    private NpcJourneyStruct[] journeys;
+    private float[] animationSeconds;
     private short[] activityIDs;
     private AnimationClipHandle[] heldClips;
     private int[] heldEntries;
@@ -103,6 +92,12 @@ public class NpcTableStruct extends StructPackage {
     private float[] barkSeconds;
     private float[] crySeconds;
 
+    // Law
+    private EntityInstance[] suspects;
+    private EntityInstance[] wrongers;
+    private float[] wardSeconds;
+    private boolean[] warded;
+
     // Repair
     private long[] repairChunkCoordinates;
     private int[] repairCells;
@@ -110,6 +105,7 @@ public class NpcTableStruct extends StructPackage {
     private float[] seekSeconds;
 
     // Way
+    private float[] walkSeconds;
     private PathStruct[] paths;
     private NpcCombatStruct[] combats;
 
@@ -166,14 +162,9 @@ public class NpcTableStruct extends StructPackage {
         this.otherParentIdentities = grow(otherParentIdentities, newCapacity);
         this.mateIdentities = grow(mateIdentities, newCapacity);
 
-        // Wander
-        this.targetX = grow(targetX, newCapacity);
-        this.targetZ = grow(targetZ, newCapacity);
-        this.walking = grow(walking, newCapacity);
-        this.walkSeconds = grow(walkSeconds, newCapacity);
-        this.wanderWindows = grow(wanderWindows, newCapacity);
-
         // Day
+        this.journeys = grow(journeys, new NpcJourneyStruct[newCapacity]);
+        this.animationSeconds = grow(animationSeconds, newCapacity);
         this.activityIDs = grow(activityIDs, newCapacity);
         this.heldClips = grow(heldClips, new AnimationClipHandle[newCapacity]);
         this.heldEntries = grow(heldEntries, newCapacity);
@@ -194,6 +185,12 @@ public class NpcTableStruct extends StructPackage {
         this.barkSeconds = grow(barkSeconds, newCapacity);
         this.crySeconds = grow(crySeconds, newCapacity);
 
+        // Law
+        this.suspects = grow(suspects, new EntityInstance[newCapacity]);
+        this.wrongers = grow(wrongers, new EntityInstance[newCapacity]);
+        this.wardSeconds = grow(wardSeconds, newCapacity);
+        this.warded = grow(warded, newCapacity);
+
         // Repair
         this.repairChunkCoordinates = grow(repairChunkCoordinates, newCapacity);
         this.repairCells = grow(repairCells, newCapacity);
@@ -201,6 +198,7 @@ public class NpcTableStruct extends StructPackage {
         this.seekSeconds = grow(seekSeconds, newCapacity);
 
         // Way
+        this.walkSeconds = grow(walkSeconds, newCapacity);
         this.paths = grow(paths, new PathStruct[newCapacity]);
         this.combats = grow(combats, new NpcCombatStruct[newCapacity]);
 
@@ -209,6 +207,7 @@ public class NpcTableStruct extends StructPackage {
         this.killers = grow(killers, new EntityInstance[newCapacity]);
 
         for (int slot = newCapacity - 1; slot >= oldCapacity; slot--) {
+            journeys[slot] = new NpcJourneyStruct();
             paths[slot] = new PathStruct();
             combats[slot] = new NpcCombatStruct();
             free[freeCount++] = slot;
@@ -300,14 +299,9 @@ public class NpcTableStruct extends StructPackage {
         otherParentIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
         mateIdentities[slot] = ProgressionSetting.IDENTITY_NONE;
 
-        // Wander
-        targetX[slot] = x;
-        targetZ[slot] = z;
-        walking[slot] = false;
-        walkSeconds[slot] = 0f;
-        wanderWindows[slot] = Long.MIN_VALUE;
-
         // Day
+        journeys[slot].clear();
+        animationSeconds[slot] = 0f;
         activityIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
         heldClips[slot] = null;
         heldEntries[slot] = EntitySetting.NPC_LEDGER_HOLDER_NONE;
@@ -328,6 +322,12 @@ public class NpcTableStruct extends StructPackage {
         barkSeconds[slot] = 0f;
         crySeconds[slot] = 0f;
 
+        // Law
+        suspects[slot] = null;
+        wrongers[slot] = null;
+        wardSeconds[slot] = 0f;
+        warded[slot] = false;
+
         // Repair
         repairChunkCoordinates[slot] = 0L;
         repairCells[slot] = 0;
@@ -335,6 +335,7 @@ public class NpcTableStruct extends StructPackage {
         seekSeconds[slot] = 0f;
 
         // Way
+        walkSeconds[slot] = 0f;
         paths[slot].clear();
         combats[slot].reset();
 
@@ -365,6 +366,8 @@ public class NpcTableStruct extends StructPackage {
         chats[slot] = null;
         killers[slot] = null;
         heldClips[slot] = null;
+        suspects[slot] = null;
+        wrongers[slot] = null;
     }
 
     public int getCount() {
@@ -406,7 +409,6 @@ public class NpcTableStruct extends StructPackage {
         homeX[slot] = x;
         homeY[slot] = y;
         homeZ[slot] = z;
-        walking[slot] = false;
     }
 
     public void setRole(int slot, NpcHouseholdRole role) {
@@ -443,33 +445,6 @@ public class NpcTableStruct extends StructPackage {
         return isChildOf(other, parentIdentities[slot]) || isChildOf(other, otherParentIdentities[slot]);
     }
 
-    // Wander \\
-
-    public void beginWalk(int slot, float x, float z) {
-
-        targetX[slot] = x;
-        targetZ[slot] = z;
-        walking[slot] = true;
-        walkSeconds[slot] = 0f;
-        paths[slot].clear();
-    }
-
-    public void endWalk(int slot) {
-        walking[slot] = false;
-    }
-
-    public void advanceWalk(int slot, float deltaTime) {
-        walkSeconds[slot] += deltaTime;
-    }
-
-    public void setWanderWindow(int slot, long window) {
-        wanderWindows[slot] = window;
-    }
-
-    public long getWanderWindow(int slot) {
-        return wanderWindows[slot];
-    }
-
     // Day \\
 
     public void setActivityID(int slot, short activityID) {
@@ -494,6 +469,24 @@ public class NpcTableStruct extends StructPackage {
 
     public int getHeldEntry(int slot) {
         return heldEntries[slot];
+    }
+
+    // Walk \\
+
+    public void advanceAnimation(int slot, float deltaTime) {
+        animationSeconds[slot] += deltaTime;
+    }
+
+    public void restAnimation(int slot) {
+        animationSeconds[slot] = 0f;
+    }
+
+    public float getAnimationSeconds(int slot) {
+        return animationSeconds[slot];
+    }
+
+    public void advanceWalk(int slot, float deltaTime) {
+        walkSeconds[slot] += deltaTime;
     }
 
     // Repair \\
@@ -525,7 +518,6 @@ public class NpcTableStruct extends StructPackage {
             return;
 
         minds[slot] = (byte) mind.ordinal();
-        walking[slot] = false;
         walkSeconds[slot] = 0f;
         paths[slot].clear();
         combats[slot].reset();
@@ -577,6 +569,29 @@ public class NpcTableStruct extends StructPackage {
 
         barkSeconds[slot] -= deltaTime;
         crySeconds[slot] -= deltaTime;
+    }
+
+    // Law \\
+
+    public void ward(int slot, EntityInstance entityInstance, float seconds) {
+
+        suspects[slot] = entityInstance;
+        wardSeconds[slot] = seconds;
+        warded[slot] = false;
+    }
+
+    public void warn(int slot, float seconds) {
+
+        wardSeconds[slot] = seconds;
+        warded[slot] = true;
+    }
+
+    public void advanceWard(int slot, float deltaTime) {
+        wardSeconds[slot] -= deltaTime;
+    }
+
+    public void setWronger(int slot, EntityInstance entityInstance) {
+        wrongers[slot] = entityInstance;
     }
 
     // Accessible \\
@@ -649,16 +664,16 @@ public class NpcTableStruct extends StructPackage {
         return young[slot];
     }
 
-    public float getTargetX(int slot) {
-        return targetX[slot];
+    public NpcJourneyStruct getJourney(int slot) {
+        return journeys[slot];
     }
 
-    public float getTargetZ(int slot) {
-        return targetZ[slot];
+    public boolean isPlaced(int slot) {
+        return journeys[slot].isPlaced();
     }
 
     public boolean isWalking(int slot) {
-        return walking[slot];
+        return !journeys[slot].isArrived();
     }
 
     public float getWalkSeconds(int slot) {
@@ -767,5 +782,21 @@ public class NpcTableStruct extends StructPackage {
 
     public void setKiller(int slot, EntityInstance entityInstance) {
         killers[slot] = entityInstance;
+    }
+
+    public EntityInstance getSuspect(int slot) {
+        return suspects[slot];
+    }
+
+    public EntityInstance getWronger(int slot) {
+        return wrongers[slot];
+    }
+
+    public boolean isWardOver(int slot) {
+        return wardSeconds[slot] <= 0f;
+    }
+
+    public boolean isWarded(int slot) {
+        return warded[slot];
     }
 }

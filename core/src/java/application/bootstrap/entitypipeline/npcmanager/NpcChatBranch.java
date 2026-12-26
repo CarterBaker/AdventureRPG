@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
+import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
@@ -7,6 +8,7 @@ import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
+import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -14,25 +16,20 @@ import engine.root.EngineSetting;
 class NpcChatBranch extends BranchPackage {
 
     /*
-     * Talk between residents for NpcManager, held exactly as the player's talk
-     * is: the same turns, the same models, the same regard moved, so nothing
-     * cares whether a player or a resident speaks. In every window of
-     * NPC_CHAT_WINDOW_SECONDS of game time each calm resident free of talk
-     * whose draw for the window, by its identity, falls under
-     * NPC_CHAT_START_CHANCE times its sociability falls into a chat with the
-     * nearest such resident within NPC_CHAT_REACH_BLOCKS, while one of
-     * NPC_CHAT_MAX slots is free, the talk's rolls drawn from the two
-     * identities and the window, so the same two chat alike whenever watched:
-     * each attends to the other, the first opens on a topic it knows through
-     * the chat event intent, and from then on each answers the other's last
-     * line every NPC_CHAT_LINE_SECONDS, every line hung over the speaker's
-     * head, until a reply ends it — leaving, turning on the other or running —
-     * or it has run NPC_CHAT_TURNS_MAX lines. A chat ends as soon as either
-     * falls, stops being calm or is taken up by anyone else. After each line
-     * the speaker may catch a player listening in within earshot, once a chat,
-     * at NPC_CHAT_NOTICE_CHANCE drawn from the talk and the line: it answers
-     * the overheard event intent, the harder one while the topic is private,
-     * and its reply is acted on toward the listener as any reply is.
+     * Talk between residents for NpcManager, held exactly as the player's talk is: the same turns, the same models, the
+     * same regard moved, so nothing cares whether a player or a resident speaks — except that it takes neither off its
+     * day. In every window of NPC_CHAT_WINDOW_SECONDS of game time each calm resident standing where its day has it,
+     * awake and free of talk, whose draw for the window, by its identity, falls under NPC_CHAT_START_CHANCE times its
+     * sociability falls into a chat with the nearest such resident within NPC_CHAT_REACH_BLOCKS, the lowest draw first,
+     * while one of NPC_CHAT_MAX slots is free, the talk's rolls drawn from the two identities and the window, so the
+     * same two chat alike whenever watched. The first opens on a topic it knows through the chat event intent, and from
+     * then on each answers the other's last line every NPC_CHAT_LINE_SECONDS, every line hung over the speaker's head,
+     * until a reply ends it or it has run NPC_CHAT_TURNS_MAX lines; a reply that would turn one on the other, or set it
+     * running, only ends it. Each looks at the other through attend() while its hands and body are free, and the talk
+     * goes on as they walk until their days take them NPC_CHAT_LEAVE_BLOCKS apart. A chat ends as soon as either falls,
+     * stops being calm or is taken up by a player. After each line the speaker may catch a player listening in within
+     * earshot, once a chat, at NPC_CHAT_NOTICE_CHANCE drawn from the talk and the line: it answers the overheard event
+     * intent, the harder one while the topic is private, and its reply is acted on toward the listener as any reply is.
      */
 
     // Internal
@@ -42,6 +39,7 @@ class NpcChatBranch extends BranchPackage {
     private TopicManager topicManager;
     private NpcManager npcManager;
     private NpcPerceptionBranch npcPerceptionBranch;
+    private NpcSteerBranch npcSteerBranch;
     private NpcSpeechBranch npcSpeechBranch;
     private NpcLifeBranch npcLifeBranch;
 
@@ -61,6 +59,7 @@ class NpcChatBranch extends BranchPackage {
         this.topicManager = get(TopicManager.class);
         this.npcManager = get(NpcManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
+        this.npcSteerBranch = get(NpcSteerBranch.class);
         this.npcSpeechBranch = get(NpcSpeechBranch.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
     }
@@ -108,32 +107,51 @@ class NpcChatBranch extends BranchPackage {
     // Start \\
 
     private void tryStart(long window) {
-        for (int i = 0; i < npcTableStruct.getCount(); i++) {
 
-            int first = npcTableStruct.get(i);
+        float started = -1f;
 
-            if (!isFree(first) || !isMinded(first, window))
-                continue;
+        for (NpcChatStruct npcChatStruct = findFreeChat(); npcChatStruct != null; npcChatStruct = findFreeChat()) {
 
-            NpcChatStruct npcChatStruct = findFreeChat();
+            int first = findOpener(window, started);
 
-            if (npcChatStruct == null)
+            if (first == EntitySetting.NPC_TABLE_SLOT_NONE)
                 return;
 
             int second = findCompanion(first);
+
+            started = drawStart(first, window);
 
             if (second != EntitySetting.NPC_TABLE_SLOT_NONE)
                 begin(npcChatStruct, first, second, window);
         }
     }
 
-    private boolean isMinded(int resident, long window) {
+    private int findOpener(long window, float started) {
 
-        EntityInstance entityInstance = npcTableStruct.getEntityInstance(resident);
+        int opener = EntitySetting.NPC_TABLE_SLOT_NONE;
+        float lowest = Float.POSITIVE_INFINITY;
 
+        for (int i = 0; i < npcTableStruct.getCount(); i++) {
+
+            int resident = npcTableStruct.get(i);
+            float draw = drawStart(resident, window);
+
+            if (draw <= started || draw >= lowest || !isFree(resident)
+                    || draw >= EntitySetting.NPC_CHAT_START_CHANCE * dialogueManager.resolveSociability(
+                            npcTableStruct.getEntityInstance(resident)))
+                continue;
+
+            opener = resident;
+            lowest = draw;
+        }
+
+        return opener;
+    }
+
+    private float drawStart(int resident, long window) {
         return npcLifeBranch.drawAt(
-                entityInstance.getConductHandle().getIdentity(), EntitySetting.NPC_CHAT_START_SALT, window)
-                < EntitySetting.NPC_CHAT_START_CHANCE * dialogueManager.resolveSociability(entityInstance);
+                npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity(),
+                EntitySetting.NPC_CHAT_START_SALT, window);
     }
 
     private int findCompanion(int first) {
@@ -180,8 +198,6 @@ class NpcChatBranch extends BranchPackage {
                 + window * EntitySetting.NPC_WINDOW_MIX);
         npcTableStruct.setChat(first, npcChatStruct);
         npcTableStruct.setChat(second, npcChatStruct);
-        npcManager.beginTalk(first, npcTableStruct.getEntityInstance(second));
-        npcManager.beginTalk(second, npcTableStruct.getEntityInstance(first));
 
         npcChatStruct.setTopicID(dialogueManager.drawTopic(
                 dialogueExchangeInstance, npcTableStruct.getEntityInstance(first),
@@ -194,7 +210,7 @@ class NpcChatBranch extends BranchPackage {
                 npcChatStruct.getTopicID());
         record(npcChatStruct, first);
 
-        if (npcManager.act(first, npcTableStruct.getEntityInstance(second), dialogueExchangeInstance))
+        if (act(first, npcTableStruct.getEntityInstance(second), dialogueExchangeInstance))
             end(npcChatStruct);
     }
 
@@ -217,13 +233,22 @@ class NpcChatBranch extends BranchPackage {
         followTopic(npcChatStruct);
         record(npcChatStruct, speaker);
 
-        if (npcManager.act(speaker, heardFromEntityInstance, dialogueExchangeInstance)
+        if (act(speaker, heardFromEntityInstance, dialogueExchangeInstance)
                 || npcChatStruct.getTurns() >= EntitySetting.NPC_CHAT_TURNS_MAX) {
             end(npcChatStruct);
             return;
         }
 
         notice(npcChatStruct, speaker);
+    }
+
+    private boolean act(
+            int speaker,
+            EntityInstance entityInstance,
+            DialogueExchangeInstance dialogueExchangeInstance) {
+        return dialogueExchangeInstance.getAction() == DialogueAction.ATTACK
+                || dialogueExchangeInstance.getAction() == DialogueAction.FLEE
+                || npcManager.act(speaker, entityInstance, dialogueExchangeInstance);
     }
 
     private void notice(NpcChatStruct npcChatStruct, int speaker) {
@@ -276,33 +301,46 @@ class NpcChatBranch extends BranchPackage {
 
     void end(NpcChatStruct npcChatStruct) {
 
-        release(npcChatStruct.getFirst(), npcChatStruct.getSecond());
-        release(npcChatStruct.getSecond(), npcChatStruct.getFirst());
+        npcTableStruct.setChat(npcChatStruct.getFirst(), null);
+        npcTableStruct.setChat(npcChatStruct.getSecond(), null);
         npcChatStruct.end();
-    }
-
-    private void release(int resident, int other) {
-
-        npcTableStruct.setChat(resident, null);
-
-        if (npcTableStruct.getTalker(resident) == npcTableStruct.getEntityInstance(other))
-            npcManager.endTalk(resident);
     }
 
     // Standing \\
 
     private boolean isHeld(NpcChatStruct npcChatStruct) {
-        return isAttending(npcChatStruct.getFirst(), npcChatStruct.getSecond())
-                && isAttending(npcChatStruct.getSecond(), npcChatStruct.getFirst());
+
+        int first = npcChatStruct.getFirst();
+        int second = npcChatStruct.getSecond();
+        float leave = EntitySetting.NPC_CHAT_LEAVE_BLOCKS;
+
+        return isAttending(first) && isAttending(second) && npcPerceptionBranch.resolveDistanceSquared(
+                first, npcTableStruct.getEntityInstance(second)) <= leave * leave;
     }
 
-    private boolean isAttending(int resident, int other) {
-        return !npcTableStruct.isFallen(resident) && npcTableStruct.getMind(resident).isPeaceful()
-                && npcTableStruct.getTalker(resident) == npcTableStruct.getEntityInstance(other);
+    private boolean isAttending(int resident) {
+        return !npcTableStruct.isFallen(resident) && npcTableStruct.isPlaced(resident)
+                && npcTableStruct.getMind(resident) == NpcMind.CALM && !npcTableStruct.isTalking(resident);
     }
 
     private boolean isFree(int resident) {
-        return !npcTableStruct.isFallen(resident) && npcTableStruct.getMind(resident).isPeaceful()
-                && !npcTableStruct.isTalking(resident) && npcTableStruct.getChat(resident) == null;
+        return isAttending(resident) && npcTableStruct.getChat(resident) == null
+                && npcTableStruct.getJourney(resident).isSettled() && !npcPerceptionBranch.isAsleep(resident);
+    }
+
+    // Attend \\
+
+    boolean attend(int resident) {
+
+        NpcChatStruct npcChatStruct = npcTableStruct.getChat(resident);
+
+        if (npcChatStruct == null || npcTableStruct.getHeldClip(resident) != null)
+            return false;
+
+        npcSteerBranch.face(
+                npcTableStruct.getEntityInstance(resident), npcTableStruct.getEntityInstance(
+                        npcChatStruct.getFirst() == resident ? npcChatStruct.getSecond() : npcChatStruct.getFirst()));
+
+        return true;
     }
 }

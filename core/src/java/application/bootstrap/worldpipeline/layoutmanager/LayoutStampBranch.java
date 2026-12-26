@@ -6,6 +6,7 @@ import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
+import application.bootstrap.worldpipeline.passagemanager.PassageManager;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
@@ -22,15 +23,16 @@ import engine.util.mathematics.extras.Coordinate2Long;
 class LayoutStampBranch extends BranchPackage {
 
     /*
-     * Async — lays a planned layout's share of one chunk: its roads first,
-     * so its walls and constructs stand over them, then its walls, then
-     * every lot whose box reaches the chunk. A wall rises from the ground to
+     * Async — lays a planned layout's share of one chunk: its roads and the
+     * passages it cuts first, so its walls and constructs stand over them,
+     * then its walls, then every lot whose box reaches the chunk. A wall rises from the ground to
      * its height over its rolling foot, left open at its gates, its top
      * capped and both its faces crenellated every other few blocks along it.
      */
 
     // Internal
     private RoadManager roadManager;
+    private PassageManager passageManager;
     private ConstructManager constructManager;
     private WorldGenerationManager worldGenerationManager;
     private LayoutQueryAsyncContainer queryContainer;
@@ -54,6 +56,7 @@ class LayoutStampBranch extends BranchPackage {
     protected void get() {
 
         this.roadManager = get(RoadManager.class);
+        this.passageManager = get(PassageManager.class);
         this.constructManager = get(ConstructManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
     }
@@ -85,6 +88,8 @@ class LayoutStampBranch extends BranchPackage {
 
         for (int i = 0; i < paths.length; i++)
             roadManager.stampPath(worldHandle, chunkCoordinate, subChunks, paths[i], frameTransformStruct);
+
+        passageManager.stampPassages(chunkCoordinate, subChunks, layoutPlanStruct.getPassages(), frameTransformStruct);
 
         LayoutWallStruct[] walls = layoutPlanStruct.getWalls();
 

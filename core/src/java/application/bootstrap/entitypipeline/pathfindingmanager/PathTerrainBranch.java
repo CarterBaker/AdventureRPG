@@ -1,7 +1,6 @@
 package application.bootstrap.entitypipeline.pathfindingmanager;
 
 import application.bootstrap.entitypipeline.EntitySetting;
-import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathLayer;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.physicspipeline.PhysicsSetting;
@@ -16,6 +15,7 @@ import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
+import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -24,25 +24,24 @@ import engine.util.mathematics.extras.Coordinate3Long;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class PathTerrainBranch extends BranchPackage {
 
     /*
-     * Reads the world for PathSearchBranch as block columns of sub-block
-     * layers, X and Z measured from the corner of the chunk a search begins
-     * in and free to run into its neighbors across the world's wrap, layers
-     * counted up from the bottom of the world. A layer is SOLID when anything
-     * solid fills one of its four sub-cells, LIQUID when water does, and OPEN
-     * otherwise. begin() fixes the frame and the body's height in layers, and
-     * gathers every solid item box and tree wood box within the search's reach
-     * once, marking each layer they fill as solid, exactly as collision stops
-     * a body on them. resolveFloor() is the one place that decides where a
-     * body stepping into a column comes to stand, each column resolved once a
-     * search from each layer it is stepped into from, and hasHeadroom()
-     * whether a climb has room above the column it leaves. A chunk not yet generated
-     * reads as solid, so no way is found through ground that is not there yet.
-     * The last chunk and the last block cell read are kept, as a search reads
-     * the same few over and over.
+     * Reads the world for PathSearchBranch as block columns of sub-block layers, X and Z measured from the corner of
+     * the chunk a search begins in and free to run into its neighbors across the world's wrap, layers counted up from
+     * the bottom of the world. A layer is SOLID when anything solid fills one of its four sub-cells, LIQUID when water
+     * does, and OPEN otherwise. begin() fixes the frame and the body's height in layers, and gathers every solid item
+     * box and tree wood box within the search's reach once, marking each layer they fill as solid, exactly as collision
+     * stops a body on them, but for what is low enough to step over or slight enough to step round, such as whatever
+     * people carry off, and for whoever squeezes past, only the trees; such a one also scrambles up and down a bank too
+     * high for others. A door is in nobody's way, and getDoor() names the one a column lies in, for whoever goes
+     * through it to open. resolveFloor() is the one place that decides where a body stepping into a column comes to
+     * stand, each column resolved once a search from each layer it is stepped into from, and hasHeadroom() whether a
+     * climb has room above the column it leaves. A chunk whose ground or whose items are not in the world yet reads as
+     * solid, so no way is found through what is not there, and isReady() says whether a search read any such. The last
+     * chunk and the last block cell read are kept, as a search reads the same few over and over.
      */
 
     // Internal
@@ -61,6 +60,10 @@ class PathTerrainBranch extends BranchPackage {
     private WorldHandle worldHandle;
     private long frameChunkCoordinate;
     private int clearance;
+    private boolean squeezing;
+    private int dropLayers;
+    private boolean ready;
+    private int radius;
 
     // Chunk Cache
     private boolean chunkCached;
@@ -80,6 +83,11 @@ class PathTerrainBranch extends BranchPackage {
     private FloatArrayList obstacleBoxes;
     private LongOpenHashSet obstacleLayers;
     private int boxStride;
+
+    // Doors
+    private ObjectArrayList<WorldItemInstance> doors;
+    private FloatArrayList doorBoxes;
+    private Long2IntOpenHashMap column2Door;
 
     // Floors
     private Long2IntOpenHashMap step2Floor;
@@ -103,6 +111,12 @@ class PathTerrainBranch extends BranchPackage {
         this.obstacleLayers = new LongOpenHashSet(EntitySetting.PATH_OBSTACLE_CAPACITY);
         this.boxStride = EngineSetting.AXIS_COUNT * EngineSetting.RANGE_ENDS;
 
+        // Doors
+        this.doors = new ObjectArrayList<>();
+        this.doorBoxes = new FloatArrayList();
+        this.column2Door = new Long2IntOpenHashMap();
+        this.column2Door.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+
         // Floors
         this.step2Floor = new Long2IntOpenHashMap(EntitySetting.PATH_NODE_CAPACITY);
         this.step2Floor.defaultReturnValue(EntitySetting.PATH_FLOOR_UNRESOLVED);
@@ -120,12 +134,23 @@ class PathTerrainBranch extends BranchPackage {
 
     // Frame \\
 
-    void begin(EntityInstance entityInstance, int startX, int startLayer, int startZ) {
+    void begin(
+            WorldHandle worldHandle,
+            float height,
+            long frameChunkCoordinate,
+            int startX,
+            int startLayer,
+            int startZ,
+            int radius,
+            boolean squeezing) {
 
-        this.worldHandle = entityInstance.getWorldHandle();
-        this.frameChunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
-        this.clearance = Math.max(1, (int) Math.ceil(
-                entityInstance.getSize().y / subBlockSize - EntitySetting.PATH_CLEARANCE_EPSILON));
+        this.worldHandle = worldHandle;
+        this.frameChunkCoordinate = frameChunkCoordinate;
+        this.clearance = Math.max(1, (int) Math.ceil(height / subBlockSize - EntitySetting.PATH_CLEARANCE_EPSILON));
+        this.squeezing = squeezing;
+        this.dropLayers = squeezing ? EntitySetting.PATH_SCRAMBLE_LAYERS : EntitySetting.PATH_DROP_LAYERS;
+        this.radius = radius;
+        this.ready = true;
         this.chunkCached = false;
         this.cellCached = false;
 
@@ -135,7 +160,6 @@ class PathTerrainBranch extends BranchPackage {
 
     private void gatherObstacles(int startX, int startLayer, int startZ) {
 
-        int radius = EntitySetting.PATH_SEARCH_RADIUS_BLOCKS;
         int span = EntitySetting.PATH_SEARCH_HEIGHT_LAYERS;
         float minX = startX - radius;
         float minZ = startZ - radius;
@@ -144,34 +168,76 @@ class PathTerrainBranch extends BranchPackage {
         float minY = Math.max(0, startLayer - span) * subBlockSize;
         float maxY = (startLayer + span + 1) * subBlockSize;
 
-        worldItemSpaceSystem.collectSolidBoxes(
-                worldHandle, frameChunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, obstacleBoxes);
+        worldItemSpaceSystem.collectWalkBoxes(
+                worldHandle, frameChunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, obstacleBoxes, doors, doorBoxes);
+
+        if (squeezing)
+            obstacleBoxes.clear();
+
         treeManager.collectWoodBoxes(
                 worldHandle, frameChunkCoordinate, minX, minY, minZ, maxX, maxY, maxZ, obstacleBoxes);
 
         obstacleLayers.clear();
+        column2Door.clear();
 
-        float[] boxes = obstacleBoxes.elements();
-        float skin = PhysicsSetting.COLLISION_SKIN_BLOCKS;
+        for (int box = 0; box < obstacleBoxes.size(); box += boxStride)
+            if (isInTheWay(box))
+                fillLayers(obstacleBoxes, box, minX, minY, minZ, maxX, maxY, maxZ, EngineSetting.INDEX_NOT_FOUND);
 
-        for (int box = 0; box < obstacleBoxes.size(); box += boxStride) {
-
-            int max = box + EngineSetting.AXIS_COUNT;
-            int firstX = (int) Math.floor(Math.max(minX, boxes[box + EngineSetting.AXIS_X] + skin));
-            int lastX = (int) Math.floor(Math.min(maxX - skin, boxes[max + EngineSetting.AXIS_X] - skin));
-            int firstLayer = (int) Math.floor(Math.max(minY, boxes[box + EngineSetting.AXIS_Y] + skin) / subBlockSize);
-            int lastLayer = (int) Math.floor(Math.min(maxY - skin, boxes[max + EngineSetting.AXIS_Y] - skin)
-                    / subBlockSize);
-            int firstZ = (int) Math.floor(Math.max(minZ, boxes[box + EngineSetting.AXIS_Z] + skin));
-            int lastZ = (int) Math.floor(Math.min(maxZ - skin, boxes[max + EngineSetting.AXIS_Z] - skin));
-
-            for (int x = firstX; x <= lastX; x++)
-                for (int z = firstZ; z <= lastZ; z++)
-                    for (int layer = firstLayer; layer <= lastLayer; layer++)
-                        obstacleLayers.add(Coordinate3Long.pack(x, layer, z));
-        }
+        for (int door = 0; door < doors.size(); door++)
+            fillLayers(doorBoxes, door * boxStride, minX, minY, minZ, maxX, maxY, maxZ, door);
 
         obstacleBoxes.clear();
+        doorBoxes.clear();
+    }
+
+    private boolean isInTheWay(int box) {
+        return resolveSpan(box, EngineSetting.AXIS_Y) > EntitySetting.PATH_STEP_OVER_BLOCKS
+                && Math.max(resolveSpan(box, EngineSetting.AXIS_X), resolveSpan(box, EngineSetting.AXIS_Z))
+                        > EntitySetting.PATH_STEP_ROUND_BLOCKS;
+    }
+
+    private float resolveSpan(int box, int axis) {
+        return obstacleBoxes.getFloat(box + EngineSetting.AXIS_COUNT + axis) - obstacleBoxes.getFloat(box + axis);
+    }
+
+    private void fillLayers(
+            FloatArrayList boxes,
+            int box,
+            float minX,
+            float minY,
+            float minZ,
+            float maxX,
+            float maxY,
+            float maxZ,
+            int door) {
+
+        float skin = PhysicsSetting.COLLISION_SKIN_BLOCKS;
+        int max = box + EngineSetting.AXIS_COUNT;
+        int firstX = (int) Math.floor(Math.max(minX, boxes.getFloat(box + EngineSetting.AXIS_X) + skin));
+        int lastX = (int) Math.floor(Math.min(maxX - skin, boxes.getFloat(max + EngineSetting.AXIS_X) - skin));
+        int firstLayer = (int) Math.floor(
+                Math.max(minY, boxes.getFloat(box + EngineSetting.AXIS_Y) + skin) / subBlockSize);
+        int lastLayer = (int) Math.floor(
+                Math.min(maxY - skin, boxes.getFloat(max + EngineSetting.AXIS_Y) - skin) / subBlockSize);
+        int firstZ = (int) Math.floor(Math.max(minZ, boxes.getFloat(box + EngineSetting.AXIS_Z) + skin));
+        int lastZ = (int) Math.floor(Math.min(maxZ - skin, boxes.getFloat(max + EngineSetting.AXIS_Z) - skin));
+
+        for (int x = firstX; x <= lastX; x++)
+            for (int z = firstZ; z <= lastZ; z++)
+                for (int layer = firstLayer; layer <= lastLayer; layer++)
+                    if (door == EngineSetting.INDEX_NOT_FOUND)
+                        obstacleLayers.add(Coordinate3Long.pack(x, layer, z));
+                    else
+                        column2Door.put(Coordinate3Long.pack(x, layer, z), door);
+    }
+
+    WorldItemInstance getDoor(int x, int layer, int z) {
+
+        int door = column2Door.isEmpty() ? EngineSetting.INDEX_NOT_FOUND
+                : column2Door.get(Coordinate3Long.pack(x, layer, z));
+
+        return door == EngineSetting.INDEX_NOT_FOUND ? null : doors.get(door);
     }
 
     // Floor \\
@@ -182,17 +248,21 @@ class PathTerrainBranch extends BranchPackage {
         int floor = step2Floor.get(step);
 
         if (floor == EntitySetting.PATH_FLOOR_UNRESOLVED) {
-            floor = scanFloor(x, z, fromLayer);
+            floor = scanFloor(x, z, fromLayer, EntitySetting.PATH_CLIMB_LAYERS);
+
+            if (floor == EntitySetting.PATH_LAYER_NONE && squeezing)
+                floor = scanFloor(x, z, fromLayer, EntitySetting.PATH_SCRAMBLE_LAYERS);
+
             step2Floor.put(step, floor);
         }
 
         return floor;
     }
 
-    private int scanFloor(int x, int z, int fromLayer) {
+    private int scanFloor(int x, int z, int fromLayer, int climbLayers) {
 
-        int climbTop = fromLayer + EntitySetting.PATH_CLIMB_LAYERS;
-        int bottom = fromLayer - EntitySetting.PATH_DROP_LAYERS - 1;
+        int climbTop = fromLayer + climbLayers;
+        int bottom = fromLayer - dropLayers - 1;
         int run = 0;
 
         for (int layer = climbTop + clearance - 1; layer >= bottom; layer--) {
@@ -225,6 +295,10 @@ class PathTerrainBranch extends BranchPackage {
                 return false;
 
         return true;
+    }
+
+    boolean isReady() {
+        return ready;
     }
 
     // Sample \\
@@ -307,9 +381,10 @@ class PathTerrainBranch extends BranchPackage {
         cachedChunkX = offsetX;
         cachedChunkZ = offsetZ;
         cachedChunkInstance = chunkInstance != null
-                && chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA)
+                && chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.ITEM_STAND_DATA)
                 ? chunkInstance
                 : null;
+        ready &= cachedChunkInstance != null;
 
         return cachedChunkInstance;
     }

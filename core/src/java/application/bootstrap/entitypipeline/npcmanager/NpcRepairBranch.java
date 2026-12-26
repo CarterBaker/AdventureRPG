@@ -28,21 +28,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class NpcRepairBranch extends BranchPackage {
 
     /*
-     * The mending mind of an NPC for NpcManager. Villagers know how their
-     * village was built: every so often a calm resident whose home stands in a
-     * building of a village looks over the loaded chunks within its reach of
-     * home, each at its own time so a village never looks all at once, for
-     * cells the world's saves keep changed since generation that lie in a
-     * building of that same village, whatever broke them, a storm, a siege or
-     * a player, and takes the first as its work. It walks there along the way
-     * NpcSteerBranch finds, faces the cell once near enough, works at it a
-     * while and gives it back as generation stood it through
-     * BlockPlacementSystem, then looks again at once, so a village is mended
-     * cell by cell for as long as damage is left in reach. A walk that runs
-     * too long is given up. Structures players stood and the world's own
-     * placements are never mended: only a village's buildings are its
-     * villagers' to keep. Like every mind, it only writes what the NPC wants
-     * into its input.
+     * The mending mind of an NPC for NpcManager. Villagers know how their village was built: every so often a calm
+     * resident whose home stands in a building of a village looks over the loaded chunks within its reach of home, each
+     * at its own time so a village never looks all at once, for cells the world's saves keep changed since generation
+     * that lie in a building of that same village, which only what a player set going leaves behind (a storm's damage
+     * is mended by its own formula), and takes the first as its work. It walks there along the way NpcSteerBranch
+     * finds, faces the cell once near enough, works at it a while and gives it back as generation stood it through
+     * BlockPlacementSystem, then looks again at once, so a village is mended cell by cell for as long as damage is left
+     * in reach. A walk that runs too long is given up. Structures players stood and the world's own placements are
+     * never mended: only a village's buildings are its villagers' to keep, and none of those a player owns. Like every
+     * mind, it only writes what the NPC wants into its input.
      */
 
     // Internal
@@ -183,7 +178,8 @@ class NpcRepairBranch extends BranchPackage {
                     surfacePointStruct.getCanonicalZ(),
                     layoutVisitStruct);
 
-            if (!layoutVisitStruct.isFound() || layoutVisitStruct.getPlan() != layoutPlanStruct)
+            if (!layoutVisitStruct.isFound() || layoutVisitStruct.getPlan() != layoutPlanStruct
+                    || saveManager.isPlaceOwned(worldHandle, layoutVisitStruct.getHomeIdentity()))
                 continue;
 
             npcTableStruct.setMind(resident, NpcMind.REPAIR);

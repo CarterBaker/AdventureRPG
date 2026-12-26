@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.pathfinding;
 
 import application.bootstrap.entitypipeline.EntitySetting;
+import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import engine.root.StructPackage;
 
 public class PathStruct extends StructPackage {
@@ -9,7 +10,8 @@ public class PathStruct extends StructPackage {
      * One walker's way through the world, written by PathfindingManager and
      * walked by an NPC's steering: its waypoints, each a block column and the
      * sub-block layer its feet stand on there, measured from the corner of the
-     * chunk the search began in; how far along them the walker has come; the
+     * chunk the search began in, with the door it lies in when it lies in one;
+     * how far along them the walker has come; the
      * goal the search was asked for in that same frame, so a goal that has
      * since moved can be told from one that has not; and whether the way
      * reaches that goal or only comes as near as the search could. It counts
@@ -25,6 +27,7 @@ public class PathStruct extends StructPackage {
     private final int[] waypointX;
     private final int[] waypointLayer;
     private final int[] waypointZ;
+    private final WorldItemInstance[] waypointDoor;
     private int count;
     private int index;
 
@@ -50,6 +53,7 @@ public class PathStruct extends StructPackage {
         this.waypointX = new int[EntitySetting.PATH_WAYPOINT_CAPACITY];
         this.waypointLayer = new int[EntitySetting.PATH_WAYPOINT_CAPACITY];
         this.waypointZ = new int[EntitySetting.PATH_WAYPOINT_CAPACITY];
+        this.waypointDoor = new WorldItemInstance[EntitySetting.PATH_WAYPOINT_CAPACITY];
 
         clear();
     }
@@ -80,7 +84,7 @@ public class PathStruct extends StructPackage {
         resetProgress();
     }
 
-    public boolean addWaypoint(int x, int layer, int z) {
+    public boolean addWaypoint(int x, int layer, int z, WorldItemInstance door) {
 
         if (count >= waypointX.length)
             return false;
@@ -88,6 +92,7 @@ public class PathStruct extends StructPackage {
         waypointX[count] = x;
         waypointLayer[count] = layer;
         waypointZ[count] = z;
+        waypointDoor[count] = door;
         count++;
 
         return true;
@@ -156,6 +161,10 @@ public class PathStruct extends StructPackage {
 
     public int getWaypointZ() {
         return waypointZ[index];
+    }
+
+    public WorldItemInstance getWaypointDoor() {
+        return waypointDoor[index];
     }
 
     public float getGoalX() {

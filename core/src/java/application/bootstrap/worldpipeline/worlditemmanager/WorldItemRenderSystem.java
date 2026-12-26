@@ -39,7 +39,8 @@ public class WorldItemRenderSystem extends SystemPackage {
      * by whoever opened it — and is shown again from its chunk's list. Chunk
      * lists are pooled and instance data is staged in one scratch array, so
      * streaming items in and out allocates nothing. A chunk pushed again first
-     * takes back what it pushed before, so no item is ever left in a buffer
+     * takes back what it pushed before, and an item added in a chunk not
+     * pushed waits for its chunk to be, so no item is ever left in a buffer
      * without a chunk to pull it.
      */
 
@@ -129,9 +130,6 @@ public class WorldItemRenderSystem extends SystemPackage {
 
         pull(chunkCoordinate);
 
-        if (items.isEmpty())
-            return;
-
         int chunkX = Coordinate2Long.unpackX(chunkCoordinate);
         int chunkZ = Coordinate2Long.unpackY(chunkCoordinate);
         ObjectArrayList<WorldItemInstance> stored = acquireItemList();
@@ -171,18 +169,13 @@ public class WorldItemRenderSystem extends SystemPackage {
 
     public void addItem(WorldItemInstance worldItemInstance, long chunkCoordinate) {
 
-        int chunkX = Coordinate2Long.unpackX(chunkCoordinate);
-        int chunkZ = Coordinate2Long.unpackY(chunkCoordinate);
-
-        addToBuffer(worldItemInstance, chunkX, chunkZ);
-
         ObjectArrayList<WorldItemInstance> items = chunkCoord2Items.get(chunkCoordinate);
 
-        if (items == null) {
-            items = acquireItemList();
-            chunkCoord2Items.put(chunkCoordinate, items);
-        }
+        if (items == null)
+            return;
 
+        addToBuffer(
+                worldItemInstance, Coordinate2Long.unpackX(chunkCoordinate), Coordinate2Long.unpackY(chunkCoordinate));
         items.add(worldItemInstance);
         refreshTextureUser(chunkCoordinate);
     }

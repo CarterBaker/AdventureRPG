@@ -341,10 +341,6 @@ public class ConstructDraftManager extends ManagerPackage {
         constructSiteBranch.restream(worldHandle, worldPlacementStruct);
     }
 
-    public void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
-        constructSiteBranch.restreamAround(worldHandle, worldX, worldZ, reachBlocks);
-    }
-
     // Accessible \\
 
     public int getFurnitureCount() {

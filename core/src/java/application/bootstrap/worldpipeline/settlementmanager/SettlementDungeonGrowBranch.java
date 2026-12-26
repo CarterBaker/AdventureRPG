@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.layout.LayoutExitStruct;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutStepStruct;
 import engine.root.BranchPackage;
@@ -29,27 +30,28 @@ class SettlementDungeonGrowBranch extends BranchPackage implements SettlementSte
     @Override
     public void run(SettlementPlanAsyncContainer scratch, LayoutStepStruct layoutStepStruct) {
 
+        settlementDungeonBranch.openClosed(scratch);
+
         int target = scratch.layoutRandomStruct.nextInt(layoutStepStruct.getCount().getMin(),
                 layoutStepStruct.getCount().getMax());
 
-        for (int placed = 0; placed < target && !scratch.openLots.isEmpty(); ) {
+        for (int placed = 0; placed < target; ) {
 
-            int index = scratch.layoutRandomStruct.nextInt(0, scratch.openLots.size() - 1);
-            LayoutLotStruct layoutLotStruct = scratch.openLots.get(index);
-            int connector = scratch.openConnectors.getInt(index);
-            int depth = scratch.openDepths.getInt(index);
+            LayoutExitStruct layoutExitStruct = settlementDungeonBranch.takeJoinable(scratch);
 
-            settlementDungeonBranch.removeOpen(scratch, index);
+            if (layoutExitStruct == null)
+                break;
 
-            LayoutLotStruct joinedLayoutLotStruct = settlementDungeonBranch.join(
-                    scratch, layoutLotStruct, connector, layoutStepStruct.getFill());
+            LayoutLotStruct layoutLotStruct = settlementDungeonBranch.join(
+                    scratch, layoutExitStruct, layoutStepStruct.getFill());
 
-            if (joinedLayoutLotStruct == null) {
-                settlementDungeonBranch.addClosed(scratch, layoutLotStruct, connector, depth);
+            if (layoutLotStruct == null) {
+                scratch.closedExits.add(layoutExitStruct);
                 continue;
             }
 
-            settlementDungeonBranch.openExits(scratch, joinedLayoutLotStruct, depth + 1, layoutStepStruct.getChance());
+            settlementDungeonBranch.openExits(
+                    scratch, layoutLotStruct, layoutExitStruct.getDepth() + 1, layoutStepStruct.getChance());
             placed++;
         }
 

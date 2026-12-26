@@ -374,17 +374,22 @@ public class EntitySetting {
     public static final int PATH_JUMP_LAYERS = EngineSetting.SUB_BLOCK_DIVISIONS;
     public static final float PATH_JUMP_REACH_BLOCKS = 1.2f;
     public static final int PATH_LAYER_NONE = -1;
-    public static final int PATH_NODE_CAPACITY = 4096;
+    public static final int PATH_NODE_CAPACITY = 8192;
     public static final int PATH_NODE_LIMIT = 768;
     public static final int PATH_NODE_NONE = -1;
     public static final int PATH_OBSTACLE_CAPACITY = 2048;
     public static final float PATH_REPATH_SECONDS = 0.75f;
+    public static final int PATH_SCRAMBLE_LAYERS = 6 * EngineSetting.SUB_BLOCK_DIVISIONS;
     public static final int PATH_SEARCH_HEIGHT_LAYERS = 8 * EngineSetting.SUB_BLOCK_DIVISIONS;
     public static final int PATH_SEARCH_RADIUS_BLOCKS = 24;
     public static final int PATH_SEARCHES_PER_FRAME = 2;
+    public static final int PATH_SQUEEZE_RADIUS_BLOCKS = 48;
+    public static final float PATH_STEP_OVER_BLOCKS = 0.35f;
+    public static final float PATH_STEP_ROUND_BLOCKS = 0.55f;
     public static final float PATH_STRAIGHT_COST = 1f;
     public static final float PATH_STUCK_PROGRESS_BLOCKS = 0.25f;
     public static final float PATH_STUCK_SECONDS = 1.2f;
+    public static final int PATH_WAY_NODE_LIMIT = 4096;
     public static final int PATH_WAYPOINT_CAPACITY = 64;
     public static final float PATH_WAYPOINT_REACH_BLOCKS = 0.35f;
 
@@ -419,8 +424,8 @@ public class EntitySetting {
     public static final float NPC_ROAM_PACE_SHARE = 0.8f;
     public static final float NPC_ROAM_SPAWN_BLOCKS = 96f;
     public static final float NPC_ROAM_LEAVE_BLOCKS = 144f;
-    public static final float NPC_ROAM_LOOKAHEAD_SECONDS = 3f;
-    public static final float NPC_ROAM_RETARGET_BLOCKS = 2f;
+    public static final int NPC_ROAM_GROUND_BLOCKS = 8;
+    public static final int NPC_ROAM_RING_SIDES = 4;
     public static final long NPC_ROAM_JITTER_SALT = 0x2E1B21385C26C926L;
     public static final long NPC_ROAM_PHASE_SALT = 0x4D2C6DFC5AC42AEDL;
     public static final long NPC_ROAM_DRIFT_SALT = 0x53380D139D95B3DFL;
@@ -439,6 +444,8 @@ public class EntitySetting {
     public static final String POSSESSION_KEY_CHANCE = "chance";
     public static final String POSSESSION_KEY_LASTS_YEARS = "lasts_years";
     public static final String POSSESSION_KEY_DELAY_DAYS = "delay_days";
+    public static final String POSSESSION_KEY_CALLED = "called";
+    public static final String POSSESSION_CALLED_NONE = "";
     public static final String POSSESSION_KEY_FURNISHING = "furnishing";
     public static final String POSSESSION_KEY_REST_BLOCKS = "rest_blocks";
     public static final String POSSESSION_KEY_TRAITS = "traits";
@@ -457,8 +464,6 @@ public class EntitySetting {
     public static final float NPC_POSSESSION_LASTS_SPREAD = 0.25f;
     public static final int NPC_POSSESSION_SERIAL_MAX = 4096;
     public static final int NPC_POSSESSION_FLOOR_TRIES = 64;
-    public static final float NPC_POSSESSION_REACH_BLOCKS = 0.9f;
-    public static final float NPC_POSSESSION_REST_BLOCKS = 0.3f;
     public static final long NPC_POSSESSION_CHANCE_SALT = 0x1A2B3C4D5E6F7081L;
     public static final long NPC_POSSESSION_DELAY_SALT = 0x2B3C4D5E6F708192L;
     public static final long NPC_POSSESSION_LASTS_SALT = 0x3C4D5E6F708192A3L;
@@ -468,6 +473,7 @@ public class EntitySetting {
     public static final long NPC_POSSESSION_FLOOR_SALT = 0x708192A3B4C5D6E7L;
     public static final long NPC_POSSESSION_SPIN_SALT = 0x8192A3B4C5D6E7F8L;
     public static final long NPC_POSSESSION_TAKEN_SALT = 0x92A3B4C5D6E7F809L;
+    public static final long NPC_POSSESSION_BEARER_SALT = 0xA3B4C5D6E7F8091AL;
 
     // Activity Builder
     public static final String ACTIVITY_KEY_CLIP = "clip";
@@ -475,6 +481,7 @@ public class EntitySetting {
     public static final String ACTIVITY_KEY_PLACE = "place";
     public static final String ACTIVITY_KEY_WANDER = "wander";
     public static final String ACTIVITY_KEY_USE = "use";
+    public static final String ACTIVITY_KEY_ASLEEP = "asleep";
 
     // Schedule Builder
     public static final String SCHEDULE_KEY_BLOCKS = "blocks";
@@ -495,10 +502,10 @@ public class EntitySetting {
     // Days
     public static final String ACTIVITY_CLIP_NONE = "";
     public static final String NPC_SCHEDULE_NONE = "";
-    public static final float NPC_ACTIVITY_SLOT_HOURS = 2f;
-    public static final float NPC_WANDER_WINDOW_SECONDS = 18f;
-    public static final float NPC_ACTIVITY_ARRIVE_BLOCKS = 0.6f;
-    public static final float NPC_ACTIVITY_STRAY_BLOCKS = 0.75f;
+    public static final int NPC_ACTIVITY_SLOT_HOURS = 2;
+    public static final int NPC_WINDOWS_PER_HOUR = 10;
+    public static final float NPC_ACTIVITY_LAG_SECONDS = 90f;
+    public static final double NPC_VISIT_REACH_BLOCKS = 96.0;
     public static final float NPC_CHAT_WINDOW_SECONDS = 20f;
     public static final float NPC_GREET_REGARD_SHARE = 1.5f;
     public static final long NPC_ACTIVITY_SALT = 0x5FCB6FAB3AD6FAECL;
@@ -506,7 +513,9 @@ public class EntitySetting {
     public static final long NPC_BED_SALT = 0x7BA0EA2D3C4B7D71L;
     public static final long NPC_WORKPLACE_SALT = 0x8A9B3C3D4E5F6071L;
     public static final long NPC_HAUNT_SALT = 0x9C1E2F3A4B5C6D7EL;
+    public static final long NPC_ACTIVITY_LAG_SALT = 0x1D2E3F405162738AL;
     public static final long NPC_WANDER_SALT = 0xA3B4C5D6E7F80912L;
+    public static final long NPC_WANDER_DEPART_SALT = 0xA3B4C5D6E7F80913L;
     public static final long NPC_CHAT_START_SALT = 0xB4C5D6E7F8091A2BL;
     public static final long NPC_CHAT_NOTICE_SALT = 0xC5D6E7F8091A2B3CL;
     public static final long NPC_GREET_SALT = 0xD6E7F8091A2B3C4DL;
@@ -514,6 +523,34 @@ public class EntitySetting {
     public static final long NPC_REPAIR_SEEK_SALT = 0xF8091A2B3C4D5E6FL;
     public static final long NPC_PERCEPTION_SALT = 0x091A2B3C4D5E6F70L;
     public static final long NPC_WINDOW_MIX = 0x9E3779B97F4A7C15L;
+
+    // Resident Animation
+    public static final float NPC_ANIMATION_NEAR_BLOCKS = 20f;
+    public static final float NPC_ANIMATION_SECONDS_PER_BLOCK = 0.001f;
+    public static final float NPC_ANIMATION_SECONDS_MAX = 0.25f;
+
+    // Resident Journeys
+    public static final int NPC_JOURNEY_POINT_STRIDE = 4;
+    public static final int NPC_JOURNEY_POINT_BLOCKS = 3;
+    public static final float NPC_JOURNEY_RISE_SPAN = 0.5f;
+    public static final int NPC_JOURNEY_POST_REACH_BLOCKS = 10;
+    public static final float NPC_JOURNEY_STRETCH_MIN_BLOCKS = 4f;
+    public static final float NPC_JOURNEY_BEND_SCALE = 1.5f;
+    public static final float NPC_JOURNEY_HURRY_SCALE = 1.6f;
+    public static final double NPC_JOURNEY_CLOCK_JUMP_SECONDS = 10.0;
+    public static final double NPC_JOURNEY_RETRY_SECONDS = 1.0;
+    public static final float NPC_JOURNEY_STRAY_BLOCKS = 0.6f;
+    public static final float NPC_JOURNEY_STILL_BLOCKS = 0.001f;
+    public static final float NPC_JOURNEY_JOG_SPEED = 2.2f;
+    public static final float NPC_JOURNEY_FLOOR_WEIGHT = 4f;
+    public static final float NPC_JOURNEY_BESIDE_SPREAD_BLOCKS = 1f;
+    public static final long NPC_JOURNEY_FACING_SALT = 0x2E3F405162738A9BL;
+    public static final long NPC_JOURNEY_SPREAD_SALT = 0x3F405162738A9BACL;
+
+    // Resident Doors
+    public static final float NPC_DOOR_REACH_BLOCKS = 1.2f;
+    public static final float NPC_DOOR_OPEN_SECONDS = 2f;
+    public static final float NPC_DOOR_PLAYER_BLOCKS = 1.5f;
 
     // Npc Builder
     public static final String NPC_KEY_ENTITY = "entity";
@@ -526,11 +563,17 @@ public class EntitySetting {
     public static final String NPC_KEY_TRAIT_POOL = "trait_pool";
     public static final String NPC_KEY_TRAIT_DRAWS = "trait_draws";
     public static final String NPC_KEY_POSSESSIONS = "possessions";
+    public static final String NPC_KEY_SHOP = "shop";
+    public static final String NPC_KEY_GRANTS = "grants";
+    public static final String NPC_KEY_RULES = "rules";
+    public static final int NPC_RULING_NONE = 0;
+    public static final String NPC_KEY_SLAIN_UNSEEN = "slain_unseen";
     public static final String NPC_KEY_SIGHT_BLOCKS = "sight_blocks";
     public static final String NPC_KEY_LEASH_BLOCKS = "leash_blocks";
     public static final String NPC_KEY_HOSTILITY = "hostility";
     public static final String NPC_KEY_FLEE_HEALTH = "flee_health";
     public static final String NPC_KEY_DEFENDS = "defends";
+    public static final String NPC_KEY_LAWLESS = "lawless";
     public static final String NPC_KEY_REACTION_SECONDS = "reaction_seconds";
     public static final String NPC_KEY_GUARD_CHANCE = "guard_chance";
     public static final String NPC_KEY_AGGRESSION = "aggression";
@@ -560,7 +603,6 @@ public class EntitySetting {
     public static final float NPC_OVERHEAR_SHARE = 0.5f;
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;
     public static final int NPC_TABLE_CAPACITY = 64;
-    public static final float NPC_WALK_MAX_SECONDS = 10f;
     public static final int NPC_TABLE_GROWTH_FACTOR = 2;
     public static final int NPC_TABLE_SLOT_NONE = -1;
     public static final int NPC_PLACE_TABLE_INDEX_NONE = -1;
@@ -629,6 +671,54 @@ public class EntitySetting {
     public static final long NPC_HOUSEHOLD_LEAVE_SALT = 0xB00327C898FB213FL;
     public static final long NPC_HOUSEHOLD_HEIR_SALT = 0xBF597FC7BEEF0EE4L;
 
+    // Npc Keeper Branch
+    public static final long NPC_KEEPER_SHOP_SALT = 0x4A7484AA6EA6E483L;
+    public static final float NPC_KEEPER_REACH_BLOCKS = 1.8f;
+    public static final float NPC_KEEPER_WATCH_SECONDS = 5f;
+    public static final float NPC_KEEPER_WATCH_SHARE = 0.55f;
+    public static final long NPC_KEEPER_WATCH_SALT = 0x3C6EF372FE94F82BL;
+
+    // Npc Warden Branch
+    public static final float NPC_WARD_REACH_BLOCKS = 2.4f;
+    public static final float NPC_WARD_LOSE_BLOCKS = 32f;
+    public static final float NPC_WARD_PATIENCE_SECONDS = 25f;
+    public static final float NPC_WARD_LEAVE_SECONDS = 12f;
+    public static final float NPC_WARD_REST_SECONDS = 1.5f;
+
+    // Npc Way Branch
+    public static final double NPC_WAY_HERE_BLOCKS = 14.0;
+    public static final double NPC_WAY_STEPS_BLOCKS = 60.0;
+    public static final double NPC_WAY_FINE_BLOCKS = 200.0;
+    public static final double NPC_WAY_COARSE_BLOCKS = 1000.0;
+    public static final int NPC_WAY_FINE_ROUNDING = 10;
+    public static final int NPC_WAY_ROUNDING = 50;
+    public static final int NPC_WAY_COARSE_ROUNDING = 100;
+    public static final double NPC_WAY_LANDMARK_BLOCKS = 48.0;
+    public static final double NPC_WAY_ROAD_MIN_BLOCKS = 150.0;
+    public static final double NPC_WAY_ROAD_BLOCKS = 128.0;
+    public static final double NPC_SEAT_REACH_BLOCKS = 1200.0;
+    public static final double NPC_SEAT_OWN_BLOCKS = 160.0;
+    public static final String NPC_SEAT_TITLE_SEPARATOR = " ";
+    public static final double NPC_LAND_CLEAR_BLOCKS = 4.0;
+    public static final double NPC_WAY_ASKED_BLOCKS = 768.0;
+    public static final String NPC_WAY_ARTICLE = "the";
+    public static final String[] NPC_WAY_COMPASS = { "east", "north-east", "north", "north-west", "west", "south-west",
+            "south", "south-east" };
+    public static final String NPC_WAY_HERE = "right here";
+    public static final String NPC_WAY_ROAD = "along the road, ";
+    public static final String NPC_WAY_STEPS = "a few steps ";
+    public static final String NPC_WAY_PACES_BEFORE = "some ";
+    public static final String NPC_WAY_PACES_AFTER = " paces ";
+    public static final String NPC_WAY_BY = ", by ";
+
+    // Npc Need Branch
+    public static final double NPC_NEED_MESSAGE_BLOCKS_MIN = 40.0;
+    public static final int NPC_NEED_MESSAGE_TRIES = 6;
+    public static final long NPC_NEED_SALT = 0x20596801CC92D33DL;
+    public static final long NPC_NEED_PHASE_SALT = 0x19419883536E95DFL;
+    public static final long NPC_NEED_THING_SALT = 0x18B87D593D90FBADL;
+    public static final long NPC_NEED_PLACE_SALT = 0x7846D917D293056BL;
+
     // Places Backstories And Stays
     public static final double NPC_PLACE_REACH_BLOCKS = 768.0;
     public static final float NPC_HOME_VACANCY_CHANCE = 0.15f;
@@ -649,8 +739,6 @@ public class EntitySetting {
     public static final float NPC_SEEN_REACH_BLOCKS = (NPC_RENDER_CHUNK_RADIUS + 1) * (float) EngineSetting.CHUNK_SIZE;
     public static final float NPC_SEEN_VIEW_COSINE = 0.25f;
     public static final float NPC_SEEN_EYE_BLOCKS = 1.6f;
-    public static final int NPC_GROUND_REACH_BLOCKS = 4;
-    public static final float NPC_RESYNC_BLOCKS = 6f;
 
     // Resident Speech
     public static final int NPC_SPEECH_MAX = 12;
@@ -663,6 +751,7 @@ public class EntitySetting {
     public static final int NPC_CHAT_MAX = 8;
     public static final float NPC_CHAT_START_CHANCE = 0.5f;
     public static final float NPC_CHAT_REACH_BLOCKS = 4f;
+    public static final float NPC_CHAT_LEAVE_BLOCKS = 7f;
     public static final float NPC_CHAT_LINE_SECONDS = 3.5f;
     public static final int NPC_CHAT_TURNS_MAX = 6;
     public static final float NPC_CHAT_NOTICE_CHANCE = 0.35f;
@@ -707,6 +796,14 @@ public class EntitySetting {
     public static final float NPC_RETURN_MAX_SECONDS = 30f;
     public static final int NPC_SEQUENCE_NONE = -1;
     public static final float NPC_SIGHT_KEEP_SCALE = 1.5f;
+    public static final float NPC_NOTICE_BLOCKS = 14f;
+    public static final float NPC_NOTICE_COSINE = 0f;
+    public static final float NPC_NOTICE_QUIET_SCALE = 0.6f;
+    public static final float NPC_NOTICE_STEALTH_SHARE = 0.5f;
+    public static final float NPC_HEAR_BLOCKS = 5f;
+    public static final float NPC_HEAR_QUIET_SCALE = 0.35f;
+    public static final float NPC_HEAR_STILL_SCALE = 0.2f;
+    public static final String NPC_STEALTH_TRADE = "stealth";
     public static final float NPC_SPRINT_GAP_BLOCKS = 5f;
     public static final float NPC_STRAFE_MAX_SECONDS = 1.6f;
     public static final float NPC_STRAFE_MIN_SECONDS = 0.6f;

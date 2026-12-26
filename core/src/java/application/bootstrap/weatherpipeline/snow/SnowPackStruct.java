@@ -28,7 +28,6 @@ public class SnowPackStruct extends StructPackage {
     private float[] baseTemperatures;
     private float[] temperatureVariances;
     private String[] seasonNames;
-    private boolean weatherKnown;
 
     // Result
     private final float[] startDepths;
@@ -60,10 +59,9 @@ public class SnowPackStruct extends StructPackage {
         this.step = step;
     }
 
-    public void layClimate(long firstDay, int days, boolean weatherKnown) {
+    public void layClimate(long firstDay, int days) {
 
         this.firstDay = firstDay;
-        this.weatherKnown = weatherKnown;
 
         if (seasonNames.length == days)
             return;
@@ -124,10 +122,6 @@ public class SnowPackStruct extends StructPackage {
 
     public String[] getSeasonNames() {
         return seasonNames;
-    }
-
-    public boolean isWeatherKnown() {
-        return weatherKnown;
     }
 
     public float[] getStartDepths() {

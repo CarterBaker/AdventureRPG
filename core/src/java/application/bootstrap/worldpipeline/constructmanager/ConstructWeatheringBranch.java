@@ -3,25 +3,14 @@ package application.bootstrap.worldpipeline.constructmanager;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
+import application.bootstrap.weatherpipeline.climate.StormFieldStruct;
+import application.bootstrap.weatherpipeline.climatemanager.ClimateManager;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.blockmanager.BlockManager;
-import application.bootstrap.worldpipeline.construct.ConstructHandle;
-import application.bootstrap.worldpipeline.construct.ConstructPartStruct;
-import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
-import application.bootstrap.worldpipeline.grid.GridInstance;
-import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
-import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
-import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
-import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
-import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -34,37 +23,31 @@ class ConstructWeatheringBranch extends BranchPackage {
      * ConstructManager, derived and never saved. The weather that stood over
      * a lot for every hour of the last STORM_MEND_MAX_DAYS is worked out from
      * the weather's own history (WeatherPatternManager.sampleWeatherAt), so
-     * the storm a player saw is the one that did the damage. In an hour whose
+     * the storm a player saw is the one that did the damage; the planet's
+     * storms of each of those hours are laid out once and kept for every lot
+     * until the hour falls out of that window. In an hour whose
      * weather gusts, each block open to the sky is struck at
      * STORM_STRIKE_CHANCE by a gust of a drawn share of the weather's gust
      * momentum, the same work a blow or a cannonball does, and breaks when
      * that work reaches its durability, falling as rubble at its foot; the
      * settlement mends it from the rubble a drawn while later. Every draw is
      * by the lot, the block and the hour, so a building stands alike every
-     * visit and a world left alone is found as the weather left it. Once a
-     * game hour, every lot near a player whose blocks changed since the hour
-     * before is built again, so storms break and settlements mend while they
-     * are watched.
+     * visit and a world left alone is found as the weather left it.
+     * ConstructStormWatchBranch lays each hour's changes into the world that
+     * is already standing.
      */
 
     // Internal
     private ClockManager clockManager;
-    private BlockManager blockManager;
     private ItemDefinitionManager itemDefinitionManager;
+    private ClimateManager climateManager;
     private WeatherPatternManager weatherPatternManager;
-    private SettlementManager settlementManager;
-    private WorldStreamManager worldStreamManager;
-    private ConstructDraftManager constructDraftManager;
 
     // Storms
     private Long2ObjectOpenHashMap<DoubleArrayList> site2Hours;
     private Long2ObjectOpenHashMap<FloatArrayList> site2Works;
+    private ObjectArrayList<StormFieldStruct> stormFieldStructs;
     private long stormHour;
-
-    // Watch
-    private long watchedHour;
-    private ObjectArrayList<LayoutPlanStruct> layouts;
-    private GlobeFrameStruct globeFrameStruct;
 
     // Internal \\
 
@@ -74,24 +57,17 @@ class ConstructWeatheringBranch extends BranchPackage {
         // Storms
         this.site2Hours = new Long2ObjectOpenHashMap<>();
         this.site2Works = new Long2ObjectOpenHashMap<>();
+        this.stormFieldStructs = new ObjectArrayList<>();
         this.stormHour = Long.MIN_VALUE;
-
-        // Watch
-        this.watchedHour = Long.MIN_VALUE;
-        this.layouts = new ObjectArrayList<>();
-        this.globeFrameStruct = new GlobeFrameStruct();
     }
 
     @Override
     protected void get() {
 
         this.clockManager = get(ClockManager.class);
-        this.blockManager = get(BlockManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
+        this.climateManager = get(ClimateManager.class);
         this.weatherPatternManager = get(WeatherPatternManager.class);
-        this.settlementManager = get(SettlementManager.class);
-        this.worldStreamManager = get(WorldStreamManager.class);
-        this.constructDraftManager = get(ConstructDraftManager.class);
     }
 
     @Override
@@ -179,7 +155,8 @@ class ConstructWeatheringBranch extends BranchPackage {
 
             double sampleDay = (double) sample / hoursPerDay;
             WeatherHandle weatherHandle = weatherPatternManager.sampleWeatherAt(
-                    siteX + WorldSetting.BLOCK_CENTER_OFFSET, siteZ + WorldSetting.BLOCK_CENTER_OFFSET, sampleDay);
+                    resolveStorms(worldHandle, sample, window + 1, sampleDay),
+                    siteX + WorldSetting.BLOCK_CENTER_OFFSET, siteZ + WorldSetting.BLOCK_CENTER_OFFSET);
 
             if (weatherHandle.getGustMomentum() <= 0f)
                 continue;
@@ -194,119 +171,20 @@ class ConstructWeatheringBranch extends BranchPackage {
         return hours;
     }
 
+    private StormFieldStruct resolveStorms(WorldHandle worldHandle, long hour, int hours, double day) {
+
+        while (stormFieldStructs.size() < hours)
+            stormFieldStructs.add(new StormFieldStruct());
+
+        StormFieldStruct stormFieldStruct = stormFieldStructs.get(Math.floorMod(hour, hours));
+
+        if (!stormFieldStruct.holds(worldHandle, day, 0.0))
+            climateManager.layStorms(worldHandle, day, stormFieldStruct);
+
+        return stormFieldStruct;
+    }
+
     private static long toSiteKey(long siteX, long siteZ) {
         return BiomeFieldUtility.hashCell(WorldSetting.STORM_SITE_SALT, (int) siteX, (int) siteZ);
-    }
-
-    // Watch \\
-
-    void watch() {
-
-        int hoursPerDay = clockManager.getCalendarHandle().getHoursPerDay();
-        long hour = (long) Math.floor(clockManager.getCalendarDay() * hoursPerDay);
-
-        if (hour == watchedHour)
-            return;
-
-        boolean first = watchedHour == Long.MIN_VALUE;
-
-        this.watchedHour = hour;
-
-        if (first)
-            return;
-
-        ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
-
-        for (int i = 0; i < grids.size(); i++)
-            watchGrid(grids.get(i), (double) hour / hoursPerDay, (double) (hour - 1) / hoursPerDay);
-    }
-
-    private void watchGrid(GridInstance gridInstance, double day, double dayBefore) {
-
-        WorldHandle worldHandle = gridInstance.getWorldHandle();
-
-        gridInstance.resolveFrame(gridInstance.getActiveChunkCoordinate(), globeFrameStruct);
-
-        long canonical = globeFrameStruct.getCanonicalCoordinate();
-        double centerX = (Coordinate2Long.unpackX(canonical) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
-                * EngineSetting.CHUNK_SIZE;
-        double centerZ = (Coordinate2Long.unpackY(canonical) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
-                * EngineSetting.CHUNK_SIZE;
-        double reach = WorldSetting.STORM_WATCH_REACH_BLOCKS;
-
-        layouts.clear();
-        settlementManager.collectLayouts(
-                worldHandle, centerX - reach, centerZ - reach, centerX + reach, centerZ + reach, layouts);
-
-        for (int i = 0; i < layouts.size(); i++) {
-
-            LayoutLotStruct[] lots = layouts.get(i).getLots();
-
-            for (int j = 0; j < lots.length; j++)
-                if (lots[j].covers(centerX, centerZ, reach)
-                        && hasChanged(worldHandle, layouts.get(i), lots[j], day, dayBefore))
-                    constructDraftManager.restreamAround(
-                            worldHandle,
-                            lots[j].getAnchorX() + WorldSetting.BLOCK_CENTER_OFFSET,
-                            lots[j].getAnchorZ() + WorldSetting.BLOCK_CENTER_OFFSET,
-                            lots[j].getConstructHandle().getHorizontalReachBlocks());
-        }
-    }
-
-    private boolean hasChanged(
-            WorldHandle worldHandle,
-            LayoutPlanStruct layoutPlanStruct,
-            LayoutLotStruct layoutLotStruct,
-            double day,
-            double dayBefore) {
-
-        ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
-        ConstructPartStruct[] parts = constructHandle.getParts();
-
-        if (hasChangedRun(worldHandle, layoutPlanStruct, layoutLotStruct, day, dayBefore, 0,
-                constructHandle.getCertainBlockCount()))
-            return true;
-
-        for (int part = 0; part < parts.length; part++)
-            if (ConstructPlacementUtility.isPartLaid(constructHandle, part, worldHandle.getSeed(),
-                    layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ())
-                    && hasChangedRun(worldHandle, layoutPlanStruct, layoutLotStruct, day, dayBefore,
-                            parts[part].getFirstBlock(), parts[part].getEndBlock()))
-                return true;
-
-        return false;
-    }
-
-    private boolean hasChangedRun(
-            WorldHandle worldHandle,
-            LayoutPlanStruct layoutPlanStruct,
-            LayoutLotStruct layoutLotStruct,
-            double day,
-            double dayBefore,
-            int firstBlock,
-            int endBlock) {
-
-        ConstructHandle constructHandle = layoutLotStruct.getConstructHandle();
-        short[] blockIDs = constructHandle.getBlockIDs();
-        short[] slotIDs = constructHandle.getBlockSlotIDs();
-
-        for (int block = firstBlock; block < endBlock; block++) {
-
-            short blockID = ConstructPlacementUtility.resolveBlockID(
-                    layoutPlanStruct.getArchitectureHandle(), slotIDs[block], blockIDs[block]);
-
-            if (blockID == EngineSetting.REGISTRY_RESERVED_ID)
-                continue;
-
-            int durability = blockManager.getBlockHandleFromBlockID(blockID).getDurability();
-
-            if (isBroken(worldHandle, layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ(), block, durability,
-                    day)
-                    != isBroken(worldHandle, layoutLotStruct.getAnchorX(), layoutLotStruct.getAnchorZ(), block,
-                    durability, dayBefore))
-                return true;
-        }
-
-        return false;
     }
 }

@@ -16,8 +16,12 @@ import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
+import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
+import application.bootstrap.rankpipeline.rankmanager.RankManager;
+import application.bootstrap.shoppipeline.ShopSetting;
+import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -27,32 +31,25 @@ import engine.util.arpg.ArpgUtility;
 class NpcBuilder extends BuilderPackage {
 
     /*
-     * Parses one NPC ARPG file into an NpcData and wraps it in an NpcHandle,
-     * under the short NPC ID NpcManager assigns its name. An NPC names the
-     * "entity" template it walks as, the optional "gear" loot tables it is
-     * dressed and armed from, each drawn once as it comes into the world, the
-     * optional "loot" table it drops when it falls, the "wander_blocks" it
-     * strays from its spot, the "profession" it holds, and the "level_min" and
-     * "level_max" each resident of it is drawn between. Its temper is optional
-     * too: the "sight_blocks" it notices a foe within and the "leash_blocks"
-     * from home it chases one, the "hostility" its opinion of a being must
-     * fall to before it turns on it, the "flee_health" share it runs at,
-     * whether it "defends" those it likes, and how it fights — the
-     * "reaction_seconds" it answers a blow in, the "guard_chance" it reads the
-     * blow's side, its "aggression", and its "combo_chance" and
-     * "feint_chance". Its nature is optional as well: the "traits" every
-     * resident of it has, the "trait_pool" more are drawn from and the
-     * "trait_draws" each resident takes from it, and the "bonds" it holds
-     * residents of other NPCs by — each the "npc" it names, the "relation" a
-     * resident of that NPC is to one of this, the "blocks" apart their homes
-     * may stand and the two still be bound, and the "chance" any two living
-     * that near are. Its days are optional: the "schedule" its residents keep
-     * and the "workplaces", tags of the constructs they work at, and so are
-     * the "possessions" a household of it keeps. Every template, table,
-     * schedule, possession,
-     * profession, trait and relation is resolved here, so an NPC naming an
-     * unknown one fails at boot; an NPC a bond names is registered by name
-     * as it is read, so two NPCs may name each other.
+     * Parses one NPC ARPG file into an NpcData and wraps it in an NpcHandle, under the short NPC ID NpcManager assigns
+     * its name. An NPC names the "entity" template it walks as, the optional "gear" loot tables it is dressed and armed
+     * from, each drawn once as it comes into the world, the optional "loot" table it drops when it falls, the
+     * "wander_blocks" it strays from its spot, the "profession" it holds, and the "level_min" and "level_max" each
+     * resident of it is drawn between. Its temper is optional too: the "sight_blocks" it notices a foe within and the
+     * "leash_blocks" it may be led from where its day has it chasing one, the "hostility" its opinion of a being must
+     * fall to before it turns on it, the "flee_health" share it runs at, whether it "defends" those it likes, and how
+     * it fights — the "reaction_seconds" it answers a blow in, the "guard_chance" it reads the blow's side, its
+     * "aggression", and its "combo_chance" and "feint_chance". Its nature is optional as well: the "traits" every
+     * resident of it has, the "trait_pool" more are drawn from and the "trait_draws" each resident takes from it, and
+     * the "bonds" it holds residents of other NPCs by — each the "npc" it names, the "relation" a resident of that NPC
+     * is to one of this, the "blocks" apart their homes may stand and the two still be bound, and the "chance" any two
+     * living that near are. Its days are optional: the "schedule" its residents keep and the "workplaces", tags of the
+     * constructs they work at, and so are the "possessions" a household of it keeps and the "shop" a peddler of it
+     * carries in a pack. Standing is optional too: "grants" lists the ranks it can raise others to, "rules" is how
+     * strongly it rules the land about it, the stronger over the weaker, and "slain_unseen" is the deed that killing it
+     * unseen is. Every template, table, schedule, possession, shop, profession, trait and relation is resolved here, so
+     * an NPC naming an unknown one fails at boot; an NPC a bond names is registered by name as it is read, so two NPCs
+     * may name each other.
      */
 
     // Internal
@@ -64,6 +61,9 @@ class NpcBuilder extends BuilderPackage {
     private RelationManager relationManager;
     private ScheduleManager scheduleManager;
     private PossessionManager possessionManager;
+    private ShopManager shopManager;
+    private RankManager rankManager;
+    private DeedManager deedManager;
 
     // Internal \\
 
@@ -78,6 +78,9 @@ class NpcBuilder extends BuilderPackage {
         this.relationManager = get(RelationManager.class);
         this.scheduleManager = get(ScheduleManager.class);
         this.possessionManager = get(PossessionManager.class);
+        this.shopManager = get(ShopManager.class);
+        this.rankManager = get(RankManager.class);
+        this.deedManager = get(DeedManager.class);
     }
 
     // Build \\
@@ -125,6 +128,7 @@ class NpcBuilder extends BuilderPackage {
                     + "its pool holds and hold no more than " + DialogueSetting.DIALOGUE_TRAIT_MAX + " in all. File: "
                     + file.getName());
 
+        String shopName = ArpgUtility.getString(arpg, EntitySetting.NPC_KEY_SHOP, ShopSetting.SHOP_NAME_NONE);
         NpcData npcData = new NpcData(
                 npcName, npcID, entityTemplateID, gearTableIDs, lootTableID, wanderBlocks, npcTemperamentStruct,
                 professionID, levelMin, levelMax, traitIDs, traitPoolIDs, traitDraws,
@@ -132,7 +136,15 @@ class NpcBuilder extends BuilderPackage {
                 parseSchedule(arpg),
                 parseWorkTags(arpg),
                 ProgressionArpgUtility.parseNames(
-                        arpg, EntitySetting.NPC_KEY_POSSESSIONS, possessionManager::getPossessionIDFromPossessionName));
+                        arpg, EntitySetting.NPC_KEY_POSSESSIONS, possessionManager::getPossessionIDFromPossessionName),
+                shopName.isEmpty() ? ShopSetting.SHOP_NONE : shopManager.getShopIDFromShopName(shopName),
+                ProgressionArpgUtility.parseNames(
+                        arpg, EntitySetting.NPC_KEY_GRANTS, rankManager::getRankIDFromRankName),
+                ArpgUtility.getInt(arpg, EntitySetting.NPC_KEY_RULES, EntitySetting.NPC_RULING_NONE),
+                ArpgUtility.hasString(arpg, EntitySetting.NPC_KEY_SLAIN_UNSEEN)
+                        ? deedManager.getDeedIDFromDeedName(
+                                arpg.get(EntitySetting.NPC_KEY_SLAIN_UNSEEN).getAsString())
+                        : EngineSetting.REGISTRY_RESERVED_ID);
 
         NpcHandle npcHandle = create(NpcHandle.class);
 
@@ -155,6 +167,7 @@ class NpcBuilder extends BuilderPackage {
                 EntitySetting.DEFAULT_NPC_FLEE_HEALTH);
         boolean defends = ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_DEFENDS,
                 EntitySetting.DEFAULT_NPC_DEFENDS);
+        boolean lawless = ArpgUtility.getBoolean(arpg, EntitySetting.NPC_KEY_LAWLESS, false);
         float reactionSeconds = ArpgUtility.getFloat(
                 arpg, EntitySetting.NPC_KEY_REACTION_SECONDS, EntitySetting.DEFAULT_NPC_REACTION_SECONDS);
         float guardChance = ArpgUtility.getFloat(arpg, EntitySetting.NPC_KEY_GUARD_CHANCE,
@@ -183,7 +196,7 @@ class NpcBuilder extends BuilderPackage {
                     + "\"aggression\". File: " + file.getName());
 
         return new NpcTemperamentStruct(
-                sightBlocks, leashBlocks, hostility, fleeHealth, defends,
+                sightBlocks, leashBlocks, hostility, fleeHealth, defends, lawless,
                 reactionSeconds, guardChance, aggression, comboChance, feintChance);
     }
 

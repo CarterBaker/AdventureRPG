@@ -47,13 +47,7 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
     @Override
     public void run(SettlementPlanAsyncContainer scratch, LayoutStepStruct layoutStepStruct) {
 
-        scratch.roleQueue.clear();
-        queueRoles(scratch, layoutStepStruct, scratch.layoutRandomStruct);
-
-        int leading = scratch.roleQueue.size();
-
-        while (scratch.roleQueue.size() < layoutStepStruct.getMaxLots())
-            scratch.roleQueue.add(layoutStepStruct.getFill());
+        int leading = queueRoles(scratch, layoutStepStruct);
 
         for (int role = 0; role < leading; role++)
             lineStreets(scratch, layoutStepStruct, role, role + 1);
@@ -113,21 +107,27 @@ class SettlementLotsBranch extends BranchPackage implements SettlementStep {
         }
     }
 
-    private void queueRoles(
-            SettlementPlanAsyncContainer scratch,
-            LayoutStepStruct layoutStepStruct,
-            LayoutRandomStruct layoutRandomStruct) {
+    int queueRoles(SettlementPlanAsyncContainer scratch, LayoutStepStruct layoutStepStruct) {
 
         ObjectArrayList<LayoutRoleStruct> roles = layoutStepStruct.getRoles();
+
+        scratch.roleQueue.clear();
 
         for (int i = 0; i < roles.size(); i++) {
 
             LayoutRoleStruct layoutRoleStruct = roles.get(i);
-            int count = layoutRandomStruct.nextInt(layoutRoleStruct.getCount().getMin(),
+            int count = scratch.layoutRandomStruct.nextInt(layoutRoleStruct.getCount().getMin(),
                     layoutRoleStruct.getCount().getMax());
 
             for (int j = 0; j < count; j++)
                 scratch.roleQueue.add(layoutRoleStruct.getRole());
         }
+
+        int leading = scratch.roleQueue.size();
+
+        while (scratch.roleQueue.size() < layoutStepStruct.getMaxLots())
+            scratch.roleQueue.add(layoutStepStruct.getFill());
+
+        return leading;
     }
 }

@@ -35,7 +35,7 @@ testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applie
   per window by `RuntimeContext`, with `menueventsmanager/MenuEventsManager`, whose branches answer the game menus'
   callbacks: `menus/` (main, load, pause, photo mode, HUD, defeat), `menus/settings/`, `menus/charactercreator/`,
   `menus/character/`, `menus/inventory/` (each with its `*SessionInstance`, one per open window), `menus/dialogue/`,
-  `menus/music/`, `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
+  `menus/music/`, `menus/shop/` (a keeper's list), `menus/notebook/` (what the player was asked for), `menus/shipwright/`, `menus/shipdesign/`, `menus/structuretable/`, `menus/structurebench/`, with the
   shared buttons and progression text in `menus/` and the name input and speech lines in the pipeline's `util/`. Menu
   files name these classes by package (`application.bootstrap.menupipeline.menueventsmanager...`), so a move rewrites
   every menu that names one. Their constants are `MenuSetting`'s, one label per menu or feature, after the pipeline's

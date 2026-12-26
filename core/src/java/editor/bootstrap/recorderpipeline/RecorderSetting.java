@@ -183,7 +183,7 @@ public class RecorderSetting {
 
     // Recording File Branch
     public static final String RECORDER_FILE_KEY_VERSION = "version";
-    public static final int RECORDER_FILE_VERSION = 4;
+    public static final int RECORDER_FILE_VERSION = 5;
     public static final String RECORDER_FILE_KEY_WORLD = "world";
     public static final String RECORDER_FILE_KEY_TEMPOS = "tempos";
     public static final String RECORDER_FILE_KEY_BEATS_PER_BAR = "beats_per_bar";
@@ -263,7 +263,7 @@ public class RecorderSetting {
             + Integer.BYTES * 4;
     public static final int RECORDER_PROJECTILE_SAMPLE_BYTES = RECORDER_PLACE_SAMPLE_BYTES + Float.BYTES * 4;
     public static final int RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES = Float.BYTES * 2;
-    public static final int RECORDER_WEATHER_SAMPLE_BYTES = Float.BYTES * 2 + Double.BYTES * 2;
+    public static final int RECORDER_WEATHER_SAMPLE_BYTES = Float.BYTES * 2 + Double.BYTES * 3;
     public static final int RECORDER_CLOCK_SAMPLE_BYTES = Float.BYTES + Long.BYTES;
     public static final int RECORDER_SOUND_EVENT_BYTES = Float.BYTES * 9 + Integer.BYTES * 2 + Long.BYTES;
     public static final int RECORDER_OVERLAY_FRAME_BYTES = Float.BYTES + Integer.BYTES * 4;

@@ -24,6 +24,7 @@ public enum ChunkData {
     TREE_DATA(true, null),
     TREE_RENDER_DATA(true, null),
     ITEM_DATA(true, GridSlotDetailLevel.NEAR),
+    ITEM_STAND_DATA(true, GridSlotDetailLevel.NEAR),
     ITEM_RENDER_DATA(true, GridSlotDetailLevel.IMMEDIATE);
 
     // Identity
@@ -71,9 +72,12 @@ public enum ChunkData {
                 new ChunkData[] {});
         ITEM_DATA.link(
                 new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA },
+                new ChunkData[] { ITEM_STAND_DATA });
+        ITEM_STAND_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, ITEM_DATA },
                 new ChunkData[] { ITEM_RENDER_DATA });
         ITEM_RENDER_DATA.link(
-                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, ITEM_DATA },
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, ITEM_DATA, ITEM_STAND_DATA },
                 new ChunkData[] {});
     }
 

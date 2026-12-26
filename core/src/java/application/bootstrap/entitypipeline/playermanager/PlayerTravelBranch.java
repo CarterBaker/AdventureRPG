@@ -3,6 +3,7 @@ package application.bootstrap.entitypipeline.playermanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
+import application.bootstrap.weatherpipeline.climatemanager.ClimateManager;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
@@ -29,6 +30,7 @@ class PlayerTravelBranch extends BranchPackage {
     private SaveManager saveManager;
     private VehicleManager vehicleManager;
     private WorldManager worldManager;
+    private ClimateManager climateManager;
     private WorldStreamManager worldStreamManager;
 
     // Travel
@@ -48,6 +50,7 @@ class PlayerTravelBranch extends BranchPackage {
         this.saveManager = get(SaveManager.class);
         this.vehicleManager = get(VehicleManager.class);
         this.worldManager = get(WorldManager.class);
+        this.climateManager = get(ClimateManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
     }
 
@@ -78,7 +81,7 @@ class PlayerTravelBranch extends BranchPackage {
 
             Int2ObjectMap.Entry<WorldHandle> entry = iterator.next();
 
-            if (!worldManager.requestMap(entry.getValue()))
+            if (!worldManager.requestMap(entry.getValue()) || !climateManager.hasClimate(entry.getValue()))
                 continue;
 
             land(entry.getIntKey(), entry.getValue());

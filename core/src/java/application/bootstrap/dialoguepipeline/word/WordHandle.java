@@ -47,6 +47,10 @@ public class WordHandle extends HandlePackage {
         return wordData.getTone();
     }
 
+    public int getNumber() {
+        return wordData.getNumber();
+    }
+
     public DialogueConditionStruct getCondition() {
         return wordData.getCondition();
     }

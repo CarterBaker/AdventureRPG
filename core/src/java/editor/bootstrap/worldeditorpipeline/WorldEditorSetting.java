@@ -316,7 +316,10 @@ public class WorldEditorSetting {
     public static final String WORLD_MAP_UNIFORM_WORLD_RECT = "u_worldRect";
     public static final String WORLD_MAP_UNIFORM_DAYLIGHT_TEXTURE = "u_daylightTexture";
     public static final String WORLD_MAP_UNIFORM_WEATHER_TEXTURE = "u_weatherTexture";
-    public static final String WORLD_MAP_UNIFORM_WEATHER_OFFSET = "u_weatherOffset";
+    public static final String WORLD_MAP_UNIFORM_WEATHER_TABLE = "u_weatherTable";
+    public static final String WORLD_MAP_UNIFORM_CLOUD_NOISE = "u_cloudNoise";
+    public static final String WORLD_MAP_UNIFORM_WEATHER_TURN = "u_weatherTurn";
+    public static final String WORLD_MAP_UNIFORM_SUN_DIRECTION = "u_sunDirection";
     public static final String WORLD_MAP_UNIFORM_SHOW_DAY_NIGHT = "u_showDayNight";
     public static final String WORLD_MAP_UNIFORM_SHOW_WEATHER = "u_showWeather";
     public static final String WORLD_MAP_UNIFORM_FACE = "u_face";

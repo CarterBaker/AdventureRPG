@@ -20,7 +20,8 @@ public class MacroSettlementBranch extends BranchPackage {
      * them. A road on the land recolors the ground in its surface; a
      * construct, a wall or a bridge rises over it as its own layer in its
      * own colors, and clears any canopy the point carried, so woods never
-     * grow through a village seen from afar.
+     * grow through a village seen from afar. A passage open to the sky sinks
+     * the land itself, so a canyon is seen across the plain it is cut in.
      */
 
     // Internal
@@ -94,6 +95,12 @@ public class MacroSettlementBranch extends BranchPackage {
             return;
         }
 
+        if (layoutSurfaceStruct.getKind() == LayoutSurfaceKind.SUNKEN) {
+            sink(macroBuildAsyncContainer, index,
+                    layoutSurfaceStruct.getHeightBlocks() + WorldSetting.MACRO_SURFACE_OFFSET_BLOCKS);
+            return;
+        }
+
         float raised = layoutSurfaceStruct.getHeightBlocks() + WorldSetting.MACRO_SURFACE_OFFSET_BLOCKS
                 - macroBuildAsyncContainer.heightBlocks[index];
 
@@ -104,5 +111,15 @@ public class MacroSettlementBranch extends BranchPackage {
         macroBuildAsyncContainer.constructTopColors[index] = layoutSurfaceStruct.getTopColor();
         macroBuildAsyncContainer.constructSideColors[index] = layoutSurfaceStruct.getSideColor();
         macroBuildAsyncContainer.constructCount++;
+    }
+
+    private void sink(MacroBuildAsyncContainer macroBuildAsyncContainer, int index, float heightBlocks) {
+
+        if (heightBlocks >= macroBuildAsyncContainer.heightBlocks[index])
+            return;
+
+        macroBuildAsyncContainer.heightBlocks[index] = heightBlocks;
+        macroBuildAsyncContainer.minHeightBlocks = Math.min(macroBuildAsyncContainer.minHeightBlocks, heightBlocks);
+        macroBuildAsyncContainer.topColors[index] = macroBuildAsyncContainer.sideColors[index];
     }
 }

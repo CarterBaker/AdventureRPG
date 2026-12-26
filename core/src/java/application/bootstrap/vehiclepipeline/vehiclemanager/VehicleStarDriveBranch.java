@@ -7,6 +7,7 @@ import application.bootstrap.universepipeline.util.SpaceFrameUtility;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VoyageStruct;
+import application.bootstrap.weatherpipeline.climatemanager.ClimateManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
@@ -42,6 +43,7 @@ class VehicleStarDriveBranch extends BranchPackage {
     // Internal
     private SpaceManager spaceManager;
     private WorldManager worldManager;
+    private ClimateManager climateManager;
     private VehicleMotionBranch vehicleMotionBranch;
     private VehicleRiderSystem vehicleRiderSystem;
 
@@ -74,6 +76,7 @@ class VehicleStarDriveBranch extends BranchPackage {
 
         this.spaceManager = get(SpaceManager.class);
         this.worldManager = get(WorldManager.class);
+        this.climateManager = get(ClimateManager.class);
         this.vehicleMotionBranch = get(VehicleMotionBranch.class);
         this.vehicleRiderSystem = get(VehicleRiderSystem.class);
     }
@@ -320,7 +323,7 @@ class VehicleStarDriveBranch extends BranchPackage {
 
         WorldHandle worldHandle = spaceBodyStruct.getWorldHandle();
 
-        if (!worldManager.requestMap(worldHandle))
+        if (!worldManager.requestMap(worldHandle) || !climateManager.hasClimate(worldHandle))
             return;
 
         VoyageStruct voyageStruct = vehicleInstance.getVoyage();

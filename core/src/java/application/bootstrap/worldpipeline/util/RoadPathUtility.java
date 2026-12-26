@@ -127,7 +127,7 @@ public final class RoadPathUtility extends EngineUtility {
 
             roadQueryStruct.set(distance, roadPathStruct.getPointX(0), roadPathStruct.getPointZ(0), 0f,
                     roadPathStruct.getPointY(0), roadPathStruct.getPointSpan(0),
-                    0.0, 0.0);
+                    0.0, 0.0, 0, 0f);
             return distance;
         }
 
@@ -169,7 +169,7 @@ public final class RoadPathUtility extends EngineUtility {
         if (count == 1) {
             roadQueryStruct.set(0.0, roadPathStruct.getPointX(0), roadPathStruct.getPointZ(0), 0f,
                     roadPathStruct.getPointY(0), roadPathStruct.getPointSpan(0),
-                    0.0, 0.0);
+                    0.0, 0.0, 0, 0f);
             return;
         }
 
@@ -213,7 +213,9 @@ public final class RoadPathUtility extends EngineUtility {
                 fraction < EngineSetting.HALF ? roadPathStruct.getPointSpan(segment)
                 : roadPathStruct.getPointSpan(next),
                 headingX / headingLength,
-                headingZ / headingLength);
+                headingZ / headingLength,
+                segment,
+                fraction);
     }
 
     // Headings \\

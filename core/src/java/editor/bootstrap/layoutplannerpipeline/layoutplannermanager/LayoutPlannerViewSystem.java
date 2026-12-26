@@ -13,6 +13,8 @@ import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
+import application.bootstrap.worldpipeline.passage.PassagePathStruct;
+import application.bootstrap.worldpipeline.passage.PassageRoofStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
@@ -39,8 +41,8 @@ public class LayoutPlannerViewSystem extends SystemPackage {
      * which the planner is told so its Roads node edits the roads it drew;
      * then every construct it stands on its lots, built in that architecture
      * and turned as it will stand, every road along its centreline at its
-     * width and every curtain wall at its height and thickness, gates left
-     * open, is laid into the window's VoxelPreviewSystem. A stage whose eye
+     * width, every passage by its floor and every curtain wall at its height
+     * and thickness, gates left open, is laid into the window's VoxelPreviewSystem. A stage whose eye
      * is shut in the Layers tab is left out. Positions are blocks from the
      * plan's low corner, so nothing lies below zero.
      */
@@ -168,6 +170,10 @@ public class LayoutPlannerViewSystem extends SystemPackage {
             for (int i = 0; i < layoutPlanStruct.getPaths().length; i++)
                 layRoad(layoutPlanStruct.getPaths()[i]);
 
+        if (!layoutPlannerManager.isHidden(LayoutPlannerLayer.PASSAGES))
+            for (int i = 0; i < layoutPlanStruct.getPassages().length; i++)
+                layPassage(layoutPlanStruct.getPassages()[i]);
+
         if (!layoutPlannerManager.isHidden(LayoutPlannerLayer.WALL))
             for (int i = 0; i < layoutPlanStruct.getWalls().length; i++)
                 layWall(layoutPlanStruct.getWalls()[i]);
@@ -190,15 +196,25 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         }
 
         for (int i = 0; i < layoutPlanStruct.getPaths().length; i++)
-            for (int point = 0; point < layoutPlanStruct.getPaths()[i].getPointCount(); point++)
-                lowest = Math.min(lowest, (int) Math.floor(layoutPlanStruct.getPaths()[i].getPointY(point)));
+            lowest = Math.min(lowest, resolveLowestY(layoutPlanStruct.getPaths()[i]));
+
+        for (int i = 0; i < layoutPlanStruct.getPassages().length; i++)
+            lowest = Math.min(lowest, resolveLowestY(layoutPlanStruct.getPassages()[i].getCenterline()));
 
         for (int i = 0; i < layoutPlanStruct.getWalls().length; i++)
-            for (int point = 0; point < layoutPlanStruct.getWalls()[i].getCenterline().getPointCount(); point++)
-                lowest =
-                Math.min(lowest, (int) Math.floor(layoutPlanStruct.getWalls()[i].getCenterline().getPointY(point)));
+            lowest = Math.min(lowest, resolveLowestY(layoutPlanStruct.getWalls()[i].getCenterline()));
 
         return lowest == Integer.MAX_VALUE ? 0 : lowest;
+    }
+
+    private int resolveLowestY(RoadPathStruct roadPathStruct) {
+
+        int lowest = Integer.MAX_VALUE;
+
+        for (int point = 0; point < roadPathStruct.getPointCount(); point++)
+            lowest = Math.min(lowest, (int) Math.floor(roadPathStruct.getPointY(point)));
+
+        return lowest;
     }
 
     private void layLot(LayoutLotStruct layoutLotStruct, ArchitectureHandle architectureHandle) {
@@ -238,6 +254,20 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         int half = (int) Math.floor(constructRoadStruct.getHalfWidthBlocks());
 
         walk(roadPathStruct, half, 1, surface, null);
+    }
+
+    private void layPassage(PassagePathStruct passagePathStruct) {
+
+        RoadPathStruct centerlineRoadPathStruct = passagePathStruct.getCenterline();
+        PassageRoofStruct passageRoofStruct = passagePathStruct.getPassage().getRoof();
+        int floorBlockID = passageRoofStruct != null
+                && passageRoofStruct.getLiningBlockID() != EngineSetting.REGISTRY_RESERVED_ID
+                ? ConstructPlacementUtility.resolveBlockID(centerlineRoadPathStruct.getArchitectureHandle(),
+                        passageRoofStruct.getLiningSlotID(), passageRoofStruct.getLiningBlockID())
+                : blockManager.getBlockIDFromBlockName(LayoutPlannerSetting.LAYOUT_PLANNER_PASSAGE_BLOCK_NAME);
+
+        walk(centerlineRoadPathStruct, (int) passagePathStruct.getHalfWidthBlocks()[0], 1,
+                (short) floorBlockID, null);
     }
 
     private void layWall(LayoutWallStruct layoutWallStruct) {

@@ -42,7 +42,7 @@ table and the builder's bench is in `World.md`.
   back. Out of a game it shows the planet picked. Tiles are generated on the fly (`MapManager`). On a globe it shares
   the World Editor's anchored view unless it is following or showing the star system: the tile pyramid stands on the cube's faces, refined by size and culled at the horizon
   (`MapManager.resolveGlobeView`), each tile a ray-cast quad (`editor/worldmap/WorldMapGlobeTileShader`). Layers: Player over Weather over Day
-  And Night, eyes only (`WorldMapLayerSystem`); overlays a whole number of texels per face (`MapOverlayBranch`). Every
+  And Night, eyes only (`WorldMapLayerSystem`); the weather and the day and night are the shown planet's own, on any planet (`MapPipeline.md`). Every
   globe view casts and projects through one `GlobeViewStruct`.
 
 - **The star system** (`StarMapSystem`, `StarMapRenderSystem`, `StarMapLabelSystem`). The wheel zoomed out past the
@@ -76,7 +76,8 @@ table and the builder's bench is in `World.md`.
   GPU instance of its impostor (`TreeImpostorRenderSystem`), three nearest frames blended, dithered against the mesh.
 - **Layout Planner** (`editor.bootstrap.layoutplannerpipeline`). The layout's nodes are layers: Layout, Ground, Roads,
   then one Step node per step in order, labelled with its number and part. A step's eye hides the layer its part lays
-  (streets, walls or lots), shared by every step of that layer. The node picked opens its numbers
+  (streets, walls, passages or lots), shared by every step of that layer; a passage shows as
+  its floor. The node picked opens its numbers
   (`LayoutPlannerParameter`, a step showing only what its part reads) and a step's Role and Fill
   (`LayoutPlannerRole`, stepped through the tags of the construct type its part draws) in Properties; leading roles,
   terrace and adding or removing steps stay the Info Panel's. The Roads node edits road

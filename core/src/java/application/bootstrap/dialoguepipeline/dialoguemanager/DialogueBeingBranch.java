@@ -9,10 +9,12 @@ import application.bootstrap.dialoguepipeline.relation.RelationHandle;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
+import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
+import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -31,10 +33,11 @@ class DialogueBeingBranch extends BranchPackage {
      * what the other is to it. read() copies a being into an exchange's profile as it stands toward a speaker, its
      * moods first faded toward rest for the game time since they were last settled, in one step however long that was,
      * and the speaker named as the being calls it: by the name it asked to be called, else by a nickname the being's
-     * regard and bond draw, else by its own name. keep() has the exchange remember how the being stands toward the
-     * speaker before a turn, and restore() puts it back there, so a turn turned down is answered again from the same
-     * place. write() takes back what a turn changed: the regard it moved, through ProgressionManager, and the moods it
-     * left. call() has a being call another by the name it gave from then on.
+     * regard and bond draw, else by its own name, after its title when its profession gives it one. keep() has the
+     * exchange remember how the being stands toward the speaker before a turn, and restore() puts it back there, so a
+     * turn turned down is answered again from the same place. write() takes back what a turn changed: the regard it
+     * moved, through ProgressionManager, and the moods it left. call() has a being call another by the name it gave
+     * from then on.
      */
 
     // Internal
@@ -152,7 +155,7 @@ class DialogueBeingBranch extends BranchPackage {
         for (int i = 0; i < traitCount; i++)
             dispositionHandle.addTrait(traitIDs[i]);
 
-        dispositionHandle.setName(drawName(entityInstance, identity));
+        dispositionHandle.setName(drawName(entityInstance.getGenderID(), identity));
         dispositionHandle.setMoodTime(progressionManager.getTime());
 
         for (short moodID = EngineSetting.REGISTRY_RESERVED_ID + 1;
@@ -160,14 +163,14 @@ class DialogueBeingBranch extends BranchPackage {
             dispositionHandle.setMoodLevel(moodID, resolveMoodRest(dispositionHandle, moodID));
     }
 
-    private String drawName(EntityInstance entityInstance, long identity) {
+    String drawName(short genderID, long identity) {
 
         if (!wordManager.hasTag(DialogueSetting.DIALOGUE_TAG_NAME))
             return DialogueSetting.DIALOGUE_TEXT_NONE;
 
         IntArrayList nameIDs = wordManager.getWordIDsFromTagID(
                 wordManager.getTagIDFromTagName(DialogueSetting.DIALOGUE_TAG_NAME));
-        String genderName = genderManager.getGenderHandleFromGenderID(entityInstance.getGenderID()).getGenderName();
+        String genderName = genderManager.getGenderHandleFromGenderID(genderID).getGenderName();
 
         nameScratch.clear();
 
@@ -211,7 +214,7 @@ class DialogueBeingBranch extends BranchPackage {
         DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getProfile();
         DispositionHandle dispositionHandle = listenerEntityInstance.getDispositionHandle();
         short professionID = listenerEntityInstance.getCareerHandle().getActiveProfessionID();
-        String speakerName = speakerEntityInstance.getDispositionHandle().getName();
+        String speakerName = resolveAddress(speakerEntityInstance);
 
         settle(dispositionHandle);
         dialogueProfileStruct.clear();
@@ -221,6 +224,7 @@ class DialogueBeingBranch extends BranchPackage {
         dialogueProfileStruct.setProfessionID(professionID);
         dialogueProfileStruct.setAffinity(progressionManager.getOpinion(listenerEntityInstance, speakerEntityInstance));
         dialogueProfileStruct.setMorality(progressionManager.getMoralityShade(listenerEntityInstance));
+        dialogueProfileStruct.setMatters(dialogueExchangeInstance.getMatters().getMask());
         dialogueProfileStruct
                 .setRelationID(dispositionHandle.getRelationID(speakerEntityInstance.getConductHandle().getIdentity()));
 
@@ -242,6 +246,22 @@ class DialogueBeingBranch extends BranchPackage {
         dialogueProfileStruct
                 .setSpeakerName(resolveCalledName(listenerEntityInstance, speakerEntityInstance,
                 dialogueProfileStruct));
+    }
+
+    private String resolveAddress(EntityInstance entityInstance) {
+
+        String name = entityInstance.getDispositionHandle().getName();
+        short professionID = entityInstance.getCareerHandle().getActiveProfessionID();
+
+        if (name.isEmpty() || professionID == EngineSetting.REGISTRY_RESERVED_ID)
+            return name;
+
+        ProfessionHandle professionHandle = professionManager.getProfessionHandleFromProfessionID(professionID);
+
+        return professionHandle.hasTitle(entityInstance.getGenderID())
+                ? professionHandle.getTitle(entityInstance.getGenderID()) + DialogueSetting.DIALOGUE_TITLE_SEPARATOR
+                        + DialogueTextUtility.toName(name)
+                : name;
     }
 
     private String resolveCalledName(

@@ -3,8 +3,9 @@ package application.bootstrap.worldpipeline.settlementmanager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructJoinStruct;
 import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
-import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
+import application.bootstrap.worldpipeline.layout.LayoutExitStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRandomStruct;
+import application.bootstrap.worldpipeline.passage.PassageStandStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
@@ -12,7 +13,6 @@ import application.bootstrap.worldpipeline.world.FrameTransformStruct;
 import engine.root.AsyncContainerPackage;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
@@ -25,9 +25,8 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
      * weighed, the centreline being drawn, where a point stands against a road,
      * the streets laid so far in the order lots fill them and the spokes among
      * them, the queue of roles its lots fill, its exits, the gates cut through its
-     * wall, and a dungeon's exits still open to grow from and those closed, each
-     * the piece it leads out of, the connector it is and how many joins lie
-     * between it and the start.
+     * wall, and a dungeon's exits still open to grow from and those closed, with
+     * the places along its passages constructs may stand.
      */
 
     // Plan
@@ -76,15 +75,10 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
     FloatArrayList gateStarts;
     FloatArrayList gateEnds;
 
-    // Open
-    ObjectArrayList<LayoutLotStruct> openLots;
-    IntArrayList openConnectors;
-    IntArrayList openDepths;
-
-    // Closed
-    ObjectArrayList<LayoutLotStruct> closedLots;
-    IntArrayList closedConnectors;
-    IntArrayList closedDepths;
+    // Dungeon
+    ObjectArrayList<LayoutExitStruct> openExits;
+    ObjectArrayList<LayoutExitStruct> closedExits;
+    ObjectArrayList<PassageStandStruct> stands;
 
     // Join
     ConstructJoinStruct constructJoinStruct;
@@ -112,12 +106,9 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
         this.exitHeadingZ = new DoubleArrayList();
         this.gateStarts = new FloatArrayList();
         this.gateEnds = new FloatArrayList();
-        this.openLots = new ObjectArrayList<>();
-        this.openConnectors = new IntArrayList();
-        this.openDepths = new IntArrayList();
-        this.closedLots = new ObjectArrayList<>();
-        this.closedConnectors = new IntArrayList();
-        this.closedDepths = new IntArrayList();
+        this.openExits = new ObjectArrayList<>();
+        this.closedExits = new ObjectArrayList<>();
+        this.stands = new ObjectArrayList<>();
         this.constructJoinStruct = new ConstructJoinStruct();
         this.frameTransformStruct = new FrameTransformStruct();
         this.identityFrameTransformStruct = new FrameTransformStruct();
@@ -145,11 +136,8 @@ public class SettlementPlanAsyncContainer extends AsyncContainerPackage {
         exitHeadingZ.clear();
         gateStarts.clear();
         gateEnds.clear();
-        openLots.clear();
-        openConnectors.clear();
-        openDepths.clear();
-        closedLots.clear();
-        closedConnectors.clear();
-        closedDepths.clear();
+        openExits.clear();
+        closedExits.clear();
+        stands.clear();
     }
 }

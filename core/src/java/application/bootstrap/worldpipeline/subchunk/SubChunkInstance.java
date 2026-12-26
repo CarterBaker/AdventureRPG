@@ -639,6 +639,10 @@ public class SubChunkInstance extends WorldRenderInstance {
         return blockPaletteHandle.getBlock(packedXYZ);
     }
 
+    public boolean isAir(int packedXYZ) {
+        return getBlock(packedXYZ) == airBlockId;
+    }
+
     public int getSubBlockMask(int x, int y, int z) {
         return getSubBlockMask(Coordinate3Int.pack(x, y, z));
     }

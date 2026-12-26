@@ -7,7 +7,7 @@ public class SpeechLineUtility extends EngineUtility {
 
     /*
      * The one way spoken words are laid over a menu's lines, shared by the talk
-     * menu's papers and the bubbles over speakers' heads. The text is broken at
+     * menu's papers, the bubbles over speakers' heads and the pages of the notebook. The text is broken at
      * spaces so each line holds as many words as fit its length, and whatever
      * is left over is kept on the last line.
      */
@@ -32,7 +32,7 @@ public class SpeechLineUtility extends EngineUtility {
         }
     }
 
-    private static int findBreak(CharSequence text, int start, int lineLength) {
+    public static int findBreak(CharSequence text, int start, int lineLength) {
 
         if (text.length() - start <= lineLength)
             return text.length();

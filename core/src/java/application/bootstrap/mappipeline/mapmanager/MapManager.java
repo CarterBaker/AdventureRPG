@@ -18,6 +18,7 @@ import application.bootstrap.worldpipeline.world.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
 import engine.util.memory.BufferUtility;
@@ -66,7 +67,8 @@ public class MapManager extends ManagerPackage {
     private BiomeManager biomeManager;
     private MapGenerationBranch mapGenerationBranch;
     private MapChunkBranch mapChunkBranch;
-    private MapOverlayBranch mapOverlayBranch;
+    private MapDaylightBranch mapDaylightBranch;
+    private MapWeatherBranch mapWeatherBranch;
     private MapMarkerBranch mapMarkerBranch;
 
     // World
@@ -121,7 +123,8 @@ public class MapManager extends ManagerPackage {
         // Internal
         this.mapGenerationBranch = create(MapGenerationBranch.class);
         this.mapChunkBranch = create(MapChunkBranch.class);
-        this.mapOverlayBranch = create(MapOverlayBranch.class);
+        this.mapDaylightBranch = create(MapDaylightBranch.class);
+        this.mapWeatherBranch = create(MapWeatherBranch.class);
         this.mapMarkerBranch = create(MapMarkerBranch.class);
 
         // Palette
@@ -172,7 +175,8 @@ public class MapManager extends ManagerPackage {
         uploadGeneratedTiles();
         refreshShownChunks();
         evictStaleTiles();
-        mapOverlayBranch.update(worldHandle, frame);
+        mapDaylightBranch.update(worldHandle, frame);
+        mapWeatherBranch.update(worldHandle, frame);
     }
 
     // World \\
@@ -523,10 +527,10 @@ public class MapManager extends ManagerPackage {
     private void requestOverlays(MapViewStruct mapViewStruct) {
 
         if (mapViewStruct.isShowingDayNight())
-            mapOverlayBranch.requestDayNight(frame);
+            mapDaylightBranch.request(frame);
 
         if (mapViewStruct.isShowingWeather())
-            mapOverlayBranch.requestWeather(frame);
+            mapWeatherBranch.request(frame);
     }
 
     // Markers \\
@@ -572,8 +576,8 @@ public class MapManager extends ManagerPackage {
             double reach = mapGenerationBranch.resolveSpacing(getTileBlocks(mapTileInstance.getLevel()));
 
             if (overlapsWrapped(
-                    mapTileInstance.getMinBlockX() - reach, mapTileInstance.getEndBlockX() + reach, minBlockX, maxBlockX,
-                    worldWidthBlocks)
+                    mapTileInstance.getMinBlockX() - reach, mapTileInstance.getEndBlockX() + reach, minBlockX,
+                    maxBlockX, worldWidthBlocks)
                     && overlapsWrapped(
                             mapTileInstance.getMinBlockZ() - reach, mapTileInstance.getEndBlockZ() + reach, minBlockZ,
                             maxBlockZ, worldHeightBlocks))
@@ -812,27 +816,27 @@ public class MapManager extends ManagerPackage {
 
     // Accessible \\
 
-    public boolean hasDayNightOverlay() {
-        return mapOverlayBranch.isDaylightReady();
+    public boolean hasDaylight() {
+        return globe || mapDaylightBranch.isReady(worldHandle);
     }
 
-    public boolean hasWeatherOverlay() {
-        return mapOverlayBranch.isWeatherReady();
+    public boolean hasWeather() {
+        return mapWeatherBranch.isReady(worldHandle);
     }
 
     public int getDaylightTexture() {
-        return mapOverlayBranch.getDaylightTexture();
+        return mapDaylightBranch.getDaylightTexture();
     }
 
     public int getWeatherTexture() {
-        return mapOverlayBranch.getWeatherTexture();
+        return mapWeatherBranch.getImageTexture();
     }
 
-    public float getWeatherOffsetU() {
-        return mapOverlayBranch.getWeatherOffsetU();
+    public int getWeatherTableTexture() {
+        return mapWeatherBranch.getTableTexture();
     }
 
-    public float getWeatherOffsetV() {
-        return mapOverlayBranch.getWeatherOffsetV();
+    public void resolveWeatherTurn(Vector2 out) {
+        mapWeatherBranch.resolveTurn(out);
     }
 }

@@ -68,6 +68,8 @@ public class DialogueSetting {
     public static final String DIALOGUE_KEY_PROFESSIONS = "professions";
     public static final String DIALOGUE_KEY_RELATIONS = "relations";
     public static final String DIALOGUE_KEY_TOPIC = "topic";
+    public static final String DIALOGUE_KEY_MATTERS = "matters";
+    public static final String DIALOGUE_KEY_NOT_MATTERS = "not_matters";
     public static final String DIALOGUE_KEY_LINES = "lines";
     public static final String DIALOGUE_KEY_WEIGHT = "weight";
     public static final String DIALOGUE_KEY_TEXT = "text";
@@ -96,7 +98,10 @@ public class DialogueSetting {
     public static final String DIALOGUE_INTENT_CHAT = "chat";
     public static final String DIALOGUE_INTENT_OVERHEARD = "overheard";
     public static final String DIALOGUE_INTENT_OVERHEARD_PRIVATE = "overheard_private";
+    public static final String DIALOGUE_INTENT_APPRAISED = "appraised";
     public static final String DIALOGUE_INTENT_STRUCK = "struck";
+    public static final String DIALOGUE_INTENT_CAUGHT = "caught";
+    public static final String DIALOGUE_INTENT_CHARGED = "charged";
 
     // Quick Reply Manager
     public static final String QUICK_REPLY_OCCASION_OPENING = "opening";
@@ -207,6 +212,7 @@ public class DialogueSetting {
     public static final long DIALOGUE_TRAIT_SALT = 0x6A09E667F3BCC908L;
     public static final long DIALOGUE_NAME_SALT = 0xBB67AE8584CAA73BL;
     public static final String DIALOGUE_SPEAKER_NAME_DEFAULT = "traveller";
+    public static final String DIALOGUE_TITLE_SEPARATOR = " ";
     public static final long DIALOGUE_NICKNAME_SALT = 0x243185BE4EE4B28CL;
 
     // Dialogue Offer Branch
@@ -292,6 +298,7 @@ public class DialogueSetting {
     public static final String INTENT_KEY_NAMING = "naming";
     public static final String INTENT_KEY_DESCRIPTION = "description";
     public static final String INTENT_KEY_MOODS = "moods";
+    public static final String INTENT_KEY_DEED = "deed";
 
     // Scenario Builder
     public static final String SCENARIO_KEY_SCENARIOS = "scenarios";
@@ -341,6 +348,7 @@ public class DialogueSetting {
     public static final String LESSON_KEY_MORALITY = "morality";
     public static final String LESSON_KEY_RELATION = "relation";
     public static final String LESSON_KEY_PROFESSION = "profession";
+    public static final String LESSON_KEY_MATTERS = "matters";
     public static final String LESSON_KEY_REPLY = "reply";
     public static final String LESSON_KEY_SAID = "said";
     public static final String LESSON_KEY_LINES = "lines";
@@ -361,4 +369,6 @@ public class DialogueSetting {
     public static final String WORD_KEY_FORMS = "forms";
     public static final String WORD_KEY_TAGS = "tags";
     public static final String WORD_KEY_TONE = "tone";
+    public static final String WORD_KEY_NUMBER = "number";
+    public static final int WORD_NUMBER_NONE = 0;
 }

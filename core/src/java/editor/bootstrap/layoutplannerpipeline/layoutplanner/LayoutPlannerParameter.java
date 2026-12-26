@@ -3,6 +3,7 @@ package editor.bootstrap.layoutplannerpipeline.layoutplanner;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import application.bootstrap.worldpipeline.layout.LayoutSite;
+import application.bootstrap.worldpipeline.passage.PassageStandKind;
 import editor.bootstrap.layoutplannerpipeline.LayoutPlannerSetting;
 import editor.bootstrap.propertiespipeline.util.PlannerParameter;
 import engine.root.EngineSetting;
@@ -104,6 +105,10 @@ public enum LayoutPlannerParameter implements PlannerParameter {
             LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_MAX_LOTS,
             EngineSetting.INDEX_NOT_FOUND, "Most buildings", 1f, 0f, LayoutPlannerSetting.LAYOUT_PLANNER_MAX_LOTS, true,
             0f, null),
+    STAND(
+            LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_STAND,
+            EngineSetting.INDEX_NOT_FOUND, "Stand", 1f, 0f, PassageStandKind.values().length - 1, true,
+            PassageStandKind.ALCOVE.ordinal(), PassageStandKind.class),
     CHANCE(
             LayoutPlannerNode.STEP, WorldSetting.LAYOUT_KEY_STEPS, WorldSetting.LAYOUT_KEY_CHANCE,
             EngineSetting.INDEX_NOT_FOUND, "Chance", 0.05f, 0f, 1f, false, 1f, null);

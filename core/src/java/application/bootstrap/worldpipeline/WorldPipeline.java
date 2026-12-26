@@ -12,6 +12,7 @@ import application.bootstrap.worldpipeline.gridmanager.GridManager;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.liquidmanager.LiquidManager;
 import application.bootstrap.worldpipeline.rivermanager.RiverManager;
+import application.bootstrap.worldpipeline.passagemanager.PassageManager;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
@@ -42,7 +43,7 @@ public class WorldPipeline extends PipelinePackage {
      * WorldGenerationManager, whose terrain probe it anchors constructs
      * against, and ConstructDraftManager, the structure drafting table that
      * draws constructs, follows it; the settlement managers follow it in the
-     * order they resolve one another: roads, laid by road constructs, the
+     * order they resolve one another: roads, laid by road constructs, passages, cut by passage constructs, the
      * architectures that fill every construct's block slots, the layouts
      * constructs are laid as, and the settlements built from them all.
      * AwayLifeManager follows the settlements, whose ground the structures a
@@ -67,6 +68,7 @@ public class WorldPipeline extends PipelinePackage {
         create(ConstructManager.class);
         create(ConstructDraftManager.class);
         create(RoadManager.class);
+        create(PassageManager.class);
         create(ArchitectureManager.class);
         create(LayoutManager.class);
         create(SettlementManager.class);

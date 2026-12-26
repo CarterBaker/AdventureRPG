@@ -17,32 +17,28 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ItemDefinitionData extends DataPackage {
 
     /*
-     * Immutable item definition payload loaded from ARPG. An item with a pattern is drawn as the parts and finishes
-     * its own look takes from it, in place of its one mesh. Holds identity,
-     * presentation, physical properties, the fit it is worn by (none when it is
-     * only ever carried), the statistics it grants, the sub-voxel shape it takes
-     * up in a container and in the world, whether its rough box stops whoever
-     * walks into it, and render references for one item type, with the models it
-     * is worn as on each rig apart from the sub-voxel model it lies in the world
-     * as. An item with a container space holds its own container of that space. A
-     * container with a lid carries its model without the lid, drawn in the world
-     * while it stands open, and a pocket carries the box of walls its space is
-     * shown in, drawn only in the inventory's menus. A tool names the tool type it
-     * is and the highest break tier it can break; an item names the weapon it is
-     * wielded with, fighting with the default item weapon when it names none, and
-     * the instrument it is played as; an item names the skill its use trains, and
-     * an item that grants stats, has a fit that is gear, is a tool, names its own
-     * weapon or is played as an instrument is gear, which carries a level, tier
-     * and condition of its own; a stackable item holds up to its stack size in one
-     * item; a block piece names the block it builds. An item may carry actions
-     * that turn it into another item where it stands, and may be picked up as
-     * another item, as an open door is picked up shut. A seed names the tree it
-     * grows into once planted. An item may sow a covering over the block it is
-     * used on and nurture what covers it by a number of levels, as grass seed sows
-     * grass and a moisture pouch feeds moss. An item may be a station, opened
-     * where it stands like a container is, as a drafting table opens the
-     * shipwright. An item may name the snow it shatters into, and one thrown is
-     * gone in a puff of it at the first thing it meets. Owned by ItemDefinitionHandle for the engine lifetime.
+     * Immutable item definition payload loaded from ARPG. An item with a pattern is drawn as the parts and finishes its
+     * own look takes from it, in place of its one mesh. Holds identity, presentation, physical properties, the fit it
+     * is worn by (none when it is only ever carried), the statistics it grants, the sub-voxel shape it takes up in a
+     * container and in the world, whether its rough box stops whoever walks into it, and render references for one item
+     * type, with the models it is worn as on each rig apart from the sub-voxel model it lies in the world as. An item
+     * with a container space holds its own container of that space. A container with a lid carries its model without
+     * the lid, drawn in the world while it stands open, and a pocket carries the box of walls its space is shown in,
+     * drawn only in the inventory's menus. A tool names the tool type it is and the highest break tier it can break; an
+     * item names the weapon it is wielded with, fighting with the default item weapon when it names none, and the
+     * instrument it is played as; an item names the skill its use trains, and an item that grants stats, has a fit that
+     * is gear, is a tool, names its own weapon or is played as an instrument is gear, which carries a level, tier and
+     * condition of its own; a stackable item holds up to its stack size in one item; a block piece names the block it
+     * builds. An item may carry actions that turn it into another item where it stands, and may be picked up as another
+     * item, as an open door is picked up shut. A seed names the tree it grows into once planted. An item may sow a
+     * covering over the block it is used on and nurture what covers it by a number of levels, as grass seed sows grass
+     * and a moisture pouch feeds moss. An item may be a station, opened where it stands like a container is, as a
+     * drafting table opens the shipwright. An item may name the snow it shatters into, and one thrown is gone in a puff
+     * of it at the first thing it meets. Every item is worth a number of silver, nothing when nobody deals in it, and
+     * one that is coin is money itself; furniture may name the surfaces a shop sets its goods out on; and a paper may
+     * carry the blueprint of a design it copies into the library a drafting table draws from, or be the deed to a
+     * square of land so many blocks across, which is claimed where it is used. Owned by ItemDefinitionHandle for the
+     * engine lifetime.
      */
 
     // Identity
@@ -107,6 +103,13 @@ public class ItemDefinitionData extends DataPackage {
     // Station
     private final ItemStation station;
 
+    // Trade
+    private final float value;
+    private final String coinName;
+    private final ObjectArrayList<ItemSurfaceStruct> surfaces;
+    private final ItemBlueprintStruct itemBlueprintStruct;
+    private final int claimBlocks;
+
     // Constructor \\
 
     public ItemDefinitionData(
@@ -141,7 +144,12 @@ public class ItemDefinitionData extends DataPackage {
             String plantsTreeName,
             String sowsCoveringName,
             int nurtureLevels,
-            ItemStation station) {
+            ItemStation station,
+            float value,
+            String coinName,
+            ObjectArrayList<ItemSurfaceStruct> surfaces,
+            ItemBlueprintStruct itemBlueprintStruct,
+            int claimBlocks) {
 
         // Identity
         this.itemName = itemName;
@@ -204,6 +212,13 @@ public class ItemDefinitionData extends DataPackage {
 
         // Station
         this.station = station;
+
+        // Trade
+        this.value = value;
+        this.coinName = coinName;
+        this.surfaces = surfaces;
+        this.itemBlueprintStruct = itemBlueprintStruct;
+        this.claimBlocks = claimBlocks;
     }
 
     // Accessible \\
@@ -431,5 +446,37 @@ public class ItemDefinitionData extends DataPackage {
 
     public boolean isStation() {
         return station != ItemStation.NONE;
+    }
+
+    public float getValue() {
+        return value;
+    }
+
+    public String getCoinName() {
+        return coinName;
+    }
+
+    public boolean isCoin() {
+        return !coinName.isEmpty();
+    }
+
+    public ObjectArrayList<ItemSurfaceStruct> getSurfaces() {
+        return surfaces;
+    }
+
+    public ItemBlueprintStruct getBlueprint() {
+        return itemBlueprintStruct;
+    }
+
+    public boolean isBlueprint() {
+        return itemBlueprintStruct != null;
+    }
+
+    public int getClaimBlocks() {
+        return claimBlocks;
+    }
+
+    public boolean isLandDeed() {
+        return claimBlocks > ItemSetting.ITEM_CLAIM_NONE;
     }
 }

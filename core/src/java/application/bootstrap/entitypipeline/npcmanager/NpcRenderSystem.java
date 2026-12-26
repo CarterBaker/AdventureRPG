@@ -19,7 +19,7 @@ public class NpcRenderSystem extends SystemPackage {
      * measured across the world's wrap, is handed to
      * EntityRenderSystem.pushCharacter() and placed relative to that chunk,
      * so NPCs are drawn exactly as the player is. Held residents are not
-     * drawn.
+     * drawn, nor is one whose day has not stood it in the world yet.
      */
 
     // Internal
@@ -52,7 +52,8 @@ public class NpcRenderSystem extends SystemPackage {
 
             EntityInstance entityInstance = npcTableStruct.getEntityInstance(npcTableStruct.get(i));
 
-            if (entityInstance.getWorldHandle() != worldHandle || !isWithinReach(entityInstance, viewerChunkCoordinate))
+            if (!npcTableStruct.isPlaced(npcTableStruct.get(i)) || entityInstance.getWorldHandle() != worldHandle
+                    || !isWithinReach(entityInstance, viewerChunkCoordinate))
                 continue;
 
             entityRenderSystem.pushCharacter(entityInstance, false, viewerChunkCoordinate, fboInstance, windowInstance);

@@ -18,10 +18,12 @@ import application.bootstrap.itempipeline.itemcategorymanager.ItemCategoryManage
 import application.bootstrap.itempipeline.itemdefinition.ContainerSpaceStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
+import application.bootstrap.itempipeline.itemdefinition.ItemBlueprintStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionData;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
+import application.bootstrap.itempipeline.itemdefinition.ItemSurfaceStruct;
 import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
 import application.bootstrap.itempipeline.itempattern.ItemPatternHandle;
 import application.bootstrap.itempipeline.itempatternmanager.ItemPatternManager;
@@ -34,6 +36,7 @@ import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -52,47 +55,36 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ItemDefinitionBuilder extends BuilderPackage {
 
     /*
-     * Parses item definition ARPG files and builds ItemDefinitionHandle
-     * instances. Each ARPG file may contain multiple item entries under an
-     * 'items' array. Resolves mesh and material references from their
-     * respective managers, and reads the item's mesh file through
-     * SubVoxelManager — every item mesh must be a sub-voxel model, the model
-     * it lies in the world as; the models it is worn as on a body, skinned to
-     * the body's rig, are read by WornModelBranch from its "worn" list. The shape
-     * an item claims in a container and in the world is the boxes its 'space'
-     * lists inside that model's grid, or the model's own cubes and walls when
-     * it lists none. That grid spans as many blocks as the model does, so
-     * furniture claims its full size. A container's model spans one block, and
-     * its space either lies inside that model at an offset, clear of its
-     * cubes, or is a pocket shown as its own box of walls; either must name
-     * the parts of its lid, left off its model while it stands open. The lid's
-     * clearance — the cells that must be empty before it opens — is the boxes
-     * the container's 'clearance' lists, or when it lists none the space the
-     * lid swings through: the cells over its upper surface, as high as the lid
-     * is short across, so a block or an item anywhere in its way keeps it
-     * shut. A "pattern" names the item pattern whose
-     * parts the item is drawn as in place of its model, each real one by its
-     * own look. An item without a display name is titled from its local name split
-     * into words. A tool names its tool type, whose model it is drawn with
-     * unless it names its own mesh, and the highest break tier it can break. A
-     * "weapon" names the weapon the item is wielded with, loaded on demand;
-     * one that names none fights with the default item weapon. An
-     * "instrument" names the instrument the item is played as, loaded on
-     * demand the same way; one that names none plays nothing. "stats" names
-     * what the item grants from the stat registry, and "skill" the skill its
-     * use trains. A stackable item holds up to its stack size in one item,
-     * which a container cannot. An item's "actions" each name a "trigger",
-     * optionally the item held "with" it, whether it "consumes" one of that,
-     * and the model "parts" it must be aimed at, and the item it "becomes";
-     * one may "fire" an item from a "muzzle" in model sub-voxels along an
-     * "aim" at a "speed". "pick_up_as" names the item it is picked up as, and
-     * "plants" the tree a seed grows into. "sows" names the covering an item
-     * lays over the block it is used on and "nurtures" the levels it adds
-     * there, which a sower must name; an item that only nurtures feeds
-     * whatever already covers the block. A container carries no actions, so
-     * its contents are never lost. "station" names the work an item opens
-     * where it stands, as a drafting table opens the shipwright, which a
-     * container cannot also be. Bootstrap-only.
+     * Parses item definition ARPG files and builds ItemDefinitionHandle instances. Each ARPG file may contain multiple
+     * item entries under an 'items' array. Resolves mesh and material references from their respective managers, and
+     * reads the item's mesh file through SubVoxelManager — every item mesh must be a sub-voxel model, the model it lies
+     * in the world as; the models it is worn as on a body, skinned to the body's rig, are read by WornModelBranch from
+     * its "worn" list. The shape an item claims in a container and in the world is the boxes its 'space' lists inside
+     * that model's grid, or the model's own cubes and walls when it lists none. That grid spans as many blocks as the
+     * model does, so furniture claims its full size. A container's model spans one block, and its space either lies
+     * inside that model at an offset, clear of its cubes, or is a pocket shown as its own box of walls; either must
+     * name the parts of its lid, left off its model while it stands open. The lid's clearance — the cells that must be
+     * empty before it opens — is the boxes the container's 'clearance' lists, or when it lists none the space the lid
+     * swings through: the cells over its upper surface, as high as the lid is short across, so a block or an item
+     * anywhere in its way keeps it shut. A "pattern" names the item pattern whose parts the item is drawn as in place
+     * of its model, each real one by its own look. An item without a display name is titled from its local name split
+     * into words. A tool names its tool type, whose model it is drawn with unless it names its own mesh, and the
+     * highest break tier it can break. A "weapon" names the weapon the item is wielded with, loaded on demand; one that
+     * names none fights with the default item weapon. An "instrument" names the instrument the item is played as,
+     * loaded on demand the same way; one that names none plays nothing. "stats" names what the item grants from the
+     * stat registry, and "skill" the skill its use trains. A stackable item holds up to its stack size in one item,
+     * which a container cannot. An item's "actions" each name a "trigger", optionally the item held "with" it, whether
+     * it "consumes" one of that, and the model "parts" it must be aimed at, and the item it "becomes"; one may "fire"
+     * an item from a "muzzle" in model sub-voxels along an "aim" at a "speed". "pick_up_as" names the item it is picked
+     * up as, and "plants" the tree a seed grows into. "sows" names the covering an item lays over the block it is used
+     * on and "nurtures" the levels it adds there, which a sower must name; an item that only nurtures feeds whatever
+     * already covers the block. A container carries no actions, so its contents are never lost. "station" names the
+     * work an item opens where it stands, as a drafting table opens the shipwright, which a container cannot also be.
+     * "value" is what one of an item is worth in silver, and "coin" names what one that is money is called when
+     * counted, as gold, worth a whole number of silver. "surfaces" are the boxes of empty room over the tops and boards
+     * of a piece of furniture that a shop sets its goods out in. A "blueprint" names the "library" a paper's design is
+     * copied into, the asset it is copied from as its "source" and the "name" it is kept under. "claim_blocks" makes a
+     * paper the deed to a square of land that many blocks across. Bootstrap-only.
      */
 
     // Internal
@@ -270,7 +262,13 @@ class ItemDefinitionBuilder extends BuilderPackage {
                 plantsTreeName,
                 sowsCoveringName,
                 nurtureLevels,
-                station);
+                station,
+                parseValue(itemArpg, itemName),
+                ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_COIN, ItemSetting.ITEM_COIN_NONE),
+                parseSurfaces(itemArpg, subVoxelModelStruct, itemName),
+                parseBlueprint(itemArpg),
+                ArpgUtility.getInt(
+                        itemArpg, ItemSetting.ITEM_DEFINITION_KEY_CLAIM_BLOCKS, ItemSetting.ITEM_CLAIM_NONE));
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
@@ -326,6 +324,70 @@ class ItemDefinitionBuilder extends BuilderPackage {
                     + "levels one use lays.");
 
         return nurtureLevels;
+    }
+
+    // Trade \\
+
+    private float parseValue(ArpgObjectStruct itemArpg, String itemName) {
+
+        float value = ArpgUtility.getFloat(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_VALUE,
+                ItemSetting.ITEM_VALUE_NONE);
+
+        if (value < ItemSetting.ITEM_VALUE_NONE)
+            throwException("Item '" + itemName + "' is worth " + value + " silver — a \"value\" is 0 or more.");
+
+        if (ArpgUtility.hasString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_COIN)
+                && (value < 1f || value != Math.round(value)))
+            throwException("Item '" + itemName + "' is a \"coin\" worth " + value
+                    + " silver — a coin is worth a whole number of it, 1 or more.");
+
+        return value;
+    }
+
+    private ObjectArrayList<ItemSurfaceStruct> parseSurfaces(
+            ArpgObjectStruct itemArpg,
+            SubVoxelModelStruct subVoxelModelStruct,
+            String itemName) {
+
+        ObjectArrayList<ItemSurfaceStruct> surfaces = new ObjectArrayList<>();
+
+        if (!ArpgUtility.hasArray(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_SURFACES))
+            return surfaces;
+
+        ArpgArrayStruct surfacesArpg = itemArpg.getAsArray(ItemSetting.ITEM_DEFINITION_KEY_SURFACES);
+
+        for (int i = 0; i < surfacesArpg.size(); i++) {
+
+            ArpgObjectStruct surfaceArpg = surfacesArpg.get(i).getAsObject();
+            Vector3Int size = parseVector(surfaceArpg);
+            Vector3Int offset = parseBoxOffset(surfaceArpg);
+
+            validateBox(
+                    size,
+                    offset,
+                    new Vector3Int(),
+                    new Vector3Int(subVoxelModelStruct.getSizeX(), subVoxelModelStruct.getSizeY() + size.y,
+                    subVoxelModelStruct.getSizeZ()),
+                    ItemSetting.ITEM_DEFINITION_KEY_SURFACES,
+                    itemName);
+            surfaces.add(new ItemSurfaceStruct(offset, size));
+        }
+
+        return surfaces;
+    }
+
+    private ItemBlueprintStruct parseBlueprint(ArpgObjectStruct itemArpg) {
+
+        if (!ArpgUtility.hasObject(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_BLUEPRINT))
+            return null;
+
+        ArpgObjectStruct blueprintArpg = itemArpg.getAsObject(ItemSetting.ITEM_DEFINITION_KEY_BLUEPRINT);
+
+        return new ItemBlueprintStruct(
+                ArpgUtility.toEnum(ArpgUtility.validateString(blueprintArpg, ItemSetting.ITEM_DEFINITION_KEY_LIBRARY),
+                SaveLibrary.class),
+                ArpgUtility.validateString(blueprintArpg, ItemSetting.ITEM_DEFINITION_KEY_SOURCE),
+                ArpgUtility.validateString(blueprintArpg, ItemSetting.ITEM_DEFINITION_KEY_NAME));
     }
 
     // Tool \\

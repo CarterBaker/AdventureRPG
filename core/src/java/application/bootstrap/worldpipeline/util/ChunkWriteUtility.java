@@ -11,8 +11,8 @@ public final class ChunkWriteUtility extends EngineUtility {
 
     /*
      * The one way world generation writes a block into a chunk column after
-     * its terrain is laid: constructs, roads and settlement walls all go
-     * through here. A write sets the block whole or as a sub-block mask, its
+     * its terrain is laid: constructs, roads, passages and settlement walls
+     * all go through here. A write sets the block whole or as a sub-block mask, its
      * orientation, and fills or empties its liquid, and a write outside the
      * world's height is dropped, so a caller never checks the column's ends.
      * Coverage and content are written after their block, since writing a
@@ -73,6 +73,27 @@ public final class ChunkWriteUtility extends EngineUtility {
         writeBlock(
                 subChunks, localX, worldY, localZ, EngineSetting.REGISTRY_RESERVED_ID,
                 WorldSetting.DEFAULT_BLOCK_ORIENTATION, GeometrySetting.SUB_BLOCK_MASK_EMPTY, false);
+    }
+
+    public static void writeStillLiquid(
+            SubChunkInstance[] subChunks,
+            int localX,
+            int worldY,
+            int localZ,
+            short liquidBlockID) {
+
+        if (worldY < 0 || worldY >= EngineSetting.WORLD_HEIGHT_BLOCKS)
+            return;
+
+        clearBlock(subChunks, localX, worldY, localZ);
+        subChunks[worldY / EngineSetting.CHUNK_SIZE].writeStillLiquid(
+                Coordinate3Int.pack(localX, worldY % EngineSetting.CHUNK_SIZE, localZ), liquidBlockID);
+    }
+
+    public static boolean isFilled(SubChunkInstance[] subChunks, int localX, int worldY, int localZ) {
+        return worldY >= 0 && worldY < EngineSetting.WORLD_HEIGHT_BLOCKS
+                && !subChunks[worldY / EngineSetting.CHUNK_SIZE].isAir(
+                        Coordinate3Int.pack(localX, worldY % EngineSetting.CHUNK_SIZE, localZ));
     }
 
     public static void clearColumn(SubChunkInstance[] subChunks, int localX, int fromY, int toY, int localZ) {

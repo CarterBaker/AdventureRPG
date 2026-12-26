@@ -52,6 +52,7 @@ public class ConstructData extends DataPackage {
     private final ShortOpenHashSet architectureIDs;
     private final float weight;
     private final ConstructRoadStruct constructRoadStruct;
+    private final ConstructPassageStruct constructPassageStruct;
 
     // Blocks
     private final int[] blockOffsetX;
@@ -90,7 +91,6 @@ public class ConstructData extends DataPackage {
     private final short foundationSlotID;
     private final boolean foundation;
     private final boolean clearTerrain;
-    private final int[] openTopOffsetY;
 
     // Orientation
     private final Direction3Vector front;
@@ -104,6 +104,7 @@ public class ConstructData extends DataPackage {
     // Household
     private final String householdNpcName;
     private final short householdNpcID;
+    private final short[] shopIDs;
 
     // Lodging
     private final int lodgingRooms;
@@ -133,6 +134,7 @@ public class ConstructData extends DataPackage {
             ShortOpenHashSet architectureIDs,
             float weight,
             ConstructRoadStruct constructRoadStruct,
+            ConstructPassageStruct constructPassageStruct,
             int[] blockOffsetX,
             int[] blockOffsetY,
             int[] blockOffsetZ,
@@ -161,12 +163,12 @@ public class ConstructData extends DataPackage {
             short foundationSlotID,
             boolean foundation,
             boolean clearTerrain,
-            int[] openTopOffsetY,
             Direction3Vector front,
             ObjectArrayList<FurnishingSlotStruct> furnishings,
             ObjectArrayList<ConstructSpawnStruct> spawns,
             String householdNpcName,
             short householdNpcID,
+            short[] shopIDs,
             int lodgingRooms,
             boolean commons,
             int[] floorCellX,
@@ -188,6 +190,7 @@ public class ConstructData extends DataPackage {
         this.architectureIDs = architectureIDs;
         this.weight = weight;
         this.constructRoadStruct = constructRoadStruct;
+        this.constructPassageStruct = constructPassageStruct;
 
         // Blocks
         this.blockOffsetX = blockOffsetX;
@@ -226,7 +229,6 @@ public class ConstructData extends DataPackage {
         this.foundationSlotID = foundationSlotID;
         this.foundation = foundation;
         this.clearTerrain = clearTerrain;
-        this.openTopOffsetY = openTopOffsetY;
 
         // Orientation
         this.front = front;
@@ -240,6 +242,7 @@ public class ConstructData extends DataPackage {
         // Household
         this.householdNpcName = householdNpcName;
         this.householdNpcID = householdNpcID;
+        this.shopIDs = shopIDs;
 
         // Lodging
         this.lodgingRooms = lodgingRooms;
@@ -295,6 +298,10 @@ public class ConstructData extends DataPackage {
 
     public ConstructRoadStruct getRoad() {
         return constructRoadStruct;
+    }
+
+    public ConstructPassageStruct getPassage() {
+        return constructPassageStruct;
     }
 
     public int getBlockCount() {
@@ -413,10 +420,6 @@ public class ConstructData extends DataPackage {
         return clearTerrain;
     }
 
-    public int[] getOpenTopOffsetY() {
-        return openTopOffsetY;
-    }
-
     public Direction3Vector getFront() {
         return front;
     }
@@ -435,6 +438,10 @@ public class ConstructData extends DataPackage {
 
     public short getHouseholdNpcID() {
         return householdNpcID;
+    }
+
+    public short[] getShopIDs() {
+        return shopIDs;
     }
 
     public boolean hasHousehold() {

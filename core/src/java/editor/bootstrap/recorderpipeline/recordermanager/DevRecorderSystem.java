@@ -636,6 +636,7 @@ public class DevRecorderSystem extends SystemPackage {
         float blend = recordingWeatherTrackStruct.resolveBlend(sample, takeTime);
 
         weatherManager.holdFlow(
+                RecordingSampleUtility.blend(recordingWeatherTrackStruct.getDays(), sample, blend),
                 RecordingCurveUtility.resolveDouble(
                         recordingWeatherTrackStruct, RecorderCurveProperty.DRIFT_X, takeTime,
                         recordingWeatherTrackStruct.getFlowsX(), sample, blend),
@@ -1060,6 +1061,7 @@ public class DevRecorderSystem extends SystemPackage {
         if (recordingTakeStruct.holds(RecorderChannel.WEATHER))
             recordingTakeStruct.getWeatherTrack().addSample(
                     time,
+                    weatherManager.getWeatherDay(),
                     weatherManager.getFlowOffsetXBlocks(),
                     weatherManager.getFlowOffsetZBlocks(),
                     windManager.getGustTime());

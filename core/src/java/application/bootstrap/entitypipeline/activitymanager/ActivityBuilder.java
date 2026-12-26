@@ -66,7 +66,8 @@ class ActivityBuilder extends BuilderPackage {
                 usesName.equals(EntitySetting.POSSESSION_TAG_NONE)
                         ? EngineSetting.REGISTRY_RESERVED_ID
                         : possessionManager.registerTagName(usesName),
-                ArpgUtility.getEnum(arpg, EntitySetting.ACTIVITY_KEY_USE, ActivityUse.class, ActivityUse.BESIDE));
+                ArpgUtility.getEnum(arpg, EntitySetting.ACTIVITY_KEY_USE, ActivityUse.class, ActivityUse.BESIDE),
+                ArpgUtility.getBoolean(arpg, EntitySetting.ACTIVITY_KEY_ASLEEP, false));
 
         ActivityHandle activityHandle = create(ActivityHandle.class);
 

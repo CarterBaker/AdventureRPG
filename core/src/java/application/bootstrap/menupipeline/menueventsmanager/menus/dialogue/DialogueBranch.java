@@ -3,6 +3,7 @@ package application.bootstrap.menupipeline.menueventsmanager.menus.dialogue;
 import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
@@ -16,6 +17,7 @@ import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menueventsmanager.menus.shop.ShopBranch;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.SpeechLineUtility;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -43,7 +45,9 @@ public class DialogueBranch extends BranchPackage implements InputListener {
      * Backspace taking the last one back — on the lower paper, and Enter says
      * it, breaking into any chat it listened to: DialogueManager holds the
      * turn, the resident's answer is shown on the upper paper, and residents
-     * in earshot hear how it moved the resident's regard. A reply that ends
+     * in earshot hear how it moved the resident's regard. A keeper asked for its
+     * goods opens their list over the talk, through ShopBranch, and what stands
+     * between the two is written into the talk afresh before every turn. A reply that ends
      * the talk — the resident leaving, turning on the player or running — is
      * acted on at once through NpcManager.act() and its words linger a moment
      * before the menu closes, as they do when a chat listened to ends; the
@@ -72,6 +76,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private NpcManager npcManager;
     private NpcTableStruct residentsNpcTableStruct;
     private DialogueManager dialogueManager;
+    private ShopBranch shopBranch;
 
     // Talk
     private DialogueExchangeInstance dialogueExchangeInstance;
@@ -129,6 +134,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         this.npcManager = get(NpcManager.class);
         this.residentsNpcTableStruct = npcManager.getResidents();
         this.dialogueManager = get(DialogueManager.class);
+        this.shopBranch = get(ShopBranch.class);
     }
 
     @Override
@@ -154,9 +160,17 @@ public class DialogueBranch extends BranchPackage implements InputListener {
             return;
         }
 
-        boolean closePressed = inputManager.bindingClicked(KeyBindings.PAUSE, windowInstance) && closeArmed && !trained;
+        boolean pausePressed = inputManager.bindingClicked(KeyBindings.PAUSE, windowInstance) && closeArmed;
 
-        if (closePressed || !isPartnerPresent() || isEndOver()) {
+        if (shopBranch.isOpen() && isPartnerPresent()) {
+
+            if (pausePressed)
+                shopBranch.closeMenu();
+
+            return;
+        }
+
+        if ((pausePressed && !trained) || !isPartnerPresent() || isEndOver()) {
             closeMenu();
             return;
         }
@@ -253,6 +267,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         if (listenedNpcChatStruct == null)
             npcManager.endTalk(partner);
 
+        shopBranch.closeMenu();
         this.partner = EntitySetting.NPC_TABLE_SLOT_NONE;
         this.partnerEntityInstance = null;
         this.listenedNpcChatStruct = null;
@@ -318,10 +333,10 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         if (!awaiting || ended)
             return;
 
-        dialogueManager.answerAgain(
-                dialogueExchangeInstance,
-                partnerEntityInstance,
-                playerManager.getPlayerForWindow(talkMenuInstance.getWindowID()));
+        EntityInstance playerEntityInstance = playerManager.getPlayerForWindow(talkMenuInstance.getWindowID());
+
+        npcManager.brief(partner, playerEntityInstance, dialogueExchangeInstance);
+        dialogueManager.answerAgain(dialogueExchangeInstance, partnerEntityInstance, playerEntityInstance);
         this.answerRevision++;
         refreshOffer();
         showSaid(partner, dialogueExchangeInstance.getSaid());
@@ -430,7 +445,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     @Override
     public void onChar(char character) {
 
-        if (talkMenuInstance == null || ended || !closeArmed || linePending
+        if (talkMenuInstance == null || ended || !closeArmed || linePending || shopBranch.isOpen()
                 || typedStringBuilder.length() >= MenuSetting.DIALOGUE_TYPED_MAX_LENGTH
                 || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
@@ -468,11 +483,12 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     // Quick Replies \\
 
     private void refreshOffer() {
+
+        EntityInstance playerEntityInstance = playerManager.getPlayerForWindow(talkMenuInstance.getWindowID());
+
+        npcManager.brief(partner, playerEntityInstance, dialogueExchangeInstance);
         dialogueManager.offer(
-                dialogueExchangeInstance,
-                partnerEntityInstance,
-                playerManager.getPlayerForWindow(talkMenuInstance.getWindowID()),
-                dialogueOfferStruct);
+                dialogueExchangeInstance, partnerEntityInstance, playerEntityInstance, dialogueOfferStruct);
     }
 
     public void flipReplies(WindowInstance windowInstance) {
@@ -611,6 +627,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         breakIn(playerEntityInstance);
         dialogueExchangeInstance.getHeard().setLength(0);
         dialogueExchangeInstance.getHeard().append(lineScratchStringBuilder);
+        npcManager.brief(partner, playerEntityInstance, dialogueExchangeInstance);
         dialogueManager.converse(dialogueExchangeInstance, partnerEntityInstance, playerEntityInstance);
         this.answerRevision++;
 
@@ -631,8 +648,18 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         npcManager.overhear(playerEntityInstance, partnerEntityInstance, dialogueExchangeInstance.getAffinityShift());
 
-        if (npcManager.act(partner, playerEntityInstance, dialogueExchangeInstance))
+        if (npcManager.act(partner, playerEntityInstance, dialogueExchangeInstance)) {
             end();
+            return;
+        }
+
+        if (dialogueExchangeInstance.getAction() == DialogueAction.NONE)
+            return;
+
+        refreshOffer();
+
+        if (dialogueExchangeInstance.getAction() == DialogueAction.BROWSE)
+            shopBranch.openMenu(talkMenuInstance.getWindow(), npcManager.findShop(partner));
     }
 
     private void end() {

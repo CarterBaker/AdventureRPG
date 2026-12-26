@@ -12,8 +12,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ItemDefinitionHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded item definition. Registered and owned by
-     * ItemDefinitionManager. Delegates all accessors through ItemDefinitionData.
+     * Persistent reference to a loaded item definition. Registered and owned by ItemDefinitionManager. Delegates all
+     * accessors through ItemDefinitionData.
      */
 
     // Internal
@@ -196,6 +196,17 @@ public class ItemDefinitionHandle extends HandlePackage {
         return null;
     }
 
+    public ItemActionStruct getHandAction() {
+
+        ObjectArrayList<ItemActionStruct> actions = itemDefinitionData.getActions();
+
+        for (int i = 0; i < actions.size(); i++)
+            if (actions.get(i).isByHand())
+                return actions.get(i);
+
+        return null;
+    }
+
     public boolean hasActions() {
         return !itemDefinitionData.getActions().isEmpty();
     }
@@ -238,5 +249,41 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     public boolean isStation() {
         return itemDefinitionData.isStation();
+    }
+
+    public float getValue() {
+        return itemDefinitionData.getValue();
+    }
+
+    public String getCoinName() {
+        return itemDefinitionData.getCoinName();
+    }
+
+    public boolean isCoin() {
+        return itemDefinitionData.isCoin();
+    }
+
+    public ObjectArrayList<ItemSurfaceStruct> getSurfaces() {
+        return itemDefinitionData.getSurfaces();
+    }
+
+    public boolean hasSurfaces() {
+        return !itemDefinitionData.getSurfaces().isEmpty();
+    }
+
+    public ItemBlueprintStruct getBlueprint() {
+        return itemDefinitionData.getBlueprint();
+    }
+
+    public boolean isBlueprint() {
+        return itemDefinitionData.isBlueprint();
+    }
+
+    public int getClaimBlocks() {
+        return itemDefinitionData.getClaimBlocks();
+    }
+
+    public boolean isLandDeed() {
+        return itemDefinitionData.isLandDeed();
     }
 }

@@ -1,6 +1,9 @@
 package application.bootstrap.weatherpipeline.seasonmanager;
 
+import application.bootstrap.calendarpipeline.calendar.SeasonCycleStruct;
+import application.bootstrap.calendarpipeline.calendar.SeasonKeyframeStruct;
 import application.bootstrap.weatherpipeline.season.SeasonHandle;
+import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
@@ -19,6 +22,9 @@ public class SeasonManager extends ManagerPackage {
     // Palette
     private Object2ObjectOpenHashMap<String, SeasonHandle> seasonName2SeasonHandle;
 
+    // Scratch
+    private int[] keyframeIndexScratch;
+
     // Internal \\
 
     @Override
@@ -26,6 +32,9 @@ public class SeasonManager extends ManagerPackage {
 
         // Palette
         this.seasonName2SeasonHandle = new Object2ObjectOpenHashMap<>();
+
+        // Scratch
+        this.keyframeIndexScratch = new int[EngineSetting.RANGE_ENDS];
 
         // Systems
         this.seasonBlendSystem = create(SeasonBlendSystem.class);
@@ -73,6 +82,21 @@ public class SeasonManager extends ManagerPackage {
             float[] baseTemperatures,
             float[] temperatureVariances) {
         seasonBlendSystem.sampleClimate(yearProgress, index, baseTemperatures, temperatureVariances);
+    }
+
+    public float resolveBaseTemperature(SeasonCycleStruct seasonCycleStruct, double yearProgress) {
+
+        SeasonKeyframeStruct seasonKeyframeStruct = seasonCycleStruct.getSeasonKeyframes();
+        float share = (float) seasonKeyframeStruct.resolveEasedT(yearProgress, keyframeIndexScratch);
+        float fromTemperature = getKeyframeTemperature(seasonCycleStruct, keyframeIndexScratch[0]);
+        float toTemperature = getKeyframeTemperature(seasonCycleStruct, keyframeIndexScratch[1]);
+
+        return fromTemperature + (toTemperature - fromTemperature) * share;
+    }
+
+    private float getKeyframeTemperature(SeasonCycleStruct seasonCycleStruct, int keyframe) {
+        return getSeasonHandleFromSeasonName(seasonCycleStruct.getSeasons().get(
+                seasonCycleStruct.getSeasonKeyframes().getOrder()[keyframe]).getName()).getBaseTemperature();
     }
 
     // Accessible \\

@@ -50,6 +50,8 @@ Wave, Wave Buffer, Ocean Wave), then the world classes that read ocean values. I
   and four multiplies. Every ripple, foam and caustic scale is a whole multiple of the 64-cell tile against a world
   period that is too, so the detail still closes up across the wrap. `WorldRenderManager.prepareMaterial` sets both
   on the water materials; `WaterSystem` sets the caustic table on the underwater pass.
+- **The swell** runs from one fixed direction (`OCEAN_SWELL_DIRECTION_DEGREES`): the wind now turns with every storm,
+  and a wave set turned with it would jump. How rough the water is still follows the weather (`TurbulenceManager`).
 - **GPU:** `WaveBufferSystem` writes the ocean UBO, every tuning value the CPU sampler reads included, so the shader
   keeps no copy.
 

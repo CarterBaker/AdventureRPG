@@ -20,21 +20,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ProgressionManager extends ManagerPackage {
 
     /*
-     * Runs the progression of every being — player and NPC alike, by the same
-     * code — and is the one door to it. Beings enter and leave with the world
-     * through addBeing() and removeBeing(); resetBeing() starts one over at
-     * the first level with its creation points to spend, and raiseBeing()
-     * grows one straight to a level in a profession, its points spent by the
-     * profession's weights, as an NPC is made. Each frame every being
-     * regenerates, any whose profession requirements may have moved is checked
-     * once, and a few beings in turn have their trades and skills settled
-     * against the clock, so decay costs the same however many beings there
-     * are. Stats, experience, attributes, trades and skills, deeds and regard,
-     * professions, discoveries, vitality and gear each run in their own
-     * branch; this
-     * manager only routes to them. Time is game seconds from the world clock,
-     * which keeps running while a player is away; nothing regenerates or
-     * settles while the game is paused.
+     * Runs the progression of every being — player and NPC alike, by the same code — and is the one door to it. Beings
+     * enter and leave with the world through addBeing() and removeBeing(); resetBeing() starts one over at the first
+     * level with its creation points to spend, and raiseBeing() grows one straight to a level in a profession, its
+     * points spent by the profession's weights, as an NPC is made. Each frame every being regenerates, any whose
+     * profession requirements may have moved is checked once, and a few beings in turn have their trades and skills
+     * settled against the clock, so decay costs the same however many beings there are. Stats, experience, attributes,
+     * trades and skills, deeds and regard, professions, discoveries, vitality and gear each run in their own branch;
+     * this manager only routes to them. Time is game seconds from the world clock, which keeps running while a player
+     * is away; nothing regenerates or settles while the game is paused.
      */
 
     // Internal
@@ -253,6 +247,10 @@ public class ProgressionManager extends ManagerPackage {
         conductBranch.recordKill(killerEntityInstance, victimEntityInstance);
     }
 
+    public void perform(EntityInstance entityInstance, short deedID, float magnitude) {
+        conductBranch.perform(entityInstance, deedID, magnitude, entityInstance.getLevel());
+    }
+
     // Attributes \\
 
     public boolean stageAttribute(EntityInstance entityInstance, short attributeID, int points) {
@@ -311,6 +309,10 @@ public class ProgressionManager extends ManagerPackage {
 
     public boolean switchProfession(EntityInstance entityInstance, short professionID) {
         return careerBranch.switchTo(entityInstance, professionID);
+    }
+
+    public void grantProfession(EntityInstance entityInstance, short professionID) {
+        careerBranch.grant(entityInstance, professionID);
     }
 
     public boolean isRequirementMet(

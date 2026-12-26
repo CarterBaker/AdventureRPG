@@ -122,6 +122,10 @@ public class DialogueTextUtility extends EngineUtility {
         textStringBuilder.append(Character.toUpperCase(word.charAt(0))).append(word, 1, word.length());
     }
 
+    public static String toName(String word) {
+        return word.isEmpty() ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1);
+    }
+
     // Words \\
 
     public static int findWordEnd(CharSequence text, int start) {

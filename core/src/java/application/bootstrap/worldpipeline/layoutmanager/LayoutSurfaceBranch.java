@@ -10,10 +10,12 @@ import application.bootstrap.worldpipeline.layout.LayoutSurfaceKind;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.layout.LayoutVisitStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
+import application.bootstrap.worldpipeline.passage.PassagePathStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.road.RoadSpanType;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.PassageProfileUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -26,11 +28,12 @@ class LayoutSurfaceBranch extends BranchPackage {
      * Async — what planned layouts show at a point, and what ground they
      * claim. Seen from afar a construct rises to the top of its footprint's
      * column in that column's colors, a wall to its capped top, a bridge to
-     * its deck, and a road on the land only recolors it; a tolerance widens
+     * its deck, a road on the land only recolors it, and a passage open to
+     * the sky sinks it to the shelf or floor that lies there; a tolerance widens
      * every road, wall and lot so the coarse lattice of distant terrain still
      * catches them, and a buried lot shows only the ground over it. A point
-     * is claimed when a lot, a road with its shoulder or a wall comes within
-     * a margin of it, so trees and self-placing constructs stay off a
+     * is claimed when a lot, a road with its shoulder, an open passage or a
+     * wall comes within a margin of it, so trees and self-placing constructs stay off a
      * settlement's ground. A point is visiting a lot when it stands within
      * the box of the lot's construct, as a being walks into a building.
      */
@@ -77,6 +80,7 @@ class LayoutSurfaceBranch extends BranchPackage {
             sampleLots(layoutPlanStruct, x, z, toleranceBlocks, layoutSurfaceStruct);
             sampleWalls(layoutPlanStruct, x, z, toleranceBlocks, roadQueryStruct, layoutSurfaceStruct);
             samplePaths(layoutPlanStruct, x, z, toleranceBlocks, roadQueryStruct, layoutSurfaceStruct);
+            samplePassages(layoutPlanStruct, x, z, roadQueryStruct, layoutSurfaceStruct);
         }
     }
 
@@ -180,6 +184,31 @@ class LayoutSurfaceBranch extends BranchPackage {
         }
     }
 
+    private void samplePassages(
+            LayoutPlanStruct layoutPlanStruct,
+            double x,
+            double z,
+            RoadQueryStruct roadQueryStruct,
+            LayoutSurfaceStruct layoutSurfaceStruct) {
+
+        PassagePathStruct[] passages = layoutPlanStruct.getPassages();
+
+        for (int i = 0; i < passages.length; i++) {
+
+            if (!passages[i].getPassage().isOpenToSky() || !passages[i].overlaps(x, z, x, z))
+                continue;
+
+            double distance = RoadPathUtility.locate(passages[i].getCenterline(), x, z, roadQueryStruct);
+            int side = PassageProfileUtility.resolveSide(PassageProfileUtility.resolveOffset(roadQueryStruct, x, z));
+            int openY = PassageProfileUtility.resolveOpenY(passages[i], side,
+                    (int) Math.floor(roadQueryStruct.getSurfaceY()),
+                    distance - roadQueryStruct.sample(passages[i].getHalfWidthBlocks()));
+
+            if (openY != Integer.MAX_VALUE)
+                layoutSurfaceStruct.sink(openY);
+        }
+    }
+
     // Claims \\
 
     boolean isClaimed(
@@ -207,6 +236,7 @@ class LayoutSurfaceBranch extends BranchPackage {
 
             if (claimsLot(layoutPlanStruct, x, z, marginBlocks)
                     || claimsWall(layoutPlanStruct, x, z, marginBlocks, roadQueryStruct)
+                    || claimsPassage(layoutPlanStruct, x, z, marginBlocks, roadQueryStruct)
                     || claimsPath(layoutPlanStruct, x, z, marginBlocks, roadQueryStruct))
                 return true;
         }
@@ -301,6 +331,32 @@ class LayoutSurfaceBranch extends BranchPackage {
 
             if (RoadPathUtility.reaches(paths[i], x, z, marginBlocks)
                     && RoadPathUtility.locate(paths[i], x, z, roadQueryStruct) <= reach)
+                return true;
+        }
+
+        return false;
+    }
+
+    private boolean claimsPassage(
+            LayoutPlanStruct layoutPlanStruct,
+            double x,
+            double z,
+            double marginBlocks,
+            RoadQueryStruct roadQueryStruct) {
+
+        PassagePathStruct[] passages = layoutPlanStruct.getPassages();
+
+        for (int i = 0; i < passages.length; i++) {
+
+            if (!passages[i].getPassage().isOpenToSky()
+                    || !passages[i].overlaps(x - marginBlocks, z - marginBlocks, x + marginBlocks, z + marginBlocks))
+                continue;
+
+            double distance = RoadPathUtility.locate(passages[i].getCenterline(), x, z, roadQueryStruct);
+            int side = PassageProfileUtility.resolveSide(PassageProfileUtility.resolveOffset(roadQueryStruct, x, z));
+
+            if (distance <= PassageProfileUtility.resolveReach(passages[i], roadQueryStruct, side)
+                    + passages[i].getPassage().getRoughBlocks() + marginBlocks)
                 return true;
         }
 

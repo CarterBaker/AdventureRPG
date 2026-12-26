@@ -12,6 +12,7 @@ import application.bootstrap.furnishingpipeline.FurnishingPipeline;
 import application.bootstrap.geometrypipeline.GeometryPipeline;
 import application.bootstrap.imagepipeline.ImagePipeline;
 import application.bootstrap.itempipeline.ItemPipeline;
+import application.bootstrap.lawpipeline.LawPipeline;
 import application.bootstrap.lightingpipeline.LightingPipeline;
 import application.bootstrap.lootpipeline.LootPipeline;
 import application.bootstrap.mappipeline.MapPipeline;
@@ -20,11 +21,14 @@ import application.bootstrap.musicpipeline.MusicPipeline;
 import application.bootstrap.oceanpipeline.OceanPipeline;
 import application.bootstrap.physicspipeline.PhysicsPipeline;
 import application.bootstrap.progressionpipeline.ProgressionPipeline;
+import application.bootstrap.questpipeline.QuestPipeline;
+import application.bootstrap.rankpipeline.RankPipeline;
 import application.bootstrap.renderpipeline.RenderPipeline;
 import application.bootstrap.savepipeline.SavePipeline;
 import application.bootstrap.settingspipeline.SettingsPipeline;
 import application.bootstrap.shaderpipeline.ShaderPipeline;
 import application.bootstrap.shipwrightpipeline.ShipwrightPipeline;
+import application.bootstrap.shoppipeline.ShopPipeline;
 import application.bootstrap.soundpipeline.SoundPipeline;
 import application.bootstrap.universepipeline.UniversePipeline;
 import application.bootstrap.vehiclepipeline.VehiclePipeline;
@@ -35,8 +39,8 @@ import engine.root.AssemblyPackage;
 public class ApplicationBootstrapAssembly extends AssemblyPackage {
 
     /*
-     * Creates and owns all bootstrap pipelines in dependency order.
-     * Pure creation — no runtime logic, no draw delegation.
+     * Creates and owns all bootstrap pipelines in dependency order. Pure creation — no runtime logic, no draw
+     * delegation.
      */
 
     // Internal \\
@@ -57,6 +61,10 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
         create(ItemPipeline.class);
         create(FurnishingPipeline.class);
         create(LootPipeline.class);
+        create(ShopPipeline.class);
+        create(LawPipeline.class);
+        create(QuestPipeline.class);
+        create(RankPipeline.class);
         create(CraftingPipeline.class);
         create(PhysicsPipeline.class);
         create(VehiclePipeline.class);

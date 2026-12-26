@@ -3,8 +3,8 @@ package engine.util.mathematics.extras;
 public final class Coordinate3Long {
 
     /*
-     * Packs a signed x, y, z coordinate into one long with fixed bit widths per
-     * axis.
+     * Packs a signed x and z and an unsigned y coordinate into one long with
+     * fixed bit widths per axis.
      */
 
     // Bit Sizes
@@ -30,7 +30,7 @@ public final class Coordinate3Long {
     }
 
     public static int unpackX(long value) {
-        return (int) ((value >>> X_SHIFT) & X_MASK);
+        return (int) (value >> X_SHIFT);
     }
 
     public static int unpackY(long value) {
@@ -38,7 +38,7 @@ public final class Coordinate3Long {
     }
 
     public static int unpackZ(long value) {
-        return (int) (value & Z_MASK);
+        return (int) (value << (Long.SIZE - Z_BITS) >> (Long.SIZE - Z_BITS));
     }
 
     // Java Utility \\

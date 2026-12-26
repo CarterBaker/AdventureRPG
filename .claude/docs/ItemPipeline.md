@@ -40,6 +40,12 @@ place real items are made) and
 - **Turning an item:** only `ItemRotationBufferSystem`: the matrices, the whole-quarter-turn cell rotations (packed
   row by row, `AXIS_COUNT` to a row), the shape bounds, the flush corner, the placement orientation and an item's
   transform, so world items, cargo and furniture are placed alike.
+- **What an item is worth:** its `"value"` in silver, for one of it; a `"coin"` is money of that name. `"surfaces"` are
+  the boards of a piece of furniture a shop sets goods out on, `"blueprint"` the design a paper holds, and `"claim_blocks"`
+  makes it the deed to a square of land that wide (`RankPipeline.md`). Whose an item
+  is (`getOwnerIdentity`) is its own, none for most: the shop pipeline sets it on goods and clears it on a sale
+  (`ShopPipeline.md`), a home's things take theirs as they are picked up, and the law marks one stolen (`isStolen`,
+  `LawPipeline.md`).
 - **Packing a container:** only `ContainerInstance`; its ray test uses scratch arrays made once in `constructor`.
 - **How a piece is worn:** an item names a fit (`"fit"`, none when it is only ever carried). A fit's options are the
   ways it can be worn, one at a time, each the body slots it takes up together and the slots it covers without taking

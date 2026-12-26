@@ -61,9 +61,11 @@ class SettlementPlanBranch extends BranchPackage {
         this.part2Step[LayoutPart.LOTS.ordinal()] = get(SettlementLotsBranch.class);
         this.part2Step[LayoutPart.TRAILS.ordinal()] = get(SettlementTrailBranch.class);
         this.part2Step[LayoutPart.DUNGEON_START.ordinal()] = get(SettlementDungeonStartBranch.class);
+        this.part2Step[LayoutPart.DUNGEON_PASSAGE.ordinal()] = get(SettlementDungeonPassageBranch.class);
         this.part2Step[LayoutPart.DUNGEON_GROW.ordinal()] = get(SettlementDungeonGrowBranch.class);
         this.part2Step[LayoutPart.DUNGEON_END.ordinal()] = get(SettlementDungeonEndBranch.class);
         this.part2Step[LayoutPart.DUNGEON_CAP.ordinal()] = get(SettlementDungeonCapBranch.class);
+        this.part2Step[LayoutPart.DUNGEON_LOTS.ordinal()] = get(SettlementDungeonLotsBranch.class);
     }
 
     // Plan \\

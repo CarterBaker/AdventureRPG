@@ -52,7 +52,7 @@ public class ConstructManager extends ManagerPackage {
     private WorldManager worldManager;
     private ConstructPlacementBranch constructPlacementBranch;
     private ConstructStampBranch constructStampBranch;
-    private ConstructWeatheringBranch constructWeatheringBranch;
+    private ConstructStormWatchBranch constructStormWatchBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> constructName2ConstructID;
@@ -83,7 +83,8 @@ public class ConstructManager extends ManagerPackage {
         create(ConstructDrawingBranch.class);
         create(ConstructLoader.class);
         this.constructStampBranch = create(ConstructStampBranch.class);
-        this.constructWeatheringBranch = create(ConstructWeatheringBranch.class);
+        create(ConstructWeatheringBranch.class);
+        this.constructStormWatchBranch = create(ConstructStormWatchBranch.class);
         this.constructPlacementBranch = create(ConstructPlacementBranch.class);
     }
 
@@ -218,7 +219,7 @@ public class ConstructManager extends ManagerPackage {
 
     @Override
     protected void update() {
-        constructWeatheringBranch.watch();
+        constructStormWatchBranch.watch();
     }
 
     // Generation \\

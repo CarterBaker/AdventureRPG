@@ -36,10 +36,6 @@ public class SeasonHandle extends HandlePackage {
         return seasonData.getWindVariance();
     }
 
-    public float getPrevailingWindDirectionDegrees() {
-        return seasonData.getPrevailingWindDirectionDegrees();
-    }
-
     public float getBaseTemperature() {
         return seasonData.getBaseTemperature();
     }

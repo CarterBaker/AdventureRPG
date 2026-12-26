@@ -1,7 +1,9 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.layout.LayoutExitStruct;
 import application.bootstrap.worldpipeline.layout.LayoutStepStruct;
 import engine.root.BranchPackage;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class SettlementDungeonEndBranch extends BranchPackage implements SettlementStep {
 
@@ -28,22 +30,22 @@ class SettlementDungeonEndBranch extends BranchPackage implements SettlementStep
 
         settlementDungeonBranch.closeOpen(scratch);
 
+        ObjectArrayList<LayoutExitStruct> closedExits = scratch.closedExits;
         int deepest = 0;
 
-        for (int i = 0; i < scratch.closedDepths.size(); i++)
-            deepest = Math.max(deepest, scratch.closedDepths.getInt(i));
+        for (int i = 0; i < closedExits.size(); i++)
+            deepest = Math.max(deepest, closedExits.get(i).getDepth());
 
         for (int depth = deepest; depth >= 0; depth--)
-            for (int i = 0; i < scratch.closedLots.size(); i++) {
+            for (int i = 0; i < closedExits.size(); i++) {
 
-                if (scratch.closedDepths.getInt(i) != depth || settlementDungeonBranch.join(
-                        scratch, scratch.closedLots.get(i), scratch.closedConnectors.getInt(i),
-                        layoutStepStruct.getRole()) == null)
+                LayoutExitStruct layoutExitStruct = closedExits.get(i);
+
+                if (layoutExitStruct.getDepth() != depth || !layoutExitStruct.takesPieces()
+                        || settlementDungeonBranch.join(scratch, layoutExitStruct, layoutStepStruct.getRole()) == null)
                     continue;
 
-                scratch.closedLots.remove(i);
-                scratch.closedConnectors.removeInt(i);
-                scratch.closedDepths.removeInt(i);
+                closedExits.remove(i);
                 return;
             }
     }

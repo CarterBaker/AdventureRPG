@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.layout;
 
+import application.bootstrap.worldpipeline.passage.PassageStandKind;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -11,7 +12,7 @@ public class LayoutStepStruct extends StructPackage {
      * at its default where the step names none: the role it draws and the
      * site rule it places by, how many it lays and how long, how its streets
      * bend and how widely they fan, a radius and a spacing, a lot setback,
-     * lot limit, fill role and leading roles, whether lots step up slopes,
+     * lot limit, fill role and leading roles, the kind of stand it fills, whether lots step up slopes,
      * and a part's own chance.
      */
 
@@ -33,6 +34,7 @@ public class LayoutStepStruct extends StructPackage {
     private final String fill;
     private final ObjectArrayList<LayoutRoleStruct> roles;
     private final boolean terrace;
+    private final PassageStandKind passageStandKind;
     private final float chance;
 
     // Constructor \\
@@ -53,6 +55,7 @@ public class LayoutStepStruct extends StructPackage {
             String fill,
             ObjectArrayList<LayoutRoleStruct> roles,
             boolean terrace,
+            PassageStandKind passageStandKind,
             float chance) {
 
         // Part
@@ -73,6 +76,7 @@ public class LayoutStepStruct extends StructPackage {
         this.fill = fill;
         this.roles = roles;
         this.terrace = terrace;
+        this.passageStandKind = passageStandKind;
         this.chance = chance;
     }
 
@@ -136,6 +140,10 @@ public class LayoutStepStruct extends StructPackage {
 
     public boolean isTerrace() {
         return terrace;
+    }
+
+    public PassageStandKind getStand() {
+        return passageStandKind;
     }
 
     public float getChance() {

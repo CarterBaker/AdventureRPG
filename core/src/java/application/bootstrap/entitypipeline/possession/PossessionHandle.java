@@ -113,7 +113,10 @@ public class PossessionHandle extends HandlePackage {
         return possessionData.getLastsYears();
     }
 
-    // True when one never wears out
+    public String getCalled() {
+        return possessionData.getCalled();
+    }
+
     public boolean lastsForGood() {
         return possessionData.getLastsYears() <= 0f;
     }

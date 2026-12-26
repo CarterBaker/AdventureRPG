@@ -51,8 +51,11 @@ saved. `.claude/CLAUDE.md` still applies in full.
   `WorldMemoryBranch`) keeps only the perturbations: each being's regard for the
   characters of the world and the names it calls them by with the day they were kept (what it still remembers worked out
   from the time passed as it comes again, never ticked down while away), the day each being fell that no trace of its
-  life held, and each thing a household keeps that a player took, until its household has another (see
-  `.claude/docs/Dialogue.md` §4). A new kind of saved state needs a player's doing behind it, and is kept with its day
+  life held, each thing a household keeps that a player took, until its household has another, each thing a player brought a household that lacked it, each good a shop sold
+  or lost, until its place on the shelf is filled again, the silver a till gained or gave, until it is filled
+  again, each wrong somebody knows of, with the place and the day, until it is made good or forgotten, and each shop or piece
+  of land a player owns, with the day its takings were last handed over (see
+  `.claude/docs/Dialogue.md` §4, `Shop.md`, `Law.md`, `Quest.md` and `Rank.md`). A new kind of saved state needs a player's doing behind it, and is kept with its day
   so its consequences are worked out from the time passed rather than updated while no one looks. Nothing derived is
   ever walked forward from the world's start: whatever a day holds is worked out from that day (tenures, stays), at the
   same cost on any day.

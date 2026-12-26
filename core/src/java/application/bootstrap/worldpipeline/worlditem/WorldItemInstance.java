@@ -11,7 +11,8 @@ public class WorldItemInstance extends InstancePackage {
      * One placed world item at runtime: its definition, chunk, block and packed
      * sub-voxel position, the rough box around every cell its turned shape
      * claims, the look it is drawn with, and, for each mesh it is drawn as,
-     * the composite buffer it lies in and its slot there. The
+     * the composite buffer it lies in and its slot there. A door stands ajar
+     * while somebody goes through it, and then stops nobody. The
      * WorldItemStruct it was built from keeps the real item, and the loot
      * table it is filled from when it is first needed, across palette
      * rebuilds.
@@ -32,6 +33,7 @@ public class WorldItemInstance extends InstancePackage {
     private WorldItemCompositeInstance[] composites;
     private int[] slots;
     private boolean drawn;
+    private boolean ajar;
 
     // Bounds
     private int minX;
@@ -66,6 +68,7 @@ public class WorldItemInstance extends InstancePackage {
         this.composites = new WorldItemCompositeInstance[meshCount];
         this.slots = new int[meshCount];
         this.drawn = false;
+        this.ajar = false;
     }
 
     // Accessible \\
@@ -152,6 +155,14 @@ public class WorldItemInstance extends InstancePackage {
 
     public void setDrawn(boolean drawn) {
         this.drawn = drawn;
+    }
+
+    public boolean isAjar() {
+        return ajar;
+    }
+
+    public void setAjar(boolean ajar) {
+        this.ajar = ajar;
     }
 
     public void setBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {

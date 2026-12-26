@@ -29,6 +29,9 @@ public class IntentManager extends ManagerPackage {
     private short overheardIntentID;
     private short overheardPrivateIntentID;
     private short struckIntentID;
+    private short appraisedIntentID;
+    private short chargedIntentID;
+    private short caughtIntentID;
 
     // Events
     private short[] eventIntentIDs;
@@ -56,6 +59,9 @@ public class IntentManager extends ManagerPackage {
         this.overheardIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_OVERHEARD);
         this.overheardPrivateIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_OVERHEARD_PRIVATE);
         this.struckIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_STRUCK);
+        this.appraisedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_APPRAISED);
+        this.chargedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CHARGED);
+        this.caughtIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CAUGHT);
 
         // Events
         this.eventIntentIDs = collectEventIntentIDs();
@@ -116,8 +122,20 @@ public class IntentManager extends ManagerPackage {
         return secret ? overheardPrivateIntentID : overheardIntentID;
     }
 
+    public short getAppraisedIntentID() {
+        return appraisedIntentID;
+    }
+
     public short getStruckIntentID() {
         return struckIntentID;
+    }
+
+    public short getCaughtIntentID() {
+        return caughtIntentID;
+    }
+
+    public short getChargedIntentID() {
+        return chargedIntentID;
     }
 
     public short[] getEventIntentIDs() {

@@ -28,7 +28,7 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 | `liquidmanager/` | `LiquidManager` (flow ticks, wakes, chunk claims), `LiquidFlowBranch`, `LiquidBasinBranch` (still bodies and permanence), `LiquidTideBranch` (re-levels the sea), `LiquidCellStruct`, `LiquidVisitedStruct` |
 | `gridmanager/`, `grid/`, `gridslot/` | `GridManager` (grid factory, slot rebuilds, render settings push), `GridBuildSystem`; `GridInstance` (one per window: slots, active chunk, ranges, chart), `GridRangeStruct`, `WaterTargetStruct`; `GridSlotHandle`, `GridSlotDetailLevel` |
 | `worldstreammanager/` | `WorldStreamManager`, the one public entry for streaming: grid registry, coordinate tracking, live edit restreams, wrap frames |
-| `chunkstreammanager/`, `chunk/`, `subchunk/` | `ChunkStreamManager`, `ChunkQueueManager` (scan, load, assess, unload budgets), one branch per stage (`GenerationBranch`, `BuildBranch`, `MergeBranch`, `RenderBranch`, `BatchBranch`, `AssessmentBranch`, `DumpBranch`, `TreeBuildBranch`, `TreeRenderBranch`, `ItemLoadBranch`, `ItemRenderBranch`), `QueueOperation`, `ChunkQueueItem`; `ChunkInstance`, `ChunkData` (the stage graph), `ChunkDataSyncContainer`, `ChunkDataUtility`, `ChunkNeighborHandle`, `ChunkLockBatchStruct`, `ChunkLockBatchPoolStruct`, `ChunkLockResult`; `SubChunkInstance`, `LiquidFallStruct` |
+| `chunkstreammanager/`, `chunk/`, `subchunk/` | `ChunkStreamManager`, `ChunkQueueManager` (scan, load, assess, unload budgets), one branch per stage (`GenerationBranch`, `BuildBranch`, `MergeBranch`, `RenderBranch`, `BatchBranch`, `AssessmentBranch`, `DumpBranch`, `TreeBuildBranch`, `TreeRenderBranch`, `ItemLoadBranch`, `ItemStandBranch`, `ItemRenderBranch`), `QueueOperation`, `ChunkQueueItem`; `ChunkInstance`, `ChunkData` (the stage graph), `ChunkDataSyncContainer`, `ChunkDataUtility`, `ChunkNeighborHandle`, `ChunkLockBatchStruct`, `ChunkLockBatchPoolStruct`, `ChunkLockResult`; `SubChunkInstance`, `LiquidFallStruct` |
 | `megastreammanager/`, `megachunk/` | `MegaStreamManager`, `MegaQueueManager`, `MegaAssessBranch`, `MegaMergeBranch`, `MegaDumpBranch`, `MegaRenderBranch`, `MegaTreeBuildBranch`, `MegaTreeRenderBranch`, `MegaTreeAsyncContainer`, `MegaQueueOperation`; `MegaChunkInstance`, `MegaData`, `MegaDataSyncContainer`, `MegaDataUtility`, `MegaBatchHandle` |
 | `macrostreammanager/`, `macrochunk/` | `MacroStreamManager`, `MacroQueueManager`, `MacroRingBranch`, `MacroBuildBranch` (samples a tile), `MacroCanopyBranch`, `MacroTreeBranch`, `MacroSettlementBranch`, `MacroRenderBranch`, `MacroBuildAsyncContainer`, `MacroQueueOperation`; `MacroChunkInstance`, `MacroWaterInstance`, `MacroDataSyncContainer` |
 | `worldtickmanager/` | `WorldTickManager`, `FullTickBranch`, `PartialTickBranch`, `ComplexTickBranch`, `LiquidTickBranch`, `CoverageTickBranch`, `MeltTickBranch` (blocks with `melts`: a sixteenth of each part's cells a visit, by the warmth and sun where they stand since they were last read or changed), `SubChunkRebuildBranch` |
@@ -41,7 +41,7 @@ generation, river, construct, draft, road, architecture, layout, settlement, awa
 | `rivermanager/`, `river/` | `RiverManager` (the one entry for rivers), `RiverNetworkBranch` (drains a world), `RiverPlanBranch` (traces, smooths and winds a reach), `RiverCacheBranch`, `RiverColumnBranch` (measures columns against reaches), the async containers; `RiverNetworkStruct`, `RiverPathStruct`, `RiverMeanderStruct` (a line being wound) and the query records |
 | `treemanager/`, `tree/` | `TreeManager` (species palette, every standing tree, the one way to touch a tree), `TreeLoader`, `TreeBuilder`, `TreeArpgUtility`, `TreeImpostorArpgUtility`, `TreeImpostorGLSLUtility`, one branch per job (`TreePlacementBranch`, `TreeSiteBranch`, `TreeRegistryBranch`, `TreeDetailBranch`, `TreeGrowthBranch`, `TreePlantBranch`, `TreeChopBranch`, `TreeFallBranch`, `TreeSpaceBranch`, `TreeRebuildBranch`, `TreeSpeciesBranch`), the bridges `TreeImpostorRenderSystem` and `TreeFallRenderSystem`; `TreeData`, `TreeHandle`, `TreeInstance`, `TreeFallInstance`, `TreePaletteHandle`, the species parts and shape records (`Tree*Struct`), the code-path enums `TreeForm`, `TreeDistribution`, `TreeStandIn`, `TreeFallState` |
 | `architecturemanager/`, `architecture/` | `ArchitectureManager` (architecture palette, block slots `group/place`), `ArchitectureLoader`, `ArchitectureBuilder`; `ArchitectureData`, `ArchitectureHandle`, `ArchitectureWallStruct` |
-| `constructmanager/`, `construct/` | `ConstructManager` (construct palette, tag pools, live rebuilds, player structures under `saved/`, generation's one stamping entry), `ConstructLoader`, `ConstructBuilder` (the one parse, file or live edit), `ConstructDrawingBranch` (a drawing into octants), `ConstructPlacementBranch` (hand placements), `ConstructStampBranch` (blocks, furnishing, spawns, storm damage into a chunk), `ConstructWeatheringBranch` (storm hours per lot), `ConstructStampAsyncContainer`; `ConstructData`, `ConstructHandle`, `ConstructType`, `ConstructRoofKind`, `ConstructDrawingRole`, `ConstructSurfaceType`, `ConstructConnectorRole`, the parsed parts (`Construct*Struct`) |
+| `constructmanager/`, `construct/` | `ConstructManager` (construct palette, tag pools, live rebuilds, player structures under `saved/`, generation's one stamping entry), `ConstructLoader`, `ConstructBuilder` (the one parse, file or live edit), `ConstructDrawingBranch` (a drawing into octants), `ConstructPlacementBranch` (hand placements), `ConstructStampBranch` (blocks, furnishing, spawns, storm damage into a chunk), `ConstructWeatheringBranch` (storm hours per lot), `ConstructStormWatchBranch` (lays what the weather broke or was mended since into the standing world), `ConstructStampAsyncContainer`; `ConstructData`, `ConstructHandle`, `ConstructType`, `ConstructRoofKind`, `ConstructDrawingRole`, `ConstructSurfaceType`, `ConstructConnectorRole`, the parsed parts (`Construct*Struct`) |
 | `constructdraftmanager/`, `constructdraft/` | `ConstructDraftManager` (the drafting table and the builder's bench), `ConstructDraftEditBranch` (tools, strokes, history), `ConstructDraftLibraryBranch` (read and write kept structures), `ConstructDraftSheetBranch` (extent, view, sheet pixels), `ConstructSiteBranch` (bench survey, fit map, place, pick up, take down), `ConstructSiteAsyncContainer`; `ConstructDraftSessionInstance`, `ConstructSiteInstance`, `ConstructBlueprintStruct`, `ConstructDraftStoreyStruct`, `ConstructDraftRoofStruct`, `ConstructDraftFurnitureStruct`, `ConstructDraftTool`, `ConstructDraftLayer` |
 | `layoutmanager/`, `layout/` | `LayoutManager` (layout palette; the one home of planned layouts: lot fitting, stamping, distant surface, claims), `LayoutLoader`, `LayoutBuilder`, `LayoutArpgUtility` (every layout key), `LayoutLotBranch`, `LayoutStampBranch`, `LayoutSurfaceBranch`; `LayoutData`, `LayoutHandle`, `LayoutPart` (one step's formula: its keys, needs, gives and drawn construct type), `LayoutProduct`, `LayoutSite`, `LayoutPlacement`, `LayoutRoadKind`, the plan records (`LayoutDraftStruct`, `LayoutPlanStruct`, `LayoutLotStruct`, `LayoutWallStruct`, `LayoutSurfaceStruct`, `LayoutVisitStruct`) and parsed parts (`LayoutStepStruct`, `LayoutRangeStruct`, `LayoutRoleStruct`, `LayoutRandomStruct`) |
 | `roadmanager/`, `road/` | `RoadManager` (route a road over the land, plan it against the land, lay its share of a chunk), `RoadRouteBranch` (the cheapest way over a grid of cells, steep climbs and water costing more), `RoadPlanBranch` (heights, grade, fill and cutting limits, bridges, tunnels, map colours), `RoadStampBranch` (ground, trestle or arched bridges, tunnels), the async containers; `RoadPathStruct`, `RoadQueryStruct`, `RoadBridgeStruct`, `RoadTunnelStruct`, `RoadSpanType` |
@@ -131,15 +131,14 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   them lock-free. `ConstructBuilder` is the one parse for a
   file, a live edit and a player's kept structure; a drawn construct builds through `ConstructDrawingBranch`, which
   lays floors a whole block thick, and also keeps per block and role the way its outside faces (walls out to open ground, partitions where rooms lie both
-  sides, roofs down their slope, gables out past the roof), turning two-sided materials to suit. A construct
-  `open_to_sky` keeps `openTopOffsetY`, the top of every column it tops with air, and `ConstructStampBranch.openToSky()`
-  clears from there up through the ground, laying no solid block above it where the cell is empty. Clearing goes to
+  sides, roofs down their slope, gables out past the roof), turning two-sided materials to suit. Clearing goes to
   `WorldGenerationManager.getColumnSurfaceTopY()`, never the ground height: a smooth surface carries a half block cap
   one above it, which would hang in the air. Parts laid by chance follow the certain blocks (`getCertainBlockCount()`,
   `getParts()`); whoever walks a construct's blocks walks the certain ones, then each part
-  `ConstructPlacementUtility.isPartLaid()` says is laid. Footprint, open tops and floor cells read certain blocks only.
-  Residents and their belongings stand on floor cells; a construct `open_to_sky` keeps only its lowest floor's, so
-  nobody stands on a canyon's ledges.
+  `ConstructPlacementUtility.isPartLaid()` says is laid. Footprint and floor cells read certain blocks only.
+  A floor cell is one no furnishing of the construct stands on, whole shape and all, a rug excepted.
+  Residents and their belongings stand on floor cells, every roofed one: a porch under the eaves fills with spare beds,
+  so a roof ends at its house's front wall.
   Roles are drawn by `ConstructManager.drawConstruct()` for the site's architecture, never by tag alone. A chunk's
   share goes through `ConstructManager` only: self-placed by frequency, by hand (`ConstructPlacementBranch`) or on a
   layout's lot, each stamped by `ConstructStampBranch` (blocks in their architecture's slots, furnishing, spawns, storm
@@ -151,10 +150,23 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
   `SettlementPlanAsyncContainer`. The planner grows a `LayoutDraftStruct`, fitting every lot through `LayoutManager`
   (a terraced lot stands on its own ground within `LAYOUT_LOT_TERRACE_BLOCKS` of its street), and seals it into an
   immutable `LayoutPlanStruct`. `SettlementLotsBranch` fits every leading role from the first street on before the fill
-  role takes what is left, so an inn or a smithy is never crowded out by houses. A lot `open_to_sky` owns all the height
-  above it and stands only on dry ground; laying, distant surface and claims then go through `LayoutManager` alone. Free sites
+  role takes what is left, so an inn or a smithy is never crowded out by houses. Laying, distant surface and claims then go through `LayoutManager` alone. Free sites
   grow only `FREE` layouts. `SettlementManager` settles a cell's site, plan and roads on first request (`SettlementCacheBranch`) and
   raises its revision on any layout edit; a hand placement is planned afresh and never cached.
+- **Passages:** `PassageManager` (`passagemanager/`, data in `passage/`) plans and cuts constructs of type `passage`.
+  Planning (`PassagePlanBranch`, from the land or from a `LayoutExitStruct`) is one container run through
+  `PassageSurveyBranch` (the site on a coarse grid; the heading, sideways shift and length that keep driest and most
+  level), `PassageLineBranch` (the wander, widths, floor, walls as a run per height, the ledge) and
+  `PassageFeatureBranch` (stream and its source, arches, bridges, boardwalks, alcoves, exits, stands), and ends in an
+  immutable `PassagePathStruct` kept on the layout's plan. Cutting runs after world generation, chunk by chunk, from
+  `LayoutStampBranch`: every passage of the place is sealed (`PassageCutBranch.seal`: its walls, shelves and floor laid
+  solid in the land's rock), then every one cut, then their timber built (`PassageBuildBranch`). Keep that order: a
+  passage sealed after another was cut would wall it shut. `ChunkWriteUtility.isFilled` tells rock from air; a cleared
+  cell holds the Air block, never ID 0. The distant surface reads a passage as `LayoutSurfaceKind.SUNKEN`.
+- **Dungeon exits:** the dungeon steps share two lists of `LayoutExitStruct` in `SettlementPlanAsyncContainer`, open and
+  closed, whether a piece's connector or a passage left them, so pieces grow from passages and passages from pieces. A
+  step opens the closed ones again as it starts. Only a piece's doorway is capped. A piece under the ground of a place
+  with passages is refused where it would break the surface or cross one.
 - **Roads:** `RoadManager.routePath()` routes a road over the land (`RoadRouteBranch`, sampling bare land only, never
   rivers, so routing never plans a river) and then plans it; `planPath()` plans a centreline the caller drew, as grids,
   rings and lanes keep their shape. Planning settles heights, bridges and tunnels once, so every chunk lays the same
@@ -168,6 +180,15 @@ nothing in it is unread. ARPG keys are named per reading class (`CONSTRUCT_KEY_*
 - **World items:** placement, removal, opening and replacement only through `WorldItemPlacementSystem`; space queries
   only through `WorldItemSpaceSystem`. Items draw as instanced composite buffers, one per item type per grid, so they
   need no retained calls; settlement pieces are blocks and draw with their chunks.
+- **Items standing (`ITEM_STAND_DATA`):** `ItemStandBranch` commits a chunk's items and brings its residents in out to
+  the NEAR range, before and further out than `ItemRenderBranch` draws them, so whoever lives beyond sight can walk into
+  it and nobody reads the floor before its furniture stands. A chunk unloaded or restreamed takes both out again.
+- **A shut door ajar:** an item whose bare-hand use turns it into another is a door. `swingItem` draws it as that other
+  while the real one stays where it stands, `shutItem` draws it shut again; ajar it stops nobody and nothing is saved.
+  `collectWalkBoxes` gives the pathfinder the solid items with the doors kept apart.
+- **Blocks the weather changes under the players' eyes** go in one at a time through `BlockPlacementSystem.layCell`,
+  `STORM_CELLS_PER_FRAME` a frame, recording nothing. Never restream a chunk for them: that takes out everybody and
+  everything in it.
 
 ## Structs kept
 
@@ -225,7 +246,7 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
   drafting sheet's bounds `DRAFT_BOUND_MIN_U, MIN_V, MAX_U, MAX_V`. Index them only by those names.
 - Threads: the generation methods of `ConstructManager`, `LayoutManager`, `RoadManager` and `SettlementManager` run on
   workers and only read published snapshots; `SettlementCacheBranch` cells are guarded by their map;
-  `ConstructWeatheringBranch.isDown` runs on any thread with its storm hours under their own lock, its hourly sweep on
+  `ConstructWeatheringBranch.isDown` runs on any thread with its storm hours under their own lock, `ConstructStormWatchBranch` on
   the main thread; the drafting table, the bench and away lives run on the main thread.
 - Settlements settle again when the sum of the hand placement, layout and road construct revisions, with the biome
   revision, changes; the first three only rise, so their sum changes whenever any does.

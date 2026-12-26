@@ -6,8 +6,8 @@ public class LayoutSurfaceStruct extends StructPackage {
 
     /*
      * Output container for what layouts show at one point seen from afar:
-     * whether a road recolors the land or something rises above it, the
-     * height its top stands at in blocks, and the packed colors its top and
+     * whether a road recolors the land, something rises above it or a
+     * passage sinks it, the height its top stands at in blocks, and the packed colors its top and
      * sides are drawn in. Written in place — never allocated per sample.
      */
 
@@ -45,6 +45,15 @@ public class LayoutSurfaceStruct extends StructPackage {
         this.heightBlocks = heightBlocks;
         this.topColor = topColor;
         this.sideColor = sideColor;
+    }
+
+    public void sink(float heightBlocks) {
+
+        if (kind.ordinal() > LayoutSurfaceKind.SUNKEN.ordinal())
+            return;
+
+        this.heightBlocks = kind == LayoutSurfaceKind.SUNKEN ? Math.min(this.heightBlocks, heightBlocks) : heightBlocks;
+        this.kind = LayoutSurfaceKind.SUNKEN;
     }
 
     // Accessible \\

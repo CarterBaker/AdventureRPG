@@ -8,17 +8,19 @@ import it.unimi.dsi.fastutil.floats.FloatArrayList;
 public class RecordingWeatherTrackStruct extends RecordingCurveTrackStruct {
 
     /*
-     * The weather through a take, sample by sample: how far the weather had
-     * drifted over the world, in blocks along each axis, and how far on the
-     * wind's gusts had run. Together with the season the clock gives, these
-     * are all the weather is, so playing them back puts every storm, cloud
-     * and gust where it was. Drift is kept to the full double the world reads
-     * it at, since it runs on for as long as the world does. Both drifts and
-     * the gusts can each be carried on a curve.
+     * The weather through a take, sample by sample: the day the weather ran on,
+     * which every storm follows from, how far the wind had carried the clouds
+     * over the world, in blocks along each axis, and how far on the wind's
+     * gusts had run. Together with the season the clock gives, these are all
+     * the weather is, so playing them back puts every storm, cloud and gust
+     * where it was. The day and the drift are kept to the full double the
+     * world reads them at, since they run on for as long as the world does.
+     * Both drifts and the gusts can each be carried on a curve.
      */
 
     // Samples
     private final FloatArrayList times;
+    private final DoubleArrayList days;
     private final DoubleArrayList flowsX;
     private final DoubleArrayList flowsZ;
     private final FloatArrayList gustTimes;
@@ -29,6 +31,7 @@ public class RecordingWeatherTrackStruct extends RecordingCurveTrackStruct {
 
         // Samples
         this.times = new FloatArrayList();
+        this.days = new DoubleArrayList();
         this.flowsX = new DoubleArrayList();
         this.flowsZ = new DoubleArrayList();
         this.gustTimes = new FloatArrayList();
@@ -36,9 +39,10 @@ public class RecordingWeatherTrackStruct extends RecordingCurveTrackStruct {
 
     // Management \\
 
-    public void addSample(float time, double flowX, double flowZ, float gustTime) {
+    public void addSample(float time, double day, double flowX, double flowZ, float gustTime) {
 
         times.add(time);
+        days.add(day);
         flowsX.add(flowX);
         flowsZ.add(flowZ);
         gustTimes.add(gustTime);
@@ -79,6 +83,10 @@ public class RecordingWeatherTrackStruct extends RecordingCurveTrackStruct {
     @Override
     public FloatArrayList getTimes() {
         return times;
+    }
+
+    public DoubleArrayList getDays() {
+        return days;
     }
 
     public DoubleArrayList getFlowsX() {

@@ -623,6 +623,7 @@ class RecordingFileBranch extends BranchPackage {
                 recordingWeatherTrackStruct.size(), RecorderSetting.RECORDER_WEATHER_SAMPLE_BYTES);
 
         RecordingArpgUtility.writeFloats(block, recordingWeatherTrackStruct.getTimes());
+        RecordingArpgUtility.writeDoubles(block, recordingWeatherTrackStruct.getDays());
         RecordingArpgUtility.writeDoubles(block, recordingWeatherTrackStruct.getFlowsX());
         RecordingArpgUtility.writeDoubles(block, recordingWeatherTrackStruct.getFlowsZ());
         RecordingArpgUtility.writeFloats(block, recordingWeatherTrackStruct.getGustTimes());
@@ -1625,6 +1626,7 @@ class RecordingFileBranch extends BranchPackage {
         int count = RecordingArpgUtility.readSampleCount(block);
 
         RecordingArpgUtility.readFloats(block, count, recordingWeatherTrackStruct.getTimes());
+        RecordingArpgUtility.readDoubles(block, count, recordingWeatherTrackStruct.getDays());
         RecordingArpgUtility.readDoubles(block, count, recordingWeatherTrackStruct.getFlowsX());
         RecordingArpgUtility.readDoubles(block, count, recordingWeatherTrackStruct.getFlowsZ());
         RecordingArpgUtility.readFloats(block, count, recordingWeatherTrackStruct.getGustTimes());

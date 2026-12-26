@@ -13,6 +13,7 @@ import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;
+import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -32,15 +33,16 @@ public class DialogueManager extends ManagerPackage {
      * held as a lesson and teaches it at once, saveLessons() writes the lessons the trainer recorded back to its file,
      * and retrain() rebuilds the models from everything. A talk with a living being goes through the converse() that
      * names it and whoever speaks: DialogueBeingBranch copies the being into the exchange, and what the turn moved in
-     * it is written back. answerAgain() puts the being back as it stood before the last turn and answers what it heard
-     * once more, the replies turned down on that turn barred, for the trainer to judge each answer until one stands.
-     * react() holds a turn on an event intent rather than on words — a being seen, struck or listened in on, or one
-     * opening a chat on a topic drawTopic() chose from those it knows — so barks and chatter between beings are
-     * answered and worded exactly as talk is. offer() lists the quick replies a speaker may say next instead of typing.
-     * drawTraits() draws the traits a being of an identity is made with, a child keeping some of its parent's,
-     * disposeBeing() gives a being those traits, its name and resting moods as it enters the world, relateBeings()
-     * binds two of them, and callBeing() has one call another by the name it gave. Turns are answered on the main
-     * thread; a turn costs microseconds and allocates only the words it reads.
+     * it is written back, and what the speaker said is practice for it the first time it comes up in that talk.
+     * answerAgain() puts the being back as it stood before the last turn and answers what it heard once more, the
+     * replies turned down on that turn barred, for the trainer to judge each answer until one stands. react() holds a
+     * turn on an event intent rather than on words — a being seen, struck or listened in on, or one opening a chat on a
+     * topic drawTopic() chose from those it knows — so barks and chatter between beings are answered and worded exactly
+     * as talk is. offer() lists the quick replies a speaker may say next instead of typing. drawTraits() draws the
+     * traits a being of an identity is made with, a child keeping some of its parent's, disposeBeing() gives a being
+     * those traits, its name and resting moods as it enters the world, relateBeings() binds two of them, and
+     * callBeing() has one call another by the name it gave. Turns are answered on the main thread; a turn costs
+     * microseconds and allocates only the words it reads.
      */
 
     // Internal
@@ -48,6 +50,7 @@ public class DialogueManager extends ManagerPackage {
     private ReplyManager replyManager;
     private MoodManager moodManager;
     private TraitManager traitManager;
+    private ProgressionManager progressionManager;
 
     // Branches
     private DialogueUnderstandBranch dialogueUnderstandBranch;
@@ -91,6 +94,7 @@ public class DialogueManager extends ManagerPackage {
         this.replyManager = get(ReplyManager.class);
         this.moodManager = get(MoodManager.class);
         this.traitManager = get(TraitManager.class);
+        this.progressionManager = get(ProgressionManager.class);
     }
 
     @Override
@@ -118,7 +122,8 @@ public class DialogueManager extends ManagerPackage {
 
         DialogueExchangeInstance dialogueExchangeInstance = create(DialogueExchangeInstance.class);
 
-        dialogueExchangeInstance.constructor(moodManager.getMoodIDCount(), replyManager.getReplyIDCount());
+        dialogueExchangeInstance.constructor(
+                moodManager.getMoodIDCount(), replyManager.getReplyIDCount(), intentManager.getIntentIDCount());
 
         return dialogueExchangeInstance;
     }
@@ -138,6 +143,15 @@ public class DialogueManager extends ManagerPackage {
         dialogueBeingBranch.keep(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
         converse(dialogueExchangeInstance);
         dialogueBeingBranch.write(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        practice(dialogueExchangeInstance, speakerEntityInstance);
+    }
+
+    private void practice(DialogueExchangeInstance dialogueExchangeInstance, EntityInstance speakerEntityInstance) {
+
+        short deedID = intentManager.getIntentHandleFromIntentID(dialogueExchangeInstance.getIntentID()).getDeedID();
+
+        if (deedID != EngineSetting.REGISTRY_RESERVED_ID && dialogueExchangeInstance.markMeant())
+            progressionManager.perform(speakerEntityInstance, deedID, 1f);
     }
 
     public boolean answerAgain(
@@ -216,6 +230,10 @@ public class DialogueManager extends ManagerPackage {
 
     public void disposeBeing(EntityInstance entityInstance, short[] traitIDs, int traitCount, long identity) {
         dialogueBeingBranch.dispose(entityInstance, traitIDs, traitCount, identity);
+    }
+
+    public String drawName(short genderID, long identity) {
+        return dialogueBeingBranch.drawName(genderID, identity);
     }
 
     public void nameBeing(EntityInstance entityInstance, String name) {

@@ -15,12 +15,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WindManager extends ManagerPackage {
 
     /*
-     * Owns the global prevailing wind and each grid's local wind, blended per
-     * frame from its season and weather by LocalWindBranch. Also pushes the
-     * grid's ambient temperature into the same WindData UBO;
-     * WeatherPatternManager is registered first so both are current. Gusts
-     * run on their own time, which stands still while the game is paused and
-     * can be held at any moment so a recording replays them.
+     * Owns the wind everything shares and each grid's local wind, blended per
+     * frame by LocalWindBranch from the air over the grid, its season and its
+     * weather. Also pushes the grid's ambient temperature into the same
+     * WindData UBO; WeatherPatternManager is registered first so both are
+     * current. Gusts run on their own time, which stands still while the game
+     * is paused and can be held at any moment so a recording replays them.
      */
 
     // Internal
@@ -58,9 +58,7 @@ public class WindManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-
         globalWindBranch.assignData(windHandle);
-        localWindBranch.assignGlobalWind(windHandle);
     }
 
     @Override
@@ -81,6 +79,10 @@ public class WindManager extends ManagerPackage {
 
             localWindBranch.updateLocalWind(windInstance, gridInstance.getWeatherInstance(),
                     gridInstance.getClockInstance());
+
+            if (i == 0)
+                globalWindBranch.follow(windInstance);
+
             pushWindData(gridInstance, windInstance);
         }
     }

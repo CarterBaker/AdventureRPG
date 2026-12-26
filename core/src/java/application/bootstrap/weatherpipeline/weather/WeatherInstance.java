@@ -9,19 +9,18 @@ public class WeatherInstance extends InstancePackage {
 
     /*
      * One live weather occurrence — either a cell of the scrolling weather
-     * image, fixed to its pixel in noise space so it travels rigidly with the
-     * flow, or the single instance a grid holds for the weather overhead of
-     * its own location. A cell's noise percentile never changes; only the
-     * biome drifting beneath it can change its weather, and every visual and
-     * atmospheric value then cross-fades from previousWeatherHandle to
-     * weatherHandle across transitionT instead of cutting.
+     * image, travelling rigidly with the flow, or the single instance a grid
+     * holds for the weather overhead of its own location. The biome drifting
+     * beneath a cell, or the image turning over it, changes its weather, and
+     * every visual and atmospheric value then cross-fades from
+     * previousWeatherHandle to weatherHandle across transitionT instead of
+     * cutting.
      */
 
     // Cell
     private long cellKey;
     private int cellX;
     private int cellZ;
-    private float noisePercentile;
     private long retainedFrame;
 
     // Weather
@@ -49,12 +48,11 @@ public class WeatherInstance extends InstancePackage {
 
     // Cell \\
 
-    public void assignCell(long cellKey, int cellX, int cellZ, float noisePercentile) {
+    public void assignCell(long cellKey, int cellX, int cellZ) {
 
         this.cellKey = cellKey;
         this.cellX = cellX;
         this.cellZ = cellZ;
-        this.noisePercentile = noisePercentile;
     }
 
     public void retain(long frame) {
@@ -71,10 +69,6 @@ public class WeatherInstance extends InstancePackage {
 
     public int getCellZ() {
         return cellZ;
-    }
-
-    public float getNoisePercentile() {
-        return noisePercentile;
     }
 
     public long getRetainedFrame() {

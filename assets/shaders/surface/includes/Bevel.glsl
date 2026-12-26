@@ -4,24 +4,31 @@
  * window from its own edge columns, which carry every sub-block's solidity and naturalness exactly in the column
  * codes SubCellSampleBranch writes, and any other patch touching the same vertex rebuilds the identical window from
  * its own, so two patches can only ever produce the same position for a shared vertex, whatever their sizes,
- * resolutions, orientations or T-junctions. The bevel radius is half a sub-block, so everything within reach of a
- * position lies inside its window. Outer edges and corners fold out and inner ones fold in exactly as a
+ * resolutions, orientations or T-junctions. Outer edges and corners fold out and inner ones fold in exactly as a
  * morphological opening and closing would round them: the nearest point of the eroded solid, and of the eroded air,
  * is found among the window's lattice elements (sub-block centres and the edges, faces and cube they span wherever
  * every sub-block spanning them is solid, or air), and the position is reprojected onto the sphere of the bevel
- * radius around it. Where a fold out and a fold in reach the same position each damps the other by its own
- * activation, so a mixed corner closes from every face meeting at it. Artificial blocks never round, never take
- * detail and fade anything natural to flat within the bevel radius of them; natural detail also fades to nothing on
- * any fold and against any other natural block's surface, so neighbouring surfaces always meet on the undisplaced
- * lattice.
+ * radius around it. A window looks the same at every scale, so the solver works in window units, where the radius is
+ * half a sub-block, and the bevel's own radius only scales what goes in and what comes out. Where a fold out and a
+ * fold in reach the same position each damps the other by its own activation, so a mixed corner closes from every
+ * face meeting at it. The bevel is kept tight against its edge and the face behind it flat: gatherAtFolds slides the
+ * row of tessellated vertices nearest a fold along the face to just past the bevel, so the whole curve lies between
+ * that row and the edge, and all the rest of the face keeps its own normal. A row between two folds stays centred.
+ * Each slide reads only the sub-blocks either side of the vertex, so every patch sharing it slides it alike.
+ * Artificial blocks never round, never take detail, never draw a row toward them and fade anything natural to flat
+ * within half a sub-block of them; natural detail also fades to nothing on any fold and against any other natural
+ * block's surface, so neighbouring surfaces always meet on the undisplaced lattice.
  */
 
 #include "surface/includes/SurfaceTessellationTier.glsl"
 #include "surface/includes/ColumnCode.glsl"
 
-const float BEVEL_RADIUS           = 0.25;
+const float BEVEL_RADIUS           = 0.15;
+const float BEVEL_ROW_DISTANCE     = 0.17;
 const float WINDOW_HALF_CELL       = ENGINE_SUB_BLOCK_SIZE * 0.5;
-const float BEVEL_EDGE_ACTIVATION  = BEVEL_RADIUS * (sqrt(2.0) - 1.0);
+const float WINDOW_UNITS_PER_BLOCK = WINDOW_HALF_CELL / BEVEL_RADIUS;
+const float WINDOW_EDGE_ACTIVATION = WINDOW_HALF_CELL * (sqrt(2.0) - 1.0);
+const float FOLD_ROW_SLIDE         = WINDOW_HALF_CELL - BEVEL_ROW_DISTANCE;
 const float ERODED_CORE_SEARCH_START = 1e9;
 const int   WINDOW_BIT_X           = 1;
 const int   WINDOW_BIT_Y           = 2;
@@ -30,6 +37,9 @@ const int   WINDOW_ELEMENT_LOW     = 0;
 const int   WINDOW_ELEMENT_HIGH    = 1;
 const int   WINDOW_ELEMENT_SPAN    = 2;
 const int   WINDOW_ELEMENT_COUNT   = 3;
+const int   COLUMN_SOLID_BEHIND    = 1;
+const int   COLUMN_SOLID_FRONT     = 2;
+const int   COLUMN_ARTIFICIAL      = 4;
 
 struct SurfaceWindow {
     vec3 vertex;
@@ -172,7 +182,7 @@ float fadeFromCells(int mask, vec3 relative) {
         vec3 high = low + vec3(ENGINE_SUB_BLOCK_SIZE);
 
         float distanceToCell = length(relative - clamp(relative, low, high));
-        fade = min(fade, smoothstep(0.0, BEVEL_RADIUS, distanceToCell));
+        fade = min(fade, smoothstep(0.0, WINDOW_HALF_CELL, distanceToCell));
     }
 
     return fade;
@@ -188,32 +198,100 @@ void resolveSurfaceShape(
     if (window.solid == window.behind && window.artificial == 0 && window.seam == 0)
         return;
 
-    vec3 relative = position - window.vertex;
+    vec3 relative       = position - window.vertex;
+    vec3 windowRelative = clamp(
+        relative * WINDOW_UNITS_PER_BLOCK, vec3(-WINDOW_HALF_CELL), vec3(WINDOW_HALF_CELL));
 
     vec3 solidCore;
     vec3 airCore;
-    bool hasSolid = findErodedCore(window.solid, relative, solidCore);
-    bool hasAir   = findErodedCore(~window.solid & ENGINE_SUB_BLOCK_MASK_FULL, relative, airCore);
+    bool hasSolid = findErodedCore(window.solid, windowRelative, solidCore);
+    bool hasAir   = findErodedCore(~window.solid & ENGINE_SUB_BLOCK_MASK_FULL, windowRelative, airCore);
 
-    vec3  toSolid     = relative - solidCore;
-    vec3  toAir       = relative - airCore;
+    vec3  toSolid     = windowRelative - solidCore;
+    vec3  toAir       = windowRelative - airCore;
     float solidLength = length(toSolid);
     float airLength   = length(toAir);
 
-    float solidActivation = hasSolid ? max(solidLength - BEVEL_RADIUS, 0.0) : 0.0;
-    float airActivation   = hasAir   ? max(airLength   - BEVEL_RADIUS, 0.0) : 0.0;
+    float solidActivation = hasSolid ? max(solidLength - WINDOW_HALF_CELL, 0.0) : 0.0;
+    float airActivation   = hasAir   ? max(airLength   - WINDOW_HALF_CELL, 0.0) : 0.0;
 
-    vec3 solidOffset = (solidActivation > 0.0) ? toSolid * (BEVEL_RADIUS / solidLength - 1.0) : vec3(0.0);
-    vec3 airOffset   = (airActivation   > 0.0) ? toAir   * (BEVEL_RADIUS / airLength   - 1.0) : vec3(0.0);
+    vec3 solidOffset = (solidActivation > 0.0) ? toSolid * (WINDOW_HALF_CELL / solidLength - 1.0) : vec3(0.0);
+    vec3 airOffset   = (airActivation   > 0.0) ? toAir   * (WINDOW_HALF_CELL / airLength   - 1.0) : vec3(0.0);
 
-    float solidDamp = 1.0 - clamp(airActivation   / BEVEL_EDGE_ACTIVATION, 0.0, 1.0);
-    float airDamp   = 1.0 - clamp(solidActivation / BEVEL_EDGE_ACTIVATION, 0.0, 1.0);
+    float solidDamp = 1.0 - clamp(airActivation   / WINDOW_EDGE_ACTIVATION, 0.0, 1.0);
+    float airDamp   = 1.0 - clamp(solidActivation / WINDOW_EDGE_ACTIVATION, 0.0, 1.0);
 
     float naturalFade = fadeFromCells(window.artificial, relative);
     float seamFade    = fadeFromCells(window.seam, relative);
-    float featureFade = 1.0 - smoothstep(0.0, BEVEL_EDGE_ACTIVATION, max(solidActivation, airActivation));
+    float foldFade    = fadeFromCells(window.solid ^ window.behind, relative);
 
-    bevelOffset   = (solidOffset * solidDamp + airOffset * airDamp) * naturalFade;
-    detailWeight  = naturalFade * seamFade * featureFade;
+    bevelOffset   = (solidOffset * solidDamp + airOffset * airDamp) * (naturalFade / WINDOW_UNITS_PER_BLOCK);
+    detailWeight  = naturalFade * seamFade * foldFade;
     naturalWeight = naturalFade;
+}
+
+int resolveColumnSolidity(int code) {
+    int behindState = code & COLUMN_STATE_MASK;
+    int frontState  = resolveColumnFront(code);
+
+    if (behindState == ENGINE_SUB_CELL_COLUMN_BEHIND_ARTIFICIAL
+        || frontState == ENGINE_SUB_CELL_COLUMN_FRONT_ARTIFICIAL)
+        return COLUMN_ARTIFICIAL;
+    return (behindState != ENGINE_SUB_CELL_COLUMN_BEHIND_EMPTY ? COLUMN_SOLID_BEHIND : 0)
+        | (frontState == ENGINE_SUB_CELL_COLUMN_FRONT_NATURAL ? COLUMN_SOLID_FRONT : 0);
+}
+
+float resolveRowSlide(
+    ivec2 column, ivec2 along, ivec2 across, int acrossCount,
+    int sizeASub, int sizeBSub, int cellsPerEntry,
+    vec4 edgeLow, vec4 edgeHigh) {
+    int lowStep  = 0;
+    int highStep = 0;
+
+    for (int i = 0; i < acrossCount; i++) {
+        ivec2 centre = column - across * i;
+        ivec2 low    = centre - along;
+        ivec2 high   = centre + along;
+
+        int centreSolidity = resolveColumnSolidity(resolveColumnCode(
+            centre.x, centre.y, sizeASub, sizeBSub, cellsPerEntry, edgeLow, edgeHigh));
+        int lowSolidity = resolveColumnSolidity(resolveColumnCode(
+            low.x, low.y, sizeASub, sizeBSub, cellsPerEntry, edgeLow, edgeHigh));
+        int highSolidity = resolveColumnSolidity(resolveColumnCode(
+            high.x, high.y, sizeASub, sizeBSub, cellsPerEntry, edgeLow, edgeHigh));
+
+        if (((centreSolidity | lowSolidity | highSolidity) & COLUMN_ARTIFICIAL) != 0)
+            return 0.0;
+
+        lowStep  |= centreSolidity ^ lowSolidity;
+        highStep |= centreSolidity ^ highSolidity;
+    }
+
+    return (float(highStep != 0) - float(lowStep != 0)) * FOLD_ROW_SLIDE;
+}
+
+vec3 gatherAtFolds(
+    vec3 position, vec3 origin,
+    vec3 tangentA, vec3 tangentB,
+    int sizeASub, int sizeBSub, int cellsPerEntry,
+    vec4 edgeLow, vec4 edgeHigh) {
+    vec3  fromOrigin = position - origin;
+    ivec2 row        = ivec2(round(vec2(dot(fromOrigin, tangentA), dot(fromOrigin, tangentB)) / WINDOW_HALF_CELL));
+    ivec2 column     = row / 2;
+    ivec2 between    = row - column * 2;
+
+    if (min(column.x, column.y) > 0 && column.x < sizeASub - 1 && column.y < sizeBSub - 1)
+        return position;
+
+    if (between.x != 0)
+        position += tangentA * resolveRowSlide(
+            column, ivec2(1, 0), ivec2(0, 1), 2 - between.y,
+            sizeASub, sizeBSub, cellsPerEntry, edgeLow, edgeHigh);
+
+    if (between.y != 0)
+        position += tangentB * resolveRowSlide(
+            column, ivec2(0, 1), ivec2(1, 0), 2 - between.x,
+            sizeASub, sizeBSub, cellsPerEntry, edgeLow, edgeHigh);
+
+    return position;
 }

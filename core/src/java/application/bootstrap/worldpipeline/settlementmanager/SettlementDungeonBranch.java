@@ -7,11 +7,13 @@ import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructJoinStruct;
 import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
+import application.bootstrap.worldpipeline.layout.LayoutExitStruct;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import engine.root.BranchPackage;
+import engine.util.mathematics.extras.Direction3Vector;
 
 class SettlementDungeonBranch extends BranchPackage {
 
@@ -23,8 +25,9 @@ class SettlementDungeonBranch extends BranchPackage {
      * for a role, through one of its entrances cut for the same socket,
      * turned so the two doorways face each other; a piece that would leave
      * the layout's radius or meet another piece is drawn again a few times
-     * before the join gives up. Exits still open when a part closes the
-     * dungeon off are closed. Every draw comes from the plan's draws, so the
+     * before the join gives up. An exit only a passage may leave by takes no
+     * piece. Each part that grows the dungeon opens again what the parts
+     * before it closed, and what is still open when it ends is closed. Every draw comes from the plan's draws, so the
      * same site always plans the same dungeon.
      */
 
@@ -53,56 +56,83 @@ class SettlementDungeonBranch extends BranchPackage {
             if (connectors[i].getRole() != ConstructConnectorRole.EXIT)
                 continue;
 
-            if (first || scratch.layoutRandomStruct.next() < chance) {
-                scratch.openLots.add(layoutLotStruct);
-                scratch.openConnectors.add(i);
-                scratch.openDepths.add(depth);
-            } else
-                addClosed(scratch, layoutLotStruct, i, depth);
+            LayoutExitStruct layoutExitStruct = toExit(layoutLotStruct, connectors[i], depth);
+
+            if (first || scratch.layoutRandomStruct.next() < chance)
+                scratch.openExits.add(layoutExitStruct);
+            else
+                scratch.closedExits.add(layoutExitStruct);
 
             first = false;
         }
     }
 
-    void removeOpen(SettlementPlanAsyncContainer scratch, int index) {
+    private LayoutExitStruct toExit(
+            LayoutLotStruct layoutLotStruct,
+            ConstructConnectorStruct constructConnectorStruct,
+            int depth) {
 
-        int last = scratch.openLots.size() - 1;
+        int quarterTurns = layoutLotStruct.getQuarterTurns();
+        int offsetX = constructConnectorStruct.getOffsetX();
+        int offsetZ = constructConnectorStruct.getOffsetZ();
+        Direction3Vector outward = ConstructPlacementUtility.rotateDirection(
+                constructConnectorStruct.getFacing(), quarterTurns);
 
-        scratch.openLots.set(index, scratch.openLots.get(last));
-        scratch.openConnectors.set(index, scratch.openConnectors.getInt(last));
-        scratch.openDepths.set(index, scratch.openDepths.getInt(last));
-        scratch.openLots.remove(last);
-        scratch.openConnectors.removeInt(last);
-        scratch.openDepths.removeInt(last);
+        return new LayoutExitStruct(
+                layoutLotStruct.getPlanX() + ConstructPlacementUtility.rotateX(offsetX, offsetZ, quarterTurns)
+                        + outward.x + WorldSetting.BLOCK_CENTER_OFFSET,
+                layoutLotStruct.getPlanZ() + ConstructPlacementUtility.rotateZ(offsetX, offsetZ, quarterTurns)
+                        + outward.z + WorldSetting.BLOCK_CENTER_OFFSET,
+                layoutLotStruct.getAnchorY() + constructConnectorStruct.getOffsetY() - 1,
+                outward.x, outward.z, constructConnectorStruct,
+                layoutLotStruct.getPlanX(), layoutLotStruct.getAnchorY(), layoutLotStruct.getPlanZ(), quarterTurns,
+                true, depth);
     }
 
-    void addClosed(SettlementPlanAsyncContainer scratch, LayoutLotStruct layoutLotStruct, int connector, int depth) {
+    LayoutExitStruct takeJoinable(SettlementPlanAsyncContainer scratch) {
 
-        scratch.closedLots.add(layoutLotStruct);
-        scratch.closedConnectors.add(connector);
-        scratch.closedDepths.add(depth);
+        int count = scratch.openExits.size();
+        int first = count == 0 ? 0 : scratch.layoutRandomStruct.nextInt(0, count - 1);
+
+        for (int i = 0; i < count; i++) {
+
+            int index = (first + i) % count;
+
+            if (scratch.openExits.get(index).takesPieces())
+                return removeOpen(scratch, index);
+        }
+
+        return null;
+    }
+
+    LayoutExitStruct removeOpen(SettlementPlanAsyncContainer scratch, int index) {
+
+        LayoutExitStruct layoutExitStruct = scratch.openExits.get(index);
+        LayoutExitStruct lastLayoutExitStruct = scratch.openExits.pop();
+
+        if (index < scratch.openExits.size())
+            scratch.openExits.set(index, lastLayoutExitStruct);
+
+        return layoutExitStruct;
     }
 
     void closeOpen(SettlementPlanAsyncContainer scratch) {
 
-        for (int i = 0; i < scratch.openLots.size(); i++)
-            addClosed(scratch, scratch.openLots.get(i), scratch.openConnectors.getInt(i), scratch.openDepths.getInt(i));
+        scratch.closedExits.addAll(scratch.openExits);
+        scratch.openExits.clear();
+    }
 
-        scratch.openLots.clear();
-        scratch.openConnectors.clear();
-        scratch.openDepths.clear();
+    void openClosed(SettlementPlanAsyncContainer scratch) {
+
+        scratch.openExits.addAll(scratch.closedExits);
+        scratch.closedExits.clear();
     }
 
     // Joining \\
 
-    LayoutLotStruct join(
-            SettlementPlanAsyncContainer scratch,
-            LayoutLotStruct layoutLotStruct,
-            int connector,
-            String role) {
+    LayoutLotStruct join(SettlementPlanAsyncContainer scratch, LayoutExitStruct layoutExitStruct, String role) {
 
-        ConstructConnectorStruct exitConstructConnectorStruct =
-                layoutLotStruct.getConstructHandle().getConnectors()[connector];
+        ConstructConnectorStruct exitConstructConnectorStruct = layoutExitStruct.getConnector();
         ConstructJoinStruct constructJoinStruct = scratch.constructJoinStruct;
 
         for (int attempt = 0; attempt < WorldSetting.DUNGEON_PIECE_ATTEMPTS; attempt++) {
@@ -128,8 +158,8 @@ class SettlementDungeonBranch extends BranchPackage {
                     continue;
 
                 ConstructPlacementUtility.resolveJoin(
-                        layoutLotStruct.getPlanX(), layoutLotStruct.getAnchorY(), layoutLotStruct.getPlanZ(),
-                        layoutLotStruct.getQuarterTurns(),
+                        layoutExitStruct.getPlanX(), layoutExitStruct.getPlanY(), layoutExitStruct.getPlanZ(),
+                        layoutExitStruct.getQuarterTurns(),
                         exitConstructConnectorStruct, entranceConstructConnectorStruct, constructJoinStruct);
 
                 if (!withinRadius(scratch.settlementSiteStruct, constructHandle, constructJoinStruct))

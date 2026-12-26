@@ -9,6 +9,7 @@ import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import application.bootstrap.worldpipeline.layout.LayoutRoleStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSite;
 import application.bootstrap.worldpipeline.layout.LayoutStepStruct;
+import application.bootstrap.worldpipeline.passage.PassageStandKind;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.UtilityPackage.InternalException;
@@ -166,6 +167,8 @@ class LayoutArpgUtility extends EngineUtility {
                 ArpgUtility.getString(stepArpg, WorldSetting.LAYOUT_KEY_FILL, ""),
                 parseRoles(stepArpg, layoutName),
                 ArpgUtility.getBoolean(stepArpg, WorldSetting.LAYOUT_KEY_TERRACE, false),
+                ArpgUtility.getEnum(stepArpg, WorldSetting.LAYOUT_KEY_STAND, PassageStandKind.class,
+                        PassageStandKind.ALCOVE),
                 chance);
     }
 

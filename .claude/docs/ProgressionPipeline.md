@@ -18,7 +18,7 @@ says where things live, which method owns each operation, and the traps. `.claud
   - `profession` (+ `RequirementKind`, `RequirementStruct`, `RequirementGroupStruct`).
 - **Cached engine IDs.** Managers cache the IDs of the names the engine itself uses:
   - `StatManager`: `health`, `damage`, `armor`, …;
-  - `DeedManager`: `kill`, `trade_practice`, `trade_advance`, `skill_advance`;
+  - `DeedManager`: every deed code performs (the `DEED_*` names); a talk's come from its intents' `deed` instead;
   - `DamageTypeManager`: `blunt`, `fall`, `drowning`, `asphyxiation`, `cold`, `heat`, `pressure`, `poison`.
 
   The names live in `ProgressionSetting` (`STAT_*`, `DEED_*`, `DAMAGE_TYPE_*`). Use the cached getter, never a
@@ -52,7 +52,7 @@ Per-being state lives in `entitypipeline/progression/`:
 | `ProgressionHandle` | Level, level progress, unspent and staged points, attributes, revision |
 | `ProficiencyHandle` | Trades and skills as `ProficiencyStruct`s, revision |
 | `ConductHandle` | Identity, morality, affinity list, deed counts |
-| `CareerHandle` | Unlocked and granted professions, the active profession, revision |
+| `CareerHandle` | Unlocked and granted professions, the honors it was given (`RankPipeline.md`), the active profession, revision |
 | `DispositionHandle` | Name, traits, moods and relations; only `DialogueManager` changes it (`.claude/docs/DialoguePipeline.md`) |
 | `DiscoveryHandle` | Every name found in order, how many lie at or under every path, revision |
 
@@ -77,7 +77,7 @@ handle's fields from outside.
 | Spend points | `stageAttribute` / `stageCreationAttribute` → `confirmAttributes` / `clearStagedAttributes` |
 | Use an item's skill | `practiceHeldSkill` (or `practiceSkill` for a named one) |
 | Take on what a save kept | `restoreLevel`, `restoreAttribute`, `restoreTrade`, `restoreSkill`, `restoreMorality`, `restoreDeed`, `restoreProfession` (from `ProgressionArpgBranch`) |
-| Profession | `chooseProfession` (creation), `switchProfession` |
+| Profession | `chooseProfession` (creation), `switchProfession`, `grantProfession` (only from `RankManager.raise`) |
 | Something found | `discover(entity, path)`; a lot walked into `discoverSite`; a save restored `clearDiscoveries` |
 | Damage to health | `wound(entity, share, bleeding)`, only from `DamageBranch`; full heal `restore` |
 | New gear | `forgeGear` (loot draws, NPC dress); stack splits copy gear through `ItemInstance.copyGear` |
@@ -137,8 +137,8 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   2. cache its ID in `StatManager`;
   3. read it through `entity.getStat(statManager.get<Name>StatID())` at the one place it applies.
 - **New deed fired by code.** Add the entry to `Deeds.arpg`, a `DEED_<NAME>` to `ProgressionSetting` and a cached ID in
-  `DeedManager`. Then add one `ProgressionManager` method over `ConductBranch.perform` and call it from the single
-  method that owns the act (no code fires a deed yet, so there is no such method until the first one).
+  `DeedManager`. Call `ProgressionManager.perform(entity, deedID, magnitude)` from the single method that owns the
+  act, as `ShopDealBranch` does.
 - **New requirement kind.** Do all four:
   1. add it to `RequirementKind`;
   2. parse it in `ProgressionArpgUtility.parseRequirement` (an ID target through a resolver, a free path as

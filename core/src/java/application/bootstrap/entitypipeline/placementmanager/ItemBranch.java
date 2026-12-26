@@ -9,6 +9,7 @@ import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -34,9 +35,11 @@ class ItemBranch extends BranchPackage {
      * by that face is free; pickup hands the world item's real item, contents
      * included, to the entity as the item it is carried as, and removes it
      * from the world only once it fits, a thing a household kept taken from
-     * it as NpcManager hears; both are kept in the world's saves. Its preview resolves the very spot
-     * placing would, so the ghost shown is where the item goes, or where it
-     * was refused.
+     * it as NpcManager hears, and a shop's good taken off its shelf as
+     * ShopManager does, who also hears what is set down in a shop; both are
+     * kept in the world's saves. Its preview resolves the very spot placing
+     * would, so the ghost shown is where the item goes, or where it was
+     * refused.
      */
 
     // Internal
@@ -48,6 +51,7 @@ class ItemBranch extends BranchPackage {
     private SoundCueManager soundCueManager;
     private NpcManager npcManager;
     private SaveManager saveManager;
+    private ShopManager shopManager;
 
     // Cues
     private int pickUpCueID;
@@ -87,6 +91,7 @@ class ItemBranch extends BranchPackage {
         this.soundCueManager = get(SoundCueManager.class);
         this.npcManager = get(NpcManager.class);
         this.saveManager = get(SaveManager.class);
+        this.shopManager = get(ShopManager.class);
     }
 
     @Override
@@ -201,8 +206,11 @@ class ItemBranch extends BranchPackage {
 
     private boolean setDown(EntityInstance entityInstance) {
 
-        saveManager.recordItemPlaced(worldItemPlacementSystem.placeItem(
-                worldItemPlacementStruct, entityInstance.getInventoryHandle().takeOneFromMainHand()));
+        WorldItemInstance worldItemInstance = worldItemPlacementSystem.placeItem(
+                worldItemPlacementStruct, entityInstance.getInventoryHandle().takeOneFromMainHand());
+
+        saveManager.recordItemPlaced(worldItemInstance);
+        shopManager.setDown(entityInstance, worldItemInstance);
         soundCueManager.playCueAt(setDownCueID, entityInstance.getWorldHandle(),
                 entityInstance.getWorldPositionStruct());
 
@@ -240,6 +248,7 @@ class ItemBranch extends BranchPackage {
         worldItemPlacementSystem.removeItem(chunkInstance, worldItemInstance);
         saveManager.recordItemTaken(worldItemInstance);
         npcManager.takePossession(worldItemInstance);
+        shopManager.takeGood(worldItemInstance);
         soundCueManager.playCueAt(pickUpCueID, entityInstance.getWorldHandle(),
                 entityInstance.getWorldPositionStruct());
 

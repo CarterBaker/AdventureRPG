@@ -27,6 +27,7 @@ public class ActivityData extends DataPackage {
     private final boolean wandering;
     private final short usesTagID;
     private final ActivityUse use;
+    private final boolean asleep;
 
     // Constructor \\
 
@@ -37,7 +38,8 @@ public class ActivityData extends DataPackage {
             AnimationClipHandle animationClipHandle,
             boolean wandering,
             short usesTagID,
-            ActivityUse use) {
+            ActivityUse use,
+            boolean asleep) {
 
         // Identity
         this.activityName = activityName;
@@ -49,6 +51,7 @@ public class ActivityData extends DataPackage {
         this.wandering = wandering;
         this.usesTagID = usesTagID;
         this.use = use;
+        this.asleep = asleep;
     }
 
     // Accessible \\
@@ -79,5 +82,9 @@ public class ActivityData extends DataPackage {
 
     public ActivityUse getUse() {
         return use;
+    }
+
+    public boolean isAsleep() {
+        return asleep;
     }
 }

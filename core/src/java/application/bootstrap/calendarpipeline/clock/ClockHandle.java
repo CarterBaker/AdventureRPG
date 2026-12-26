@@ -61,14 +61,6 @@ public class ClockHandle extends HandlePackage {
         clockData.setEpochStart(epochStart);
     }
 
-    public double getWorldSecondsElapsed() {
-        return clockData.getWorldSecondsElapsed();
-    }
-
-    public void setWorldSecondsElapsed(double worldSecondsElapsed) {
-        clockData.setWorldSecondsElapsed(worldSecondsElapsed);
-    }
-
     public double getGameSecondsElapsed() {
         return clockData.getGameSecondsElapsed();
     }

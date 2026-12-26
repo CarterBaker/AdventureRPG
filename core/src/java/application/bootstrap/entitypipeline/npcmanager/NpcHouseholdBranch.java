@@ -671,7 +671,7 @@ class NpcHouseholdBranch extends BranchPackage {
         return npcManager.getNpcHandleFromNpcID(npcPlaceBranch.getPlaces().getNpcID(place));
     }
 
-    private RaceData resolveRace(int place) {
+    RaceData resolveRace(int place) {
         return npcManager.resolveRaceData(resolveNpc(place));
     }
 

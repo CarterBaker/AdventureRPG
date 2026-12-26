@@ -11,8 +11,9 @@ public class IntentData extends DataPackage {
      * moods, and the replies it can be answered with. An event intent is never heard from words: it is what a being
      * makes of something that happens to it — being seen, struck or listened in on — and is handed to a turn directly.
      * A naming intent is one whose speaker gives a name for itself, which the turn takes from what was said and its
-     * replies may call it by. The seed is the stable number of its name the dialogue models weigh it by. Owned by
-     * IntentHandle for the engine lifetime.
+     * replies may call it by. Saying some things to a living being is a deed of its own, practice for whoever says
+     * them. The seed is the stable number of its name the dialogue models weigh it by. Owned by IntentHandle for the
+     * engine lifetime.
      */
 
     // Identity
@@ -33,6 +34,7 @@ public class IntentData extends DataPackage {
     // Effect
     private final float affinity;
     private final ValueMapStruct moodShiftValueMapStruct;
+    private final short deedID;
 
     // Replies
     private final short[] replyIDs;
@@ -49,6 +51,7 @@ public class IntentData extends DataPackage {
             String[] examples,
             float affinity,
             ValueMapStruct moodShiftsValueMapStruct,
+            short deedID,
             short[] replyIDs) {
 
         // Identity
@@ -69,6 +72,7 @@ public class IntentData extends DataPackage {
         // Effect
         this.affinity = affinity;
         this.moodShiftValueMapStruct = moodShiftsValueMapStruct;
+        this.deedID = deedID;
 
         // Replies
         this.replyIDs = replyIDs;
@@ -110,6 +114,10 @@ public class IntentData extends DataPackage {
 
     public ValueMapStruct getMoodShifts() {
         return moodShiftValueMapStruct;
+    }
+
+    public short getDeedID() {
+        return deedID;
     }
 
     public short[] getReplyIDs() {

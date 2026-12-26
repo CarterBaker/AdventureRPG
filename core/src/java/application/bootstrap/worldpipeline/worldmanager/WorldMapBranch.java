@@ -152,8 +152,12 @@ class WorldMapBranch extends BranchPackage {
     }
 
     void refreshOverview(WorldMapStruct worldMapStruct) {
-        if (worldMapStruct.isGlobe() && WorldMapPageUtility.refreshOverview(worldMapStruct))
-            imageManager.writeImage(worldMapStruct.getOverviewFile(), worldMapStruct.getOverview());
+
+        if (!worldMapStruct.isGlobe() || !WorldMapPageUtility.refreshOverview(worldMapStruct))
+            return;
+
+        worldMapStruct.advanceRevision();
+        imageManager.writeImage(worldMapStruct.getOverviewFile(), worldMapStruct.getOverview());
     }
 
     // Close \\

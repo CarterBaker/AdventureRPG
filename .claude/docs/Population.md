@@ -34,6 +34,8 @@ applies in full.
 - Tying beings to their homes with a range limit, which would forbid the drifter who becomes a pirate (216).
 - Cutting the map into regions or cells that own beings and are searched for them (216).
 - Saving NPC state that the formula could give.
+- Beings that act for themselves near a player and are matched to the formula only out of sight, so that what they did
+  on screen was not what the formula had (235).
 
 ## How the formula is built
 
@@ -51,13 +53,29 @@ applies in full.
 - **The land is part of the formula.** It only ever thins people, never moves them, so identities never change: a
   biome's `habitability` against a being's own hardiness, and never on water. Deserts are thinly peopled and the sea
   empty.
-- **Loaded beings live their schedule; unseen ones meet the formula (owner's rule).** Near a player a being comes in
-  where none sees it, on the ground the world generated there. While loaded it acts as any game's NPC: the formula says
-  what it should be doing and where (its schedule, its way), and it walks there and keeps it on its own feet, never
-  snapped to the formula on a tick, so whatever is watched moves smoothly. Only where no player sees it (out of view,
-  behind a wall or far off) is one that was held up stood where the formula has it again, and one coming back into
-  view comes with every player interaction laid over it. Seen means near, or in front of a player's view with nothing
-  solid between.
+- **On screen as off it (owner's rule).** Positions and actions are predetermined from the seed, the time and the
+  place, as chunks are. When a player comes near, each being's schedule is filled in from the formula, gaps included, so
+  it knows what to do cheaply, as if it were never on the screen when it is on the screen: it stands where it would have
+  stood, partway down a street if that is where its day has it, and goes on from there on the ways, at the times and to
+  the places the formula gives, whoever watches and from wherever they came.
+- **Player actions are the one variable that deviates it (owner's rule).** A greeting, a talk, a blow, a theft and
+  whatever follows from them are player actions. Anything else that takes a being off its schedule is a bug.
+- **What drifted is corrected once the player is far enough away.** Let go by a player, a being walks from where it was
+  left to where its schedule has it now; nobody seeing it, it is simply stood there.
+- **No real simulation; super cheap when nearby (owner's rule).** A being near a player costs its share of a walk along
+  a way worked out once, and between walks nothing. It never searches for something to do, never steers round others and
+  never runs the player's physics while it keeps to its schedule.
+
+## What stands on it
+
+- **Shops** (`Shop.md`): who keeps one is the first of the household at home; its goods are a draw by the shop and the
+  day.
+- **The law** (`Law.md`): only the wrong, its place and its day are saved. Who has heard is a formula of distance and
+  days.
+- **Needs** (`Quest.md`): who wants what is a draw by identity over a stretch of days, true only while what it is about
+  stands. A thing brought to a household is saved with its day and laid over the ledger.
+- **Rule** (`Rank.md`): who holds a castle is whoever its spawn makes today, traced without the castle being there; which
+  castle a place answers to is a formula of where they stand.
 
 ## How to extend it
 

@@ -14,7 +14,9 @@ public enum LayoutPart {
      * approach winding from the streets up to a centre set apart; a curtain
      * wall with gates and towers; buildings bridged over the spokes; lots
      * lining every street, stepped up slopes when terraced; trails out to
-     * outposts; and a dungeon's start piece, its growth, its end and its caps.
+     * outposts; a dungeon's start piece, the passages cut on from it or, with
+     * nothing before them, straight into the land, its growth, its end and its
+     * caps; and what stands in the places its passages leave.
      * Each part names the keys a step of it may set, those it must, what it
      * needs from the steps before it, what it gives the steps after, and the
      * type of construct its roles draw.
@@ -102,6 +104,16 @@ public enum LayoutPart {
             new LayoutProduct[] {},
             new LayoutProduct[] { LayoutProduct.DUNGEON },
             ConstructType.PARTIAL),
+    DUNGEON_PASSAGE(
+            new String[] {
+                    WorldSetting.LAYOUT_KEY_ROLE, WorldSetting.LAYOUT_KEY_COUNT,
+                    WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS, WorldSetting.LAYOUT_KEY_BEND,
+                    WorldSetting.LAYOUT_KEY_CHANCE },
+            new String[] { WorldSetting.LAYOUT_KEY_ROLE, WorldSetting.LAYOUT_KEY_COUNT,
+                    WorldSetting.LAYOUT_KEY_LENGTH_BLOCKS },
+            new LayoutProduct[] {},
+            new LayoutProduct[] { LayoutProduct.DUNGEON, LayoutProduct.STANDS },
+            ConstructType.PASSAGE),
     DUNGEON_GROW(
             new String[] { WorldSetting.LAYOUT_KEY_FILL, WorldSetting.LAYOUT_KEY_COUNT,
                     WorldSetting.LAYOUT_KEY_CHANCE },
@@ -120,7 +132,16 @@ public enum LayoutPart {
             new String[] { WorldSetting.LAYOUT_KEY_ROLE },
             new LayoutProduct[] { LayoutProduct.DUNGEON },
             new LayoutProduct[] {},
-            ConstructType.PARTIAL);
+            ConstructType.PARTIAL),
+    DUNGEON_LOTS(
+            new String[] {
+                    WorldSetting.LAYOUT_KEY_STAND, WorldSetting.LAYOUT_KEY_MAX_LOTS, WorldSetting.LAYOUT_KEY_FILL,
+                    WorldSetting.LAYOUT_KEY_ROLES, WorldSetting.LAYOUT_KEY_CHANCE },
+            new String[] { WorldSetting.LAYOUT_KEY_STAND, WorldSetting.LAYOUT_KEY_MAX_LOTS,
+                    WorldSetting.LAYOUT_KEY_FILL },
+            new LayoutProduct[] { LayoutProduct.STANDS },
+            new LayoutProduct[] {},
+            ConstructType.SIMPLE);
 
     // Values
     public static final LayoutPart[] VALUES = values();

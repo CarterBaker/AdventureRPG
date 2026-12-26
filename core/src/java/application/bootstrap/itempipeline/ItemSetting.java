@@ -123,6 +123,16 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_ITEM = "item";
     public static final String ITEM_DEFINITION_KEY_MUZZLE = "muzzle";
     public static final String ITEM_DEFINITION_KEY_SPEED = "speed";
+    public static final String ITEM_DEFINITION_KEY_VALUE = "value";
+    public static final String ITEM_DEFINITION_KEY_COIN = "coin";
+    public static final String ITEM_DEFINITION_KEY_SURFACES = "surfaces";
+    public static final String ITEM_DEFINITION_KEY_BLUEPRINT = "blueprint";
+    public static final String ITEM_DEFINITION_KEY_LIBRARY = "library";
+    public static final String ITEM_DEFINITION_KEY_SOURCE = "source";
+    public static final String ITEM_DEFINITION_KEY_CLAIM_BLOCKS = "claim_blocks";
+    public static final int ITEM_CLAIM_NONE = 0;
+    public static final float ITEM_VALUE_NONE = 0f;
+    public static final String ITEM_COIN_NONE = "";
     public static final String ITEM_INSTRUMENT_NONE = "";
 
     // Worn Model Branch
@@ -208,6 +218,7 @@ public class ItemSetting {
     public static final int BLOCK_PIECE_SIZE = 2;
     public static final int BLOCK_PIECE_STACK_SIZE = MAX_ITEM_STACK_SIZE;
     public static final float BLOCK_PIECE_WEIGHT = 0.1f;
+    public static final float BLOCK_PIECE_VALUE = 0.05f;
 
     // Item Categories
     public static final String ITEM_CATEGORY_DEFAULT = "misc";

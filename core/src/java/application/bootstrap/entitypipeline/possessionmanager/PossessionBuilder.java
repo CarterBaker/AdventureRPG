@@ -21,18 +21,14 @@ import engine.util.registry.RegistryUtility;
 class PossessionBuilder extends BuilderPackage {
 
     /*
-     * Parses one possession ARPG file into a PossessionData and wraps it in a
-     * PossessionHandle. "furnishing" names the table it is drawn from, "tags"
-     * the names activities ask for it by, "rest_blocks" how high above its
-     * base a being rests on it (its top when none), "loot" the table one
-     * found is filled from, "roles" the household roles it serves (the
-     * family's when none are named), "traits" those a member it serves holds
-     * one of and "not_traits" those it holds none of, "age_min" and "age_max"
-     * the ages, "serves" how many members one serves, "chance" the
-     * chance a household gets one each time the need arises, "delay_days" the
-     * least and most days after, and "lasts_years" how long one lasts (none
-     * for good). Every table and trait is resolved here, so a possession
-     * naming an unknown one fails at boot.
+     * Parses one possession ARPG file into a PossessionData and wraps it in a PossessionHandle. "furnishing" names the
+     * table it is drawn from, "tags" the names activities ask for it by, "rest_blocks" how high above its base a being
+     * rests on it (its top when none), "loot" the table one found is filled from, "roles" the household roles it serves
+     * (the family's when none are named), "traits" those a member it serves holds one of and "not_traits" those it
+     * holds none of, "age_min" and "age_max" the ages, "serves" how many members one serves, "chance" the chance a
+     * household gets one each time the need arises, "delay_days" the least and most days after, "lasts_years" how long
+     * one lasts (none for good), and "called" what a household without one asks others for. Every table and trait is
+     * resolved here, so a possession naming an unknown one fails at boot.
      */
 
     // Internal
@@ -102,6 +98,7 @@ class PossessionBuilder extends BuilderPackage {
                 possessionName,
                 possessionID,
                 RegistryUtility.toNameSeed(possessionName),
+                ArpgUtility.getString(arpg, EntitySetting.POSSESSION_KEY_CALLED, EntitySetting.POSSESSION_CALLED_NONE),
                 furnishingManager.getFurnishingIDFromFurnishingName(ArpgUtility.validateString(arpg,
                 EntitySetting.POSSESSION_KEY_FURNISHING)),
                 lootTableName.isEmpty()

@@ -57,4 +57,8 @@ public class ActivityHandle extends HandlePackage {
     public boolean usesPossession() {
         return activityData.getUsesTagID() != EngineSetting.REGISTRY_RESERVED_ID;
     }
+
+    public boolean isAsleep() {
+        return activityData.isAsleep();
+    }
 }

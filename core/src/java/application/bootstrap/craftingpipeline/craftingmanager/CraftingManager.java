@@ -1,13 +1,19 @@
 package application.bootstrap.craftingpipeline.craftingmanager;
 
+import java.io.File;
+
 import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
 import application.bootstrap.craftingpipeline.drafting.DraftSessionInstance;
 import application.bootstrap.craftingpipeline.recipe.RecipeHandle;
 import application.bootstrap.craftingpipeline.recipemanager.RecipeManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemBlueprintStruct;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
+import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 public class CraftingManager extends ManagerPackage {
@@ -27,13 +33,18 @@ public class CraftingManager extends ManagerPackage {
      * architect or anything else a requirement reads. Nothing is locked for
      * no being, as at the editor's table. How recipes are crafted is not
      * decided yet. It also holds the core every drafting table shares
-     * (DraftingBranch), the ship's and the structure's alike.
+     * (DraftingBranch), the ship's and the structure's alike, and copies the
+     * design a blueprint carries into the library its table draws from.
      */
 
     // Internal
     private RecipeManager recipeManager;
     private DraftingBranch draftingBranch;
     private ProgressionManager progressionManager;
+    private SaveManager saveManager;
+
+    // Blueprints
+    private int copiedCount;
 
     // Scratch
     private StringBuilder stringBuilder;
@@ -55,6 +66,7 @@ public class CraftingManager extends ManagerPackage {
 
         this.recipeManager = get(RecipeManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     // Unlocks \\
@@ -107,6 +119,37 @@ public class CraftingManager extends ManagerPackage {
         }
 
         return stringBuilder.toString();
+    }
+
+    // Blueprints \\
+
+    public boolean hasBlueprint(ItemBlueprintStruct itemBlueprintStruct) {
+        return saveManager.hasLibraryEntry(itemBlueprintStruct.getLibrary(), itemBlueprintStruct.getDesignName());
+    }
+
+    public boolean copyBlueprint(ItemBlueprintStruct itemBlueprintStruct) {
+
+        if (hasBlueprint(itemBlueprintStruct))
+            return false;
+
+        File file = ArpgUtility.resolveFile(
+                new File(EngineSetting.ASSET_ROOT_PATH), itemBlueprintStruct.getSourceName());
+
+        if (!file.isFile())
+            throwException("Blueprint \"" + itemBlueprintStruct.getDesignName()
+                    + "\" copies a design no asset holds: " + file.getPath());
+
+        if (!saveManager.writeLibraryEntry(
+                itemBlueprintStruct.getLibrary(), itemBlueprintStruct.getDesignName(), ArpgUtility.loadObject(file)))
+            return false;
+
+        copiedCount++;
+
+        return true;
+    }
+
+    public int getCopiedCount() {
+        return copiedCount;
     }
 
     // Drafting \\

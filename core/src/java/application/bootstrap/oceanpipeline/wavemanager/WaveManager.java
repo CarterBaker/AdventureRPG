@@ -8,7 +8,6 @@ import application.bootstrap.oceanpipeline.wave.WaveInstance;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
-import application.bootstrap.weatherpipeline.windmanager.WindManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -50,7 +49,6 @@ public class WaveManager extends ManagerPackage {
     // Internal
     private TurbulenceManager turbulenceManager;
     private TideManager tideManager;
-    private WindManager windManager;
     private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
@@ -105,7 +103,6 @@ public class WaveManager extends ManagerPackage {
         // Internal
         this.turbulenceManager = get(TurbulenceManager.class);
         this.tideManager = get(TideManager.class);
-        this.windManager = get(WindManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
@@ -237,9 +234,7 @@ public class WaveManager extends ManagerPackage {
 
     private void resolveWaveSet(WorldHandle activeWorldHandle) {
 
-        Vector3 windDirection = windManager.getWindHandle().getGlobalWindDirection();
-
-        double baseAngle = Math.atan2(windDirection.z, windDirection.x);
+        double baseAngle = Math.toRadians(OceanSetting.OCEAN_SWELL_DIRECTION_DEGREES);
         double worldWidthBlocks = activeWorldHandle.getWorldScale().x;
         double worldHeightBlocks = activeWorldHandle.getWorldScale().y;
         float swellShareSum = 0f;
@@ -268,17 +263,15 @@ public class WaveManager extends ManagerPackage {
         for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++)
             waveShare[i] /= isSwell(i) ? swellShareSum : chopShareSum;
 
-        resolveSeaNoise(windDirection, worldWidthBlocks, worldHeightBlocks);
+        resolveSeaNoise(baseAngle, worldWidthBlocks, worldHeightBlocks);
 
         waveWorldHandle = activeWorldHandle;
     }
 
-    private void resolveSeaNoise(Vector3 windDirection, double worldWidthBlocks, double worldHeightBlocks) {
+    private void resolveSeaNoise(double baseAngle, double worldWidthBlocks, double worldHeightBlocks) {
 
-        double horizontalLength = Math.sqrt(windDirection.x * windDirection.x + windDirection.z * windDirection.z);
-
-        driftDirectionX = horizontalLength > 0.0 ? windDirection.x / horizontalLength : 1.0;
-        driftDirectionZ = horizontalLength > 0.0 ? windDirection.z / horizontalLength : 0.0;
+        this.driftDirectionX = Math.cos(baseAngle);
+        this.driftDirectionZ = Math.sin(baseAngle);
 
         double tileBlocks = OceanSetting.OCEAN_SEA_NOISE_CELL_BLOCKS * OceanSetting.OCEAN_SEA_NOISE_TILE_CELLS;
 

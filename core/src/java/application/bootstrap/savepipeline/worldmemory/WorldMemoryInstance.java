@@ -1,24 +1,28 @@
 package application.bootstrap.savepipeline.worldmemory;
 
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
+import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class WorldMemoryInstance extends InstancePackage {
 
     /*
-     * Everything play changed in one world that code would otherwise derive,
-     * kept once per world and shared by every character in it: what play
-     * changed in each being, by identity, and the day each being felled by a
-     * blow fell, by identity, which every trace of its life ends it on, and
-     * every thing a household keeps that a player took, by its identity, with
-     * the day it was taken and the day its household has another in its place,
-     * and how much each settlement has used of every source of material
-     * mending what players broke, by the settlement, which the derived world
-     * digs and fells and spends by. Changed only on the main thread, but for
-     * the tallies, which mending on any thread adds to.
+     * Everything play changed in one world that code would otherwise derive, kept once per world and shared by every
+     * character in it: what play changed in each being, by identity, and the day each being felled by a blow fell, by
+     * identity, which every trace of its life ends it on, and every thing a household keeps that a player took, by its
+     * identity, with the day it was taken and the day its household has another in its place, every thing a household
+     * lacked that a player brought it, with the day, and what play added to each shop's till or took from it, by the
+     * shop, until the day the till is filled again, every wrong that somebody knows of, every shop and piece of land a
+     * player owns, and how much each settlement has used of every source of material mending what players broke, by the
+     * settlement, which the derived world digs and fells and spends by. Changed only on the main thread, but for the
+     * tallies, which mending on any thread adds to, as it asks on any thread whether a place is owned.
      */
 
     // Beings
@@ -30,6 +34,20 @@ public class WorldMemoryInstance extends InstancePackage {
     // Taken
     private Long2DoubleOpenHashMap identity2TakenDay;
     private Long2DoubleOpenHashMap identity2ReplacedDay;
+
+    // Given
+    private Long2DoubleOpenHashMap identity2GivenDay;
+
+    // Tills
+    private Long2IntOpenHashMap identity2TillChange;
+    private Long2DoubleOpenHashMap identity2TillDay;
+
+    // Crimes
+    private ObjectArrayList<CrimeRecordStruct> crimes;
+
+    // Holdings
+    private ObjectArrayList<HoldingRecordStruct> holdings;
+    private LongOpenHashSet ownedPlaces;
 
     // Materials
     private Long2ObjectOpenHashMap<int[]> settlement2Materials;
@@ -50,6 +68,21 @@ public class WorldMemoryInstance extends InstancePackage {
         this.identity2TakenDay.defaultReturnValue(SaveSetting.WORLD_MEMORY_NEVER_TAKEN);
         this.identity2ReplacedDay = new Long2DoubleOpenHashMap();
         this.identity2ReplacedDay.defaultReturnValue(SaveSetting.WORLD_MEMORY_NEVER_TAKEN);
+
+        // Given
+        this.identity2GivenDay = new Long2DoubleOpenHashMap();
+        this.identity2GivenDay.defaultReturnValue(SaveSetting.WORLD_MEMORY_NEVER_GIVEN);
+
+        // Tills
+        this.identity2TillChange = new Long2IntOpenHashMap();
+        this.identity2TillDay = new Long2DoubleOpenHashMap();
+
+        // Crimes
+        this.crimes = new ObjectArrayList<>();
+
+        // Holdings
+        this.holdings = new ObjectArrayList<>();
+        this.ownedPlaces = new LongOpenHashSet();
 
         // Materials
         this.settlement2Materials = new Long2ObjectOpenHashMap<>();
@@ -119,6 +152,70 @@ public class WorldMemoryInstance extends InstancePackage {
 
     public Long2DoubleOpenHashMap getTakenDays() {
         return identity2TakenDay;
+    }
+
+    // Given \\
+
+    public void give(long identity, double day) {
+        identity2GivenDay.put(identity, day);
+    }
+
+    public double getGivenDay(long identity) {
+        return identity2GivenDay.get(identity);
+    }
+
+    public Long2DoubleOpenHashMap getGivenDays() {
+        return identity2GivenDay;
+    }
+
+    // Tills \\
+
+    public int getTillChange(long identity, double day) {
+        return day < identity2TillDay.get(identity) ? identity2TillChange.get(identity) : 0;
+    }
+
+    public void changeTill(long identity, int change, double untilDay) {
+
+        identity2TillChange.put(identity, change);
+        identity2TillDay.put(identity, untilDay);
+    }
+
+    public double getTillDay(long identity) {
+        return identity2TillDay.get(identity);
+    }
+
+    public Long2IntOpenHashMap getTillChanges() {
+        return identity2TillChange;
+    }
+
+    // Crimes \\
+
+    public ObjectArrayList<CrimeRecordStruct> getCrimes() {
+        return crimes;
+    }
+
+    // Holdings \\
+
+    public void addHolding(HoldingRecordStruct holdingRecordStruct) {
+
+        holdings.add(holdingRecordStruct);
+
+        if (holdingRecordStruct.isLand())
+            return;
+
+        synchronized (ownedPlaces) {
+            ownedPlaces.add(holdingRecordStruct.getPlaceIdentity());
+        }
+    }
+
+    public boolean isPlaceOwned(long placeIdentity) {
+        synchronized (ownedPlaces) {
+            return ownedPlaces.contains(placeIdentity);
+        }
+    }
+
+    public ObjectArrayList<HoldingRecordStruct> getHoldings() {
+        return holdings;
     }
 
     // Materials \\

@@ -6,8 +6,11 @@ import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructJoinStruct;
+import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -236,6 +239,30 @@ public final class ConstructPlacementUtility extends EngineUtility {
             return EngineSetting.INDEX_NOT_FOUND;
 
         return offsetZ * width + offsetX;
+    }
+
+    public static boolean contains(
+            WorldHandle worldHandle,
+            WorldSpawnStruct worldSpawnStruct,
+            long frameChunk,
+            long chunkCoordinate,
+            float x,
+            float y,
+            float z) {
+
+        ConstructHandle constructHandle = worldSpawnStruct.getHome();
+        int turns = worldSpawnStruct.getQuarterTurns();
+        long delta = WorldWrapUtility.unwrapToGridCoordinate(worldHandle, frameChunk, chunkCoordinate);
+        float offsetX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + x - worldSpawnStruct.getOriginX();
+        float offsetZ = Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + z - worldSpawnStruct.getOriginZ();
+        float offsetY = y - worldSpawnStruct.getAnchorY();
+
+        return offsetX >= resolveTurnedMinX(constructHandle, turns)
+                && offsetX < resolveTurnedMaxX(constructHandle, turns) + 1
+                && offsetZ >= resolveTurnedMinZ(constructHandle, turns)
+                && offsetZ < resolveTurnedMaxZ(constructHandle, turns) + 1
+                && offsetY >= constructHandle.getMinOffsetY()
+                && offsetY < constructHandle.getMaxOffsetY() + 1;
     }
 
     public static int resolveTurnedMinX(ConstructHandle constructHandle, int quarterTurns) {

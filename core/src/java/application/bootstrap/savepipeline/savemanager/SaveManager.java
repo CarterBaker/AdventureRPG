@@ -10,9 +10,11 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
+import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
@@ -45,33 +47,23 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class SaveManager extends ManagerPackage {
 
     /*
-     * Owns the character saves and the universe's. The game has one universe
-     * to a computer and every character is a player in it, so the moment of
-     * real time its clock counts from is kept once for all its planets,
-     * letting time pass everywhere while no one plays, and a planet's own
-     * state, the cells changed after generation and the structures players
-     * stood, is kept once in the world's saves and shared by every character,
-     * apart from the characters' own saves, and written whenever a character
-     * is. So is the world's memory, what the players changed that code would
-     * otherwise derive, and nothing else: each being's regard for every
-     * character of the world and the name it calls one that asked, kept as the
-     * being leaves the world and laid back over it as it comes in again, and
-     * the day each being fell that no trace of its life holds, which every
-     * trace of its life then ends it on. What beings do among themselves is
-     * derived afresh every time and never kept. The libraries a player keeps
-     * (ships, structures, designs) are kept beside them, shared by every
-     * character in the same way. Creates, continues, loads and closes
-     * characters, writing the active one when it is created, replaced or its
-     * context tears down. Only the main window writes saves, and an unreadable
-     * save is logged and left untouched. A character is known to the world by
-     * the identity its name gives it; until saves carry progression, a loaded
-     * character starts its progression afresh under that identity, alive and
-     * whole, and lives out the time since it was last seen through
-     * AwayLifeManager: it may not have lived through it, or it is found where
-     * the life it made while away stands, its record kept in its save. A
-     * being's look — its body, appearance and gear, without its place — is
-     * captured and applied by the same branches, so a copy of any being looks
-     * just as it does.
+     * Owns the character saves and the universe's. The game has one universe to a computer and every character is a
+     * player in it, so the moment of real time its clock counts from is kept once for all its planets, letting time
+     * pass everywhere while no one plays, and a planet's own state, the cells changed after generation and the
+     * structures players stood, is kept once in the world's saves and shared by every character, apart from the
+     * characters' own saves, and written whenever a character is. So is the world's memory, what the players changed
+     * that code would otherwise derive, and nothing else: each being's regard for every character of the world and the
+     * name it calls one that asked, kept as the being leaves the world and laid back over it as it comes in again, and
+     * the day each being fell that no trace of its life holds, which every trace of its life then ends it on. What
+     * beings do among themselves is derived afresh every time and never kept. The libraries a player keeps (ships,
+     * structures, designs) are kept beside them, shared by every character in the same way. Creates, continues, loads
+     * and closes characters, writing the active one when it is created, replaced or its context tears down. Only the
+     * main window writes saves, and an unreadable save is logged and left untouched. A character is known to the world
+     * by the identity its name gives it; until saves carry progression, a loaded character starts its progression
+     * afresh under that identity, alive and whole, and lives out the time since it was last seen through
+     * AwayLifeManager: it may not have lived through it, or it is found where the life it made while away stands, its
+     * record kept in its save. A being's look — its body, appearance and gear, without its place — is captured and
+     * applied by the same branches, so a copy of any being looks just as it does.
      */
 
     // Internal
@@ -114,6 +106,7 @@ public class SaveManager extends ManagerPackage {
         // Internal
         this.itemArpgBranch = create(ItemArpgBranch.class);
         create(ProgressionArpgBranch.class);
+        create(NotebookArpgBranch.class);
         this.playerSaveBranch = create(PlayerSaveBranch.class);
         this.playerRestoreBranch = create(PlayerRestoreBranch.class);
         this.chunkEditBranch = create(ChunkEditBranch.class);
@@ -313,6 +306,10 @@ public class SaveManager extends ManagerPackage {
         return chunkEditBranch.restoreCell(chunkInstance, subChunkY, packedXYZ);
     }
 
+    public boolean isEdited(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
+        return chunkEditBranch.isEdited(chunkInstance, subChunkY, packedXYZ);
+    }
+
     public double getEditDay(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {
         return chunkEditBranch.getEditDay(chunkInstance, subChunkY, packedXYZ);
     }
@@ -404,6 +401,22 @@ public class SaveManager extends ManagerPackage {
         keepWorld(worldHandle);
     }
 
+    public ObjectArrayList<CrimeRecordStruct> getCrimes(WorldHandle worldHandle) {
+        return worldMemoryBranch.resolve(worldHandle).getCrimes();
+    }
+
+    public ObjectArrayList<HoldingRecordStruct> getHoldings(WorldHandle worldHandle) {
+        return worldMemoryBranch.resolve(worldHandle).getHoldings();
+    }
+
+    public void addHolding(WorldHandle worldHandle, HoldingRecordStruct holdingRecordStruct) {
+        worldMemoryBranch.resolve(worldHandle).addHolding(holdingRecordStruct);
+    }
+
+    public boolean isPlaceOwned(WorldHandle worldHandle, long placeIdentity) {
+        return worldMemoryBranch.resolve(worldHandle).isPlaceOwned(placeIdentity);
+    }
+
     public void recallBeing(EntityInstance entityInstance) {
 
         BeingMemoryStruct beingMemoryStruct = worldMemoryBranch.resolve(entityInstance.getWorldHandle())
@@ -473,6 +486,10 @@ public class SaveManager extends ManagerPackage {
 
     private void forgetFaded(WorldMemoryInstance worldMemoryInstance, double day) {
 
+        double givenBefore = day - SaveSetting.WORLD_MEMORY_GIVEN_KEPT_YEARS * clockManager.getDaysPerYear();
+
+        worldMemoryInstance.getGivenDays().values().removeIf(givenDay -> givenDay < givenBefore);
+
         ObjectIterator<Long2ObjectMap.Entry<BeingMemoryStruct>> beings =
                 worldMemoryInstance.getBeings().long2ObjectEntrySet().iterator();
 
@@ -510,8 +527,24 @@ public class SaveManager extends ManagerPackage {
         worldMemoryBranch.resolve(worldHandle).take(identity, day, replacedDay);
     }
 
+    public void recordGiven(WorldHandle worldHandle, long identity, double day) {
+        worldMemoryBranch.resolve(worldHandle).give(identity, day);
+    }
+
+    public double getGivenDay(WorldHandle worldHandle, long identity) {
+        return worldMemoryBranch.resolve(worldHandle).getGivenDay(identity);
+    }
+
     public void forgetTaken(WorldHandle worldHandle, long identity) {
         worldMemoryBranch.resolve(worldHandle).forgetTaken(identity);
+    }
+
+    public int getTillChange(WorldHandle worldHandle, long identity, double day) {
+        return worldMemoryBranch.resolve(worldHandle).getTillChange(identity, day);
+    }
+
+    public void recordTill(WorldHandle worldHandle, long identity, int change, double untilDay) {
+        worldMemoryBranch.resolve(worldHandle).changeTill(identity, change, untilDay);
     }
 
     public double getTakenDay(WorldHandle worldHandle, long identity) {

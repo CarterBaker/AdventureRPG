@@ -129,6 +129,7 @@ public class Settings {
     public int[] bindSecondary;
     public int[] bindActivate;
     public int[] bindInventory;
+    public int[] bindNotebook;
     public int[] bindScreenshot;
     public int[] bindPhotoPanel;
     public int[] bindRotateItem;
@@ -293,6 +294,7 @@ public class Settings {
         this.bindSecondary = new int[] { InputCode.storedMouseCode(Buttons.RIGHT) };
         this.bindActivate = new int[] { Keys.E };
         this.bindInventory = new int[] { Keys.I };
+        this.bindNotebook = new int[] { Keys.J };
         this.bindScreenshot = new int[] { Keys.F12 };
         this.bindPhotoPanel = new int[] { Keys.TAB };
         this.bindRotateItem = new int[] { Keys.R };

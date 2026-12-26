@@ -310,7 +310,8 @@ class ConstructSiteBranch extends BranchPackage {
                 worldHandle, scratch.layouts, worldX, worldZ, WorldSetting.BLOCK_CENTER_OFFSET,
                 scratch.layoutSurfaceStruct);
 
-        return scratch.layoutSurfaceStruct.isFound() ? scratch.layoutSurfaceStruct.getTopColor() : groundColor;
+        return scratch.layoutSurfaceStruct.getKind().isColored()
+                ? scratch.layoutSurfaceStruct.getTopColor() : groundColor;
     }
 
     private void shadeGround(ConstructSiteInstance constructSiteInstance) {
@@ -939,7 +940,7 @@ class ConstructSiteBranch extends BranchPackage {
                 constructHandle.getHorizontalReachBlocks());
     }
 
-    void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
+    private void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
 
         worldImagePointStruct.locateImage(worldHandle, worldX, worldZ);
 

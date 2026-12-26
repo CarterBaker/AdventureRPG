@@ -8,8 +8,10 @@ public class RoadQueryStruct extends StructPackage {
      * Output container for where a point stands against a planned road: its
      * distance from the centreline, the nearest point of the centreline and
      * how far along the road it lies, the road's surface height and span
-     * there, and the road's heading there. Written in place — never
-     * allocated per query.
+     * there, the road's heading there, and the segment of the centreline that
+     * point lies on with how far along it, so anything kept a value to a point
+     * is read between two of them. Written in place — never allocated per
+     * query.
      */
 
     // Internal
@@ -21,6 +23,8 @@ public class RoadQueryStruct extends StructPackage {
     private RoadSpanType span;
     private double headingX;
     private double headingZ;
+    private int segment;
+    private float fraction;
 
     // Management \\
 
@@ -32,7 +36,9 @@ public class RoadQueryStruct extends StructPackage {
             float surfaceY,
             RoadSpanType span,
             double headingX,
-            double headingZ) {
+            double headingZ,
+            int segment,
+            float fraction) {
 
         this.distance = distance;
         this.centerX = centerX;
@@ -42,6 +48,8 @@ public class RoadQueryStruct extends StructPackage {
         this.span = span;
         this.headingX = headingX;
         this.headingZ = headingZ;
+        this.segment = segment;
+        this.fraction = fraction;
     }
 
     // Accessible \\
@@ -76,5 +84,11 @@ public class RoadQueryStruct extends StructPackage {
 
     public double getHeadingZ() {
         return headingZ;
+    }
+
+    public float sample(float[] pointValues) {
+        return segment + 1 < pointValues.length
+                ? pointValues[segment] + (pointValues[segment + 1] - pointValues[segment]) * fraction
+                : pointValues[segment];
     }
 }

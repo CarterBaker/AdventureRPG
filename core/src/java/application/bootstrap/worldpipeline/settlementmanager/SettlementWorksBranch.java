@@ -22,16 +22,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class SettlementWorksBranch extends BranchPackage {
 
     /*
-     * What a settlement works to mend what players broke, for
-     * SettlementManager. A settlement is known by its plan's centre. A block
-     * of a building of it is its to mend (findMender); what mending took is
-     * tallied in the world's memory by where the block's material comes from,
-     * and the derived world shows it: the quarry pit the settlement digs
-     * stands a drawn way out past its edge, dug down layer by layer, a block
-     * for every block of stone and earth it used, and the wood lot it cuts
-     * stands another drawn way out, cleared of trees wider as the wood it used
-     * grows, every tree WOOD_LOT_BLOCKS_PER_TREE blocks of it; what it bought
-     * shows nowhere but the tally. Any thread.
+     * What a settlement works to mend what players broke, for SettlementManager. A settlement is known by its plan's
+     * centre. A block of a building of it is its to mend unless a player owns that building (findMender); what mending
+     * took is tallied in the world's memory by where the block's material comes from, and the derived world shows it:
+     * the quarry pit the settlement digs stands a drawn way out past its edge, dug down layer by layer, a block for
+     * every block of stone and earth it used, and the wood lot it cuts stands another drawn way out, cleared of trees
+     * wider as the wood it used grows, every tree WOOD_LOT_BLOCKS_PER_TREE blocks of it; what it bought shows nowhere
+     * but the tally. Any thread.
      */
 
     // Internal
@@ -55,13 +52,29 @@ class SettlementWorksBranch extends BranchPackage {
 
     long findMender(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
 
+        LayoutVisitStruct layoutVisitStruct = visit(worldHandle, worldX, worldY, worldZ);
+
+        return layoutVisitStruct.isFound()
+                && !saveManager.isPlaceOwned(worldHandle, layoutVisitStruct.getHomeIdentity())
+                ? toSettlement(layoutVisitStruct.getPlan()) : WorldSetting.SETTLEMENT_NONE;
+    }
+
+    long findSettlement(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
+
+        LayoutVisitStruct layoutVisitStruct = visit(worldHandle, worldX, worldY, worldZ);
+
+        return layoutVisitStruct.isFound() ? toSettlement(layoutVisitStruct.getPlan()) : WorldSetting.SETTLEMENT_NONE;
+    }
+
+    private LayoutVisitStruct visit(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
+
         ObjectArrayList<LayoutPlanStruct> plans = settlementCollectBranch.collectAround(
                 worldHandle, worldX, worldZ, 0.0);
         LayoutVisitStruct layoutVisitStruct = new LayoutVisitStruct();
 
         layoutManager.findVisit(worldHandle, plans, worldX, worldY, worldZ, layoutVisitStruct);
 
-        return layoutVisitStruct.isFound() ? toSettlement(layoutVisitStruct.getPlan()) : WorldSetting.SETTLEMENT_NONE;
+        return layoutVisitStruct;
     }
 
     static long toSettlement(LayoutPlanStruct layoutPlanStruct) {

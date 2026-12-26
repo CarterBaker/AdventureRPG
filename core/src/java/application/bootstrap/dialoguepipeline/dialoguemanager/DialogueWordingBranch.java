@@ -320,7 +320,8 @@ class DialogueWordingBranch extends BranchPackage {
                 else
                     DialogueTextUtility.appendCapitalised(textStringBuilder, dialogueProfileStruct.getSpeakerName());
             }
-            default -> appendBeingValue(dialogueProfileStruct, value, textStringBuilder);
+            case PLAYER, NAME, TITLE -> appendBeingValue(dialogueProfileStruct, value, textStringBuilder);
+            default -> textStringBuilder.append(dialogueExchangeInstance.getMatters().getWords(value));
         }
     }
 

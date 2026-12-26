@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueMatter;
 import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
@@ -13,11 +14,13 @@ import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
+import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
@@ -235,6 +238,7 @@ class DialogueLearnBranch extends BranchPackage {
         dialogueProfileStruct.clear();
         dialogueProfileStruct.setAffinity(lessonStruct.getAffinity());
         dialogueProfileStruct.setMorality(lessonStruct.getMorality());
+        dialogueProfileStruct.setMatters(DialogueArpgUtility.readMatters(lessonStruct.getMatterNames()));
 
         for (int i = 0; i < traitNames.length; i++) {
 
@@ -388,6 +392,7 @@ class DialogueLearnBranch extends BranchPackage {
                         ? DialogueSetting.DIALOGUE_TEXT_NONE
                         : professionManager.getProfessionHandleFromProfessionID(dialogueProfileStruct.getProfessionID())
                                 .getProfessionName(),
+                nameMatters(dialogueProfileStruct.getMatters()),
                 dialogueExchangeInstance.hasReply()
                         ? replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getReplyName()
                         : DialogueSetting.DIALOGUE_TEXT_NONE,
@@ -402,5 +407,17 @@ class DialogueLearnBranch extends BranchPackage {
                         ? DialogueSetting.DIALOGUE_TEXT_NONE
                         : replyManager.getReplyHandleFromReplyID(betterReplyID).getReplyName(),
                 true);
+    }
+
+    private String[] nameMatters(long matters) {
+
+        String[] matterNames = new String[Long.bitCount(matters)];
+        int count = 0;
+
+        for (int i = 0; i < DialogueMatter.VALUES.length; i++)
+            if ((matters & DialogueMatter.VALUES[i].toMask()) != 0)
+                matterNames[count++] = ArpgUtility.toEnumName(DialogueMatter.VALUES[i]);
+
+        return matterNames;
     }
 }

@@ -3,6 +3,9 @@ package application.bootstrap.savepipeline.savemanager;
 import java.io.File;
 
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.lawpipeline.crime.CrimeRecordStruct;
+import application.bootstrap.lawpipeline.crimemanager.CrimeManager;
+import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
 import application.bootstrap.savepipeline.worldmemory.WorldMemoryInstance;
@@ -14,28 +17,30 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleMap;
+import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatMap;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class WorldMemoryBranch extends BranchPackage {
 
     /*
-     * What play changed in a world that code would otherwise derive, for
-     * SaveManager: kept once per world in its saves, shared by every character
-     * in it, read the first time the world is asked about and held from then
-     * on. The file holds every being play changed with its regards and the
-     * names it calls others by and the day they were kept, every being felled
-     * by a blow with the day it fell, every thing a household keeps that a
-     * player took with the day it was taken and the day its household has
-     * another, and every settlement's tally of the material it used mending
-     * what players broke; every identity is kept whole. An entry that cannot
-     * be read is passed over, and a file that cannot be read is a world play
-     * has changed nothing in yet.
+     * What play changed in a world that code would otherwise derive, for SaveManager: kept once per world in its saves,
+     * shared by every character in it, read the first time the world is asked about and held from then on. The file
+     * holds every being play changed with its regards and the names it calls others by and the day they were kept,
+     * every being felled by a blow with the day it fell, every thing a household keeps that a player took with the day
+     * it was taken and the day its household has another, every thing a household lacked that a player brought it, what
+     * a shop's till was changed by, every wrong somebody knows of, every shop and piece of land a player owns, and
+     * every settlement's tally of the material it used mending what players broke; every identity is kept whole. An
+     * entry that cannot be read is passed over, and a file that cannot be read is a world play has changed nothing in
+     * yet.
      */
 
     // Internal
     private SaveManager saveManager;
+    private CrimeManager crimeManager;
 
     // Memories
     private Int2ObjectOpenHashMap<WorldMemoryInstance> worldID2Memory;
@@ -51,7 +56,10 @@ class WorldMemoryBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
+        // Internal
         this.saveManager = get(SaveManager.class);
+        this.crimeManager = get(CrimeManager.class);
     }
 
     // Memory \\
@@ -93,6 +101,18 @@ class WorldMemoryBranch extends BranchPackage {
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TAKEN))
             readTaken(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_TAKEN), worldMemoryInstance);
+
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_GIVEN))
+            readGiven(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_GIVEN), worldMemoryInstance);
+
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TILLS))
+            readTills(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_TILLS), worldMemoryInstance);
+
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIMES))
+            readCrimes(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_CRIMES), worldMemoryInstance);
+
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_HOLDINGS))
+            readHoldings(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_HOLDINGS), worldMemoryInstance);
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_MATERIALS))
             readMaterials(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_MATERIALS), worldMemoryInstance);
@@ -192,6 +212,98 @@ class WorldMemoryBranch extends BranchPackage {
         }
     }
 
+    private static void readGiven(ArpgArrayStruct givenArpg, WorldMemoryInstance worldMemoryInstance) {
+        for (int i = 0; i < givenArpg.size(); i++) {
+
+            if (!givenArpg.get(i).isObject())
+                continue;
+
+            ArpgObjectStruct entryArpg = givenArpg.get(i).getAsObject();
+
+            if (ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_DAY))
+                worldMemoryInstance.give(
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble());
+        }
+    }
+
+    private static void readTills(ArpgArrayStruct tillsArpg, WorldMemoryInstance worldMemoryInstance) {
+        for (int i = 0; i < tillsArpg.size(); i++) {
+
+            if (!tillsArpg.get(i).isObject())
+                continue;
+
+            ArpgObjectStruct entryArpg = tillsArpg.get(i).getAsObject();
+
+            if (ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_CHANGE)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_UNTIL))
+                worldMemoryInstance.changeTill(
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_CHANGE).getAsInt(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_UNTIL).getAsDouble());
+        }
+    }
+
+    private void readCrimes(ArpgArrayStruct crimesArpg, WorldMemoryInstance worldMemoryInstance) {
+        for (int i = 0; i < crimesArpg.size(); i++) {
+
+            if (!crimesArpg.get(i).isObject())
+                continue;
+
+            ArpgObjectStruct entryArpg = crimesArpg.get(i).getAsObject();
+
+            if (!ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY)
+                    || !ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_OF)
+                    || !ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_X)
+                    || !ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_Z)
+                    || !ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_DAY)
+                    || !ArpgUtility.hasString(entryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIME)
+                    || !crimeManager.hasCrime(entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_CRIME).getAsString()))
+                continue;
+
+            worldMemoryInstance.getCrimes().add(new CrimeRecordStruct(
+                    entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
+                    entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_OF).getAsLong(),
+                    crimeManager.getCrimeIDFromCrimeName(
+                            entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_CRIME).getAsString()),
+                    entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_X).getAsDouble(),
+                    entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_Z).getAsDouble(),
+                    entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble(),
+                    ArpgUtility.getFloat(entryArpg, SaveSetting.WORLD_MEMORY_KEY_WORTH, 0f),
+                    ArpgUtility.getBoolean(entryArpg, SaveSetting.WORLD_MEMORY_KEY_CERTAIN, false),
+                    ArpgUtility.getBoolean(entryArpg, SaveSetting.WORLD_MEMORY_KEY_BANISHED, false)));
+        }
+    }
+
+    private static void readHoldings(ArpgArrayStruct holdingsArpg, WorldMemoryInstance worldMemoryInstance) {
+        for (int i = 0; i < holdingsArpg.size(); i++) {
+
+            if (!holdingsArpg.get(i).isObject())
+                continue;
+
+            ArpgObjectStruct entryArpg = holdingsArpg.get(i).getAsObject();
+
+            if (ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_OF)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_X)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_Z)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_REACH)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_PRICE)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_DAY))
+                worldMemoryInstance.addHolding(new HoldingRecordStruct(
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_OF).getAsLong(),
+                        ArpgUtility.getBoolean(entryArpg, SaveSetting.WORLD_MEMORY_KEY_LAND, false),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_X).getAsDouble(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_Z).getAsDouble(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_REACH).getAsDouble(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_PRICE).getAsInt(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble()));
+        }
+    }
+
     private static void readMaterials(ArpgArrayStruct materialsArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < materialsArpg.size(); i++) {
 
@@ -219,8 +331,12 @@ class WorldMemoryBranch extends BranchPackage {
         ArpgObjectStruct memoryArpg = new ArpgObjectStruct();
 
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_BEINGS, buildBeings(worldMemoryInstance));
-        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_FALLEN, buildFallen(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_FALLEN, buildDays(worldMemoryInstance.getFallenDays()));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_TAKEN, buildTaken(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_GIVEN, buildDays(worldMemoryInstance.getGivenDays()));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_TILLS, buildTills(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_CRIMES, buildCrimes(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_HOLDINGS, buildHoldings(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_MATERIALS, buildMaterials(worldMemoryInstance));
 
         File file = resolveFile(worldHandle);
@@ -285,20 +401,20 @@ class WorldMemoryBranch extends BranchPackage {
         return calledArpg;
     }
 
-    private static ArpgArrayStruct buildFallen(WorldMemoryInstance worldMemoryInstance) {
+    private static ArpgArrayStruct buildDays(Long2DoubleOpenHashMap identity2Day) {
 
-        ArpgArrayStruct fallenArpg = new ArpgArrayStruct();
+        ArpgArrayStruct daysArpg = new ArpgArrayStruct();
 
-        for (Long2DoubleMap.Entry entry : worldMemoryInstance.getFallenDays().long2DoubleEntrySet()) {
+        for (Long2DoubleMap.Entry entry : identity2Day.long2DoubleEntrySet()) {
 
             ArpgObjectStruct entryArpg = new ArpgObjectStruct();
 
             entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, entry.getLongKey());
             entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_DAY, entry.getDoubleValue());
-            fallenArpg.add(entryArpg);
+            daysArpg.add(entryArpg);
         }
 
-        return fallenArpg;
+        return daysArpg;
     }
 
     private static ArpgArrayStruct buildTaken(WorldMemoryInstance worldMemoryInstance) {
@@ -318,6 +434,74 @@ class WorldMemoryBranch extends BranchPackage {
         }
 
         return takenArpg;
+    }
+
+    private static ArpgArrayStruct buildTills(WorldMemoryInstance worldMemoryInstance) {
+
+        ArpgArrayStruct tillsArpg = new ArpgArrayStruct();
+
+        for (Long2IntMap.Entry entry : worldMemoryInstance.getTillChanges().long2IntEntrySet()) {
+
+            ArpgObjectStruct entryArpg = new ArpgObjectStruct();
+
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, entry.getLongKey());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_CHANGE, entry.getIntValue());
+            entryArpg.addProperty(
+                    SaveSetting.WORLD_MEMORY_KEY_UNTIL, worldMemoryInstance.getTillDay(entry.getLongKey()));
+            tillsArpg.add(entryArpg);
+        }
+
+        return tillsArpg;
+    }
+
+    private ArpgArrayStruct buildCrimes(WorldMemoryInstance worldMemoryInstance) {
+
+        ArpgArrayStruct crimesArpg = new ArpgArrayStruct();
+        ObjectArrayList<CrimeRecordStruct> crimes = worldMemoryInstance.getCrimes();
+
+        for (int i = 0; i < crimes.size(); i++) {
+
+            CrimeRecordStruct crimeRecordStruct = crimes.get(i);
+            ArpgObjectStruct entryArpg = new ArpgObjectStruct();
+
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, crimeRecordStruct.getOffenderIdentity());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_OF, crimeRecordStruct.getWrongedIdentity());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_CRIME,
+                    crimeManager.getCrimeHandleFromCrimeID(crimeRecordStruct.getCrimeID()).getCrimeName());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_X, crimeRecordStruct.getWorldX());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_Z, crimeRecordStruct.getWorldZ());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_DAY, crimeRecordStruct.getDay());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_WORTH, crimeRecordStruct.getWorth());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_CERTAIN, crimeRecordStruct.isCertain());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_BANISHED, crimeRecordStruct.isBanished());
+            crimesArpg.add(entryArpg);
+        }
+
+        return crimesArpg;
+    }
+
+    private static ArpgArrayStruct buildHoldings(WorldMemoryInstance worldMemoryInstance) {
+
+        ArpgArrayStruct holdingsArpg = new ArpgArrayStruct();
+        ObjectArrayList<HoldingRecordStruct> holdings = worldMemoryInstance.getHoldings();
+
+        for (int i = 0; i < holdings.size(); i++) {
+
+            HoldingRecordStruct holdingRecordStruct = holdings.get(i);
+            ArpgObjectStruct entryArpg = new ArpgObjectStruct();
+
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, holdingRecordStruct.getOwnerIdentity());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_OF, holdingRecordStruct.getPlaceIdentity());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_LAND, holdingRecordStruct.isLand());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_X, holdingRecordStruct.getWorldX());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_Z, holdingRecordStruct.getWorldZ());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_REACH, holdingRecordStruct.getReachBlocks());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_PRICE, holdingRecordStruct.getPrice());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_DAY, holdingRecordStruct.getCollectedDay());
+            holdingsArpg.add(entryArpg);
+        }
+
+        return holdingsArpg;
     }
 
     private static ArpgArrayStruct buildMaterials(WorldMemoryInstance worldMemoryInstance) {

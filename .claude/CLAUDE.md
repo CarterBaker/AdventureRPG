@@ -124,12 +124,16 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Block contents (ores, rocks, roots) | `docs/ContentPipeline.md` |
 | Brush tips and thumbnails | `docs/BrushPipeline.md` |
 | Calendars, the clock, sun and moon positions | `docs/CalendarPipeline.md` |
-| Clouds, weather, seasons, wind, temperature, precipitation, sky colour | `docs/WeatherPipeline.md` |
+| Clouds, climate, storms, weather, seasons, wind, temperature, precipitation, sky colour | `docs/Weather.md` (design), `docs/WeatherPipeline.md` (code) |
 | Snow, prints, melting, shade, warmth of clothes, cold and heat screens | `docs/Snow.md` (design), `docs/WeatherPipeline.md` (code) |
 | Vehicles, ships, Shipwright, riders | `docs/VehiclePipeline.md`, `docs/Vehicle.md` |
 | Recipes, crafting, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
 | Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |
 | Loot tables and draws | `docs/LootPipeline.md` |
+| Shops, prices, money, haggling, blueprint papers | `docs/Shop.md` (design), `docs/ShopPipeline.md` (code) |
+| Theft, crimes, fines, banishment, who has heard | `docs/Law.md` (design), `docs/LawPipeline.md` (code) |
+| What people ask for, directions, landmarks, the notebook | `docs/Quest.md` (design), `docs/QuestPipeline.md` (code) |
+| Ranks, titles, who rules where, buying shops and land | `docs/Rank.md` (design), `docs/RankPipeline.md` (code) |
 | Sounds, cues, voices, sound loading | `docs/SoundPipeline.md` |
 | Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |
 | Instruments, songs, MIDI, the sampler | `docs/MusicPipeline.md`, `docs/Music.md` |

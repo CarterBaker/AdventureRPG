@@ -62,6 +62,7 @@ public class LayoutPlannerSetting {
 
     // Shown
     public static final int MARGIN_BLOCKS = 2;
+    public static final String LAYOUT_PLANNER_PASSAGE_BLOCK_NAME = "TerraArcanaBlocks/Stone Block";
 
     // Menus
     public static final String MENU_VIEWER = "editor/LayoutPlanner/Viewer";

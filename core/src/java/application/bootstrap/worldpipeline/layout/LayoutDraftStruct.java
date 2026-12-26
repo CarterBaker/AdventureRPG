@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.layout;
 
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.passage.PassagePathStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.StructPackage;
@@ -13,7 +14,7 @@ public class LayoutDraftStruct extends StructPackage {
      * A layout while it is being planned: the world and reference column it
      * is measured around, the layout it follows, null for the roads between
      * settlements, the architecture its constructs are built in, null
-     * to build each as authored, the roads, walls and lots laid so far, and every
+     * to build each as authored, the roads, passages, walls and lots laid so far, and every
      * centreline a lot must keep clear of, each with how close a lot may come
      * to it. LayoutManager fits lots against it and seals it into an
      * immutable LayoutPlanStruct once planning ends.
@@ -30,6 +31,7 @@ public class LayoutDraftStruct extends StructPackage {
 
     // Contents
     private final ObjectArrayList<RoadPathStruct> paths;
+    private final ObjectArrayList<PassagePathStruct> passages;
     private final ObjectArrayList<LayoutWallStruct> walls;
     private final ObjectArrayList<LayoutLotStruct> lots;
 
@@ -57,6 +59,7 @@ public class LayoutDraftStruct extends StructPackage {
 
         // Contents
         this.paths = new ObjectArrayList<>();
+        this.passages = new ObjectArrayList<>();
         this.walls = new ObjectArrayList<>();
         this.lots = new ObjectArrayList<>();
 
@@ -69,6 +72,10 @@ public class LayoutDraftStruct extends StructPackage {
 
     public void addPath(RoadPathStruct roadPathStruct) {
         paths.add(roadPathStruct);
+    }
+
+    public void addPassage(PassagePathStruct passagePathStruct) {
+        passages.add(passagePathStruct);
     }
 
     public void addWall(LayoutWallStruct layoutWallStruct) {
@@ -109,6 +116,10 @@ public class LayoutDraftStruct extends StructPackage {
 
     public ObjectArrayList<RoadPathStruct> getPaths() {
         return paths;
+    }
+
+    public ObjectArrayList<PassagePathStruct> getPassages() {
+        return passages;
     }
 
     public ObjectArrayList<LayoutWallStruct> getWalls() {

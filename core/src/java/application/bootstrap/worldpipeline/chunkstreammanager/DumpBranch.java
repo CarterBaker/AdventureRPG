@@ -27,7 +27,7 @@ public class DumpBranch extends BranchPackage {
      * generates again. Trees taken off the GPU take their built flag with
      * them, since an uploaded tree packet keeps no CPU copy to upload again.
      * World spawns are let go with the item structs, and the NPCs living at
-     * them leave the world as the chunk's items leave the renderer.
+     * them leave the world with the items.
      */
 
     // Internal
@@ -96,7 +96,8 @@ public class DumpBranch extends BranchPackage {
             case TREE_DATA -> dumpTreeData(chunkInstance);
             case TREE_RENDER_DATA -> dumpTreeRenderData(chunkInstance, chunkDataSyncContainer);
             case ITEM_DATA -> dumpItemData(chunkInstance);
-            case ITEM_RENDER_DATA -> dumpItemRenderData(chunkInstance);
+            case ITEM_STAND_DATA -> npcManager.despawnResidents(chunkInstance.getCoordinate());
+            case ITEM_RENDER_DATA -> worldItemPlacementSystem.pullChunkFromRenderer(chunkInstance.getCoordinate());
             default -> {
             }
         }
@@ -145,11 +146,5 @@ public class DumpBranch extends BranchPackage {
             subChunkInstance.getWorldItemPaletteHandle().clear();
             subChunkInstance.clearWorldSpawns();
         }
-    }
-
-    private void dumpItemRenderData(ChunkInstance chunkInstance) {
-
-        worldItemPlacementSystem.pullChunkFromRenderer(chunkInstance.getCoordinate());
-        npcManager.despawnResidents(chunkInstance.getCoordinate());
     }
 }

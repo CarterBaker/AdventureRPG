@@ -201,6 +201,13 @@ public class MapGenerationBranch extends BranchPackage {
         if (!layoutSurfaceStruct.isFound())
             return;
 
+        if (layoutSurfaceStruct.getKind() == LayoutSurfaceKind.SUNKEN) {
+            scratch.sampleHeights[index] =
+                    Math.min(scratch.sampleHeights[index], layoutSurfaceStruct.getHeightBlocks());
+            scratch.sampleTopColors[index] = scratch.sampleSideColors[index];
+            return;
+        }
+
         if (layoutSurfaceStruct.getKind() == LayoutSurfaceKind.GROUND && scratch.sampleWater[index] > 0f)
             return;
 

@@ -168,6 +168,7 @@ public class WorldGenerationManager extends ManagerPackage {
 
         TerrainColumnAsyncContainer column = terrainColumnAsyncContainer.getInstance();
 
+        column.generationCacheStruct = terrainGenerationCacheStruct;
         column.tideSurfaceLevels = tideManager.getSurfaceLevels();
         column.surfacePointStruct.setHome(worldHandle, chunkCoordinate, globeFrameStruct.getCanonicalCoordinate(),
                 globeFrameStruct.getTurns());
@@ -1989,6 +1990,10 @@ public class WorldGenerationManager extends ManagerPackage {
         return column;
     }
 
+    private TerrainSurfaceProfileStruct requireColumnProfile(long chunkCoordinate, int localX, int localZ) {
+        return requireComputedColumn(chunkCoordinate).columnProfile[localZ * CHUNK_SIZE + localX];
+    }
+
     // Accessible \\
 
     CaveVolumeAsyncContainer getCaveVolumeContainer() {
@@ -2011,6 +2016,31 @@ public class WorldGenerationManager extends ManagerPackage {
         return readMask(column.columnCapMask, columnIndex) == GeometrySetting.SUB_BLOCK_MASK_EMPTY
                 ? column.groundHeightBlocks[columnIndex]
                 : column.groundHeightBlocks[columnIndex] + 1;
+    }
+
+    public short getColumnSoilBlockID(long chunkCoordinate, int localX, int localZ) {
+        return requireColumnProfile(chunkCoordinate, localX, localZ).surfaceBlockID;
+    }
+
+    public short getColumnCliffBlockID(long chunkCoordinate, int localX, int localZ) {
+        return requireColumnProfile(chunkCoordinate, localX, localZ).riverWallBlockID;
+    }
+
+    public short getColumnBankBlockID(long chunkCoordinate, int localX, int localZ) {
+        return requireColumnProfile(chunkCoordinate, localX, localZ).riverBankBlockID;
+    }
+
+    public short getColumnBedBlockID(long chunkCoordinate, int localX, int localZ) {
+        return requireColumnProfile(chunkCoordinate, localX, localZ).riverBedBlockID;
+    }
+
+    public void setColumnFlow(long chunkCoordinate, int localX, int localZ, byte flow) {
+
+        TerrainColumnAsyncContainer column = requireComputedColumn(chunkCoordinate);
+        int columnIndex = localZ * CHUNK_SIZE + localX;
+
+        column.columnFlow[columnIndex] = flow;
+        column.generationCacheStruct.setFlow(columnIndex, flow);
     }
 
     public int getColumnTideSurfaceLevels(long chunkCoordinate) {

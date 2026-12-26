@@ -52,7 +52,8 @@ public class BlockPlacementSystem extends SystemPackage {
      * moment its block is edited. Every edit is recorded through SaveManager,
      * with what stood there before, so it is laid back whenever the chunk is
      * generated again, and restoreCell() gives a changed cell back as
-     * generation stood it. An edit at the top of its column bares the snow
+     * generation stood it. layCell() stands a cell as generation would now,
+     * recording nothing, where the world changes by its own formula. An edit at the top of its column bares the snow
      * there and rebuilds the ground it covered or opened, and meltCell() takes
      * a cell down a layer at a time for the melting tick, which holds the
      * chunk's lock and rebuilds what it touched.
@@ -449,6 +450,30 @@ public class BlockPlacementSystem extends SystemPackage {
             settleNeighbours(chunkInstance, subChunkY, packedXYZ);
 
         return restored;
+    }
+
+    public void layCell(
+            ChunkInstance chunkInstance,
+            int subChunkY,
+            int packedXYZ,
+            short blockID,
+            int mask,
+            short orientation,
+            short coverage) {
+
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
+
+        chunkDataSyncContainer.acquire();
+
+        try {
+            writeCell(chunkInstance.getSubChunk(subChunkY), packedXYZ, blockID, mask, orientation);
+            chunkInstance.getSubChunk(subChunkY).setCoverage(packedXYZ, coverage);
+            settleCell(chunkInstance, subChunkY, packedXYZ);
+        } finally {
+            chunkDataSyncContainer.release();
+        }
+
+        settleNeighbours(chunkInstance, subChunkY, packedXYZ);
     }
 
     private void settleCell(ChunkInstance chunkInstance, int subChunkY, int packedXYZ) {

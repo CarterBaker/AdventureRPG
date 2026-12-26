@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worlditemmanager;
 
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
@@ -11,6 +12,7 @@ import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
@@ -38,16 +40,20 @@ public class WorldItemPlacementSystem extends SystemPackage {
      * Single entry point for placing and removing world items, opening them
      * where they stand, and turning one into another item in its place, as a
      * door swings open or a cannon is loaded. Chunk loads stage item palettes
-     * off the main thread and commit them as they are pushed to
-     * WorldItemRenderSystem on it; runtime placement stands an item on a spot
+     * off the main thread, commit them on it as they stand in the world, and
+     * push those near enough to be drawn to WorldItemRenderSystem; runtime placement stands an item on a spot
      * WorldItemSpaceSystem resolved, updating the subchunk, chunk palette and
      * renderer together. resolveItemInstance() keeps an item's real contents
      * on its subchunk struct, filling a container found furnished with loot
      * the first time it is needed, whether a construct furnished it or a
      * household came by it and placeFurniture() stood it, or makes it as the
      * world's saves kept it; every item knows how it came to stand, and the
-     * real item made is kept by the world's saves as a player changes it. composeTransform() is the one CPU-side
-     * placement of a world item — its block-space model matrix relative to a
+     * real item made is kept by the world's saves as a player changes it.
+     * placeGood() stands a shop's good, which the shop keeps account of and
+     * nobody opens before it is paid for. swingItem() draws a door as it looks
+     * open and lets everybody through while it stays the item it was, and
+     * shutItem() ends that. composeTransform() is the one
+     * CPU-side placement of a world item — its block-space model matrix relative to a
      * chunk, turned exactly as the item shader turns it.
      */
 
@@ -61,6 +67,8 @@ public class WorldItemPlacementSystem extends SystemPackage {
     private WorldItemSpaceSystem worldItemSpaceSystem;
     private WorldStreamManager worldStreamManager;
     private SaveManager saveManager;
+    private NpcManager npcManager;
+    private ShopManager shopManager;
 
     // Scratch
     private WorldItemPlacementStruct scratchWorldItemPlacementStruct;
@@ -86,6 +94,8 @@ public class WorldItemPlacementSystem extends SystemPackage {
         this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.saveManager = get(SaveManager.class);
+        this.npcManager = get(NpcManager.class);
+        this.shopManager = get(ShopManager.class);
     }
 
     // Chunk Load Flow \\
@@ -117,12 +127,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     }
 
     public void pushChunkToRenderer(ChunkInstance chunkInstance, long chunkCoordinate) {
-
-        WorldItemInstancePaletteHandle worldItemInstancePaletteHandle =
-                chunkInstance.getWorldItemInstancePaletteHandle();
-
-        worldItemInstancePaletteHandle.commitStage();
-        worldItemRenderSystem.push(chunkCoordinate, worldItemInstancePaletteHandle.getItems());
+        worldItemRenderSystem.push(chunkCoordinate, chunkInstance.getWorldItemInstancePaletteHandle().getItems());
     }
 
     public void pullChunkFromRenderer(long chunkCoordinate) {
@@ -161,6 +166,19 @@ public class WorldItemPlacementSystem extends SystemPackage {
                 worldStreamManager.getChunkInstance(worldItemPlacementStruct.getChunkCoordinate()), worldItemStruct);
 
         return stand(worldItemPlacementStruct, itemDefinitionHandle, worldItemStruct);
+    }
+
+    public WorldItemInstance placeGood(WorldItemPlacementStruct worldItemPlacementStruct, ItemInstance itemInstance) {
+
+        ItemDefinitionHandle itemDefinitionHandle = itemInstance.getItemDefinitionHandle();
+
+        return stand(worldItemPlacementStruct, itemDefinitionHandle, new WorldItemStruct(
+                worldItemPlacementStruct.getPackedPosition(),
+                itemDefinitionHandle.getItemID(),
+                LootSetting.LOOT_TABLE_NONE,
+                WorldItemOrigin.DERIVED,
+                null,
+                itemInstance));
     }
 
     private WorldItemInstance stand(
@@ -210,9 +228,25 @@ public class WorldItemPlacementSystem extends SystemPackage {
             ItemDefinitionHandle itemDefinitionHandle) {
 
         ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(worldItemInstance.getChunkCoordinate());
+
+        if (chunkInstance == null || !fitsInPlace(chunkInstance, worldItemInstance, itemDefinitionHandle))
+            return null;
+
+        removeItem(chunkInstance, worldItemInstance);
+        scratchWorldItemPlacementStruct.set(
+                worldItemInstance.getChunkCoordinate(), worldItemInstance.getPackedPosition());
+
+        return placeItem(scratchWorldItemPlacementStruct, itemManager.createItem(itemDefinitionHandle));
+    }
+
+    private boolean fitsInPlace(
+            ChunkInstance chunkInstance,
+            WorldItemInstance worldItemInstance,
+            ItemDefinitionHandle itemDefinitionHandle) {
+
         long packedPosition = worldItemInstance.getPackedPosition();
 
-        if (chunkInstance == null || !worldItemSpaceSystem.fits(
+        return worldItemSpaceSystem.fits(
                 chunkInstance.getWorldHandle(),
                 worldItemInstance.getChunkCoordinate(),
                 itemDefinitionHandle,
@@ -220,13 +254,43 @@ public class WorldItemPlacementSystem extends SystemPackage {
                 Coordinate4Long.unpackX(packedPosition),
                 Coordinate4Long.unpackY(packedPosition),
                 Coordinate4Long.unpackZ(packedPosition),
-                worldItemInstance))
+                worldItemInstance);
+    }
+
+    // Swing \\
+
+    public WorldItemInstance swingItem(WorldItemInstance worldItemInstance) {
+
+        long chunkCoordinate = worldItemInstance.getChunkCoordinate();
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(chunkCoordinate);
+        ItemDefinitionHandle itemDefinitionHandle = itemDefinitionManager.getItemHandleFromItemName(
+                worldItemInstance.getItemDefinitionHandle().getHandAction().getBecomesItemName());
+
+        if (chunkInstance == null || !fitsInPlace(chunkInstance, worldItemInstance, itemDefinitionHandle))
             return null;
 
-        removeItem(chunkInstance, worldItemInstance);
-        scratchWorldItemPlacementStruct.set(worldItemInstance.getChunkCoordinate(), packedPosition);
+        WorldItemInstance swungWorldItemInstance = buildInstance(
+                new WorldItemStruct(
+                        worldItemInstance.getPackedPosition(),
+                        itemDefinitionHandle.getItemID(),
+                        LootSetting.LOOT_TABLE_NONE,
+                        WorldItemOrigin.DERIVED,
+                        null,
+                        null),
+                chunkCoordinate, itemDefinitionHandle);
 
-        return placeItem(scratchWorldItemPlacementStruct, itemManager.createItem(itemDefinitionHandle));
+        worldItemInstance.setAjar(true);
+        worldItemRenderSystem.hideItem(worldItemInstance);
+        worldItemRenderSystem.addItem(swungWorldItemInstance, chunkCoordinate);
+
+        return swungWorldItemInstance;
+    }
+
+    public void shutItem(WorldItemInstance worldItemInstance, WorldItemInstance swungWorldItemInstance) {
+
+        worldItemRenderSystem.removeItem(swungWorldItemInstance);
+        worldItemInstance.setAjar(false);
+        worldItemRenderSystem.showItem(worldItemInstance);
     }
 
     // State \\
@@ -242,6 +306,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
     public boolean canOpen(WorldItemInstance worldItemInstance) {
         return worldItemInstance.getItemDefinitionHandle().isContainer()
+                && !shopManager.isGood(worldItemInstance)
                 && worldItemSpaceSystem.isLidClear(worldItemInstance);
     }
 
@@ -310,6 +375,8 @@ public class WorldItemPlacementSystem extends SystemPackage {
                 lootTableManager.fillContainer(itemInstance, worldItemInstance.getLootTableID(),
                         resolvePlaceSeed(worldItemInstance.getChunkCoordinate(),
                                 worldItemInstance.getPackedPosition()));
+
+            npcManager.claimItem(worldItemInstance, itemInstance);
         }
 
         worldItemInstance.setItemInstance(itemInstance);

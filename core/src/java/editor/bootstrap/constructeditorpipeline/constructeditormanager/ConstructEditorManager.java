@@ -1683,7 +1683,7 @@ public class ConstructEditorManager extends ManagerPackage {
     // Utility \\
 
     private static boolean laysBlocks(InfoEntryStruct infoEntryStruct) {
-        return ConstructType.read(infoEntryStruct.getArpg()) != ConstructType.ROAD;
+        return !ConstructType.read(infoEntryStruct.getArpg()).isLaidAlongLine();
     }
 
     // Accessible \\

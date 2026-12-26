@@ -23,12 +23,14 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.Inve
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryDragBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryEquipmentBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.music.SongbookBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.notebook.NotebookBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsBindingBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsMenuBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsOptionBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsQuickReplyBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipdesign.ShipDesignBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipwright.ShipwrightBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.shop.ShopBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structurebench.StructureBenchBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch;
 import engine.root.ManagerPackage;
@@ -73,6 +75,8 @@ public class MenuEventsManager extends ManagerPackage {
         create(CharacterProficiencyBranch.class);
         create(CharacterProfessionBranch.class);
         create(DialogueBranch.class);
+        create(ShopBranch.class);
+        create(NotebookBranch.class);
         create(HUDBranch.class);
         create(DefeatBranch.class);
         create(GenericButtonBranch.class);

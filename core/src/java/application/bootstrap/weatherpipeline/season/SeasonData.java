@@ -20,7 +20,6 @@ public class SeasonData extends DataPackage {
     // Wind
     private final float baseWindSpeed;
     private final float windVariance;
-    private final float prevailingWindDirectionDegrees;
 
     // Temperature
     private final float baseTemperature;
@@ -38,7 +37,6 @@ public class SeasonData extends DataPackage {
             String seasonName,
             float baseWindSpeed,
             float windVariance,
-            float prevailingWindDirectionDegrees,
             float baseTemperature,
             float temperatureVariance,
             float precipitationChanceScale,
@@ -47,7 +45,6 @@ public class SeasonData extends DataPackage {
         this.seasonName = seasonName;
         this.baseWindSpeed = baseWindSpeed;
         this.windVariance = windVariance;
-        this.prevailingWindDirectionDegrees = prevailingWindDirectionDegrees;
         this.baseTemperature = baseTemperature;
         this.temperatureVariance = temperatureVariance;
         this.precipitationChanceScale = precipitationChanceScale;
@@ -66,10 +63,6 @@ public class SeasonData extends DataPackage {
 
     public float getWindVariance() {
         return windVariance;
-    }
-
-    public float getPrevailingWindDirectionDegrees() {
-        return prevailingWindDirectionDegrees;
     }
 
     public float getBaseTemperature() {

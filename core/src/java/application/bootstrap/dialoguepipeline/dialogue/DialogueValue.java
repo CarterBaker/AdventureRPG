@@ -6,14 +6,39 @@ public enum DialogueValue {
      * What a line may take from the talk itself, written in angle brackets. PLAYER is what the one replying calls
      * whoever spoke — a nickname, a name they asked to be called by, or their own name — NAME the name of the one
      * replying, TITLE the title its profession gives it, SUBJECT the dictionary word that raised the topic, and GIVEN
-     * the name whoever spoke gave for themselves, their own name when they gave none.
+     * the name whoever spoke gave for themselves, their own name when they gave none. The rest are said of the matters
+     * between the two: BILL what the speaker owes for goods in hand, WARE the thing the speaker set down for sale,
+     * OFFER what the keeper gives for it, COUNTER the price the keeper would come to if haggled now, CHARGE what the
+     * speaker is known to have done and FINE what making it good costs, WANT what the one replying is in need of, WHOM
+     * the one it is about, WAY the way to them and REWARD what is given for it, and PLACE what the speaker asked the
+     * way to and ROUTE the way there. RANK is the rank talked of and WANTING what the speaker lacks for it, RULER
+     * whoever rules here and SEAT the way to where they rule from, ASKING what the keeper would sell its shop for and
+     * TAKINGS what is waiting for its owner.
      */
 
     PLAYER,
     NAME,
     TITLE,
     SUBJECT,
-    GIVEN;
+    GIVEN,
+    BILL,
+    WARE,
+    OFFER,
+    COUNTER,
+    CHARGE,
+    FINE,
+    WANT,
+    WHOM,
+    WAY,
+    REWARD,
+    PLACE,
+    ROUTE,
+    RANK,
+    WANTING,
+    RULER,
+    SEAT,
+    ASKING,
+    TAKINGS;
 
     // Values
     public static final DialogueValue[] VALUES = values();

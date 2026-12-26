@@ -78,6 +78,12 @@ public class ItemActionStruct extends StructPackage {
 
     // Accessible \\
 
+    public boolean isByHand() {
+        return trigger == ItemActionTrigger.USE
+                && heldItemName.equals(ItemSetting.ITEM_ACTION_HELD_ANY)
+                && partItemShapeStruct == null;
+    }
+
     public boolean isConsumingHeld() {
         return consumesHeld;
     }

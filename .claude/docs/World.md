@@ -59,14 +59,25 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
     `layouts`, all when it names none), its roles drawn from the constructs its architecture may draw.
     Styles: Tudor, Fachwerk, Highland (cobblestone and slate), Desert (sandstone, flat roofs and roof terraces), each
     named by the biomes that grow it.
-  - The canyon trial (`CanyonTrial`, Desert) is a dungeon of `partial` canyon pieces (`constructs/canyon/`, socket
-    `canyon`): a ramp down from the surface, straights, windings, bends, forks and a crossing, a slot canyon
-    (`Narrows`), a natural arch, a waterfall pool (`Falls`), steps that take the floor 7 blocks deeper, an open basin
-    with rock spires, a side cave with a stash, cliff dwellings lived in; loose ends close in a rockfall or a climb back
-    to the surface, and the deepest ends in an arena left for its boss or an oasis. Every joint is the same 9 blocks
-    wide; between joints the walls wander, step and overhang, and each piece carries boulders, spires, scree, ledges,
-    arches and puddles laid by chance. Its pieces are `open_to_sky`: the canyon is cut from the ground, its walls never
-    rise above the surface, no piece passes under another, and none is cut where the ground holds water.
+  - `dungeon_passage` lays passages, from the land itself when it comes first and from open exits after, a share of them
+    (`chance`) bent round to meet a second exit and close a loop. `dungeon_lots` stands constructs on the places
+    passages leave for them (`stand`: `alcove`, `floor`, `chamber`), its leading roles first.
+- **Passages (owner's decision).** A dungeon is not only fixed pieces: a construct of type `passage` is laid along a
+  winding line as a road is, any length, width and depth, by any layout and from any piece's exit. It is part of the
+  dungeon, never of world generation, and is always cut from the ground down: nothing of it stands above the land. Its
+  `passage` says what it is, either open to the sky (`cliff`: depth, lean, shelves) or roofed (`roof`: height, a chamber
+  at its end, a lining), and what it carries, each optional: a `stream`, `arches` of rock left standing, a `ledge` both
+  sides with alcoves hollowed over it, `timber` bridges from ledge to ledge and boardwalks climbing to it.
+  - Walls, ledges and caves are cut in the rock the land's own cliffs and river walls are made of (the biome's river
+    `wall_block`), so every canyon matches its desert. Natural caves breaking through a wall are walled off.
+  - A stream runs in water that never runs dry, down the floor's fall. It is led in from the nearest river or lake its
+    `source_reach_blocks` finds and falls over the rim, else it springs from the wall partway up.
+- **The canyon trial** (`CanyonTrial`, Desert) is a dungeon laid that way: a gorge some 400 blocks long sinking 42 to 58
+  into the ground, a carved gate at its deep end with dungeon halls behind it and the boss's vault at their far end,
+  side ravines climbing out to the surface, caves winding off into chambers (some joining two parts of the canyon), a
+  wooden village in the alcoves of its ledges (hall, stores, houses), rope-low timber bridges, camps on its floor and
+  dens and shrines in its caves. Where the land leaves no room it shifts, turns or shortens to keep to dry ground.
+  Natural canyons in the terrain are to be a feature of their own.
   - A hand placement of kind `settlement` names any layout, dungeons included. No settlement types.
 - **Roads and rivers.** Spokes, axes, approaches, trails and the roads between settlements are routed over the land,
   round hills and up slopes in switchbacks, tunnelling only where no way round is cheaper; grids, rings and lanes keep
@@ -115,14 +126,15 @@ The editor tabs that author them are in `EditorWorld.md`; the shared drafting co
 
 ## The world while no player watches
 
-- **Storms break settlements' buildings, derived from the weather's own history.** Where the weather image stood on any
-  day is closed form (`WeatherFlowUtility`), so the weather over a column on any day is worked out as the sky showed it
+- **Storms break settlements' buildings, derived from the weather's own history.** Where the storms of any day stood is
+  closed form (`Weather.md`), so the weather over a column on any day is worked out as the sky showed it
   (`WeatherPatternManager.sampleWeatherAt`, its season's pool from `WeatherManager.resolveWeatherInSeason`). In a
   gusting hour each sky-open block of a settlement lot is struck at `STORM_STRIKE_CHANCE` by a gust of a drawn share of
   the weather's `gustMomentum`, breaking when its work reaches the block's durability, as a blow does
   (`ConstructWeatheringBranch`, through `ConstructStampBranch`), its piece left as rubble at its foot; the settlement
   mends it `STORM_MEND_MIN_DAYS` to `STORM_MEND_MAX_DAYS` later. Nothing of it is saved. Once a game hour every lot near
-  a player whose blocks broke or were mended is restreamed (`ConstructDraftManager.restreamAround`).
+  a player is looked over and only the blocks broken or mended since are laid into it (`ConstructStormWatchBranch`), so
+  whoever lives there stays.
 - **Time away is lived, not skipped.** A character's save keeps the day it was last seen and the life it made away
   (`AwayLifeRecordInstance`). Loaded in the main window, `AwayLifeManager.resume` lives out the days since. The land's
   away life (`assets/awaylives/`, AwayLives schema; a biome's `away_life`, or its world's) gives a daily chance of not

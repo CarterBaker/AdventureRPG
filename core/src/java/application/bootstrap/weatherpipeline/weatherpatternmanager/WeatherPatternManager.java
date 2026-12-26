@@ -2,13 +2,18 @@ package application.bootstrap.weatherpipeline.weatherpatternmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.weatherpipeline.WeatherSetting;
+import application.bootstrap.weatherpipeline.climate.AirStruct;
+import application.bootstrap.weatherpipeline.climate.StormFieldStruct;
+import application.bootstrap.weatherpipeline.climatemanager.ClimateManager;
 import application.bootstrap.weatherpipeline.temperature.TemperatureInstance;
-import application.bootstrap.weatherpipeline.util.WeatherFlowUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherWindowStruct;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
+import application.bootstrap.weatherpipeline.wind.WindInstance;
+import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
+import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
@@ -24,27 +29,31 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WeatherPatternManager extends ManagerPackage {
 
     /*
-     * Owns the live weather pattern. The weather image, divided into cells
-     * fixed in noise space, slides across the world with WeatherManager's flow.
-     * Each grid reads a window of cells above it, cells are pooled as windows
-     * reach them and cross-fade when their biome changes, and each grid keeps a
-     * local WeatherInstance following the cell overhead. The weather over any
-     * point of noise space can also be sampled, from its live cell or resolved
-     * exactly as that cell would be, so a map shows what every player sees.
-     * A globe has no wrap of its own, so its pattern repeats over a square
-     * as wide as its strip, far wider than any window, laid over the chart
-     * of the grid reading it: a cell's weather is the biome's where that
-     * chart lays the copy of the cell nearest the grid, on the cube. The
-     * weather over a column on any other day is worked out the same way, the
-     * flow carried back to that day (sampleWeatherAt), so a storm seen is the
-     * storm the world remembers. resolveTemperatureAt() is the air's own
+     * Owns the live weather pattern. The sky is divided into cells that slide
+     * across the world with the wind WeatherManager carries them on, each
+     * showing the weather of the air it is over. Each grid reads a window of
+     * cells above it, cells are pooled as windows reach them and cross-fade
+     * when their weather changes, and each grid keeps a local WeatherInstance
+     * following the cell overhead. A globe has no wrap
+     * of its own, so its cells repeat over a square as wide as its strip, far
+     * wider than any window, laid over the chart of the grid reading it: a
+     * cell's weather is that of the place where that chart lays the
+     * copy of the cell nearest the grid, on the cube, so every grid finds one
+     * weather in one place. The weather over a column on any other day is
+     * worked out the same way from that day's storms (sampleWeatherAt), so a
+     * storm seen is the storm the world remembers. The storms are laid out
+     * afresh as they move, and every grid keeps the air over its player,
+     * which its wind and temperature read. The first frame anybody stands on
+     * a planet waits for its climate, which travel has asked for beforehand. resolveTemperatureAt() is the air's own
      * temperature at a place, out of the sun: the grid's at sea level, warmed
      * or cooled by the place's biome and height.
      */
 
     // Internal
+    private ClimateManager climateManager;
     private WeatherManager weatherManager;
     private ClockManager clockManager;
+    private BiomeManager biomeManager;
     private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private TemperatureSystem temperatureSystem;
@@ -67,9 +76,13 @@ public class WeatherPatternManager extends ManagerPackage {
     private int resolveCursor;
     private long frameIndex;
 
+    // Storms
+    private StormFieldStruct stormFieldStruct;
+
     // Scratch
     private WeatherWindowStruct scratchWeatherWindowStruct;
     private GlobeFrameStruct globeFrameStruct;
+    private AirStruct cellAirStruct;
 
     // Internal \\
 
@@ -93,16 +106,22 @@ public class WeatherPatternManager extends ManagerPackage {
         this.temperatureSystem = create(TemperatureSystem.class);
         create(WeatherMapBufferSystem.class);
 
+        // Storms
+        this.stormFieldStruct = new StormFieldStruct();
+
         // Scratch
         this.scratchWeatherWindowStruct = new WeatherWindowStruct();
         this.globeFrameStruct = new GlobeFrameStruct();
+        this.cellAirStruct = new AirStruct();
     }
 
     @Override
     protected void get() {
 
+        this.climateManager = get(ClimateManager.class);
         this.weatherManager = get(WeatherManager.class);
         this.clockManager = get(ClockManager.class);
+        this.biomeManager = get(BiomeManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
     }
@@ -110,18 +129,23 @@ public class WeatherPatternManager extends ManagerPackage {
     @Override
     protected void update() {
 
-        if (!weatherManager.hasActiveWeatherPool())
+        if (!weatherManager.hasActiveWeatherPool() || worldStreamManager.getGrids().isEmpty())
             return;
+
+        climateManager.openClimate(worldManager.getActiveWorld());
 
         float deltaTime = internal.getDeltaTime();
 
         frameIndex++;
 
         resolveMapGeometry();
+        layStorms();
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
         Object[] elements = grids.elements();
         int gridCount = grids.size();
+
+        readAir(elements, gridCount);
 
         for (int i = 0; i < gridCount; i++)
             retainWindow((GridInstance) elements[i]);
@@ -140,10 +164,8 @@ public class WeatherPatternManager extends ManagerPackage {
                 ? create(WeatherInstance.class)
                 : freeCells.remove(freeCells.size() - 1);
 
-        float noisePercentile = sampleCellPercentile(cellX, cellZ);
-
-        weatherInstance.assignCell(cellKey, cellX, cellZ, noisePercentile);
-        weatherInstance.constructor(resolveCellWeather(cellX, cellZ, noisePercentile));
+        weatherInstance.assignCell(cellKey, cellX, cellZ);
+        weatherInstance.constructor(resolveCellWeather(cellX, cellZ));
 
         cellKey2WeatherInstance.put(cellKey, weatherInstance);
         activeCells.add(weatherInstance);
@@ -228,6 +250,44 @@ public class WeatherPatternManager extends ManagerPackage {
         return a;
     }
 
+    // Air \\
+
+    private void layStorms() {
+
+        double weatherDay = weatherManager.getWeatherDay();
+
+        if (!stormFieldStruct.holds(mapWorldHandle, weatherDay, WeatherSetting.CLIMATE_FIELD_DAYS))
+            climateManager.layStorms(mapWorldHandle, weatherDay, stormFieldStruct);
+    }
+
+    private void readAir(Object[] grids, int gridCount) {
+
+        boolean carried = false;
+
+        for (int i = 0; i < gridCount; i++) {
+
+            GridInstance gridInstance = (GridInstance) grids[i];
+
+            if (gridInstance.getWorldHandle() != mapWorldHandle)
+                continue;
+
+            long chunkCoordinate = gridInstance.getActiveCanonicalCoordinate();
+            WindInstance windInstance = gridInstance.getWindInstance();
+
+            climateManager.sampleAir(
+                    stormFieldStruct,
+                    Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + EngineSetting.HALF_CHUNK_SIZE,
+                    Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + EngineSetting.HALF_CHUNK_SIZE,
+                    windInstance.getAir());
+            windInstance.turnAir(gridInstance.getClockInstance().getNorthHeading());
+
+            if (!carried)
+                weatherManager.carryFlow(windInstance.getAirX(), windInstance.getAirZ());
+
+            carried = true;
+        }
+    }
+
     // Window \\
 
     public void resolveWindow(GridInstance gridInstance, WeatherWindowStruct weatherWindowStruct) {
@@ -306,20 +366,14 @@ public class WeatherPatternManager extends ManagerPackage {
             resolveCursor = (resolveCursor + 1) % size;
 
             WeatherInstance weatherInstance = activeCells.get(resolveCursor);
-            WeatherHandle weatherHandle = resolveCellWeather(weatherInstance.getCellX(), weatherInstance.getCellZ(),
-                    weatherInstance.getNoisePercentile());
+            WeatherHandle weatherHandle = resolveCellWeather(weatherInstance.getCellX(), weatherInstance.getCellZ());
 
             if (weatherHandle != weatherInstance.getWeatherHandle())
                 weatherInstance.beginWeatherTransition(weatherHandle);
         }
     }
 
-    private float sampleCellPercentile(int cellX, int cellZ) {
-        return weatherManager.sampleNoisePercentile((cellX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellSizeChunks,
-                (cellZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellSizeChunks);
-    }
-
-    private WeatherHandle resolveCellWeather(int cellX, int cellZ, float noisePercentile) {
+    private WeatherHandle resolveCellWeather(int cellX, int cellZ) {
 
         double worldXBlocks = wrap(
                 (cellX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellSizeBlocks
@@ -328,11 +382,17 @@ public class WeatherPatternManager extends ManagerPackage {
                 (cellZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellSizeBlocks
                 + weatherManager.getFlowOffsetZBlocks(), worldHeightBlocks);
 
-        long worldChunkCoordinate = Coordinate2Long.pack(
+        long chunkCoordinate = resolveGlobeChunk(Coordinate2Long.pack(
                 (int) Math.floor(worldXBlocks / EngineSetting.CHUNK_SIZE),
-                (int) Math.floor(worldZBlocks / EngineSetting.CHUNK_SIZE));
+                (int) Math.floor(worldZBlocks / EngineSetting.CHUNK_SIZE)));
 
-        return weatherManager.resolveWeather(resolveGlobeChunk(worldChunkCoordinate), noisePercentile);
+        climateManager.sampleAir(
+                stormFieldStruct,
+                Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + EngineSetting.HALF_CHUNK_SIZE,
+                Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + EngineSetting.HALF_CHUNK_SIZE,
+                cellAirStruct);
+
+        return weatherManager.resolveWeather(chunkCoordinate, cellAirStruct.getSeverity(), cellAirStruct.getBreeze());
     }
 
     private long resolveGlobeChunk(long patternChunk) {
@@ -418,53 +478,29 @@ public class WeatherPatternManager extends ManagerPackage {
             double visualTimeOfDay = gridInstance.getClockInstance().getVisualTimeOfDay();
 
             temperatureSystem.applyPlace(
-                    gridInstance, temperatureSystem.computeTemperature(weatherInstance, visualTimeOfDay), deltaTime);
+                    gridInstance, temperatureSystem.computeTemperature(
+                            weatherInstance, gridInstance.getWindInstance().getAir().getWarmth(), visualTimeOfDay),
+                    deltaTime);
         }
     }
 
     // Sampling \\
 
-    public WeatherHandle sampleNoiseWeather(double noiseXBlocks, double noiseZBlocks) {
+    public WeatherHandle sampleWeatherAt(
+            StormFieldStruct stormFieldStruct,
+            double worldXBlocks,
+            double worldZBlocks) {
 
-        int cellX = Math.floorMod((int) Math.floor(noiseXBlocks / cellSizeBlocks), worldCellCountX);
-        int cellZ = Math.floorMod((int) Math.floor(noiseZBlocks / cellSizeBlocks), worldCellCountZ);
-        WeatherInstance weatherInstance = cellKey2WeatherInstance.get(Coordinate2Long.pack(cellX, cellZ));
-
-        if (weatherInstance != null)
-            return weatherInstance.getWeatherHandle();
-
-        return resolveCellWeather(cellX, cellZ, sampleCellPercentile(cellX, cellZ));
-    }
-
-    public WeatherHandle sampleWeatherAt(double worldXBlocks, double worldZBlocks, double calendarDay) {
-
-        double flowSeconds = clockManager.resolveGameSecondsAt(calendarDay);
-        double offsetXBlocks = WeatherFlowUtility.resolveOffsetXBlocks(mapWorldHandle, flowSeconds);
-        double offsetZBlocks = WeatherFlowUtility.resolveOffsetZBlocks(mapWorldHandle, flowSeconds);
-        int cellX = Math.floorMod((int) Math.floor((worldXBlocks - offsetXBlocks) / cellSizeBlocks), worldCellCountX);
-        int cellZ = Math.floorMod((int) Math.floor((worldZBlocks - offsetZBlocks) / cellSizeBlocks), worldCellCountZ);
-        double cellWorldX = wrap((cellX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellSizeBlocks + offsetXBlocks,
-                worldWidthBlocks);
-        double cellWorldZ = wrap((cellZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellSizeBlocks + offsetZBlocks,
-                worldHeightBlocks);
+        AirStruct airStruct = climateManager.resolveAirIn(stormFieldStruct, worldXBlocks, worldZBlocks);
 
         return weatherManager.resolveWeatherInSeason(
-                Coordinate2Long.pack(
-                        (int) Math.floor(cellWorldX / EngineSetting.CHUNK_SIZE),
-                        (int) Math.floor(cellWorldZ / EngineSetting.CHUNK_SIZE)),
-                sampleCellPercentile(cellX, cellZ),
-                clockManager.getSeasonOfDay((long) Math.floor(calendarDay)));
-    }
-
-    public float samplePercentileAt(double worldXBlocks, double worldZBlocks, double calendarDay) {
-
-        double flowSeconds = clockManager.resolveGameSecondsAt(calendarDay);
-        double noiseX = worldXBlocks - WeatherFlowUtility.resolveOffsetXBlocks(mapWorldHandle, flowSeconds);
-        double noiseZ = worldZBlocks - WeatherFlowUtility.resolveOffsetZBlocks(mapWorldHandle, flowSeconds);
-
-        return sampleCellPercentile(
-                Math.floorMod((int) Math.floor(noiseX / cellSizeBlocks), worldCellCountX),
-                Math.floorMod((int) Math.floor(noiseZ / cellSizeBlocks), worldCellCountZ));
+                biomeManager.getBiome(
+                        mapWorldHandle, WorldWrapUtility.wrapAroundWorld(mapWorldHandle, Coordinate2Long.pack(
+                                (int) Math.floor(worldXBlocks / EngineSetting.CHUNK_SIZE),
+                                (int) Math.floor(worldZBlocks / EngineSetting.CHUNK_SIZE)))),
+                airStruct.getSeverity(), airStruct.getBreeze(),
+                clockManager.getSeasonOfDay(
+                        mapWorldHandle, (long) Math.floor(stormFieldStruct.getCalendarDay())));
     }
 
     // Temperature \\
@@ -480,6 +516,10 @@ public class WeatherPatternManager extends ManagerPackage {
             float[] baseTemperatures,
             float[] temperatureVariances) {
         temperatureSystem.sampleClimate(yearProgress, index, baseTemperatures, temperatureVariances);
+    }
+
+    public float resolveSeaLevelTemperature(WorldHandle worldHandle) {
+        return temperatureSystem.resolveSeaLevelTemperature(worldHandle);
     }
 
     public float resolveMeanTemperatureAt(

@@ -38,6 +38,7 @@ class NpcSpeechBranch extends BranchPackage {
     private IntentManager intentManager;
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcLifeBranch npcLifeBranch;
+    private NpcManager npcManager;
     private ProgressionManager progressionManager;
 
     // Speech
@@ -66,6 +67,7 @@ class NpcSpeechBranch extends BranchPackage {
         this.intentManager = get(IntentManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
+        this.npcManager = get(NpcManager.class);
         this.progressionManager = get(ProgressionManager.class);
     }
 
@@ -101,6 +103,7 @@ class NpcSpeechBranch extends BranchPackage {
     private void greet(int resident, long window) {
 
         if (!npcTableStruct.isBarkDue(resident) || npcTableStruct.isFallen(resident)
+                || !npcTableStruct.isPlaced(resident)
                 || npcTableStruct.isTalking(resident)
                 || !npcTableStruct.getMind(resident).isPeaceful())
             return;
@@ -144,6 +147,7 @@ class NpcSpeechBranch extends BranchPackage {
         dialogueExchangeInstance.begin((npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity()
                 ^ entityInstance.getConductHandle().getIdentity() ^ (intentID * EntitySetting.NPC_SPEECH_SALT))
                 + npcLifeBranch.resolveWindow(EntitySetting.NPC_BARK_CHECK_SECONDS) * EntitySetting.NPC_WINDOW_MIX);
+        npcManager.brief(resident, entityInstance, dialogueExchangeInstance);
         dialogueManager.react(
                 dialogueExchangeInstance, npcTableStruct.getEntityInstance(resident), entityInstance, intentID,
                 EngineSetting.REGISTRY_RESERVED_ID);

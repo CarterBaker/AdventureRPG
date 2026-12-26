@@ -25,14 +25,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class BlockPieceBranch extends BranchPackage {
 
     /*
-     * Builds the block piece of a breakable block: the small item a broken
-     * sub-block becomes, a cube BLOCK_PIECE_SIZE sub-voxels wide drawn with
-     * the block's item texture, stacking up to BLOCK_PIECE_STACK_SIZE. A piece
-     * only ever lives in a container; in the world it is a sub-block again.
-     * A content piece — the ore, rock or root a whole block hands out in
-     * place of its own pieces — is built the same way from the content's
-     * item texture, but builds nothing back. Every model is generated here
-     * and registered as a mesh under the piece's own item name.
+     * Builds the block piece of a breakable block: the small item a broken sub-block becomes, a cube BLOCK_PIECE_SIZE
+     * sub-voxels wide drawn with the block's item texture, stacking up to BLOCK_PIECE_STACK_SIZE. A piece only ever
+     * lives in a container; in the world it is a sub-block again. A content piece — the ore, rock or root a whole block
+     * hands out in place of its own pieces — is built the same way from the content's item texture, but builds nothing
+     * back. Every model is generated here and registered as a mesh under the piece's own item name.
      */
 
     // Internal
@@ -126,7 +123,12 @@ class BlockPieceBranch extends BranchPackage {
                 ItemSetting.ITEM_PLANTS_NONE,
                 ItemSetting.ITEM_SOWS_NONE,
                 ItemSetting.ITEM_NURTURES_NONE,
-                ItemStation.NONE);
+                ItemStation.NONE,
+                ItemSetting.BLOCK_PIECE_VALUE,
+                ItemSetting.ITEM_COIN_NONE,
+                new ObjectArrayList<>(),
+                null,
+                ItemSetting.ITEM_CLAIM_NONE);
 
         ItemDefinitionHandle itemDefinitionHandle = create(ItemDefinitionHandle.class);
 
