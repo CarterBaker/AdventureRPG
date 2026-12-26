@@ -28,6 +28,7 @@ import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightRend
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightSystem;
 import application.bootstrap.soundpipeline.soundmanager.AmbienceSoundSystem;
 import application.bootstrap.soundpipeline.soundmanager.SoundListenerSystem;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleShieldSystem;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleSystem;
 import application.bootstrap.weatherpipeline.cloudmanager.WeatherSystem;
 import application.bootstrap.weatherpipeline.precipitationmanager.PrecipitationSystem;
@@ -80,6 +81,7 @@ public class RuntimeContext extends ContextPackage {
         create(FallingLeafSystem.class);
         create(BubbleSystem.class);
         create(WaterfallSpraySystem.class);
+        create(VehicleShieldSystem.class);
         create(PuffSystem.class);
         create(SquintSystem.class);
         create(ThermalSystem.class);

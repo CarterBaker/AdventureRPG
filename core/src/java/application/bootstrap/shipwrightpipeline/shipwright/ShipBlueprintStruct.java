@@ -15,24 +15,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruct> {
 
     /*
-     * A vehicle as it is drawn at the drafting table, everything its file keeps, the category it is drawn and built as,
-     * the style it is dressed in and the designs laid on its sails and its flag. A ship is a stack of decks from the
-     * bottom up, each drawn as its outline: how many octants it reaches out from the centre line at every octant along
-     * the sheet, on each side, drawn mirrored to both sides or, as a porch, to one. The waist is cut through a deck's
-     * floor octant by octant and a roof laid over its open floor the same way, each kept sorted, every octant with its
-     * mirror or alone. Walls, half walls, railings, lips, doors, windows, hatches, grates, glass floors, gun platforms,
-     * stairs, ladders, boarding ladders and furniture stand on a deck at an octant along the length and across the full
-     * breadth, never mirrored, each packed through ShipCellUtility with its deck as its level; walls, half walls,
-     * railings and lips are kept sorted and a place holds at most one of them. Every drive (inboard and outboard
-     * motors, fans and the envelope) stands on a deck the same way, kept sorted by kind. The helm, the console and the
-     * capstan are one placement each, and masts stand on the centre line kept from the stern forward. Copied whole for
-     * undo; every list writes in a fixed order, so saving an unchanged blueprint writes the same bytes.
+     * A vehicle as it is drawn at the drafting table, everything its file keeps, the style it is dressed in and the
+     * designs laid on its sails and its flag. A ship is a stack of decks from the bottom up, each drawn as its outline:
+     * how many octants it reaches out from the centre line at every octant along the sheet, on each side, drawn
+     * mirrored to both sides or, as a porch, to one. The waist is cut through a deck's floor octant by octant and a
+     * roof laid over its open floor the same way, each kept sorted, every octant with its mirror or alone. Walls, half
+     * walls, railings, lips, doors, windows, hatches, grates, glass floors, gun platforms, stairs, ladders, boarding
+     * ladders and furniture stand on a deck at an octant along the length and across the full breadth, never mirrored,
+     * each packed through ShipCellUtility with its deck as its level; walls, half walls, railings and lips are kept
+     * sorted and a place holds at most one of them. Every drive (inboard and outboard motors, fans and the envelope)
+     * stands on a deck the same way, kept sorted by kind. The helm, the console and the capstan are one placement each,
+     * and masts stand on the centre line kept from the stern forward. Copied whole for undo; every list writes in a
+     * fixed order, so saving an unchanged blueprint writes the same bytes. What it is, a ship, an airship or a
+     * spaceship, is never kept: it is worked out from its masts, its envelope and its thrusters.
      */
 
     // Identity
     private String shipName;
     private String displayName;
-    private VehicleCategory category;
 
     // Style
     private String styleName;
@@ -87,7 +87,6 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         // Identity
         this.shipName = ShipwrightSetting.SHIP_NAME_NONE;
         this.displayName = ShipwrightSetting.SHIP_NAME_NONE;
-        this.category = VehicleCategory.SHIP;
 
         // Style
         this.styleName = ShipwrightSetting.SHIP_STYLE_AS_BUILT;
@@ -158,7 +157,6 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
         // Identity
         this.shipName = otherShipBlueprintStruct.shipName;
         this.displayName = otherShipBlueprintStruct.displayName;
-        this.category = otherShipBlueprintStruct.category;
 
         // Style
         this.styleName = otherShipBlueprintStruct.styleName;
@@ -227,25 +225,6 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     @Override
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
-    }
-
-    public void setCategory(VehicleCategory category) {
-
-        this.category = category;
-
-        for (int i = 0; i < machines.length; i++)
-            if (!ShipMachine.VALUES[i].fits(category))
-                machines[i].clear();
-
-        for (int i = 0; i < ShipClimb.VALUES.length; i++)
-            if (!ShipClimb.VALUES[i].fits(category))
-                getClimbs(ShipClimb.VALUES[i]).clear();
-
-        if (!category.isSailed())
-            masts.clear();
-
-        if (!category.isOpenDecked())
-            this.capstan = ShipwrightSetting.SHIP_CELL_NONE;
     }
 
     public void setStyleName(String styleName) {
@@ -697,7 +676,17 @@ public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruc
     }
 
     public VehicleCategory getCategory() {
-        return category;
+
+        if (!getMachines(ShipMachine.ENVELOPE).isEmpty())
+            return VehicleCategory.AIRSHIP;
+
+        return getMachines(ShipMachine.THRUSTER).isEmpty() || !masts.isEmpty() || hasCapstan()
+                ? VehicleCategory.SHIP
+                : VehicleCategory.SPACESHIP;
+    }
+
+    public boolean hasLift() {
+        return !getMachines(ShipMachine.ENVELOPE).isEmpty() || !getMachines(ShipMachine.THRUSTER).isEmpty();
     }
 
     public String getStyleName() {

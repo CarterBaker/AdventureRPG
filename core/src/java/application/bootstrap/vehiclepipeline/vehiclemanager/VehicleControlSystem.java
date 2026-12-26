@@ -198,7 +198,6 @@ public class VehicleControlSystem extends SystemPackage {
                 origin,
                 direction,
                 blockCastStruct.isHit() ? blockCastStruct.getDistance() : reach,
-                true,
                 vehicleCastStruct);
 
         if (!vehicleCastStruct.isPartHit())

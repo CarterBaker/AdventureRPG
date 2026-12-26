@@ -1146,8 +1146,18 @@ One line per session that changed this file: the date, what was added or removed
   (hammer, saw, tongs, knife), `Substances`, `Particles`, `Deeds`, `Skills`, the shops `Smith`, `GeneralStore` and
   `Draughtsman`, both `Smithy` constructs, `menus/Inventory.arpg` and the schemas `Items` and `Recipes`. Removed the
   snow puff's shader and material, which `Puff` replaced.
+- 2026-12-26: Ship looks and shields. Redrew the textures `WhitePlastic`, `OrangePlastic`, `Aluminium`, `Brass` and
+  `HeatTile` smooth and seamless in place of their tiled look, added `BlackPlastic`, `RedPlastic`, `BluePlastic`,
+  `YellowPlastic`, `Carbon`, `GoldFoil`, `CandyStripe`, `HazardStripe` and `NightSky` in `textures/items/standard/`, all
+  with their baked files, added ten ship styles and filled every slot of the other seven, and added the shield's flare
+  (`materials/vehicles/ShieldMaterial`, `shaders/vehicles/shield/`) and its cue `soundcues/ships/ShieldHit` over a sound
+  of the owner's; removed `ShieldGlow`. The parts decide what a ship is: the Kind tab left `menus/Shipwright.arpg`, the
+  kind left `schemas/Vehicles.arpg`, the ready-made vehicles and the owner's `AirshipBase` (which has its inboard motor
+  back), `GalleonBase` and `RaftBase`, and the recipes `AirShips` and `StarShips` unlock no kinds.
+- 2026-12-26: Named the universe. `universes/Universe.arpg` became `universes/Delta14D.arpg`, its contents unchanged, at
+  the owner's word.
 
-## Textures and Sprites (3027 files)
+## Textures and Sprites (3045 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -1713,9 +1723,11 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `BlackGravel`: A
 - `BlackMarble`: A
 - `BlackMud`: A
+- `BlackPlastic`: A, rough
 - `BlackSand`: A
 - `BlueClay`: A
 - `BlueIce`: A
+- `BluePlastic`: A, rough
 - `Bluestone`: A
 - `BlushwoodBark`: A
 - `BlushwoodGrain`: A
@@ -1733,7 +1745,9 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `CalcareousOoze`: A
 - `Calcite`: A
 - `Caliche`: A
+- `CandyStripe`: A, rough
 - `Canvas`: A
+- `Carbon`: A, rough
 - `CarnalliteOre`: A
 - `CarnelianOre`: A
 - `CarnotiteOre`: A
@@ -1818,6 +1832,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Gold`: A
 - `GoldenSand`: A
 - `GoldenSandstone`: A
+- `GoldFoil`: A, m, rough
 - `GoldOre`: A
 - `Granite`: A
 - `GraniteScree`: A
@@ -1835,6 +1850,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `GypsumRock`: A
 - `Halite`: A
 - `Hardpan`: A
+- `HazardStripe`: A, rough
 - `HazelBark`: A
 - `HazelGrain`: A
 - `HazelHeartwood`: A
@@ -1940,6 +1956,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `MycelialEarth`: A
 - `Nickel`: A
 - `NickelOre`: A
+- `NightSky`: A, e, rough
 - `NitratineOre`: A
 - `NitrogenSnow`: A
 - `NoduleBed`: A
@@ -2007,6 +2024,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `RedGranite`: A
 - `RedGravel`: A
 - `RedMud`: A
+- `RedPlastic`: A, rough
 - `RedRoofTile`: A
 - `RedSand`: A
 - `RedSandstone`: A
@@ -2054,7 +2072,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Serpentinite`: A
 - `Shale`: A
 - `ShellSand`: A
-- `ShieldGlow`: A, e
 - `Shingle`: A
 - `ShipGlass`: A
 - `SideriteOre`: A
@@ -2123,6 +2140,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `WillowHeartwood`: A
 - `WollastoniteOre`: A
 - `XenotimeOre`: A
+- `YellowPlastic`: A, rough
 - `Zinc`: A
 - `ZincOre`: A
 - `ZirconOre`: A
@@ -2509,7 +2527,7 @@ One folder a planet, `Jupiter`, `Luna`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `
 `Venus`, each holding `Map_1` to `Map_6` and `Overview`, and all but `Jupiter` and `Saturn` also `Height_1` to `Height_6`.
 `TerraArcana`'s are the former `assets/worlds/TerraArcana` and `TerraArcana_Height` cut into their six faces.
 
-## Shaders (265 files)
+## Shaders (267 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2771,6 +2789,10 @@ One folder a planet, `Jupiter`, `Luna`, `Mars`, `Mercury`, `Neptune`, `Pluto`, `
 `BlitShader.fsh`, `BlitShader.vsh`, `PlanarPassShader.vsh`, `ScreenPassShader.vsh`, `UniformColorShader.fsh`,
 `VertexColorShader.fsh`, `ViewRectShader.vsh`
 
+### `assets/shaders/vehicles/shield/`
+
+`ShieldShader.fsh`, `ShieldShader.vsh`
+
 ### `assets/shaders/vitality/`
 
 `VitalityShader.fsh`
@@ -2919,7 +2941,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (5160 files)
+## Data Files (5173 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3962,6 +3984,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `BlitMaterial.arpg`
 
+### `assets/materials/vehicles/`
+
+`ShieldMaterial.arpg`
+
 ### `assets/materials/vitality/`
 
 `VitalityMaterial.arpg`
@@ -4531,6 +4557,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `BlitShader.arpg`
 
+### `assets/shaders/vehicles/shield/`
+
+`ShieldShader.arpg`
+
 ### `assets/shaders/vitality/`
 
 `VitalityShader.arpg`
@@ -4545,7 +4575,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/shipstyles/`
 
-`Aeronaut.arpg`, `Corsair.arpg`, `ManOfWar.arpg`, `Merchantman.arpg`, `Moonliner.arpg`, `Orbiter.arpg`, `Skyliner.arpg`
+`Aeronaut.arpg`, `CandyCane.arpg`, `Corsair.arpg`, `DockHand.arpg`, `GhostShip.arpg`, `ManOfWar.arpg`,
+`Merchantman.arpg`, `MoonLander.arpg`, `Moonliner.arpg`, `NightRaider.arpg`, `Orbiter.arpg`, `RoyalBarge.arpg`,
+`Skyliner.arpg`, `Starliner.arpg`, `StarryNight.arpg`, `Toybox.arpg`, `TreeHouse.arpg`
 
 ### `assets/shops/`
 
@@ -4615,7 +4647,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/soundcues/ships/`
 
 `Anchor.arpg`, `Door.arpg`, `Ground.arpg`, `Helm.arpg`, `Hull.arpg`, `Launch.arpg`, `Rigging.arpg`, `SailHoist.arpg`,
-`Sails.arpg`, `SailSet.arpg`, `Wake.arpg`
+`Sails.arpg`, `SailSet.arpg`, `ShieldHit.arpg`, `Wake.arpg`
 
 ### `assets/soundcues/shipwright/`
 
@@ -4960,7 +4992,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/universes/`
 
-`Universe.arpg`
+`Delta14D.arpg`
 
 ### `assets/vehicles/`
 

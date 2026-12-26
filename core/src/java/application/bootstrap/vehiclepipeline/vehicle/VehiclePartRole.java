@@ -12,7 +12,7 @@ public enum VehiclePartRole {
      * cables run. A motor's blades spin about their axle at its pivot and drive the vehicle forward while it runs, and
      * an envelope lifts it by the gas it holds. A thruster is a nozzle, pushing the vehicle by the area it opens
      * astern; its pivot is the middle of its mouth. A gravity drive gives everyone aboard their weight wherever it
-     * flies, life support fills the shield with air, a shield generator raises the bubble round the vehicle, and
+     * flies, life support fills the shield with air, a shield generator raises the shield round the vehicle, and
      * landing gear folds down about its pivot to stand on. A navigation table shows the heavens over it, and a laser
      * turns about its pivot to where it is aimed. A flag, like a sail, is cloth. A door, a hatch, a port lid or a ramp
      * needs a pivot and an axis, the hinge it swings open about, and a portcullis, such as a row of port lids, lifts
@@ -38,7 +38,6 @@ public enum VehiclePartRole {
     GRAVITY_DRIVE(true, false, false, VehiclePartMotion.STATIC, VehiclePartControl.NONE, false),
     LIFE_SUPPORT(true, false, false, VehiclePartMotion.STATIC, VehiclePartControl.NONE, false),
     SHIELD(true, false, false, VehiclePartMotion.STATIC, VehiclePartControl.NONE, false),
-    BUBBLE(false, false, false, VehiclePartMotion.BUBBLE, VehiclePartControl.NONE, false),
     LANDING_GEAR(false, false, false, VehiclePartMotion.LEG, VehiclePartControl.NONE, false),
     NAVIGATION(true, false, false, VehiclePartMotion.STATIC, VehiclePartControl.CHART, false),
     LASER(false, false, false, VehiclePartMotion.AIM, VehiclePartControl.NONE, false),

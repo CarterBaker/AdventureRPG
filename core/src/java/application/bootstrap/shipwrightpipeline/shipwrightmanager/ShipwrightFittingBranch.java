@@ -592,10 +592,10 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         shipwrightDriveBranch.addMachines(shipBlueprintStruct, shipLayoutStruct);
 
-        if (!shipBlueprintStruct.getCategory().isFlying())
+        if (!shipLayoutStruct.isFlying() || !shipBlueprintStruct.getMasts().isEmpty())
             addRudder(shipLayoutStruct);
 
-        if (!shipBlueprintStruct.getCategory().isFlying() || shipBlueprintStruct.hasCapstan())
+        if (!shipLayoutStruct.isFlying() || shipBlueprintStruct.hasCapstan())
             addAnchors(shipLayoutStruct);
 
         shipwrightSpaceBranch.addRamps(shipLayoutStruct);

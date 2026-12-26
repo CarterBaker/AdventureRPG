@@ -118,13 +118,12 @@ public class VehicleCargoSystem extends SystemPackage {
                 origin,
                 direction,
                 maxDistance,
-                true,
                 vehicleCastStruct);
 
         return vehicleCastStruct.isHit();
     }
 
-    public boolean castSolid(
+    public boolean castStrike(
             WorldHandle worldHandle,
             long chunkCoordinate,
             Vector3 origin,
@@ -132,7 +131,7 @@ public class VehicleCargoSystem extends SystemPackage {
             float maxDistance,
             VehicleCastStruct outVehicleCastStruct) {
 
-        vehicleCastSystem.cast(worldHandle, chunkCoordinate, origin, direction, maxDistance, false,
+        vehicleCastSystem.castStrike(worldHandle, chunkCoordinate, origin, direction, maxDistance,
                 outVehicleCastStruct);
 
         return outVehicleCastStruct.isHit();

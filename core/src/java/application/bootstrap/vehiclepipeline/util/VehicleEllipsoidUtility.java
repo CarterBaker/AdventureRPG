@@ -10,7 +10,7 @@ public class VehicleEllipsoidUtility extends EngineUtility {
 
     /*
      * Lays a smooth ellipsoid of flat quads into a vehicle part, long along the vehicle, in rings from stern to bow:
-     * the skin of an envelope full of gas and the bubble a shield raises. Every quad faces the axis it leans to most,
+     * the skin of an envelope full of gas. Every quad faces the axis it leans to most,
      * the way its texture is laid across it.
      */
 

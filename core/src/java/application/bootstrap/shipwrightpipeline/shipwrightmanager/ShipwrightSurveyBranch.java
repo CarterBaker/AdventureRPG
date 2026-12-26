@@ -26,8 +26,8 @@ class ShipwrightSurveyBranch extends BranchPackage {
      * below the waterline is a faster ship here and at sea alike — worked out for a fair breeze and for a gale. Its
      * reserve is how much more sea its hull displaces sunk to its sill than it weighs. Its stability is how far it can
      * be heeled, a few degrees at a time, and still be pushed back upright by the very lumps the sea lifts it by, so a
-     * ship too tall or too narrow for what it carries capsizes here as surely as it will once launched.
-     * An airship or a spaceship is surveyed for what lifts it instead: the gas it holds, the weight its thrusters could
+     * ship too tall or too narrow for what it carries capsizes here as surely as it will once launched. A ship with an
+     * envelope or thrusters is surveyed for what lifts it instead: the gas it holds, the weight its thrusters could
      * bear alone, and whether its hull is closed all round.
      */
 
@@ -63,12 +63,12 @@ class ShipwrightSurveyBranch extends BranchPackage {
         float length = resolveLength(shipBlueprintStruct);
         float beam = resolveBeam(shipBlueprintStruct);
 
-        if (shipBlueprintStruct.getCategory().isFlying()) {
+        if (shipBlueprintStruct.hasLift()) {
             shipSurveyStruct.set(
-                    triangles, 0f, 0f, shipLayoutStruct.getMass(), 0f, length, beam, 0f, 0f, 0f, 0f, 0, 0f);
+                    triangles, 0f, 0f, shipLayoutStruct.getMass(), 0f, length, beam, 0f, 0f, 0f, 0f,
+                    shipLayoutStruct.getSailCount(), 0f);
             shipSurveyStruct.setFlight(
-                    VehicleLiftUtility.resolveGasVolume(parts) * ShipwrightSetting.DEFAULT_VEHICLE_ENVELOPE_LIFT,
-                    VehicleLiftUtility.resolveThrust(parts) / PhysicsSetting.GRAVITY_FORCE,
+                    resolveGasLift(parts), resolveThrustLift(parts),
                     vehicleManager.isAirtight(parts, shipLayoutStruct.getCargoBoxes()));
             return;
         }
@@ -102,6 +102,21 @@ class ShipwrightSurveyBranch extends BranchPackage {
                 resolveStableDegrees(vehicleHullStruct),
                 shipLayoutStruct.getSailCount(),
                 (float) Math.toDegrees(vehicleHullStruct.getEntryAngle()));
+    }
+
+    // Lift \\
+
+    boolean isLifted(ShipLayoutStruct shipLayoutStruct) {
+        return resolveGasLift(shipLayoutStruct.getParts()) + resolveThrustLift(shipLayoutStruct.getParts())
+                > shipLayoutStruct.getMass();
+    }
+
+    private static float resolveGasLift(ObjectArrayList<VehiclePartStruct> parts) {
+        return VehicleLiftUtility.resolveGasVolume(parts) * ShipwrightSetting.DEFAULT_VEHICLE_ENVELOPE_LIFT;
+    }
+
+    private static float resolveThrustLift(ObjectArrayList<VehiclePartStruct> parts) {
+        return VehicleLiftUtility.resolveThrust(parts) / PhysicsSetting.GRAVITY_FORCE;
     }
 
     // Stability \\

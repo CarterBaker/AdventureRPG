@@ -19,7 +19,8 @@ class VehicleLaserBranch extends BranchPackage {
     /*
      * A vehicle's lasers. Every one of them turns to where whoever holds the helm looks, as far as its mount lets it,
      * and all fire together, then gather their charge again. A beam runs straight until it meets the ground, a
-     * creature or another vehicle: it burns the creature, and a vehicle takes it on its shield before its hull. Beams
+     * creature or another vehicle: it burns the creature, bursts on a raised shield, and hurts a hull that
+     * has none. Beams
      * are drawn as light for the short while they last.
      */
 
@@ -36,6 +37,7 @@ class VehicleLaserBranch extends BranchPackage {
 
     // Scratch
     private Vector3 aimScratch;
+    private Vector3 strikeScratch;
 
     // Internal \\
 
@@ -48,6 +50,7 @@ class VehicleLaserBranch extends BranchPackage {
 
         // Scratch
         this.aimScratch = new Vector3();
+        this.strikeScratch = new Vector3();
     }
 
     @Override
@@ -125,7 +128,10 @@ class VehicleLaserBranch extends BranchPackage {
             return combatManager.getTargetDistance();
         }
 
-        if (vehicleCastStruct.isHit())
+        if (vehicleCastStruct.isShieldHit())
+            vehicleShieldBranch.strikeShield(vehicleCastStruct.getVehicleInstance(), chunkCoordinate,
+                    strikeScratch.set(direction).multiply(reach).add(origin), blow);
+        else if (vehicleCastStruct.isHit())
             vehicleShieldBranch.strike(vehicleCastStruct.getVehicleInstance(), blow);
 
         return reach;

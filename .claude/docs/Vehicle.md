@@ -9,10 +9,8 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 ## 1. Principles
 
 - **A ship is a vehicle.** Cars, ships, airships and spaceships are one kind of thing: one format, one folder, one
-  loader, one runtime. A vehicle's `category` (`VehicleCategory`) says what it is: `ship`, `airship` or `spaceship`,
-  picked first on the table's Kind tab (section 2a).
-- **One or the other.** An airship is not a boat with a balloon on it: it carries no sail, no rudder and no screw. What
-  a kind may carry is data on `VehicleCategory` and `ShipMachine`, never a branch somewhere.
+  loader, one runtime. What is fitted decides what a ship is and what it can do; nobody picks a kind (section 2a).
+- **One or the other.** An airship is not a boat with a balloon on it: it has masts or an envelope, never both.
 - **No vehicle is written by hand.** Every vehicle is drawn at the drafting table and compiled into parts. The editor
   draws the game's own vehicles; the player draws theirs in the game. There is no hand-authored part list format.
 - **The editor and the game share one table.** The same session, edit, compile and menu code runs in the editor's
@@ -30,7 +28,7 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 | The editor | `assets/vehicles/<Name>.arpg`, through the Info Panel | `<Name>`, its path below `vehicles/` |
 | The player | `Documents/My Games/AdventureRPG/Saves/Vehicles/<Name>.arpg` | `saved/<Name>` |
 
-- The file is the `Vehicles` schema: `display_name`, `category`, `style` (the ship style it is dressed in, empty for as
+- The file is the `Vehicles` schema: `display_name`, `style` (the ship style it is dressed in, empty for as
   built), `sail_design` and `flag_design` (the design laid on its sails and its flag, a design's tile name, empty for
   plain cloth), `decks` (each `start`, `outline`, an optional `port_outline` written only where the sides differ,
   `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`,
@@ -50,21 +48,32 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 
 ---
 
-## 2a. The three kinds
+## 2a. What is fitted decides what a ship is
 
-| Kind | Held up by | Driven by | Never carries | Hull |
-|---|---|---|---|---|
-| Ship | The sea | Sails, inboard and outboard motors, fans | Envelope, thrusters and every space machine | Open decks, bulwarks, bowsprit, ballast |
-| Airship | An envelope of gas, thrusters, or both | Fans, thrusters | Sails, masts, rudder, screws | Open decks and bulwarks, no ballast |
-| Spaceship | Thrusters | Thrusters | Sails, masts, rudder, screws, envelope, fans | Closed all round, glazed flush, lofted round |
+Nobody picks a kind (owner's rule: the things put on a ship determine what it can and cannot do). `VehicleCategory` is
+worked out from the parts (`ShipBlueprintStruct.getCategory`), never stored, and used for the hull's shape and for
+grouping names in a list.
 
-- **Picking a kind takes down what the new kind cannot carry**, as one change that undo gives back.
+| Fitted | Turns out | Hull |
+|---|---|---|
+| Neither envelope nor thruster | Ship: the sea holds it up | Open decks, bulwarks, bowsprit, ballast |
+| An envelope | Airship: gas holds it up, thrusters may help | Open decks and bulwarks, no ballast |
+| Thrusters, with no mast, envelope or capstan | Spaceship: thrusters hold it up | Closed all round, glazed flush, lofted round |
+| Thrusters beside a mast or a capstan | Ship that flies: masts, sails and open decks kept | Open decks and bulwarks, no ballast |
+
+- **Masts or an envelope, one or the other**: the table refuses the second and says which to take down. Everything else
+  fits every ship. A ramp alone asks for something that lifts, as it opens on the ground.
+- **It flies when it can.** A ship with an envelope or thrusters that bear its own weight is laid out as a flying one.
+  An open-decked ship too heavy for what lifts it is laid out as a boat and floats; a spaceship too heavy for its
+  thrusters cannot be saved.
+- **Ships saved before this** need nothing done to them: their parts say what they are. One holding both masts and an
+  envelope keeps both.
 - **Lofted hulls.** Between two decks of a spaceship, each drawn in one piece and no more than `SHIP_LOFT_MAX_OCTANTS`
   apart in length or breadth, the side follows a quarter of an ellipse from the lower outline to the upper, all the way
   round. Round decks therefore make a saucer, and a long hull rounds its nose and stern up into its roof. A wing or a
   fin, drawn far wider or shorter than the deck beside it, keeps straight sides. It is still built of half-block steps;
   the engine has no smooth-skinned hull.
-- **Leaving the sky** is open to an airship and a spaceship alike. Either needs two things: thrusters that bear its
+- **Leaving the sky** is open to any ship that flies. It needs two things: thrusters that bear its
   whole weight (gas is no help where there is no air), and air for whoever steers it: a hull that is **closed**, or a
   **shield filled by life support**. So a wooden balloon ship with thrusters, a shield and life support reaches Mars
   with its deck open, and a shuttle does it with neither, because its cabin is shut.
@@ -87,11 +96,10 @@ like everything else. The **water gauge** in the sheet's aft margin shows where 
 empty when the deck stands clear of the water, full when the whole deck lies under it, and filled as far up as the
 waterline crosses it.
 
-The catalogue has six tabs; each lists the options of several tools, and every tool works as described below.
+The catalogue has five tabs; each lists the options of several tools, and every tool works as described below.
 
 | Tab | Options (by section) |
 |---|---|
-| Kind | Ship, Airship, Spaceship |
 | Hull | Deck, Porch, Waist, Side waist, Roof, Side roof |
 | Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm, Console & Capstan · Drives: Inboard motor, Outboard motor, Fan, Envelope, Thruster, Landing gear · Space & Flight: Life support, Shield generator, Gravity drive, Navigation table, Laser turret · Stairs, Ladders & Ramps: Staircase, Ladder, Boarding ladder, Ramp |
 | Styles | As built, then every ship style kept (`assets/shipstyles/`) |
@@ -247,28 +255,28 @@ Rules the compile enforces (the change is refused with the reason shown when it 
   (section 5), not built.
 - **The helm or the console.** A ship is steered from one place: the wheel, or a powered **console** (a pedestal
   with a slanted desk, 1 × 2 octants on open floor). Setting one down while the other stands is refused. A ship
-  carrying any machine, and every airship and spaceship, must be steered from a console to be saved.
+  carrying any machine must be steered from a console to be saved.
 - **Drives** (Fittings tab, Drives section), each run from the console:
-  - **Inboard motor** (boats): an engine on the bottom deck's open floor (2 × 2) turning a screw under the stern, just
+  - **Inboard motor**: an engine on the bottom deck's open floor (2 × 2) turning a screw under the stern, just
     aft of the rudder; up to `SHIP_MAX_SCREWS`, the second and third screws either side of the first.
-  - **Outboard motor** (boats): a small propeller hung over an open deck's outermost octant, facing outboard: its head
+  - **Outboard motor**: a small propeller hung over an open deck's outermost octant, facing outboard: its head
     on the deck, an arm out to a shaft hanging clear of the widest the side reaches below, down to the keel.
-  - **Fan**: a great airscrew on a pylon (`SHIP_FAN_PYLON_OCTANTS` high) on 2 × 2 of open deck under the sky, for a
-    boat or an airship.
+  - **Fan**: a great airscrew on a pylon (`SHIP_FAN_PYLON_OCTANTS` high) on 2 × 2 of open deck under the sky.
   - **Envelope** (one to a ship): set down as its mooring post on 2 × 2 of the top deck's open floor; the gas bag is
     built over everything aboard, the tallest mast included (`SHIP_ENVELOPE_CLEARANCE`), as long and broad as shares of
     the hull, a smooth ellipsoid of quads (`SHIP_ENVELOPE_RINGS` by `SHIP_ENVELOPE_SEGMENTS`) centred over its post, and
     tethered to the edge of the highest deck under it either side by at least two pairs of ropes (four points), more as
-    it is longer. It is weighed by its skin alone. For an airship only.
+    it is longer. It is weighed by its skin alone. Never on a ship with masts.
   - **Thruster**: an engine on 2 × 2 of any deck's open floor, its duct run aft to a nozzle that flares out through the
     stern at that height. It pushes by the area of its mouth (`FLIGHT_NOZZLE_PRESSURE`) and turns that push whichever
     way the ship needs, up included. Two may not share a nozzle's place.
-- **Space and flight machines** (Fittings tab, Space & Flight section), for airships and spaceships, one of each to a
-  ship but for landing gear and lasers:
+- **Space and flight machines** (Fittings tab, Space & Flight section), for any ship, one of each to a ship
+  but for landing gear and lasers:
   - **Landing gear**: a leg folded into the bottom deck's open floor, let down by itself near the ground.
   - **Gravity drive**: everyone aboard weighs what they do at home wherever the ship goes. Without one they float.
   - **Life support**: fills the shield with air. It does nothing for a closed hull, which keeps its own.
-  - **Shield generator**: a bubble round the whole ship that holds the air in and takes blows before the hull does.
+  - **Shield generator**: a shield round the whole ship, unseen until something hits it, that holds the air in and takes
+    blows before the hull does (section 5c).
   - **Navigation table**: a round table that throws the heavens above it in light (section 5b). Set it before the
     helm.
   - **Laser turret**: on open floor under the sky, fired from the console (section 5c).
@@ -279,8 +287,8 @@ Rules the compile enforces (the change is refused with the reason shown when it 
 - **Facings.** A placement's quarter turn is the way it faces on the sheet: a cannon facing starboard points its
   muzzle to starboard, and a door or window faces across the wall it is cut through.
 - **Saving needs** a name, a buildable ship within the triangle limit, a **helm or a console** (a **console** when it
-  carries machines) and, for a boat, a **capstan** (it weighs the anchors). An airship with a capstan carries anchors; a
-  spaceship has neither. A kind that flies must bear its own weight to be saved.
+  carries machines) and, for a ship nothing lifts, a **capstan** (it weighs the anchors). Any ship with a capstan
+  carries anchors. A spaceship must bear its own weight to be saved.
 - **The test ship** is `assets/vehicles/Galleon.arpg`: a large Spanish galleon of seven decks (hold, orlop, lower gun
   deck, main deck, quarterdeck and forecastle, poop, poop royal), four masts, thirty guns each behind its own lidded
   port, the main deck's waist cut open over the lower gun deck, hatches, forty windows, a boarding ladder over either
@@ -307,10 +315,17 @@ material is another texture a ship keeps resident; painting more materials never
 
 Styles are made and edited in the editor's Style Builder (Assets, Vehicles: the slots as layers, a material dropped
 from the Materials tab painting the slot picked, the whole entry in the Properties tab) or as any content in the
-Hierarchy; saving one dresses the ship on an open drafting table in it at once. The game ships seven: Merchantman, Man
-of War and Corsair for boats; Aeronaut (oak and brass under a red envelope); Skyliner (bare aluminium with white plastic
-floors), Moonliner (white and orange plastic, the plastic space age) and Orbiter (white plastic over black heat tiles).
-Any style dresses any kind. On a flying ship `bottom` is the belly, and a closed hull's outer skin takes `upperworks`.
+Hierarchy; saving one dresses the ship on an open drafting table in it at once. The game ships seventeen,
+and every one fills every slot, so any ship at all can wear any of them, a galleon in white plastic or a saucer in oak:
+
+| Look | Styles |
+|---|---|
+| Wood | Merchantman, Man of War, Corsair, Aeronaut (oak and brass), Tree House (bark and leaves), Ghost Ship (dark timber, pale blue glow) |
+| Space | Starliner (white with black and carbon), Skyliner (aluminium, white and red), Moonliner (white, orange and black), Orbiter (white over black heat tiles), Moon Lander (gold foil), Night Raider (carbon with a glowing band), Starry Night |
+| Playful | Toybox, Candy Cane, Dock Hand (yellow with hazard stripes), Royal Barge (marble, gold and crimson) |
+
+The plastics, metals and carbon they use are smooth and seamless: no seams, rivets or grid that would show the metre they
+repeat at. On a flying ship `bottom` is the belly, and a closed hull's outer skin takes `upperworks`.
 
 ## 3b. Designs
 
@@ -442,6 +457,10 @@ sail, fly and voyage.
 - **Lasers** follow the eye of whoever holds the console, within what their mounts allow (`LASER_LEAST_PITCH` to
   `LASER_MOST_PITCH`), and all fire together with Attack, `LASER_RANGE` far, every `LASER_RELOAD_SECONDS`. A beam stops
   at the ground, a creature or another vehicle, and never digs.
+- **The shield** is one ellipsoid fitted round the whole ship, legs, masts and envelope included, `SHIELD_MARGIN` clear of
+  it. It cannot be seen. Whatever is shot or thrown at it from outside **explodes on it** where it strikes: fire and
+  sparks, and a cold light that runs out over the shield from there and fades within `SHIELD_FLARE_SECONDS`. Shots from
+  inside pass out, and people and ships pass through it. Once it is drained, blows reach the hull again.
 - **A blow drains the shield first** (`SHIELD_STRENGTH`, filling again in `SHIELD_CHARGE_SECONDS`), then the hull. A
   hurt hull lifts and drives the weaker for it, down to `FLIGHT_DAMAGE_SHARE` lost, and mends over `SHIELD_MEND_SECONDS`
   while somebody is aboard. A vehicle is never destroyed by blows.

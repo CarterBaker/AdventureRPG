@@ -1,32 +1,21 @@
 package application.bootstrap.shipwrightpipeline.shipwright;
 
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import engine.root.EngineSetting;
 
 public enum ShipwrightTab {
 
     /*
-     * The tabs of a drafting table's catalogue, each the options of one part of the work: the kind of vehicle drawn, a
-     * ship, an airship or a spaceship; the hull — the deck's outline, the waist cut through it and the roof laid over
-     * it, each mirrored or one side alone; the fittings — walls, railings and lips, doors and windows, the floors laid
-     * over openings, the gun platforms cannons stand on, the helm, the console and the capstan, the machines, stairs,
-     * ladders and ramps; the styles the whole ship is dressed in, as built first; the masts; and every piece of
-     * furniture. A tab lists its fixed options first, each the tool that works it, the option of that tool and the
-     * section it is listed under, then the options of one tool whose count follows the ship or the game: every style
-     * kept, every mast stepped, or every furnishing past the fittings and the machines.
+     * The tabs of a drafting table's catalogue, each the options of one part of the work: the hull — the deck's
+     * outline, the waist cut through it and the roof laid over it, each mirrored or one side alone; the fittings —
+     * walls, railings and lips, doors and windows, the floors laid over openings, the gun platforms cannons stand on,
+     * the helm, the console and the capstan, the machines, stairs, ladders and ramps; the styles the whole ship is
+     * dressed in, as built first; the masts; and every piece of furniture. A tab lists its fixed options first, each
+     * the tool that works it, the option of that tool and the section it is listed under, then the options of one tool
+     * whose count follows the ship or the game: every style kept, every mast stepped, or every furnishing past the
+     * fittings and the machines.
      */
 
-    KIND(ShipwrightSetting.SHIPWRIGHT_TAB_KIND,
-            new ShipwrightTool[] { ShipwrightTool.KIND, ShipwrightTool.KIND, ShipwrightTool.KIND },
-            new int[] {
-                    VehicleCategory.SHIP.ordinal(), VehicleCategory.AIRSHIP.ordinal(),
-                    VehicleCategory.SPACESHIP.ordinal() },
-            new String[] {
-                    ShipwrightSetting.SHIPWRIGHT_TAB_KIND, ShipwrightSetting.SHIPWRIGHT_TAB_KIND,
-                    ShipwrightSetting.SHIPWRIGHT_TAB_KIND },
-            null,
-            0),
     HULL(ShipwrightSetting.SHIPWRIGHT_TAB_HULL,
             new ShipwrightTool[] {
                     ShipwrightTool.DECK, ShipwrightTool.DECK, ShipwrightTool.WAIST, ShipwrightTool.WAIST,

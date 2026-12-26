@@ -10,13 +10,14 @@ import it.unimi.dsi.fastutil.floats.FloatArrayList;
 public class VehicleFlightInstance extends InstancePackage {
 
     /*
-     * What one flying vehicle is doing beyond what any vehicle does: whether it rests on the ground or the sea or
-     * hangs in the air, how hard its engines burn, how far its landing gear is down, how far its shield is raised and
-     * how much of it is left, how badly it is hurt, which cells aboard the air outside has reached and whether that has
-     * to be worked out again, where its lasers point and how lately they fired, what its navigation table shows, the
-     * planet someone looks at over it and the one its course is laid for, how it is steered there, and the last thing
-     * it has to tell whoever is aboard. Glows are what it lights up this frame, eight floats each: from, to, half the
-     * width and which glow. Held by every vehicle, and at rest on those that never fly.
+     * What one flying vehicle is doing beyond what any vehicle does: whether it rests on the ground or the sea or hangs
+     * in the air, how hard its engines burn, how far its landing gear is down, how far its shield is raised and how
+     * much of it is left, where it was last struck and how long ago, how badly it is hurt, which cells aboard the air
+     * outside has reached and whether that has to be worked out again, where its lasers point and how lately they
+     * fired, what its navigation table shows, the planet someone looks at over it and the one its course is laid for,
+     * how it is steered there, and the last thing it has to tell whoever is aboard. Glows are what it lights up this
+     * frame, eight floats each: from, to, half the width and which glow. Held by every vehicle, and at rest on those
+     * that never fly.
      */
 
     // Flight
@@ -35,6 +36,8 @@ public class VehicleFlightInstance extends InstancePackage {
     private float shieldRaise;
     private float shieldCharge;
     private float damage;
+    private float[] shieldImpacts;
+    private int shieldImpactCursor;
 
     // Air
     private long[] openAir;
@@ -70,6 +73,8 @@ public class VehicleFlightInstance extends InstancePackage {
 
         // Shield
         this.shieldCharge = 1f;
+        this.shieldImpacts = new float[VehicleSetting.SHIELD_IMPACTS * VehicleSetting.SHIELD_IMPACT_FLOATS];
+        ageShieldImpacts(1f);
 
         // Air
         this.airStale = true;
@@ -136,6 +141,24 @@ public class VehicleFlightInstance extends InstancePackage {
 
     public void setDamage(float damage) {
         this.damage = damage;
+    }
+
+    public void addShieldImpact(float x, float y, float z) {
+
+        int slot = shieldImpactCursor * VehicleSetting.SHIELD_IMPACT_FLOATS;
+
+        shieldImpacts[slot + VehicleSetting.SHIELD_IMPACT_X] = x;
+        shieldImpacts[slot + VehicleSetting.SHIELD_IMPACT_Y] = y;
+        shieldImpacts[slot + VehicleSetting.SHIELD_IMPACT_Z] = z;
+        shieldImpacts[slot + VehicleSetting.SHIELD_IMPACT_AGE] = 0f;
+
+        this.shieldImpactCursor = (shieldImpactCursor + 1) % VehicleSetting.SHIELD_IMPACTS;
+    }
+
+    public void ageShieldImpacts(float share) {
+        for (int slot = VehicleSetting.SHIELD_IMPACT_AGE; slot < shieldImpacts.length;
+                slot += VehicleSetting.SHIELD_IMPACT_FLOATS)
+            shieldImpacts[slot] = Math.min(1f, shieldImpacts[slot] + share);
     }
 
     // Air \\
@@ -272,6 +295,10 @@ public class VehicleFlightInstance extends InstancePackage {
 
     public float getDamage() {
         return damage;
+    }
+
+    public float getShieldImpact(int impact, int field) {
+        return shieldImpacts[impact * VehicleSetting.SHIELD_IMPACT_FLOATS + field];
     }
 
     public long[] getOpenAir() {

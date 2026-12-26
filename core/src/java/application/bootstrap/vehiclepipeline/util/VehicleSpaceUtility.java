@@ -245,18 +245,6 @@ public class VehicleSpaceUtility extends EngineUtility {
             case AIM -> composeAim(vehicleInstance.getFlight(), vehiclePartStruct.getPivot(), turnScratch, turnMatrix,
                     out);
 
-            case BUBBLE -> {
-
-                Vector3 pivot = vehiclePartStruct.getPivot();
-                float raise = vehicleInstance.getFlight().getShieldRaise();
-
-                out.set(
-                        raise, 0, 0, pivot.x * (1f - raise),
-                        0, raise, 0, pivot.y * (1f - raise),
-                        0, 0, raise, pivot.z * (1f - raise),
-                        0, 0, 0, 1);
-            }
-
             default -> out.set(1f);
         }
 

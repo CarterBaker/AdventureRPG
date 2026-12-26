@@ -17,6 +17,7 @@ public class VehicleDesignStruct extends StructPackage {
     private final String vehicleName;
     private final String displayName;
     private final VehicleCategory category;
+    private final boolean flying;
 
     // Parts
     private final ObjectArrayList<VehiclePartStruct> parts;
@@ -37,6 +38,7 @@ public class VehicleDesignStruct extends StructPackage {
             String vehicleName,
             String displayName,
             VehicleCategory category,
+            boolean flying,
             ObjectArrayList<VehiclePartStruct> parts,
             float draft,
             float centerOfMassHeight,
@@ -47,6 +49,7 @@ public class VehicleDesignStruct extends StructPackage {
         this.vehicleName = vehicleName;
         this.displayName = displayName;
         this.category = category;
+        this.flying = flying;
 
         // Parts
         this.parts = parts;
@@ -74,6 +77,10 @@ public class VehicleDesignStruct extends StructPackage {
 
     public VehicleCategory getCategory() {
         return category;
+    }
+
+    public boolean isFlying() {
+        return flying;
     }
 
     public ObjectArrayList<VehiclePartStruct> getParts() {

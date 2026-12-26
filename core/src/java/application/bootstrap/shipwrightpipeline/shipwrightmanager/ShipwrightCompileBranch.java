@@ -48,6 +48,7 @@ class ShipwrightCompileBranch extends BranchPackage {
     private ShipwrightFittingBranch shipwrightFittingBranch;
     private ShipwrightDriveBranch shipwrightDriveBranch;
     private ShipwrightStyleBranch shipwrightStyleBranch;
+    private ShipwrightSurveyBranch shipwrightSurveyBranch;
     private VehicleManager vehicleManager;
 
     // Internal \\
@@ -60,6 +61,7 @@ class ShipwrightCompileBranch extends BranchPackage {
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
         this.shipwrightDriveBranch = get(ShipwrightDriveBranch.class);
         this.shipwrightStyleBranch = get(ShipwrightStyleBranch.class);
+        this.shipwrightSurveyBranch = get(ShipwrightSurveyBranch.class);
         this.vehicleManager = get(VehicleManager.class);
     }
 
@@ -67,7 +69,17 @@ class ShipwrightCompileBranch extends BranchPackage {
 
     void compile(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
+        lay(shipBlueprintStruct, shipLayoutStruct, shipBlueprintStruct.hasLift());
+
+        if (shipLayoutStruct.isFlying() && shipBlueprintStruct.getCategory().isOpenDecked()
+                && !shipwrightSurveyBranch.isLifted(shipLayoutStruct))
+            lay(shipBlueprintStruct, shipLayoutStruct, false);
+    }
+
+    private void lay(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct, boolean flying) {
+
         shipLayoutStruct.clear(ShipwrightSetting.SHIP_AFT_MARGIN);
+        shipLayoutStruct.setFlying(flying);
 
         if (!shipBlueprintStruct.hasHull()) {
             shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_NO_HULL);
@@ -97,7 +109,7 @@ class ShipwrightCompileBranch extends BranchPackage {
 
         mergePieces(shipLayoutStruct, !shipBlueprintStruct.getCategory().isOpenDecked());
 
-        if (shipBlueprintStruct.getCategory().isSailed())
+        if (!flying || !shipBlueprintStruct.getMasts().isEmpty())
             shipwrightRigBranch.addBowsprit(shipBlueprintStruct, shipLayoutStruct);
 
         shipwrightFittingBranch.addFittings(shipBlueprintStruct, shipLayoutStruct);
@@ -107,10 +119,10 @@ class ShipwrightCompileBranch extends BranchPackage {
 
         floatHull(shipBlueprintStruct, shipLayoutStruct);
 
-        if (!shipBlueprintStruct.getCategory().isFlying() && shipwrightFittingBranch.addPortholes(shipLayoutStruct))
+        if (!flying && shipwrightFittingBranch.addPortholes(shipLayoutStruct))
             floatHull(shipBlueprintStruct, shipLayoutStruct);
 
-        if (!shipBlueprintStruct.getCategory().isFlying())
+        if (!flying)
             verifyWaterline(shipLayoutStruct);
 
         shipwrightStyleBranch.dress(shipBlueprintStruct, shipLayoutStruct);
@@ -183,7 +195,7 @@ class ShipwrightCompileBranch extends BranchPackage {
 
     private void floatHull(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
-        if (shipBlueprintStruct.getCategory().isFlying()) {
+        if (shipLayoutStruct.isFlying()) {
             settleHull(shipBlueprintStruct, shipLayoutStruct);
             return;
         }
@@ -372,6 +384,7 @@ class ShipwrightCompileBranch extends BranchPackage {
                 vehicleName,
                 shipBlueprintStruct.getDisplayName(),
                 shipBlueprintStruct.getCategory(),
+                shipLayoutStruct.isFlying(),
                 parts,
                 shipLayoutStruct.getDraft(),
                 shipLayoutStruct.getCenterOfMassHeight(),

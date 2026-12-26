@@ -8,7 +8,6 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
-import application.bootstrap.vehiclepipeline.util.VehicleEllipsoidUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleLiftUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleData;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
@@ -38,7 +37,7 @@ class VehicleAssemblyBranch extends BranchPackage {
      * and every mast, door, anchor, motor and piece of cloth numbered in data
      * order; there is at most one helm or console, one rudder, one capstan,
      * one gravity drive, one life support and one shield generator, whose
-     * bubble is laid round the whole vehicle here. How it lifts, where its air
+     * shield is fitted round the whole vehicle here. How it lifts, where its air
      * can go, where its landing gear stands and how its ramps are walked are
      * worked out from the same parts. Geometry and the hull's physics are
      * worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail
@@ -85,10 +84,6 @@ class VehicleAssemblyBranch extends BranchPackage {
         IntArrayList mastParts = linkParts(parts, doorParts, anchorParts, motorParts, clothParts, vehicleName);
         int[] bounds = resolveBounds(parts);
         VehicleFlightStruct vehicleFlightStruct = buildFlight(vehicleDesignStruct, doorParts, bounds);
-
-        if (vehicleFlightStruct.hasShield())
-            parts.add(buildBubble(bounds));
-
         SubVoxelGridStruct solidSubVoxelGridStruct = vehicleMeshBranch.buildSolidGrid(parts);
         ObjectArrayList<MeshInstance> hullMeshes = vehicleMeshBranch.buildHullMeshes(parts);
 
@@ -100,6 +95,7 @@ class VehicleAssemblyBranch extends BranchPackage {
                 vehicleName,
                 vehicleDesignStruct.getDisplayName(),
                 vehicleDesignStruct.getCategory(),
+                vehicleDesignStruct.isFlying(),
                 parts,
                 mastParts,
                 buildSails(parts),
@@ -162,6 +158,10 @@ class VehicleAssemblyBranch extends BranchPackage {
             addTreads(vehiclePartStruct, treads);
         }
 
+        boolean shield =
+                findSinglePart(parts, VehiclePartRole.SHIELD, vehicleName) != EngineSetting.INDEX_NOT_FOUND;
+        Vector3 shieldMiddle = shield ? resolveShieldMiddle(bounds) : null;
+
         return new VehicleFlightStruct(
                 VehicleLiftUtility.resolveGasVolume(parts),
                 VehicleLiftUtility.resolveThrust(parts),
@@ -169,7 +169,8 @@ class VehicleAssemblyBranch extends BranchPackage {
                 gatherPivots(parts, VehiclePartRole.THRUSTER),
                 findSinglePart(parts, VehiclePartRole.GRAVITY_DRIVE, vehicleName) != EngineSetting.INDEX_NOT_FOUND,
                 findSinglePart(parts, VehiclePartRole.LIFE_SUPPORT, vehicleName) != EngineSetting.INDEX_NOT_FOUND,
-                findSinglePart(parts, VehiclePartRole.SHIELD, vehicleName) != EngineSetting.INDEX_NOT_FOUND,
+                shieldMiddle,
+                shield ? resolveShieldReach(parts, bounds, shieldMiddle, feet) : null,
                 gatherPivots(parts, VehiclePartRole.NAVIGATION),
                 gatherPivots(parts, VehiclePartRole.LASER),
                 vehicleAirBranch.build(parts, bounds),
@@ -239,31 +240,82 @@ class VehicleAssemblyBranch extends BranchPackage {
         }
     }
 
-    private VehiclePartStruct buildBubble(int[] bounds) {
+    private static Vector3 resolveShieldMiddle(int[] bounds) {
 
-        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
-        int middleX = (bounds[EngineSetting.BOX_MIN_X] + bounds[EngineSetting.BOX_MAX_X])
-                / EngineSetting.HALVES_PER_WHOLE;
-        int middleY = (bounds[EngineSetting.BOX_MIN_Y] + bounds[EngineSetting.BOX_MAX_Y])
-                / EngineSetting.HALVES_PER_WHOLE;
-        int middleZ = (bounds[EngineSetting.BOX_MIN_Z] + bounds[EngineSetting.BOX_MAX_Z])
-                / EngineSetting.HALVES_PER_WHOLE;
-        int halfLength = resolveBubbleReach(bounds[EngineSetting.BOX_MAX_X] - bounds[EngineSetting.BOX_MIN_X]);
-        VehiclePartStruct bubbleVehiclePartStruct = new VehiclePartStruct(
-                VehicleSetting.SHIELD_BUBBLE_PART, VehiclePartRole.BUBBLE, VehicleSetting.SHIELD_BUBBLE_TEXTURE,
-                VehicleSetting.VEHICLE_LINK_NONE, new Vector3(middleX * scale, middleY * scale, middleZ * scale),
-                EngineSetting.AXIS_Y, 0f);
+        float scale = EngineSetting.HALF / EngineSetting.SUB_VOXEL_RESOLUTION;
 
-        VehicleEllipsoidUtility.addEllipsoid(bubbleVehiclePartStruct, middleX - halfLength, middleX + halfLength,
-                middleY, middleZ,
-                resolveBubbleReach(bounds[EngineSetting.BOX_MAX_Y] - bounds[EngineSetting.BOX_MIN_Y]),
-                resolveBubbleReach(bounds[EngineSetting.BOX_MAX_Z] - bounds[EngineSetting.BOX_MIN_Z]));
-
-        return bubbleVehiclePartStruct;
+        return new Vector3(
+                (bounds[EngineSetting.BOX_MIN_X] + bounds[EngineSetting.BOX_MAX_X]) * scale,
+                (bounds[EngineSetting.BOX_MIN_Y] + bounds[EngineSetting.BOX_MAX_Y]) * scale,
+                (bounds[EngineSetting.BOX_MIN_Z] + bounds[EngineSetting.BOX_MAX_Z]) * scale);
     }
 
-    private static int resolveBubbleReach(int span) {
-        return Math.round(span * EngineSetting.HALF * VehicleSetting.SHIELD_BUBBLE_SCALE);
+    private static Vector3 resolveShieldReach(
+            ObjectArrayList<VehiclePartStruct> parts,
+            int[] bounds,
+            Vector3 middle,
+            FloatArrayList feet) {
+
+        float scale = EngineSetting.HALF / EngineSetting.SUB_VOXEL_RESOLUTION;
+        Vector3 half = new Vector3(
+                (bounds[EngineSetting.BOX_MAX_X] - bounds[EngineSetting.BOX_MIN_X]) * scale,
+                (bounds[EngineSetting.BOX_MAX_Y] - bounds[EngineSetting.BOX_MIN_Y]) * scale,
+                (bounds[EngineSetting.BOX_MAX_Z] - bounds[EngineSetting.BOX_MIN_Z]) * scale);
+        float farthest = 1f;
+
+        for (int partIndex = 0; partIndex < parts.size(); partIndex++) {
+
+            VehiclePartStruct vehiclePartStruct = parts.get(partIndex);
+
+            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
+                farthest = Math.max(farthest, resolveSpread(middle, half,
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z)));
+
+            for (int quad = 0; quad < vehiclePartStruct.getQuadCount(); quad++)
+                farthest = Math.max(farthest, resolveSpread(middle, half,
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MIN_X),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MIN_Y),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MIN_Z),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_X),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_Y),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_Z)));
+        }
+
+        for (int foot = 0; foot < feet.size(); foot += EngineSetting.AXIS_COUNT)
+            farthest = Math.max(farthest, resolveSpread(
+                    (feet.getFloat(foot + EngineSetting.AXIS_X) - middle.x) / half.x,
+                    (feet.getFloat(foot + EngineSetting.AXIS_Y) - middle.y) / half.y,
+                    (feet.getFloat(foot + EngineSetting.AXIS_Z) - middle.z) / half.z));
+
+        return half.multiply((float) Math.sqrt(farthest))
+                .add(VehicleSetting.SHIELD_MARGIN, VehicleSetting.SHIELD_MARGIN, VehicleSetting.SHIELD_MARGIN);
+    }
+
+    private static float resolveSpread(
+            Vector3 middle,
+            Vector3 half,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ) {
+
+        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
+
+        return resolveSpread(
+                Math.max(middle.x - minX * scale, maxX * scale - middle.x) / half.x,
+                Math.max(middle.y - minY * scale, maxY * scale - middle.y) / half.y,
+                Math.max(middle.z - minZ * scale, maxZ * scale - middle.z) / half.z);
+    }
+
+    private static float resolveSpread(float x, float y, float z) {
+        return x * x + y * y + z * z;
     }
 
     // Survey \\

@@ -8,9 +8,9 @@ applies in full.
 
 ## What it is
 
-A **universe** (`assets/universes/`) holds star systems; a star system names its star, its **planets**
-(`assets/planets/`, TerraArcana among them), its comets and its place among the stars. A planet is what the world
-pipeline calls a world: its `WorldHandle` carries its grid, its map, its generation and, from this pipeline, its orbit, atmosphere, moons, rings
+A **universe** (`assets/universes/`; the one that ships is `Delta14D`) holds star systems; a star system names its star,
+its **planets** (`assets/planets/`, TerraArcana among them), its comets and its place among the stars. A planet is
+what the world pipeline calls a world: its `WorldHandle` carries its grid, its map, its generation and, from this pipeline, its orbit, atmosphere, moons, rings
 and meteor showers. The names inside the code still say world for a planet.
 
 `UniversePipeline` is created before the calendar and world pipelines (`AtomManager`, `ParticleManager`,

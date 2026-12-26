@@ -8,7 +8,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipMachine;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -256,8 +255,6 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         shipBlueprintStruct.setShipName(shipName);
         shipBlueprintStruct.setDisplayName(ArpgUtility.getString(arpg,
                 ShipwrightSetting.SHIP_BLUEPRINT_KEY_DISPLAY_NAME, shipName));
-        shipBlueprintStruct.setCategory(ArpgUtility.getEnum(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CATEGORY,
-                VehicleCategory.class, VehicleCategory.SHIP));
         shipBlueprintStruct.setStyleName(ArpgUtility.getString(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_STYLE,
                 ShipwrightSetting.SHIP_STYLE_AS_BUILT));
 
@@ -412,8 +409,6 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
             decksArpg.add(writeDeck(shipBlueprintStruct, deck));
 
         arpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_DISPLAY_NAME, shipBlueprintStruct.getDisplayName());
-        arpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CATEGORY,
-                ArpgUtility.toEnumName(shipBlueprintStruct.getCategory()));
         arpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_STYLE, shipBlueprintStruct.getStyleName());
 
         for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)

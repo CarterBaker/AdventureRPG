@@ -31,9 +31,10 @@ public class PuffSystem extends SystemPackage {
     /*
      * The flakes knocked up near this window's camera: snow by feet, shovels and snowballs, and sparks, sawdust, smoke
      * and steam by work at a station. Each is a small square of its puff's colour, thrown out and up, pulled or lifted
-     * as its kind is, slowed by the air and gone where it lands. Every puff PuffManager is told of since the last frame
-     * spawns its flakes here, and all are drawn as one instanced draw into the precipitation target, hidden behind the
-     * scene by its depth; none are drawn while the camera is under water.
+     * as its kind is, slowed by the air and gone where it lands; a kind nothing pulls is thrown out every way, as an
+     * explosion is, and a kind of large flakes is seen from as much farther. Every puff PuffManager is told of since
+     * the last frame spawns its flakes here, and all are drawn as one instanced draw into the precipitation target,
+     * hidden behind the scene by its depth; none are drawn while the camera is under water.
      */
 
     // Internal
@@ -152,13 +153,13 @@ public class PuffSystem extends SystemPackage {
 
         PuffRingStruct puffRingStruct = puffManager.getPuffs();
         long written = puffRingStruct.getWritten();
-        float reach = WorldSetting.PUFF_REACH;
 
         for (long puff = Math.max(read, written - WorldSetting.PUFF_RING); puff < written; puff++) {
 
             if (puffRingStruct.getWorldHandle(puff) != worldHandle)
                 continue;
 
+            float reach = WorldSetting.PUFF_REACH * Math.max(1f, puffRingStruct.getPuffStyle(puff).getSizeScale());
             float dx = ParticleUtility.toFrameX(worldHandle, puffRingStruct.getX(puff), originX) - camera.x;
             float dz = ParticleUtility.toFrameZ(worldHandle, puffRingStruct.getZ(puff), originZ) - camera.z;
 
@@ -184,19 +185,23 @@ public class PuffSystem extends SystemPackage {
 
         float speed = puffRingStruct.getSpeed(puff) * ParticleUtility.roll(random, EngineSetting.HALF, 1f);
         float turn = ParticleUtility.roll(random, 0f, WorldSetting.PARTICLE_FULL_TURN);
-        float outward = speed * WorldSetting.PUFF_SPREAD * (float) random.nextDouble();
         PuffStyleStruct puffStyleStruct = puffRingStruct.getPuffStyle(puff);
+        boolean adrift = puffStyleStruct.getGravity() == 0f;
+        float up = ParticleUtility.roll(random, adrift ? -1f : WorldSetting.PUFF_UP_MIN, 1f);
+        float outward = speed * (adrift
+                ? (float) Math.sqrt(1f - up * up)
+                : WorldSetting.PUFF_SPREAD * (float) random.nextDouble());
         Color color = puffStyleStruct.getColor();
 
         flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_LIFE, ParticleUtility.roll(
                 random, WorldSetting.PUFF_LIFE_MIN, WorldSetting.PUFF_LIFE_MAX) * puffStyleStruct.getLifeScale());
         flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_SIZE, ParticleUtility.roll(
-                random, WorldSetting.PUFF_SIZE_MIN, WorldSetting.PUFF_SIZE_MAX));
-        flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_FLOOR, y - EngineSetting.SUB_VOXEL_SIZE);
+                random, WorldSetting.PUFF_SIZE_MIN, WorldSetting.PUFF_SIZE_MAX) * puffStyleStruct.getSizeScale());
+        flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_FLOOR,
+                adrift ? -Float.MAX_VALUE : y - EngineSetting.SUB_VOXEL_SIZE);
         flakeParticlePoolStruct.setValue(
                 flake, WorldSetting.PUFF_VELOCITY_X, (float) Math.cos(turn) * outward);
-        flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_VELOCITY_Y,
-                speed * ParticleUtility.roll(random, WorldSetting.PUFF_UP_MIN, 1f));
+        flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_VELOCITY_Y, speed * up);
         flakeParticlePoolStruct.setValue(
                 flake, WorldSetting.PUFF_VELOCITY_Z, (float) Math.sin(turn) * outward);
         flakeParticlePoolStruct.setValue(flake, WorldSetting.PUFF_RED, color.r);

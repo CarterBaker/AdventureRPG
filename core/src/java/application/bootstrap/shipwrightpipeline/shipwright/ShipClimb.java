@@ -1,7 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwright;
 
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 
 public enum ShipClimb {
 
@@ -9,8 +8,8 @@ public enum ShipClimb {
      * What the stairs tool sets down at the drafting table. A staircase is set at its foot and always climbs one deck
      * the way it faces; a ladder stands on two by two octants of floor and climbs to the floor over it; a boarding
      * ladder hangs down the outside of the hull from a deck's edge, rope and rungs to climb aboard from the water by. A
-     * ramp is cut in the bottom of an airship or a spaceship and let down to the ground the way it faces. Each is kept
-     * in the blueprint list of its own kind.
+     * ramp is cut in the bottom of a ship with something to lift it and let down to the ground the way it faces. Each
+     * is kept in the blueprint list of its own kind.
      */
 
     STAIR(ShipwrightSetting.SHIPWRIGHT_TEXT_STAIR, false),
@@ -44,7 +43,7 @@ public enum ShipClimb {
         return title;
     }
 
-    public boolean fits(VehicleCategory category) {
-        return !flown || category.isFlying();
+    public boolean isFlown() {
+        return flown;
     }
 }

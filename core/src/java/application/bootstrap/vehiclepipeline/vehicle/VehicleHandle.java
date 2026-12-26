@@ -120,7 +120,7 @@ public class VehicleHandle extends HandlePackage {
     }
 
     public boolean isFlying() {
-        return vehicleData.getCategory().isFlying();
+        return vehicleData.isFlying();
     }
 
     public VehicleFlightStruct getFlight() {

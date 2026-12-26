@@ -74,6 +74,7 @@ public class ShipLayoutStruct extends StructPackage {
 
     // Draft
     private float draft;
+    private boolean flying;
     private float sillHeight;
     private float openingSill;
 
@@ -158,6 +159,7 @@ public class ShipLayoutStruct extends StructPackage {
         this.ballastMass = 0f;
         this.centerOfMassHeight = 0f;
         this.draft = 0f;
+        this.flying = false;
         this.sillHeight = 0f;
         this.openingSill = Float.MAX_VALUE;
         this.waterlineLength = 0f;
@@ -320,6 +322,10 @@ public class ShipLayoutStruct extends StructPackage {
     }
 
     // Weight & Water \\
+
+    public void setFlying(boolean flying) {
+        this.flying = flying;
+    }
 
     public void setWeight(float structureMass, float ballastMass, float centerOfMassHeight) {
 
@@ -505,6 +511,10 @@ public class ShipLayoutStruct extends StructPackage {
 
     public float getDraft() {
         return draft;
+    }
+
+    public boolean isFlying() {
+        return flying;
     }
 
     public boolean isAfloat() {

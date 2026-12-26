@@ -120,7 +120,8 @@ class WorkTypeBuilder extends BuilderPackage {
                         colorArpg.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat()),
                 ArpgUtility.getFloat(effectArpg, CraftingSetting.WORK_TYPE_KEY_GLOW, 0f),
                 ArpgUtility.validateFloat(effectArpg, CraftingSetting.WORK_TYPE_KEY_GRAVITY),
-                ArpgUtility.getFloat(effectArpg, CraftingSetting.WORK_TYPE_KEY_LIFE, 1f));
+                ArpgUtility.getFloat(effectArpg, CraftingSetting.WORK_TYPE_KEY_LIFE, 1f),
+                1f);
     }
 
     private String[] parseStations(ArpgObjectStruct workArpg, String workTypeName) {

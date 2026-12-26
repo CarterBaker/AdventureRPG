@@ -15,7 +15,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipPreviewStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipRopeUtility;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -60,7 +59,6 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipPreviewStruct capstanShipPreviewStruct;
     private ShipPreviewStruct consoleShipPreviewStruct;
     private ShipPreviewStruct[] machinePreviews;
-    private ShipPreviewStruct[] kindPreviews;
 
     // Style Previews
     private ObjectArrayList<ShipPreviewStruct> stylePreviews;
@@ -86,7 +84,6 @@ class ShipwrightPreviewBranch extends BranchPackage {
         this.openingPreviews = new ShipPreviewStruct[ShipOpening.VALUES.length];
         this.climbPreviews = new ShipPreviewStruct[ShipClimb.VALUES.length];
         this.machinePreviews = new ShipPreviewStruct[ShipMachine.VALUES.length];
-        this.kindPreviews = new ShipPreviewStruct[VehicleCategory.VALUES.length];
         this.stylePreviews = new ObjectArrayList<>();
 
         // Scratch
@@ -128,9 +125,6 @@ class ShipwrightPreviewBranch extends BranchPackage {
         machinePreviews[ShipMachine.OUTBOARD.ordinal()] = buildOutboard();
         machinePreviews[ShipMachine.FAN.ordinal()] = buildFan();
         machinePreviews[ShipMachine.ENVELOPE.ordinal()] = buildEnvelope();
-        kindPreviews[VehicleCategory.SHIP.ordinal()] = mastShipPreviewStruct;
-        kindPreviews[VehicleCategory.AIRSHIP.ordinal()] = machinePreviews[ShipMachine.ENVELOPE.ordinal()];
-        kindPreviews[VehicleCategory.SPACESHIP.ordinal()] = buildSaucer();
 
         for (int i = ShipMachine.THRUSTER.ordinal(); i < ShipMachine.VALUES.length; i++)
             machinePreviews[i] = buildSpaceMachine(ShipMachine.VALUES[i]);
@@ -512,31 +506,6 @@ class ShipwrightPreviewBranch extends BranchPackage {
 
     // Kinds \\
 
-    private ShipPreviewStruct buildSaucer() {
-
-        int half = ShipwrightSetting.SHIPWRIGHT_PREVIEW_SAUCER_HALF_OCTANTS;
-        int dome = half / EngineSetting.HALVES_PER_WHOLE;
-
-        begin();
-        fillDisc(ShipPiece.HULL, half, dome, 0);
-        fillDisc(ShipPiece.HULL, half, half, 1);
-        fillDisc(ShipPiece.PANES, half, dome, ShipwrightSetting.SHIPWRIGHT_PREVIEW_SAUCER_DOME_LAYER);
-
-        return finish();
-    }
-
-    private void fillDisc(ShipPiece piece, int middle, int radius, int y) {
-        for (int z = 0; z < middle * ShipwrightSetting.SHIP_SIDES; z++)
-            for (int x = 0; x < middle * ShipwrightSetting.SHIP_SIDES; x++) {
-
-                float offX = x + EngineSetting.HALF - middle;
-                float offZ = z + EngineSetting.HALF - middle;
-
-                if (offX * offX + offZ * offZ < radius * radius)
-                    fill(piece, x, y, z, x + 1, y + 1, z + 1);
-            }
-    }
-
     // Styles \\
 
     private ShipPreviewStruct resolveStylePreview(int option) {
@@ -712,7 +681,6 @@ class ShipwrightPreviewBranch extends BranchPackage {
             case WALLS -> wallPreviews[option];
             case OPENINGS -> openingPreviews[option];
             case STAIRS -> climbPreviews[option];
-            case KIND -> kindPreviews[option];
             case STYLES -> resolveStylePreview(option);
             case MASTS -> mastShipPreviewStruct;
             case FURNITURE -> resolveItemPreview(option);

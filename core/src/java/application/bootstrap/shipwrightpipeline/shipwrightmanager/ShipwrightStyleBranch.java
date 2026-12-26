@@ -8,7 +8,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.BranchPackage;
@@ -128,7 +127,8 @@ class ShipwrightStyleBranch extends BranchPackage {
             ShipStyleSlot slot = vehiclePartStruct.getPartName().startsWith(ShipwrightSetting.SHIP_PART_PORT_LID)
                     ? resolveBand((vehiclePartStruct.getMinY() + vehiclePartStruct.getMaxY())
                             / EngineSetting.HALVES_PER_WHOLE)
-                    : resolveSlot(vehiclePartStruct, shipBlueprintStruct.getCategory());
+                    : resolveSlot(vehiclePartStruct, shipLayoutStruct.isFlying(),
+                            shipBlueprintStruct.getCategory().isOpenDecked());
 
             if (slot != null && shipStyleHandle.isPainted(slot))
                 vehiclePartStruct.setTextureName(shipStyleHandle.getTexture(slot));
@@ -148,11 +148,11 @@ class ShipwrightStyleBranch extends BranchPackage {
         }
     }
 
-    private ShipStyleSlot resolveSlot(VehiclePartStruct vehiclePartStruct, VehicleCategory category) {
+    private ShipStyleSlot resolveSlot(VehiclePartStruct vehiclePartStruct, boolean flying, boolean openDecked) {
 
-        ShipStyleSlot slot = category.isFlying()
+        ShipStyleSlot slot = flying
                 && vehiclePartStruct.getPartName().equals(ShipwrightSetting.SHIP_PART_BOTTOM) ? ShipStyleSlot.BOTTOM
-                        : !category.isOpenDecked()
+                        : !openDecked
                                 && vehiclePartStruct.getPartName().equals(ShipwrightSetting.SHIP_PART_WEATHER_DECK)
                                         ? ShipStyleSlot.UPPERWORKS
                                         : role2Slot[vehiclePartStruct.getRole().ordinal()];
@@ -183,7 +183,7 @@ class ShipwrightStyleBranch extends BranchPackage {
             ShipStyleHandle shipStyleHandle) {
 
         int octant = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
-        int waterline = shipBlueprintStruct.getCategory().isFlying() ? octant
+        int waterline = shipLayoutStruct.isFlying() ? octant
                 : shipLayoutStruct.isAfloat()
                         ? Math.round(shipLayoutStruct.getDraft() * EngineSetting.SUB_VOXEL_RESOLUTION) : 0;
         int bandTop = waterline + shipStyleHandle.getBandHeight() * octant;

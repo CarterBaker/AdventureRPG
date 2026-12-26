@@ -14,8 +14,9 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- 236 (`WorldsShipsAndCrafting`), BASE 235, holds everything built after 235 in one zip. It takes the place of an
-  earlier 236 (`MenusAndCrowds`) that was sent but not run. Next is 237, BASE 236.
+- 237 (`ShipLooksAndDelta14D`), BASE 236, holds the ships' second round (styles, the unseen shield, no Kind tab) and the
+  universe's name, Delta14D. 236 (`WorldsShipsAndCrafting`) is on main. Next is 238: people's everyday speech, whose model
+  is about 205 MB, once the owner has decided how it is stored; then the shipyard, crafting step 3.
 - **Saves after 235:** a character saved by 234 or earlier is skipped with a logged error and its file left alone, since
   saves now keep the notebook, the professions granted and the honors (`PlayerRestoreBranch.isPlayerValid`). What was
   changed in the world is kept. Recordings made before 235 do not open.
@@ -46,8 +47,8 @@ this file before every delivery and send it with the zip.
   From every planet of a star system the sky stays the same; on a flight to another star the near ones slide, the far
   ones hold still, and one is always there to steer by. The constellations changed once, with this.
 - **Star systems have a place** in light-years, and a ship flies from one to another as it does between planets: about
-  two minutes, no loading. One star system ships. Another is one more entry in `universes/Universe.arpg`.
-- **Two seeds in `universes/Universe.arpg`** (Seeds, same guide): `seed` draws the stars and the natural ground under
+  two minutes, no loading. One star system ships. Another is one more entry in `universes/Delta14D.arpg`.
+- **Two seeds in `universes/Delta14D.arpg`** (Seeds, same guide): `seed` draws the stars and the natural ground under
   the painted maps, `history_seed` how the lives of its people went. Both are 0, which is the world as it was: the
   corpus is identical block for block, and the benchmark base of this delivery holds.
 - **Saves keep the seeds** and are refused in a universe with others, with a message that says what to do.
@@ -56,23 +57,28 @@ this file before every delivery and send it with the zip.
 - **Not done:** what shops have out on a day does not differ with the history seed; the navigation table shows the star
   system a ship is in and lays no course to another; star systems and seeds are edited with the ARPG tool alone.
 
-## Recent work (236, airships and spaceships)
+## Recent work (236 and 237, airships and spaceships)
 
 - **Owner's words:** airships fly and are not boats, one or the other; spaceships need thrusters, a gravity drive, air
   to breathe, landing gear as a good idea, a ramp down to the surface, round hulls and plastic and aluminium looks; an
   airship fitted with a shield and the space gear may leave the sky; a closed hull needs neither shield nor air made;
   a 3D navigation table before the helm; space lasers; all in the ship builder already there.
-- **Three kinds** (`docs/Vehicle.md`, 2a), picked on the table's new Kind tab: Ship, Airship, Spaceship. The star drive
-  and the Star Skiff are gone; what lifts a ship is its gas and its thrusters against its true weight.
+- **What is fitted decides what a ship is** (`docs/Vehicle.md`, 2a; the owner refused a Kind tab): masts, an envelope or
+  thrusters. Nothing about it is saved, so older ships open as what they were. The star drive and the Star Skiff are
+  gone (a ship saved with a star drive loses it); what lifts a ship is its gas and its thrusters against its weight.
+- **Looks** (3a): the owner refused cheap tiled textures; the new plastics, metals and carbon are smooth and seamless,
+  and seventeen styles each dress any ship whole.
+- **The shield** (5c) is unseen and encloses the whole ship; what hits it explodes on it, as in Star Trek.
 - **Air is worked out** (`docs/Vehicle.md`, 8a): the outside runs in through whatever is open, so any hull drawn shut
   keeps its air, and in flight a door that would let it out will not open.
 - **Flight** (5a), **the navigation table and its autopilot** (5b), **lasers, shields and damage** (5c).
 - **Ready made:** Saucer, Orbiter (a shuttle) and Aeronaut (a balloon ship that goes to space). The owner's
-  `AirshipBase` is an airship now and lost its inboard motor, a boat's.
+  `AirshipBase` flies on its gas and its fan.
 - **Seen in the game:** all four park, take off, fly and land softly, on a hillside too; Saucer, Orbiter and Aeronaut
   flew from TerraArcana into space and landed on Mars, and Orbiter on Luna by its own autopilot; the ramp, air, weight,
   floating without a gravity drive, both views of the table, a laser hitting the ground, every tab of the ship builder.
-  **Not seen:** a laser hitting a creature or another ship, a shield taking blows, two players' ships at once.
+  **Not seen:** a laser hitting a creature or another ship's shield (the blow itself was struck by a test), two
+  players' ships at once.
 - **Known:** round hulls are stepped in half blocks; 16 m is the widest the sheet allows; machines and lasers have no
   sounds; nobody else flies a ship, so there is nobody to fight in space; between planets lasers have nothing to reach.
 - **For the shipyard (crafting step 3):** the metals and plastics a ship is weighed by are `SHIP_MATERIAL_TEXTURES`,
@@ -385,7 +391,7 @@ this file before every delivery and send it with the zip.
 
 ## Recent work (233, the universe)
 
-- **A universe of planets** (`docs/UniversePipeline.md`): `universes/Universe.arpg` holds the star, the one scale for
+- **A universe of planets** (`docs/UniversePipeline.md`): `universes/Delta14D.arpg` holds the star, the one scale for
   every size and distance and the comets; `planets/` holds the solar system, TerraArcana in Earth's place, Pluto and
   its moons. Atoms make particles, particles make atmospheres, a species says what it breathes and bears. Code still
   says "world" for a planet.

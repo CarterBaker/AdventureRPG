@@ -10,7 +10,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 - **`VehiclePipeline`** creates `VehicleManager`; **`ShipwrightPipeline`** creates `ShipStyleManager`, then
   `ShipDesignManager`, then `ShipwrightManager`, so every style and design is loaded before any ship compiles.
   Both are registered in `ApplicationBootstrapAssembly`.
-- **`vehiclepipeline/vehiclemanager/`** — the runtime, the same for every category:
+- **`vehiclepipeline/vehiclemanager/`** — the runtime, the same for every kind of ship:
 
 | Class | Owns |
 |---|---|
@@ -22,20 +22,21 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `VehicleRigBranch` | Rudder (steered or free), sails, braces, motors (throttle, spin, thrust), envelope (inflation, lift, drag), `isSteered`, `isPropelled`, `resolveApparentWind` |
 | `VehicleFlightBranch` | Everything in the air: `canLift`, `settle` (take off, approach, set down, inflate), `isAtRest` and `rest`, `turn` (levelling, wheel), `applyForces`, the flames, and the voyage among the planets: leaving a sky, `voyage`, `rideAlong`, entering another, crossing to another star system (`enterSystem`) |
 | `VehicleAirBranch` | The air in a type (`build`), what the outside has reached (`flood`, only once stale), `holdsAir`, `isSealed`, `isShielded`, `wouldVent`, and `isAirtight` for the table |
-| `VehicleShieldBranch` | Raising the shield, `strike` (shield, then hull), mending |
+| `VehicleShieldBranch` | Raising the shield, `strike` (shield, then hull), `strikeShield` (a blow on the shield from outside: drain, flare, explosion, sound), ageing the flares, mending |
 | `VehicleNavigationBranch` | The chart and compass, what is looked at over the table, laying a course, `guide` (the autopilot) |
 | `VehicleLaserBranch` | Aiming, firing, beams |
 | `VehicleMooringBranch` | Anchors: payout and haul per anchor, biting the bottom, the Verlet cables (`stepAnchors`, `settleAnchors`), the taut cable's pull and drag, the capstan's turn; spawn pose |
 | `VehicleClothBranch` | Every sail and flag as Verlet cloth (`settle`, `step`, `toBase`) |
 | `util/VehicleLiftUtility` | Gas volume, thrust and fan area from the parts, read by the table and the vehicle alike |
-| `util/VehicleEllipsoidUtility` | The one ellipsoid of quads: an envelope's skin and a shield's bubble |
+| `util/VehicleEllipsoidUtility` | The one ellipsoid of quads: an envelope's skin |
 | `util/VehicleVerletUtility` | The one link constraint every cable and cloth is held to (`holdLink`) |
 | `VehicleMotionBranch`, `VehicleGroundBranch` | Integration, grounding |
 | `VehicleDoorBranch`, `VehicleSoundBranch` | Door swing, sound (`attach` makes each vehicle's `VehicleSoundInstance`: its four loops) |
 | `VehicleRiderSystem` | Carrying riders, sweeps, unstick lift, climbing, boarding; one `VehicleRiderInstance` per rider, pooled (`obtainRider`, `releaseRider`) |
 | `VehicleControlSystem` | Finding and working a control, steering input |
 | `VehicleSystem` | Per window (`RuntimeContext` creates it): resolves the window's frame for the vehicle draw |
-| `VehicleCargoSystem`, `VehicleCastSystem` | Cargo, raycasts |
+| `VehicleCargoSystem`, `VehicleCastSystem` | Cargo, raycasts (`castStrike`: what a shot meets first, a raised shield or the hull) |
+| `VehicleShieldSystem` | Per window (`RuntimeContext` creates it before `PuffSystem`, so sparks show over the light): draws each flare on every struck shield, one instanced unit sphere |
 | `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing (the rig mesh pool: cloth and cables, one draw per vehicle; the painted rig pool: cloth carrying a design, `writeDesignSheet`), the water mask inside a hull |
 
 - **`shipwrightpipeline/`** — the drafting table, the only place vehicles come from:
@@ -58,15 +59,15 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
 | `ShipwrightSurveyBranch` | Stability, speed, triangle survey |
 
-- **Data:** `ShipBlueprintStruct` (the file's content, `category` included), `ShipLayoutStruct` (one compile),
+- **Data:** `ShipBlueprintStruct` (the file's content; `getCategory` and `hasLift` are worked out from it), `ShipLayoutStruct` (one compile),
   `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one table in use, on the shared
   `DraftSessionInstance` of `.claude/docs/Crafting.md`: tab, the entry each tab last held, tool, option, the side option
   of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing, cursor, `hover` and `placementProblem`),
   `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece` (with the height a slab piece keeps and its
-  `ShipPieceShape`: merged blocks, a railing or a pane), `ShipwrightTab` (the catalogue's six tabs: fixed entries of
+  `ShipPieceShape`: merged blocks, a railing or a pane), `ShipwrightTab` (the catalogue's five tabs: fixed entries of
   tool, option and section, then a following tool's options), `ShipwrightTool` (a sided tool's one-side title,
-  `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`, `ShipMachine` (the eleven machines, each with its size,
-  whether one is all a ship carries, and which kinds may carry it; listed among the furniture tool's items from
+  `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`, `ShipMachine` (the eleven machines, each with its size
+  and whether one is all a ship carries; listed among the furniture tool's items from
   `SHIPWRIGHT_ITEM_MACHINES`, `ofItem`, `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette,
   `applyStyle` for a style saved while the game runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`,
   `shipstyle/ShipStyleHandle` / `ShipStyleData` / `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager`
@@ -130,7 +131,9 @@ ladders let into the hull (`layHullLadders`) → merge pieces into parts (rails 
 reaching to their neighbours) → bowsprit → fittings (helm, console, capstan, machines, rudder, anchors, ramps, hatch
 lids, grates, glass floors, port lids and linings, ladders, boarding ladders, hull ladders, roofs) → rig (flag and
 spring stays last) → envelope → cargo → float → portholes (and float again when any were framed) → waterline → style. A
-flying kind has no bowsprit, rudder, portholes, ballast or waterline rule: `settleHull` only weighs it. Everything that
+ship that flies (`ShipLayoutStruct.isFlying`) has no bowsprit, portholes, ballast or waterline rule, and a rudder only
+under masts: `settleHull` only weighs it. `compile` lays an open-decked ship out again as a boat when what lifts it
+cannot bear it. Everything that
 cuts the grid runs before the merge; everything built as its own part runs after. Hatches run after stairs and ladders
 so they can close the openings those cut. The waist runs before walls, stairs and furniture so they see its cut floor;
 it cuts every octant first and rails the rim after, so a waist painted wide never rails its own octants.
@@ -230,8 +233,8 @@ per block.
   are read by the same index: a texture without its colour stops the table the moment such a ship is opened.
 - **New style slot.** Add it to `ShipStyleSlot`, `SHIP_STYLE_BAND_SUFFIXES` (empty for any slot that is not a hull
   band), the `ShipStyles` schema, and its parts to `ShipwrightStyleBranch`'s tables.
-- **New category.** Add it to `VehicleCategory` with its rules (`isSailed`, `isOpenDecked`, `isFlying`) and the
-  schema's enum. Ask those rules, never the category itself.
+- **New category.** Add it to `VehicleCategory` and to `ShipBlueprintStruct.getCategory`, which works it out from what is
+  fitted; it is never stored or picked. Ask `isOpenDecked`, `hasLift` or `isFlying`, never the category itself.
 - **Rope** goes through `ShipRopeUtility.addRope` or `VehiclePartStruct.addQuad`, never `addBox`.
 - **A swinging lid** is a `DOOR` part built by `createLid` and `addPanel` (frame, recessed slats, battens on the inner
   face, all inside the fitting's octant box so it never meets cargo): pivot on the hinge line at the lid's top, axis

@@ -23,7 +23,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInst
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
@@ -476,7 +475,7 @@ public class ShipwrightSystem extends SystemPackage {
                 .append(ShipwrightSetting.SHIPWRIGHT_TEXT_OF)
                 .append(shipwrightSessionInstance.getBlueprint().getDeckCount());
 
-        if (!shipLayoutStruct.isAfloat() || shipwrightSessionInstance.getBlueprint().getCategory().isFlying())
+        if (!shipLayoutStruct.isAfloat() || shipLayoutStruct.isFlying())
             return textStringBuilder.toString();
 
         boolean under = (deck * ShipwrightSetting.SHIP_DECK_HEIGHT + 1) * GeometrySetting.SUB_BLOCK_SIZE
@@ -520,9 +519,6 @@ public class ShipwrightSystem extends SystemPackage {
         }
 
         int option = shipwrightManager.getHeldOption(shipwrightSessionInstance);
-
-        if (tool == ShipwrightTool.KIND)
-            return textStringBuilder.append(VehicleCategory.VALUES[option].getTitle()).toString();
 
         if (tool == ShipwrightTool.STYLES)
             return textStringBuilder.append(shipwrightManager.getStyleName(option))
@@ -640,7 +636,7 @@ public class ShipwrightSystem extends SystemPackage {
         ShipSurveyStruct shipSurveyStruct = shipwrightSessionInstance.getSurvey();
         ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
 
-        if (shipBlueprintStruct.getCategory().isFlying()) {
+        if (shipBlueprintStruct.hasLift()) {
             writeFlight(shipSurveyStruct, shipBlueprintStruct);
         } else if (shipSurveyStruct.getDraft() <= 0f) {
             setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_WATER, ShipwrightSetting.SHIPWRIGHT_TEXT_NOT_AFLOAT);
@@ -665,7 +661,8 @@ public class ShipwrightSystem extends SystemPackage {
         setLabel(
                 ShipwrightSetting.SHIPWRIGHT_ENTRY_SIZE,
                 String.format(
-                        ShipwrightSetting.SHIPWRIGHT_FORMAT_SIZE, shipSurveyStruct.getLength(),
+                        ShipwrightSetting.SHIPWRIGHT_FORMAT_SIZE,
+                        shipBlueprintStruct.getCategory().getKindName(), shipSurveyStruct.getLength(),
                         shipSurveyStruct.getBeam(), shipBlueprintStruct.getDeckCount(),
                         shipSurveyStruct.getSailCount()));
         setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_TRIANGLES,

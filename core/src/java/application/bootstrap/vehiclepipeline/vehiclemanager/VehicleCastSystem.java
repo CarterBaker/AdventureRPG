@@ -5,6 +5,7 @@ import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCastStruct;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleFlightStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartControl;
@@ -26,7 +27,9 @@ class VehicleCastSystem extends SystemPackage {
      * it entered and the cell just outside it; it walks the cells inside the rough box of every cargo item the same
      * way, stopping at the first its turned shape claims, and it is tested against the bounds of every yard, every sail
      * and every door not shut where they stand now, so canvas and an open door can be reached without being solid,
-     * unless the caller asks only for what is solid. A door's cells stop the walk only while it is shut. The nearest
+     * unless the caller asks only for what is solid. A raised
+     * shield stops a ray that comes at it from outside, for a caller that looks for what strikes a vehicle, and lets
+     * one out from within. A door's cells stop the walk only while it is shut. The nearest
      * hit within reach wins.
      */
 
@@ -105,9 +108,18 @@ class VehicleCastSystem extends SystemPackage {
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            boolean includeCanvas,
             VehicleCastStruct outVehicleCastStruct) {
-        cast(null, worldHandle, chunkCoordinate, origin, direction, maxDistance, includeCanvas, outVehicleCastStruct);
+        cast(null, worldHandle, chunkCoordinate, origin, direction, maxDistance, false, outVehicleCastStruct);
+    }
+
+    void castStrike(
+            WorldHandle worldHandle,
+            long chunkCoordinate,
+            Vector3 origin,
+            Vector3 direction,
+            float maxDistance,
+            VehicleCastStruct outVehicleCastStruct) {
+        cast(null, worldHandle, chunkCoordinate, origin, direction, maxDistance, true, outVehicleCastStruct);
     }
 
     void castBeyond(
@@ -118,7 +130,7 @@ class VehicleCastSystem extends SystemPackage {
             float maxDistance,
             VehicleCastStruct outVehicleCastStruct) {
         cast(ownVehicleInstance, ownVehicleInstance.getWorldHandle(), chunkCoordinate, origin, direction, maxDistance,
-                false, outVehicleCastStruct);
+                true, outVehicleCastStruct);
     }
 
     private void cast(
@@ -128,7 +140,7 @@ class VehicleCastSystem extends SystemPackage {
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            boolean includeCanvas,
+            boolean strike,
             VehicleCastStruct outVehicleCastStruct) {
 
         outVehicleCastStruct.clear(maxDistance);
@@ -144,7 +156,9 @@ class VehicleCastSystem extends SystemPackage {
 
             VehicleSpaceUtility.toOffset(vehicleInstance, chunkCoordinate, origin.x, origin.y, origin.z, offsetScratch);
 
-            if (!passesNear(offsetScratch, direction, maxDistance,
+            boolean shielded = strike && vehicleInstance.getFlight().isShielded();
+
+            if (!shielded && !passesNear(offsetScratch, direction, maxDistance,
                     vehicleInstance.getVehicleHandle().getBoundingRadius()))
                 continue;
 
@@ -152,10 +166,13 @@ class VehicleCastSystem extends SystemPackage {
             VehicleSpaceUtility.toModelDirection(vehicleInstance, direction.x, direction.y, direction.z,
                     directionScratch);
 
+            if (shielded && castShield(vehicleInstance, outVehicleCastStruct))
+                continue;
+
             castGrid(vehicleInstance, outVehicleCastStruct);
             castCargo(vehicleInstance, outVehicleCastStruct);
 
-            if (includeCanvas)
+            if (!strike)
                 castCanvas(vehicleInstance, outVehicleCastStruct);
         }
     }
@@ -169,6 +186,41 @@ class VehicleCastSystem extends SystemPackage {
         float closestZ = offset.z + direction.z * along;
 
         return closestX * closestX + closestY * closestY + closestZ * closestZ <= radius * radius;
+    }
+
+    // Shield \\
+
+    private boolean castShield(VehicleInstance vehicleInstance, VehicleCastStruct outVehicleCastStruct) {
+
+        VehicleFlightStruct vehicleFlightStruct = vehicleInstance.getVehicleHandle().getFlight();
+        Vector3 middle = vehicleFlightStruct.getShieldMiddle();
+        Vector3 reach = vehicleFlightStruct.getShieldReach();
+        float originX = (originScratch.x - middle.x) / reach.x;
+        float originY = (originScratch.y - middle.y) / reach.y;
+        float originZ = (originScratch.z - middle.z) / reach.z;
+        float directionX = directionScratch.x / reach.x;
+        float directionY = directionScratch.y / reach.y;
+        float directionZ = directionScratch.z / reach.z;
+        float outside = originX * originX + originY * originY + originZ * originZ - 1f;
+        float toward = originX * directionX + originY * directionY + originZ * directionZ;
+
+        if (outside <= 0f || toward >= 0f)
+            return false;
+
+        float along = directionX * directionX + directionY * directionY + directionZ * directionZ;
+        float root = toward * toward - along * outside;
+
+        if (root < 0f)
+            return false;
+
+        float distance = (-toward - (float) Math.sqrt(root)) / along;
+
+        if (distance >= outVehicleCastStruct.getDistance())
+            return false;
+
+        outVehicleCastStruct.setShield(vehicleInstance, distance);
+
+        return true;
     }
 
     // Grid \\

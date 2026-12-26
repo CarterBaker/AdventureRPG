@@ -8,9 +8,9 @@ public class VehicleCastStruct extends StructPackage {
 
     /*
      * Output container for one ray cast against the vehicles. Written in place, never allocated per cast. A hit names
-     * the vehicle, and either the part struck or the cargo struck; a solid sub-voxel or a cargo cell keeps the face the
-     * ray entered in the vehicle's model axes and the anchor, the model sub-voxel just outside that face, where cargo
-     * set against it starts from.
+     * the vehicle, and either its shield, the part struck or the cargo struck; a solid sub-voxel or a cargo cell keeps
+     * the face the ray entered in the vehicle's model axes and the anchor, the model sub-voxel just outside that face,
+     * where cargo set against it starts from.
      */
 
     // Internal
@@ -21,6 +21,7 @@ public class VehicleCastStruct extends StructPackage {
     // Target
     private int partIndex;
     private VehicleCargoInstance vehicleCargoInstance;
+    private boolean shieldHit;
 
     // Face
     private boolean faceHit;
@@ -38,7 +39,14 @@ public class VehicleCastStruct extends StructPackage {
         this.vehicleInstance = null;
         this.partIndex = EngineSetting.INDEX_NOT_FOUND;
         this.vehicleCargoInstance = null;
+        this.shieldHit = false;
         this.faceHit = false;
+    }
+
+    public void setShield(VehicleInstance vehicleInstance, float distance) {
+
+        setPart(vehicleInstance, distance, EngineSetting.INDEX_NOT_FOUND);
+        this.shieldHit = true;
     }
 
     public void setPart(VehicleInstance vehicleInstance, float distance, int partIndex) {
@@ -48,6 +56,7 @@ public class VehicleCastStruct extends StructPackage {
         this.vehicleInstance = vehicleInstance;
         this.partIndex = partIndex;
         this.vehicleCargoInstance = null;
+        this.shieldHit = false;
         this.faceHit = false;
     }
 
@@ -58,6 +67,7 @@ public class VehicleCastStruct extends StructPackage {
         this.vehicleInstance = vehicleInstance;
         this.partIndex = EngineSetting.INDEX_NOT_FOUND;
         this.vehicleCargoInstance = vehicleCargoInstance;
+        this.shieldHit = false;
         this.faceHit = false;
     }
 
@@ -82,6 +92,10 @@ public class VehicleCastStruct extends StructPackage {
 
     public VehicleInstance getVehicleInstance() {
         return vehicleInstance;
+    }
+
+    public boolean isShieldHit() {
+        return shieldHit;
     }
 
     public boolean isPartHit() {

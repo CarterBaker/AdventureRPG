@@ -28,7 +28,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -391,11 +390,11 @@ public class ShipwrightManager extends ManagerPackage {
         if (shipBlueprintStruct.hasMachines() && !shipBlueprintStruct.hasConsole())
             return ShipwrightSetting.SHIPWRIGHT_REFUSAL_CONSOLE;
 
-        if (shipBlueprintStruct.getCategory().isFlying())
-            return shipwrightSessionInstance.getSurvey().isLifted() ? CraftingSetting.DRAFTING_STATUS_NONE
-                    : ShipwrightSetting.SHIPWRIGHT_REFUSAL_LIFT;
+        if (!shipBlueprintStruct.getCategory().isOpenDecked()
+                && !shipwrightSessionInstance.getSurvey().isLifted())
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_LIFT;
 
-        if (!shipBlueprintStruct.hasCapstan())
+        if (!shipwrightSessionInstance.getLayout().isFlying() && !shipBlueprintStruct.hasCapstan())
             return ShipwrightSetting.SHIPWRIGHT_REFUSAL_CAPSTAN;
 
         return CraftingSetting.DRAFTING_STATUS_NONE;
@@ -594,7 +593,6 @@ public class ShipwrightManager extends ManagerPackage {
             return tool == ShipwrightTool.FURNITURE ? ShipwrightSetting.SHIPWRIGHT_TEXT_UNKNOWN_ITEM : tool.getTitle();
 
         return switch (tool) {
-            case KIND -> VehicleCategory.VALUES[option].getTitle();
             case WALLS -> ShipWall.VALUES[option].getTitle();
             case OPENINGS -> ShipOpening.VALUES[option].getTitle();
             case STAIRS -> ShipClimb.VALUES[option].getTitle();
@@ -661,7 +659,6 @@ public class ShipwrightManager extends ManagerPackage {
             case DECK, WAIST, ROOF -> option == ShipwrightSetting.SHIPWRIGHT_OPTION_ONE_SIDE
                     ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_ONE_SIDE
                     : ShipwrightSetting.SHIPWRIGHT_UNLOCK_MIRRORED;
-            case KIND -> ArpgUtility.toEnumName(VehicleCategory.VALUES[option]);
             case WALLS -> ArpgUtility.toEnumName(ShipWall.VALUES[option]);
             case OPENINGS -> ArpgUtility.toEnumName(ShipOpening.VALUES[option]);
             case STAIRS -> ArpgUtility.toEnumName(ShipClimb.VALUES[option]);

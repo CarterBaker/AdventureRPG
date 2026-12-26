@@ -20,7 +20,6 @@ import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -220,9 +219,7 @@ public class VehicleRenderSystem extends SystemPackage {
 
             VehiclePartStruct vehiclePartStruct = vehicleHandle.getPart(partIndex);
 
-            if (vehiclePartStruct.getRole().isStatic() || vehiclePartStruct.getRole().isCloth()
-                    || vehiclePartStruct.getRole() == VehiclePartRole.BUBBLE
-                            && !vehicleInstance.getFlight().isShielded())
+            if (vehiclePartStruct.getRole().isStatic() || vehiclePartStruct.getRole().isCloth())
                 continue;
 
             VehicleSpaceUtility.composePartMatrix(vehicleInstance, vehiclePartStruct, turnScratch, turnMatrix,

@@ -28,7 +28,7 @@ public class SnowHandle extends HandlePackage {
 
         // Puff
         this.puffStyleStruct = new PuffStyleStruct(
-                snowData.getColor(), 0f, WeatherSetting.SNOW_PUFF_GRAVITY, 1f);
+                snowData.getColor(), 0f, WeatherSetting.SNOW_PUFF_GRAVITY, 1f, 1f);
     }
 
     // Accessible \\

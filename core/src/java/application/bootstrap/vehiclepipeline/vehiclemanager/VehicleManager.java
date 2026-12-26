@@ -603,6 +603,12 @@ public class VehicleManager extends ManagerPackage {
         return false;
     }
 
+    // Shield \\
+
+    public void strikeShield(VehicleInstance vehicleInstance, long chunkCoordinate, Vector3 place, float blow) {
+        vehicleShieldBranch.strikeShield(vehicleInstance, chunkCoordinate, place, blow);
+    }
+
     // Glow \\
 
     public FloatArrayList gatherGlows(VehicleInstance vehicleInstance) {

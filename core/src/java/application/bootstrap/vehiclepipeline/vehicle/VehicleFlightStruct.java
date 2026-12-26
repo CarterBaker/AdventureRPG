@@ -12,7 +12,8 @@ public class VehicleFlightStruct extends StructPackage {
      * Everything one vehicle type flies, breathes, finds its way and fights with, worked out once as it is assembled:
      * the gas its envelopes hold, in cubic metres, and the push of its thrusters and of its fans, in kilonewtons;
      * where each thruster's mouth, each navigation table and each laser stands; whether it carries a gravity drive,
-     * life support and a shield generator; the walls that hold its air; where the feet of its landing gear stand once
+     * life support and a shield generator, and the middle and the reach of the shield laid round all of it, null
+     * without a generator; the walls that hold its air; where the feet of its landing gear stand once
      * let down, and the treads of every ramp once it is down. Feet are three floats each and treads six, model blocks.
      */
 
@@ -25,7 +26,8 @@ public class VehicleFlightStruct extends StructPackage {
     // Machines
     private final boolean gravityDrive;
     private final boolean lifeSupport;
-    private final boolean shield;
+    private final Vector3 shieldMiddle;
+    private final Vector3 shieldReach;
     private final ObjectArrayList<Vector3> navigationTables;
     private final ObjectArrayList<Vector3> lasers;
 
@@ -46,7 +48,8 @@ public class VehicleFlightStruct extends StructPackage {
             ObjectArrayList<Vector3> thrusters,
             boolean gravityDrive,
             boolean lifeSupport,
-            boolean shield,
+            Vector3 shieldMiddle,
+            Vector3 shieldReach,
             ObjectArrayList<Vector3> navigationTables,
             ObjectArrayList<Vector3> lasers,
             VehicleAirStruct vehicleAirStruct,
@@ -63,7 +66,8 @@ public class VehicleFlightStruct extends StructPackage {
         // Machines
         this.gravityDrive = gravityDrive;
         this.lifeSupport = lifeSupport;
-        this.shield = shield;
+        this.shieldMiddle = shieldMiddle;
+        this.shieldReach = shieldReach;
         this.navigationTables = navigationTables;
         this.lasers = lasers;
 
@@ -103,7 +107,15 @@ public class VehicleFlightStruct extends StructPackage {
     }
 
     public boolean hasShield() {
-        return shield;
+        return shieldReach != null;
+    }
+
+    public Vector3 getShieldMiddle() {
+        return shieldMiddle;
+    }
+
+    public Vector3 getShieldReach() {
+        return shieldReach;
     }
 
     public ObjectArrayList<Vector3> getNavigationTables() {

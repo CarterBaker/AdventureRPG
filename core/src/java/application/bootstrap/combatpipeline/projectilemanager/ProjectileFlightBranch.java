@@ -22,6 +22,7 @@ import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCastStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
+import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.weatherpipeline.snow.SnowHandle;
 import application.bootstrap.weatherpipeline.snowmanager.SnowManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -41,26 +42,19 @@ import engine.util.mathematics.vectors.Vector3;
 class ProjectileFlightBranch extends BranchPackage {
 
     /*
-     * Flies a projectile one fixed step with real physics: gravity, air drag —
-     * far heavier in liquid — and a tumble about its spin axis. Its path is
-     * swept against solid sub-blocks, against the wood and leaves of every
-     * tree, against the solid sub-voxels and cargo of every vehicle, and
-     * against every entity but its thrower. Whatever it meets takes its blow
-     * through CombatManager.land() exactly as a swing lands — the item's own
-     * damage read at the thrower's level, plus the momentum its weight carries
-     * at its speed, as a blunt blow from no side in particular. The first
-     * entity in reach takes it once, is knocked back and trains the thrower's
-     * thrown skill. A leaf it knocks off lets it fly on; wood takes the blow,
-     * cutting only for the right tool, and reflects it; a block takes it by
-     * the one rule every blow breaks by, and one it breaks lets it fly on,
-     * slowed by the share the break took, while one that holds reflects it
-     * with restitution and friction, and a slow enough fall onto the top of a
-     * block brings it to rest there. One only let fall loose lands no blow and
-     * passes through trees. A vehicle's face does the same as the vehicle
-     * moves under it, and a slow enough fall onto its deck rests it on that
-     * vehicle. A projectile still airborne past the flight limit rests where
-     * it is. Its chunk must stay loaded; while it is not, the projectile
-     * waits.
+     * Flies a projectile one fixed step with real physics: gravity, air drag — far heavier in liquid — and a tumble
+     * about its spin axis. Its path is swept against solid sub-blocks, against the wood and leaves of every tree,
+     * against the solid sub-voxels and cargo of every vehicle, and against every entity but its thrower. Whatever it
+     * meets takes its blow through CombatManager.land() exactly as a swing lands — the item's own damage read at the
+     * thrower's level, plus the momentum its weight carries at its speed, as a blunt blow from no side in particular.
+     * The first entity in reach takes it once, is knocked back and trains the thrower's thrown skill. A leaf it knocks
+     * off lets it fly on; wood takes the blow, cutting only for the right tool, and reflects it; a block takes it by
+     * the one rule every blow breaks by, and one it breaks lets it fly on, slowed by the share the break took, while
+     * one that holds reflects it with restitution and friction, and a slow enough fall onto the top of a block brings
+     * it to rest there. One only let fall loose lands no blow and passes through trees. A vehicle's face does the same
+     * as the vehicle moves under it, and a slow enough fall onto its deck rests it on that vehicle, but a raised shield
+     * it comes at from outside bursts it. A projectile still airborne past the flight limit rests where it is. Its
+     * chunk must stay loaded; while it is not, the projectile waits.
      */
 
     // Internal
@@ -69,6 +63,7 @@ class ProjectileFlightBranch extends BranchPackage {
     private RaycastManager raycastManager;
     private CombatManager combatManager;
     private TreeManager treeManager;
+    private VehicleManager vehicleManager;
     private VehicleCargoSystem vehicleCargoSystem;
     private ProgressionManager progressionManager;
     private StatManager statManager;
@@ -119,6 +114,7 @@ class ProjectileFlightBranch extends BranchPackage {
         this.raycastManager = get(RaycastManager.class);
         this.combatManager = get(CombatManager.class);
         this.treeManager = get(TreeManager.class);
+        this.vehicleManager = get(VehicleManager.class);
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
         this.progressionManager = get(ProgressionManager.class);
         this.statManager = get(StatManager.class);
@@ -224,7 +220,7 @@ class ProjectileFlightBranch extends BranchPackage {
                 blockCastStruct);
 
         float reach = blockCastStruct.isHit() ? blockCastStruct.getDistance() : distance;
-        boolean vehicleHit = vehicleCargoSystem.castSolid(
+        boolean vehicleHit = vehicleCargoSystem.castStrike(
                 projectileInstance.getWorldHandle(),
                 worldPositionStruct.getChunkCoordinate(),
                 position,
@@ -232,7 +228,7 @@ class ProjectileFlightBranch extends BranchPackage {
                 reach,
                 vehicleCastStruct) && vehicleCastStruct.isFaceHit();
 
-        if (vehicleHit)
+        if (vehicleHit || vehicleCastStruct.isShieldHit())
             reach = vehicleCastStruct.getDistance();
 
         boolean treeHit = castTree(projectileInstance, reach);
@@ -241,6 +237,11 @@ class ProjectileFlightBranch extends BranchPackage {
             reach = treeCastStruct.getDistance();
 
         boolean struck = !projectileInstance.hasStruck() && strikeEntity(projectileInstance, reach);
+
+        if (vehicleCastStruct.isShieldHit() && !struck && !(treeHit && treeCastStruct.isWood())) {
+            burst(projectileInstance, reach);
+            return;
+        }
 
         if (projectileInstance.getItemInstance().getItemDefinitionHandle().shatters()
                 && (struck || vehicleHit || blockCastStruct.isHit() || treeHit && treeCastStruct.isWood())) {
@@ -337,6 +338,18 @@ class ProjectileFlightBranch extends BranchPackage {
     }
 
     // Vehicle \\
+
+    private void burst(ProjectileInstance projectileInstance, float reach) {
+
+        WorldPositionStruct worldPositionStruct = projectileInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+
+        position.add(direction.x * reach, direction.y * reach, direction.z * reach);
+        fill(projectileInstance);
+        vehicleManager.strikeShield(vehicleCastStruct.getVehicleInstance(), worldPositionStruct.getChunkCoordinate(),
+                position, blowStruct.getDamage());
+        projectileInstance.shatter();
+    }
 
     private void meetVehicle(ProjectileInstance projectileInstance, float reach) {
 

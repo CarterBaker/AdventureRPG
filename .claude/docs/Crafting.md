@@ -45,9 +45,8 @@ still applies in full.
   changed its own way, and each table's screen leaves through `DraftLeave` and, in the editor, writes the game's
   assets through a `DraftAssetWriter` its tab sets. Never give a table history, a cursor or naming of its own.
 - **Examples** in `recipes/shipwright/`, to edit or delete freely: `Motors` (console, inboard and outboard motors at
-  Seafaring 10), `AirShips` (the airship kind, fan, envelope, landing gear and ramp at 30), `StarShips` (the spaceship
-  kind, thruster, gravity drive, life support, shield and navigation table at 60) and `SpaceLasers` (the laser turret at
-  75).
+  Seafaring 10), `AirShips` (fan, envelope, landing gear and ramp at 30), `StarShips` (thruster,
+  gravity drive, life support, shield and navigation table at 60) and `SpaceLasers` (the laser turret at 75).
 
 ## Making things (step 2, metal and wood)
 

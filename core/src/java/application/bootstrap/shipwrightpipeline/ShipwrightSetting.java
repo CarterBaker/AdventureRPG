@@ -216,7 +216,6 @@ public class ShipwrightSetting {
     public static final int SHIP_AFT_MARGIN = 4;
 
     // Shipwright Tab
-    public static final String SHIPWRIGHT_TAB_KIND = "Kind";
     public static final String SHIPWRIGHT_TAB_HULL = "Hull";
     public static final String SHIPWRIGHT_SECTION_HULL = "Hull";
     public static final String SHIPWRIGHT_TAB_FITTINGS = "Fittings";
@@ -233,7 +232,6 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_TAB_FURNITURE = "Furniture";
 
     // Shipwright Tool
-    public static final String SHIPWRIGHT_TOOL_KIND = "Kind";
     public static final String SHIPWRIGHT_TOOL_DECK = "Deck";
     public static final String SHIPWRIGHT_TEXT_PORCH = "Porch";
     public static final String SHIPWRIGHT_TOOL_WAIST = "Waist";
@@ -722,7 +720,6 @@ public class ShipwrightSetting {
     public static final int SHIP_PLACE_FIELDS = 2;
     public static final String[] SHIP_MACHINE_KEYS = { "inboard_motors", "outboard_motors", "fans", "envelopes",
             "thrusters", "gravity_drives", "life_supports", "shields", "landing_gear", "navigation_tables", "lasers" };
-    public static final String SHIP_BLUEPRINT_KEY_CATEGORY = "category";
     public static final String SHIP_BLUEPRINT_KEY_STYLE = "style";
     public static final String SHIP_BLUEPRINT_KEY_DECKS = "decks";
     public static final String SHIP_BLUEPRINT_KEY_OUTLINE = "outline";
@@ -765,12 +762,15 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_PROBLEM_MAST_ROOM = "A mast needs the hull under it, clear of the others";
     public static final String SHIPWRIGHT_PROBLEM_OCCUPIED = "Something already stands there";
     public static final String SHIPWRIGHT_PROBLEM_ONE_HELM = "A ship is steered from a helm or a console, not both";
-    public static final String SHIPWRIGHT_PROBLEM_KIND_PREFIX = "Not carried by ";
-    public static final String SHIPWRIGHT_PROBLEM_KIND_SUFFIX = ": change what she is under Kind";
+    public static final String SHIPWRIGHT_PROBLEM_MAST_ENVELOPE =
+            "She hangs from an envelope: take it down before stepping a mast";
+    public static final String SHIPWRIGHT_PROBLEM_RAMP_LIFT =
+            "A ramp needs a ship that flies: fit thrusters or an envelope first";
+    public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_MAST =
+            "She carries masts: take them down before fitting an envelope";
     public static final String SHIPWRIGHT_PROBLEM_LOCKED = "Locked: needs ";
     public static final String SHIPWRIGHT_REFUSAL_DECKS_FULL = "No more decks can be laid";
     public static final String SHIPWRIGHT_REFUSAL_LAST_DECK = "A ship needs at least one deck";
-    public static final String SHIPWRIGHT_STATUS_KIND = "Now drawn as ";
     public static final String SHIPWRIGHT_STATUS_STYLED = "Dressed in ";
     public static final String SHIPWRIGHT_STATUS_DESIGNED = "Laid ";
 
@@ -786,8 +786,6 @@ public class ShipwrightSetting {
     public static final int SHIPWRIGHT_PREVIEW_OUTBOARD_DECK_OCTANTS = 2;
     public static final int SHIPWRIGHT_PREVIEW_ENVELOPE_RADIUS_DIVISOR = 4;
     public static final int SHIPWRIGHT_PREVIEW_TETHER_Z_BIT = 2;
-    public static final int SHIPWRIGHT_PREVIEW_SAUCER_HALF_OCTANTS = 4;
-    public static final int SHIPWRIGHT_PREVIEW_SAUCER_DOME_LAYER = 2;
     public static final int SHIPWRIGHT_PREVIEW_STYLE_DECK_SUB_VOXELS = 2;
     public static final int SHIPWRIGHT_PREVIEW_STYLE_SPAR_HALF_SUB_VOXELS = 2;
     public static final int SHIPWRIGHT_PREVIEW_STYLE_SPAR_DIVISOR = 4;
@@ -906,10 +904,9 @@ public class ShipwrightSetting {
     public static final int SHIPWRIGHT_ENTRY_CATALOGUE_TITLE = 15;
     public static final String SHIPWRIGHT_NAME_UNNAMED = "Unnamed ship - click to name";
     public static final String[] SHIPWRIGHT_HINTS = {
-            "A ship floats and sails; an airship and a spaceship fly, and may leave the sky with thrusters and air "
-                    + "aboard",
             "Decks, waists and roofs both sides or one; glass floors the bottom waist, take it up for a diving bay",
-            "Walls and railings; doors, windows, floors, guns; helm or console, motors, flight and space gear, stairs",
+            "What you fit is what she can do: motors and fans push, an envelope or thrusters lift, thrusters "
+                    + "reach space",
             "Pick a style to dress the whole ship, or a design for its sails or its flag",
             "Step a mast on the centre line; its height, sails and rigging follow from the hull",
             "Pick an item below and set it down; a cannon stands on a gun platform set in Fittings" };
@@ -950,7 +947,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_FORMAT_BUOYANCY = "%.0f t, %.0f t ballast; floats %.0f%% more";
     public static final String SHIPWRIGHT_FORMAT_SPEED = "Top speed %.1f in a breeze, %.1f in a gale";
     public static final String SHIPWRIGHT_FORMAT_LIFT = "Lifts %.0f t, weighs %.0f t";
-    public static final String SHIPWRIGHT_FORMAT_GROUNDED = "Cannot fly! Lifts %.0f t, weighs %.0f t";
+    public static final String SHIPWRIGHT_FORMAT_GROUNDED = "Too heavy to fly: lifts %.0f t, weighs %.0f t";
     public static final String SHIPWRIGHT_FORMAT_LIFT_SHARES = "Gas lifts %.0f t, thrusters %.0f t";
     public static final String SHIPWRIGHT_TEXT_SPACE_THRUST = "Space: needs thrusters that lift her alone";
     public static final String SHIPWRIGHT_TEXT_SPACE_AIR = "Space: close the hull, or add shield and air";
@@ -960,7 +957,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_TEXT_RAMP_LEGS = "Her ramp needs landing gear to open";
     public static final String SHIPWRIGHT_TEXT_NO_LEGS = "No landing gear: she lands on her belly";
     public static final int SHIPWRIGHT_ENTRY_SIZE = 12;
-    public static final String SHIPWRIGHT_FORMAT_SIZE = "%.1f x %.1f blocks, %d decks, %d sails";
+    public static final String SHIPWRIGHT_FORMAT_SIZE = "%s, %.1f x %.1f blocks, %d decks, %d sails";
     public static final int SHIPWRIGHT_ENTRY_TRIANGLES = 13;
     public static final String SHIPWRIGHT_FORMAT_TRIANGLES = "Triangles %d of %d";
     public static final String SHIPWRIGHT_TEXT_CAPSIZES = "Capsizes! Too tall or too narrow";

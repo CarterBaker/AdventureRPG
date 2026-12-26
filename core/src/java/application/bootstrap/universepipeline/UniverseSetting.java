@@ -43,7 +43,7 @@ public class UniverseSetting {
     public static final float MAKEUP_TOTAL_TOLERANCE = 0.001f;
 
     // Universe Manager
-    public static final String STARTING_UNIVERSE = "Universe";
+    public static final String STARTING_UNIVERSE = "Delta14D";
 
     // Universe Builder
     public static final String UNIVERSE_KEY_CALENDAR = "calendar";

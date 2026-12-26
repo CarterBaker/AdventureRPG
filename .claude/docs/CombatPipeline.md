@@ -30,6 +30,8 @@ formulas. `.claude/CLAUDE.md` still applies in full.
   kills tells on the body through `RemainsManager.finish`.
 - **A blow on a workshop station** that meets nobody first is a stroke of the work there (`WorkshopManager.strike`).
 - **Anything flying:** only `ProjectileManager.launch` (hand throws, cannons) and `drop` (let fall, no blow).
+- **A raised shield** (`VehicleCastStruct.isShieldHit`) spends anything flying at it from outside:
+  `ProjectileFlightBranch.burst` hands its blow to `VehicleManager.strikeShield`, which explodes it there.
 - **Landing a projectile:** only `ProjectileLandingBranch`, snapped to the sub-voxel grid; a block piece becomes a
   sub-block of its block in the nearest octant that takes it.
 - **A shattering item** (`shatters_into`): `ProjectileFlightBranch` puffs its snow and marks it shattered in place of

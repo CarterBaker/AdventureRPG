@@ -67,9 +67,7 @@ public class VehicleSetting {
     public static final int VEHICLE_MASK_EXTENT_CENTER_Z = 4;
 
     // Vehicle Assembly Branch
-    public static final String SHIELD_BUBBLE_PART = "Bubble";
-    public static final String SHIELD_BUBBLE_TEXTURE = "items/standard/ShieldGlow";
-    public static final float SHIELD_BUBBLE_SCALE = 1.45f;
+    public static final float SHIELD_MARGIN = 0.75f;
     public static final int VEHICLE_LADDER_REACH_SUB_VOXELS = 8;
 
     // Vehicle Motion Branch
@@ -169,6 +167,33 @@ public class VehicleSetting {
     public static final float SHIELD_CHARGE_SECONDS = 30f;
     public static final float SHIELD_STRENGTH = 400f;
     public static final float HULL_STRENGTH_PER_TONNE = 8f;
+    public static final int SHIELD_IMPACTS = 6;
+    public static final int SHIELD_IMPACT_X = 0;
+    public static final int SHIELD_IMPACT_Y = 1;
+    public static final int SHIELD_IMPACT_Z = 2;
+    public static final int SHIELD_IMPACT_AGE = 3;
+    public static final int SHIELD_IMPACT_FLOATS = 4;
+    public static final float SHIELD_FLARE_SECONDS = 1.1f;
+    public static final String SOUND_CUE_SHIELD_HIT = "ships/ShieldHit";
+    public static final float[][] SHIELD_BURSTS = {
+            { 1f, 0.9f, 0.6f, 0.9f, 16f, 16f, 4f },
+            { 1f, 0.42f, 0.08f, 1.3f, 13f, 40f, 8f },
+            { 1f, 0.7f, 0.25f, 1.4f, 4f, 60f, 18f } };
+    public static final int SHIELD_BURST_RED = 0;
+    public static final int SHIELD_BURST_GREEN = 1;
+    public static final int SHIELD_BURST_BLUE = 2;
+    public static final int SHIELD_BURST_LIFE = 3;
+    public static final int SHIELD_BURST_SIZE = 4;
+    public static final int SHIELD_BURST_FLAKES = 5;
+    public static final int SHIELD_BURST_SPEED = 6;
+
+    // Vehicle Shield System
+    public static final String SHIELD_MATERIAL = "vehicles/ShieldMaterial";
+    public static final String SHIELD_MESH = "vehicles/ShieldSphere";
+    public static final int SHIELD_MESH_RINGS = 24;
+    public static final int SHIELD_MESH_SEGMENTS = 48;
+    public static final int[] SHIELD_INSTANCE_ATTR_SIZES = { 4, 4, 4, 4 };
+    public static final int SHIELD_INSTANCE_FLOATS = 16;
 
     // Vehicle Laser Branch
     public static final float LASER_RELOAD_SECONDS = 0.6f;
@@ -311,11 +336,11 @@ public class VehicleSetting {
 
     // Vehicle Category
     public static final String VEHICLE_CATEGORY_TITLE_SHIP = "Ships";
-    public static final String VEHICLE_CATEGORY_NAME_SHIP = "a ship";
+    public static final String VEHICLE_CATEGORY_NAME_SHIP = "Ship";
     public static final String VEHICLE_CATEGORY_TITLE_AIRSHIP = "Airships";
-    public static final String VEHICLE_CATEGORY_NAME_AIRSHIP = "an airship";
+    public static final String VEHICLE_CATEGORY_NAME_AIRSHIP = "Airship";
     public static final String VEHICLE_CATEGORY_TITLE_SPACESHIP = "Spaceships";
-    public static final String VEHICLE_CATEGORY_NAME_SPACESHIP = "a spaceship";
+    public static final String VEHICLE_CATEGORY_NAME_SPACESHIP = "Spaceship";
 
     // Save Library
     public static final String VEHICLE_SAVE_DIRECTORY = "Vehicles";
