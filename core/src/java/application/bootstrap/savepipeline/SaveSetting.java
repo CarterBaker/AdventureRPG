@@ -154,6 +154,7 @@ public class SaveSetting {
     public static final String WORLD_MEMORY_KEY_GIVEN = "given";
     public static final String WORLD_MEMORY_KEY_MATERIALS = "materials";
     public static final String WORLD_MEMORY_KEY_REMAINS = "remains";
+    public static final String WORLD_MEMORY_KEY_VEHICLES = "vehicles";
     public static final String WORLD_MEMORY_KEY_CRIMES = "crimes";
     public static final String WORLD_MEMORY_KEY_CRIME = "crime";
     public static final String WORLD_MEMORY_KEY_X = "x";
@@ -205,4 +206,40 @@ public class SaveSetting {
     public static final String REMAINS_KEY_TURN_X = "turn_x";
     public static final String REMAINS_KEY_TURN_Y = "turn_y";
     public static final String REMAINS_KEY_TURN_Z = "turn_z";
+
+    // Vehicle Arpg Branch
+    public static final String VEHICLE_KEY_NAME = "name";
+    public static final String VEHICLE_KEY_DRAWING = "drawing";
+    public static final String VEHICLE_KEY_CHUNK_X = "chunk_x";
+    public static final String VEHICLE_KEY_CHUNK_Z = "chunk_z";
+    public static final String VEHICLE_KEY_X = "x";
+    public static final String VEHICLE_KEY_Y = "y";
+    public static final String VEHICLE_KEY_Z = "z";
+    public static final String VEHICLE_KEY_TURN_W = "turn_w";
+    public static final String VEHICLE_KEY_TURN_X = "turn_x";
+    public static final String VEHICLE_KEY_TURN_Y = "turn_y";
+    public static final String VEHICLE_KEY_TURN_Z = "turn_z";
+    public static final String VEHICLE_KEY_CARGO = "cargo";
+    public static final String VEHICLE_KEY_ITEM = "item";
+    public static final String VEHICLE_KEY_ORIENTATION = "orientation";
+    public static final String VEHICLE_KEY_OPEN = "open";
+    public static final String VEHICLE_KEY_YARD = "yard";
+    public static final String VEHICLE_KEY_FITTED = "fitted";
+    public static final String VEHICLE_KEY_POSTS = "posts";
+    public static final String VEHICLE_KEY_STORED = "stored";
+    public static final String VEHICLE_KEY_ORDERED = "ordered";
+    public static final String VEHICLE_KEY_DELIVERY_DAY = "delivery_day";
+    public static final String VEHICLE_KEY_COUNT = "count";
+    public static final String VEHICLE_KEY_ANCHORED = "anchored";
+    public static final String VEHICLE_KEY_SAILS = "sails";
+    public static final String VEHICLE_KEY_DOORS = "doors";
+    public static final String VEHICLE_KEY_FLOOD = "flood";
+    public static final String VEHICLE_KEY_THROTTLE = "throttle";
+    public static final String VEHICLE_KEY_INFLATION = "inflation";
+    public static final String VEHICLE_KEY_LANDED = "landed";
+    public static final String VEHICLE_KEY_GEAR_DOWN = "gear_down";
+    public static final String VEHICLE_KEY_GEAR_OPENING = "gear_opening";
+    public static final String VEHICLE_KEY_SHIELD_UP = "shield_up";
+    public static final String VEHICLE_KEY_SHIELD_CHARGE = "shield_charge";
+    public static final String VEHICLE_KEY_DAMAGE = "damage";
 }

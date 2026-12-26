@@ -5,17 +5,23 @@ import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
+import engine.util.arpg.ArpgObjectStruct;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class VehicleHandle extends HandlePackage {
 
     /*
      * Persistent reference to one loaded vehicle type. Registered and owned by VehicleManager. Delegates all accessors
-     * through VehicleData; every vehicle spawned of the type shares it.
+     * through VehicleData; every vehicle spawned of the type shares it. A type a
+     * player drew keeps the drawing it was made from, and one cut into the pieces it is built in, what it becomes.
      */
 
     // Internal
     private VehicleData vehicleData;
+
+    // Source
+    private ArpgObjectStruct drawingArpg;
+    private VehicleHandle finishedVehicleHandle;
 
     // Constructor \\
 
@@ -23,6 +29,24 @@ public class VehicleHandle extends HandlePackage {
 
         // Internal
         this.vehicleData = vehicleData;
+    }
+
+    // Source \\
+
+    public void setDrawing(ArpgObjectStruct drawingArpg) {
+        this.drawingArpg = drawingArpg;
+    }
+
+    public ArpgObjectStruct getDrawing() {
+        return drawingArpg;
+    }
+
+    public void setFinishedVehicle(VehicleHandle finishedVehicleHandle) {
+        this.finishedVehicleHandle = finishedVehicleHandle;
+    }
+
+    public VehicleHandle getFinishedVehicle() {
+        return finishedVehicleHandle;
     }
 
     // Accessible \\
@@ -139,8 +163,21 @@ public class VehicleHandle extends HandlePackage {
         return vehicleData.getClimbZones().getInt(zoneIndex * EngineSetting.BOX_INT_STRIDE + bound);
     }
 
+    public int getClimbZonePart(int zoneIndex) {
+        return vehicleData.getClimbZoneParts().getInt(zoneIndex);
+    }
+
     public ObjectArrayList<MeshInstance> getHullMeshes() {
         return vehicleData.getHullMeshes();
+    }
+
+    public boolean isBuiltInCourses() {
+        return vehicleData.getCourseIndexEnds() != null;
+    }
+
+    public int getDrawnIndexCount(int fittedPartCount) {
+        return !isBuiltInCourses() ? Integer.MAX_VALUE
+                : fittedPartCount == 0 ? 0 : vehicleData.getCourseIndexEnds()[fittedPartCount - 1];
     }
 
     public int getMinX() {

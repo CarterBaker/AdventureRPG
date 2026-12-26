@@ -1,5 +1,6 @@
 package application.bootstrap.craftingpipeline.workshop;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
@@ -12,8 +13,9 @@ public class StationStruct extends StructPackage {
 
     /*
      * A workshop station where it stands, in the world or aboard a vehicle, seen from the chunk of whoever is by it:
-     * the transform it is drawn with, the middle of its top, where sparks fly from, and how far away it is. Filled in
-     * place and reused.
+     * the transform it is drawn with, the middle of its top, where sparks fly from, how far away it is and how far
+     * about it things count as at hand. It may be only a spot, with no station there, as a shipyard is. Filled in place
+     * and reused.
      */
 
     // Station
@@ -25,6 +27,7 @@ public class StationStruct extends StructPackage {
     private final Matrix4 transform;
     private final Vector3 top;
     private float distance;
+    private float reach;
 
     // Constructor \\
 
@@ -33,6 +36,7 @@ public class StationStruct extends StructPackage {
         // Place
         this.transform = new Matrix4();
         this.top = new Vector3();
+        this.reach = CraftingSetting.WORKSHOP_REACH_METERS;
     }
 
     // Management \\
@@ -51,6 +55,15 @@ public class StationStruct extends StructPackage {
         this.vehicleCargoInstance = vehicleCargoInstance;
     }
 
+    public void setSpot(Vector3 spot, float reach) {
+
+        this.worldItemInstance = null;
+        this.vehicleInstance = null;
+        this.vehicleCargoInstance = null;
+        top.set(spot);
+        this.reach = reach;
+    }
+
     public void set(StationStruct stationStruct) {
 
         this.worldItemInstance = stationStruct.worldItemInstance;
@@ -59,6 +72,7 @@ public class StationStruct extends StructPackage {
         transform.set(stationStruct.transform);
         top.set(stationStruct.top);
         this.distance = stationStruct.distance;
+        this.reach = stationStruct.reach;
     }
 
     public void setDistance(float distance) {
@@ -69,6 +83,10 @@ public class StationStruct extends StructPackage {
 
     public boolean isAboard() {
         return vehicleCargoInstance != null;
+    }
+
+    public boolean isSpot() {
+        return worldItemInstance == null && vehicleCargoInstance == null;
     }
 
     public WorldItemInstance getWorldItem() {
@@ -99,5 +117,9 @@ public class StationStruct extends StructPackage {
 
     public float getDistance() {
         return distance;
+    }
+
+    public float getReach() {
+        return reach;
     }
 }

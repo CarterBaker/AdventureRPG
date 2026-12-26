@@ -15,6 +15,7 @@ import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itempattern.ItemPatternOptionStruct;
@@ -396,6 +397,42 @@ public class WorkshopManager extends ManagerPackage {
 
         if (workInstance != null)
             workBranch.abandon(entityInstance, stationStruct, workInstance);
+    }
+
+    // Spot \\
+
+    public void take(
+            EntityInstance entityInstance,
+            RecipeMaterialStruct recipeMaterialStruct,
+            float amount,
+            ObjectArrayList<ItemInstance> out) {
+        materialBranch.take(entityInstance, recipeMaterialStruct, amount, out);
+    }
+
+    public ItemInstance findTool(WorkTypeHandle workTypeHandle) {
+        return materialBranch.findTool(workTypeHandle.getToolTypeID());
+    }
+
+    public ItemInstance findItemOf(ItemDefinitionHandle[] itemDefinitionHandles) {
+
+        for (int i = 0; i < materialBranch.getSourceCount(); i++)
+            for (ItemDefinitionHandle itemDefinitionHandle : itemDefinitionHandles)
+                if (materialBranch.getSource(i).getItemDefinitionHandle() == itemDefinitionHandle)
+                    return materialBranch.getSource(i);
+
+        return null;
+    }
+
+    public boolean takeItem(EntityInstance entityInstance, ItemInstance itemInstance) {
+        return materialBranch.takeItem(entityInstance, itemInstance);
+    }
+
+    public void work(
+            EntityInstance entityInstance,
+            StationStruct stationStruct,
+            WorkTypeHandle workTypeHandle,
+            ItemInstance toolItemInstance) {
+        workBranch.work(entityInstance, stationStruct, workTypeHandle, toolItemInstance);
     }
 
     // Look \\

@@ -322,7 +322,11 @@ public class VehicleSpaceUtility extends EngineUtility {
 
         int partIndex = vehicleInstance.getVehicleHandle().getSolidGrid().getPart(x, y, z);
 
-        return partIndex != EngineSetting.INDEX_NOT_FOUND
+        return partIndex != EngineSetting.INDEX_NOT_FOUND && isPartInPlace(vehicleInstance, partIndex);
+    }
+
+    public static boolean isPartInPlace(VehicleInstance vehicleInstance, int partIndex) {
+        return vehicleInstance.isFitted(partIndex)
                 && !isPartOpen(vehicleInstance, vehicleInstance.getVehicleHandle().getPart(partIndex));
     }
 

@@ -24,12 +24,16 @@ save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md`
 | `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, whose it is, gear's level, tier, condition and bonuses, look, contents); whatever is as on a new item is left out |
 | `ProgressionArpgBranch` | What a character has become, in its save's `progression` block: level, progress, points, attributes, morality, trades, skills, deeds, professions, by name |
 | `RemainsArpgBranch` | The one way a body is kept and laid again: whose, by whom, its look, vessel, what is still worn, each part's place, turn and wound, in the canonical axes of its chunk |
+| `VehicleSaveBranch` | Which vehicles are folded into the world's memory as their chunk goes (or as they drift out of the loaded world), unfolded as it comes, and noted as the world is written; never one somebody rides |
+| `VehicleArpgBranch` | The one way a vehicle or a yard is kept and made again: its type, its drawing when a player drew it, its pose, sails, doors, anchors, gear, shield, water, cargo, and a yard's pieces, posts, stock and order |
 | `LibrarySaveBranch` | The libraries a player keeps: ships, structures, designs |
 
 - **Data folders:** `chunkedit/` (`ChunkEditRegionStruct`, `ChunkEditStruct`), `worlditemrecord/`
   (`WorldItemRecordStruct`, `WorldItemRecordTableStruct`, `WorldItemRecordKind`), `worldmemory/`
-  (`WorldMemoryInstance`, `BeingMemoryStruct`, `RemainsRecordStruct`), `library/` (`SaveLibrary`).
-- **`util/`:** `ChunkEditCellUtility` (a chunk's cell packed into one int, the key every saved edit uses).
+  (`WorldMemoryInstance`, `BeingMemoryStruct`, `RemainsRecordStruct`,
+  `VehicleRecordStruct`), `library/` (`SaveLibrary`).
+- **`util/`:** `ChunkEditCellUtility` (a chunk's cell packed into one int, the key every saved edit uses),
+  `SaveAxisUtility` (a place and a turn carried onto the world's own axes and back, for bodies and vehicles).
 
 ## Settings
 
@@ -71,6 +75,7 @@ so it is given back whole when given up after a load.
   with its day (`Save.md`).
 - **What a witness has not told is written as told** and joined into one wrong on reading
   (`WorldMemoryInstance.addCrime`).
+- **A vehicle that can no longer be built stays in the file** and is logged each time its chunk comes near.
 - **IDs are never saved.** Items, blocks and beings are kept by name or identity; IDs are resolved again on read.
 - **The world's memory is shared across threads only for the material tallies.** Mending on any thread adds to them
   under the map's lock; everything else changes on the main thread.

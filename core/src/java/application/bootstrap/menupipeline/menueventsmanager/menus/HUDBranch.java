@@ -13,10 +13,13 @@ import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menueventsmanager.menus.dialogue.DialogueBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.inventory.InventoryBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.shipyard.ShipyardBranch;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.questpipeline.questmanager.QuestManager;
 import application.bootstrap.rankpipeline.holding.LandVerdict;
 import application.bootstrap.rankpipeline.holdingmanager.HoldingManager;
+import application.bootstrap.shipwrightpipeline.shipyard.YardInstance;
+import application.bootstrap.shipwrightpipeline.shipyardmanager.ShipyardManager;
 import application.bootstrap.shoppipeline.shop.ShopInstance;
 import application.bootstrap.shoppipeline.shopmanager.ShopManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -56,6 +59,8 @@ public class HUDBranch extends BranchPackage {
     private NpcManager npcManager;
     private RemainsManager remainsManager;
     private WorkshopManager workshopManager;
+    private ShipyardManager shipyardManager;
+    private ShipyardBranch shipyardBranch;
 
     // State
     private MenuInstance crosshairMenuInstance;
@@ -106,6 +111,8 @@ public class HUDBranch extends BranchPackage {
         this.npcManager = get(NpcManager.class);
         this.remainsManager = get(RemainsManager.class);
         this.workshopManager = get(WorkshopManager.class);
+        this.shipyardManager = get(ShipyardManager.class);
+        this.shipyardBranch = get(ShipyardBranch.class);
     }
 
     @Override
@@ -287,8 +294,11 @@ public class HUDBranch extends BranchPackage {
 
     private String findStationNote(EntityInstance playerEntityInstance) {
 
-        if (!inventoryBranch.fillOpenableStation(stationStruct)
-                || !workshopManager.place(playerEntityInstance, stationStruct)) {
+        boolean station = inventoryBranch.fillOpenableStation(stationStruct)
+                && workshopManager.place(playerEntityInstance, stationStruct);
+        YardInstance yardInstance = station ? null : shipyardBranch.findYard(context.getWindow());
+
+        if (!station && yardInstance == null) {
             this.stationNote = null;
             return null;
         }
@@ -297,7 +307,9 @@ public class HUDBranch extends BranchPackage {
 
         if (stationNote == null || stationNoteSeconds >= MenuSetting.WORKSHOP_REFRESH_SECONDS) {
 
-            String text = workshopManager.describe(playerEntityInstance, stationStruct, false);
+            String text = station
+                    ? workshopManager.describe(playerEntityInstance, stationStruct, false)
+                    : shipyardManager.describe(playerEntityInstance, yardInstance);
 
             this.stationNote = text.equals(stationNote) ? stationNote : text;
             this.stationNoteSeconds = 0f;

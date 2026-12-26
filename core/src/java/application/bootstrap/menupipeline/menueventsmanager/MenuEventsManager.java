@@ -31,6 +31,7 @@ import application.bootstrap.menupipeline.menueventsmanager.menus.settings.Setti
 import application.bootstrap.menupipeline.menueventsmanager.menus.settings.SettingsQuickReplyBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipdesign.ShipDesignBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shipwright.ShipwrightBranch;
+import application.bootstrap.menupipeline.menueventsmanager.menus.shipyard.ShipyardBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.shop.ShopBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structurebench.StructureBenchBranch;
 import application.bootstrap.menupipeline.menueventsmanager.menus.structuretable.StructureTableBranch;
@@ -74,6 +75,7 @@ public class MenuEventsManager extends ManagerPackage {
         create(WorkshopListBranch.class);
         create(WorkshopDetailBranch.class);
         create(ShipwrightBranch.class);
+        create(ShipyardBranch.class);
         create(StructureTableBranch.class);
         create(StructureBenchBranch.class);
         create(ShipDesignBranch.class);

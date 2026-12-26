@@ -293,6 +293,10 @@ class StationBranch extends BranchPackage {
     }
 
     ItemInstance findItem(StationStruct stationStruct) {
+
+        if (stationStruct.isSpot())
+            return null;
+
         return stationStruct.isAboard() || stationStruct.getWorldItem().hasItemInstance()
                 || stationStruct.getWorldItem().getKept() != null
                 ? resolveItem(stationStruct)

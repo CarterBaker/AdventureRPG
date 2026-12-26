@@ -328,6 +328,40 @@ public class VehicleCargoSystem extends SystemPackage {
         return vehicleCargoInstance;
     }
 
+    // Launch \\
+
+    public boolean furnish(VehicleInstance vehicleInstance, int slotIndex, ItemInstance itemInstance) {
+
+        FurnishingSlotStruct furnishingSlotStruct = vehicleInstance.getVehicleHandle().getCargoSlot(slotIndex);
+
+        cornerScratch[EngineSetting.AXIS_X] = furnishingSlotStruct.getCornerX();
+        cornerScratch[EngineSetting.AXIS_Y] = furnishingSlotStruct.getCornerY();
+        cornerScratch[EngineSetting.AXIS_Z] = furnishingSlotStruct.getCornerZ();
+
+        if (!fits(vehicleInstance, itemInstance.getItemDefinitionHandle().getShape(),
+                furnishingSlotStruct.getOrientation(), null))
+            return false;
+
+        addCargo(vehicleInstance, itemInstance, furnishingSlotStruct.getOrientation());
+
+        return true;
+    }
+
+    public VehicleCargoInstance stand(
+            VehicleInstance vehicleInstance,
+            ItemInstance itemInstance,
+            int cornerX,
+            int cornerY,
+            int cornerZ,
+            int orientation) {
+
+        cornerScratch[EngineSetting.AXIS_X] = cornerX;
+        cornerScratch[EngineSetting.AXIS_Y] = cornerY;
+        cornerScratch[EngineSetting.AXIS_Z] = cornerZ;
+
+        return addCargo(vehicleInstance, itemInstance, orientation);
+    }
+
     // Replace \\
 
     public VehicleCargoInstance replaceCargo(

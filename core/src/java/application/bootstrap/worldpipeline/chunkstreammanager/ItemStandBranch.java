@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.chunkstreammanager;
 
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -21,6 +22,7 @@ class ItemStandBranch extends BranchPackage {
     // Internal
     private NpcManager npcManager;
     private RemainsManager remainsManager;
+    private SaveManager saveManager;
 
     // Settings
     private int itemStandDataIndex;
@@ -33,6 +35,7 @@ class ItemStandBranch extends BranchPackage {
         // Internal
         this.npcManager = get(NpcManager.class);
         this.remainsManager = get(RemainsManager.class);
+        this.saveManager = get(SaveManager.class);
 
         // Settings
         this.itemStandDataIndex = ChunkData.ITEM_STAND_DATA.index;
@@ -52,6 +55,7 @@ class ItemStandBranch extends BranchPackage {
             chunkDataSyncContainer.getData()[itemStandDataIndex] = true;
             npcManager.spawnResidents(chunkInstance);
             remainsManager.unfoldRemains(chunkInstance);
+            saveManager.unfoldVehicles(chunkInstance);
         } finally {
             chunkDataSyncContainer.release();
         }

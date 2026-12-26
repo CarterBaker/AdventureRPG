@@ -25,12 +25,15 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
-import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.shipwrightpipeline.shipyardmanager.ShipyardManager;
+import application.bootstrap.shipwrightpipeline.util.ShipBlueprintArpgUtility;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -41,31 +44,28 @@ public class ShipwrightManager extends ManagerPackage {
      * Owns the drafting table, the one shipwright the editor and the game share, and with it every vehicle there is: no
      * vehicle is written by hand. Every vehicle the editor drew into the assets is loaded at boot and every one the
      * player drew into their saves once the game is up, each compiled and registered as a vehicle, so any of them can
-     * be launched; a ship saved at a table is registered again at once. A drafting table in use is a session opened
-     * here, writing to the assets or to the saves, and every change it makes is worked through ShipwrightEditBranch,
-     * compiled through ShipwrightCompileBranch at once and drawn through ShipwrightDraftBranch; what stands under the
-     * cursor, and why the thing in hand could not be set down there, is found through ShipwrightInspectBranch whenever
-     * the table changes; measuring it through ShipwrightSurveyBranch meshes the whole ship, so that waits until the
-     * drawing has rested a moment, keeping every stroke and press free of a hitch. A new ship starts as a blank sheet,
-     * its bottom deck waiting to be drawn. A ship must be named, buildable, within the triangle limit — at boot as at
-     * the table — and fitted with a helm to steer by and a capstan to weigh the anchors it always carries to be saved,
-     * and saved to be launched; a ship that would capsize may still be saved, the table having said so; a save says
-     * where the file was written, or why it was not. Whether unsaved work may be thrown away is asked by the table
-     * before it starts or opens another ship. A table writing to the assets hands each ship to the asset writer set on
-     * it, so the editor checks and records the write as it does every content file; with none set the file is written
-     * directly.
+     * be built in a yard; a ship saved at a table is registered again at once. A drafting table in use is a session
+     * opened here, writing to the assets or to the saves, and every change it makes is worked through
+     * ShipwrightEditBranch, compiled through ShipwrightCompileBranch at once and drawn through ShipwrightDraftBranch;
+     * what stands under the cursor, and why the thing in hand could not be set down there, is found through
+     * ShipwrightInspectBranch whenever the table changes; measuring it through ShipwrightSurveyBranch meshes the whole
+     * ship, so that waits until the drawing has rested a moment, keeping every stroke and press free of a hitch. A new
+     * ship starts as a blank sheet, its bottom deck waiting to be drawn. A ship must be named, buildable, within the
+     * triangle limit — at boot as at the table — and fitted with a helm to steer by and a capstan to weigh the anchors
+     * it always carries to be saved, and saved to be launched; a ship that would capsize may still be saved, the table
+     * having said so; a save says where the file was written, or why it was not. Whether unsaved work may be thrown
+     * away is asked by the table before it starts or opens another ship. A table writing to the assets hands each ship
+     * to the asset writer set on it, so the editor checks and records the write as it does every content file; with
+     * none set the file is written directly.
      */
 
     // Internal
     private VehicleManager vehicleManager;
     private MeshManager meshManager;
     private FurnishingManager furnishingManager;
-    private SoundCueManager soundCueManager;
     private ShipStyleManager shipStyleManager;
     private ShipDesignManager shipDesignManager;
-
-    // Cues
-    private int launchCueID;
+    private ShipyardManager shipyardManager;
 
     // Branches
     private ShipwrightCompileBranch shipwrightCompileBranch;
@@ -119,16 +119,13 @@ public class ShipwrightManager extends ManagerPackage {
         this.vehicleManager = get(VehicleManager.class);
         this.meshManager = get(MeshManager.class);
         this.furnishingManager = get(FurnishingManager.class);
-        this.soundCueManager = get(SoundCueManager.class);
         this.shipStyleManager = get(ShipStyleManager.class);
         this.shipDesignManager = get(ShipDesignManager.class);
+        this.shipyardManager = get(ShipyardManager.class);
     }
 
     @Override
     protected void awake() {
-
-        // Cues
-        this.launchCueID = soundCueManager.getCueIDFromCueName(ShipwrightSetting.SOUND_CUE_SHIP_LAUNCH);
 
         collectFurnishings();
         shipwrightPreviewBranch.buildPreviews();
@@ -219,14 +216,42 @@ public class ShipwrightManager extends ManagerPackage {
         return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
+    public VehicleHandle resolveVehicle(String vehicleName, ArpgObjectStruct drawingArpg) {
+
+        VehicleHandle vehicleHandle = vehicleManager.hasVehicle(vehicleName)
+                ? vehicleManager.getVehicleHandleFromVehicleName(vehicleName)
+                : null;
+
+        if (drawingArpg == null || vehicleHandle != null && drawingArpg.equals(vehicleHandle.getDrawing()))
+            return vehicleHandle;
+
+        if (!ShipBlueprintArpgUtility.findProblem(drawingArpg).isEmpty())
+            return null;
+
+        ShipBlueprintStruct shipBlueprintStruct = ShipBlueprintArpgUtility.parse(drawingArpg, vehicleName);
+
+        if (!compileForRegistration(shipBlueprintStruct).isEmpty())
+            return null;
+
+        vehicleHandle = vehicleManager.assembleApart(shipwrightCompileBranch.toDesign(
+                shipBlueprintStruct, contentShipLayoutStruct, vehicleName));
+        vehicleHandle.setDrawing(drawingArpg);
+
+        return vehicleHandle;
+    }
+
     private void registerVehicle(
             DraftStorage storage,
             ShipBlueprintStruct shipBlueprintStruct,
             ShipLayoutStruct shipLayoutStruct) {
-        vehicleManager.registerVehicle(shipwrightCompileBranch.toDesign(
+
+        VehicleHandle vehicleHandle = vehicleManager.registerVehicle(shipwrightCompileBranch.toDesign(
                 shipBlueprintStruct,
                 shipLayoutStruct,
                 toVehicleName(storage, shipBlueprintStruct.getShipName())));
+
+        if (storage == DraftStorage.SAVES)
+            vehicleHandle.setDrawing(ShipBlueprintArpgUtility.write(shipBlueprintStruct));
     }
 
     public String toVehicleName(DraftStorage storage, String shipName) {
@@ -400,7 +425,7 @@ public class ShipwrightManager extends ManagerPackage {
         return CraftingSetting.DRAFTING_STATUS_NONE;
     }
 
-    public boolean launchShip(
+    public boolean layKeel(
             ShipwrightSessionInstance shipwrightSessionInstance,
             EntityInstance entityInstance,
             Vector3 direction) {
@@ -414,12 +439,15 @@ public class ShipwrightManager extends ManagerPackage {
             return false;
         }
 
-        VehicleInstance vehicleInstance = vehicleManager.spawnBeside(
+        String refusal = shipyardManager.layKeel(
                 vehicleManager.getVehicleHandleFromVehicleName(vehicleName), entityInstance, direction);
 
-        soundCueManager.playCueAt(launchCueID, vehicleInstance.getWorldHandle(),
-                vehicleInstance.getWorldPositionStruct());
-        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_LAUNCHED
+        if (!refusal.isEmpty()) {
+            shipwrightSessionInstance.setStatus(refusal);
+            return false;
+        }
+
+        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_KEEL
                 + shipwrightSessionInstance.getBlueprint().getDisplayName());
 
         return true;

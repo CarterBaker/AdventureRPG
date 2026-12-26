@@ -1,6 +1,7 @@
 package application.bootstrap.craftingpipeline.recipe;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 
@@ -56,8 +57,15 @@ public class RecipeMaterialStruct extends StructPackage {
 
     // Accessible \\
 
-    public String[] getItemNames() {
-        return itemNames;
+    public boolean names(ItemDefinitionHandle itemDefinitionHandle) {
+
+        String definitionName = ItemRegistryUtility.toDefinitionName(itemDefinitionHandle.getItemName());
+
+        for (String itemName : itemNames)
+            if (itemDefinitionHandle.getItemName().equals(itemName) || definitionName.equals(itemName))
+                return true;
+
+        return false;
     }
 
     public short getOreAtomID() {

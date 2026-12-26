@@ -249,9 +249,7 @@ class VehicleCastSystem extends SystemPackage {
             int part = subVoxelGridStruct.getPart(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
                     cell[EngineSetting.AXIS_Z]);
 
-            if (part == EngineSetting.INDEX_NOT_FOUND
-                    || VehicleSpaceUtility.isPartOpen(vehicleInstance,
-                            vehicleInstance.getVehicleHandle().getPart(part)))
+            if (part == EngineSetting.INDEX_NOT_FOUND || !VehicleSpaceUtility.isPartInPlace(vehicleInstance, part))
                 continue;
 
             outVehicleCastStruct.setPart(vehicleInstance, t, part);

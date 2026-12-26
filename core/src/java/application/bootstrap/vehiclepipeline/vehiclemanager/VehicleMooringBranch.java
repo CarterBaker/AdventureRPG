@@ -47,6 +47,7 @@ class VehicleMooringBranch extends BranchPackage {
     private Vector3 offsetScratch;
     private Vector3 hawseScratch;
     private Vector3 pointScratch;
+    private WorldPositionStruct pointScratchWorldPositionStruct;
     private Vector3 gravityScratch;
 
     // Internal \\
@@ -58,6 +59,7 @@ class VehicleMooringBranch extends BranchPackage {
         this.offsetScratch = new Vector3();
         this.hawseScratch = new Vector3();
         this.pointScratch = new Vector3();
+        this.pointScratchWorldPositionStruct = new WorldPositionStruct();
         this.gravityScratch = new Vector3();
     }
 
@@ -438,6 +440,27 @@ class VehicleMooringBranch extends BranchPackage {
             return tide;
 
         return LiquidColumnUtility.findSurfaceHeight(chunkInstance, blockManager, blockX, waterY, blockZ);
+    }
+
+    float measureDepth(VehicleInstance vehicleInstance, float x, float z) {
+
+        pointScratchWorldPositionStruct.setChunkCoordinate(
+                VehicleSpaceUtility.toChunkCoordinate(vehicleInstance, x, z));
+        pointScratchWorldPositionStruct.getPosition().set(
+                VehicleSpaceUtility.toChunkLocal(x), 0f, VehicleSpaceUtility.toChunkLocal(z));
+
+        float surface = sampleStillSurface(pointScratchWorldPositionStruct);
+
+        if (Float.isNaN(surface))
+            return 0f;
+
+        return surface - LiquidColumnUtility.findFloorHeight(
+                worldStreamManager.getChunkInstance(pointScratchWorldPositionStruct.getChunkCoordinate()),
+                blockManager,
+                (int) pointScratchWorldPositionStruct.getPosition().x,
+                (int) Math.ceil(surface) - 1,
+                (int) pointScratchWorldPositionStruct.getPosition().z,
+                0);
     }
 
     // Utility \\

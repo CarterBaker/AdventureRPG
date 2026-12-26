@@ -46,9 +46,11 @@ public class VehicleData extends DataPackage {
     // Grid
     private final SubVoxelGridStruct solidSubVoxelGridStruct;
     private final IntArrayList climbZones;
+    private final IntArrayList climbZoneParts;
 
     // Render
     private final ObjectArrayList<MeshInstance> hullMeshes;
+    private final int[] courseIndexEnds;
 
     // Bounds
     private final int minX;
@@ -88,7 +90,9 @@ public class VehicleData extends DataPackage {
             VehicleFlightStruct vehicleFlightStruct,
             SubVoxelGridStruct solidSubVoxelGridStruct,
             IntArrayList climbZones,
+            IntArrayList climbZoneParts,
             ObjectArrayList<MeshInstance> hullMeshes,
+            int[] courseIndexEnds,
             int minX,
             int minY,
             int minZ,
@@ -124,9 +128,11 @@ public class VehicleData extends DataPackage {
         // Grid
         this.solidSubVoxelGridStruct = solidSubVoxelGridStruct;
         this.climbZones = climbZones;
+        this.climbZoneParts = climbZoneParts;
 
         // Render
         this.hullMeshes = hullMeshes;
+        this.courseIndexEnds = courseIndexEnds;
 
         // Bounds
         this.minX = minX;
@@ -219,8 +225,16 @@ public class VehicleData extends DataPackage {
         return climbZones;
     }
 
+    public IntArrayList getClimbZoneParts() {
+        return climbZoneParts;
+    }
+
     public ObjectArrayList<MeshInstance> getHullMeshes() {
         return hullMeshes;
+    }
+
+    public int[] getCourseIndexEnds() {
+        return courseIndexEnds;
     }
 
     public int getMinX() {

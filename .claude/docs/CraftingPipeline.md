@@ -40,6 +40,9 @@ station session; the tool rubbed over a piece there is `menus/inventory/Inventor
   asking `countBatches`, `isKnown`, `hasTool` or `collectTendable`.
 - **Is a recipe unlocked:** only `CraftingManager`, reading requirements through `ProgressionManager` exactly as a
   profession's are. A recipe's paper is a discovery at `recipe/<name>` (`WorkshopManager.learn`).
+- **A spot that is no station** (`StationStruct.setSpot`, a place and a reach) is asked the same questions: the shipyard
+  looks round itself through `WorkshopManager`'s Spot section (`survey`, `findTool`, `findItemOf`, `take`, `takeItem`,
+  `work`), so what is near, whose it is and what is used first are decided once.
 - **A station's list:** `RecipeManager`, indexed once after every recipe loads; never searched per call.
 - **Blueprints:** `CraftingManager.copyBlueprint` copies the design a paper names (`ItemBlueprintStruct`) into the
   player's library, `hasBlueprint` says it is there already. `PlacementManager.usePaper` is the reading of any paper.
@@ -49,7 +52,7 @@ station session; the tool rubbed over a piece there is `menus/inventory/Inventor
 
 - **A kind of work** (`assets/works/Works.arpg`, `Works` schema): `tool` (none for bare hands), `skill`, `strokes`, the
   `seconds` it then goes on by itself, `burns` (needs air), `heats`, `hot` (only while it glows), `cue`, `effect` and the
-  `stations` it is done at. A new station is an item with `"station": "workshop"` and an open `container`, named here.
+  `stations` it is done at (none for shipbuilding, done at a yard). A new station is an item with `"station": "workshop"` and an open `container`, named here.
 - **A recipe that makes a thing** (`assets/recipes/`, `Recipes` schema): `makes` (`item`, `count`), `materials` (each
   `items` by name or file with a `count` or `kilograms`, or `ore_of` an atom), `steps` (each a `work` and the `shapes` the
   piece goes through), `trade`, `limit`, `section`, `requirements`. One that unlocks a table's options has `station` and

@@ -98,6 +98,9 @@ after the spring mask) and a ray's result (`SubVoxelHitStruct`).
 
 ## Traps
 
+- **A half-built ship is one mesh.** `VehicleMeshBranch.buildCourseMeshes` sorts its quads by piece
+  (`SubVoxelQuadListStruct.sortByPart`) and hands back where each piece's indices end; the draw stops there
+  (`ModelInstance` `drawnIndexLimit`), so a piece going on rebuilds nothing.
 - **Sub-voxel meshing allocates nothing.** `SubVoxelModelStruct` lays out each wall axis's base, strides and limits
   once (`layoutWalls`) so a wall lookup is arithmetic; `VehicleMeshBranch` clears and reuses one scratch grid for
   hull and parts (only the solid grid a vehicle keeps is new); `SubVoxelMeshUtility.emitQuads` reserves the exact

@@ -78,6 +78,31 @@ still applies in full.
   easel and leather armor.
 - **The Blacksmith** opens by selling ten things of one's own making, a shop and Smithing 15.
 
+## Building ships
+
+- **Lay Keel** takes the place of Launch at the drafting table. It marks out a yard in front of the player, within reach
+  of deep water for a ship that floats, on open ground for one that flies: the ship stands six blocks up on posts that
+  reach down to whatever ground is there. A slope of more than 5 m, solid ground in the way or another vessel refuses
+  it, in words.
+- **One yard, two ways.** By hand: a hammer swung at the ship fits the next piece after three strokes, from what lies
+  within 8 m of her, the player's own chests, pack and hands. From the menu: E on the ship shows the stages, what is
+  still needed against what is at hand, and Add Materials, which strikes by itself until it is stopped or something runs
+  out. Both go through one stroke, so both cost the same.
+- **Pieces and stages.** A finished ship is cut into pieces of about one load each, fitted from the bottom up, stage by
+  stage: keel, ribs, planking, decks, masts, sails and fittings for a ship; keel, ribs, planking, cabin, balloon,
+  engines for an airship; metal frame, skin, decks, machines, ramp and landing gear for a spaceship. The stages are data
+  (`assets/shipyards/`), one yard to a `VehicleCategory`, and every kind of part belongs to exactly one stage.
+- **What it takes** follows what each part looks to be made of (`assets/shipmaterials/`): timber, sailcloth, iron,
+  brass, gold, aluminium, plastic, glass, and nails at 2% of what they hold. A piece asks for its share of the weight,
+  divided by `SHIPYARD_COST_SHARE` (120). What a log or ingot has over stays in the yard and goes into the next piece.
+- **Take Down** gives everything back, piece by piece; **Clear the Yard** ends an empty one.
+- **Order** brings everything still missing for its worth, a third more and its haulage, a quarter of a day later,
+  straight into the yard. No town need be near: a simplification, told to the owner.
+- **Launch** stands the finished ship on the nearest deep water, or where she is when she flies. What stood on the
+  half-built deck goes with her, and furniture lying near that fits a place she has is set there. She no longer comes
+  furnished for nothing.
+- **Saved.** Yards and ships stay where they were left (`Save.md`).
+
 ## How crafting plays (the owner approved this plan)
 
 Each step is a delivery of its own, in this order:
@@ -86,7 +111,8 @@ Each step is a delivery of its own, in this order:
 2. **Metal and wood** (built: Making things, above): the stations below, by hand and by menu, with recipes for the
    weapons, tools, metal armor and furniture there are, repair and taking apart. The Blacksmith profession opens with
    it.
-3. **The shipyard:** ships and vehicles built in stages, and saved in the world with their cargo.
+3. **The shipyard** (built: Building ships, above): ships and vehicles built in stages, and saved in the world with
+   their cargo.
 4. **Houses in stages**, at the builder's bench.
 5. **Cloth, leather, cooking, alchemy and jewelry.**
 6. **Space age:** aluminium, plastic, electronics, oxygen from ice and air.

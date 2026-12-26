@@ -1148,7 +1148,7 @@ public class DevRecorderSystem extends SystemPackage {
 
             VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (!isNear(
+            if (vehicleInstance.isBuilding() || !isNear(
                     vehicleInstance.getWorldHandle(), vehicleInstance.getWorldPositionStruct().getChunkCoordinate(),
                     entityInstance,
                     VehicleSetting.VEHICLE_RENDER_CHUNK_RADIUS))

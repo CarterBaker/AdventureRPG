@@ -25,9 +25,9 @@ public class ShipwrightBranch extends BranchPackage {
      * editor; every action works on the session of this window's table. In
      * the game, activating a shipwright's station where it stands, in the
      * world or aboard a vehicle, opens the table writing to the player's saves,
-     * found through the same use target a chest is opened through. Launching
-     * a saved ship sets it afloat beside the player and walks away from the
-     * table. Starting, opening and closing go through ShipwrightDialogSystem,
+     * found through the same use target a chest is opened through. Laying the
+     * keel of a saved ship marks out its yard beside the player and walks away
+     * from the table. Starting, opening and closing go through ShipwrightDialogSystem,
      * which asks first over unsaved work, as do its dialogs' own buttons.
      */
 
@@ -82,19 +82,19 @@ public class ShipwrightBranch extends BranchPackage {
         shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, ShipwrightSetting.SHIP_NAME_NONE);
     }
 
-    public void launchShip(WindowInstance windowInstance) {
+    public void layKeel(WindowInstance windowInstance) {
 
         int windowID = windowInstance.getWindowID();
 
         if (!playerManager.hasPlayerForWindow(windowID))
             return;
 
-        boolean launched = shipwrightManager.launchShip(
+        boolean laid = shipwrightManager.layKeel(
                 session(),
                 playerManager.getPlayerForWindow(windowID),
                 playerManager.getCameraForWindow(windowID).getDirection());
 
-        if (launched)
+        if (laid)
             shipwrightSystem.close();
     }
 

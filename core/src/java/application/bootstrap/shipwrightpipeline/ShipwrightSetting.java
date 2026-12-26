@@ -13,6 +13,27 @@ public class ShipwrightSetting {
      * easel show.
      */
 
+    // Ship Material Loader
+    public static final String SHIP_MATERIAL_PATH = "shipmaterials";
+
+    // Ship Material Builder
+    public static final String SHIP_MATERIAL_KEY_SHOWN = "shown";
+    public static final String SHIP_MATERIAL_KEY_FASTENING = "fastening";
+    public static final String SHIP_MATERIAL_KEY_LABEL = "label";
+    public static final String SHIP_MATERIAL_KEY_ORDERED = "ordered";
+    public static final String SHIP_MATERIAL_KEY_MATERIAL = "material";
+    public static final String SHIP_MATERIAL_FASTENING_NONE = "";
+    public static final String SHIP_MATERIAL_KEY_SHARE = "share";
+    public static final String SHIP_MATERIAL_KEY_COMMON = "common";
+    public static final String SHIP_MATERIAL_KEY_ITEMS = "items";
+    public static final String SHIP_MATERIAL_TEXTURE_ANY = "";
+    public static final float SHIP_MATERIAL_DENSITY_DEFAULT = 0.15f;
+    public static final int SHIP_MATERIAL_COLOR_DEFAULT = 0x8A8A8AFF;
+    public static final String SHIP_MATERIAL_KEY_SURFACES = "surfaces";
+    public static final String SHIP_MATERIAL_KEY_TEXTURE = "texture";
+    public static final String SHIP_MATERIAL_KEY_TONNES = "tonnes";
+    public static final String SHIP_MATERIAL_KEY_COLOR = "color";
+
     // Ship Style Manager
     public static final int SHIP_STYLE_MATERIAL_WARNING = 8;
 
@@ -109,7 +130,7 @@ public class ShipwrightSetting {
     public static final String SHIPWRIGHT_REFUSAL_LIFT =
             "She cannot lift her own weight: add thrusters or an envelope";
     public static final String SHIPWRIGHT_REFUSAL_LAUNCH = "Save the ship before launching it";
-    public static final String SHIPWRIGHT_STATUS_LAUNCHED = "Launched ";
+    public static final String SHIPWRIGHT_STATUS_KEEL = "Keel laid for ";
     public static final String SHIPWRIGHT_SECTION_MASTS = "Masts";
     public static final String SHIPWRIGHT_SECTION_DESIGNS = "Designs";
     public static final String SHIPWRIGHT_SECTION_STYLES = "Styles";
@@ -604,6 +625,9 @@ public class ShipwrightSetting {
     public static final String[] SHIP_STYLE_BAND_SUFFIXES = {
             "Bottom", "Band", "Topsides", "Upperworks", "", "", "", "", "", "", "", "", "", "" };
 
+    // Ship Weight Utility
+    public static final float SHIP_ENVELOPE_SKIN_MASS = 0.002f;
+
     // Shipwright Compile Branch
     public static final String SHIPWRIGHT_PROBLEM_NO_HULL = "Draw the bottom deck first";
     public static final int SHIP_HEADROOM = 6;
@@ -614,13 +638,6 @@ public class ShipwrightSetting {
     public static final float SHIP_DRAFT_BEAM_SHARE = 0.4f;
     public static final String SHIPWRIGHT_PROBLEM_SINKS = "Too heavy: the sea would come over her side";
     public static final String SHIPWRIGHT_PROBLEM_OPENING_SUBMERGED = "A door or window lies under the waterline";
-    public static final float SHIP_ENVELOPE_SKIN_MASS = 0.002f;
-    public static final String[] SHIP_MATERIAL_TEXTURES = {
-            SHIP_TEXTURE_HULL, SHIP_TEXTURE_DECK, SHIP_TEXTURE_WALL, SHIP_TEXTURE_SPAR, SHIP_TEXTURE_SAIL,
-            SHIP_TEXTURE_ROPE, SHIP_TEXTURE_ALUMINIUM, SHIP_TEXTURE_PLASTIC };
-    public static final float[] SHIP_MATERIAL_DENSITIES = {
-            0.2f, 0.15f, 0.15f, 0.08f, 0.05f, 0.05f, 0.12f, 0.08f };
-    public static final float SHIP_MATERIAL_DENSITY_DEFAULT = 0.15f;
     public static final float SHIP_BALLAST_DENSITY = 2.6f;
     public static final float SHIP_MIN_WATERLINE_LENGTH = 3f;
     public static final String SHIPWRIGHT_PROBLEM_TOO_SHORT = "Too short to sail: draw her longer";
@@ -704,10 +721,6 @@ public class ShipwrightSetting {
     public static final int SHIPWRIGHT_COLOR_WATERLINE = 0x2E7BC8FF;
     public static final float SHIPWRIGHT_SAIL_PLAN_SHARE = 0.7f;
     public static final int SHIPWRIGHT_COLOR_SAIL_PLAN = 0xC4B48CB0;
-    public static final int[] SHIPWRIGHT_VIEW_COLORS = {
-            0x6B4426FF, 0xB38B5AFF, 0x8A5A32FF, 0xC9A36AFF, 0xEDE3CCFF, 0x3A2A1AFF,
-            0xAFB3B8FF, 0xDCDCD8FF };
-    public static final int SHIPWRIGHT_COLOR_DEFAULT = 0x8A8A8AFF;
     public static final float SHIPWRIGHT_VIEW_SHADE_FAR = 0.55f;
     public static final int SHIPWRIGHT_GAUGE_FRAME_TEXELS = 2;
     public static final int SHIPWRIGHT_INK_RUNG_PITCH = 2;
@@ -964,4 +977,83 @@ public class ShipwrightSetting {
     public static final float SHIPWRIGHT_TENDER_DEGREES = 30f;
     public static final String SHIPWRIGHT_FORMAT_TENDER = "Tender: rights herself only to %.0f deg";
     public static final String SHIPWRIGHT_FORMAT_STABLE = "Stable: rights herself to %.0f deg";
+
+    // Yard Instance
+    public static final int SHIPYARD_STROKES_PER_COURSE = 3;
+
+    // Shipyard Loader
+    public static final String SHIPYARD_PATH = "shipyards";
+
+    // Shipyard Builder
+    public static final String SHIPYARD_KEY_STAGES = "stages";
+    public static final String SHIPYARD_KEY_CATEGORY = "category";
+    public static final String SHIPYARD_KEY_TITLE = "title";
+    public static final String SHIPYARD_KEY_FRAME = "frame";
+    public static final String SHIPYARD_KEY_WIDTH = "width_meters";
+    public static final float SHIPYARD_BONE_WIDTH = 0.4f;
+    public static final String SHIPYARD_KEY_SPACING = "spacing_meters";
+    public static final float SHIPYARD_BONE_SPACING = 2.75f;
+    public static final String SHIPYARD_KEY_TEXTURE = "texture";
+    public static final String SHIPYARD_KEY_PARTS = "parts";
+
+    // Shipyard Plan Branch
+    public static final int SHIPYARD_RAISE_BLOCKS = 6;
+    public static final String SHIPYARD_VEHICLE_PREFIX = "yard/";
+    public static final float SHIPYARD_KILOGRAMS_PER_TONNE = 1000f;
+    public static final float SHIPYARD_COST_SHARE = 120f;
+    public static final int SHIPYARD_CUT_LENGTH_SUB_VOXELS = 64;
+    public static final int SHIPYARD_CUT_LAYER_SUB_VOXELS = 8;
+    public static final int SHIPYARD_CUT_BOXES = 6;
+    public static final float SHIPYARD_ROPE_KILOGRAMS = 0.05f;
+    public static final float SHIPYARD_COURSES_WANTED = 100f;
+    public static final float SHIPYARD_LOAD_KILOGRAMS_MIN = 2f;
+    public static final float SHIPYARD_LOAD_KILOGRAMS_MAX = 40f;
+    public static final String SHIPYARD_CRADLE_TEXTURE = SHIP_TEXTURE_HULL;
+    public static final int SHIPYARD_SORT_PIECE_MASK = 0xFFFF;
+    public static final int SHIPYARD_SORT_ROLE_SHIFT = 16;
+    public static final int SHIPYARD_SORT_TEXTURE_SHIFT = 21;
+    public static final int SHIPYARD_SORT_TEXTURE_MASK = 0x3FF;
+    public static final int SHIPYARD_SORT_LAYER_SHIFT = 31;
+    public static final int SHIPYARD_SORT_STAGE_SHIFT = 47;
+    public static final String SHIPYARD_COURSE_NAME = "course";
+    public static final int YARD_POST_INT_STRIDE = 4;
+    public static final int YARD_POST_BOTTOM = 2;
+    public static final int YARD_POST_TOP = 3;
+    public static final int YARD_CAP_THICKNESS = 4;
+    public static final int YARD_POST_HALF_WIDTH = 4;
+    public static final int YARD_CAP_HALF_LENGTH = 12;
+
+    // Shipyard Berth Branch
+    public static final int YARD_POST_SPACING = 48;
+    public static final float[] YARD_POST_ROWS = { 0.2f, 0.5f, 0.8f };
+    public static final String SHIPYARD_REFUSAL_GROUND = "There is no firm ground here to build her on";
+    public static final String SHIPYARD_REFUSAL_TAKEN = "Another vessel is in the way";
+    public static final float SHIPYARD_SLOPE_METERS_MAX = 5f;
+    public static final float SHIPYARD_SLOPE_METERS = 1.5f;
+    public static final float SHIPYARD_SLOPE_SHARE = 0.08f;
+    public static final String SHIPYARD_REFUSAL_UNEVEN = "The ground is too uneven here to build her on";
+    public static final float SHIPYARD_CLEARANCE_METERS = 0.5f;
+    public static final float SHIPYARD_GROUND_ABOVE_METERS = 6f;
+    public static final float SHIPYARD_GROUND_BELOW_METERS = 24f;
+    public static final int SHIPYARD_WATER_TURNS = 4;
+    public static final int SHIPYARD_WATER_RINGS = 17;
+    public static final int SHIPYARD_WATER_SPOKES = 16;
+    public static final float SHIPYARD_WATER_RING_METERS = 5f;
+    public static final int SHIPYARD_WATER_SAMPLES = 4;
+
+    // Shipyard Work Branch
+    public static final String WORK_TYPE_SHIPBUILDING = "shipbuilding";
+    public static final int SHIPYARD_DROP_SPREAD = 12;
+
+    // Shipyard Order Branch
+    public static final float SHIPYARD_ORDER_LEAST_KILOGRAMS = 0.01f;
+    public static final float SHIPYARD_ORDER_MARK_UP = 1.35f;
+    public static final float SHIPYARD_ORDER_HAULAGE = 0.4f;
+    public static final double SHIPYARD_ORDER_DAYS = 0.25;
+
+    // Shipyard Manager
+    public static final String SHIPYARD_REFUSAL_WATER = "Lay her keel nearer to deep water";
+    public static final String SHIPYARD_FORMAT_FINISHED = "Finished and ready to launch";
+    public static final String SHIPYARD_FORMAT_READY = "%s: hammer the next piece on";
+    public static final String SHIPYARD_FORMAT_LACKING = "%s: needs %.1f kg of %s, %.1f at hand";
 }

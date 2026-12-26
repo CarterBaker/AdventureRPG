@@ -164,6 +164,31 @@ public class VehiclePartStruct extends StructPackage {
                 Math.max(Math.max(az, bz), Math.max(cz, dz)));
     }
 
+    public void addQuad(VehiclePartStruct vehiclePartStruct, int quadIndex, int raise) {
+
+        int first = quads.size();
+        int base = quadIndex * VehicleSetting.VEHICLE_QUAD_INT_STRIDE;
+
+        quads.addElements(first, vehiclePartStruct.quads.elements(), base, VehicleSetting.VEHICLE_QUAD_INT_STRIDE);
+
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
+
+            int height = first + 1 + corner * EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y;
+
+            quads.set(height, quads.getInt(height) + raise);
+        }
+
+        int quad = getQuadCount() - 1;
+
+        includeBounds(
+                getQuadBound(quad, EngineSetting.BOX_MIN_X),
+                getQuadBound(quad, EngineSetting.BOX_MIN_Y),
+                getQuadBound(quad, EngineSetting.BOX_MIN_Z),
+                getQuadBound(quad, EngineSetting.BOX_MAX_X),
+                getQuadBound(quad, EngineSetting.BOX_MAX_Y),
+                getQuadBound(quad, EngineSetting.BOX_MAX_Z));
+    }
+
     public int getQuadCount() {
         return quads.size() / VehicleSetting.VEHICLE_QUAD_INT_STRIDE;
     }
@@ -191,7 +216,7 @@ public class VehiclePartStruct extends StructPackage {
         return value;
     }
 
-    private void includeBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    public void includeBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 
         this.minX = Math.min(this.minX, minX);
         this.minY = Math.min(this.minY, minY);

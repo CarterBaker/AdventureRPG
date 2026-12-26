@@ -9,12 +9,14 @@ public class ModelInstance extends InstancePackage {
     /*
      * Runtime model handed to external systems by ModelManager. Stores render
      * integers via MeshData and a MaterialInstance with independent uniform and
-     * UBO state. Carries no ownership over GPU resources.
+     * UBO state. A limit on the indices drawn leaves the rest of a mesh out until
+     * the model is given another mesh. Carries no ownership over GPU resources.
      */
 
     // Internal
     private MeshData meshData;
     private MaterialInstance materialInstance;
+    private int drawnIndexLimit;
 
     // Constructor \\
 
@@ -23,10 +25,17 @@ public class ModelInstance extends InstancePackage {
         // Internal
         this.meshData = meshData;
         this.materialInstance = materialInstance;
+        this.drawnIndexLimit = Integer.MAX_VALUE;
     }
 
     public void updateMeshData(MeshData meshData) {
+
         this.meshData = meshData;
+        this.drawnIndexLimit = Integer.MAX_VALUE;
+    }
+
+    public void setDrawnIndexLimit(int drawnIndexLimit) {
+        this.drawnIndexLimit = drawnIndexLimit;
     }
 
     // Accessible \\
@@ -44,7 +53,7 @@ public class ModelInstance extends InstancePackage {
     }
 
     public int getIndexCount() {
-        return meshData.getIndexCount();
+        return Math.min(meshData.getIndexCount(), drawnIndexLimit);
     }
 
     public int getIndexType() {

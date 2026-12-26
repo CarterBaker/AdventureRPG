@@ -249,13 +249,7 @@ class WorkBranch extends BranchPackage {
             return false;
 
         workInstance.stroke(care);
-        progressionManager.practiceSkill(
-                entityInstance, workTypeHandle.getSkillID(), CraftingSetting.WORK_PRACTICE_PER_STROKE);
-
-        if (toolItemInstance != null)
-            progressionManager.wearGear(entityInstance, toolItemInstance, ProgressionSetting.TOOL_WEAR_PER_WORK);
-
-        show(entityInstance, stationStruct, workTypeHandle);
+        work(entityInstance, stationStruct, workTypeHandle, toolItemInstance);
         shape(stationStruct, workInstance, workInstance.getStepShare());
 
         if (workInstance.isStruckOut())
@@ -267,6 +261,21 @@ class WorkBranch extends BranchPackage {
         stationBranch.record(stationStruct);
 
         return true;
+    }
+
+    void work(
+            EntityInstance entityInstance,
+            StationStruct stationStruct,
+            WorkTypeHandle workTypeHandle,
+            ItemInstance toolItemInstance) {
+
+        progressionManager.practiceSkill(
+                entityInstance, workTypeHandle.getSkillID(), CraftingSetting.WORK_PRACTICE_PER_STROKE);
+
+        if (toolItemInstance != null)
+            progressionManager.wearGear(entityInstance, toolItemInstance, ProgressionSetting.TOOL_WEAR_PER_WORK);
+
+        show(entityInstance, stationStruct, workTypeHandle);
     }
 
     private void show(EntityInstance entityInstance, StationStruct stationStruct, WorkTypeHandle workTypeHandle) {

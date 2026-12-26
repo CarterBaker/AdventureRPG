@@ -26,7 +26,9 @@ public class VehicleMeshBranch extends BranchPackage {
      * cell from an earlier one: the solid parts make the grid riders and cargo collide with, the parts that never
      * move are meshed together into the hull meshes and each moving part is meshed alone, all through
      * SubVoxelManager's one greedy mesher, so a long plank is one quad end to end. Rope and netting are flat quads
-     * laid beside them, each written from both sides. Every frame the cloth and the anchor cables are written as
+     * laid beside them, each written from both sides. A vehicle being built is meshed once in the order its courses are
+     * fitted, every course closed on all sides, with where each one's indices end, so drawing only the first of them
+     * shows it as far as it has come. Every frame the cloth and the anchor cables are written as
      * sheets of quads through their stepped points, every cable two crossed ribbons along each link; every beam, flame
      * and line of light a vehicle glows with is two crossed ribbons too, and every point of light an orb; cloth
      * carrying a design goes into the painted layout with the design laid once across the whole cloth. A mesh is cut
@@ -156,6 +158,64 @@ public class VehicleMeshBranch extends BranchPackage {
 
             for (int i = 0; i < meshInstances.size(); i++)
                 vehiclePartStruct.addMesh(meshInstances.get(i));
+        }
+    }
+
+    public ObjectArrayList<MeshInstance> buildCourseMeshes(
+            ObjectArrayList<VehiclePartStruct> courses,
+            SubVoxelGridStruct subVoxelGridStruct,
+            int[] courseIndexEnds) {
+
+        ObjectArrayList<MeshInstance> meshInstances = new ObjectArrayList<>();
+        int[] courseTiles = resolvePartTiles(courses);
+        SubVoxelQuadListStruct courseSubVoxelQuadListStruct = new SubVoxelQuadListStruct();
+
+        subVoxelManager.meshGrid(subVoxelGridStruct, new boolean[courses.size()], countSubVoxelQuadListStruct);
+        countSubVoxelQuadListStruct.sortByPart(courses.size(), courseIndexEnds, courseSubVoxelQuadListStruct);
+        quadVertices.clear();
+        quadIndices.clear();
+
+        int drawnQuads = 0;
+        int firstQuad = 0;
+
+        for (int course = 0; course < courses.size(); course++) {
+
+            int lastQuad = courseIndexEnds[course];
+
+            emitGridQuads(courseSubVoxelQuadListStruct, firstQuad, lastQuad, courseTiles, meshInstances);
+            emitPartQuads(courses.get(course), courseTiles[course], meshInstances);
+            drawnQuads += lastQuad - firstQuad
+                    + courses.get(course).getQuadCount() * GeometrySetting.VEHICLE_QUAD_SIDES;
+            courseIndexEnds[course] = drawnQuads * RenderSetting.QUAD_INDEX_COUNT;
+            firstQuad = lastQuad;
+        }
+
+        flushQuads(meshInstances);
+
+        return meshInstances;
+    }
+
+    private void emitGridQuads(
+            SubVoxelQuadListStruct subVoxelQuadListStruct,
+            int firstQuad,
+            int lastQuad,
+            int[] partTiles,
+            ObjectArrayList<MeshInstance> meshInstances) {
+
+        int quadsPerMesh = GeometrySetting.MESH_VERT_LIMIT / RenderSetting.QUAD_VERTEX_COUNT;
+        int first = firstQuad;
+
+        while (first < lastQuad) {
+
+            int held = quadIndices.size() / RenderSetting.QUAD_INDEX_COUNT;
+            int last = Math.min(lastQuad, first + quadsPerMesh - held);
+
+            subVoxelManager.emitQuads(
+                    subVoxelQuadListStruct, first, last, partTiles, quadVertices, quadIndices);
+            first = last;
+
+            if (quadIndices.size() / RenderSetting.QUAD_INDEX_COUNT == quadsPerMesh)
+                flushQuads(meshInstances);
         }
     }
 

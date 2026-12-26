@@ -12,10 +12,9 @@ import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.ragdoll.RagdollStruct;
 import application.bootstrap.savepipeline.SaveSetting;
+import application.bootstrap.savepipeline.util.SaveAxisUtility;
 import application.bootstrap.savepipeline.worldmemory.RemainsRecordStruct;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.util.GlobeUtility;
-import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -70,7 +69,7 @@ class RemainsArpgBranch extends BranchPackage {
     RemainsRecordStruct build(RemainsInstance remainsInstance, ChunkInstance chunkInstance) {
 
         ArpgObjectStruct remainsArpg = new ArpgObjectStruct();
-        long chunkCoordinate = resolveChunk(chunkInstance);
+        long chunkCoordinate = SaveAxisUtility.resolveChunk(chunkInstance);
 
         remainsArpg.addProperty(SaveSetting.REMAINS_KEY_CHUNK_X, Coordinate2Long.unpackX(chunkCoordinate));
         remainsArpg.addProperty(SaveSetting.REMAINS_KEY_CHUNK_Z, Coordinate2Long.unpackY(chunkCoordinate));
@@ -93,11 +92,6 @@ class RemainsArpgBranch extends BranchPackage {
                 remainsInstance, chunkInstance.getFrame().getTurns()));
 
         return new RemainsRecordStruct(chunkCoordinate, remainsInstance.getClearDay(), remainsArpg);
-    }
-
-    long resolveChunk(ChunkInstance chunkInstance) {
-        return WorldWrapUtility.wrapAroundWorld(
-                chunkInstance.getWorldHandle(), chunkInstance.getFrame().getCanonicalCoordinate());
     }
 
     private ArpgArrayStruct buildWorn(RemainsInstance remainsInstance) {
@@ -137,9 +131,9 @@ class RemainsArpgBranch extends BranchPackage {
             turnQuarters(ragdollStruct.getTurns(), turn, turns);
             partArpg.addProperty(SaveSetting.REMAINS_KEY_NAME, bodyParts[i].getPartName());
             partArpg.addProperty(SaveSetting.REMAINS_KEY_WOUND, remainsInstance.getWounds()[i]);
-            partArpg.addProperty(SaveSetting.REMAINS_KEY_X, turnX(x, z, turns));
+            partArpg.addProperty(SaveSetting.REMAINS_KEY_X, SaveAxisUtility.turnX(x, z, turns));
             partArpg.addProperty(SaveSetting.REMAINS_KEY_Y, positions[offset + EngineSetting.AXIS_Y]);
-            partArpg.addProperty(SaveSetting.REMAINS_KEY_Z, turnZ(x, z, turns));
+            partArpg.addProperty(SaveSetting.REMAINS_KEY_Z, SaveAxisUtility.turnZ(x, z, turns));
             partArpg.addProperty(SaveSetting.REMAINS_KEY_TURN_W, turnScratch.getW());
             partArpg.addProperty(SaveSetting.REMAINS_KEY_TURN_X, turnScratch.getX());
             partArpg.addProperty(SaveSetting.REMAINS_KEY_TURN_Y, turnScratch.getY());
@@ -266,9 +260,9 @@ class RemainsArpgBranch extends BranchPackage {
 
             present[part] = true;
             wounds[part] = partArpg.get(SaveSetting.REMAINS_KEY_WOUND).getAsFloat();
-            positions[offset + EngineSetting.AXIS_X] = turnX(x, z, quarters);
+            positions[offset + EngineSetting.AXIS_X] = SaveAxisUtility.turnX(x, z, quarters);
             positions[offset + EngineSetting.AXIS_Y] = partArpg.get(SaveSetting.REMAINS_KEY_Y).getAsFloat();
-            positions[offset + EngineSetting.AXIS_Z] = turnZ(x, z, quarters);
+            positions[offset + EngineSetting.AXIS_Z] = SaveAxisUtility.turnZ(x, z, quarters);
             turnScratch.set(
                     partArpg.get(SaveSetting.REMAINS_KEY_TURN_W).getAsFloat(),
                     partArpg.get(SaveSetting.REMAINS_KEY_TURN_X).getAsFloat(),
@@ -291,27 +285,13 @@ class RemainsArpgBranch extends BranchPackage {
 
     // Axes \\
 
-    private static float turnX(float x, float z, int turns) {
-
-        float center = EngineSetting.CHUNK_SIZE * EngineSetting.HALF;
-
-        return (float) GlobeUtility.turnX((double) x - center, (double) z - center, turns) + center;
-    }
-
-    private static float turnZ(float x, float z, int turns) {
-
-        float center = EngineSetting.CHUNK_SIZE * EngineSetting.HALF;
-
-        return (float) GlobeUtility.turnZ((double) x - center, (double) z - center, turns) + center;
-    }
-
     private void turnQuarters(float[] source, int offset, int turns) {
-        turnScratch
-                .setFromAxisAngle(0f, 1f, 0f, -turns * EngineSetting.QUARTER_TURN_RADIANS)
-                .multiply(
-                        source[offset],
-                        source[offset + PhysicsSetting.RAGDOLL_TURN_X],
-                        source[offset + PhysicsSetting.RAGDOLL_TURN_Y],
-                        source[offset + PhysicsSetting.RAGDOLL_TURN_Z]);
+        SaveAxisUtility.turn(
+                source[offset],
+                source[offset + PhysicsSetting.RAGDOLL_TURN_X],
+                source[offset + PhysicsSetting.RAGDOLL_TURN_Y],
+                source[offset + PhysicsSetting.RAGDOLL_TURN_Z],
+                turns,
+                turnScratch);
     }
 }

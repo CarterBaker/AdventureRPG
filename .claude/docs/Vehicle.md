@@ -438,8 +438,8 @@ sail, fly and voyage.
   and stays up after landing wherever whoever steers it could not breathe.
 - **Weight aboard.** On the ground everyone weighs what that planet says; in flight a gravity drive gives them their
   weight at home, and without one they float among the planets.
-- **Not kept yet.** Vehicles are not saved, so quitting aboard leaves the character over the planet the ship last left
-  or entered.
+- **Kept.** Vehicles are saved where they stand (`Save.md`). One left between planets by quitting aboard comes back over
+  the planet it last left or entered.
 
 ## 5b. The navigation table
 
@@ -530,9 +530,8 @@ sail, fly and voyage.
 
 - **From the owner's ship list:** everything is built. In the editor's shared tabs the Shipwright shows its decks
   (Layers), the catalogue's options (Palette) and the vehicle entry (Properties); the Tools tab offers it nothing, as the
-  table's tools are its catalogue's options and it has no brush. Crafting is a data framework only
-  (`.claude/docs/Crafting.md`): how the owner wants crafting to play is not designed yet, so nothing beyond the recipe
-  locks is built.
+  table's tools are its catalogue's options and it has no brush. Ships are built in stages (`Crafting.md`, Building
+  ships).
 - **No sound** yet for motors, the envelope, thrusters, the shield or lasers.
 - **Untested in play:** cloth sails and flag, anchor cables and holding, and boats' motors were built and compiled but
   not yet sailed; tune `VEHICLE_CLOTH_*`, `VEHICLE_ANCHOR_*` and `DEFAULT_VEHICLE_MOTOR_FORCE` from a test ship.

@@ -46,7 +46,7 @@ public class VehicleHullMaskSystem extends SystemPackage {
 
             VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (vehicleInstance.getWorldHandle() != gridInstance.getWorldHandle()
+            if (vehicleInstance.isBuilding() || vehicleInstance.getWorldHandle() != gridInstance.getWorldHandle()
                     || vehicleInstance.getFlood() >= VehicleSetting.VEHICLE_DRY_FLOOD_LIMIT
                     || gridInstance
                             .getGridSlotForChunk(vehicleInstance.getWorldPositionStruct().getChunkCoordinate()) == null)

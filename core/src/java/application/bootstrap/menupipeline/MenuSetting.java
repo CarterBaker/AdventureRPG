@@ -820,6 +820,29 @@ public class MenuSetting {
     public static final String WORKSHOP_FORMAT_TOOL_STEP = "%d. %s at the %s with the %s";
     public static final String WORKSHOP_FORMAT_STEP = "%d. %s at the %s";
 
+    // Shipyard Branch
+    public static final String MENU_SHIPYARD = "Shipyard/Shipyard";
+    public static final int ENTRY_SHIPYARD_TITLE = 0;
+    public static final int ENTRY_SHIPYARD_LIST = 1;
+    public static final String MENU_SHIPYARD_STAGE_ROW = "Shipyard/stage_row";
+    public static final String SHIPYARD_FORMAT_STAGE = "%d of %d";
+    public static final String SHIPYARD_TEXT_NEEDED = "Still Needed";
+    public static final String SHIPYARD_TEXT_AT_HAND = "At Hand";
+    public static final String MENU_SHIPYARD_MATERIAL_ROW = "Shipyard/material_row";
+    public static final int ENTRY_SHIPYARD_MAIN_LABEL = 2;
+    public static final String SHIPYARD_ACTION_LAUNCH = "Launch";
+    public static final String SHIPYARD_ACTION_ADD = "Add Materials";
+    public static final int ENTRY_SHIPYARD_NOTE = 3;
+    public static final int ENTRY_SHIPYARD_ORDER_LABEL = 4;
+    public static final int ENTRY_SHIPYARD_DOWN_LABEL = 5;
+    public static final String SHIPYARD_ACTION_CLEAR = "Clear the Yard";
+    public static final String SHIPYARD_ACTION_DOWN = "Take Down";
+    public static final String SHIPYARD_TEXT_ORDERED = "On Its Way";
+    public static final String SHIPYARD_TEXT_SUPPLIED = "Nothing to Order";
+    public static final String SHIPYARD_ACTION_ORDER = "Order for ";
+    public static final String SHIPYARD_TEXT_POOR = "Not Enough Coin";
+    public static final float SHIPYARD_POOR_SECONDS = 1.5f;
+
     // Character Sheet Menus
     public static final String MENU_CHARACTER = "Character/Sheet";
     public static final String MENU_CHARACTER_TAB = "Character/sheet_tab";

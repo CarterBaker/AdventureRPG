@@ -37,15 +37,16 @@ public class VehicleRenderSystem extends SystemPackage {
      * material, which repeats each part's texture once per block across faces merged over many blocks, and its cargo
      * with the item material worn gear uses; both write the same G-buffer and are lit like everything else. A vehicle
      * is placed relative to the viewer's chunk: its hull meshes through its own transform, each moving part through
-     * that transform and its own pose, an anchor only while it is aboard, and every cargo item through the vehicle's
-     * transform and its own placement on the vehicle's grid, save a container standing open, which the inventory draws
-     * open where it lies. Its cloth and its anchors' cables are drawn as they were last stepped, every sail and flag a
-     * sheet of quads through its points and every cable two crossed ribbons along its links, written each frame into
-     * one rig mesh from a pool the frame's vehicles share, the vehicle's one draw for all of it. Cloth carrying a
-     * design is written apart into a painted rig mesh of a second pool, its texture coordinates running once across the
-     * cloth so the design is squashed to fit it, and drawn through the vehicle material's painted twin, which filters
-     * it smooth. Every draw takes a model of its own from ItemModelManager. Held vehicles are not drawn; pushVehicle()
-     * draws any one vehicle, a recording's puppets included.
+     * that transform and its own pose, an anchor only while it is aboard, one still being built only as far as it has
+     * come, and every cargo item through the vehicle's transform and its own placement on the vehicle's grid, save a
+     * container standing open, which the inventory draws open where it lies. Its cloth and its anchors' cables are
+     * drawn as they were last stepped, every sail and flag a sheet of quads through its points and every cable two
+     * crossed ribbons along its links, written each frame into one rig mesh from a pool the frame's vehicles share, the
+     * vehicle's one draw for all of it. Cloth carrying a design is written apart into a painted rig mesh of a second
+     * pool, its texture coordinates running once across the cloth so the design is squashed to fit it, and drawn
+     * through the vehicle material's painted twin, which filters it smooth. Every draw takes a model of its own from
+     * ItemModelManager. Held vehicles are not drawn; pushVehicle() draws any one vehicle, a recording's puppets
+     * included.
      */
 
     // Internal
@@ -203,9 +204,13 @@ public class VehicleRenderSystem extends SystemPackage {
             WindowInstance windowInstance) {
 
         ObjectArrayList<MeshInstance> hullMeshes = vehicleInstance.getVehicleHandle().getHullMeshes();
+        int left = vehicleInstance.getVehicleHandle().getDrawnIndexCount(vehicleInstance.getFittedPartCount());
 
-        for (int i = 0; i < hullMeshes.size(); i++)
-            pushMesh(hullMeshes.get(i), vehicleMaterialID, vehicleMatrix, targetFboFBOInstance, windowInstance);
+        for (int i = 0; i < hullMeshes.size() && left > 0; i++) {
+            pushMesh(hullMeshes.get(i), vehicleMaterialID, vehicleMatrix, targetFboFBOInstance, windowInstance)
+                    .setDrawnIndexLimit(left);
+            left -= hullMeshes.get(i).getIndexCount();
+        }
     }
 
     private void pushParts(
@@ -309,7 +314,7 @@ public class VehicleRenderSystem extends SystemPackage {
 
     // Draw \\
 
-    private void pushMesh(
+    private ModelInstance pushMesh(
             MeshInstance meshInstance,
             int materialID,
             Matrix4 transform,
@@ -321,5 +326,7 @@ public class VehicleRenderSystem extends SystemPackage {
         modelInstance.getMaterial().setUniform(ItemSetting.UNIFORM_ITEM_MODEL, transform);
         renderManager.pushRenderCall(modelInstance, targetFboFBOInstance, ItemSetting.EQUIPMENT_RENDER_DEPTH,
                 windowInstance);
+
+        return modelInstance;
     }
 }

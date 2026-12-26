@@ -137,8 +137,11 @@ class MaterialBranch extends BranchPackage {
 
         long chunkCoordinate = entityInstance.getWorldPositionStruct().getChunkCoordinate();
 
-        for (int offsetZ = -1; offsetZ <= 1; offsetZ++)
-            for (int offsetX = -1; offsetX <= 1; offsetX++) {
+        int chunks = (int) Math.ceil(stationStruct.getReach() * EngineSetting.HALVES_PER_WHOLE
+                / EngineSetting.CHUNK_SIZE);
+
+        for (int offsetZ = -chunks; offsetZ <= chunks; offsetZ++)
+            for (int offsetX = -chunks; offsetX <= chunks; offsetX++) {
 
                 ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(WorldWrapUtility.wrapAroundWorld(
                         entityInstance.getWorldHandle(), Coordinate2Long.add(chunkCoordinate, offsetX, offsetZ)));
@@ -209,7 +212,7 @@ class MaterialBranch extends BranchPackage {
 
     private boolean isPointNear(StationStruct stationStruct) {
         return StationBranch.measureSquared(pointScratch, stationStruct.getTop())
-                <= CraftingSetting.WORKSHOP_REACH_METERS * CraftingSetting.WORKSHOP_REACH_METERS;
+                <= stationStruct.getReach() * stationStruct.getReach();
     }
 
     private void surveyDecks(EntityInstance entityInstance, StationStruct stationStruct, boolean chests) {
@@ -320,12 +323,10 @@ class MaterialBranch extends BranchPackage {
         if (recipeMaterialStruct.getOreAtomID() != CraftingSetting.RECIPE_ORE_NONE)
             return measureOre(recipeMaterialStruct, itemDefinitionHandle);
 
-        for (String itemName : recipeMaterialStruct.getItemNames())
-            if (itemDefinitionHandle.getItemName().equals(itemName)
-                    || ItemRegistryUtility.toDefinitionName(itemDefinitionHandle.getItemName()).equals(itemName))
-                return recipeMaterialStruct.isWeighed() ? itemDefinitionHandle.getWeight() : 1f;
+        if (!recipeMaterialStruct.names(itemDefinitionHandle))
+            return 0f;
 
-        return 0f;
+        return recipeMaterialStruct.isWeighed() ? itemDefinitionHandle.getWeight() : 1f;
     }
 
     private float measureOre(RecipeMaterialStruct recipeMaterialStruct, ItemDefinitionHandle itemDefinitionHandle) {

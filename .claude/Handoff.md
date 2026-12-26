@@ -14,12 +14,27 @@ this file before every delivery and send it with the zip.
 
 ## Deliveries
 
-- 237 (`ShipLooksAndDelta14D`), BASE 236, holds the ships' second round (styles, the unseen shield, no Kind tab) and the
-  universe's name, Delta14D. 236 (`WorldsShipsAndCrafting`) is on main. Next is 238: people's everyday speech, whose model
-  is about 205 MB, once the owner has decided how it is stored; then the shipyard, crafting step 3.
+- 238 (`Shipyard`), BASE 237, is crafting step 3. 236 and 237 are on main. Next is 239: crafting step 4. People's
+  everyday speech, whose model is about 205 MB, is for next week, by the owner's word.
 - **Saves after 235:** a character saved by 234 or earlier is skipped with a logged error and its file left alone, since
   saves now keep the notebook, the professions granted and the honors (`PlayerRestoreBranch.isPlayerValid`). What was
   changed in the world is kept. Recordings made before 235 do not open.
+
+## Recent work (238, crafting step 3: the shipyard)
+
+- **Built:** Lay Keel in place of Launch; ships, airships and spaceships that go up piece by piece in six stages from
+  materials nearby, by hammer or from the yard's menu; taking down; ordering what is missing; launching; and vehicles
+  and yards saved where they are left, with their cargo. Design in `docs/Crafting.md` (Building ships) and
+  `docs/Save.md`, code in `docs/VehiclePipeline.md` and `docs/SavePipeline.md`.
+- **Changed for everything:** what ships weigh and are made of is data (`assets/shipmaterials/`); new ships no longer
+  come furnished for nothing; polyethylene is a substance.
+- **Seen in the game:** an airship and the Orbiter laid down, their frames and skin going up, the menu adding pieces
+  from logs and nails on the ground, a hammer fitting a piece every three strokes, an airship and a spaceship launched,
+  a launched ship and a half-built one through a save and a restart, and a ship kept as built after its drawing was
+  changed. The editor starts with no errors. **Not seen:** a ship on water laid down and launched, an order arriving,
+  cargo aboard through a save, a ship folding as the player walks off.
+- **Simplified:** an order needs no town near; launching moves the ship to the nearest deep water instead of sliding her
+  in.
 
 ## Recent work (236, crafting step 2: metal and wood)
 
@@ -38,8 +53,6 @@ this file before every delivery and send it with the zip.
   **Not seen:** a fitted-out smithy in a town, a paper bought in a shop, a station aboard a ship, a furnace where
   there is no air, the sounds (this machine has no audio device).
 - **Sounds** come from the owner's library by `COPY` (nine, `assets/sounds/crafting/`).
-- **Next, step 3, the shipyard:** the notes for it are in the ships' section below. Vehicles must be saved in the world
-  with it.
 
 ## Recent work (236, stars with places, and two seeds)
 
@@ -81,8 +94,6 @@ this file before every delivery and send it with the zip.
   players' ships at once.
 - **Known:** round hulls are stepped in half blocks; 16 m is the widest the sheet allows; machines and lasers have no
   sounds; nobody else flies a ship, so there is nobody to fight in space; between planets lasers have nothing to reach.
-- **For the shipyard (crafting step 3):** the metals and plastics a ship is weighed by are `SHIP_MATERIAL_TEXTURES`,
-  `SHIP_MATERIAL_DENSITIES` and `SHIPWRIGHT_VIEW_COLORS`, one index for the three. Vehicles are still not saved.
 
 ## Recent work (236, bodies, witnesses and investigations)
 
@@ -131,8 +142,7 @@ this file before every delivery and send it with the zip.
   size share a line now, and long descriptions wrap instead of being cut.
 - **Pieces of blocks weigh what their material does:** stone 0.1 kg as before, wood and peat less, metal ores more.
 - **The editor** has a Substances tab in Info, and refuses shares that do not add up to 1.
-- **For step 2:** `SubstanceManager.resolveAtoms` tells how much iron an ore holds. Ship materials
-  (`ShipwrightSetting.SHIP_MATERIAL_DENSITIES`) become substances with the shipyard, step 3.
+- **For step 2:** `SubstanceManager.resolveAtoms` tells how much iron an ore holds.
 - **Tested:** all 579 load and add up, the inventory's details seen in the running game, the editor starts with no
   errors. World generation is untouched, so the benchmark was not run.
 
@@ -430,9 +440,8 @@ this file before every delivery and send it with the zip.
 
 ## Next
 
-1. **Crafting, step 3: the shipyard**, ships and vehicles built in stages and saved in the world (`docs/Crafting.md`,
-   How crafting plays; the owner approved the whole plan). Steps 1 and 2 are built. Then houses in stages, cloth to
-   jewelry, and the space age.
+1. **Crafting, step 4: houses in stages** at the builder's bench (`docs/Crafting.md`, How crafting plays; the owner
+   approved the whole plan). Steps 1 to 3 are built. Then cloth to jewelry, and the space age.
 
 ## Standing decisions
 

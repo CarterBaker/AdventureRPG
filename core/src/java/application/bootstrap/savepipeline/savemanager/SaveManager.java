@@ -19,6 +19,7 @@ import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.library.SaveLibrary;
+import application.bootstrap.savepipeline.util.SaveAxisUtility;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
 import application.bootstrap.savepipeline.worldmemory.RemainsRecordStruct;
 import application.bootstrap.savepipeline.worldmemory.WorldMemoryInstance;
@@ -82,6 +83,7 @@ public class SaveManager extends ManagerPackage {
     private LibrarySaveBranch librarySaveBranch;
     private WorldMemoryBranch worldMemoryBranch;
     private RemainsArpgBranch remainsArpgBranch;
+    private VehicleSaveBranch vehicleSaveBranch;
     private UniverseSaveBranch universeSaveBranch;
     private WorldItemBranch worldItemBranch;
     private WorldStreamManager worldStreamManager;
@@ -119,6 +121,8 @@ public class SaveManager extends ManagerPackage {
         this.librarySaveBranch = create(LibrarySaveBranch.class);
         this.worldMemoryBranch = create(WorldMemoryBranch.class);
         this.remainsArpgBranch = create(RemainsArpgBranch.class);
+        create(VehicleArpgBranch.class);
+        this.vehicleSaveBranch = create(VehicleSaveBranch.class);
         this.universeSaveBranch = create(UniverseSaveBranch.class);
         this.worldItemBranch = create(WorldItemBranch.class);
 
@@ -590,7 +594,7 @@ public class SaveManager extends ManagerPackage {
     public void restoreRemains(ChunkInstance chunkInstance, ObjectArrayList<RemainsInstance> out) {
 
         ObjectArrayList<RemainsRecordStruct> records = worldMemoryBranch.resolve(chunkInstance.getWorldHandle())
-                .takeRemains(remainsArpgBranch.resolveChunk(chunkInstance));
+                .takeRemains(SaveAxisUtility.resolveChunk(chunkInstance));
 
         if (records == null)
             return;
@@ -606,6 +610,14 @@ public class SaveManager extends ManagerPackage {
         }
     }
 
+    public void foldVehicles(ChunkInstance chunkInstance) {
+        vehicleSaveBranch.fold(chunkInstance);
+    }
+
+    public void unfoldVehicles(ChunkInstance chunkInstance) {
+        vehicleSaveBranch.unfold(chunkInstance);
+    }
+
     private void keepWorld(WorldHandle worldHandle) {
 
         WorldMemoryInstance worldMemoryInstance = worldMemoryBranch.resolve(worldHandle);
@@ -613,6 +625,7 @@ public class SaveManager extends ManagerPackage {
         npcManager.keepResidents();
         worldMemoryInstance.getNearRemains().clear();
         remainsManager.keepRemains(worldHandle);
+        vehicleSaveBranch.keep(worldHandle);
         worldMemoryInstance.getUntoldCrimes().clear();
         npcManager.keepWitnesses(worldHandle, worldMemoryInstance.getUntoldCrimes());
         forgetFaded(worldMemoryInstance, clockManager.getCalendarDay());

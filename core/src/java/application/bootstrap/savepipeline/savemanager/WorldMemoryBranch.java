@@ -9,6 +9,7 @@ import application.bootstrap.rankpipeline.holding.HoldingRecordStruct;
 import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
 import application.bootstrap.savepipeline.worldmemory.RemainsRecordStruct;
+import application.bootstrap.savepipeline.worldmemory.VehicleRecordStruct;
 import application.bootstrap.savepipeline.worldmemory.WorldMemoryInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -16,6 +17,7 @@ import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
@@ -113,6 +115,9 @@ class WorldMemoryBranch extends BranchPackage {
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_REMAINS))
             readRemains(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_REMAINS), worldMemoryInstance);
+
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_VEHICLES))
+            readVehicles(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_VEHICLES), worldMemoryInstance);
 
         if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_CRIMES))
             readCrimes(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_CRIMES), worldMemoryInstance);
@@ -252,6 +257,19 @@ class WorldMemoryBranch extends BranchPackage {
         }
     }
 
+    private static void readVehicles(ArpgArrayStruct vehiclesArpg, WorldMemoryInstance worldMemoryInstance) {
+        for (int i = 0; i < vehiclesArpg.size(); i++) {
+
+            ArpgObjectStruct vehicleArpg = vehiclesArpg.get(i).getAsObject();
+
+            worldMemoryInstance.addVehicle(new VehicleRecordStruct(
+                    Coordinate2Long.pack(
+                            vehicleArpg.get(SaveSetting.VEHICLE_KEY_CHUNK_X).getAsInt(),
+                            vehicleArpg.get(SaveSetting.VEHICLE_KEY_CHUNK_Z).getAsInt()),
+                    vehicleArpg));
+        }
+    }
+
     private void readRemains(ArpgArrayStruct remainsArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < remainsArpg.size(); i++) {
 
@@ -354,6 +372,7 @@ class WorldMemoryBranch extends BranchPackage {
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_GIVEN, buildDays(worldMemoryInstance.getGivenDays()));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_TILLS, buildTills(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_REMAINS, buildRemains(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_VEHICLES, buildVehicles(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_CRIMES, buildCrimes(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_HOLDINGS, buildHoldings(worldMemoryInstance));
         memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_MATERIALS, buildMaterials(worldMemoryInstance));
@@ -471,6 +490,23 @@ class WorldMemoryBranch extends BranchPackage {
         }
 
         return tillsArpg;
+    }
+
+    private static ArpgArrayStruct buildVehicles(WorldMemoryInstance worldMemoryInstance) {
+
+        ArpgArrayStruct vehiclesArpg = new ArpgArrayStruct();
+
+        for (ObjectArrayList<VehicleRecordStruct> vehicles : worldMemoryInstance.getVehicles().values())
+            addVehicles(vehicles, vehiclesArpg);
+
+        addVehicles(worldMemoryInstance.getNearVehicles(), vehiclesArpg);
+
+        return vehiclesArpg;
+    }
+
+    private static void addVehicles(ObjectArrayList<VehicleRecordStruct> vehicles, ArpgArrayStruct vehiclesArpg) {
+        for (int i = 0; i < vehicles.size(); i++)
+            vehiclesArpg.add(vehicles.get(i).getArpg());
     }
 
     private static ArpgArrayStruct buildRemains(WorldMemoryInstance worldMemoryInstance) {

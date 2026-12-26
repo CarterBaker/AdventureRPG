@@ -127,6 +127,17 @@ public class SubVoxelManager extends ManagerPackage {
         return meshes;
     }
 
+    void emitQuads(
+            SubVoxelQuadListStruct subVoxelQuadListStruct,
+            int first,
+            int last,
+            int[] partTiles,
+            FloatArrayList vertices,
+            ShortArrayList indices) {
+        SubVoxelMeshUtility.emitQuads(
+                subVoxelQuadListStruct, first, last, partTiles, minScratch, maxScratch, vertices, indices);
+    }
+
     // Geometry \\
 
     public int getVertexCount(SubVoxelModelStruct subVoxelModelStruct) {

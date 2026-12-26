@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.chunkstreammanager;
 
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.remainsmanager.RemainsManager;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkDataUtility;
@@ -37,6 +38,7 @@ public class DumpBranch extends BranchPackage {
     private TreeManager treeManager;
     private NpcManager npcManager;
     private RemainsManager remainsManager;
+    private SaveManager saveManager;
 
     // Internal \\
 
@@ -49,6 +51,7 @@ public class DumpBranch extends BranchPackage {
         this.treeManager = get(TreeManager.class);
         this.npcManager = get(NpcManager.class);
         this.remainsManager = get(RemainsManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     // Dump \\
@@ -102,6 +105,7 @@ public class DumpBranch extends BranchPackage {
             case ITEM_STAND_DATA -> {
                 npcManager.despawnResidents(chunkInstance.getCoordinate());
                 remainsManager.foldRemains(chunkInstance);
+                saveManager.foldVehicles(chunkInstance);
             }
             case ITEM_RENDER_DATA -> worldItemPlacementSystem.pullChunkFromRenderer(chunkInstance.getCoordinate());
             default -> {

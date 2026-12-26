@@ -56,12 +56,13 @@ saved. `.claude/CLAUDE.md` still applies in full.
   again, never ticked down while away), the day each being fell that no trace of its life held, each thing a household
   keeps that a player took, until its household has another, each thing a player brought a household that lacked it,
   each good a shop sold or lost, until its place on the shelf is filled again, the silver a till gained or gave, until
-  it is filled again, each wrong somebody knows of, with the place and the day, until it is made good or forgotten,
-  each body lying in the world with what is on it, until it is carried off or its last day, and each shop or piece of
-  land a player owns, with the day its takings were last handed over (see `.claude/docs/Dialogue.md` §4, `Shop.md`,
-  `Law.md`, `Quest.md` and `Rank.md`). A new kind of saved state needs a player's doing behind it, and is kept with
-  its day so its consequences are worked out from the time passed rather than updated while no one looks. Nothing
-  derived is ever walked forward from the world's start: whatever a day holds is worked out from that day (tenures,
-  stays), at the same cost on any day.
+  it is filled again, each wrong somebody knows of, with the place and the day, until it is made good or forgotten, each
+  body lying in the world with what is on it, until it is carried off or its last day, each vehicle and building yard
+  where it was left, with its cargo, its state and, when a player drew it, the drawing it was built from, and each shop
+  or piece of land a player owns, with the day its takings were last handed over (see `.claude/docs/Dialogue.md` §4,
+  `Shop.md`, `Law.md`, `Quest.md` and `Rank.md`). A new kind of saved state needs a player's doing behind it, and is
+  kept with its day so its consequences are worked out from the time passed rather than updated while no one looks.
+  Nothing derived is ever walked forward from the world's start: whatever a day holds is worked out from that day
+  (tenures, stays), at the same cost on any day.
 - **Every NPC is a formula of location, time and seed, like a chunk.** Nothing of the population is saved but the
   players' perturbations (see `.claude/docs/Population.md`).

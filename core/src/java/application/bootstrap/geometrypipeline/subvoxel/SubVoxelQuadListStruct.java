@@ -1,5 +1,7 @@
 package application.bootstrap.geometrypipeline.subvoxel;
 
+import java.util.Arrays;
+
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -12,7 +14,9 @@ public class SubVoxelQuadListStruct extends StructPackage {
      * shader numbers faces, the plane it lies on along that face's axis, its
      * corner on the plane's two other axes in the mesher's u, v order, its
      * extent along each, and its zero-based part. Whoever draws the quads
-     * writes them in its own format. Reused in place by its owner.
+     * writes them in its own format. sortByPart() lays them in another list a
+     * part at a time and says where each part's quads end. Reused in place by
+     * its owner.
      */
 
     // Layout
@@ -41,6 +45,30 @@ public class SubVoxelQuadListStruct extends StructPackage {
 
     public void clear() {
         quads.clear();
+    }
+
+    public void sortByPart(int partCount, int[] partQuadEnds, SubVoxelQuadListStruct out) {
+
+        int stride = GeometrySetting.SUB_VOXEL_QUAD_STRIDE;
+
+        Arrays.fill(partQuadEnds, 0);
+
+        for (int quad = 0; quad < size(); quad++)
+            partQuadEnds[getPart(quad)]++;
+
+        for (int part = 1; part < partCount; part++)
+            partQuadEnds[part] += partQuadEnds[part - 1];
+
+        out.quads.size(quads.size());
+
+        for (int quad = size() - 1; quad >= 0; quad--)
+            System.arraycopy(quads.elements(), quad * stride, out.quads.elements(),
+                    --partQuadEnds[getPart(quad)] * stride, stride);
+
+        for (int part = 0; part + 1 < partCount; part++)
+            partQuadEnds[part] = partQuadEnds[part + 1];
+
+        partQuadEnds[partCount - 1] = size();
     }
 
     // Accessible \\

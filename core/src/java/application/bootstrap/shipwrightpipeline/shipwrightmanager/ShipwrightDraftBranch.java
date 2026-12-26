@@ -5,6 +5,7 @@ import java.util.Arrays;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
+import application.bootstrap.shipwrightpipeline.shipmaterialmanager.ShipMaterialManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
@@ -53,6 +54,7 @@ class ShipwrightDraftBranch extends BranchPackage {
     private ShipwrightFittingBranch shipwrightFittingBranch;
     private ShipwrightInspectBranch shipwrightInspectBranch;
     private ShipwrightEditBranch shipwrightEditBranch;
+    private ShipMaterialManager shipMaterialManager;
 
     // Scratch
     private int[] depthScratch;
@@ -77,6 +79,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
         this.shipwrightInspectBranch = get(ShipwrightInspectBranch.class);
         this.shipwrightEditBranch = get(ShipwrightEditBranch.class);
+        this.shipMaterialManager = get(ShipMaterialManager.class);
     }
 
     // Sheet \\
@@ -718,7 +721,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         for (int i = 0; i < parts.size(); i++) {
 
             VehiclePartStruct vehiclePartStruct = parts.get(i);
-            int color = resolveMaterialColor(vehiclePartStruct.getTextureName());
+            int color = shipMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getColor();
 
             for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 fillBox(pixels, width, height, scale,
@@ -762,7 +765,7 @@ class ShipwrightDraftBranch extends BranchPackage {
         for (int i = 0; i < parts.size(); i++) {
 
             VehiclePartStruct vehiclePartStruct = parts.get(i);
-            int color = resolveMaterialColor(vehiclePartStruct.getTextureName());
+            int color = shipMaterialManager.getSurface(vehiclePartStruct.getTextureName()).getColor();
 
             for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 fillBox(pixels, width, height, scale,
@@ -882,15 +885,6 @@ class ShipwrightDraftBranch extends BranchPackage {
                 depthScratch[index] = depth;
                 writePixel(pixels, width, u, v, color);
             }
-    }
-
-    private int resolveMaterialColor(String textureName) {
-
-        for (int i = 0; i < ShipwrightSetting.SHIP_MATERIAL_TEXTURES.length; i++)
-            if (ShipwrightSetting.SHIP_MATERIAL_TEXTURES[i].equals(textureName))
-                return ShipwrightSetting.SHIPWRIGHT_VIEW_COLORS[i];
-
-        return ShipwrightSetting.SHIPWRIGHT_COLOR_DEFAULT;
     }
 
     private int shadeColor(int color, int depth, int maxDepth) {

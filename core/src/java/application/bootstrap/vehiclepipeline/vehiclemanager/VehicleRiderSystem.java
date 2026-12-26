@@ -201,7 +201,7 @@ public class VehicleRiderSystem extends SystemPackage {
                     position.z + size.z * EngineSetting.HALF,
                     modelScratch);
 
-            float top = resolveClimbTop(vehicleInstance.getVehicleHandle(), modelScratch);
+            float top = resolveClimbTop(vehicleInstance, modelScratch);
 
             if (top != VehicleSetting.VEHICLE_CLIMB_NONE) {
                 this.climbVehicleInstance = vehicleInstance;
@@ -214,15 +214,17 @@ public class VehicleRiderSystem extends SystemPackage {
         return false;
     }
 
-    private float resolveClimbTop(VehicleHandle vehicleHandle, Vector3 model) {
+    private float resolveClimbTop(VehicleInstance vehicleInstance, Vector3 model) {
 
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
         float x = model.x * resolution;
         float y = model.y * resolution;
         float z = model.z * resolution;
         float top = VehicleSetting.VEHICLE_CLIMB_NONE;
 
         for (int zone = 0; zone < vehicleHandle.getClimbZoneCount(); zone++)
-            if (x >= vehicleHandle.getClimbZoneBound(zone, EngineSetting.BOX_MIN_X)
+            if (vehicleInstance.isFitted(vehicleHandle.getClimbZonePart(zone))
+                    && x >= vehicleHandle.getClimbZoneBound(zone, EngineSetting.BOX_MIN_X)
                     && y >= vehicleHandle.getClimbZoneBound(zone, EngineSetting.BOX_MIN_Y)
                     && z >= vehicleHandle.getClimbZoneBound(zone, EngineSetting.BOX_MIN_Z)
                     && x < vehicleHandle.getClimbZoneBound(zone, EngineSetting.BOX_MAX_X)

@@ -43,7 +43,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 
 | Class | Owns |
 |---|---|
-| `ShipwrightManager` | Sessions, `compileSession`, save, open, launch, `toVehicleName`, registration at boot |
+| `ShipwrightManager` | Sessions, `compileSession`, save, open, `layKeel`, `toVehicleName`, registration at boot, `resolveVehicle` (the type a saved ship was built from, by name or by its drawing) |
 | `ShipwrightLoader` / `ShipwrightBuilder` | The one vehicle loader: scans `assets/vehicles/` |
 | `ShipwrightLibraryBranch` | Reading and writing files in the assets, or `Saves/Vehicles` through `SaveManager` |
 | `ShipwrightEditBranch` | Every change: strokes, pick up / take away / place, `findPlacementProblem`, the tabs' entries (`getOptionCount` / `getOptionIndex` / `pickOption` / `hold` / `selectTab`), the bottom waist's glazing, cannon mounting, decks, undo, commit/refuse |
@@ -58,6 +58,11 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm, console, capstan and drives among them, and every style's slice of hull (made as asked for, again once a style changes) |
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
 | `ShipwrightSurveyBranch` | Stability, speed, triangle survey |
+| `ShipMaterialManager` (`shipmaterialmanager/`, `shipmaterial/`) | What ships are built of (`assets/shipmaterials/`): `getSurface(texture)` gives a texture's density, its color in the drafting table's views and its material, a texture no file names being the common one's |
+| `ShipyardManager` (`shipyardmanager/`, `shipyard/`) | Every yard in the world: `layKeel`, `addYard`, `strike`, `setWorking`, `launch`, `clear`, `order`, `describe`, `findYard` |
+| `ShipyardPlanBranch` | Cutting a finished ship into courses (`YardPlanStruct`, `YardCutStruct`): bones, layers, lengths, stages, loads |
+| `ShipyardBerthBranch` | Where a yard stands, its posts, and the deep water nearest it |
+| `ShipyardWorkBranch`, `ShipyardOrderBranch` | Strokes, stock and handing back; ordering what is missing |
 
 - **Data:** `ShipBlueprintStruct` (the file's content; `getCategory` and `hasLift` are worked out from it), `ShipLayoutStruct` (one compile),
   `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one table in use, on the shared
@@ -173,8 +178,10 @@ per block.
   five-level cube, then three greys between its own). The easel's brush sizes and strength, swatches to a row, layers
   listed, cursor repeat, and its menus' entry points in list order.
 - **Ship materials.** Every material a ship is built of with what a block of it weighs in tonnes as built into an
-  octant (planking, spars and rope far thinner than the octant they fill); the sheet's views draw each in its own
-  colour, as `SHIP_MATERIAL_TEXTURES`.
+  octant (planking, spars and rope far thinner than the octant they fill), and its color in the sheet's views, is data
+  in `assets/shipmaterials/`; the settings hold only its keys.
+- **Shipyard.** The slope, room and depth a yard needs, how large a course is, what a ship costs
+  (`SHIPYARD_COST_SHARE`), the strokes to a course and what an order costs.
 - **Shipwright.** The drafting table the editor and the game share; its furniture is every furnishing. Unlocks are
   named `shipwright/<tool>/<option>`; a sided tool's two options are mirrored or one side. The furniture list is the
   helm, capstan, console, the machines (`ShipMachine`), then every furnishing table. The catalogue draws tiles under
@@ -229,8 +236,8 @@ per block.
   `ShipwrightDriveBranch.addMachines` or `ShipwrightSpaceBranch.buildMachine`, its picture to `ShipwrightPreviewBranch`,
   its unlock to a recipe. What it does in the air is read once from its part in `VehicleAssemblyBranch` into the type's
   `VehicleFlightStruct`.
-- **New material a ship is built of.** `SHIP_MATERIAL_TEXTURES`, `SHIP_MATERIAL_DENSITIES` and `SHIPWRIGHT_VIEW_COLORS`
-  are read by the same index: a texture without its colour stops the table the moment such a ship is opened.
+- **New material a ship is built of.** A file in `assets/shipmaterials/` naming the items that count as it, or a line
+  under `surfaces` in the one it belongs to; a texture no file names is timber.
 - **New style slot.** Add it to `ShipStyleSlot`, `SHIP_STYLE_BAND_SUFFIXES` (empty for any slot that is not a hull
   band), the `ShipStyles` schema, and its parts to `ShipwrightStyleBranch`'s tables.
 - **New category.** Add it to `VehicleCategory` and to `ShipBlueprintStruct.getCategory`, which works it out from what is
@@ -242,6 +249,18 @@ per block.
   (a longer side); check the sign against `addHatchLids` and `addPortLids`.
 
 ---
+
+## The building yard
+
+- **A yard is a vehicle still being built.** `VehicleManager.assembleCourses` makes a type whose parts are the courses;
+  its instance draws and collides only as far as `getFittedPartCount()` (`VehicleHandle.getDrawnIndexCount`,
+  `VehicleSpaceUtility.isPartInPlace`). `isBuilding()` vehicles never step, sound or mask water. Course 0 is the cradle
+  and is always there.
+- **A building type names what it becomes** (`VehicleHandle.getFinishedVehicle`), so a finished type is not released
+  while a yard still needs it, even when its drawing is saved again.
+- **The menu** is `menueventsmanager/menus/shipyard/ShipyardBranch`; the line under the crosshair is
+  `ShipyardManager.describe`.
+- **A texture new to ships** needs a line under `surfaces` in the ship material it is, or it counts as timber.
 
 ## Traps
 

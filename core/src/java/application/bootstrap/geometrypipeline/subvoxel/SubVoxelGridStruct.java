@@ -280,6 +280,24 @@ public class SubVoxelGridStruct extends StructPackage {
         return findCells(Coordinate3Long.pack(blockX, blockY, blockZ));
     }
 
+    public void setBlockCells(int blockX, int blockY, int blockZ, byte[] source) {
+
+        verifyCell(blockX, blockY, blockZ);
+
+        for (byte entry : source)
+            if (entry != GeometrySetting.SUB_VOXEL_EMPTY_CELL) {
+                copyBlockCells(Coordinate3Long.pack(blockX, blockY, blockZ), source);
+                return;
+            }
+    }
+
+    private void copyBlockCells(long block, byte[] source) {
+
+        releaseCells(block2Cells.remove(block));
+        lastBlock = Long.MIN_VALUE;
+        detachCells(block, source);
+    }
+
     public boolean isEmpty() {
         return block2Cells.isEmpty() && wall2Part.isEmpty();
     }
@@ -391,5 +409,17 @@ public class SubVoxelGridStruct extends StructPackage {
 
     public static int toCellIndex(int x, int y, int z) {
         return x + EngineSetting.SUB_VOXEL_RESOLUTION * (y + EngineSetting.SUB_VOXEL_RESOLUTION * z);
+    }
+
+    public static int toCellX(int cellIndex) {
+        return cellIndex % EngineSetting.SUB_VOXEL_RESOLUTION;
+    }
+
+    public static int toCellY(int cellIndex) {
+        return cellIndex / EngineSetting.SUB_VOXEL_RESOLUTION % EngineSetting.SUB_VOXEL_RESOLUTION;
+    }
+
+    public static int toCellZ(int cellIndex) {
+        return cellIndex / EngineSetting.SUB_VOXEL_RESOLUTION / EngineSetting.SUB_VOXEL_RESOLUTION;
     }
 }

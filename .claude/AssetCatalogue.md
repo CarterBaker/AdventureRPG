@@ -1156,6 +1156,11 @@ One line per session that changed this file: the date, what was added or removed
   back), `GalleonBase` and `RaftBase`, and the recipes `AirShips` and `StarShips` unlock no kinds.
 - 2026-12-26: Named the universe. `universes/Universe.arpg` became `universes/Delta14D.arpg`, its contents unchanged, at
   the owner's word.
+- 2026-12-26: Crafting, the shipyard. Added what ships are built of (`shipmaterials/`, nine files) and the stages they
+  go up in (`shipyards/`, three), the schemas `ShipMaterials` and `Shipyards`, the `Shipyard` menu, and the items
+  sailcloth, glass pane and plastic sheet with their meshes under `mesh/items/materials/`; regenerated `Materials`
+  (items), `Works` (shipbuilding) and its schema, `Substances` and `Particles` (polyethylene), `GeneralStore`
+  (sailcloth and glass) and `menus/Shipwright.arpg` (Lay Keel for Launch).
 
 ## Textures and Sprites (3045 files)
 
@@ -2941,7 +2946,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (5173 files)
+## Data Files (5191 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -4000,7 +4005,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`, `Inventory.arpg`, `Launcher.arpg`,
 `MainMenu.arpg`, `NotebookMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`, `Settings.arpg`, `Shipwright.arpg`,
-`ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`, `Workshop.arpg`
+`Shipyard.arpg`, `ShopMenu.arpg`, `SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`, `Workshop.arpg`
 
 ### `assets/menus/editor/`
 
@@ -4097,10 +4102,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/mesh/items/materials/`
 
 `AluminiumIngot.arpg`, `AntimonyIngot.arpg`, `BismuthIngot.arpg`, `BrassIngot.arpg`, `Charcoal.arpg`,
-`ChromiumIngot.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `GoldIngot.arpg`, `Gunpowder.arpg`, `IronIngot.arpg`,
-`LeadIngot.arpg`, `LeatherHide.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`, `MolybdenumIngot.arpg`,
-`Nails.arpg`, `NickelIngot.arpg`, `OakPlank.arpg`, `PlatinumIngot.arpg`, `Ruby.arpg`, `Sapphire.arpg`,
-`SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`, `TungstenIngot.arpg`, `UraniumIngot.arpg`, `ZincIngot.arpg`
+`ChromiumIngot.arpg`, `CobaltIngot.arpg`, `CopperIngot.arpg`, `GlassPane.arpg`, `GoldIngot.arpg`, `Gunpowder.arpg`,
+`IronIngot.arpg`, `LeadIngot.arpg`, `LeatherHide.arpg`, `MagnesiumIngot.arpg`, `ManganeseIngot.arpg`,
+`MolybdenumIngot.arpg`, `Nails.arpg`, `NickelIngot.arpg`, `OakPlank.arpg`, `PlasticSheet.arpg`, `PlatinumIngot.arpg`,
+`Ruby.arpg`, `Sailcloth.arpg`, `Sapphire.arpg`, `SilverIngot.arpg`, `TinIngot.arpg`, `TitaniumIngot.arpg`,
+`TungstenIngot.arpg`, `UraniumIngot.arpg`, `ZincIngot.arpg`
 
 ### `assets/mesh/items/misc/`
 
@@ -4367,11 +4373,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `NoteSets.arpg`, `Npcs.arpg`, `Particles.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Planets.arpg`,
 `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Ranks.arpg`, `Recipes.arpg`,
 `Relations.arpg`, `Replies.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`,
-`ShipStyles.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`, `Songs.arpg`, `SoundCues.arpg`,
-`Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`, `Substances.arpg`, `TextureAliases.arpg`,
-`Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`, `Traits.arpg`, `Transitions.arpg`,
-`Trees.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`, `Weathers.arpg`,
-`Words.arpg`, `Works.arpg`
+`ShipMaterials.arpg`, `ShipStyles.arpg`, `Shipyards.arpg`, `Shops.arpg`, `Shortcuts.arpg`, `Skills.arpg`, `Snows.arpg`,
+`Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Species.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
+`Substances.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
+`Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `UBOs.arpg`, `Universes.arpg`, `Vehicles.arpg`, `Verdicts.arpg`,
+`Weapons.arpg`, `Weathers.arpg`, `Words.arpg`, `Works.arpg`
 
 ### `assets/seasons/`
 
@@ -4573,11 +4579,20 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `WeatherShader.arpg`
 
+### `assets/shipmaterials/`
+
+`Aluminium.arpg`, `Brass.arpg`, `Canvas.arpg`, `Glass.arpg`, `Gold.arpg`, `Iron.arpg`, `Nails.arpg`, `Plastic.arpg`,
+`Timber.arpg`
+
 ### `assets/shipstyles/`
 
 `Aeronaut.arpg`, `CandyCane.arpg`, `Corsair.arpg`, `DockHand.arpg`, `GhostShip.arpg`, `ManOfWar.arpg`,
 `Merchantman.arpg`, `MoonLander.arpg`, `Moonliner.arpg`, `NightRaider.arpg`, `Orbiter.arpg`, `RoyalBarge.arpg`,
 `Skyliner.arpg`, `Starliner.arpg`, `StarryNight.arpg`, `Toybox.arpg`, `TreeHouse.arpg`
+
+### `assets/shipyards/`
+
+`Airship.arpg`, `Ship.arpg`, `Spaceship.arpg`
 
 ### `assets/shops/`
 

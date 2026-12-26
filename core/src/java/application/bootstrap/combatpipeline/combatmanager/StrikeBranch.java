@@ -16,6 +16,7 @@ import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
+import application.bootstrap.shipwrightpipeline.shipyardmanager.ShipyardManager;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import engine.root.BranchPackage;
@@ -25,22 +26,17 @@ import engine.util.mathematics.vectors.Vector3;
 class StrikeBranch extends BranchPackage {
 
     /*
-     * Lands a weapon's attack for CombatManager at the moment it strikes — a
-     * sword, a pickaxe, a block or bare hands alike. The blow drives the mass
-     * of what is wielded, or of the entity's own weapon, at the speed the
-     * entity's work power drives it, so a heavier thing hits and works harder;
-     * it opens with the entity's own damage stat, gear and skill included, and
-     * the attack scales it and names its type. It reaches from the entity's eye
-     * along where it faces and lands through CombatManager.land() on whatever
-     * it meets first: the attack's blade sweeps an arc as it comes in — across
-     * for a blow from either side or straight ahead, up and down for one from
-     * above or below — so it meets any entity within the arc, while one of the
-     * dead, a tree or a block is struck straight ahead, the last two giving
-     * only to the right tool. A blow that meets none of these and lands on a
-     * workshop station is a stroke of the work there, which WorkshopManager
-     * does. Landing on an entity practices the skill of whatever was swung and
-     * wears it, and a stroke that tells on a tree or a block does the same for
-     * the tool.
+     * Lands a weapon's attack for CombatManager at the moment it strikes — a sword, a pickaxe, a block or bare hands
+     * alike. The blow drives the mass of what is wielded, or of the entity's own weapon, at the speed the entity's work
+     * power drives it, so a heavier thing hits and works harder; it opens with the entity's own damage stat, gear and
+     * skill included, and the attack scales it and names its type. It reaches from the entity's eye along where it
+     * faces and lands through CombatManager.land() on whatever it meets first: the attack's blade sweeps an arc as it
+     * comes in — across for a blow from either side or straight ahead, up and down for one from above or below — so it
+     * meets any entity within the arc, while one of the dead, a tree or a block is struck straight ahead, the last two
+     * giving only to the right tool. A blow that meets none of these and lands on a workshop station is a stroke of the
+     * work there, which WorkshopManager does, and one of a hammer on a building yard a stroke of ShipyardManager's.
+     * Landing on an entity practices the skill of whatever was swung and wears it, and a stroke that tells on a tree or
+     * a block does the same for the tool.
      */
 
     // Internal
@@ -51,6 +47,7 @@ class StrikeBranch extends BranchPackage {
     private ProgressionManager progressionManager;
     private StatManager statManager;
     private WorkshopManager workshopManager;
+    private ShipyardManager shipyardManager;
 
     // Scratch
     private BlowStruct blowStruct;
@@ -96,6 +93,7 @@ class StrikeBranch extends BranchPackage {
         this.progressionManager = get(ProgressionManager.class);
         this.statManager = get(StatManager.class);
         this.workshopManager = get(WorkshopManager.class);
+        this.shipyardManager = get(ShipyardManager.class);
     }
 
     // Strike \\
@@ -139,6 +137,10 @@ class StrikeBranch extends BranchPackage {
                     entityInstance, stationStruct, entityInstance.getInventoryHandle().getMainHand());
             return;
         }
+
+        if (shipyardManager.strike(
+                entityInstance, eye, direction, entityInstance.getInventoryHandle().getMainHand()))
+            return;
 
         BlowOutcome outcome = treeDistance < blockDistance
                 ? combatManager.land(blowStruct, treeCastStruct)

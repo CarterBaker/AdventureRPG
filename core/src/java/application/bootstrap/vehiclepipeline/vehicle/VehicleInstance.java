@@ -40,6 +40,9 @@ public class VehicleInstance extends InstancePackage {
     private VehicleHandle vehicleHandle;
     private WorldHandle worldHandle;
 
+    // Building
+    private int fittedPartCount;
+
     // Pose
     private WorldPositionStruct worldPositionStruct;
     private Quaternion orientation;
@@ -144,6 +147,9 @@ public class VehicleInstance extends InstancePackage {
         this.vehicleHandle = vehicleHandle;
         this.worldHandle = worldHandle;
 
+        // Building
+        this.fittedPartCount = vehicleHandle.getPartCount();
+
         // Pose
         this.worldPositionStruct.setPosition(position);
         this.worldPositionStruct.setChunkCoordinate(chunkCoordinate);
@@ -186,6 +192,12 @@ public class VehicleInstance extends InstancePackage {
 
         // Flight
         this.vehicleFlightInstance = vehicleFlightInstance;
+    }
+
+    // Building \\
+
+    public void setFittedPartCount(int fittedPartCount) {
+        this.fittedPartCount = fittedPartCount;
     }
 
     // Pose \\
@@ -328,6 +340,18 @@ public class VehicleInstance extends InstancePackage {
 
     public WorldHandle getWorldHandle() {
         return worldHandle;
+    }
+
+    public boolean isBuilding() {
+        return vehicleHandle.isBuiltInCourses();
+    }
+
+    public int getFittedPartCount() {
+        return fittedPartCount;
+    }
+
+    public boolean isFitted(int partIndex) {
+        return partIndex < fittedPartCount;
     }
 
     public WorldPositionStruct getWorldPositionStruct() {

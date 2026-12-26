@@ -19,10 +19,11 @@ public class WorldMemoryInstance extends InstancePackage {
      * identity, which every trace of its life ends it on, and every thing a household keeps that a player took, by its
      * identity, with the day it was taken and the day its household has another in its place, every thing a household
      * lacked that a player brought it, with the day, and what play added to each shop's till or took from it, by the
-     * shop, until the day the till is filled again, every wrong that somebody knows of, every shop and piece of land a
-     * player owns, and how much each settlement has used of every source of material mending what players broke, by the
-     * settlement, which the derived world digs and fells and spends by. Changed only on the main thread, but for the
-     * tallies, which mending on any thread adds to, as it asks on any thread whether a place is owned.
+     * shop, until the day the till is filled again, every vehicle left standing, every wrong that somebody knows of,
+     * every shop and piece of land a player owns, and how much each settlement has used of every source of material
+     * mending what players broke, by the settlement, which the derived world digs and fells and spends by. Changed only
+     * on the main thread, but for the tallies, which mending on any thread adds to, as it asks on any thread whether a
+     * place is owned.
      */
 
     // Beings
@@ -45,6 +46,10 @@ public class WorldMemoryInstance extends InstancePackage {
     // Remains
     private Long2ObjectOpenHashMap<ObjectArrayList<RemainsRecordStruct>> chunk2Remains;
     private ObjectArrayList<RemainsRecordStruct> nearRemains;
+
+    // Vehicles
+    private Long2ObjectOpenHashMap<ObjectArrayList<VehicleRecordStruct>> chunk2Vehicles;
+    private ObjectArrayList<VehicleRecordStruct> nearVehicles;
 
     // Crimes
     private ObjectArrayList<CrimeRecordStruct> crimes;
@@ -85,6 +90,10 @@ public class WorldMemoryInstance extends InstancePackage {
         // Remains
         this.chunk2Remains = new Long2ObjectOpenHashMap<>();
         this.nearRemains = new ObjectArrayList<>();
+
+        // Vehicles
+        this.chunk2Vehicles = new Long2ObjectOpenHashMap<>();
+        this.nearVehicles = new ObjectArrayList<>();
 
         // Crimes
         this.crimes = new ObjectArrayList<>();
@@ -222,6 +231,32 @@ public class WorldMemoryInstance extends InstancePackage {
 
     public ObjectArrayList<RemainsRecordStruct> getNearRemains() {
         return nearRemains;
+    }
+
+    // Vehicles \\
+
+    public void addVehicle(VehicleRecordStruct vehicleRecordStruct) {
+
+        ObjectArrayList<VehicleRecordStruct> vehicles = chunk2Vehicles.get(vehicleRecordStruct.getChunkCoordinate());
+
+        if (vehicles == null) {
+            vehicles = new ObjectArrayList<>();
+            chunk2Vehicles.put(vehicleRecordStruct.getChunkCoordinate(), vehicles);
+        }
+
+        vehicles.add(vehicleRecordStruct);
+    }
+
+    public ObjectArrayList<VehicleRecordStruct> takeVehicles(long chunkCoordinate) {
+        return chunk2Vehicles.remove(chunkCoordinate);
+    }
+
+    public Long2ObjectOpenHashMap<ObjectArrayList<VehicleRecordStruct>> getVehicles() {
+        return chunk2Vehicles;
+    }
+
+    public ObjectArrayList<VehicleRecordStruct> getNearVehicles() {
+        return nearVehicles;
     }
 
     // Crimes \\

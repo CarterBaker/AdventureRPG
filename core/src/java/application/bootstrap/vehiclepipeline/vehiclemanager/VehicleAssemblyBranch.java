@@ -9,6 +9,8 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleLiftUtility;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleAirStruct;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleCourseDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleData;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleFlightStruct;
@@ -43,7 +45,9 @@ class VehicleAssemblyBranch extends BranchPackage {
      * worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail
      * spreads across the bounds of its part, and every ladder box can be
      * climbed from a little either side of it. A malformed design fails here,
-     * before it can enter the world. Releasing a type frees every mesh it drew
+     * before it can enter the world. A vehicle still being built is assembled
+     * from the courses it goes up in by assembleCourses(), with nothing about
+     * it that floats, flies or moves. Releasing a type frees every mesh it drew
      * with.
      */
 
@@ -84,6 +88,8 @@ class VehicleAssemblyBranch extends BranchPackage {
         IntArrayList mastParts = linkParts(parts, doorParts, anchorParts, motorParts, clothParts, vehicleName);
         int[] bounds = resolveBounds(parts);
         VehicleFlightStruct vehicleFlightStruct = buildFlight(vehicleDesignStruct, doorParts, bounds);
+
+        IntArrayList climbZoneParts = new IntArrayList();
         SubVoxelGridStruct solidSubVoxelGridStruct = vehicleMeshBranch.buildSolidGrid(parts);
         ObjectArrayList<MeshInstance> hullMeshes = vehicleMeshBranch.buildHullMeshes(parts);
 
@@ -110,8 +116,10 @@ class VehicleAssemblyBranch extends BranchPackage {
                 resolveClothDesignTiles(parts, clothParts),
                 vehicleFlightStruct,
                 solidSubVoxelGridStruct,
-                buildClimbZones(parts),
+                buildClimbZones(parts, climbZoneParts),
+                climbZoneParts,
                 hullMeshes,
+                null,
                 bounds[EngineSetting.BOX_MIN_X],
                 bounds[EngineSetting.BOX_MIN_Y],
                 bounds[EngineSetting.BOX_MIN_Z],
@@ -128,6 +136,71 @@ class VehicleAssemblyBranch extends BranchPackage {
         vehicleHandle.constructor(vehicleData);
 
         return vehicleHandle;
+    }
+
+    // Courses \\
+
+    VehicleHandle assembleCourses(VehicleCourseDesignStruct vehicleCourseDesignStruct) {
+
+        ObjectArrayList<VehiclePartStruct> courses = vehicleCourseDesignStruct.getCourses();
+        int[] bounds = resolveBounds(courses);
+        int[] courseIndexEnds = new int[courses.size()];
+        IntArrayList climbZoneParts = new IntArrayList();
+        IntArrayList climbZones = buildClimbZones(courses, climbZoneParts);
+        Vector3 centerOfMass = vehicleCourseDesignStruct.getCenterOfMass();
+        VehicleData vehicleData = new VehicleData(
+                vehicleCourseDesignStruct.getVehicleName(),
+                vehicleCourseDesignStruct.getDisplayName(),
+                vehicleCourseDesignStruct.getCategory(),
+                false,
+                courses,
+                new IntArrayList(),
+                new ObjectArrayList<>(),
+                EngineSetting.INDEX_NOT_FOUND,
+                EngineSetting.INDEX_NOT_FOUND,
+                EngineSetting.INDEX_NOT_FOUND,
+                new IntArrayList(),
+                new IntArrayList(),
+                new IntArrayList(),
+                new IntArrayList(),
+                new int[0],
+                new int[0],
+                createStillFlight(),
+                vehicleCourseDesignStruct.getSolidGrid(),
+                climbZones,
+                climbZoneParts,
+                vehicleMeshBranch.buildCourseMeshes(
+                        courses, vehicleCourseDesignStruct.getDrawnGrid(), courseIndexEnds),
+                courseIndexEnds,
+                bounds[EngineSetting.BOX_MIN_X],
+                bounds[EngineSetting.BOX_MIN_Y],
+                bounds[EngineSetting.BOX_MIN_Z],
+                bounds[EngineSetting.BOX_MAX_X],
+                bounds[EngineSetting.BOX_MAX_Y],
+                bounds[EngineSetting.BOX_MAX_Z],
+                resolveBoundingRadius(bounds, centerOfMass),
+                createStillHull(centerOfMass),
+                null,
+                new ObjectArrayList<>());
+        VehicleHandle vehicleHandle = create(VehicleHandle.class);
+
+        vehicleHandle.constructor(vehicleData);
+
+        return vehicleHandle;
+    }
+
+    private static VehicleFlightStruct createStillFlight() {
+        return new VehicleFlightStruct(
+                0f, 0f, 0f, new ObjectArrayList<>(), false, false, null, null, new ObjectArrayList<>(),
+                new ObjectArrayList<>(), new VehicleAirStruct(0, 0, 0, 0, 0, 0), new FloatArrayList(),
+                new IntArrayList(), new FloatArrayList());
+    }
+
+    private static VehicleHullStruct createStillHull(Vector3 centerOfMass) {
+        return new VehicleHullStruct(
+                0f, new Vector3(), centerOfMass, 0f, new boolean[0], 0, 0, 0, 0, 0, 0, 0f, 0f,
+                new ObjectArrayList<>(), new ObjectArrayList<>(), new FloatArrayList(), 0f, 0f, 0f, 0f, 0f,
+                new float[0], 0f, 0f, 0f);
     }
 
     // Flight \\
@@ -594,7 +667,7 @@ class VehicleAssemblyBranch extends BranchPackage {
         return sails;
     }
 
-    private IntArrayList buildClimbZones(ObjectArrayList<VehiclePartStruct> parts) {
+    private IntArrayList buildClimbZones(ObjectArrayList<VehiclePartStruct> parts, IntArrayList climbZoneParts) {
 
         IntArrayList climbZones = new IntArrayList();
 
@@ -622,6 +695,9 @@ class VehicleAssemblyBranch extends BranchPackage {
                         vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_X),
                         vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_Y),
                         vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_Z));
+
+            while (climbZoneParts.size() * EngineSetting.BOX_INT_STRIDE < climbZones.size())
+                climbZoneParts.add(partIndex);
         }
 
         return climbZones;

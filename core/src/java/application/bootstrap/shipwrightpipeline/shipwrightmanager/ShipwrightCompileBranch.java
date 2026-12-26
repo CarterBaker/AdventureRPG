@@ -3,9 +3,11 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
+import application.bootstrap.shipwrightpipeline.shipmaterialmanager.ShipMaterialManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
+import application.bootstrap.shipwrightpipeline.util.ShipWeightUtility;
 import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
@@ -50,6 +52,7 @@ class ShipwrightCompileBranch extends BranchPackage {
     private ShipwrightStyleBranch shipwrightStyleBranch;
     private ShipwrightSurveyBranch shipwrightSurveyBranch;
     private VehicleManager vehicleManager;
+    private ShipMaterialManager shipMaterialManager;
 
     // Internal \\
 
@@ -63,6 +66,7 @@ class ShipwrightCompileBranch extends BranchPackage {
         this.shipwrightStyleBranch = get(ShipwrightStyleBranch.class);
         this.shipwrightSurveyBranch = get(ShipwrightSurveyBranch.class);
         this.vehicleManager = get(VehicleManager.class);
+        this.shipMaterialManager = get(ShipMaterialManager.class);
     }
 
     // Compile \\
@@ -240,61 +244,18 @@ class ShipwrightCompileBranch extends BranchPackage {
 
     private float[] weighParts(ObjectArrayList<VehiclePartStruct> parts) {
 
-        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
         float mass = 0f;
         float moment = 0f;
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct vehiclePartStruct = parts.get(i);
-            float density = resolveDensity(vehiclePartStruct.getTextureName());
+            float density = shipMaterialManager.getSurface(parts.get(i).getTextureName()).getDensity();
 
-            if (vehiclePartStruct.getRole() == VehiclePartRole.ENVELOPE) {
-
-                float skin = weighSkin(vehiclePartStruct);
-
-                mass += skin;
-                moment += skin * (vehiclePartStruct.getMinY() + vehiclePartStruct.getMaxY()) * EngineSetting.HALF
-                        * scale;
-                continue;
-            }
-
-            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++) {
-
-                float sizeX = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X)
-                        - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X)) * scale;
-                float sizeY = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y)
-                        - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y)) * scale;
-                float sizeZ = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z)
-                        - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z)) * scale;
-                float boxMass = sizeX * sizeY * sizeZ * density;
-                float middle = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y)
-                        + vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y)) * EngineSetting.HALF * scale;
-
-                mass += boxMass;
-                moment += boxMass * middle;
-            }
+            mass += ShipWeightUtility.resolveWeight(parts.get(i), density);
+            moment += ShipWeightUtility.resolveMoment(parts.get(i), density);
         }
 
         return new float[] { mass, moment };
-    }
-
-    private static float weighSkin(VehiclePartStruct envelopeVehiclePartStruct) {
-
-        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
-        float length = (envelopeVehiclePartStruct.getMaxX() - envelopeVehiclePartStruct.getMinX()) * scale;
-        float diameter = (envelopeVehiclePartStruct.getMaxY() - envelopeVehiclePartStruct.getMinY()) * scale;
-
-        return (float) Math.PI * length * diameter * ShipwrightSetting.SHIP_ENVELOPE_SKIN_MASS;
-    }
-
-    private float resolveDensity(String textureName) {
-
-        for (int i = 0; i < ShipwrightSetting.SHIP_MATERIAL_TEXTURES.length; i++)
-            if (ShipwrightSetting.SHIP_MATERIAL_TEXTURES[i].equals(textureName))
-                return ShipwrightSetting.SHIP_MATERIAL_DENSITIES[i];
-
-        return ShipwrightSetting.SHIP_MATERIAL_DENSITY_DEFAULT;
     }
 
     private float resolveBeam(ShipLayoutStruct shipLayoutStruct) {
